@@ -7,6 +7,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/services/panel_service.dart';
 import 'package:ham2k_logger/views/operation/extension_panel.dart';
 import 'package:ham2k_logger/views/operation/panel_environment.dart';
+import '../support/fake_clock.dart';
 import '../support/fake_panel_extensions.dart';
 
 class Source extends FakePanelExtensions {
@@ -77,6 +78,7 @@ Future<void> _show(WidgetTester tester, PanelService service, {double width = 40
 
 void main() {
   testWidgets('resolved environment reaches the first render and changes respect visibility and budget', (tester) async {
+    followFakeClock();
     final source = Source();
     // Use one service/runtime for every rebuild, just like a dock placement.
     final service = PanelService(source);

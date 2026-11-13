@@ -72,6 +72,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$updates$en updates = Translations$updates$en.internal(_root);
 	late final Translations$extensionService$en extensionService = Translations$extensionService$en.internal(_root);
 	late final Translations$gpsFollower$en gpsFollower = Translations$gpsFollower$en.internal(_root);
+	late final Translations$operationSetupAction$en operationSetupAction = Translations$operationSetupAction$en.internal(_root);
 	late final Translations$operationLocationScreen$en operationLocationScreen = Translations$operationLocationScreen$en.internal(_root);
 	late final Translations$versionLabel$en versionLabel = Translations$versionLabel$en.internal(_root);
 	late final Translations$notices$en notices = Translations$notices$en.internal(_root);
@@ -2824,6 +2825,39 @@ class Translations$gpsFollower$en {
 
 	/// en: 'This device location cannot be determined. Allow location access to keep the operation's location live.'
 	String get noPermission => 'This device location cannot be determined. Allow location access to keep the operation\'s location live.';
+}
+
+// Path: operationSetupAction
+class Translations$operationSetupAction$en {
+	Translations$operationSetupAction$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'The operation update has an invalid value for ${field}.'
+	String invalidField({required Object field}) => 'The operation update has an invalid value for ${field}.';
+
+	/// en: 'Activation reference ${index} needs a program key and a reference code.'
+	String invalidRefEntry({required Object index}) => 'Activation reference ${index} needs a program key and a reference code.';
+
+	/// en: '${reference} is not a valid activation reference.'
+	String invalidReference({required Object reference}) => '${reference} is not a valid activation reference.';
+
+	/// en: 'Could not validate ${reference}. Check that its activity is available.'
+	String unavailableReference({required Object reference}) => 'Could not validate ${reference}. Check that its activity is available.';
+
+	/// en: 'Could not add ${reference}. This activity already has reference ${existing}.'
+	String conflictingReference({required Object reference, required Object existing}) => 'Could not add ${reference}. This activity already has reference ${existing}.';
+
+	/// en: 'An operation location needs either a grid locator or a latitude and longitude.'
+	String get invalidLocation => 'An operation location needs either a grid locator or a latitude and longitude.';
+
+	/// en: '"${grid}" is not a valid grid locator.'
+	String invalidGrid({required Object grid}) => '"${grid}" is not a valid grid locator.';
+
+	/// en: 'The operation update needs a valid latitude and longitude.'
+	String get invalidCoordinates => 'The operation update needs a valid latitude and longitude.';
 }
 
 // Path: operationLocationScreen
@@ -16172,6 +16206,14 @@ extension on Translations {
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} got stuck in a timer. Its timers are stopped until the extensions restart.',
 			'gpsFollower.noPermissionTitle' => 'Live GPS location is paused',
 			'gpsFollower.noPermission' => 'This device location cannot be determined. Allow location access to keep the operation\'s location live.',
+			'operationSetupAction.invalidField' => ({required Object field}) => 'The operation update has an invalid value for ${field}.',
+			'operationSetupAction.invalidRefEntry' => ({required Object index}) => 'Activation reference ${index} needs a program key and a reference code.',
+			'operationSetupAction.invalidReference' => ({required Object reference}) => '${reference} is not a valid activation reference.',
+			'operationSetupAction.unavailableReference' => ({required Object reference}) => 'Could not validate ${reference}. Check that its activity is available.',
+			'operationSetupAction.conflictingReference' => ({required Object reference, required Object existing}) => 'Could not add ${reference}. This activity already has reference ${existing}.',
+			'operationSetupAction.invalidLocation' => 'An operation location needs either a grid locator or a latitude and longitude.',
+			'operationSetupAction.invalidGrid' => ({required Object grid}) => '"${grid}" is not a valid grid locator.',
+			'operationSetupAction.invalidCoordinates' => 'The operation update needs a valid latitude and longitude.',
 			'operationLocationScreen.title' => 'Operation Location',
 			'operationLocationScreen.selectedLocation' => 'Selected Location',
 			'operationLocationScreen.gridSquare' => 'Maidenhead Grid Square Locator',

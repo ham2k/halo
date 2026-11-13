@@ -97,10 +97,12 @@ import yazl from "yazl"
 /// field, `readAccountCertificate` and `host.sign`, an integration
 /// descriptor's `listener`, the hook's `listen`, `host.captures` with
 /// its `requiresCapture` grant, and a cluster subscription's `filter`,
-/// with the node's `program` and the `filters` in `clusterStatus`; 33
+/// with the node's `program` and the `filters` in `clusterStatus`; 33 adds
 /// `sendSpots`' `call` target and `findInLog`'s `focus`, an integration
 /// descriptor's `chasing`, the shared-operation calls on the
-/// `syncTransport` hook, and a transfer service's `chunkSize`.
+/// `syncTransport` hook, a transfer service's `chunkSize`, and
+/// `updateOperation` to panel event results, expanding the command action
+/// to add activation references, set the location, and edit title and notes.
 export const H2KEXT_API_VERSION = 33
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
