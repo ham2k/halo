@@ -4,6 +4,10 @@
 #
 # How to write one, and what never goes in: docs/releases.md §2.7.
 
+upcoming:
+  changes:
+    - "Improved K4 Band Scope: zoom adjusts the radio's sweep for coverage and detail"
+
 "197":
   changes:
     - "New Swap logging fields setting: their exchange first while chasing (Settings → Logging)"

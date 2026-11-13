@@ -31,7 +31,7 @@ class K4SpectrumSession extends KenwoodSession implements SpectrumSession {
   @override
   void stopSpectrum() => _spectrum.stop();
   @override
-  bool setSpectrum(SpectrumRequest request) => _spectrum.set(request);
+  bool setSpectrum(SpectrumRequest request) => _spectrum.set(request, writeHardwareSpan: (spanHz) => _send('#SPN$spanHz;'));
 
   @override
   // A scope read does not supply the frequency and mode the poller needs.

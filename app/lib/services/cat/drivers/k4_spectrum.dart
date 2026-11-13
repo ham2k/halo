@@ -15,9 +15,9 @@ import 'k4_spectrum_presenter.dart';
 
 /// The K4's Main panadapter over its dedicated LAN spectrum connection.
 ///
-/// The radio streams precomputed bins as soon as this socket opens. The CAT
-/// session supplies the radio's reference level. Controls here adjust only
-/// the presentation of the bins.
+/// The radio streams precomputed bins as soon as this socket opens. This
+/// connection only receives PAN data: the session reads the radio's reference
+/// level and sends any span changes through the separate CAT connection.
 class K4Spectrum {
   final String host;
   final int port;
@@ -64,7 +64,7 @@ class K4Spectrum {
     _reportProblem(null);
   }
 
-  bool set(SpectrumRequest request) => _wanted && _presenter.set(request);
+  bool set(SpectrumRequest request, {void Function(int)? writeHardwareSpan}) => _wanted && _presenter.set(request, writeHardwareSpan: writeHardwareSpan);
 
   void heardReference(int dbm) => _presenter.heardReference(dbm);
 
