@@ -3359,6 +3359,18 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get icomPortsDiffer => 'the control and serial ports must differ';
 	@override String get radioUser => 'radio username';
 	@override String get radioPass => 'radio password';
+	@override String get echocatPairingLink => 'echocat pairing link';
+	@override String get echocatPairingHelp => 'on the shack computer, open potacat settings → echocat → pair my device and copy the link. paste it here while the shack is reachable over your network or tailscale.';
+	@override String get echocatPairingRequired => 'paste a pairing link from potacat';
+	@override String get echocatInvalidLink => 'use a potacat pairing link for a local or tailscale connection';
+	@override String get echocatUnreachable => 'cannot reach potacat. check that echocat is running and the shack is reachable over your network or tailscale.';
+	@override String get echocatPairingRefused => 'potacat refused the pairing link. copy a new link from the shack.';
+	@override String get echocatAuthorizationRefused => 'potacat refused this device. edit the radio and paste a new pairing link.';
+	@override String get echocatCertificateMismatch => 'the shack\'s certificate could not be verified. check the address and copy a new pairing link.';
+	@override String get echocatDisplaced => 'another device took over the potacat radio';
+	@override String get echocatRadioDisconnected => 'potacat is connected, but its radio is unavailable';
+	@override String get echocatScopeUnavailable => 'potacat has no scope available for this radio';
+	@override String get echocatScopeAxisUnknown => 'potacat does not know the scope\'s frequency range. try center mode on the radio.';
 	@override String get radioLoginDescription => 'the radio\'s network → remote login, not your wifi password.';
 	@override String get radioUserRequired => 'the radio\'s remote-control username is required';
 	@override String get connectFailedBridgeClosed => 'the bridge hung up at once. another program at the station may have the radio\'s port: a logger, wsjt-x or rigctld.';
@@ -5487,6 +5499,8 @@ class _Translations$settings$station$models$qrp extends Translations$settings$st
 	@override String get rigctldNodeName => 'my radio (via rigctld)';
 	@override String get flrig => 'radio controlled via flrig';
 	@override String get flrigNodeName => 'my radio (via flrig)';
+	@override String get potacat => 'potacat (echocat)';
+	@override String get potacatNodeName => 'my radio (via potacat)';
 	@override String get hrd => 'radio controlled via ham radio deluxe®';
 	@override String get hrdNodeName => 'my radio (via hrd)';
 	@override String get n3fjp => 'radio controlled via n3fjp';
@@ -8045,6 +8059,18 @@ extension on TranslationsQrp {
 			'settings.station.icomPortsDiffer' => 'the control and serial ports must differ',
 			'settings.station.radioUser' => 'radio username',
 			'settings.station.radioPass' => 'radio password',
+			'settings.station.echocatPairingLink' => 'echocat pairing link',
+			'settings.station.echocatPairingHelp' => 'on the shack computer, open potacat settings → echocat → pair my device and copy the link. paste it here while the shack is reachable over your network or tailscale.',
+			'settings.station.echocatPairingRequired' => 'paste a pairing link from potacat',
+			'settings.station.echocatInvalidLink' => 'use a potacat pairing link for a local or tailscale connection',
+			'settings.station.echocatUnreachable' => 'cannot reach potacat. check that echocat is running and the shack is reachable over your network or tailscale.',
+			'settings.station.echocatPairingRefused' => 'potacat refused the pairing link. copy a new link from the shack.',
+			'settings.station.echocatAuthorizationRefused' => 'potacat refused this device. edit the radio and paste a new pairing link.',
+			'settings.station.echocatCertificateMismatch' => 'the shack\'s certificate could not be verified. check the address and copy a new pairing link.',
+			'settings.station.echocatDisplaced' => 'another device took over the potacat radio',
+			'settings.station.echocatRadioDisconnected' => 'potacat is connected, but its radio is unavailable',
+			'settings.station.echocatScopeUnavailable' => 'potacat has no scope available for this radio',
+			'settings.station.echocatScopeAxisUnknown' => 'potacat does not know the scope\'s frequency range. try center mode on the radio.',
 			'settings.station.radioLoginDescription' => 'the radio\'s network → remote login, not your wifi password.',
 			'settings.station.radioUserRequired' => 'the radio\'s remote-control username is required',
 			'settings.station.connectFailedBridgeClosed' => 'the bridge hung up at once. another program at the station may have the radio\'s port: a logger, wsjt-x or rigctld.',
@@ -8122,6 +8148,8 @@ extension on TranslationsQrp {
 			'settings.station.models.rigctldNodeName' => 'my radio (via rigctld)',
 			'settings.station.models.flrig' => 'radio controlled via flrig',
 			'settings.station.models.flrigNodeName' => 'my radio (via flrig)',
+			'settings.station.models.potacat' => 'potacat (echocat)',
+			'settings.station.models.potacatNodeName' => 'my radio (via potacat)',
 			'settings.station.models.hrd' => 'radio controlled via ham radio deluxe®',
 			'settings.station.models.hrdNodeName' => 'my radio (via hrd)',
 			'settings.station.models.n3fjp' => 'radio controlled via n3fjp',
@@ -8369,6 +8397,8 @@ extension on TranslationsQrp {
 			'settings.station.midi.control.note' => ({required Object number, required Object channel}) => 'note ${number} · ch ${channel}',
 			'settings.station.midi.control.pb' => ({required Object channel}) => 'pitch bend · ch ${channel}',
 			'settings.station.midi.targets.vfoCoarse' => 'vfo coarse',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.vfoFine' => 'vfo fine',
 			'settings.station.midi.targets.ptt' => 'ptt',
 			'settings.station.midi.targets.power' => 'power',
@@ -8383,8 +8413,6 @@ extension on TranslationsQrp {
 			'settings.station.midi.targets.mute' => 'mute',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'message ${n}',
 			'settings.station.midi.targets.stop' => 'stop transmitting',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.ignored.noRadio' => 'no radio',
 			'settings.station.midi.ignored.so2rOff' => 'so2r is off',
 			'settings.station.midi.ignored.dataMode' => 'not tuned in a digital mode',
@@ -8883,6 +8911,8 @@ extension on TranslationsQrp {
 			'sets.extensionsFolder' => 'extensions',
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} comes from the ${extension} extension.\nto make changes, duplicate it in ${manage} and use the copy.',
 			'keyboardShortcuts.title' => 'keyboard shortcuts',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.description' => 'customize key mappings',
 			'keyboardShortcuts.search' => 'search commands and keys',
 			'keyboardShortcuts.sets.label' => 'shortcut set',
@@ -8897,8 +8927,6 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.resetAllTitle' => 'reset every shortcut?',
 			'keyboardShortcuts.resetAllBody' => 'every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'commands keep the midi controls bound to them.',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.reset' => 'reset',
 			'keyboardShortcuts.noKey' => 'no key',
 			'keyboardShortcuts.changed' => 'changed',
