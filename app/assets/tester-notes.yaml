@@ -13,6 +13,7 @@ upcoming:
     - "New: Power shows and logs your amplifier's estimated output"
     - "New: Settings › Developer runs a hand-written extension from a linked folder"
     - "New: tuning by dial or on screen changes the mode to match the band plan"
+    - "Added POTACAT radio control over ECHOCAT with a live waterfall"
 
 "203":
   changes:
