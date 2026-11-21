@@ -240,7 +240,9 @@ void main() {
         // which takes the rear-panel audio instead of the operator's mic.
         session.setPtt(true);
         session.setPtt(false);
-        expect(sink.sent, ['TX;', 'RX;']);
+        // Each followed by `IF;`: a polled radio's switch would otherwise be
+        // heard at the next poll, which can be a second off.
+        expect(sink.sent, ['TX;', 'IF;', 'RX;', 'IF;']);
       });
 
       test('the TX watch never asks with TX;', () {
@@ -285,13 +287,13 @@ void main() {
         expect(ts590.switchesToComputerAudio, isTrue);
         ts590.setPttWithComputerAudio(true);
         ts590.setPttWithComputerAudio(false);
-        expect(sink.sent, ['TX1;', 'RX;']);
+        expect(sink.sent, ['TX1;', 'RX;', 'IF;']);
 
         sink.sent.clear();
         expect(session.switchesToComputerAudio, isFalse);
         session.setPttWithComputerAudio(true);
         session.setPttWithComputerAudio(false);
-        expect(sink.sent, ['TX;', 'RX;']);
+        expect(sink.sent, ['TX;', 'IF;', 'RX;', 'IF;']);
       });
 
       test('a radio keyed with DATA SEND is unkeyed at teardown', () {

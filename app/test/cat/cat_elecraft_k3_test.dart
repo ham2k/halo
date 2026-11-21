@@ -20,6 +20,8 @@ import 'package:ham2k_logger/services/cat/drivers/kenwood_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 
+import '../support/fake_clock.dart';
+
 class _Sink implements EquipmentSink, RadioAntennaSink, TunerSink {
   final sent = <String>[];
   final meters = <(RadioMeter, num)>[];
@@ -189,9 +191,11 @@ void main() {
         sink.sent.clear();
         async.elapse(const Duration(seconds: 2));
         expect(sink.sent, isNot(contains('BG;')));
+        // Answered as the radio answers every one: a round waits for the last.
+        receive(session, [for (final _ in sink.sent.where((c) => c == 'IF;')) _info(tx: false)].join());
 
-        receive(session, _info(tx: true));
         sink.sent.clear();
+        receive(session, _info(tx: true));
         async.elapse(const Duration(seconds: 1));
         expect(sink.sent, containsAllInOrder(['TM;', 'BG;', 'SW;', 'IF;']));
         // `TM1;` would flip the operator's own METER switch.
@@ -475,6 +479,84 @@ void main() {
           session.teardown();
         });
       }
+    });
+  });
+
+  // A K3 on the air behind a serial bridge answers fewer commands a second
+  // than a 150 ms meter round sends. Polled on a clock instead, the rest queue
+  // in the radio for as long as the over lasts, and `RX;` waits at the back of
+  // the queue: the radio stays keyed after the operator lets go for a fifth of
+  // the time it was keyed.
+  group('polling paced to the answers', () {
+    int rounds(_Sink sink) => sink.sent.where((c) => c == 'TM;').length;
+
+    test('on the air, a round waits for the last one\'s IF to come back, and RX; waits for nothing', () {
+      fakeAsync((async) {
+        final session = sessionFor('k3-serial')..startUpdates();
+        receive(session, _info(tx: false));
+        sink.sent.clear();
+        receive(session, _info(tx: true));
+        async.elapse(const Duration(seconds: 1));
+        expect(rounds(sink), 1, reason: 'a radio that has not answered is still working through the last round');
+
+        session.setPtt(false);
+        expect(sink.sent.sublist(sink.sent.length - 2), ['RX;', 'IF;'], reason: 'asked at once whether it let go, not at the next round');
+
+        receive(session, _info(tx: true));
+        async.elapse(const Duration(milliseconds: 500));
+        expect(rounds(sink), 1, reason: 'the IF after RX; is still to come back');
+        receive(session, _info(tx: true));
+        async.elapse(const Duration(milliseconds: 500));
+        expect(rounds(sink), 2);
+        session.teardown();
+      });
+    });
+
+    test('the `?` bytes of a K3\'s display are no answer', () {
+      fakeAsync((async) {
+        final session = sessionFor('k3-serial')..startUpdates();
+        receive(session, _info(tx: false));
+        sink.sent.clear();
+        receive(session, _info(tx: true));
+        receiveBytes(session, [...ascii.encode('DS@7?47?@@??;')]);
+        async.elapse(const Duration(milliseconds: 500));
+        expect(rounds(sink), 1, reason: 'counted as refusals, each display read would let three or four rounds through unanswered');
+        session.teardown();
+      });
+    });
+
+    test('requests left waiting are written off after their patience, counted from the first, and said so', () {
+      runOnFakeClock((async) async {
+        final session = sessionFor('k3-serial')..startUpdates();
+        receive(session, _info(tx: false));
+        sink.sent.clear();
+        receive(session, _info(tx: true));
+        await Future<void>.delayed(const Duration(milliseconds: 1900));
+        expect(rounds(sink), 1);
+        expect(sink.diagnostics.whereType<String>().where((d) => d.contains('IF unanswered')), isEmpty);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(rounds(sink), 2, reason: 'a lost answer holds polling for its patience, not for good');
+        expect(
+          sink.diagnostics.whereType<String>().last,
+          contains('IF unanswered'),
+          reason: 'a radio polled once per patience otherwise looks merely sluggish',
+        );
+        session.teardown();
+      });
+    });
+
+    test('patience runs from the first request left waiting, whatever is answered after it', () {
+      var now = 0;
+      final pacing = KenwoodInfoPacing(now: () => now);
+      expect(pacing.request(), 'IF;');
+      now = 500;
+      pacing.request();
+      now = 1000;
+      pacing.answered();
+      expect(pacing.mayAsk().ask, isFalse, reason: 'one still waits');
+      now = 2000;
+      expect(pacing.mayAsk(), (ask: true, writtenOff: 1));
+      expect(pacing.mayAsk(), (ask: true, writtenOff: 0), reason: 'written off once, not counted again');
     });
   });
 }

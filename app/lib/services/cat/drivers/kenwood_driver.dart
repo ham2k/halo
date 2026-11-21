@@ -53,6 +53,7 @@ import 'voice_activity_tracker.dart';
 
 part 'k4_spectrum_session.dart';
 part 'kenwood_equipment.dart';
+part 'kenwood_info_pacing.dart';
 part 'kenwood_k3.dart';
 part 'kenwood_lab599.dart';
 part 'kenwood_meters.dart';
@@ -78,7 +79,7 @@ const kenwoodPassbandReadEvery = 5;
 const kenwoodAntennaReadEvery = 5;
 
 class KenwoodSession
-    with _Lab599, _KenwoodMeters, _ElecraftK3
+    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing
     implements
         ReadBackSession,
         CwKeyerSession,
@@ -134,11 +135,12 @@ class KenwoodSession
   @override
   late final TelemetryPoller _telemetry = TelemetryPoller(
     onPoll: (transmitting) {
+      if (k3 && !_mayPoll()) return;
       _readMeters(transmitting);
       _readK3Meters(transmitting);
       if (transmitting && _lab599) _readLab599Volts();
       if (_lab599) _watchLab599Ptt();
-      _send(buildKenwoodReadInfoCommand());
+      _send(_info.request());
     },
     idleInterval: _telemetryInterval(transmitting: false),
     txInterval: _telemetryInterval(transmitting: true),
@@ -146,17 +148,13 @@ class KenwoodSession
 
   Duration _telemetryInterval({required bool transmitting}) => telemetryIntervalFor(
     _config,
-    cycleBytes: _txWatchBytes + kenwoodMeterCycleBytes(_meterCalibration, transmitting: transmitting, capturing: _capturingMeters, lab599: _lab599, k3: k3),
+    cycleBytes:
+        kenwoodTxWatchBytes + kenwoodMeterCycleBytes(_meterCalibration, transmitting: transmitting, capturing: _capturingMeters, lab599: _lab599, k3: k3),
     baudRate: serialBaudRateOrNull(_config),
   );
 
   @override
   num? get _meterRatedWatts => _lab599 ? _lab599RatedWatts : null;
-
-  /// `IF;` out, and the ~38-byte status packet back — much the largest TX
-  /// watch of any driver here, because it is the only one that cannot ask
-  /// the narrow question.
-  static const _txWatchBytes = kenwoodTxWatchBytes;
 
   /// What was last reported upward, so a repeat can be told from a move.
   @override
@@ -927,6 +925,7 @@ class KenwoodSession
   }
 
   void _handleInfo(String params) {
+    _info.answered();
     if (isK4) {
       final info = parseK4Info(params);
       if (info == null) {
@@ -1352,7 +1351,7 @@ class KenwoodSession
     // throws leaves [teardown] an unkey to send.
     _keyedByUs |= on;
     _send(buildKenwoodSetTxCommand(on));
-    if (remote) _send('TQ;');
+    _send(_confirmKeying(remote));
     _keyedByUs = on;
   }
 
