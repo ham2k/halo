@@ -946,6 +946,16 @@ void main() {
       expect(spectrum['autoSpan'], isFalse, reason: "the radio's own span, for a panel to set");
     });
 
+    // Answered with the radio's own scope, a pane that draws nothing for a scope it cannot draw
+    // would show that scope's levels, and its controls would set a scope nobody sees.
+    test('named through a scope the app cannot draw, is neither read nor set', () {
+      expect(bridge().readFor('a', scope: 'sdr-1')['spectrum'], isNull);
+      // A form's `none` choice: the radio's own, not a scope named nothing.
+      expect(bridge().readFor('a', scope: '')['spectrum'], isNotNull);
+      expect(bridge().setSpectrum({'id': 'a', 'scope': 'sdr-1', 'spanHz': 50000})['reason'], 'disconnected');
+      expect(scope.requests, isEmpty);
+    });
+
     test('a change reaches the radio as asked; a malformed one does not', () {
       expect(bridge().setSpectrum({'id': 'a', 'spanHz': 50000, 'speed': 'fast'})['accepted'], isTrue);
       expect((scope.requests.single.spanHz, scope.requests.single.speed), (50000, SpectrumSpeed.fast));

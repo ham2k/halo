@@ -23,6 +23,19 @@ void main() {
     expect(choices(await lists(so2r: false).resolve(r'$core.radioChoices')), [('Current Radio', 'A'), ('FT-891', 'ft891'), ('Shack Flex', 'flex')]);
   });
 
+  // A description saying the choice (`Follow the VFO of ${value}`) reads a set by these words, and a
+  // radio by its name: without them it would say the label, "Follow the VFO of Current Radio".
+  test("each set's choice is said in words of its own, which SO2R changes; a radio by its name", () async {
+    List<String?> phrases(List<Map<String, dynamic>>? options) => [for (final o in options!) o['phrase'] as String?];
+    expect(phrases(await lists(so2r: false).resolve(r'$core.radioChoices')), ['the main configured radio', null, null]);
+    expect(phrases(await lists(so2r: true).resolve(r'$core.radioChoices')), [
+      'the radio selected for position A',
+      'the radio selected for position B',
+      null,
+      null,
+    ]);
+  });
+
   test("under SO2R, each position's radio, then each radio of the station", () async {
     expect(choices(await lists(so2r: true).resolve(r'$core.radioChoices')), [
       ('Radio for Position A', 'A'),

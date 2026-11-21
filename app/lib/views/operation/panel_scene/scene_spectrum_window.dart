@@ -11,6 +11,72 @@ part of 'scene_spectrum.dart';
 const _cropShowFor = Duration(seconds: 10);
 
 extension _SpectrumWindow on _SceneSpectrumViewState {
+  /// A [SceneSpectrumSpec.secondary] control while a display that may move the
+  /// scope shows its radio: without one, it asks of the scope as any control
+  /// does, beside any other secondary one.
+  /// With no radio to ask, or a scope it could neither move nor size, it stays
+  /// secondary: asking would gain nothing, and its pan would be held to the sweep.
+  bool get _secondary {
+    final (source, uuid) = (widget.source, _uuid);
+    if (!_spec.secondary) return false;
+    if (source == null || uuid == null) return true;
+    if (!source.canRecenter(uuid) && source.maxWidthHz(uuid) == null) return true;
+    return source.ledElsewhere(uuid, this);
+  }
+
+  /// Tells the source the width this control crops its sweeps to while it
+  /// draws them, 0 for the whole sweep; a [SceneSpectrumSpec.secondary]
+  /// control none, so its width widens no scope.
+  void _showWidth() {
+    final (source, uuid, width) = (widget.source, _uuid, (_viewWidth ?? _number(_spec.span))?.round());
+    // Whether it is secondary is part of what it tells: the same width asked as the other kind
+    // leads, or stops leading, another band map.
+    final now = source == null || uuid == null || _secondary ? null : (source, uuid, width == null || width <= 0 ? 0 : width, _spec.secondary);
+    if (now == _shown) return;
+    // A zoom only changes the width: given back first, every display would hear of one leaving and
+    // one arriving, several times a second.
+    if (_shown case (final source, final uuid, _, _) when now?.$1 != source || now?.$2 != uuid) source.showWidth(uuid, this, null);
+    _shown = now;
+    if (now case (final source, final uuid, final width, final secondary)) source.showWidth(uuid, this, width, secondary: secondary);
+  }
+
+  /// The node this control draws: the SDR its `scope` names, or its radio's scope. Either way only
+  /// for a radio, and an SDR only while it follows that radio: drawn otherwise, its picture, dial
+  /// marker and clicks would be another radio's.
+  String? get _resolved => switch ((widget.source, widget.source?.resolve(widget.radio))) {
+    (_, null) || (null, _) => null,
+    (final source?, final radio?) => switch (widget.scope) {
+      final scope? => source.scopeWhyNot(scope, widget.radio) == null ? source.resolveScope(scope) : null,
+      null => radio,
+    },
+  };
+
+  /// Why a control whose radio is there draws nothing of the SDR its `scope` names.
+  String? get _scopeWhyNot => switch ((widget.source, widget.scope)) {
+    (final source?, final scope?) when source.resolve(widget.radio) != null => source.scopeWhyNot(scope, widget.radio),
+    _ => null,
+  };
+
+  /// The SDR this control asks to follow its radio, while it is seen and its radio is there: asked
+  /// even while the SDR follows another radio, since an ask given back would never come round.
+  String? get _scopeAsked => switch ((widget.source, widget.scope)) {
+    (final source?, final scope?) when widget.awake && source.resolve(widget.radio) != null => source.resolveScope(scope),
+    _ => null,
+  };
+
+  /// Asks the SDR this control names ([SceneSpectrumView.scope]) to follow
+  /// its radio's dial while it is seen, drawn or waiting its turn; given back
+  /// once its radio or the SDR is gone, or the control is hidden.
+  void _followScope() {
+    final (source, uuid) = (widget.source, _scopeAsked);
+    final now = source == null || uuid == null ? null : (source, uuid);
+    if (_scopeFollowed case (final source, final uuid) when now != _scopeFollowed) source.leaveScope(uuid, this);
+    _scopeFollowed = now;
+    // Asked again on every change, not only when the control's `radio` does: the designated radio
+    // it names by leaving `radio` out moves under it.
+    if (now case (final source, final uuid)) source.followScope(uuid, this, widget.radio);
+  }
+
   /// The crop captions shown so far, which the display hidden, another radio
   /// shown, or the radio's picture gone makes worth showing again.
   void _forgetCrops() {

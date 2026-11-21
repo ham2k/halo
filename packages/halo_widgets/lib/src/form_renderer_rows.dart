@@ -40,6 +40,22 @@ mixin _RowFields on State<FormRenderer> {
     ),
   );
 
+  /// [el]'s description for the value it holds now: `${value}` in it is the chosen option's
+  /// `phrase`, else its label, and a checkbox that is off says its `descriptionOff` where it has
+  /// one. Null where `${value}` names no option the field offers: the bare template would show.
+  String? _describedNow(Map<String, dynamic> el) {
+    final value = _values[el['key']];
+    if (el['fieldType'] == 'checkbox' && value != true && el['descriptionOff'] is String) return el['descriptionOff'] as String;
+    final description = el['description'] as String?;
+    if (description == null || !description.contains(r'${value}')) return description;
+    final options = el['options'] is List ? (el['options'] as List).whereType<Map<dynamic, dynamic>>() : const <Map<dynamic, dynamic>>[];
+    final chosen = options.firstWhereOrNull((option) => option['value'] == (value ?? ''));
+    return switch (chosen?['phrase'] ?? chosen?['label']) {
+      final String words => description.replaceAll(r'${value}', words),
+      _ => null,
+    };
+  }
+
   /// The settings-panel row shape: an optional leading icon, bold title, an
   /// optional description underneath (or the validation error, in its
   /// place). The
@@ -62,7 +78,7 @@ mixin _RowFields on State<FormRenderer> {
 
     final key = el['key'] as String;
     final label = el['label'] as String? ?? '';
-    final description = el['description'] as String?;
+    final description = _describedNow(el);
     final icon = el['icon'] as String?;
     final errorText = _errors[key];
     final devModeColor = _devModeColor(el);
@@ -106,7 +122,7 @@ mixin _RowFields on State<FormRenderer> {
   Widget _buildSelectRow(Map<String, dynamic> el, ThemeData theme) {
     final key = el['key'] as String;
     final label = el['label'] as String? ?? '';
-    final desc = el['description'] as String? ?? '';
+    final desc = _describedNow(el) ?? '';
     final icon = el['icon'] as String?;
     final errorText = _errors[key];
     final devModeColor = _devModeColor(el);

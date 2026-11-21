@@ -19,7 +19,7 @@ import 'package:halo_core/halo_core.dart' as halo_core;
 import 'package:halo_i18n/halo_i18n.dart';
 
 class SystemLists {
-  /// The station's equipment of one kind (`radio`, `rotator`, `antennaSwitch`), each `{label,
+  /// The station's equipment of one kind (`radio`, `rotator`, `antennaSwitch`, `scope`), each `{label,
   /// value}` with its id as the value; null on a host with no station behind it, where the lists
   /// are empty.
   List<Map<String, dynamic>> Function(String kind)? equipment;
@@ -58,17 +58,21 @@ class SystemLists {
         return equipment?.call('rotator') ?? const [];
       case r'$core.antennaSwitches':
         return equipment?.call('antennaSwitch') ?? const [];
+      // What a band scope can draw other than a radio's own scope: the station's SDRs.
+      case r'$core.scopes':
+        return equipment?.call('scope') ?? const [];
       // The radio a logging set works, by its set as `readRadio` takes it (`A`, and `B` under
       // SO2R), then each of the station's by id: a pane that follows what the operator logs on,
-      // or one that stays on a radio. Outside SO2R set B has no radio of its own to name.
+      // or one that stays on a radio. Outside SO2R set B has no radio of its own to name. Each
+      // set's `phrase` is the words a description says it in (`${value}`); a radio's is its name.
       case r'$core.radioChoices':
         final names = t.settings.systemLists;
         return [
           if (so2r?.call() ?? false) ...[
-            {'label': names.radioForPosition(position: 'A'), 'value': 'A'},
-            {'label': names.radioForPosition(position: 'B'), 'value': 'B'},
+            {'label': names.radioForPosition(position: 'A'), 'value': 'A', 'phrase': names.radioForPositionPhrase(position: 'A')},
+            {'label': names.radioForPosition(position: 'B'), 'value': 'B', 'phrase': names.radioForPositionPhrase(position: 'B')},
           ] else
-            {'label': names.currentRadio, 'value': 'A'},
+            {'label': names.currentRadio, 'value': 'A', 'phrase': names.currentRadioPhrase},
           ...?equipment?.call('radio'),
         ];
       default:

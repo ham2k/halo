@@ -13,7 +13,7 @@ import '../settings/spotting_settings_group.dart';
 import '../views/dock_host.dart' show DockLayoutControl;
 import '../views/settings/accounts_panel.dart';
 import 'cat/equipment.dart';
-import 'cat/cat_service.dart' show CatDevices;
+import 'cat/cat_service.dart' show CatDevices, CatService;
 import 'cluster/cluster_service.dart';
 import 'cluster/cluster_settings.dart';
 import 'extensions/extension_catalog_migration.dart';
@@ -41,17 +41,8 @@ void wireExtensions(HaLoServices services) {
   extensions.location = services.location;
   extensions.radioCalls.radio = services.panelRadio;
   extensions.radioCalls.equipment = PanelEquipmentService(services.cat);
-  services.systemLists.equipment = (kind) {
-    final category = switch (kind) {
-      'radio' => kCategoryTransceiver,
-      'rotator' => kCategoryRotator,
-      _ => kCategoryAntennaSwitch,
-    };
-    return [
-      for (final node in services.cat.nodes)
-        if (services.cat.typeFor(node)?.category == category) {'label': services.cat.radioNameFor(node), 'value': node.uuid},
-    ];
-  };
+  services.systemLists.equipment = (kind) =>
+      equipmentChoices(services.cat, kind, sdrs: services.settings.experimentEnabled('fall') /* stored key, see experiments.yaml */);
   services.systemLists.so2r = () => services.settings.experimentEnabled('so2r') /* stored key, see experiments.yaml */;
   _wireOpStyle(services);
   _wireCluster(services);
@@ -136,4 +127,21 @@ void _wireCluster(HaLoServices services) {
     offered: () => extensions.clusterCalls.offered,
     changes: () => extensions.runtimeGeneration,
   );
+}
+
+/// [SystemLists.equipment] for [cat]'s station: its equipment of one kind (`radio`, `rotator`,
+/// `antennaSwitch`, `scope`, the last its SDRs), each `{label, value}` with its id as the value.
+/// No scopes without [sdrs]: a band scope naming one would draw nothing.
+List<Map<String, dynamic>> equipmentChoices(CatService cat, String kind, {required bool sdrs}) {
+  if (kind == 'scope' && !sdrs) return const [];
+  final category = switch (kind) {
+    'radio' => kCategoryTransceiver,
+    'rotator' => kCategoryRotator,
+    'scope' => kCategorySdr,
+    _ => kCategoryAntennaSwitch,
+  };
+  return [
+    for (final node in cat.nodes)
+      if (cat.typeFor(node)?.category == category) {'label': cat.radioNameFor(node), 'value': node.uuid},
+  ];
 }

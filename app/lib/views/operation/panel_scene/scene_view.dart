@@ -472,6 +472,7 @@ class _PanelSceneViewState extends State<PanelSceneView> with WidgetsBindingObse
       control: control,
       source: widget.spectrum,
       radio: widget.scene.radioNodeFor(spec.radio),
+      scope: spec.scope,
       awake: _appVisible && DockPaneVisibility.of(context) && control.opacityAt(_values, _strings) > 0,
       values: _values,
       onHover: spec.hoverHz == null && spec.hoverDb == null

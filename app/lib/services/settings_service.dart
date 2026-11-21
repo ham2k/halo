@@ -22,6 +22,7 @@ import '../config/dev_flags.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'error_reporting_service.dart';
 import 'extensions/engine_load_settings.dart';
+import 'extensions/extension_keychain.dart' show isKeychainItemMissing;
 import 'extensions/extension_store_settings.dart';
 import 'network_settings.dart';
 import 'cw_message_set.dart';
@@ -532,7 +533,13 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
       // must agree, and both must stay as they are.
       final key = 'gato.$uuid.$field';
       if (value == null || value.isEmpty) {
-        await _secureStorage.delete(key: key);
+        try {
+          await _secureStorage.delete(key: key);
+        } catch (e) {
+          // A secret never set is already clear. macOS 26 answers deleting it with -34018; taken
+          // for a failure, every save of equipment with an empty secret field would report one.
+          if (!isKeychainItemMissing(e)) rethrow;
+        }
       } else {
         await _secureStorage.write(key: key, value: value);
       }

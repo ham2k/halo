@@ -54,6 +54,14 @@ class _Source extends ChangeNotifier implements SceneSpectrumSource {
   @override
   String? cropped(String uuid, Object owner) => croppedText;
   @override
+  String? resolveScope(String scope) => null;
+  @override
+  String? scopeWhyNot(String scope, String? radio) => null;
+  @override
+  void followScope(String scope, Object owner, String? radio) {}
+  @override
+  void leaveScope(String scope, Object owner) {}
+  @override
   double? vfoHz(String uuid) => uuid == _subRadio ? 7074000 : 14074000;
   @override
   Listenable get changes => this;

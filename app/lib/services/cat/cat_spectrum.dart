@@ -175,12 +175,36 @@ extension CatServiceSpectrum on CatService {
       } ??
       false;
 
+  /// [owner], a display drawing SDR [sdrUuid], asks it to follow [radio]'s
+  /// dial, or, null, no longer asks. An SDR has one tuner: the station's link
+  /// ([_stationLinkFor]) holds it, and an SDR no position picked follows the
+  /// display that asked last, then the one before it; [linkedRadioFor]
+  /// answers which. An ask the SDR is not following waits its turn.
+  void followSdr(String sdrUuid, Object owner, String? radio) {
+    // Kept from before the SDR first connects: the display asking is what connects it.
+    final follows = (radio == null ? _runtimes[sdrUuid] : (isSdr(sdrUuid) ? _runtimeFor(sdrUuid) : null))?.sdrFollows;
+    if (follows == null || follows[owner] == radio) return;
+    follows.remove(owner);
+    if (radio != null) follows[owner] = radio;
+    // Told after: a display's build can be what asks.
+    scheduleMicrotask(() {
+      if (!_disposed) _changed();
+    });
+  }
+
   /// The radio SDR [sdrUuid] shows the spectrum for, and whose dial it
-  /// follows: the local radio whose position picked it as its scope. Several
-  /// can, since a scope can be watched from more than one position; then the
-  /// one set A logs from, then set B's, since those are the radios in use.
-  /// Null when no local radio picked it.
-  String? linkedRadioFor(String sdrUuid) {
+  /// follows: the station's link ([_stationLinkFor]), or else the one a
+  /// display drawing it asked for last ([followSdr]). Null when nothing links
+  /// it. The station's link outranks a display: a panel asking for another
+  /// radio would otherwise retune the scope the operator picked for theirs.
+  String? linkedRadioFor(String sdrUuid) => _stationLinkFor(sdrUuid) ?? _runtimes[sdrUuid]?.sdrFollows.values.lastWhereOrNull(_nodes.containsKey);
+
+  /// The local radio whose position picked SDR [sdrUuid] as its scope.
+  /// Several can, since a scope can be watched from more than one position;
+  /// then the one set A logs from, then set B's, since those are the radios
+  /// in use. A display's ask is left out: it lasts while the display is
+  /// seen, and stored it would become the SDR's link.
+  String? _stationLinkFor(String sdrUuid) {
     final picking = [
       for (final position in _positions.all)
         if (position.radio case LocalRadio(:final uuid) when position.slots[kCapabilityScope] == sdrUuid && _nodes.containsKey(uuid)) uuid,

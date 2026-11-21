@@ -92,7 +92,14 @@ class RadioHostCalls {
       'setRotator' => equipment?.setRotator(params) ?? unavailable,
       'stopRotator' => equipment?.stopRotator(params) ?? unavailable,
       'setEquipmentConnection' => equipment?.setConnection(params) ?? unavailable,
-      'readRadio' => radio?.readFor(params['id'] as String?),
+      'readRadio' => radio?.readFor(
+        params['id'] as String?,
+        // Anything but an SDR's id names no scope the app draws, and is answered with none.
+        scope: switch (params['scope']) {
+          null => null,
+          final scope => '$scope',
+        },
+      ),
       'setRadioConnection' => radio?.setConnection(params) ?? unavailable,
       'setRadioSpectrum' => radio?.setSpectrum(params) ?? unavailable,
       'sendRadioCw' => radio?.sendCw(params) ?? unavailable,

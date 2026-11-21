@@ -4730,6 +4730,19 @@ want — otherwise the radio. An SDR the operator disconnected hands the radio
 its own scope back; one that failed to connect does not, and says why, so the
 picture does not swap each time a server comes and goes. The dial marker, overlays and a scene's `radio.`
 values still read the radio, so no extension needs to know an SDR exists.
+
+An extension may still name one (API 31): a scene band scope's `scope` takes an SDR's id, from the
+`$core.scopes` system list, and draws its radio through that SDR, which follows the radio's dial
+while the control is seen (`CatService.followSdr`); clicks tune the radio. `readRadio(id, {scope})`
+and `setRadioSpectrum`'s `scope` read and set that SDR's scope, so a panel's levels and span are
+the ones it draws. An SDR has one tuner, and the station's link holds it: a display asking for
+another radio would otherwise retune the scope the operator picked for theirs. An SDR no position
+picked follows the display that asked last, and when it goes the one before it. A display whose SDR
+follows another radio draws nothing and names that radio, but keeps its ask, so it has the SDR once
+it is free; `readRadio`/`setRadioSpectrum` refuse the same scope, so a panel never moves a picture
+drawn for another radio. An ask lasts while its display is seen and is never stored: the SDR's saved
+link is the station's. Only where SDRs are: with the experiment off, `$core.scopes` is empty and a
+band scope naming one draws nothing, saying the SDR is not available.
 An SDR no display has connected reports its spectrum as waiting (or the
 reason it could not connect) rather than absent, so a panel that shows its control only for a radio with a spectrum
 still shows the one display that connects it.

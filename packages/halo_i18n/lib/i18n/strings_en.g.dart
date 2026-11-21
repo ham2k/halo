@@ -7016,6 +7016,12 @@ class Translations$settings$station$en {
 	/// en: 'Spectrum display is not available'
 	String get spectrumUnavailable => 'Spectrum display is not available';
 
+	/// en: 'This SDR is not available'
+	String get spectrumScopeUnavailable => 'This SDR is not available';
+
+	/// en: 'This SDR is following ${radio}'
+	String spectrumScopeFollows({required Object radio}) => 'This SDR is following ${radio}';
+
 	/// en: 'Every DAX IQ channel on this radio is in use'
 	String get spectrumNoDaxChannel => 'Every DAX IQ channel on this radio is in use';
 
@@ -8725,6 +8731,12 @@ class Translations$settings$systemLists$en {
 
 	/// en: 'Radio for Position $position'
 	String radioForPosition({required Object position}) => 'Radio for Position ${position}';
+
+	/// en: 'the main configured radio'
+	String get currentRadioPhrase => 'the main configured radio';
+
+	/// en: 'the radio selected for position $position'
+	String radioForPositionPhrase({required Object position}) => 'the radio selected for position ${position}';
 }
 
 // Path: keyboardShortcuts.sets
@@ -14373,6 +14385,8 @@ extension on Translations {
 			'settings.station.spectrumNoRadio' => 'No radio connected',
 			'settings.station.spectrumWaiting' => 'Waiting for the radio\'s spectrum…',
 			'settings.station.spectrumUnavailable' => 'Spectrum display is not available',
+			'settings.station.spectrumScopeUnavailable' => 'This SDR is not available',
+			'settings.station.spectrumScopeFollows' => ({required Object radio}) => 'This SDR is following ${radio}',
 			'settings.station.spectrumNoDaxChannel' => 'Every DAX IQ channel on this radio is in use',
 			'settings.station.spectrumNoPanadapter' => 'This slice has no panadapter on the radio',
 			'settings.station.spectrumStreamRefused' => ({required Object code}) => 'The radio refused a DAX IQ stream (error ${code})',
@@ -14837,10 +14851,10 @@ extension on Translations {
 			'settings.station.yaesuMeterCaptureDescription' => 'Reads the radio\'s PO, SWR and ALC meters while transmitting and prints the raw values to the log. For building the scale Yaesu does not publish — the values are not shown as meters.',
 			'settings.station.telemetryInterval' => 'Meter reading interval (ms)',
 			'settings.station.telemetryIntervalDescription' => 'How often to read the radio\'s meters while it is transmitting. Leave blank for the fastest this connection can handle, up to 200 ms.',
-			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => 'A whole number of milliseconds, ${min} to ${max}',
-			'settings.station.pollInterval' => 'Idle polling interval (ms)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => 'A whole number of milliseconds, ${min} to ${max}',
+			'settings.station.pollInterval' => 'Idle polling interval (ms)',
 			'settings.station.pollIntervalDescription' => ({required Object fallback}) => 'How often to ask the radio for its frequency and mode while neither is changing. Leave blank for ${fallback} ms.',
 			'settings.station.pollIntervalInvalid' => ({required Object min, required Object max}) => 'A whole number of milliseconds, ${min} to ${max}',
 			'settings.station.ratedPower' => 'Rated power (W)',
@@ -15098,6 +15112,8 @@ extension on Translations {
 			'settings.gridPrecisionDescription.eight' => '8 digits',
 			'settings.systemLists.currentRadio' => 'Current Radio',
 			'settings.systemLists.radioForPosition' => ({required Object position}) => 'Radio for Position ${position}',
+			'settings.systemLists.currentRadioPhrase' => 'the main configured radio',
+			'settings.systemLists.radioForPositionPhrase' => ({required Object position}) => 'the radio selected for position ${position}',
 			'commands.enableSyncFirst' => 'Enable sync in Settings first.',
 			'commands.fullResyncStarted' => 'Full resync started — local data was backed up first.',
 			'commands.noDataFilesMatched' => ({required Object target}) => 'No data files matched "${target}".',
@@ -15349,12 +15365,12 @@ extension on Translations {
 			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" isn\'t spotting here — on offer: ${sources}.',
 			'spotting.selfSpotTo' => ({required Object sources}) => 'Self-spot to ${sources}?',
 			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'Self-spot to ${sources} with "${comment}"?',
+			_ => null,
+		} ?? switch (path) {
 			'spotting.selfSpottingTo' => ({required Object sources}) => 'Self-spotting to ${sources}…',
 			'spotting.selfSpottingToComment' => ({required Object sources, required Object comment}) => 'Self-spotting to ${sources}: ${comment}',
 			'spotting.spotLastTo' => ({required Object sources}) => 'Spot the last logged QSO to ${sources}?',
 			'spotting.spotLastToWithComment' => ({required Object sources, required Object comment}) => 'Spot the last logged QSO to ${sources} with "${comment}"?',
-			_ => null,
-		} ?? switch (path) {
 			'spotting.spottingLastTo' => ({required Object sources}) => 'Spotting last QSO to ${sources}…',
 			'spotting.spottingLastToComment' => ({required Object sources, required Object comment}) => 'Spotting last QSO to ${sources}: ${comment}',
 			'spotting.incompleteCall' => 'Can\'t spot an incomplete call — finish the callsign first.',

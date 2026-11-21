@@ -174,7 +174,7 @@ extension _EquipmentStore on CatService {
   /// as following whichever radio is Main.
   Map<String, dynamic> _storedNode(EquipmentNode node) {
     if (registry.typeFor(node.typeKey)?.category != kCategorySdr) return node.toJson();
-    return node.copyWith(config: {...node.config, _legacySdrRadioKey: linkedRadioFor(node.uuid) ?? _legacySdrRadioNone}).toJson();
+    return node.copyWith(config: {...node.config, _legacySdrRadioKey: _stationLinkFor(node.uuid) ?? _legacySdrRadioNone}).toJson();
   }
 
   bool _isSdr(EquipmentNode node) => registry.typeFor(node.typeKey)?.category == kCategorySdr;

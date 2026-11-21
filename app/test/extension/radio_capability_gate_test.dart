@@ -43,7 +43,7 @@ class FakeRadio extends Fake implements PanelRadioService {
   @override
   Map<String, dynamic> read([String? selection]) => {'id': selection ?? 'a'};
   @override
-  Map<String, dynamic> readFor(String? id) => read(id);
+  Map<String, dynamic> readFor(String? id, {String? scope}) => {...read(id), 'scope': ?scope};
   @override
   Map<String, dynamic> setConnection(Map<String, dynamic> args) {
     commands.add('connection');
@@ -170,6 +170,12 @@ void main() {
     }
     await expectLater(call('plain', 'sendRadioRaw', raw), blockedFor('requiresRadioRaw'));
     expect(commands, isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // Dropped on the way, a pane drawing its radio through an SDR would read the radio's own scope:
+  // levels and spans of a scope it does not draw.
+  test("a read names the scope it is drawn through", () async {
+    expect((await call('reader', 'readRadio', {'id': 'b', 'scope': 'sdr-1'}) as Map)['scope'], 'sdr-1');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('read does not grant write', () async {

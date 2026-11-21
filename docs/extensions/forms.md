@@ -26,7 +26,12 @@ interface FormField {
   value?: any                   // initial value, unless the state passed to the form has one
   placeholder?: string
   uppercase?: boolean           // force typed input to uppercase; callsign fields always are
-  options?: { label: string; value: any; common?: boolean; uncommon?: boolean }[] | string   // select, radio, multiselect; or a "$core.…" system list
+  options?: { label: string; value: any; phrase?: string; common?: boolean; uncommon?: boolean }[] | string   // select, radio, multiselect; or a "$core.…" system list
+  // under the label; on a settings list's row and in a segmented choice, `${value}` in it is the
+  // chosen option's `phrase`, or its label where it has none (API 31), the way a select's row
+  // says what is chosen
+  description?: string
+  descriptionOff?: string       // checkbox, on a settings list's row: the description while it is off (API 31)
   validate?: (value, state) => string | null | undefined | Promise<…>
   transform?: (value, state) => any | Promise<any>
   // text: codes the field takes, offered under it as the operator types (matched on code and

@@ -49,6 +49,14 @@ class _Radio extends ChangeNotifier implements SceneSpectrumSource {
   @override
   String? cropped(String uuid, Object owner) => null;
   @override
+  String? resolveScope(String scope) => null;
+  @override
+  String? scopeWhyNot(String scope, String? radio) => null;
+  @override
+  void followScope(String scope, Object owner, String? radio) {}
+  @override
+  void leaveScope(String scope, Object owner) {}
+  @override
   double? vfoHz(String uuid) => vfo;
   @override
   Listenable get changes => this;

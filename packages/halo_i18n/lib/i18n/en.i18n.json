@@ -2525,6 +2525,8 @@
       "spectrumNoRadio": "No radio connected",
       "spectrumWaiting": "Waiting for the radio's spectrum…",
       "spectrumUnavailable": "Spectrum display is not available",
+      "spectrumScopeUnavailable": "This SDR is not available",
+      "spectrumScopeFollows(radio)": "This SDR is following ${radio}",
       "spectrumNoDaxChannel": "Every DAX IQ channel on this radio is in use",
       "spectrumNoPanadapter": "This slice has no panadapter on the radio",
       "spectrumStreamRefused(code)": "The radio refused a DAX IQ stream (error ${code})",
@@ -3310,7 +3312,9 @@
     },
     "systemLists": {
       "currentRadio": "Current Radio",
-      "radioForPosition": "Radio for Position $position"
+      "radioForPosition": "Radio for Position $position",
+      "currentRadioPhrase": "the main configured radio",
+      "radioForPositionPhrase": "the radio selected for position $position"
     }
   },
   "commands": {

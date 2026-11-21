@@ -38,7 +38,7 @@ that must reach an app older than API 5 keeps that name and the lower level.
 | 25 | the map control (`map`), an event's `lat` and `lon`, and the `reset` gesture; an event answer's `patch` and `host.updateScene`, changing a scene in place; `image` layers and a map's `images` |
 | 26 | the map's `globe` projection, its `depth` and `atmosphere` |
 | 28 | the map's `dwell`, and its `dwell` and `dwellEnd` gestures; the band scope's `secondary` |
-| 31 | an event answer's `openUrl`, a page opened in the browser, and an event's `modifiers` |
+| 31 | an event answer's `openUrl`, a page opened in the browser, and an event's `modifiers`; a band scope's `scope` |
 
 A bundle declares the highest level it uses; an app speaking less refuses it
 at install rather than showing the panel as an unknown kind.
@@ -543,6 +543,15 @@ a scope, the control says why instead. Placed like a native control, it takes:
 
 - `radio` (an id from `listRadios`, or the name of one of the scene's radio
   [sources](#named-sources); omitted, the designated radio),
+  `scope` (API 31: an SDR's id, as the `$core.scopes` system list gives it,
+  to draw the radio through instead of the scope it has; the SDR follows the
+  radio's dial while the control is seen, and clicks tune the radio. An SDR
+  has one tuner: an SDR the operator picked as a radio's scope stays with
+  that radio, and of several controls drawing an SDR nobody picked for
+  different radios, the one shown last has it, then the one before it. A
+  control whose SDR follows another radio, or that names no SDR the station
+  can draw, draws nothing and says why; `""`, a `none` choice's value, is the
+  radio's own),
   `display` (`both`, `spectrum`, `waterfall`), `split`, and `flow`, which way
   the waterfall moves (`down`, `up`, `right`, `left`), the spectrum on the
   side it comes from.

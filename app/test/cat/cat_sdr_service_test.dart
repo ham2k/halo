@@ -23,6 +23,7 @@ import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import 'package:ham2k_logger/services/cat/spectrum.dart';
 import 'package:ham2k_logger/services/cat/transport.dart';
 import 'package:ham2k_logger/services/cat/transports/sdr_usb_transport.dart' show SdrUsbTransport;
+import 'package:ham2k_logger/services/extension_wiring.dart' show equipmentChoices;
 import 'package:ham2k_logger/services/panel_radio_service.dart';
 import 'package:ham2k_logger/services/radio_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
@@ -399,6 +400,129 @@ void main() {
     expect(cat.spectrumNodeFor('right'), 'on-main');
     expect(cat.linkedRadioFor('also-left'), isNull);
     expect(cat.nodeFor('on-left')!.config.containsKey('sdrRadio'), isFalse, reason: 'the position holds it now');
+  });
+
+  test('an SDR follows the radio whose position picked it, else the display that asked last', () async {
+    // One tuner. A display asking for another radio would otherwise retune the scope the operator
+    // picked for theirs; and without an order among displays, the SDR would follow whichever came
+    // first in a map, and a display leaving would not hand it back.
+    final left = (await cat.addNode(typeKey: 'left-type', name: 'Left', config: const {})).uuid;
+    final right = (await cat.addNode(typeKey: 'right-type', name: 'Right', config: const {})).uuid;
+    final sdr = (await cat.addNode(typeKey: 'sdr-type', name: 'SDR', config: const {})).uuid;
+    expect(cat.linkedRadioFor(sdr), right, reason: "the station's link: the radio whose position picked it");
+    final (first, second) = (Object(), Object());
+    cat.followSdr(sdr, first, left);
+    expect(cat.linkedRadioFor(sdr), right, reason: "a display's ask does not take it from the station");
+    await cat.setDesignated(kCapabilityScope, null, radio: right);
+    expect(cat.linkedRadioFor(sdr), left, reason: 'picked by no position, it follows the display that asked');
+    cat.followSdr(sdr, second, right);
+    cat.followSdr(sdr, first, left);
+    expect(cat.linkedRadioFor(sdr), right, reason: 'asking again for the same radio is no new ask');
+    final other = (await cat.addNode(typeKey: 'left-type', name: 'Other', config: const {})).uuid;
+    cat.followSdr(sdr, first, other);
+    expect(cat.linkedRadioFor(sdr), other, reason: 'a display changing its radio asks anew');
+    cat.followSdr(sdr, first, left);
+    cat.followSdr(sdr, second, null);
+    expect(cat.linkedRadioFor(sdr), left, reason: 'the display before it takes over');
+    cat.followSdr(sdr, first, null);
+    expect(cat.linkedRadioFor(sdr), isNull, reason: 'and with none left, nothing');
+    cat.followSdr(sdr, first, left);
+    cat.followSdr(sdr, second, other);
+    await cat.removeNode(other);
+    expect(cat.linkedRadioFor(sdr), left, reason: 'a radio removed hands the SDR to the display before it');
+  });
+
+  // A display's ask lasts while it is seen. Stored as the SDR's link, an older build would move the
+  // SDR to that radio, and this one's migration would make it the position's pick for good.
+  test("a display's ask is not saved as the SDR's link", () async {
+    final left = (await cat.addNode(typeKey: 'left-type', name: 'Left', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, null);
+    final sdr = (await cat.addNode(typeKey: 'sdr-type', name: 'SDR', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, null);
+    cat.followSdr(sdr, Object(), left);
+    expect(cat.linkedRadioFor(sdr), left);
+    await cat.updateNode(cat.nodeFor(sdr)!);
+    final saved = jsonDecode(prefs.getString('stationEquipment')!) as Map<String, dynamic>;
+    expect(((saved['nodes'] as Map)[sdr] as Map)['config'], containsPair('sdrRadio', 'none'));
+  });
+
+  test('an SDR no position picked follows the radio a display names, dial and all', () async {
+    final left = (await cat.addNode(typeKey: 'left-type', name: 'Left', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, null);
+    final sdr = (await cat.addNode(typeKey: 'sdr-type', name: 'SDR', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, null);
+    expect(cat.linkedRadioFor(sdr), isNull);
+    await cat.connect(sdr);
+    await cat.connect(left);
+    final sink = sdrDriver.sessions.single.sink as SdrSink;
+    expect(sink.linkedVfoHz, isNull);
+    cat.followSdr(sdr, Object(), left);
+    expect(sink.linkedVfoHz, 14074000);
+  });
+
+  test('a band scope may draw a radio through an SDR, where SDRs are, and the scopes list offers it', () async {
+    final left = (await cat.addNode(typeKey: 'left-type', name: 'Left', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, null);
+    final sdr = (await cat.addNode(typeKey: 'sdr-type', name: 'SDR', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, null);
+    final scene = CatSpectrumSource(cat, settings: settings);
+    expect(scene.resolveScope(sdr), isNull, reason: 'with SDR receivers off there is no SDR to draw');
+    await settings.setExperimentEnabled('fall', true);
+    expect(scene.resolveScope(sdr), sdr);
+    expect(scene.resolveScope(left), isNull, reason: 'a radio is no scope to draw another radio through');
+    expect([for (final choice in equipmentChoices(cat, 'scope', sdrs: true)) choice['value']], [sdr]);
+    expect(equipmentChoices(cat, 'scope', sdrs: false), isEmpty, reason: 'offered where SDRs are not, it would draw nothing');
+    expect([for (final choice in equipmentChoices(cat, 'radio', sdrs: true)) choice['value']], [left]);
+    // Named with no radio, the display shows radio1, and the SDR follows it.
+    final display = Object();
+    scene.followScope(sdr, display, null);
+    expect(cat.linkedRadioFor(sdr), left);
+    scene.leaveScope(sdr, display);
+    expect(cat.linkedRadioFor(sdr), isNull);
+    // A radio is not an SDR: asked to follow, it keeps following nothing.
+    cat.followSdr(left, Object(), left);
+    expect(cat.linkedRadioFor(left), isNull);
+    // Drawn while the SDR follows another radio, a control's picture, dial marker and clicks would
+    // be that radio's; named as no SDR, it would draw nothing with no word why.
+    final right = (await cat.addNode(typeKey: 'right-type', name: 'Right', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, sdr, radio: right);
+    expect(scene.scopeWhyNot(sdr, right), isNull);
+    expect(scene.scopeWhyNot(sdr, left), contains('Right'), reason: "the station's link holds it for Right");
+    final radio1 = (cat.radio1 as LocalRadio).uuid;
+    expect(scene.scopeWhyNot(sdr, null), scene.scopeWhyNot(sdr, radio1), reason: 'named with no radio, radio1');
+    expect(scene.scopeWhyNot(left, left), isNotNull, reason: 'no SDR');
+  });
+
+  test("a radio read through an SDR answers the SDR's scope, and sets it", () async {
+    // A pane drawing a radio through an SDR reads and sets the scope it draws: read through the
+    // radio's own, its levels and span would be another scope's.
+    final left = (await cat.addNode(typeKey: 'left-type', name: 'Left', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, null);
+    final sdr = (await cat.addNode(typeKey: 'sdr-type', name: 'SDR', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, null);
+    await settings.setExperimentEnabled('fall', true);
+    await cat.connect(left);
+    await cat.connect(sdr);
+    await settle();
+    final panel = PanelRadioService(cat, radio, sdrEnabled: () => settings.experimentEnabled('fall'));
+    expect(panel.readFor(left)['spectrum'], isNull, reason: 'Left has no scope of its own');
+    final through = panel.readFor(left, scope: sdr);
+    expect(through['id'], left, reason: 'still the radio: what a pane tunes');
+    expect(through['spectrum'], isNotNull);
+    expect(panel.readFor(left, scope: left)['spectrum'], isNull, reason: 'a scope that is no SDR is none');
+    expect(panel.setSpectrum({'id': left, 'scope': left, 'spanHz': 96000})['reason'], 'disconnected', reason: 'nor set as the radio\'s own');
+    expect(panel.setSpectrum({'id': left, 'scope': 42, 'spanHz': 96000})['reason'], 'invalid');
+    final set = panel.setSpectrum({'id': left, 'scope': sdr, 'spanHz': 96000});
+    expect(set['accepted'], isTrue, reason: '$set');
+    // Answered with the radio's own read, a pane redrawing its controls from the answer would show
+    // no scope, or another scope's span, straight after a set that took.
+    expect((set['state'] as Map)['spectrum'], isNotNull, reason: "the state is the scope's it set");
+    expect(panel.setSpectrum({'id': left, 'spanHz': 96000})['accepted'], isFalse, reason: 'without it, the radio\'s own scope, which it has not');
+    // Read or set while the SDR follows another radio, a pane would move the picture drawn for it.
+    final right = (await cat.addNode(typeKey: 'right-type', name: 'Right', config: const {})).uuid;
+    await cat.setDesignated(kCapabilityScope, sdr, radio: right);
+    expect(panel.readFor(left, scope: sdr)['spectrum'], isNull);
+    expect(panel.setSpectrum({'id': left, 'selection': left, 'scope': sdr, 'spanHz': 48000})['reason'], 'disconnected');
   });
 
   test("the SDR reads its linked radio's dial through its sink", () async {

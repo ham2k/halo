@@ -29,7 +29,7 @@ void main() {
   test("a panel's form names the station's radios in its system list, not the list's name", () async {
     final [radio, _] = await panelFormElements(lists, panel);
     expect(radio['options'], [
-      {'label': 'Current Radio', 'value': 'A'},
+      {'label': 'Current Radio', 'value': 'A', 'phrase': 'the main configured radio'},
       {'label': 'FT-891', 'value': 'ft891'},
     ]);
   });

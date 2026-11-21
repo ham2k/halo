@@ -622,6 +622,10 @@ Each is a full task. Nothing is visible to the operator before phase 3.
 9. **The antenna graph and its solver** (§ 7).
 10. **Extension surface** for capabilities, positions and sets, and logical addresses wherever an
     id is taken today (§ 8.4), with tags (§ 8.2).
+    *Status: the first piece is built: a scene band scope draws its radio through a `scope`, an
+    SDR from `$core.scopes`, with `scope` in `readRadio` and `setRadioSpectrum` (extension API 31;
+    cat.md § SDR receivers). A Flex acting as an SDR joins the list once a Flex can be a position's
+    scope.*
 
 Phases 5 to 10 do not depend on each other and can be reordered.
 

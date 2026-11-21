@@ -21,13 +21,14 @@ class _Station extends ChangeNotifier implements SceneSpectrumSource {
   final devices = <String, ({Map<String, num> numbers, Map<String, String> words})>{};
   final kinds = {'rot-1': 'rotator', 'sw-1': 'antennaSwitch'};
   final named = <String?>[];
+  String designated = 'rig-a';
 
   void report() => notifyListeners();
 
   @override
   String? resolve(String? radio) {
     named.add(radio);
-    final id = radio ?? 'rig-a';
+    final id = radio ?? designated;
     return radios.containsKey(id) ? id : null;
   }
 
@@ -64,12 +65,47 @@ class _Station extends ChangeNotifier implements SceneSpectrumSource {
   void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false}) {}
   @override
   bool ledElsewhere(String uuid, Object owner) => false;
+  final drawn = <String>[];
   @override
-  Stream<SpectrumFrame> frames(String uuid, Object owner) => const Stream.empty();
+  Stream<SpectrumFrame> frames(String uuid, Object owner) {
+    drawn.add(uuid);
+    return const Stream.empty();
+  }
+
   @override
   String? problem(String uuid) => null;
   @override
   String? cropped(String uuid, Object owner) => null;
+  final sdrs = <String>{};
+  final follows = <(String, String?)>[];
+  final _asked = <Object, (String, String)>{};
+
+  /// The radio an SDR follows for someone else: the station's link, or another display's ask.
+  final heldFor = <String, String>{};
+  @override
+  String? resolveScope(String scope) => sdrs.contains(scope) ? scope : null;
+  @override
+  String? scopeWhyNot(String scope, String? radio) => !sdrs.contains(scope)
+      ? 'no such SDR'
+      : switch (heldFor[scope]) {
+          final other? when other != (radio ?? designated) => 'following $other',
+          _ => null,
+        };
+  // As the station keeps them: an ask repeated is no new ask.
+  @override
+  void followScope(String scope, Object owner, String? radio) {
+    final ask = (scope, radio ?? designated);
+    if (_asked[owner] == ask) return;
+    _asked[owner] = ask;
+    follows.add(ask);
+  }
+
+  @override
+  void leaveScope(String scope, Object owner) {
+    _asked.remove(owner);
+    follows.add((scope, null));
+  }
+
   @override
   double? vfoHz(String uuid) => null;
   @override
@@ -449,6 +485,135 @@ void main() {
       await show(tester, doc, station);
       expect(station.named, contains('rig-b'), reason: "the source's radio, not a node called `sub`");
       expect(station.named, isNot(contains('sub')));
+    });
+
+    // The SDR has one tuner: a display that stopped asking and never said so would hold it on a
+    // radio nobody is looking at.
+    testWidgets('can be named by a band scope drawn through an SDR, which follows it while shown', (tester) async {
+      final station = _Station()..sdrs.add('sdr-x');
+      final doc = scene(
+        controls: [
+          {'id': 'scope', 'kind': 'bandScope', 'label': 'Scope', 'radio': 'sub', 'scope': 'sdr-x'},
+        ],
+        layout: {
+          'column': [
+            {'control': 'scope', 'flex': 1},
+          ],
+        },
+      );
+      await show(tester, doc, station);
+      expect(station.follows, [('sdr-x', 'rig-b')], reason: "the source's radio");
+      expect(station.drawn, ['sdr-x'], reason: "drawn through the SDR, not the radio's own scope");
+      await tester.pumpWidget(const SizedBox());
+      expect(station.follows.last, ('sdr-x', null));
+    });
+
+    // Drawn while the SDR follows another radio, the pane would show that radio's band under this
+    // one's name, and a click would retune that radio. Giving back its ask instead, it would never
+    // get the SDR once the other lets go.
+    testWidgets('drawn through an SDR following another radio, says so, and draws it once free', (tester) async {
+      final station = _Station()
+        ..sdrs.add('sdr-x')
+        ..heldFor['sdr-x'] = 'rig-a';
+      final doc = scene(
+        controls: [
+          {'id': 'scope', 'kind': 'bandScope', 'label': 'Scope', 'radio': 'sub', 'scope': 'sdr-x'},
+        ],
+        layout: {
+          'column': [
+            {'control': 'scope', 'flex': 1},
+          ],
+        },
+      );
+      await show(tester, doc, station);
+      expect(find.text('following rig-a'), findsOneWidget);
+      expect(station.drawn, isEmpty);
+      expect(station.follows, [('sdr-x', 'rig-b')], reason: 'asked all the same, to have it when it is free');
+      station
+        ..heldFor.clear()
+        ..report();
+      await tester.pump();
+      expect(find.text('following rig-a'), findsNothing);
+      expect(station.drawn, ['sdr-x']);
+    });
+
+    // An extension passing a form's value on names `""` for the form's `none`, the radio's own scope.
+    testWidgets('drawn through an empty scope, draws its radio\'s own', (tester) async {
+      final station = _Station()..sdrs.add('sdr-x');
+      final doc = scene(
+        controls: [
+          {'id': 'scope', 'kind': 'bandScope', 'label': 'Scope', 'radio': 'sub', 'scope': ''},
+        ],
+        layout: {
+          'column': [
+            {'control': 'scope', 'flex': 1},
+          ],
+        },
+      );
+      await show(tester, doc, station);
+      expect(station.drawn, ['rig-b']);
+      expect(station.follows, isEmpty);
+    });
+
+    // Said as no radio, a pane would send the operator looking at a radio that is connected.
+    testWidgets('drawn through an SDR the station does not have, says that rather than no radio', (tester) async {
+      final station = _Station();
+      final doc = scene(
+        controls: [
+          {'id': 'scope', 'kind': 'bandScope', 'label': 'Scope', 'radio': 'sub', 'scope': 'sdr-gone'},
+        ],
+        layout: {
+          'column': [
+            {'control': 'scope', 'flex': 1},
+          ],
+        },
+      );
+      await show(tester, doc, station);
+      expect(find.text('no such SDR'), findsOneWidget);
+      expect(station.drawn, isEmpty);
+    });
+
+    // Drawn for a radio that is not there, the SDR would follow nothing of the control's, and its
+    // dial marker and clicks would be whichever radio the station links it to.
+    testWidgets('drawn through an SDR, draws nothing for a radio that is not there', (tester) async {
+      final station = _Station()..sdrs.add('sdr-x');
+      final doc = scene(
+        controls: [
+          {'id': 'scope', 'kind': 'bandScope', 'label': 'Scope', 'radio': 'rig-gone', 'scope': 'sdr-x'},
+        ],
+        layout: {
+          'column': [
+            {'control': 'scope', 'flex': 1},
+          ],
+        },
+      );
+      await show(tester, doc, station);
+      expect(find.text('no radio'), findsOneWidget);
+      expect(station.follows, isEmpty);
+    });
+
+    // Asked only when the control's `radio` changed, a band scope naming no radio would keep the SDR
+    // on the radio designated when it was first shown: its dial, and its clicks, on a radio the
+    // operator moved off.
+    testWidgets('drawn through an SDR for the designated radio, has the SDR follow it as it moves', (tester) async {
+      final station = _Station()..sdrs.add('sdr-x');
+      final doc = scene(
+        controls: [
+          {'id': 'scope', 'kind': 'bandScope', 'label': 'Scope', 'scope': 'sdr-x'},
+        ],
+        layout: {
+          'column': [
+            {'control': 'scope', 'flex': 1},
+          ],
+        },
+      );
+      await show(tester, doc, station);
+      expect(station.follows, [('sdr-x', 'rig-a')]);
+      station
+        ..designated = 'rig-b'
+        ..report();
+      await tester.pump();
+      expect(station.follows, [('sdr-x', 'rig-a'), ('sdr-x', 'rig-b')]);
     });
   });
 

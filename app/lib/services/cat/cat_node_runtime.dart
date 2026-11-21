@@ -137,6 +137,10 @@ class _NodeRuntime {
   /// of its own, in the operator's words: see [CatService.spectrumCroppedWhy].
   final spectrumCrops = <Object, String>{};
 
+  /// For an SDR, the radio each display naming it asked it to follow, in the
+  /// order they asked: see [CatService.followSdr].
+  final sdrFollows = <Object, String>{};
+
   /// The speed and reference level the other sweeps were last given.
   (SpectrumSpeed?, double?)? spectrumLook;
 

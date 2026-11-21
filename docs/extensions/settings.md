@@ -222,11 +222,16 @@ app resolves before rendering: `$core.bands` (the extended band vocabulary,
 the popular bands flagged `common`) and `$core.modes` (every ADIF mode and
 submode, the main ones flagged `common`). `$core.radios`, `$core.rotators` and
 `$core.antennaSwitches` (API 23) are the station's own, each labeled by its
-name with its id as the value. `$core.radioChoices` (API 28) is for a field
+name with its id as the value; `$core.scopes` (API 31) lists the station's
+SDRs the same way, for a band scope's `scope`, and is empty where the app
+draws no SDRs. `$core.radioChoices` (API 28) is for a field
 that picks the radio something shows: first the radio a logging set works, its
 value `A` or `B` as `host.readRadio` takes it ("Current Radio"; under SO2R
 "Radio for Position A" and "Radio for Position B"), then each of the station's
-radios as `$core.radios` lists them. A panel's own `form`, behind its gear and
+radios as `$core.radios` lists them. Each set carries a `phrase` (API 31) for a
+description that says the choice with `${value}`: "the main configured radio",
+or under SO2R "the radio selected for position A" and "…B"; a radio's is its
+name. A panel's own `form`, behind its gear and
 in its settings dialog, resolves system lists from API 28; on an older app
 such a field fails to build there, so a panel naming one there declares 28. A
 field naming a system list may add `none` (API 23), a label for a first option

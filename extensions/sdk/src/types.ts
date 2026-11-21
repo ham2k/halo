@@ -3541,6 +3541,9 @@ export type FormFieldType =
 export interface FormFieldOption {
   label: string
   value: any
+  /// The option's words where the field's `description` says `${value}`; its label where it has
+  /// none. Extension API 31.
+  phrase?: string
   /// Only used when fieldType === 'multiselect': disclosure tiers.
   /// `common: true` options show upfront; unflagged ones sit behind the
   /// first disclosure step; `uncommon: true` ones behind the second (the
@@ -3669,8 +3672,12 @@ export interface FormField {
   /// description of what the current value means (e.g. "Always in Light
   /// Mode"), recomputed by the extension each time `getDefinition` runs so
   /// it can reflect the field's current value. Ignored when `icon` isn't
-  /// set.
+  /// set. On a settings list's row and in a segmented choice, `${value}` in
+  /// it is the chosen option's `phrase`, or its label (extension API 31), so a
+  /// fixed form can say what is chosen.
   description?: string
+  /// A checkbox's description, on a settings list's row, while it is off. Extension API 31.
+  descriptionOff?: string
   /// Show this field only while a sibling field holds one of these values.
   /// `equals` may be a single value or a list meaning "any of"; naming a field
   /// that doesn't exist reads as null, so the element simply stays hidden.
@@ -4364,6 +4371,8 @@ export interface PanelRadioSpectrumSet {
   /** Reject if this identity no longer matches the selected radio. */
   id: string
   selection?: string
+  /** An SDR the radio is drawn through (a band scope's `scope`): its scope is the one set. Extension API 31. */
+  scope?: string
   mode?: "center" | "fixed"
   spanHz?: number
   refLevelDb?: number

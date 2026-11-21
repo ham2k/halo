@@ -46,17 +46,8 @@ class CatSpectrumSource implements SceneSpectrumSource {
   /// `radio` values stay the radio's whichever node draws.
   @override
   String? resolve(String? radio) {
-    final uuid = radio == null
-        ? switch (cat.radio1) {
-            LocalRadio(:final uuid) => uuid,
-            _ => null,
-          }
-        // A node that is not a radio — a keyer, a switch — has no scope to name.
-        : switch (cat.nodeFor(radio)) {
-            final node? when cat.typeFor(node)?.category == kCategoryTransceiver => node.uuid,
-            _ => null,
-          };
-    if (uuid == null || !(settings?.experimentEnabled('fall') /* stored key, see experiments.yaml */ ?? false)) return uuid;
+    final uuid = _radioNode(radio);
+    if (uuid == null || !_sdrs) return uuid;
     return cat.spectrumNodeFor(uuid);
   }
 
@@ -78,6 +69,44 @@ class CatSpectrumSource implements SceneSpectrumSource {
 
   @override
   String? cropped(String uuid, Object owner) => cat.spectrumCroppedWhy(uuid, owner);
+
+  bool get _sdrs => settings?.experimentEnabled('fall') /* stored key, see experiments.yaml */ ?? false;
+
+  /// The radio a control names: radio1 for none, and nothing for a node that is not a radio — a
+  /// keyer, a switch — which has no scope to name. [resolve] and [followScope] agree through it.
+  String? _radioNode(String? radio) => switch (radio) {
+    null => switch (cat.radio1) {
+      LocalRadio(:final uuid) => uuid,
+      _ => null,
+    },
+    final id => switch (cat.nodeFor(id)) {
+      final node? when cat.typeFor(node)?.category == kCategoryTransceiver => node.uuid,
+      _ => null,
+    },
+  };
+
+  @override
+  String? resolveScope(String scope) => _sdrs && cat.isSdr(scope) ? scope : null;
+
+  @override
+  String? scopeWhyNot(String scope, String? radio) {
+    if (resolveScope(scope) == null) return t.settings.station.spectrumScopeUnavailable;
+    return switch (cat.linkedRadioFor(scope)) {
+      final followed? when followed != _radioNode(radio) => switch (cat.nodeFor(followed)) {
+        final node? => t.settings.station.spectrumScopeFollows(radio: cat.radioNameFor(node)),
+        null => null,
+      },
+      _ => null,
+    };
+  }
+
+  /// [radio] as [resolve] takes it; one that is no radio here has the SDR follow nothing of this
+  /// display's.
+  @override
+  void followScope(String scope, Object owner, String? radio) => cat.followSdr(scope, owner, _radioNode(radio));
+
+  @override
+  void leaveScope(String scope, Object owner) => cat.followSdr(scope, owner, null);
 
   @override
   double? vfoHz(String uuid) => switch (_radioOf(uuid)) {

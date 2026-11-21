@@ -1318,7 +1318,7 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
         // A `radio` group laid out as one control: for a short, exclusive
         // choice (two or three words) that decides what the rest of the form
         // asks for, so the whole choice reads at a glance.
-        final description = el['description'] as String?;
+        final description = _describedNow(el);
         return Focus(
           focusNode: _focusNodes[key],
           child: inset(

@@ -368,9 +368,12 @@ export const host = {
   async listRadios(): Promise<PanelRadioState[]> {
     return (await hostCallFn()("listRadios", {})) as PanelRadioState[]
   },
-  /** `id` is a radio's id, or `"A"` / `"B"` for a logging set's radio; omitted, the logging radio. */
-  async readRadio(id?: string): Promise<PanelRadioState | null> {
-    return (await hostCallFn()("readRadio", { ...(id ? { id } : {}) })) as PanelRadioState | null
+  /**
+   * `id` is a radio's id, or `"A"` / `"B"` for a logging set's radio; omitted, the logging radio.
+   * `scope` (API 31), an SDR's id: the radio as drawn through that SDR, its `spectrum` the SDR's.
+   */
+  async readRadio(id?: string, options?: { scope?: string }): Promise<PanelRadioState | null> {
+    return (await hostCallFn()("readRadio", { ...(id ? { id } : {}), ...(options?.scope ? { scope: options.scope } : {}) })) as PanelRadioState | null
   },
   async setRadioConnection(args: PanelRadioTarget & { connected: boolean }): Promise<PanelRadioResult> {
     return (await hostCallFn()("setRadioConnection", { ...args })) as PanelRadioResult

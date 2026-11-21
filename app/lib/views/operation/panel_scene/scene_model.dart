@@ -1231,6 +1231,7 @@ class SceneSpectrumSpec {
     'minWidthHz',
     'maxWidthHz',
     'secondary',
+    'scope',
     'window',
     'centerHz',
     'gestures',
@@ -1242,6 +1243,10 @@ class SceneSpectrumSpec {
 
   /// A station node's id. Null is the designated radio.
   final String? radio;
+
+  /// An SDR's id: the scope to draw [radio] through instead of its own, the
+  /// SDR following [radio]'s dial while the control is seen.
+  final String? scope;
   final bool pan, waterfall;
 
   /// Which way the waterfall moves; the panadapter sits on the side it
@@ -1379,6 +1384,8 @@ class SceneSpectrumSpec {
 
   SceneSpectrumSpec(Map<dynamic, dynamic> json)
     : radio = json['radio'] == null ? null : string(json, 'radio'),
+      // `""` is a form's `none`, the radio's own scope, as an extension passing its value on names it.
+      scope = json['scope'] == null || json['scope'] == '' ? null : string(json, 'scope'),
       flow = SceneSpectrumFlow.values.byName(_oneOf(json, 'flow', const ['down', 'up', 'right', 'left']) ?? 'down'),
       reversed = _reversed(json),
       // `pan` is the spectrum's name before extension API 17.

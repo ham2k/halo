@@ -107,6 +107,20 @@ abstract class SceneSpectrumSource {
   /// not the app's to move, or the panel may not command the radio.
   bool recenter(String uuid, Object owner, int centerHz);
 
+  /// The SDR a control's `scope` names, to draw instead of its radio's own
+  /// scope; null when it names none this station can draw.
+  String? resolveScope(String scope);
+
+  /// Why a control naming [radio], as [resolve] takes it, cannot draw SDR
+  /// [scope] now, in the operator's words: no such SDR here, or the SDR
+  /// following another radio's dial. Null when it can.
+  String? scopeWhyNot(String scope, String? radio);
+
+  /// [owner] draws SDR [scope] for [radio], as [resolve] takes it: the SDR
+  /// follows that radio's dial. [leaveScope] once it no longer does.
+  void followScope(String scope, Object owner, String? radio);
+  void leaveScope(String scope, Object owner);
+
   /// [owner] shows [widthHz] of [uuid]'s sweeps — its `span`, or the
   /// operator's zoom; 0 where it names neither and draws the whole sweep —
   /// or null once it shows none: where the span is the app's to choose, the
@@ -187,6 +201,9 @@ class SceneSpectrumView extends StatefulWidget {
   /// the node its scene's radio source of that name gives (`PanelScene.radioNodeFor`).
   final String? radio;
 
+  /// An SDR to draw the radio through instead of its own scope ([SceneSpectrumSpec.scope]).
+  final String? scope;
+
   /// Off while the pane or the app is hidden: the radio's scope stops with
   /// the last display that is actually seen.
   final bool awake;
@@ -228,6 +245,7 @@ class SceneSpectrumView extends StatefulWidget {
     required this.control,
     required this.source,
     required this.radio,
+    this.scope,
     required this.awake,
     this.values = const {},
     this.onHover,
@@ -254,6 +272,9 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
   /// The width last told to a source, which source and node it was told for,
   /// and whether as a secondary control: see [SceneSpectrumSource.showWidth].
   (SceneSpectrumSource, String, int, bool)? _shown;
+
+  /// The SDR [_followScope] asked to follow this control's radio, drawn or not.
+  (SceneSpectrumSource, String)? _scopeFollowed;
 
   /// The last sweep in full, its levels averaged.
   SpectrumFrame? _sweep;
@@ -572,44 +593,17 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
     setState(() {});
   }
 
-  /// A [SceneSpectrumSpec.secondary] control while a display that may move the
-  /// scope shows its radio: without one, it asks of the scope as any control
-  /// does, beside any other secondary one.
-  /// With no radio to ask, or a scope it could neither move nor size, it stays
-  /// secondary: asking would gain nothing, and its pan would be held to the sweep.
-  bool get _secondary {
-    final (source, uuid) = (widget.source, _uuid);
-    if (!_spec.secondary) return false;
-    if (source == null || uuid == null) return true;
-    if (!source.canRecenter(uuid) && source.maxWidthHz(uuid) == null) return true;
-    return source.ledElsewhere(uuid, this);
-  }
-
   /// Subscribes to the radio this control names, while it is seen.
   void _follow() {
+    // Asked first: whether the SDR follows this control's radio is what [_subscribe] draws by.
+    _followScope();
     _subscribe();
     _showWidth();
     _standIn();
   }
 
-  /// Tells the source the width this control crops its sweeps to while it
-  /// draws them, 0 for the whole sweep; a [SceneSpectrumSpec.secondary]
-  /// control none, so its width widens no scope.
-  void _showWidth() {
-    final (source, uuid, width) = (widget.source, _uuid, (_viewWidth ?? _number(_spec.span))?.round());
-    // Whether it is secondary is part of what it tells: the same width asked as the other kind
-    // leads, or stops leading, another band map.
-    final now = source == null || uuid == null || _secondary ? null : (source, uuid, width == null || width <= 0 ? 0 : width, _spec.secondary);
-    if (now == _shown) return;
-    // A zoom only changes the width: given back first, every display would hear of one leaving and
-    // one arriving, several times a second.
-    if (_shown case (final source, final uuid, _, _) when now?.$1 != source || now?.$2 != uuid) source.showWidth(uuid, this, null);
-    _shown = now;
-    if (now case (final source, final uuid, final width, final secondary)) source.showWidth(uuid, this, width, secondary: secondary);
-  }
-
   void _subscribe() {
-    final resolved = widget.source?.resolve(widget.radio);
+    final resolved = _resolved;
     final identity = (source: widget.source, uuid: resolved);
     final changed = identity != _historyIdentity;
     if (changed) {
@@ -894,6 +888,7 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
     widget.source?.changes.removeListener(_onSourceChanged);
     _subscription?.cancel();
     if (_shown case (final source, final uuid, _, _)) source.showWidth(uuid, this, null);
+    if (_scopeFollowed case (final source, final uuid)) source.leaveScope(uuid, this);
     _staleTimer?.cancel();
     _cropTimer?.cancel();
     _settleTimer?.cancel();
@@ -973,13 +968,13 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
   @override
   Widget build(BuildContext context) {
     final source = widget.source;
-    final uuid = _uuid ?? source?.resolve(widget.radio);
+    final uuid = _uuid ?? _resolved;
     final message = _sweepless
         ? null
         : source == null
         ? context.t.settings.station.spectrumUnavailable
         : uuid == null
-        ? source.noRadio
+        ? _scopeWhyNot ?? source.noRadio
         : source.problem(uuid) ?? (_stale ? source.waiting : null);
     final scheme = Theme.of(context).colorScheme;
     final spec = _spec;

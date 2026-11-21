@@ -296,6 +296,14 @@ export type PanelSceneSpectrumNumber = number | string
 export interface PanelSceneSpectrum {
   /** A radio's id from `listRadios`, or the name of the scene's radio source (API 23). Omitted, the designated radio. */
   radio?: string
+  /**
+   * An SDR's id from the `$core.scopes` system list: the scope to draw the radio through instead of
+   * its own. The SDR follows the radio's dial while the control is seen, and clicks tune the radio. An
+   * SDR the operator picked as a radio's scope stays with that radio; of several controls drawing an
+   * SDR nobody picked for different radios, the one shown last has it. A control whose SDR follows
+   * another radio draws nothing and says so. Extension API 31.
+   */
+  scope?: string
   /** Default `both`. `pan` is `spectrum`'s name before extension API 17. */
   display?: "both" | "spectrum" | "pan" | "waterfall"
   /**

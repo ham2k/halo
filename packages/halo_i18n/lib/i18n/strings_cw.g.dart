@@ -3172,6 +3172,8 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get spectrumNoRadio => '—· ——— / ·—· ·— —·· ·· ——— / —·—· ——— —· —· · —·—· — · —··';
 	@override String get spectrumWaiting => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·——· · —·—· — ·—· ··— —— …';
 	@override String get spectrumUnavailable => '··· ·——· · —·—· — ·—· ··— —— / —·· ·· ··· ·——· ·—·· ·— —·—— / ·· ··· / —· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·';
+	@override String get spectrumScopeUnavailable => '— ···· ·· ··· / ··· —·· ·—· / ·· ··· / —· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·';
+	@override String spectrumScopeFollows({required Object radio}) => '— ···· ·· ··· / ··· —·· ·—· / ·· ··· / ··—· ——— ·—·· ·—·· ——— ·—— ·· —· ——· / ${radio}';
 	@override String get spectrumNoDaxChannel => '· ···— · ·—· —·—— / —·· ·— —··— / ·· ——·— / —·—· ···· ·— —· —· · ·—·· / ——— —· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / ·· —· / ··— ··· ·';
 	@override String get spectrumNoPanadapter => '— ···· ·· ··· / ··· ·—·· ·· —·—· · / ···· ·— ··· / —· ——— / ·——· ·— —· ·— —·· ·— ·——· — · ·—· / ——— —· / — ···· · / ·—· ·— —·· ·· ———';
 	@override String spectrumStreamRefused({required Object code}) => '— ···· · / ·—· ·— —·· ·· ——— / ·—· · ··—· ··— ··· · —·· / ·— / —·· ·— —··— / ·· ——·— / ··· — ·—· · ·— —— / —·——· · ·—· ·—· ——— ·—· / ${code} —·——·—';
@@ -3815,6 +3817,8 @@ class _Translations$settings$systemLists$cw extends Translations$settings$system
 	// Translations
 	@override String get currentRadio => '—·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ———';
 	@override String radioForPosition({required Object position}) => '·—· ·— —·· ·· ——— / ··—· ——— ·—· / ·——· ——— ··· ·· — ·· ——— —· / ${position}';
+	@override String get currentRadioPhrase => '— ···· · / —— ·— ·· —· / —·—· ——— —· ··—· ·· ——· ··— ·—· · —·· / ·—· ·— —·· ·· ———';
+	@override String radioForPositionPhrase({required Object position}) => '— ···· · / ·—· ·— —·· ·· ——— / ··· · ·—·· · —·—· — · —·· / ··—· ——— ·—· / ·——· ——— ··· ·· — ·· ——— —· / ${position}';
 }
 
 // Path: keyboardShortcuts.sets
@@ -7609,6 +7613,8 @@ extension on TranslationsCw {
 			'settings.station.spectrumNoRadio' => '—· ——— / ·—· ·— —·· ·· ——— / —·—· ——— —· —· · —·—· — · —··',
 			'settings.station.spectrumWaiting' => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·——· · —·—· — ·—· ··— —— …',
 			'settings.station.spectrumUnavailable' => '··· ·——· · —·—· — ·—· ··— —— / —·· ·· ··· ·——· ·—·· ·— —·—— / ·· ··· / —· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
+			'settings.station.spectrumScopeUnavailable' => '— ···· ·· ··· / ··· —·· ·—· / ·· ··· / —· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
+			'settings.station.spectrumScopeFollows' => ({required Object radio}) => '— ···· ·· ··· / ··· —·· ·—· / ·· ··· / ··—· ——— ·—·· ·—·· ——— ·—— ·· —· ——· / ${radio}',
 			'settings.station.spectrumNoDaxChannel' => '· ···— · ·—· —·—— / —·· ·— —··— / ·· ——·— / —·—· ···· ·— —· —· · ·—·· / ——— —· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / ·· —· / ··— ··· ·',
 			'settings.station.spectrumNoPanadapter' => '— ···· ·· ··· / ··· ·—·· ·· —·—· · / ···· ·— ··· / —· ——— / ·——· ·— —· ·— —·· ·— ·——· — · ·—· / ——— —· / — ···· · / ·—· ·— —·· ·· ———',
 			'settings.station.spectrumStreamRefused' => ({required Object code}) => '— ···· · / ·—· ·— —·· ·· ——— / ·—· · ··—· ··— ··· · —·· / ·— / —·· ·— —··— / ·· ——·— / ··· — ·—· · ·— —— / —·——· · ·—· ·—· ——— ·—· / ${code} —·——·—',
@@ -8073,10 +8079,10 @@ extension on TranslationsCw {
 			'settings.station.yaesuMeterCaptureDescription' => '·—· · ·— —·· ··· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ·——· ——— ——··—— / ··· ·—— ·—· / ·— —· —·· / ·— ·—·· —·—· / —— · — · ·—· ··· / ·—— ···· ·· ·—·· · / — ·—· ·— —· ··· —— ·· — — ·· —· ——· / ·— —· —·· / ·——· ·—· ·· —· — ··· / — ···· · / ·—· ·— ·—— / ···— ·— ·—·· ··— · ··· / — ——— / — ···· · / ·—·· ——— ——· ·—·—·— / ··—· ——— ·—· / —··· ··— ·· ·—·· —·· ·· —· ——· / — ···· · / ··· —·—· ·— ·—·· · / —·—— ·— · ··· ··— / —·· ——— · ··· / —· ——— — / ·——· ··— —··· ·—·· ·· ··· ···· / — / — ···· · / ···— ·— ·—·· ··— · ··· / ·— ·—· · / —· ——— — / ··· ···· ——— ·—— —· / ·— ··· / —— · — · ·—· ··· ·—·—·—',
 			'settings.station.telemetryInterval' => '—— · — · ·—· / ·—· · ·— —·· ·· —· ——· / ·· —· — · ·—· ···— ·— ·—·· / —·——· —— ··· —·——·—',
 			'settings.station.telemetryIntervalDescription' => '···· ——— ·—— / ——— ··—· — · —· / — ——— / ·—· · ·— —·· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —— · — · ·—· ··· / ·—— ···· ·· ·—·· · / ·· — / ·· ··· / — ·—· ·— —· ··· —— ·· — — ·· —· ——· ·—·—·— / ·—·· · ·— ···— · / —··· ·—·· ·— —· —·— / ··—· ——— ·—· / — ···· · / ··—· ·— ··· — · ··· — / — ···· ·· ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / —·—· ·— —· / ···· ·— —· —·· ·—·· · ——··—— / ··— ·——· / — ——— / ··——— ————— ————— / —— ··· ·—·—·—',
-			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => '·— / ·—— ···· ——— ·—·· · / —· ··— —— —··· · ·—· / ——— ··—· / —— ·· ·—·· ·—·· ·· ··· · —·—· ——— —· —·· ··· ——··—— / ${min} / — ——— / ${max}',
-			'settings.station.pollInterval' => '·· —·· ·—·· · / ·——· ——— ·—·· ·—·· ·· —· ——· / ·· —· — · ·—· ···— ·— ·—·· / —·——· —— ··· —·——·—',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => '·— / ·—— ···· ——— ·—·· · / —· ··— —— —··· · ·—· / ——— ··—· / —— ·· ·—·· ·—·· ·· ··· · —·—· ——— —· —·· ··· ——··—— / ${min} / — ——— / ${max}',
+			'settings.station.pollInterval' => '·· —·· ·—·· · / ·——· ——— ·—·· ·—·· ·· —· ——· / ·· —· — · ·—· ···— ·— ·—·· / —·——· —— ··· —·——·—',
 			'settings.station.pollIntervalDescription' => ({required Object fallback}) => '···· ——— ·—— / ——— ··—· — · —· / — ——— / ·— ··· —·— / — ···· · / ·—· ·— —·· ·· ——— / ··—· ——— ·—· / ·· — ··· / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ·— —· —·· / —— ——— —·· · / ·—— ···· ·· ·—·· · / —· · ·· — ···· · ·—· / ·· ··· / —·—· ···· ·— —· ——· ·· —· ——· ·—·—·— / ·—·· · ·— ···— · / —··· ·—·· ·— —· —·— / ··—· ——— ·—· / ${fallback} / —— ··· ·—·—·—',
 			'settings.station.pollIntervalInvalid' => ({required Object min, required Object max}) => '·— / ·—— ···· ——— ·—·· · / —· ··— —— —··· · ·—· / ——— ··—· / —— ·· ·—·· ·—·· ·· ··· · —·—· ——— —· —·· ··· ——··—— / ${min} / — ——— / ${max}',
 			'settings.station.ratedPower' => '·—· ·— — · —·· / ·——· ——— ·—— · ·—· / —·——· ·—— —·——·—',
@@ -8334,6 +8340,8 @@ extension on TranslationsCw {
 			'settings.gridPrecisionDescription.eight' => '———·· / —·· ·· ——· ·· — ···',
 			'settings.systemLists.currentRadio' => '—·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ———',
 			'settings.systemLists.radioForPosition' => ({required Object position}) => '·—· ·— —·· ·· ——— / ··—· ——— ·—· / ·——· ——— ··· ·· — ·· ——— —· / ${position}',
+			'settings.systemLists.currentRadioPhrase' => '— ···· · / —— ·— ·· —· / —·—· ——— —· ··—· ·· ——· ··— ·—· · —·· / ·—· ·— —·· ·· ———',
+			'settings.systemLists.radioForPositionPhrase' => ({required Object position}) => '— ···· · / ·—· ·— —·· ·· ——— / ··· · ·—·· · —·—· — · —·· / ··—· ——— ·—· / ·——· ——— ··· ·· — ·· ——— —· / ${position}',
 			'commands.enableSyncFirst' => '· —· ·— —··· ·—·· · / ··· —·—— —· —·—· / ·· —· / ··· · — — ·· —· ——· ··· / ··—· ·· ·—· ··· — ·—·—·—',
 			'commands.fullResyncStarted' => '··—· ··— ·—·· ·—·· / ·—· · ··· —·—— —· —·—· / ··· — ·— ·—· — · —·· / — / ·—·· ——— —·—· ·— ·—·· / —·· ·— — ·— / ·—— ·— ··· / —··· ·— —·—· —·— · —·· / ··— ·——· / ··—· ·· ·—· ··· — ·—·—·—',
 			'commands.noDataFilesMatched' => ({required Object target}) => '—· ——— / —·· ·— — ·— / ··—· ·· ·—·· · ··· / —— ·— — —·—· ···· · —·· / ·—··—· ${target} ·—··—· ·—·—·—',
@@ -8585,12 +8593,12 @@ extension on TranslationsCw {
 			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '·—··—· ${source} ·—··—· / ·· ··· —· ·————· — / ··· ·——· ——— — — ·· —· ——· / ···· · ·—· · / — / ——— —· / ——— ··—· ··—· · ·—· ———··· / ${sources} ·—·—·—',
 			'spotting.selfSpotTo' => ({required Object sources}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — / — ——— / ${sources} ··——··',
 			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — / — ——— / ${sources} / ·—— ·· — ···· / ·—··—· ${comment} ·—··—· ··——··',
+			_ => null,
+		} ?? switch (path) {
 			'spotting.selfSpottingTo' => ({required Object sources}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — — ·· —· ——· / — ——— / ${sources} …',
 			'spotting.selfSpottingToComment' => ({required Object sources, required Object comment}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — — ·· —· ——· / — ——— / ${sources} ———··· / ${comment}',
 			'spotting.spotLastTo' => ({required Object sources}) => '··· ·——· ——— — / — ···· · / ·—·· ·— ··· — / ·—·· ——— ——· ——· · —·· / ——·— ··· ——— / — ——— / ${sources} ··——··',
 			'spotting.spotLastToWithComment' => ({required Object sources, required Object comment}) => '··· ·——· ——— — / — ···· · / ·—·· ·— ··· — / ·—·· ——— ——· ——· · —·· / ——·— ··· ——— / — ——— / ${sources} / ·—— ·· — ···· / ·—··—· ${comment} ·—··—· ··——··',
-			_ => null,
-		} ?? switch (path) {
 			'spotting.spottingLastTo' => ({required Object sources}) => '··· ·——· ——— — — ·· —· ——· / ·—·· ·— ··· — / ——·— ··· ——— / — ——— / ${sources} …',
 			'spotting.spottingLastToComment' => ({required Object sources, required Object comment}) => '··· ·——· ——— — — ·· —· ——· / ·—·· ·— ··· — / ——·— ··· ——— / — ——— / ${sources} ———··· / ${comment}',
 			'spotting.incompleteCall' => '—·—· ·— —· ·————· — / ··· ·——· ——— — / ·— —· / ·· —· —·—· ——— —— ·——· ·—·· · — · / —·—· ·— ·—·· ·—·· / — / ··—· ·· —· ·· ··· ···· / — ···· · / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ··—· ·· ·—· ··· — ·—·—·—',

@@ -53,10 +53,10 @@ class PanelRadioService {
   /// set's radio — Radio B only under SO2R, and with none the answer of a
   /// radio that is not there. Only reads take a letter: a command names the
   /// radio it may move by its id.
-  Map<String, dynamic> readFor(String? id) => switch (id) {
-    'A' => read(),
-    'B' => read(cat.radio2 ?? _noRadio),
-    _ => read(id),
+  Map<String, dynamic> readFor(String? id, {String? scope}) => switch (id) {
+    'A' => _read(null, scope),
+    'B' => _read(cat.radio2 ?? _noRadio, scope),
+    _ => _read(id, scope),
   };
 
   /// An id no node has: [read] answers it with every field empty.
@@ -68,7 +68,11 @@ class PanelRadioService {
   /// Null while the styles are not tracked (CatService.tracksStyle).
   Map<String, String>? opStyles() => cat.tracksStyle ? {for (final set in cat.styledRadios) set: cat.styleOf(set).value} : null;
 
-  Map<String, dynamic> read([String? selection]) {
+  Map<String, dynamic> read([String? selection]) => _read(selection, null);
+
+  /// [scope], an SDR's id, is the scope the radio is seen through instead of its own: its
+  /// `spectrum` is that SDR's.
+  Map<String, dynamic> _read(String? selection, String? scope) {
     final id =
         selection ??
         switch (cat.radio1) {
@@ -126,7 +130,10 @@ class PanelRadioService {
       'maxWatts': config?['maxWatts'] as num?,
       'modes': type == null ? const <String>[] : _settableModes(type, config!),
       'keying': live ? _keying(node.uuid) : null,
-      'spectrum': node == null || !live ? null : _spectrum(_spectrumNodeFor(node.uuid)),
+      'spectrum': switch (node == null || !live ? null : _scopeFor(node.uuid, scope)) {
+        final source? => _spectrum(source),
+        null => null,
+      },
     };
   }
 
@@ -171,6 +178,20 @@ class PanelRadioService {
   /// Must agree with the scene's `CatSpectrumSource.resolve`: the settings a
   /// panel reads and sets are those of the scope its control draws.
   String _spectrumNodeFor(String radioUuid) => sdrEnabled() ? cat.spectrumNodeFor(radioUuid) : radioUuid;
+
+  /// [radioUuid]'s own scope with no [scope], or an empty one; [scope] where it names an SDR the app can draw and
+  /// the SDR follows that radio or none; otherwise null. Must agree with the scene's
+  /// `CatSpectrumSource.scopeWhyNot`: a panel reading or setting a scope its control does not draw
+  /// would move a picture nobody sees, or one drawn for another radio.
+  String? _scopeFor(String radioUuid, String? scope) {
+    // `""` is a form's `none`, as an extension passing its value on names it.
+    if (scope == null || scope.isEmpty) return _spectrumNodeFor(radioUuid);
+    if (!sdrEnabled() || !cat.isSdr(scope)) return null;
+    return switch (cat.linkedRadioFor(scope)) {
+      final other? when other != radioUuid => null,
+      _ => scope,
+    };
+  }
 
   /// The radio's scope as the radio reports it, and what it accepts. Null for
   /// a radio with none; the sweeps themselves are drawn by the host. [uuid]
@@ -228,11 +249,13 @@ class PanelRadioService {
   /// [read] like every other reading.
   Map<String, dynamic> setSpectrum(Map<String, dynamic> args) {
     final selection = args['selection'] as String?;
-    final state = read(selection);
+    if (args['scope'] case final scope? when scope is! String) return {'accepted': false, 'reason': 'invalid', 'state': read(selection)};
+    final scope = args['scope'] as String?;
+    final state = _read(selection, scope);
     if (args['id'] == null || args['id'] != state['id']) return {'accepted': false, 'reason': 'changed', 'state': state};
-    final source = _spectrumNodeFor(state['id'] as String);
-    final session = cat.spectrumSessionFor(source);
-    if (session == null || session.spectrumUnavailable != null) return {'accepted': false, 'reason': 'disconnected', 'state': state};
+    final source = _scopeFor(state['id'] as String, scope);
+    final session = source == null ? null : cat.spectrumSessionFor(source);
+    if (source == null || session == null || session.spectrumUnavailable != null) return {'accepted': false, 'reason': 'disconnected', 'state': state};
     T? pick<T extends Enum>(List<T> values, Object? name) => name == null ? null : values.asNameMap()[name];
     final span = args['spanHz'], ref = args['refLevelDb'];
     final mode = pick(SpectrumMode.values, args['mode']), speed = pick(SpectrumSpeed.values, args['speed']);
@@ -249,7 +272,7 @@ class PanelRadioService {
     }
     final taken = cat.setSpectrum(source, SpectrumRequest(mode: mode, spanHz: (span as num?)?.round(), refLevelDb: (ref as num?)?.toDouble(), speed: speed));
     // Not queued for later: a scope runs only while a display shows it.
-    return {'accepted': taken, if (!taken) 'reason': 'stopped', 'state': read(selection)};
+    return {'accepted': taken, if (!taken) 'reason': 'stopped', 'state': _read(selection, scope)};
   }
 
   Map<String, dynamic> setConnection(Map<String, dynamic> args) {

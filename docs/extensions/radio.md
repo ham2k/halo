@@ -265,6 +265,14 @@ and leaves `spanHz` alone; setting `spanHz` too has the panels take turns.
 nearer. It answers `stopped` when no control is running the scope; nothing
 is queued for later.
 
+A panel drawing its radio through an SDR (a band scope's `scope`, API 31)
+reads and sets that SDR's scope instead: `host.readRadio(id, { scope })`
+answers the radio with the SDR's `spectrum`, and `scope` in
+`setRadioSpectrum`'s arguments changes the SDR's. Where the control would
+draw nothing (the `scope` is no SDR of the station's, or the SDR follows
+another radio) the radio reads with `spectrum` `null`, and a set answers
+`disconnected`.
+
 ## Antenna switches and rotators
 
 Extension API 23. `host.listEquipment()` answers every antenna switch and

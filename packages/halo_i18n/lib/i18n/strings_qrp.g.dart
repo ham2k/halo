@@ -3172,6 +3172,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get spectrumNoRadio => 'no radio connected';
 	@override String get spectrumWaiting => 'waiting for the radio\'s spectrum…';
 	@override String get spectrumUnavailable => 'spectrum display is not available';
+	@override String get spectrumScopeUnavailable => 'this sdr is not available';
+	@override String spectrumScopeFollows({required Object radio}) => 'this sdr is following ${radio}';
 	@override String get spectrumNoDaxChannel => 'every dax iq channel on this radio is in use';
 	@override String get spectrumNoPanadapter => 'this slice has no panadapter on the radio';
 	@override String spectrumStreamRefused({required Object code}) => 'the radio refused a dax iq stream (error ${code})';
@@ -3815,6 +3817,8 @@ class _Translations$settings$systemLists$qrp extends Translations$settings$syste
 	// Translations
 	@override String get currentRadio => 'current radio';
 	@override String radioForPosition({required Object position}) => 'radio for position ${position}';
+	@override String get currentRadioPhrase => 'the main configured radio';
+	@override String radioForPositionPhrase({required Object position}) => 'the radio selected for position ${position}';
 }
 
 // Path: keyboardShortcuts.sets
@@ -7609,6 +7613,8 @@ extension on TranslationsQrp {
 			'settings.station.spectrumNoRadio' => 'no radio connected',
 			'settings.station.spectrumWaiting' => 'waiting for the radio\'s spectrum…',
 			'settings.station.spectrumUnavailable' => 'spectrum display is not available',
+			'settings.station.spectrumScopeUnavailable' => 'this sdr is not available',
+			'settings.station.spectrumScopeFollows' => ({required Object radio}) => 'this sdr is following ${radio}',
 			'settings.station.spectrumNoDaxChannel' => 'every dax iq channel on this radio is in use',
 			'settings.station.spectrumNoPanadapter' => 'this slice has no panadapter on the radio',
 			'settings.station.spectrumStreamRefused' => ({required Object code}) => 'the radio refused a dax iq stream (error ${code})',
@@ -8073,10 +8079,10 @@ extension on TranslationsQrp {
 			'settings.station.yaesuMeterCaptureDescription' => 'reads the radio\'s po, swr and alc meters while transmitting and prints the raw values to the log. for building the scale yaesu does not publish — the values are not shown as meters.',
 			'settings.station.telemetryInterval' => 'meter reading interval (ms)',
 			'settings.station.telemetryIntervalDescription' => 'how often to read the radio\'s meters while it is transmitting. leave blank for the fastest this connection can handle, up to 200 ms.',
-			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => 'a whole number of milliseconds, ${min} to ${max}',
-			'settings.station.pollInterval' => 'idle polling interval (ms)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => 'a whole number of milliseconds, ${min} to ${max}',
+			'settings.station.pollInterval' => 'idle polling interval (ms)',
 			'settings.station.pollIntervalDescription' => ({required Object fallback}) => 'how often to ask the radio for its frequency and mode while neither is changing. leave blank for ${fallback} ms.',
 			'settings.station.pollIntervalInvalid' => ({required Object min, required Object max}) => 'a whole number of milliseconds, ${min} to ${max}',
 			'settings.station.ratedPower' => 'rated power (w)',
@@ -8334,6 +8340,8 @@ extension on TranslationsQrp {
 			'settings.gridPrecisionDescription.eight' => '8 digits',
 			'settings.systemLists.currentRadio' => 'current radio',
 			'settings.systemLists.radioForPosition' => ({required Object position}) => 'radio for position ${position}',
+			'settings.systemLists.currentRadioPhrase' => 'the main configured radio',
+			'settings.systemLists.radioForPositionPhrase' => ({required Object position}) => 'the radio selected for position ${position}',
 			'commands.enableSyncFirst' => 'enable sync in settings first.',
 			'commands.fullResyncStarted' => 'full resync started — local data was backed up first.',
 			'commands.noDataFilesMatched' => ({required Object target}) => 'no data files matched "${target}".',
@@ -8585,12 +8593,12 @@ extension on TranslationsQrp {
 			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" isn\'t spotting here — on offer: ${sources}.',
 			'spotting.selfSpotTo' => ({required Object sources}) => 'self-spot to ${sources}?',
 			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'self-spot to ${sources} with "${comment}"?',
+			_ => null,
+		} ?? switch (path) {
 			'spotting.selfSpottingTo' => ({required Object sources}) => 'self-spotting to ${sources}…',
 			'spotting.selfSpottingToComment' => ({required Object sources, required Object comment}) => 'self-spotting to ${sources}: ${comment}',
 			'spotting.spotLastTo' => ({required Object sources}) => 'spot the last logged qso to ${sources}?',
 			'spotting.spotLastToWithComment' => ({required Object sources, required Object comment}) => 'spot the last logged qso to ${sources} with "${comment}"?',
-			_ => null,
-		} ?? switch (path) {
 			'spotting.spottingLastTo' => ({required Object sources}) => 'spotting last qso to ${sources}…',
 			'spotting.spottingLastToComment' => ({required Object sources, required Object comment}) => 'spotting last qso to ${sources}: ${comment}',
 			'spotting.incompleteCall' => 'can\'t spot an incomplete call — finish the callsign first.',
