@@ -164,6 +164,15 @@ void main() {
     expect(info!.qso['their'], isNot(contains('grid')));
   });
 
+  // Tx power is free text, and "NaN" parses: QSON carried as JSON, to the
+  // capture list or an extension, cannot hold it.
+  test('a Tx power that is no number of watts is left out', () {
+    for (final power in ['NaN', 'Infinity', '1e999']) {
+      expect(parseWsjtxQsoLogged(_qsoLoggedDatagram(txPower: power))!.qso.containsKey('power'), isFalse, reason: power);
+    }
+    expect(parseWsjtxQsoLogged(_qsoLoggedDatagram(txPower: '100'))!.qso['power'], 100);
+  });
+
   test('comments lead the notes, ahead of the contest exchange', () {
     final info = parseWsjtxQsoLogged(_qsoLoggedDatagram(comments: 'Great signal', exchangeSent: '599 05', exchangeReceived: '599 10'));
     expect(info!.qso['notes'], startsWith('Great signal'));
@@ -194,6 +203,32 @@ void main() {
       final a = parseWsjtxQsoLogged(_qsoLoggedDatagram())!;
       final b = parseWsjtxQsoLogged(_qsoLoggedDatagram())!;
       expect(wsjtxDedupeKey(a), wsjtxDedupeKey(b));
+    });
+  });
+
+  // A listener (`host.protocols`) hears every message type, so the header is
+  // read for each: a heartbeat is how it knows WSJT-X is there before any
+  // contact is logged.
+  group('readWsjtxHeader', () {
+    Uint8List message(int type, {int magic = 0xadbccbda}) {
+      final e = _Encoder()
+        ..uint32(magic)
+        ..uint32(3)
+        ..uint32(type)
+        ..utf8String('WSJT-X');
+      return e.build();
+    }
+
+    test('names the type and the sending program of any message', () {
+      expect(readWsjtxHeader(message(0)), (type: 0, clientId: 'WSJT-X'));
+      expect(wsjtxMessageTypes[readWsjtxHeader(message(5))!.type], 'qsoLogged');
+      expect(readWsjtxHeader(_qsoLoggedDatagram())!.type, wsjtxMessageTypes.indexOf('qsoLogged'));
+    });
+
+    test('reads nothing from bytes that are not a WSJT-X message, or stop short', () {
+      expect(readWsjtxHeader(message(0, magic: 0x12345678)), isNull);
+      final whole = message(0);
+      expect(readWsjtxHeader(Uint8List.sublistView(whole, 0, whole.length - 2)), isNull);
     });
   });
 }

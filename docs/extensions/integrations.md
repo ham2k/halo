@@ -107,6 +107,7 @@ Return nothing. What an integration says goes through the host:
 | To | Call | Page |
 | --- | --- | --- |
 | Send a contact, a score, a status to a service | `host.fetch`, to a host in the manifest's `domains` | [The host API](host.md#hostfetchurl-options) |
+| Tell another program on the network, in its own protocol: N1MM Logger+'s contact broadcast | `host.protocols.transmit`, for a protocol in the manifest's `protocols` | [The host API](host.md#hostprotocolstransmitprotocol-message--address-port-) |
 | Put a line under the call info | `host.fyi.post`, `host.fyi.clear` | [The host API](host.md#hostfyi) |
 | Raise a notice: a sign-in that failed, a service that refused | `host.statusBar.showNotice` | [The host API](host.md#hoststatusbar) |
 | Show what it sent, a score, a status | a `panel` registered beside it | [Panels](panels.md) |

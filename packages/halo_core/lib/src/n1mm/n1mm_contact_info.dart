@@ -4,13 +4,14 @@
 // Parses N1MM Logger+'s UDP broadcast `<contactinfo>` datagram — sent once
 // per QSO logged — into QSON. See "Listen for other apps".
 //
-// Only `<contactinfo>` is handled, N1MM's message for a NEWLY LOGGED QSO.
-// `<contactreplace>` (an edited QSO) and a deleted contact are different
-// message shapes and are deliberately not parsed here: an edit or delete
-// made in N1MM after capture does not reach the log. Every other datagram
+// The capture handles only `<contactinfo>`, N1MM's message for a NEWLY
+// LOGGED QSO: an edit (`<contactreplace>`) or delete (`<contactdelete>`) made
+// in N1MM after capture does not reach the log, and every other datagram
 // N1MM broadcasts (`<RadioInfo>`, `<lookupinfo>`, `<dynamicresults>`, ...)
-// is ignored the same way — [parseN1mmContactInfo] returns null for any
-// root element that isn't `contactinfo`.
+// is ignored — [parseN1mmContactInfo] returns null for any root element that
+// isn't `contactinfo`. [readN1mmMessage] reads any of them, for extensions
+// that listen to the protocol themselves (`host.protocols`), and
+// [n1mmContactFromFields] maps a replace's fields as it does an info's.
 //
 // A hand-rolled tag scan rather than a real XML parser: N1MM's fields are
 // flat (no nesting, no attributes), so this is the same tradeoff
@@ -40,14 +41,30 @@ class N1mmContactInfo {
 /// record with no callsign or no usable timestamp — nothing capturable
 /// either way.
 N1mmContactInfo? parseN1mmContactInfo(String datagram) {
+  final message = readN1mmMessage(datagram);
+  if (message == null || message.type != 'contactinfo') return null;
+  return n1mmContactFromFields(message.fields);
+}
+
+/// One N1MM datagram: its root element's name, lowercased, and its fields,
+/// names lowercased and entities decoded.
+typedef N1mmMessage = ({String type, Map<String, String> fields});
+
+/// Reads any N1MM datagram's root element and flat fields, or null for text
+/// that is not one XML element.
+N1mmMessage? readN1mmMessage(String datagram) {
   // N1MM prefixes every datagram with an XML declaration
   // (`<?xml version="1.0" encoding="utf-8"?>`) ahead of the root element —
   // confirmed against a live capture, not just the remembered spec.
   final withoutDeclaration = datagram.trim().replaceFirst(RegExp(r'^<\?xml[^>]*\?>\s*'), '');
   final root = RegExp(r'^\s*<([a-zA-Z][\w:-]*)>(.*)</\1>\s*$', dotAll: true).firstMatch(withoutDeclaration);
-  if (root == null || root.group(1)!.toLowerCase() != 'contactinfo') return null;
+  if (root == null) return null;
+  return (type: root.group(1)!.toLowerCase(), fields: _fields(root.group(2)!));
+}
 
-  final f = _fields(root.group(2)!);
+/// A `<contactinfo>` or `<contactreplace>` message's fields as QSON, or null
+/// for a record with no callsign or no usable timestamp.
+N1mmContactInfo? n1mmContactFromFields(Map<String, String> f) {
   final call = _present(f['call']);
   final startAtMillis = _timestamp(f['timestamp']);
   if (call == null || startAtMillis == null) return null;
@@ -129,13 +146,16 @@ String? _notesFor(Map<String, String> f) {
 
 /// N1MM's `band` field is a Cabrillo-style band code — the band's nominal
 /// frequency in MHz (`"14"` for 20m, `"1.8"` for 160m, `"144"` for 2m),
-/// confirmed against a live capture. NOT meters, despite the name.
+/// confirmed against a live capture. NOT meters, despite the name. A band
+/// that starts past a whole MHz is named by that MHz: `"18"` for 17m,
+/// `"24"` for 12m, `"10"` for 30m, none of which a frequency of that many
+/// MHz falls in.
 String? _bandFromN1mmCode(String? code) {
   final c = _present(code);
   if (c == null) return null;
   final mhz = double.tryParse(c);
   if (mhz == null || !mhz.isFinite || mhz <= 0) return null;
-  return bandForFrequency(mhz * 1000);
+  return bandForFrequency(mhz * 1000) ?? (mhz >= 5 ? bands.where((band) => (band.minKHz / 1000).floor() == mhz).firstOrNull?.name : null);
 }
 
 /// N1MM's `txfreq`/`rxfreq` are in tens of Hz, confirmed against a live

@@ -96,6 +96,77 @@ ws.onclose = (e) => host.setTimeout(connect, nextBackoff())
 - On the web build the browser sets the handshake's `User-Agent`, and plain
   `ws://` to a LAN address is blocked as mixed content.
 
+### `host.protocols.listen(protocol, { port, group? })`
+
+Extension API 31. Listens on a UDP port for another program's messages, in
+a protocol the app speaks, and returns at once, listening. The app reads
+each datagram and hands you the message in it, never its bytes; a datagram
+that is not the protocol's is dropped. Messages reach `onmessage` outside
+any hook call, as a WebSocket's frames do.
+
+```ts
+const n1mm = host.protocols.listen("n1mm", { port: 12060 })
+n1mm.onmessage = (message, from) => {
+  if (message.type === "contactinfo" && message.qso) remember(message.qso, from.address)
+}
+// from: { address, port }, where a program that sends from its own socket,
+// as WSJT-X does, takes replies.
+n1mm.onerror = (e) => host.log(`N1MM: ${e.message}`)
+```
+
+| Protocol | Program | Listen | Transmit | A message |
+| --- | --- | --- | --- | --- |
+| `n1mm` | N1MM Logger+'s UDP broadcast | every message | `contactinfo`, `contactreplace`, `contactdelete` | `{ type, fields, qso? }`: the root element, its fields with names lowercased, and a contact as a QSO |
+| `wsjtx` | WSJT-X | every message | the commands it takes: `reply`, `haltTx`, `freeText`, `highlightCallsign`, `configure`, … | `{ type, id, …fields }`: `heartbeat`, `status`, `decode`, `qsoLogged` with its `qso`, …, the program's `id`, and the message's fields as WSJT-X names them |
+| `pstrotator` | PstRotator's UDP Control | commands and answers | the same | `{ type: "command", azimuth?, elevation?, stop?, query? }`, `{ type: "position", azimuth? or elevation? }`, in whole degrees |
+
+- **The manifest's `protocols` is the grant**: each protocol with
+  `"listen"`, `"transmit"` or both. The install screen names the program and
+  what you do with it.
+- **A port is one socket**, shared by the app's own N1MM and WSJT-X
+  listeners and every extension on it. You hear everything that arrives on it, and a datagram a
+  program sends to one address reaches all of you.
+- `group` joins a multicast group, such as the one WSJT-X is set to send
+  to, or names the address on this device a program sends to. It is a
+  multicast or a local-network address.
+- **At most 8 listeners per bundle.** `close()` stops one, and
+  `onclose` follows. A port the app cannot bind gives `onerror`, then
+  `onclose`; a group it cannot join gives `onerror` alone.
+- **A runtime restart closes your listeners without an `onclose`.** Listen
+  again from `onActivation`.
+- **The web build has no UDP**: every listen ends in `onerror` and
+  `onclose`.
+
+### `host.protocols.transmit(protocol, message, { address, port })`
+
+Extension API 31. Resolves once the datagram is sent. The app writes it
+from `message`, so a message the protocol cannot say rejects, naming what
+is wrong.
+
+```ts
+await host.protocols.transmit("n1mm", { type: "contactinfo", qso, fields: { contestname: "CQWWSSB" } }, { address: "255.255.255.255", port: 12060 })
+```
+
+- **`address` is on the local network**: this device, a private address, a
+  broadcast or a multicast group. Never the internet.
+- **N1MM**: the app derives a contact's fields from `qso`, and lays
+  `fields` over them. Its `ID` is the QSO's `uuid` unless `fields` names
+  another, so a later `contactreplace` or `contactdelete` matches it. Which
+  program it says it comes from, its `app`, is yours to put in `fields`.
+- **WSJT-X** takes commands on the socket it sends from: send them to the
+  `from` address and port of a message it sent, naming its `id`. A `reply`
+  carries a `decode`'s `time`, `snr`, `deltaTime`, `deltaFrequency`, `mode`
+  and `message`, and answers that station as a double-click would. A field
+  you leave out is false, zero or empty. In `configure`, a number or text
+  you leave out is unchanged, but `fastMode` and `generateMessages` always
+  apply: send the values a `status` reported to keep them.
+- **PstRotator**: a `command` turns, stops or asks for an axis; a
+  `position` answers for one axis. The ports are yours to set, to match
+  PstRotator's: it listens on one, and answers the address that asked on
+  the next.
+- **At most 600 datagrams a minute per bundle.** The web build rejects
+  every transmit.
+
 ## Timers
 
 ```ts

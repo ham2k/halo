@@ -32,10 +32,54 @@ const pstStopCommand = '<PST><STOP>1</STOP></PST>';
 ///
 /// Whole degrees, as every example in the manual is. An azimuth is held to
 /// 0–360: past either end it is a heading on no rotator.
-String pstTurnCommand(num azimuth, {num? elevation}) {
-  final az = azimuth.round().clamp(0, 360);
-  return '<PST><AZIMUTH>$az</AZIMUTH>${elevation == null ? '' : '<ELEVATION>${elevation.round()}</ELEVATION>'}</PST>';
+String pstTurnCommand(num azimuth, {num? elevation}) =>
+    pstCommand((azimuth: azimuth.round(), elevation: elevation?.round(), stop: false, askAzimuth: false, askElevation: false));
+
+/// What one `<PST>…</PST>` envelope asks: where to turn, whether to stop,
+/// which axes to report. Extensions read and write these through
+/// `host.protocols`; the driver above sends only the fixed commands.
+typedef PstCommand = ({int? azimuth, int? elevation, bool stop, bool askAzimuth, bool askElevation});
+
+final _envelopePattern = RegExp(r'^<PST>(.*)</PST>$', dotAll: true, caseSensitive: false);
+final _azimuthElement = RegExp(r'<AZIMUTH>\s*(-?\d+(?:\.\d+)?)\s*</AZIMUTH>', caseSensitive: false);
+final _elevationElement = RegExp(r'<ELEVATION>\s*(-?\d+(?:\.\d+)?)\s*</ELEVATION>', caseSensitive: false);
+final _stopElement = RegExp(r'<STOP>\s*1\s*</STOP>', caseSensitive: false);
+
+/// The envelope [text] carries, or null for text that is not one.
+PstCommand? parsePstCommand(String text) {
+  final inner = _envelopePattern.firstMatch(text.trim())?.group(1);
+  if (inner == null) return null;
+  int? degrees(RegExp element) {
+    final match = element.firstMatch(inner);
+    return match == null ? null : double.parse(match.group(1)!).round();
+  }
+
+  final bare = inner.replaceAll(RegExp(r'<[^>]*>[^<]*</[^>]*>'), '').toUpperCase();
+  return (
+    azimuth: degrees(_azimuthElement),
+    elevation: degrees(_elevationElement),
+    stop: _stopElement.hasMatch(inner),
+    askAzimuth: bare.contains('AZ?'),
+    askElevation: bare.contains('EL?'),
+  );
 }
+
+/// One envelope carrying every part of [command] that is set, the turn
+/// first, as [pstTurnCommand] holds it.
+String pstCommand(PstCommand command) {
+  final out = StringBuffer('<PST>');
+  if (command.azimuth != null) out.write('<AZIMUTH>${command.azimuth!.clamp(0, 360)}</AZIMUTH>');
+  if (command.elevation != null) out.write('<ELEVATION>${command.elevation}</ELEVATION>');
+  if (command.stop) out.write('<STOP>1</STOP>');
+  if (command.askAzimuth) out.write('AZ?');
+  if (command.askElevation) out.write('EL?');
+  out.write('</PST>');
+  return out.toString();
+}
+
+/// One answer as PstRotator sends it, to the port after the one it
+/// listens on: `AZ:85.0` and a carriage return.
+String pstReading(PstReading reading) => '${reading.elevation ? 'EL' : 'AZ'}:${reading.degrees.toStringAsFixed(1)}\r';
 
 /// One answer: which axis, and where it points, in whole degrees.
 typedef PstReading = ({bool elevation, int degrees});

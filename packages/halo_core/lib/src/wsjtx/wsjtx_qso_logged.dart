@@ -3,9 +3,11 @@
 //
 // Parses WSJT-X's own UDP protocol (magic 0xadbccbda, Qt QDataStream
 // big-endian binary framing) — specifically the "QSO Logged" message (type
-// 5), sent once when the operator accepts the Log QSO dialog. Every other
-// message type (Heartbeat, Status, Decode, ...) is ignored, the same way
-// `n1mm_contact_info.dart` ignores every N1MM datagram but `<contactinfo>`.
+// 5), sent once when the operator accepts the Log QSO dialog. The capture
+// ignores every other message type (Heartbeat, Status, Decode, ...), the same
+// way `n1mm_contact_info.dart` ignores every N1MM datagram but
+// `<contactinfo>`; [readWsjtxHeader] names any message's type and client, for
+// extensions that listen to the protocol themselves (`host.protocols`).
 //
 // Field order confirmed against NetworkMessage.hpp's header comment
 // (WSJT-X's own protocol spec) — see "Listen for other apps"
@@ -13,13 +15,49 @@
 // variant of it: multicast rather than plain broadcast, and binary rather
 // than XML.
 
-import 'dart:convert';
 import 'dart:typed_data';
 
 import '../ham/radio.dart';
+import 'qdatastream.dart';
 
 const _magicNumber = 0xadbccbda;
 const _qsoLoggedMessageType = 5;
+
+/// WSJT-X's message types by number, named as NetworkMessage.hpp names them,
+/// first letter lowercased.
+const wsjtxMessageTypes = [
+  'heartbeat',
+  'status',
+  'decode',
+  'clear',
+  'reply',
+  'qsoLogged',
+  'close',
+  'replay',
+  'haltTx',
+  'freeText',
+  'wsprDecode',
+  'location',
+  'loggedAdif',
+  'highlightCallsign',
+  'switchConfiguration',
+  'configure',
+];
+
+/// The common header every WSJT-X message opens with: its type (an index
+/// into [wsjtxMessageTypes], or past it for a type a later WSJT-X added) and
+/// the sending client's `Id`. Null for bytes that are not a WSJT-X message.
+({int type, String clientId})? readWsjtxHeader(Uint8List bytes) {
+  final r = QDataStreamReader(bytes);
+  try {
+    if (r.readUint32() != _magicNumber) return null;
+    r.readUint32(); // schema version
+    final type = r.readUint32();
+    return (type: type, clientId: r.readUtf8());
+  } on QDataStreamTruncated {
+    return null;
+  }
+}
 
 /// A WSJT-X "QSO Logged" message, decoded into QSON.
 class WsjtxQsoLogged {
@@ -42,7 +80,7 @@ class WsjtxQsoLogged {
 /// Decode/... message, or a truncated/malformed read — nothing capturable
 /// either way.
 WsjtxQsoLogged? parseWsjtxQsoLogged(Uint8List bytes) {
-  final r = _ByteReader(bytes);
+  final r = QDataStreamReader(bytes);
   try {
     if (r.readUint32() != _magicNumber) return null;
     r.readUint32(); // schema version — nothing here depends on it
@@ -93,13 +131,14 @@ WsjtxQsoLogged? parseWsjtxQsoLogged(Uint8List bytes) {
     }
 
     final power = num.tryParse(txPower);
-    if (power != null) qso['power'] = power;
+    // "NaN" and "Infinity" parse, and are no power QSON can carry.
+    if (power != null && power.isFinite) qso['power'] = power;
 
     final notes = _notesFor(comments: comments, exchangeSent: exchangeSent, exchangeReceived: exchangeReceived);
     if (notes != null) qso['notes'] = notes;
 
     return WsjtxQsoLogged(qso: qso, clientId: clientId);
-  } on _TruncatedException {
+  } on QDataStreamTruncated {
     return null;
   }
 }
@@ -127,79 +166,4 @@ String? _notesFor({required String comments, required String exchangeSent, requi
 
 void _put(Map<String, dynamic> dest, String key, String? value) {
   if (value != null && value.isNotEmpty) dest[key] = value;
-}
-
-class _TruncatedException implements Exception {}
-
-/// A big-endian reader over Qt's QDataStream wire format, as WSJT-X writes
-/// it.
-class _ByteReader {
-  final ByteData _data;
-  int _offset = 0;
-
-  _ByteReader(Uint8List bytes) : _data = ByteData.sublistView(bytes);
-
-  int readUint32() {
-    _require(4);
-    final value = _data.getUint32(_offset, Endian.big);
-    _offset += 4;
-    return value;
-  }
-
-  int readUint64() {
-    _require(8);
-    final value = _data.getUint64(_offset, Endian.big);
-    _offset += 8;
-    return value;
-  }
-
-  int readUint8() {
-    _require(1);
-    final value = _data.getUint8(_offset);
-    _offset += 1;
-    return value;
-  }
-
-  /// A QString-as-QByteArray: quint32 byte length, then that many UTF-8
-  /// bytes, no terminator. `0xffffffff` marks a null string — read back as
-  /// `''`, same as WSJT-X's own empty string, since QSON draws no
-  /// distinction between "absent" and "explicitly null" for these fields.
-  String readUtf8() {
-    final length = readUint32();
-    if (length == 0xffffffff) return '';
-    _require(length);
-    final bytes = Uint8List.sublistView(_data, _offset, _offset + length);
-    _offset += length;
-    return utf8.decode(bytes, allowMalformed: true);
-  }
-
-  /// QDate as a Julian day number (qint64), QTime as milliseconds since
-  /// midnight (quint32), then a quint8 timespec. WSJT-X always sends UTC
-  /// (timespec 1); `OffsetFromUTC` (2) carries a trailing qint32 offset,
-  /// read and discarded since every field WSJT-X sends is already
-  /// UTC-normalized. `TimeZone` (3) is never emitted by WSJT-X and isn't
-  /// handled — failing the read is safer than silently misaligning every
-  /// field that follows.
-  int? readQDateTime() {
-    _require(8);
-    final julianDay = _data.getInt64(_offset, Endian.big);
-    _offset += 8;
-    final msSinceMidnight = readUint32();
-    final timespec = readUint8();
-    if (timespec == 2) readUint32(); // UTC offset seconds, unused
-    if (timespec == 3) throw _TruncatedException();
-
-    // Qt represents an invalid/null QDate as Julian day 0 — read back as no
-    // date at all, rather than decoding to a real-looking timestamp around
-    // 4713 BC.
-    if (julianDay <= 0) return null;
-
-    // Julian day 2440588 is 1970-01-01 — the Unix epoch.
-    final epochDay = julianDay - 2440588;
-    return epochDay * Duration.millisecondsPerDay + msSinceMidnight;
-  }
-
-  void _require(int count) {
-    if (_offset + count > _data.lengthInBytes) throw _TruncatedException();
-  }
 }

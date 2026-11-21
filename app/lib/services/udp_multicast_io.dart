@@ -29,59 +29,83 @@ import 'package:flutter/foundation.dart';
 
 import 'udp_datagram.dart';
 
-/// Datagrams arriving on [port] and addressed to [address], for as long as
-/// the subscription lives. Joins [address] as a multicast group only when it
-/// actually is one (224.0.0.0–239.255.255.255) — a unicast or broadcast
-/// address is received by the plain bind alone.
+/// Datagrams arriving on [port], for as long as the subscription lives,
+/// joining each of [groups] that is a multicast group
+/// (224.0.0.0–239.255.255.255) as it arrives — a unicast or broadcast
+/// address is received by the plain bind alone. A group joined stays joined
+/// until the subscription ends.
 ///
 /// Errors are reported on the stream rather than thrown — same contract as
 /// [udpBroadcastDatagrams] in udp_broadcast_io.dart, and for the same
 /// reason: a port already held by another app, or a network that blocks
-/// multicast, should leave the caller with "nothing found" and a reason.
-Stream<UdpDatagram> udpMulticastDatagrams({required int port, required String multicastGroup}) {
+/// multicast, should leave the caller with "nothing found" and a reason. A
+/// port that cannot be bound ends the stream; a group that cannot be joined
+/// does not, since what arrives for the port and its other groups still
+/// does: it is reported as a [MulticastJoinRefused] naming the group.
+Stream<UdpDatagram> udpMulticastDatagrams({required int port, required Stream<String> groups}) {
   RawDatagramSocket? socket;
+  StreamSubscription<String>? joins;
   var cancelled = false;
   late final StreamController<UdpDatagram> controller;
 
   controller = StreamController<UdpDatagram>(
     onListen: () async {
+      final RawDatagramSocket bound;
       try {
-        final bound = await _bind(port);
-        if (cancelled) {
-          bound.close();
-          return;
-        }
-        socket = bound;
-        // Broadcast enabled unconditionally, same as udp_broadcast_io.dart —
-        // harmless when the address is unicast or multicast, and what makes
-        // a broadcast destination (e.g. 255.255.255.255) work at all.
-        socket!.broadcastEnabled = true;
-        if (_isMulticastAddress(multicastGroup)) {
-          // Unlike a broadcast or unicast bind, multicast delivers nothing
-          // until the socket explicitly joins the group.
-          final interfaces = await _interfacesToJoin();
-          // Cancelled during the enumeration: `onCancel` has closed the socket.
-          if (cancelled) return;
-          joinMulticastOnEach(socket!, InternetAddress(multicastGroup), interfaces);
-        }
-        socket!.listen(
-          (event) {
-            if (event != RawSocketEvent.read) return;
-            final datagram = socket?.receive();
-            if (datagram != null && !controller.isClosed) controller.add((data: datagram.data, sender: datagram.address.address));
-          },
-          onError: controller.addError,
-          onDone: controller.close,
-        );
+        bound = await _bind(port);
       } catch (e, st) {
         if (!controller.isClosed) {
           controller.addError(e, st);
           await controller.close();
         }
+        return;
       }
+      if (cancelled) {
+        bound.close();
+        return;
+      }
+      socket = bound;
+      try {
+        // Broadcast enabled unconditionally, same as udp_broadcast_io.dart —
+        // harmless when the address is unicast or multicast, and what makes
+        // a broadcast destination (e.g. 255.255.255.255) work at all.
+        bound.broadcastEnabled = true;
+      } catch (e, st) {
+        bound.close();
+        if (!controller.isClosed) {
+          controller.addError(e, st);
+          await controller.close();
+        }
+        return;
+      }
+      bound.listen(
+        (event) {
+          if (event != RawSocketEvent.read) return;
+          final datagram = socket?.receive();
+          if (datagram != null && !controller.isClosed) controller.add((data: datagram.data, sender: datagram.address.address, senderPort: datagram.port));
+        },
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      Future<List<NetworkInterface>>? interfaces;
+      joins = groups.where(_isMulticastAddress).listen((group) async {
+        // Unlike a broadcast or unicast bind, multicast delivers nothing
+        // until the socket explicitly joins the group.
+        try {
+          final listed = await (interfaces ??= _interfacesToJoin());
+          // Cancelled during the enumeration: `onCancel` has closed the socket.
+          if (cancelled) return;
+          joinMulticastOnEach(bound, InternetAddress(group), listed);
+        } catch (e, st) {
+          // An enumeration that failed is not kept: the next join asks again.
+          interfaces = null;
+          if (!controller.isClosed) controller.addError(MulticastJoinRefused(group, e), st);
+        }
+      });
     },
     onCancel: () {
       cancelled = true;
+      unawaited(joins?.cancel());
       socket?.close();
       socket = null;
     },

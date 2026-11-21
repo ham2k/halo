@@ -90,14 +90,28 @@ import yazl from "yazl"
 /// `expandable`; 28 the map's `dwell`, and `ctx.getScores`; 29 the
 /// `integration` hook category, and `host.randomBytes`; 30 a spot
 /// candidate's `value`; 31 `host.keychainSet`, with `ctx.keychain`, a
-/// scene answer's `openUrl` and a scene event's `modifiers`, and the `import`
-/// hook category.
+/// scene answer's `openUrl` and a scene event's `modifiers`, the `import`
+/// hook category, and `host.protocols` with the manifest's `protocols`.
 export const H2KEXT_API_VERSION = 31
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
 /// under an older one is refused: an older app would install it and fail only
 /// when it tried to connect.
 export const WEB_SOCKETS_API_VERSION = 2
+
+/// The first API with `host.protocols`. A manifest declaring `protocols`
+/// under an older one is refused: an older app would install it and refuse
+/// every listen and transmit.
+export const PROTOCOLS_API_VERSION = 31
+
+/// The protocols the app speaks for `host.protocols`, and the directions each
+/// may be granted — app/lib/services/protocols/network_protocols.dart's
+/// `networkProtocols`, which decides.
+export const PROTOCOLS = Object.freeze({
+  n1mm: Object.freeze(["listen", "transmit"]),
+  wsjtx: Object.freeze(["listen", "transmit"]),
+  pstrotator: Object.freeze(["listen", "transmit"]),
+})
 
 /// The first API that calls `chasing` hooks. A manifest promising one under an
 /// older api is refused: an older app would install it and ignore the
@@ -546,6 +560,25 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
     }
   }
 
+  if (manifest.protocols !== undefined) {
+    const protocols = manifest.protocols
+    if (protocols === null || typeof protocols !== "object" || Array.isArray(protocols)) {
+      say('\'protocols\' must map each protocol to the directions it uses, as { "n1mm": ["listen"] }')
+    } else {
+      for (const [name, directions] of Object.entries(protocols)) {
+        const known = Object.hasOwn(PROTOCOLS, name) ? PROTOCOLS[name] : undefined
+        if (!known) {
+          say(`'protocols' names '${name}', which the app does not speak — it speaks ${Object.keys(PROTOCOLS).join(", ")}`)
+        } else if (!Array.isArray(directions) || directions.length === 0 || directions.some((direction) => !known.includes(direction))) {
+          say(`'protocols.${name}' must list ${known.map((direction) => `"${direction}"`).join(" or ")}`)
+        }
+      }
+      if (Object.keys(protocols).length && Number.isInteger(manifest.api) && manifest.api < PROTOCOLS_API_VERSION) {
+        say(`'protocols' needs 'api' ${PROTOCOLS_API_VERSION} or later — an app older than that would install this and refuse every listen`)
+      }
+    }
+  }
+
   if (Array.isArray(manifest.hooks) && manifest.hooks.includes("chasing") && Number.isInteger(manifest.api) && manifest.api < CHASING_API_VERSION) {
     say(`'chasing' needs 'api' ${CHASING_API_VERSION} or later — an app older than that would install this and never ask it what a contact claims`)
   }
@@ -788,6 +821,7 @@ export function indexEntryFor(key, m) {
     ...(m.api ? { api: m.api } : {}),
     domains: m.domains ?? [],
     ...(m.webSockets?.length ? { webSockets: m.webSockets } : {}),
+    ...(m.protocols && Object.keys(m.protocols).length ? { protocols: m.protocols } : {}),
     ...(m.allowUserAgentOverride ? { allowUserAgentOverride: true } : {}),
     ...(m.requiresLocation ? { requiresLocation: true } : {}),
     ...(m.requiresRadioRead ? { requiresRadioRead: true } : {}),

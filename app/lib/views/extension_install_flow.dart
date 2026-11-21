@@ -26,6 +26,7 @@ import '../services/file_pick.dart';
 import '../services/halo_services.dart';
 import '../services/link_opener.dart' show openExternalUrl;
 import '../services/extensions/installed_extensions.dart';
+import '../services/protocols/network_protocols.dart' show networkProtocols;
 import 'extension_markdown_images.dart';
 import 'extension_screenshots.dart';
 import '../services/status_bar_service.dart' show StatusBarService;
@@ -612,6 +613,8 @@ class _ConsentDialog extends StatelessWidget {
             const SizedBox(height: Space.sm),
             for (final domain in bundle.domains) _Capability(icon: MdiIcons.web, label: domain),
             for (final host in bundle.webSockets) _Capability(icon: MdiIcons.accessPointNetwork, label: _socketGrantLabel(host)),
+            for (final MapEntry(key: protocol, value: directions) in _spokenProtocols(bundle.protocols).entries)
+              _Capability(icon: MdiIcons.lan, label: _protocolGrantLabel(protocol, directions)),
             if (bundle.requiresLocation) _Capability(icon: MdiIcons.crosshairsGps, label: t.canUseLocation),
             // One line, the strongest one: raw implies write, and write read.
             if (bundle.requiresRadioRaw)
@@ -647,6 +650,27 @@ class _ConsentDialog extends StatelessWidget {
 /// no host, so it says what it admits instead.
 String _socketGrantLabel(String entry) =>
     entry == localNetworkEntry ? t.extensionsPanel.canHoldLocalConnection : t.extensionsPanel.canHoldConnection(host: entry);
+
+/// The `protocols` entries the app speaks, in the directions it has. What
+/// an entry outside them claims is never granted, so it is never shown.
+Map<String, List<String>> _spokenProtocols(Map<String, List<String>> protocols) => {
+  for (final MapEntry(key: name, value: directions) in protocols.entries)
+    if (networkProtocols[name] case final protocol?)
+      if (directions.where(protocol.directions.contains).toList() case final spoken when spoken.isNotEmpty) name: spoken,
+};
+
+/// How one `protocols` entry reads to the operator: the program, and
+/// whether the extension hears it, talks to it, or both.
+String _protocolGrantLabel(String protocol, List<String> directions) {
+  final program = networkProtocols[protocol]!.program;
+  final hears = directions.contains('listen');
+  final sends = directions.contains('transmit');
+  return hears && sends
+      ? t.extensionsPanel.canHearAndSendProgram(program: program)
+      : sends
+      ? t.extensionsPanel.canSendProgram(program: program)
+      : t.extensionsPanel.canHearProgram(program: program);
+}
 
 /// One line for the cluster, the strongest level declared: each includes
 /// the ones below it.
@@ -839,6 +863,7 @@ class _DetailsDialog extends StatelessWidget {
     final claimsCapabilities =
         info.domains.isNotEmpty ||
         info.webSockets.isNotEmpty ||
+        _spokenProtocols(info.protocols).isNotEmpty ||
         info.requiresLocation ||
         info.requiresRadioRead ||
         info.requiresRadioWrite ||
@@ -901,6 +926,8 @@ class _DetailsDialog extends StatelessWidget {
             const SizedBox(height: Space.sm),
             for (final domain in info.domains) _Capability(icon: MdiIcons.web, label: domain),
             for (final host in info.webSockets) _Capability(icon: MdiIcons.accessPointNetwork, label: _socketGrantLabel(host)),
+            for (final MapEntry(key: protocol, value: directions) in _spokenProtocols(info.protocols).entries)
+              _Capability(icon: MdiIcons.lan, label: _protocolGrantLabel(protocol, directions)),
             if (info.requiresLocation) _Capability(icon: MdiIcons.crosshairsGps, label: t.canUseLocation),
             if (info.requiresRadioRaw)
               _Capability(icon: MdiIcons.radio, label: t.canCommandRadioRaw)

@@ -586,6 +586,9 @@ for (const method of [
   "webSocketOpen",
   "webSocketSend",
   "webSocketClose",
+  "protocolListen",
+  "protocolClose",
+  "protocolTransmit",
   "suggestQso",
   "updateScene",
 ]) {
@@ -671,7 +674,7 @@ function hostCall(method: string, params: Record<string, unknown>): Promise<unkn
     // its reservation would stay open: the socket connecting forever, and the
     // id free for any bundle to open and feed. Taken now, failed once the
     // caller holds it, as the bound path does.
-    const socketId = method === "webSocketOpen" ? (params?.socketId as number) : undefined
+    const socketId = method === "webSocketOpen" || method === "protocolListen" ? (params?.socketId as number) : undefined
     const socket = socketId === undefined ? undefined : socketListeners.get(socketId)
     if (!socket || socket.owner !== null) return refused
     socket.owner = PUBLIC_CALLER
@@ -695,8 +698,9 @@ function boundHostCallFor(extensionKey: string) {
     if (IDENTITY_HOST_METHODS[method] !== true) return dispatchHostCall(method, params, extensionKey)
     const duringPanelEvent = method === "suggestQso" ? (panelEventsRunning[extensionKey] ?? 0) > 0 : null
     const kvKey = method === "getAccount" || method === "setAccountSession" ? kernel.getAccountKvKey(extensionKey) : null
-    if (method === "webSocketOpen") {
-      // Only an id registerSocket handed out and nobody has opened yet. Ids
+    if (method === "webSocketOpen" || method === "protocolListen") {
+      // Only an id registerSocket handed out and nobody has opened yet — a
+      // WebSocket's, or a `host.protocols` listener's, which share them. Ids
       // are guessable: a second open naming one in use would take over its
       // listener, and one naming an id not yet handed out would take it from
       // whoever gets it next — leaving a socket no unload knows to close.
@@ -705,7 +709,9 @@ function boundHostCallFor(extensionKey: string) {
       const socketId = params?.socketId as number
       const socket = socketListeners.get(socketId)
       if (!socket || socket.owner !== null) {
-        return Promise.reject(new Error(`webSocket: socket ${String(socketId)} is not reserved, or already in use`))
+        return Promise.reject(
+          new Error(`${method === "webSocketOpen" ? "webSocket" : "protocols"}: socket ${String(socketId)} is not reserved, or already in use`),
+        )
       }
       socket.owner = extensionKey
       // Refused before any connection existed, the host sends this socket

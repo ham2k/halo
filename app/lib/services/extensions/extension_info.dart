@@ -6,7 +6,7 @@
 // Extensions panel searches it by. Pure data — the runtime that loads it is
 // ExtensionService, which re-exports this file so callers import one thing.
 
-import 'package:collection/collection.dart' show ListEquality, mergeSort;
+import 'package:collection/collection.dart' show ListEquality, MapEquality, mergeSort;
 
 import 'package:halo_core/halo_core.dart' show HookCategories, Hooks, matchesWordStart;
 import 'extension_relevance.dart';
@@ -327,6 +327,11 @@ class ExtensionInfo with ExtensionSearchable {
   /// same entry shape as [domains] and a separate grant.
   final List<String> webSockets;
 
+  /// The protocols `host.protocols` may use (the manifest's `protocols`):
+  /// for each the app speaks, the directions granted, `listen` and
+  /// `transmit`.
+  final Map<String, List<String>> protocols;
+
   /// The manifest's `version`, off the index or an installed bundle's
   /// manifest — so an extension that is installed but DISABLED, whose bundle
   /// never runs, still has a version an update check can compare. The
@@ -408,7 +413,8 @@ class ExtensionInfo with ExtensionSearchable {
       requiresClusterCommand == other.requiresClusterCommand &&
       requiresDraftWrite == other.requiresDraftWrite &&
       allowUserAgentOverride == other.allowUserAgentOverride &&
-      const ListEquality<String>().equals(webSockets, other.webSockets);
+      const ListEquality<String>().equals(webSockets, other.webSockets) &&
+      const MapEquality<String, List<String>>(values: ListEquality<String>()).equals(protocols, other.protocols);
 
   final bool core;
 
@@ -489,6 +495,7 @@ class ExtensionInfo with ExtensionSearchable {
     this.relevance,
     this.domains = const [],
     this.webSockets = const [],
+    this.protocols = const {},
     this.allowUserAgentOverride = false,
     this.requiresLocation = false,
     this.requiresRadioRead = false,
@@ -531,6 +538,10 @@ class ExtensionInfo with ExtensionSearchable {
     relevance: json['relevance'] is Map ? ExtensionRelevance.fromJson((json['relevance'] as Map).cast<String, dynamic>()) : null,
     domains: ((json['domains'] as List?) ?? const []).cast<String>(),
     webSockets: ((json['webSockets'] as List?) ?? const []).cast<String>(),
+    protocols: {
+      for (final MapEntry(:key, :value) in ((json['protocols'] as Map?) ?? const {}).entries)
+        if (value is List) key as String: value.whereType<String>().toList(),
+    },
     allowUserAgentOverride: json['allowUserAgentOverride'] as bool? ?? false,
     requiresLocation: json['requiresLocation'] as bool? ?? false,
     requiresRadioRead: json['requiresRadioRead'] as bool? ?? false,

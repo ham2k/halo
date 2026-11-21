@@ -3275,6 +3275,11 @@ export interface ExtensionManifest {
   /// ranges, `.local` names). `wss://` to any listed host; plain `ws://` only
   /// to a local-network one.
   webSockets?: string[]
+  /// The network protocols `host.protocols` may use, and in which
+  /// directions: `{ "n1mm": ["listen", "transmit"] }`. Extension API 31.
+  /// Typed as loosely as the JSON a manifest is imported from; the packer
+  /// refuses a protocol or direction the app does not have.
+  protocols?: Record<string, string[]>
   allowUserAgentOverride?: boolean
   /// Declares this extension's bundle may call `host.getLocation()` — the
   /// device's raw GPS coordinates. Off by default, same allowlist shape as
@@ -3443,6 +3448,105 @@ export interface ExtensionWebSocket {
   send(data: string | ArrayBuffer | ArrayBufferView): void
   /// `code` is 1000 or 3000-4999; `reason` at most 123 UTF-8 bytes.
   close(code?: number, reason?: string): void
+}
+
+/// What `host.protocols.listen` hears and `host.protocols.transmit` sends,
+/// by protocol. The app decodes and encodes them: an extension never handles
+/// a datagram's bytes.
+export interface ProtocolMessages {
+  n1mm: N1mmMessage
+  wsjtx: WsjtxMessage
+  pstrotator: PstRotatorMessage
+}
+
+/// The protocols the app can transmit, and what each takes.
+export interface ProtocolTransmits {
+  n1mm: N1mmTransmit
+  wsjtx: WsjtxCommand
+  pstrotator: PstRotatorMessage
+}
+
+export type ProtocolName = keyof ProtocolMessages
+
+/// One N1MM Logger+ datagram: its root element as `type` (`contactinfo`,
+/// `contactreplace`, `contactdelete`, `radioinfo`, …) and its fields, names
+/// lowercased. A `contactinfo` or `contactreplace` also as a `qso`.
+export interface N1mmMessage {
+  type: string
+  fields: Record<string, string>
+  qso?: Record<string, JSONValue>
+}
+
+/// A contact message the app writes from `qso`, with `fields` laid over the
+/// ones it derives (`contestname`, `exchange1`, `StationName`, …). Its `ID`
+/// is the QSO's `uuid` unless `fields` names another; its `app`, the program
+/// it says it comes from, only what `fields` names.
+export interface N1mmTransmit {
+  type: "contactinfo" | "contactreplace" | "contactdelete"
+  qso?: Record<string, JSONValue>
+  fields?: Record<string, string | number | boolean>
+}
+
+/// One WSJT-X message: its type (`heartbeat`, `status`, `decode`,
+/// `qsoLogged`, …, or `unknown` with its `code`), the sending program's
+/// `id`, and its fields as WSJT-X's NetworkMessage.hpp names them, first
+/// letter lowercased (a `decode`'s `time`, `snr`, `deltaTime`,
+/// `deltaFrequency`, `mode`, `message`, …). A `qsoLogged` arrives as a `qso`.
+/// A `time` is milliseconds since midnight UTC; a colour is `#rrggbb`.
+export interface WsjtxMessage {
+  type: string
+  id: string
+  code?: number
+  qso?: Record<string, JSONValue>
+  [field: string]: JSONValue | undefined
+}
+
+/// A command WSJT-X takes from another program, sent to the port its
+/// messages come from: `clear`, `reply` (a `decode`'s fields, to answer it),
+/// `close`, `replay`, `haltTx`, `freeText`, `location`, `highlightCallsign`,
+/// `switchConfiguration` or `configure`. `id` names the WSJT-X it is for; a
+/// field left out is false, zero or empty, and in `configure`, unchanged.
+export interface WsjtxCommand {
+  type: "clear" | "reply" | "close" | "replay" | "haltTx" | "freeText" | "location" | "highlightCallsign" | "switchConfiguration" | "configure"
+  id: string
+  [field: string]: JSONValue | undefined
+}
+
+/// PstRotator's UDP Control. A `command` turns to whole degrees, stops, or
+/// asks for an axis (answered on the port after the one PstRotator listens
+/// on); a `position` answers for one axis.
+export type PstRotatorMessage =
+  | { type: "command"; azimuth?: number; elevation?: number; stop?: boolean; query?: ("azimuth" | "elevation")[] }
+  | { type: "position"; azimuth?: number; elevation?: number }
+
+export interface ProtocolListenOptions {
+  /// The UDP port to listen on.
+  port: number
+  /// A multicast group to join, such as the one WSJT-X is set to send to,
+  /// or the address on this device a program sends to.
+  group?: string
+}
+
+/// Where a transmit goes: an address on this device or the local network, a
+/// broadcast or a multicast group, and a port.
+export interface ProtocolDestination {
+  address: string
+  port: number
+}
+
+/// A listener `host.protocols.listen` opened. Messages reach `onmessage`
+/// outside any hook call, as a WebSocket's frames do; `onclose` comes once,
+/// last, after `close()` or a socket the app could not open.
+export interface ProtocolListener<M> {
+  readonly protocol: ProtocolName
+  readonly port: number
+  readonly group?: string
+  /// `from` is where it came from: a program that takes replies on the
+  /// socket it sends from, as WSJT-X does, takes them at this address and port.
+  onmessage: ((message: M, from: { address: string; port: number }) => void) | null
+  onerror: ((event: { message: string }) => void) | null
+  onclose: (() => void) | null
+  close(): void
 }
 
 /// The device's current GPS fix, as returned by `host.getLocation()`.

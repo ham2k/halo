@@ -208,6 +208,9 @@ class _Translations$extensionsPanel$qrp extends Translations$extensionsPanel$en 
 	@override String get canReach => 'this extension can contact';
 	@override String canHoldConnection({required Object host}) => '${host}, over a live connection';
 	@override String get canHoldLocalConnection => 'devices on your local network, over a live connection';
+	@override String canHearProgram({required Object program}) => '${program} on your local network, to hear what it sends';
+	@override String canSendProgram({required Object program}) => '${program} on your local network, to send it messages';
+	@override String canHearAndSendProgram({required Object program}) => '${program} on your local network, to hear what it sends and send it messages';
 	@override String get canUseLocation => 'your location';
 	@override String get canReadRadio => 'your radio, antenna switches and rotators, to read their settings';
 	@override String get canControlRadio => 'your radio, antenna switches and rotators, to control them and to transmit — tuning, power, cw, voice memories, ptt, antennas and headings';
@@ -5624,6 +5627,9 @@ extension on TranslationsQrp {
 			'extensionsPanel.canReach' => 'this extension can contact',
 			'extensionsPanel.canHoldConnection' => ({required Object host}) => '${host}, over a live connection',
 			'extensionsPanel.canHoldLocalConnection' => 'devices on your local network, over a live connection',
+			'extensionsPanel.canHearProgram' => ({required Object program}) => '${program} on your local network, to hear what it sends',
+			'extensionsPanel.canSendProgram' => ({required Object program}) => '${program} on your local network, to send it messages',
+			'extensionsPanel.canHearAndSendProgram' => ({required Object program}) => '${program} on your local network, to hear what it sends and send it messages',
 			'extensionsPanel.canUseLocation' => 'your location',
 			'extensionsPanel.canReadRadio' => 'your radio, antenna switches and rotators, to read their settings',
 			'extensionsPanel.canControlRadio' => 'your radio, antenna switches and rotators, to control them and to transmit — tuning, power, cw, voice memories, ptt, antennas and headings',
@@ -6052,11 +6058,11 @@ extension on TranslationsQrp {
 			'operation.layout.missingExtensionEnable' => 'enable',
 			'operation.layout.missingExtensionInstall' => 'install…',
 			'operation.layout.missingExtensionWontRun' => 'this version won’t run. update it in settings › extensions.',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.missingExtensionUnavailable' => 'not available in this app',
 			'operation.layout.missingExtensionNotInCatalog' => 'not in the catalog',
 			'operation.layout.missingExtensionCatalogUnreachable' => 'couldn’t reach the catalog. try again',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.missingExtensionFailed' => 'that didn’t work. try again',
 			'operation.layout.previewUnavailable' => 'this panel\'s preview image could not be shown.',
 			'operation.layout.nestedPaneTitle' => 'more',
@@ -6566,11 +6572,11 @@ extension on TranslationsQrp {
 			'map.postcard.failed' => ({required Object error}) => 'could not make the postcard: ${error}',
 			'map.postcard.mapNotReady' => 'the map didn\'t finish loading. check the connection and try again.',
 			'map.postcard.saveFailed' => ({required Object error}) => 'could not save the postcard: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.copyFailed' => 'the clipboard didn\'t take the image. try again.',
 			'map.postcard.shareFailed' => 'could not share the postcard. try again.',
 			'map.postcard.fileName' => 'postcard',
-			_ => null,
-		} ?? switch (path) {
 			'mapsView.title' => 'maps',
 			'mapsView.searchHint' => 'search parks, summits and more',
 			'mapsView.activities' => 'activities',
@@ -7080,11 +7086,11 @@ extension on TranslationsQrp {
 			'settings.radio.cwMessages.details' => 'details',
 			'settings.radio.cwMessages.empty' => '(empty)',
 			'settings.radio.cwMessages.sets' => 'message set',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.cwMessages.setDefault' => 'default',
 			'settings.radio.cwMessages.setPota' => 'pota',
 			'settings.radio.cwMessages.setEsm' => 'esm messages',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.cwMessages.setSaved' => 'my messages',
 			'settings.radio.cwMessages.setsTitle' => 'cw message sets',
 			'settings.radio.cwMessages.manageSets' => 'manage cw sets…',
@@ -7594,11 +7600,11 @@ extension on TranslationsQrp {
 			'settings.station.civAddress' => 'radio ci-v address',
 			'settings.station.civAddressDescription' => 'hex, as shown in the radio\'s ci-v menu. the ic-705 ships as a4.',
 			'settings.station.civAddressInvalid' => 'a ci-v address is two hex digits, 01 to ff',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'slice ${letter}',
 			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => 'slice ${letter} on ${station}',
 			'settings.station.flexNewSlice' => 'new slice',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.flexNewSliceRefused' => 'the radio did not open a new slice',
 			'settings.station.flexCloseSliceRefused' => 'the radio did not close the slice',
 			'settings.station.flexStationRefused' => 'the radio refused halo as a station',
@@ -8108,11 +8114,11 @@ extension on TranslationsQrp {
 			'settings.station.voiceMemoriesDescription' => 'how many voice memories the radio plays over cat. 0 for none.',
 			'settings.station.voiceMemoriesInvalid' => 'a whole number, 0 or more',
 			'settings.station.provides' => 'provides',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.providesScope' => 'band scope',
 			'settings.station.providesKeyer' => 'cw keyer',
 			'settings.station.providesVoice' => 'voice keyer',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.providesSwitch' => 'antenna switch',
 			'settings.station.providesRotator' => 'rotator',
 			'settings.station.providesAudioMixer' => 'audio mixer',
@@ -8622,11 +8628,11 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.platform.android' => 'android',
 			'expiredBuild.title' => 'this build has expired',
 			'expiredBuild.body' => 'please visit ham2k.com and get a newer version.',
+			_ => null,
+		} ?? switch (path) {
 			'expiredBuild.visit' => 'visit ham2k.com',
 			'expiredBuild.dismiss' => 'continue anyway',
 			'staleness.codePushFloorTitle' => 'an important update is waiting',
-			_ => null,
-		} ?? switch (path) {
 			'staleness.codePushFloorBody' => 'this version has a fix you don\'t have yet.',
 			'staleness.restartToApply' => 'restart the app to apply it.',
 			'staleness.quitAndReopen' => 'quit the app and open it again to apply it.',

@@ -67,6 +67,13 @@ try {
   if (result.manifest.webSockets?.length) {
     console.log(`  may hold connections to: ${result.manifest.webSockets.join(", ")}`)
   }
+  if (result.manifest.protocols && Object.keys(result.manifest.protocols).length) {
+    console.log(
+      `  may use protocols: ${Object.entries(result.manifest.protocols)
+        .map(([name, directions]) => `${name} (${directions.join(", ")})`)
+        .join(", ")}`,
+    )
+  }
   // Not a refusal: placements beyond the usual are allowed, once an admin has
   // looked. Said now so a publish that waits in the queue is no surprise.
   for (const reason of settingsReviewReasons(result.manifest)) {

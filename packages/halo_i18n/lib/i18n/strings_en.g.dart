@@ -373,6 +373,15 @@ class Translations$extensionsPanel$en {
 	/// en: 'Devices on your local network, over a live connection'
 	String get canHoldLocalConnection => 'Devices on your local network, over a live connection';
 
+	/// en: '${program} on your local network, to hear what it sends'
+	String canHearProgram({required Object program}) => '${program} on your local network, to hear what it sends';
+
+	/// en: '${program} on your local network, to send it messages'
+	String canSendProgram({required Object program}) => '${program} on your local network, to send it messages';
+
+	/// en: '${program} on your local network, to hear what it sends and send it messages'
+	String canHearAndSendProgram({required Object program}) => '${program} on your local network, to hear what it sends and send it messages';
+
 	/// en: 'Your location'
 	String get canUseLocation => 'Your location';
 
@@ -12420,6 +12429,9 @@ extension on Translations {
 			'extensionsPanel.canReach' => 'This extension can contact',
 			'extensionsPanel.canHoldConnection' => ({required Object host}) => '${host}, over a live connection',
 			'extensionsPanel.canHoldLocalConnection' => 'Devices on your local network, over a live connection',
+			'extensionsPanel.canHearProgram' => ({required Object program}) => '${program} on your local network, to hear what it sends',
+			'extensionsPanel.canSendProgram' => ({required Object program}) => '${program} on your local network, to send it messages',
+			'extensionsPanel.canHearAndSendProgram' => ({required Object program}) => '${program} on your local network, to hear what it sends and send it messages',
 			'extensionsPanel.canUseLocation' => 'Your location',
 			'extensionsPanel.canReadRadio' => 'Your radio, antenna switches and rotators, to read their settings',
 			'extensionsPanel.canControlRadio' => 'Your radio, antenna switches and rotators, to control them and to transmit — tuning, power, CW, voice memories, PTT, antennas and headings',
@@ -12848,11 +12860,11 @@ extension on Translations {
 			'operation.layout.missingExtensionEnable' => 'Enable',
 			'operation.layout.missingExtensionInstall' => 'Install…',
 			'operation.layout.missingExtensionWontRun' => 'This version won’t run. Update it in Settings › Extensions.',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.missingExtensionUnavailable' => 'Not available in this app',
 			'operation.layout.missingExtensionNotInCatalog' => 'Not in the catalog',
 			'operation.layout.missingExtensionCatalogUnreachable' => 'Couldn’t reach the catalog. Try again',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.missingExtensionFailed' => 'That didn’t work. Try again',
 			'operation.layout.previewUnavailable' => 'This panel\'s preview image could not be shown.',
 			'operation.layout.nestedPaneTitle' => 'More',
@@ -13362,11 +13374,11 @@ extension on Translations {
 			'map.postcard.failed' => ({required Object error}) => 'Could not make the postcard: ${error}',
 			'map.postcard.mapNotReady' => 'The map didn\'t finish loading. Check the connection and try again.',
 			'map.postcard.saveFailed' => ({required Object error}) => 'Could not save the postcard: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.copyFailed' => 'The clipboard didn\'t take the image. Try again.',
 			'map.postcard.shareFailed' => 'Could not share the postcard. Try again.',
 			'map.postcard.fileName' => 'postcard',
-			_ => null,
-		} ?? switch (path) {
 			'mapsView.title' => 'Maps',
 			'mapsView.searchHint' => 'Search parks, summits and more',
 			'mapsView.activities' => 'Activities',
@@ -13876,11 +13888,11 @@ extension on Translations {
 			'settings.radio.cwMessages.details' => 'Details',
 			'settings.radio.cwMessages.empty' => '(empty)',
 			'settings.radio.cwMessages.sets' => 'Message Set',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.cwMessages.setDefault' => 'Default',
 			'settings.radio.cwMessages.setPota' => 'POTA',
 			'settings.radio.cwMessages.setEsm' => 'ESM Messages',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.cwMessages.setSaved' => 'My Messages',
 			'settings.radio.cwMessages.setsTitle' => 'CW Message Sets',
 			'settings.radio.cwMessages.manageSets' => 'Manage CW Sets…',
@@ -14390,11 +14402,11 @@ extension on Translations {
 			'settings.station.civAddress' => 'Radio CI-V address',
 			'settings.station.civAddressDescription' => 'Hex, as shown in the radio\'s CI-V menu. The IC-705 ships as A4.',
 			'settings.station.civAddressInvalid' => 'A CI-V address is two hex digits, 01 to FF',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'Slice ${letter}',
 			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => 'Slice ${letter} on ${station}',
 			'settings.station.flexNewSlice' => 'New Slice',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.flexNewSliceRefused' => 'The radio did not open a new slice',
 			'settings.station.flexCloseSliceRefused' => 'The radio did not close the slice',
 			'settings.station.flexStationRefused' => 'The radio refused HaLo as a station',
@@ -14904,11 +14916,11 @@ extension on Translations {
 			'settings.station.voiceMemoriesDescription' => 'How many voice memories the radio plays over CAT. 0 for none.',
 			'settings.station.voiceMemoriesInvalid' => 'A whole number, 0 or more',
 			'settings.station.provides' => 'Provides',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.providesScope' => 'Band Scope',
 			'settings.station.providesKeyer' => 'CW Keyer',
 			'settings.station.providesVoice' => 'Voice Keyer',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.providesSwitch' => 'Antenna Switch',
 			'settings.station.providesRotator' => 'Rotator',
 			'settings.station.providesAudioMixer' => 'Audio Mixer',
@@ -15418,11 +15430,11 @@ extension on Translations {
 			'keyboardShortcuts.platform.android' => 'Android',
 			'expiredBuild.title' => 'This build has expired',
 			'expiredBuild.body' => 'Please visit ham2k.com and get a newer version.',
+			_ => null,
+		} ?? switch (path) {
 			'expiredBuild.visit' => 'Visit ham2k.com',
 			'expiredBuild.dismiss' => 'Continue anyway',
 			'staleness.codePushFloorTitle' => 'An important update is waiting',
-			_ => null,
-		} ?? switch (path) {
 			'staleness.codePushFloorBody' => 'This version has a fix you don\'t have yet.',
 			'staleness.restartToApply' => 'Restart the app to apply it.',
 			'staleness.quitAndReopen' => 'Quit the app and open it again to apply it.',

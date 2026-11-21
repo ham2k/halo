@@ -320,6 +320,19 @@ class InspectedBundle {
 
   /// The hosts this extension may hold a `host.webSocket` open to.
   List<String> get webSockets => ((manifest['webSockets'] as List?) ?? const []).cast<String>();
+
+  /// The protocols this extension may listen for or transmit through
+  /// `host.protocols`, and the directions of each.
+  Map<String, List<String>> get protocols => {
+    for (final MapEntry(:key, :value) in ((manifest['protocols'] as Map?) ?? const {}).entries)
+      if (key is String && value is List) key: value.whereType<String>().toList(),
+  };
+
+  /// [protocols], each grant as `protocol direction` (`n1mm listen`).
+  Set<String> get protocolGrants => {
+    for (final MapEntry(:key, :value) in protocols.entries)
+      for (final direction in value) '$key $direction',
+  };
   bool get requiresLocation => manifest['requiresLocation'] == true;
   bool get requiresRadioRaw => manifest['requiresRadioRaw'] == true;
   bool get requiresRadioWrite => requiresRadioRaw || manifest['requiresRadioWrite'] == true;
@@ -346,6 +359,7 @@ class InspectedBundle {
   bool get claimsCapabilities =>
       domains.isNotEmpty ||
       webSockets.isNotEmpty ||
+      protocolGrants.isNotEmpty ||
       requiresLocation ||
       requiresRadioRead ||
       requiresClusterRead ||
@@ -366,6 +380,7 @@ class InspectedBundle {
       (requiresAnyDataFileUrl && !installed.requiresAnyDataFileUrl) ||
       !installed.domains.toSet().containsAll(domains) ||
       !installed.webSockets.toSet().containsAll(webSockets) ||
+      !installed.protocolGrants.containsAll(protocolGrants) ||
       (requiresLocation && !installed.requiresLocation) ||
       (requiresRadioRead && !installed.requiresRadioRead) ||
       (requiresRadioWrite && !installed.requiresRadioWrite) ||
@@ -550,6 +565,10 @@ class InstalledExtensions {
       if (hosts != null && (hosts is! List || hosts.any((d) => d is! String))) {
         throw BundleException(BundleRejection.malformed, "That bundle's manifest has an unreadable '$field' list.");
       }
+    }
+    final protocols = manifest['protocols'];
+    if (protocols != null && (protocols is! Map || protocols.values.any((directions) => directions is! List || directions.any((d) => d is! String)))) {
+      throw BundleException(BundleRejection.malformed, "That bundle's manifest has an unreadable 'protocols' list.");
     }
     // `enabledByDefault` and the retired `geo` are NOT refused here, though
     // the packer and the catalog both refuse them. The difference is who is

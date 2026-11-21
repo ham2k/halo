@@ -5,6 +5,6 @@
 
 import 'udp_datagram.dart';
 
-Stream<UdpDatagram> udpMulticastDatagrams({required int port, required String multicastGroup}) => const Stream.empty();
+Stream<UdpDatagram> udpMulticastDatagrams({required int port, required Stream<String> groups}) => const Stream.empty();
 
 Future<bool> isThisDevice(String address) async => false;

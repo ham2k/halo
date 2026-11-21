@@ -51,6 +51,7 @@ import '../agent_link/agent_link_model.dart';
 import '../agent_link/agent_link_service.dart';
 import '../panel_service.dart';
 import 'cluster_host_calls.dart';
+import 'protocol_host_calls.dart';
 import '../../tools/scoring_summaries.dart' show operationSummaryFor, orderedScorerKeys;
 import 'radio_host_calls.dart';
 import 'app_control_host_calls.dart';
@@ -255,6 +256,11 @@ class ExtensionService
 
   /// The DX cluster host calls, behind their manifest capabilities.
   final clusterCalls = ClusterHostCalls();
+
+  /// `host.protocols`, behind the manifest's `protocols`. Its listeners'
+  /// events reach the runtime once it is up, those heard while it booted
+  /// first.
+  final protocolCalls = ProtocolHostCalls();
 
   /// The host calls that change a setting or a layout, behind their
   /// manifest capabilities.
@@ -582,6 +588,7 @@ class ExtensionService
       _location = CapabilityGrant.among(loadedInfos, (info) => info.requiresLocation);
       radioCalls.allow(loadedInfos);
       clusterCalls.allow(loadedInfos);
+      protocolCalls.allow(loadedInfos);
       // Pessimistic from the moment a host exists until its activations have
       // genuinely settled below, so a consumer reading it the instant `host`
       // goes non-null is not told the hook set is authoritative while
@@ -630,6 +637,8 @@ class ExtensionService
         return;
       }
       _host = host;
+      host.onSocketsDropped = protocolCalls.dropped;
+      protocolCalls.attach(host.deliverSocketEvent);
       _loadedExtensionKeys = loaded;
       _loadedBundles
         ..clear()
@@ -863,6 +872,7 @@ class ExtensionService
     // some other way still owns its shutdown.
     final old = host;
     _host = null;
+    protocolCalls.closeAll();
     await old?.dispose();
   }
 
@@ -911,6 +921,7 @@ class ExtensionService
 
       final old = _host;
       _host = null;
+      protocolCalls.closeAll();
       // The new runtime may carry a different set of extensions (this is the
       // path an enable/disable toggle takes), so their advertised commands
       // have to be re-read rather than served from the old set's cache.

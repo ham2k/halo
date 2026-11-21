@@ -97,6 +97,12 @@ class ExtensionHost {
   final int loadMillis;
   final HostCallHandler? onHostCall;
 
+  /// Told the ids of the sockets the kernel dropped with an unloaded
+  /// extension, for the ones the APP holds (`host.protocols`' listeners): no
+  /// code is left to hear their events, and the reloaded code holds none of
+  /// their ids.
+  void Function(List<int> socketIds)? onSocketsDropped;
+
   /// Applied to every hook call's `args` before it crosses — [invokeHook],
   /// [invokeHookAll] and each call of [invokeHookBatch] — so what the app
   /// adds to whatever an extension is handed is added in one place, for
@@ -729,6 +735,12 @@ class ExtensionHost {
     _dispatch({'type': 'setClockTravel', 'anchorRealMillis': anchorRealMillis, 'anchorVirtualMillis': anchorVirtualMillis, 'speed': speed});
   }
 
+  /// Hands [event] to the listener the kernel reserved [socketId] for, as the
+  /// host's own sockets' events reach theirs: for a socket the APP holds on
+  /// an extension's behalf (`host.protocols`). `close` is the last event an
+  /// id may get; the kernel retires it.
+  void deliverSocketEvent(int socketId, Map<String, Object?> event) => _dispatch({'type': 'socketEvent', 'socketId': socketId, 'event': jsonEncode(event)});
+
   /// Tells extensions the app was shown or hidden (`onShow`/`onHide`); send it after every boot too.
   void setAppVisible(bool visible) => _dispatch({'type': 'setAppVisible', 'visible': visible});
 
@@ -790,6 +802,8 @@ class ExtensionHost {
         } else {
           completer.complete();
         }
+      case 'socketsDropped':
+        onSocketsDropped?.call(((msg['socketIds'] as List?) ?? const []).whereType<int>().toList());
       case 'engineLoad':
         engineLoad.add(msg);
       case 'pong':

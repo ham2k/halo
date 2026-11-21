@@ -462,6 +462,41 @@ void main() {
       }
     });
 
+    // Listening to N1MM is not consent to broadcasting as it, nor hearing one
+    // program consent to hearing another.
+    test('is a protocol, or a direction of one, not granted before', () {
+      final installed = bundle({
+        'protocols': {
+          'n1mm': ['listen'],
+        },
+      });
+      expect(
+        bundle({
+          'protocols': {
+            'n1mm': ['listen'],
+          },
+        }).asksMoreThan(installed),
+        isFalse,
+      );
+      expect(
+        bundle({
+          'protocols': {
+            'n1mm': ['listen', 'transmit'],
+          },
+        }).asksMoreThan(installed),
+        isTrue,
+      );
+      expect(
+        bundle({
+          'protocols': {
+            'n1mm': ['listen'],
+            'wsjtx': ['listen'],
+          },
+        }).asksMoreThan(installed),
+        isTrue,
+      );
+    });
+
     test('is the settings grant reaching settings changed unasked, from API 23', () {
       // The grant's name stays; what it allows grew. An update crossing into
       // API 23 asks again, or an extension the operator let run SET commands

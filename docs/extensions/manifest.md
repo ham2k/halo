@@ -189,6 +189,7 @@ packer can check it without running the bundle: a manifest listing
 | --- | --- |
 | `domains` | The hosts `host.fetch` may call: exact names (`api.pota.app`), a wildcard (`*.example.com`), or `*`. |
 | `webSockets` | The hosts `host.webSocket` may connect to. Same shapes, plus `"local"`. A host listed only under `domains` gets no socket: consenting to requests is not consenting to a standing connection. |
+| `protocols` | The network protocols `host.protocols` may use, each with `"listen"`, `"transmit"` or both: `{ "n1mm": ["listen", "transmit"], "wsjtx": ["listen"] }`. The app speaks `n1mm`, `wsjtx` and `pstrotator`. Extension API 31. |
 | `allowUserAgentOverride` | Lets your `host.fetch` headers set `User-Agent`. Otherwise the app stamps its own canonical one on every request and ignores yours. |
 | `requiresAnyDataFileUrl` | Lets your `dataFile` hooks download from any https address, not only your `domains`: for a file the operator points you at, a club's list on a host you cannot name in advance. Never the local network. Shown to the operator at install. Extension API 24; an app before it downloads from any address. |
 
@@ -216,6 +217,8 @@ The rules the host enforces:
   operator knows, so you need not declare `*`. A name counts by its
   spelling, not by what it resolves to. `webSockets` needs `api` 2 or later,
   and the packer enforces it.
+- **Protocols** reach only the local network, and only in the directions
+  listed. `protocols` needs `api` 31 or later, and the packer enforces it.
 - An undeclared host is refused **at the call**, not at build time.
 
 The install screen names every entry, so declare the hosts you use and no
@@ -340,7 +343,8 @@ a key that is not `<callsign>-<name>`, uses `ham2k-`, or is not lowercase
 letters, digits and hyphens; a missing `api`, one that is not an integer, or
 one newer than the packer knows; `webSockets` under `api` 2, a `chasing`
 hook under 9, a cluster grant or a `cluster` hook under 10,
-`requiresRadioRaw` under 11; a missing `category`;
+`requiresRadioRaw` under 11; `protocols` under 31, or naming a protocol or
+a direction the app does not have; a missing `category`;
 `sharedDependencies` naming a package the app does not carry or giving no
 range; an `about`, or a translation's, that is not a string, is blank or is
 over 10,000 characters; `experiments`, `enabledByDefault` or `geo`; `adifFields` with neither

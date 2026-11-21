@@ -109,7 +109,7 @@ void main() {
     Object? listenError;
     final subscription = udpMulticastDatagrams(
       port: port,
-      multicastGroup: _group.address,
+      groups: Stream.value(_group.address),
     ).listen((datagram) => received.add(String.fromCharCodes(datagram.data)), onError: (Object e) => listenError = e);
     addTearDown(subscription.cancel);
 

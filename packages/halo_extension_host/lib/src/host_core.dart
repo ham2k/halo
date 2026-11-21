@@ -392,6 +392,15 @@ class _HostCore {
         } catch (e) {
           emit({'type': 'log', 'message': 'ERROR invalidating hook context: $e'});
         }
+      case 'socketEvent':
+        // An event for a socket the app holds for an extension
+        // (`ExtensionHost.deliverSocketEvent`), delivered as the host's own
+        // sockets' are.
+        try {
+          _js.socketEvent(msg['socketId'] as int, msg['event'] as String);
+        } catch (e) {
+          emit({'type': 'log', 'message': 'ERROR delivering socket event: $e'});
+        }
       case 'setAppVisible':
         try {
           _js.setAppVisible(msg['visible'] as bool);
@@ -539,6 +548,8 @@ class _HostCore {
         // hear from these sockets again — and the reloaded code, which never
         // opened them, holds no id that reaches them.
         _sockets.abandon(((msg['socketIds'] as List?) ?? const []).whereType<int>());
+        // And the app's (`host.protocols`), which it holds by the same ids.
+        emit(msg);
       case 'hostCall':
         _handleHostCall((msg['callId'] as num).toInt(), msg['method'] as String, hostCallParams(msg));
     }

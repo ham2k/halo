@@ -26,13 +26,13 @@ import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
-import 'cat/transports/udp_broadcast.dart';
 import 'error_reporting_service.dart';
 import 'lookup_queue_service.dart';
 import 'settings_service.dart';
 import 'status_bar_service.dart';
+import 'protocols/protocol_sockets.dart';
 import 'udp_datagram.dart';
-import 'udp_multicast.dart';
+import 'udp_multicast.dart' show isThisDevice;
 
 class InboundQsoListenerService extends ChangeNotifier {
   final SettingsService settings;
@@ -54,6 +54,10 @@ class InboundQsoListenerService extends ChangeNotifier {
   /// in for the network.
   final Future<bool> Function(String address) isOwnAddress;
 
+  /// The sockets it listens on, shared with extensions listening to the same
+  /// protocols (`host.protocols`): a port and group is one socket.
+  final ProtocolSockets sockets;
+
   InboundQsoListenerService({
     required this.settings,
     required this.captures,
@@ -63,7 +67,8 @@ class InboundQsoListenerService extends ChangeNotifier {
     this.statusBar,
     this.captureRetryInterval = const Duration(seconds: 5),
     this.isOwnAddress = isThisDevice,
-  }) {
+    ProtocolSockets? sockets,
+  }) : sockets = sockets ?? ProtocolSockets.shared {
     settings.addListener(_onSettingsChanged);
     _onSettingsChanged();
   }
@@ -160,15 +165,17 @@ class InboundQsoListenerService extends ChangeNotifier {
     final port = settings.n1mmListenPort;
     _n1mmBoundPort = port;
     debugPrint('[inbound-qso] binding N1MM UDP broadcast on port $port');
-    _n1mmSubscription = udpBroadcastDatagrams(port: port).listen(
-      _onN1mmDatagram,
-      onError: (Object e, StackTrace st) {
-        debugPrint('[inbound-qso] N1MM listen error on port $port: $e');
-        ErrorReportingService.report(e, st, context: 'InboundQsoListenerService:listenN1mm');
-        n1mmError = e.toString();
-        notifyListeners();
-      },
-    );
+    _n1mmSubscription = sockets
+        .datagrams(port: port)
+        .listen(
+          _onN1mmDatagram,
+          onError: (Object e, StackTrace st) {
+            debugPrint('[inbound-qso] N1MM listen error on port $port: $e');
+            ErrorReportingService.report(e, st, context: 'InboundQsoListenerService:listenN1mm');
+            n1mmError = e.toString();
+            notifyListeners();
+          },
+        );
   }
 
   void _stopN1mm() {
@@ -190,15 +197,17 @@ class InboundQsoListenerService extends ChangeNotifier {
     _wsjtxBoundPort = port;
     _wsjtxBoundGroup = group;
     debugPrint('[inbound-qso] listening for WSJT-X on $group:$port');
-    _wsjtxSubscription = udpMulticastDatagrams(port: port, multicastGroup: group).listen(
-      _onWsjtxDatagram,
-      onError: (Object e, StackTrace st) {
-        debugPrint('[inbound-qso] WSJT-X listen error on $group:$port: $e');
-        ErrorReportingService.report(e, st, context: 'InboundQsoListenerService:listenWsjtx');
-        wsjtxError = e.toString();
-        notifyListeners();
-      },
-    );
+    _wsjtxSubscription = sockets
+        .datagrams(port: port, group: group)
+        .listen(
+          _onWsjtxDatagram,
+          onError: (Object e, StackTrace st) {
+            debugPrint('[inbound-qso] WSJT-X listen error on $group:$port: $e');
+            ErrorReportingService.report(e, st, context: 'InboundQsoListenerService:listenWsjtx');
+            wsjtxError = e.toString();
+            notifyListeners();
+          },
+        );
   }
 
   void _stopWsjtx() {

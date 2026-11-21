@@ -128,4 +128,13 @@ void main() {
     expect(info!.qso['band'], '20m');
     expect(info.qso.containsKey('freq'), isFalse);
   });
+
+  // N1MM sends "18" for 17m, "24" for 12m and "10" for 30m (a live
+  // capture): bands that start past the whole MHz their code names.
+  test('reads the band code of a band that starts past its whole MHz', () {
+    final noFreq = _contactInfo.replaceFirst('<txfreq>1402540</txfreq>', '');
+    for (final (code, band) in [('18', '17m'), ('24', '12m'), ('10', '30m')]) {
+      expect(parseN1mmContactInfo(noFreq.replaceFirst('<band>14</band>', '<band>$code</band>'))!.qso['band'], band, reason: code);
+    }
+  });
 }

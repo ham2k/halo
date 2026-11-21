@@ -226,6 +226,21 @@ test("a bundle declaring webSockets must declare the api that has them", () => {
   assert.match(validateManifest({ ...validManifest, webSockets: "stream.example.com" }).join(), /must be a list of hosts/)
 })
 
+test("a bundle declaring protocols names ones the app speaks, in directions it has, at the api that has them", () => {
+  // The install screen tells the operator which program an extension talks
+  // to; a name the app does not speak, or a direction it cannot, would be
+  // consented to and then refused at every call.
+  const protocols = { ...validManifest, protocols: { n1mm: ["listen", "transmit"], wsjtx: ["listen"] } }
+  assert.equal(validateManifest(protocols).length, 0)
+  assert.match(validateManifest({ ...protocols, api: 30 }).join(), /'protocols' needs 'api' 31/)
+  assert.match(validateManifest({ ...validManifest, protocols: { udp: ["listen"] } }).join(), /names 'udp', which the app does not speak/)
+  assert.equal(validateManifest({ ...validManifest, protocols: { wsjtx: ["transmit"] } }).length, 0)
+  assert.match(validateManifest({ ...validManifest, protocols: { pstrotator: ["send"] } }).join(), /'protocols.pstrotator' must list "listen" or "transmit"/)
+  assert.match(validateManifest({ ...validManifest, protocols: { n1mm: [] } }).join(), /'protocols.n1mm' must list/)
+  assert.match(validateManifest({ ...validManifest, protocols: ["n1mm"] }).join(), /must map each protocol/)
+  assert.match(validateManifest({ ...validManifest, protocols: { constructor: ["listen"] } }).join(), /names 'constructor'/)
+})
+
 test("a bundle registering a chasing program must declare the api that calls it", () => {
   // An older app ignores the category. For an extension that does nothing
   // but chase, that is an install that does nothing at all.
@@ -566,4 +581,12 @@ test("index.json carries 'settings', so a dev-served extension is placed as it w
   const entry = indexEntryFor({ key: "w7abc-notes", manifest: { ...validManifest, settings: { section: "lookups" } } })
   assert.deepEqual(entry.settings, { section: "lookups" })
   assert.equal("settings" in indexEntryFor({ key: "w7abc-notes", manifest: validManifest }), false)
+})
+
+// The app grants a dev-served or built-in extension from its index entry:
+// without `protocols` there, every listen and transmit is refused.
+test("index.json carries 'protocols', so a dev-served extension is granted what it will install with", () => {
+  const protocols = { n1mm: ["listen"], wsjtx: ["listen", "transmit"] }
+  assert.deepEqual(indexEntryFor({ key: "w7abc-notes", manifest: { ...validManifest, api: 31, protocols } }).protocols, protocols)
+  assert.equal("protocols" in indexEntryFor({ key: "w7abc-notes", manifest: validManifest }), false)
 })

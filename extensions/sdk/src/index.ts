@@ -38,6 +38,12 @@ import type {
   PanelRadioRawResult,
   ExtensionWebSocket,
   WebSocketOptions,
+  ProtocolDestination,
+  ProtocolListener,
+  ProtocolListenOptions,
+  ProtocolMessages,
+  ProtocolName,
+  ProtocolTransmits,
   ClusterLine,
   ClusterMatch,
   Spot,
@@ -320,6 +326,49 @@ function openWebSocket(
   return socket
 }
 
+/// `host.protocols.listen`. [call] is captured once, as a WebSocket's is, so
+/// the listener closes under the identity that opened it.
+function openProtocolListener<P extends ProtocolName>(
+  call: (method: string, params: Record<string, unknown>) => Promise<unknown>,
+  protocol: P,
+  options: ProtocolListenOptions,
+): ProtocolListener<ProtocolMessages[P]> {
+  const failed = (what: string) => (e: unknown) =>
+    kernel().log(`protocols: ${what} on ${protocol} ${options.port} failed: ${e instanceof Error ? e.message : String(e)}`)
+  let closed = false
+  const listener: ProtocolListener<ProtocolMessages[P]> = {
+    protocol,
+    port: options.port,
+    ...(options.group !== undefined ? { group: options.group } : {}),
+    onmessage: null,
+    onerror: null,
+    onclose: null,
+    close() {
+      if (closed) return
+      closed = true
+      call("protocolClose", { socketId }).catch(failed("close"))
+    },
+  }
+  if (typeof kernel().registerSocket !== "function") throw new Error("host.protocols needs a newer version of HaLo")
+  // Registered before the app is asked to listen, so no message can arrive
+  // for an id nothing is listening on. The kernel turns a refusal into an
+  // `error` and a `close`, as it does a WebSocket's.
+  const socketId = kernel().registerSocket((event: Record<string, unknown>) => {
+    switch (event.type) {
+      case "message":
+        if (closed) return
+        return listener.onmessage?.(event.message as ProtocolMessages[P], { address: String(event.sender ?? ""), port: Number(event.senderPort ?? 0) })
+      case "error":
+        return listener.onerror?.({ message: String(event.message ?? "") })
+      case "close":
+        closed = true
+        return listener.onclose?.()
+    }
+  })
+  call("protocolListen", { socketId, protocol, port: options.port, ...(options.group !== undefined ? { group: options.group } : {}) }).catch(failed("listen"))
+  return listener
+}
+
 /// Cross-extension composition inside the runtime (no bridge round-trip).
 /// Only the data categories in COMPOSABLE_CATEGORIES can be invoked; the
 /// kernel rejects any other, whatever SDK a bundle was built with.
@@ -553,6 +602,21 @@ export const host = {
   /// `ExtensionWebSocket`. Returns at once, connecting, as a browser's does.
   webSocket(url: string, options?: WebSocketOptions): ExtensionWebSocket {
     return openWebSocket(hostCallFn(), url, options)
+  },
+
+  /// The network protocols the app speaks: listen for one's messages on a
+  /// port, or transmit one to the local network, as the manifest's
+  /// `protocols` grants. Extension API 31.
+  protocols: {
+    /// Returns at once, listening; see `ProtocolListener`.
+    listen<P extends ProtocolName>(protocol: P, options: ProtocolListenOptions): ProtocolListener<ProtocolMessages[P]> {
+      return openProtocolListener(hostCallFn(), protocol, options)
+    },
+    /// Resolves once the datagram is sent; rejects for a message the
+    /// protocol cannot say, or an address off the local network.
+    async transmit<P extends keyof ProtocolTransmits>(protocol: P, message: ProtocolTransmits[P], to: ProtocolDestination): Promise<void> {
+      await hostCallFn()("protocolTransmit", { protocol, message, address: to.address, port: to.port })
+    },
   },
 
   async kvGet(key: string): Promise<JSONValue | null> {

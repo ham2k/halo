@@ -46,7 +46,7 @@ Stream<UdpDatagram> udpBroadcastDatagrams({required int port}) {
           (event) {
             if (event != RawSocketEvent.read) return;
             final datagram = socket?.receive();
-            if (datagram != null && !controller.isClosed) controller.add((data: datagram.data, sender: datagram.address.address));
+            if (datagram != null && !controller.isClosed) controller.add((data: datagram.data, sender: datagram.address.address, senderPort: datagram.port));
           },
           onError: controller.addError,
           onDone: controller.close,
