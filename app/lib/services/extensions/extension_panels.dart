@@ -503,6 +503,35 @@ mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelC
     };
   }
 
+  /// Every extension's settings group as `host.getSettings()` shows it: what
+  /// `host.setSettings` wrote, with each Tier 1 settings panel's stored
+  /// fields laid over it. A panel keyed `<key>` or `<key>_<suffix>` reads as
+  /// group `extension_<panelKey>`, and its field wins over a `setSettings`
+  /// value of the same name, since it is what the operator sees in Settings.
+  /// A docked panel's values, stored the same way under its `ext:` panel id,
+  /// are a placement's, not a setting, and stay out, as do secrets.
+  Map<String, Map<String, dynamic>> extensionSettingsView() {
+    final groups = {...?settings?.extensionSettingsGroups()};
+    final prefs = settings?.prefs;
+    if (prefs == null) return groups;
+    final keys = {for (final info in availableExtensions) info.key};
+    final panels = <String, Map<String, dynamic>>{};
+    const prefix = 'settingsPanel.';
+    for (final prefsKey in prefs.getKeys()) {
+      if (!prefsKey.startsWith(prefix)) continue;
+      final dot = prefsKey.indexOf('.', prefix.length);
+      if (dot < 0) continue;
+      final panelKey = prefsKey.substring(prefix.length, dot);
+      if (!keys.any((key) => panelKey == key || panelKey.startsWith('${key}_'))) continue;
+      if (prefs.get(prefsKey) case final String raw) {
+        (panels['extension_$panelKey'] ??= {})[prefsKey.substring(dot + 1)] = _decodeSettingsValue(raw);
+      }
+    }
+    // Copied, never written into: an empty stored group is a const map.
+    panels.forEach((group, values) => groups[group] = {...?groups[group], ...values});
+    return groups;
+  }
+
   /// Forgets every value [readStoredPanelValues] reads.
   Future<void> forgetStoredPanelValues(String panelKey) async {
     final prefs = settings?.prefs;

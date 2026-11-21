@@ -242,9 +242,10 @@ class _ExtensionHostCalls {
       'showQsoNumbers': _service.settings?.showQsoNumbers ?? true,
       'consentAppData': _service.settings?.consentAppData ?? false,
       'consentOpData': _service.settings?.consentOpData ?? false,
-      // Extension-owned groups, raw — every extension can read every
-      // group (settings are not secrets); writes are another matter.
-      'extensions': _service.settings?.extensionSettingsGroups() ?? const {},
+      // Extension-owned groups, Tier 1 panels' fields included — every
+      // extension can read every group (settings are not secrets); writes
+      // are another matter.
+      'extensions': _service.extensionSettingsView(),
     };
   }
 

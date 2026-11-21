@@ -286,8 +286,10 @@ the extra property without a cast.
 - `host.setSettings({ key: value })` writes into your own group only. Core
   settings and other extensions' groups are read-only.
 
-A Tier 1 panel's fields are stored in that same group, so a hook reads them
-back through `getSettings()`.
+A Tier 1 panel's fields show in its own group, `extension_<panelKey>`, so a
+hook reads them back through `getSettings()`. A field the operator has not
+set is absent, not its `value`, and a field the operator has set wins over a
+`setSettings` value of the same name. Secret fields are not there.
 
 ## Visibility
 
