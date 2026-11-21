@@ -46,7 +46,7 @@ extension _SpectrumWindow on _SceneSpectrumViewState {
   String? get _resolved => switch ((widget.source, widget.source?.resolve(widget.radio))) {
     (_, null) || (null, _) => null,
     (final source?, final radio?) => switch (widget.scope) {
-      final scope? => source.scopeWhyNot(scope, widget.radio) == null ? source.resolveScope(scope) : null,
+      final scope? => source.scopeWhyNot(scope, widget.radio) == null ? source.resolveScope(scope, widget.radio) : null,
       null => radio,
     },
   };

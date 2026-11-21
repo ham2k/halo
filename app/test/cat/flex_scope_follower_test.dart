@@ -33,6 +33,10 @@ class _Station implements FlexFollowHost {
   final connects = <String>[];
   bool connectWorks = true;
 
+  /// Connects asked for that are still under way: neither up nor to be asked again.
+  final connecting = <String>{};
+  bool connectHangs = false;
+
   /// Thrown by the next open, when set.
   Object? openThrows;
 
@@ -76,12 +80,16 @@ class _Station implements FlexFollowHost {
   bool ready(String id) => live.contains(id);
 
   @override
-  bool reconnectable(String id) => !live.contains(id);
+  bool reconnectable(String id) => !live.contains(id) && !connecting.contains(id);
 
   @override
   void connect(String id) {
     connects.add(id);
-    if (connectWorks) live.add(id);
+    if (connectHangs) {
+      connecting.add(id);
+    } else if (connectWorks) {
+      live.add(id);
+    }
   }
 
   @override
@@ -123,7 +131,8 @@ void main() {
 
   tearDown(() => follower.dispose());
 
-  test('takes the highest-lettered slice no position logs on, mutes it and tunes it to the dial', () {
+  test('with the radio full, takes the highest-lettered slice no position logs on, mutes it and tunes it to the dial', () {
+    station.left = 0;
     // D before B before A: A is the slice a station opens first, the one an operator logs on.
     station.slices.addAll({'own-A': 'A', 'own-B': 'B', 'own-D': 'D'});
     station.loggedOn.add('own-D');
@@ -133,12 +142,62 @@ void main() {
     expect(station.mutes['own-B'], isTrue, reason: 'like an SDR, it shows the band and makes no sound');
     expect(station.tunes['own-B'], 14074000);
     expect(told, greaterThan(0), reason: 'displays waiting for a slice are told one is taken');
-    expect(station.opens, 0, reason: 'a slice the station has is used before one is opened');
+    expect(station.opens, 0, reason: 'with no room left, a slice the station has is used');
     station.tunes.clear();
     follower.settle(14074000);
     expect(station.tunes, isEmpty, reason: 'the same dial is not sent again at every change');
     follower.settle(7030000);
     expect(station.tunes['own-B'], 7030000, reason: 'it follows the dial onto any band');
+  });
+
+  // A slice of HaLo's that no position logs on may still be in use: an extension's panel can be
+  // watching a band with it, and a follower taking it would fight that panel for its dial.
+  test('with room on the radio it opens a slice of its own rather than take one it finds free', () async {
+    station.slices.addAll({'own-A': 'A', 'own-B': 'B'});
+    station.live.addAll(station.slices.keys);
+    follower.settle(14074000);
+    await pumpEventQueue();
+    expect(station.opens, 1);
+    expect(follower.slice, 'own-C');
+    follower.settle(14074000);
+    expect(station.tunes.keys, ['own-C'], reason: 'the slices it found are left where they are');
+  });
+
+  // Just after a launch none of HaLo's slices is connected and the radio has not said whether it
+  // has room: a slice found free taken then is the very one an extension's panel may be tuning.
+  test('with the room on the radio not yet known, it connects a slice to ask, and takes nothing until told', () async {
+    station.left = null;
+    station.connectHangs = true;
+    station.slices.addAll({'own-A': 'A', 'own-B': 'B'});
+    follower.settle(14074000);
+    await pumpEventQueue();
+    expect(station.connects, ['own-A'], reason: 'the lowest-lettered, connected to hear, never tuned');
+    expect((follower.slice, station.opens), (null, 0));
+    expect(station.tunes, isEmpty);
+    follower.settle(14074000);
+    expect(station.connects, ['own-A'], reason: 'asked once, not at every change');
+
+    station.connecting.clear();
+    station.live.add('own-A');
+    station.left = 3;
+    follower.settle(14074000);
+    await pumpEventQueue();
+    expect((station.opens, follower.slice), (1, 'own-C'), reason: 'told there is room, it opens one of its own');
+  });
+
+  test('a radio that never says how many slices it has is waited for only until the open wait is over', () {
+    fakeAsync((async) {
+      station.left = null;
+      station.connectHangs = true;
+      station.slices.addAll({'own-A': 'A', 'own-B': 'B'});
+      follower.settle(14074000);
+      async.elapse(const Duration(seconds: 29));
+      follower.settle(14074000);
+      expect(follower.slice, isNull);
+      async.elapse(const Duration(seconds: 1));
+      follower.settle(14074000);
+      expect(follower.slice, 'own-B', reason: 'a slice found free, rather than none at all');
+    });
   });
 
   test('with none free it opens one, and with none left on the radio says so and opens none', () async {
@@ -167,6 +226,7 @@ void main() {
 
   test('a slice it found is let go with its mute as it was; one it opened is closed', () {
     fakeAsync((async) {
+      station.left = 0;
       station.slices['own-B'] = 'B';
       station.live.add('own-B');
       station.mutes['own-B'] = true;
@@ -189,6 +249,7 @@ void main() {
       async.elapse(const Duration(seconds: 30));
       expect(station.mutes['own-B'], isFalse, reason: 'heard before, heard after');
 
+      station.left = 1;
       station.loggedOn.add('own-B');
       follower.settle(14074000);
       async.flushMicrotasks();
@@ -200,11 +261,13 @@ void main() {
   });
 
   test('a slice a position starts logging on is handed back unmuted, never closed, and another taken', () async {
+    station.left = 0;
     station.slices['own-B'] = 'B';
     station.live.add('own-B');
     station.mutes['own-B'] = false;
     follower.settle(14074000);
     expect(station.mutes['own-B'], isTrue);
+    station.left = 1;
     station.loggedOn.add('own-B');
     follower.settle(14074000);
     await pumpEventQueue();
@@ -292,6 +355,7 @@ void main() {
   // Connected only as it is taken, a slice on a Flex that was off would wait for good.
   test('a slice whose connect failed is connected again after the wait, not at every change', () {
     fakeAsync((async) {
+      station.left = 0;
       station
         ..slices['own-B'] = 'B'
         ..connectWorks = false;
@@ -321,6 +385,7 @@ void main() {
 
   // A slice that drops comes back as the radio kept it: maybe heard, and on another frequency.
   test('a slice that reconnects is muted and tuned again, its earlier mute still the one owed back', () {
+    station.left = 0;
     station.slices['own-B'] = 'B';
     station.live.add('own-B');
     station.mutes['own-B'] = false;
@@ -370,6 +435,7 @@ void main() {
   // Let go while it cannot be told, a slice would stay muted, and read as muted by the next to take
   // it: handed back muted for good once the operator logs on it.
   test('a slice let go while it cannot be told is owed its mute, which the next to take it keeps', () {
+    station.left = 0;
     station
       ..slices['own-B'] = 'B'
       ..live.add('own-B')

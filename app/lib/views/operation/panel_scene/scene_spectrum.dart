@@ -109,7 +109,7 @@ abstract class SceneSpectrumSource {
 
   /// The SDR a control's `scope` names, to draw instead of its radio's own
   /// scope; null when it names none this station can draw.
-  String? resolveScope(String scope);
+  String? resolveScope(String scope, String? radio);
 
   /// Why a control naming [radio], as [resolve] takes it, cannot draw SDR
   /// [scope] now, in the operator's words: no such SDR here, or the SDR

@@ -98,7 +98,7 @@ class CatSpectrumSource implements SceneSpectrumSource {
   };
 
   @override
-  String? resolveScope(String scope) => _sdrs ? cat.scopeNodeFor(scope) : null;
+  String? resolveScope(String scope, String? radio) => _sdrs ? cat.scopeNodeFor(scope, _radioNode(radio)) : null;
 
   @override
   String? scopeWhyNot(String scope, String? radio) => _sdrs ? cat.scopeWhyNot(scope, _radioNode(radio)) : t.settings.station.spectrumScopeUnavailable;

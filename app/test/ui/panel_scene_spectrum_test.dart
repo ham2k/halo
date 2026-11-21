@@ -54,7 +54,7 @@ class _Source extends ChangeNotifier implements SceneSpectrumSource {
   @override
   String? cropped(String uuid, Object owner) => croppedText;
   @override
-  String? resolveScope(String scope) => null;
+  String? resolveScope(String scope, String? radio) => null;
   @override
   String? scopeWhyNot(String scope, String? radio) => null;
   @override

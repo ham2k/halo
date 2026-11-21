@@ -468,10 +468,10 @@ void main() {
     final sdr = (await cat.addNode(typeKey: 'sdr-type', name: 'SDR', config: const {})).uuid;
     await cat.setDesignated(kCapabilityScope, null);
     final scene = CatSpectrumSource(cat, settings: settings);
-    expect(scene.resolveScope(sdr), isNull, reason: 'with SDR receivers off there is no SDR to draw');
+    expect(scene.resolveScope(sdr, null), isNull, reason: 'with SDR receivers off there is no SDR to draw');
     await settings.setExperimentEnabled('fall', true);
-    expect(scene.resolveScope(sdr), sdr);
-    expect(scene.resolveScope(left), isNull, reason: 'a radio is no scope to draw another radio through');
+    expect(scene.resolveScope(sdr, null), sdr);
+    expect(scene.resolveScope(left, null), isNull, reason: 'a radio is no scope to draw another radio through');
     expect([for (final choice in equipmentChoices(cat, 'scope', sdrs: true)) choice['value']], [sdr]);
     expect(equipmentChoices(cat, 'scope', sdrs: false), isEmpty, reason: 'offered where SDRs are not, it would draw nothing');
     expect([for (final choice in equipmentChoices(cat, 'radio', sdrs: true)) choice['value']], [left]);

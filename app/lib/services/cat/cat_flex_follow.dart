@@ -52,8 +52,8 @@ abstract interface class FlexFollowHost {
 
 /// The slice a Flex follows another radio with ([slice]), taken while that
 /// radio's dial is given to [settle] and let go [release] after it stops
-/// being: the highest-lettered of HaLo's own slices that is free
-/// ([FlexFollowHost.stillFree]), or, with none, one it opens. A slice it
+/// being: one it opens while the radio has room, or else the highest-lettered
+/// of HaLo's own slices that is free ([FlexFollowHost.stillFree]). A slice it
 /// opened it closes; one it found it leaves open, its mute as it was; one a
 /// set logs on by then is the operator's, and never closed.
 class FlexScopeFollower {
@@ -99,7 +99,7 @@ class FlexScopeFollower {
   Timer? _releasing;
 
   /// Whether this has nothing left to do: no ask, no slice, none coming, no wait to keep.
-  bool get idle => asks.isEmpty && _slice == null && !_opening && _openWait == null;
+  bool get idle => asks.isEmpty && _slice == null && !_opening && _openWait == null && _roomWait == null;
 
   /// Follows [dialHz] with a slice, taking one first; null lets the slice
   /// go after [release], so a display hidden and shown again, or a radio
@@ -143,15 +143,23 @@ class FlexScopeFollower {
     // The slice being opened is a free slice of the station's before the open answers: taken then
     // as one found, it would never be closed, or be closed under its own follower.
     if (_opening) return;
-    // Free by [FlexFollowHost.stillFree] alone: a second rule for which slices are free, out of step
-    // with it, would have one let go and taken straight back, again at every change.
-    final free = host.ownSlices().where((own) => host.stillFree(own.id)).toList()..sort((a, b) => b.letter.compareTo(a.letter));
-    if (free.isNotEmpty) {
-      _follow(free.first.id, opened: false);
+    final left = host.slicesLeft();
+    if (left == null && _askingForRoom()) return;
+    // A slice of its own while the radio has room: one of HaLo's it finds free may be tuned by
+    // something HaLo cannot see, an extension panel watching a band with it, which would then fight
+    // this for its dial.
+    if ((left ?? 0) > 0 && _openWait == null) {
+      _radioFull = false;
+      _opening = true;
+      unawaited(_open());
+      return;
+    }
+    if (_freeFound() case final found?) {
+      _follow(found, opened: false);
       return;
     }
     if (_openWait != null) return;
-    if (host.slicesLeft() == 0) {
+    if (left == 0) {
       _radioFull = true;
       _setNoSlice(true);
       return;
@@ -184,6 +192,38 @@ class FlexScopeFollower {
     }
     _follow(id, opened: true);
   }
+
+  /// The slice connected to learn how many more the radio can open, while it has not said: just
+  /// after a launch none of HaLo's is connected, and one found free taken then may be a slice an
+  /// extension's panel tunes. [_roomWait] bounds the wait for a radio that never says.
+  String? _askedRoom;
+  Timer? _roomWait;
+  bool _roomWaited = false;
+
+  /// Whether to take nothing yet, connecting one of HaLo's slices to hear how many more the radio
+  /// can open: the lowest-lettered not connected, which takes no tuning. Only while that slice is
+  /// still connecting and free: not once its connect failed, it connected without the radio saying,
+  /// or it stopped being free (the operator Disconnected it); and not once [openRetry] has passed.
+  bool _askingForRoom() {
+    if (_roomWaited) return false;
+    final asked = _askedRoom;
+    if (asked != null) return !host.reconnectable(asked) && !host.ready(asked) && host.stillFree(asked);
+    final idle = host.ownSlices().where((own) => host.reconnectable(own.id)).toList()..sort((a, b) => a.letter.compareTo(b.letter));
+    if (idle.isEmpty) return false;
+    _askedRoom = idle.first.id;
+    host.connect(idle.first.id);
+    _roomWait = Timer(openRetry, () {
+      _roomWait = null;
+      _roomWaited = true;
+      onChanged();
+    });
+    return true;
+  }
+
+  /// The highest-lettered of HaLo's own slices that is free, by [FlexFollowHost.stillFree] alone: a
+  /// second rule for which slices are free, out of step with it, would have one let go and taken
+  /// straight back, again at every change.
+  String? _freeFound() => (host.ownSlices().where((own) => host.stillFree(own.id)).toList()..sort((a, b) => b.letter.compareTo(a.letter))).firstOrNull?.id;
 
   void _follow(String id, {required bool opened}) {
     _slice = id;
@@ -232,7 +272,8 @@ class FlexScopeFollower {
   void dispose() {
     if (_disposed) return;
     _openWait?.cancel();
-    _openWait = null;
+    _roomWait?.cancel();
+    _openWait = _roomWait = null;
     _letGo(close: false);
     _disposed = true;
   }
@@ -255,8 +296,19 @@ extension CatServiceFlexFollow on CatService {
   /// Mutes owed to slices let go while they could not be told ([FlexFollowHost.oweMute]).
   Map<String, bool> get _flexOwedMutes => _owedMutesOf[this] ??= {};
 
-  /// The followers by their scope, each made the first time its scope is asked for or picked.
+  /// The followers by [_flexFollowKey], each made the first time its scope is asked for or picked
+  /// for its radio: a Flex follows each radio with a slice of its own, so band panes on set A's
+  /// radio and on set B's both draw.
   Map<String, FlexScopeFollower> get _flexFollowers => _followersOf[this] ??= {};
+
+  /// The key of [scope]'s follower for [radio].
+  String _flexFollowKey(String scope, String radio) => '$scope|$radio';
+
+  /// The scope and the radio a follower key names.
+  ({String scope, String radio}) _flexFollowParts(String key) {
+    final bar = key.lastIndexOf('|');
+    return (scope: key.substring(0, bar), radio: key.substring(bar + 1));
+  }
 
   /// The scope the Flex [deviceId] offers for another radio's band.
   String flexFollowScopeOf(String deviceId) => CapabilityAddress(deviceId, kCapabilityScope, key: flexFollowScopeKey).toString();
@@ -295,17 +347,41 @@ extension CatServiceFlexFollow on CatService {
     );
   }
 
-  /// The slice drawing [scope] for its radio now; null before one is taken.
-  String? _flexFollowSlice(String scope) => _flexFollowers[scope]?.slice;
+  /// The slice drawing [scope] for [radio] now; null before one is taken.
+  String? _flexFollowSlice(String scope, String radio) => _flexFollowers[_flexFollowKey(scope, radio)]?.slice;
 
-  /// The displays' asks of [scope] ([followSdr]), its follower made for them when [create].
-  Map<Object, String>? _flexFollowAsks(String scope, {bool create = false}) =>
-      (create && isFlexFollowScope(scope) ? _flexFollowerFor(scope) : _flexFollowers[scope])?.asks;
+  /// Records [owner]'s ask of [scope] for [radio] ([followSdr]), or with null its ask no longer,
+  /// moving it from the follower of the radio it asked for before. Whether anything changed.
+  bool _flexFollowAsk(String scope, Object owner, String? radio) {
+    var changed = false;
+    for (final MapEntry(:key, value: follower) in _flexFollowers.entries) {
+      if (_flexFollowParts(key).scope != scope || _flexFollowParts(key).radio == radio) continue;
+      changed |= follower.asks.remove(owner) != null;
+    }
+    if (radio != null && _flexFollowerFor(scope, radio).asks[owner] != radio) {
+      _flexFollowerFor(scope, radio).asks[owner] = radio;
+      changed = true;
+    }
+    return changed;
+  }
 
-  FlexScopeFollower _flexFollowerFor(String scope) => _flexFollowers.putIfAbsent(
-    scope,
+  /// The radio [scope] was asked for last, by a set's pick or else a display: what a pane with
+  /// no radio of its own reads it as drawing.
+  String? _flexLastAsked(String scope) => [
+    for (final MapEntry(:key, value: follower) in _flexFollowers.entries)
+      if (_flexFollowParts(key).scope == scope) ...follower.asks.values,
+  ].lastWhereOrNull(_nodes.containsKey);
+
+  /// The radio whose dial the slice [id] follows; null for a slice no follower holds.
+  String? _flexFollowedBy(String id) => [
+    for (final MapEntry(:key, value: follower) in _flexFollowers.entries)
+      if (follower.slice == id) _flexFollowParts(key).radio,
+  ].firstOrNull;
+
+  FlexScopeFollower _flexFollowerFor(String scope, String radio) => _flexFollowers.putIfAbsent(
+    _flexFollowKey(scope, radio),
     () => FlexScopeFollower(
-      _FlexStation(this, _flexFollowDevice(scope)!, scope),
+      _FlexStation(this, _flexFollowDevice(scope)!, scope, radio),
       onChanged: () {
         if (!_disposed) _changed();
       },
@@ -323,11 +399,13 @@ extension CatServiceFlexFollow on CatService {
     },
   );
 
-  /// The Flex follow scopes the radios sets A and B work picked. A position of a radio no set works
-  /// is kept for when one does again, and holding a slice for it would keep one muted for nothing.
+  /// The followers, by [_flexFollowKey], of the Flex follow scopes the radios sets A and B work
+  /// picked. A position of a radio no set works is kept for when one does again, and holding a
+  /// slice for it would keep one muted for nothing.
   List<String> _flexFollowsPicked() => [
     for (final set in [kSetA, kSetB])
-      if (_positions.positionOfSet(set)?.slots[kCapabilityScope] case final scope? when isFlexFollowScope(scope)) scope,
+      if (_positions.positionOfSet(set)?.slots[kCapabilityScope] case final scope? when isFlexFollowScope(scope))
+        if (_positions.radioOf(set) case LocalRadio(:final uuid)) _flexFollowKey(scope, uuid),
   ];
 
   /// Each Flex follow scope a set's radio picked or a display asked for, given its radio's dial while
@@ -353,15 +431,16 @@ extension CatServiceFlexFollow on CatService {
           setNodeReceiveLevel(id, muted: muted);
         }
       }
-      for (final scope in {...picked, ..._flexFollowers.keys}) {
+      for (final key in {...picked, ..._flexFollowers.keys}) {
+        final (:scope, :radio) = _flexFollowParts(key);
         if (!isFlexFollowScope(scope)) {
-          _flexFollowers.remove(scope)?.dispose();
+          _flexFollowers.remove(key)?.dispose();
           continue;
         }
-        final follower = _flexFollowerFor(scope);
-        final wanted = on && (follower.asks.isNotEmpty || picked.contains(scope));
-        follower.settle(wanted ? _linkedVfoHz(scope) : null);
-        if (follower.idle && !picked.contains(scope)) _flexFollowers.remove(scope);
+        final follower = _flexFollowerFor(scope, radio);
+        final wanted = on && (follower.asks.isNotEmpty || picked.contains(key));
+        follower.settle(wanted ? _dialHz(radio) : null);
+        if (follower.idle && !picked.contains(key)) _flexFollowers.remove(key);
       }
     });
   }
@@ -384,8 +463,7 @@ extension CatServiceFlexFollow on CatService {
   String? flexPickProblem(String radioUuid) {
     final picked = designatedFor(kCapabilityScope, radio: radioUuid);
     if (picked == null || !isFlexFollowScope(picked) || !_flexSetRadio(radioUuid)) return null;
-    if (_flexFollowSlice(picked) != null && linkedRadioFor(picked) != radioUuid) return null;
-    return flexFollowProblem(picked);
+    return flexFollowProblem(picked, radioUuid);
   }
 
   /// Whether [radio] is one of the slices of the Flex whose follow scope [scope] is: drawn through it,
@@ -399,7 +477,9 @@ extension CatServiceFlexFollow on CatService {
   Future<void> _whileFlexRemoving(String device, Future<void> Function() removal) async {
     final scope = flexFollowScopeOf(device);
     _flexRemoving.add(device);
-    _flexFollowers.remove(scope)?.dispose();
+    for (final key in [..._flexFollowers.keys]) {
+      if (_flexFollowParts(key).scope == scope) _flexFollowers.remove(key)?.dispose();
+    }
     try {
       await removal();
     } finally {
@@ -407,16 +487,18 @@ extension CatServiceFlexFollow on CatService {
     }
   }
 
-  /// Why a Flex's follow [scope] has no slice drawing, said as the operator would act on it: the
-  /// Flex not connected, its slice failing to connect, no slice to give, or one on its way.
-  String? flexFollowProblem(String scope) {
+  /// Why a Flex's follow [scope] has no slice drawing for [radio], said as the operator would act on
+  /// it: the Flex not connected, its slice failing to connect, no slice to give, or one on its way.
+  /// With no [radio], for the one it was asked for last.
+  String? flexFollowProblem(String scope, [String? radio]) {
     final st = t.settings.station;
-    final slice = _flexFollowSlice(scope);
+    radio ??= linkedRadioFor(scope);
+    final slice = radio == null ? null : _flexFollowSlice(scope, radio);
     if (slice != null) {
       final state = stateFor(slice);
       return state.status == EquipmentStatus.error ? state.error ?? st.spectrumFlexNotConnected : null;
     }
-    final follower = _flexFollowers[scope];
+    final follower = radio == null ? null : _flexFollowers[_flexFollowKey(scope, radio)];
     if (follower == null || !follower.noSlice) return st.spectrumWaiting;
     if (follower.radioFull) return st.spectrumFlexNoSlice;
     final device = _flexFollowDevice(scope);
@@ -432,9 +514,9 @@ extension CatServiceFlexFollow on CatService {
 /// following for [scope].
 class _FlexStation implements FlexFollowHost {
   final CatService cat;
-  final String device, scope;
+  final String device, scope, radio;
 
-  _FlexStation(this.cat, this.device, this.scope);
+  _FlexStation(this.cat, this.device, this.scope, this.radio);
 
   bool _disconnectedByOperator(String id) => cat._runtimes[id]?.userDisconnected ?? false;
 
@@ -456,14 +538,15 @@ class _FlexStation implements FlexFollowHost {
   @override
   Future<bool> closeSlice(String id) => cat.closeFlexSlice(id);
 
-  /// Free: still there, worked by no logging set, not the radio it would follow, not one the
-  /// operator Disconnected, which taking it would connect again, and not one the radio closed,
-  /// which connects and never becomes a slice to tune.
+  /// Free: still there, worked by no logging set, not the radio it would follow, not following
+  /// another radio, not one the operator Disconnected, which taking it would connect again, and not
+  /// one the radio closed, which connects and never becomes a slice to tune.
   @override
   bool stillFree(String id) =>
       cat._nodes.containsKey(id) &&
       !cat._flexSetRadio(id) &&
-      cat.linkedRadioFor(scope) != id &&
+      radio != id &&
+      (cat._flexFollowedBy(id) ?? radio) == radio &&
       !_disconnectedByOperator(id) &&
       !(cat._flexStationSession(id)?.sliceClosed ?? false);
 

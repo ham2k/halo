@@ -28,6 +28,11 @@ import 'package:ham2k_logger/views/operation/panel_scene/cat_spectrum_source.dar
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Connection implements EquipmentConnection {
+  /// [room]: how many more slices the radio says it can open as it connects; null for nothing said.
+  _Connection({int? room}) {
+    if (room != null) _data.add(Uint8List.fromList(utf8.encode('S0|radio slices=$room\n')));
+  }
+
   final _data = StreamController<Uint8List>();
   final _closed = Completer<void>();
   @override
@@ -57,10 +62,14 @@ class _Link extends EquipmentTransport {
   /// Held until completed, when set: a connect still under way.
   Completer<void>? gate;
 
+  /// How many more slices the Flex says it can open: none, so the slices the station has are what
+  /// a follower takes, unless a test gives it room.
+  int? room = 0;
+
   @override
   Future<EquipmentConnection> connect(Map<String, dynamic> target, {required CatCancelToken cancel}) async {
     await gate?.future;
-    return _Connection();
+    return _Connection(room: room);
   }
 }
 
@@ -232,23 +241,52 @@ void main() {
     await settings.setExperimentEnabled('fall', true);
     final scene = CatSpectrumSource(cat, settings: settings);
     expect(scene.scopeWhyNot(scope, 'left'), t.settings.station.spectrumWaiting, reason: 'no slice follows before a display asks');
-    expect(scene.resolveScope(scope), isNull);
+    expect(scene.resolveScope(scope, 'left'), isNull);
     await cat.connect('left');
     final display = Object();
     scene.followScope(scope, display, 'left');
     await settle();
     // B before A: A is the slice a station opens first, the one an operator is likeliest to log on.
-    expect(cat.scopeNodeFor(scope), 'flex-a/rx:own-B');
-    expect(scene.resolveScope(scope), 'flex-a/rx:own-B');
+    expect(cat.scopeNodeFor(scope, 'left'), 'flex-a/rx:own-B');
+    expect(scene.resolveScope(scope, 'left'), 'flex-a/rx:own-B');
     expect(scene.scopeWhyNot(scope, 'left'), isNull);
     expect(cat.radioDrawnBy('flex-a/rx:own-B'), 'left', reason: "the dial marker, readings and clicks are Left's");
     expect(scene.vfoHz('flex-a/rx:own-B'), 14074000);
     expect(cat.stateFor('flex-a/rx:own-B').status, EquipmentStatus.connected, reason: 'taken, it is connected to follow');
     final panel = PanelRadioService(cat, RadioService(await SharedPreferences.getInstance(), writeDelay: Duration.zero), sdrEnabled: () => true);
     expect(panel.readFor('left', scope: scope)['spectrum'], isNotNull);
-    expect(scene.scopeWhyNot(scope, 'right'), t.settings.station.spectrumFlexFollows(radio: 'Left'), reason: 'drawn for Left, never shown under another dial');
+    expect(
+      scene.scopeWhyNot(scope, 'right'),
+      t.settings.station.spectrumWaiting,
+      reason: "Left's slice is never shown under another dial: Right waits for one of its own",
+    );
     // Drawn through its own Flex, a slice could be the one taken to follow it, and fall silent.
     expect(scene.scopeWhyNot(scope, 'flex-a/rx:own-A'), t.settings.station.spectrumFlexOwnSlice);
+  });
+
+  // Band panes on set A's radio and on set B's, through the same Flex: with one slice for the Flex,
+  // it follows whichever pane asked last and the other pane draws nothing; and a slice one follower
+  // holds, taken by the other, would be pulled back and forth between the two dials.
+  test("panes of two radios through one Flex each have a slice following their own radio", () async {
+    await station(setB: 'right');
+    await settings.setExperimentEnabled('fall', true);
+    await cat.connect('left');
+    await cat.connect('right');
+    final scene = CatSpectrumSource(cat, settings: settings);
+    scene.followScope(scope, Object(), 'left');
+    scene.followScope(scope, Object(), 'right');
+    await settle();
+    final forLeft = cat.scopeNodeFor(scope, 'left'), forRight = cat.scopeNodeFor(scope, 'right');
+    expect({forLeft, forRight}, {'flex-a/rx:own-A', 'flex-a/rx:own-B'}, reason: 'a slice each, never the same one');
+    expect((scene.scopeWhyNot(scope, 'left'), scene.scopeWhyNot(scope, 'right')), (null, null));
+    expect(
+      (cat.radioDrawnBy(forLeft!), cat.radioDrawnBy(forRight!)),
+      ('left', 'right'),
+      reason: "each pane's dial marker, readings and clicks are its own radio's",
+    );
+    final panel = PanelRadioService(cat, RadioService(await SharedPreferences.getInstance(), writeDelay: Duration.zero), sdrEnabled: () => true);
+    expect(panel.readFor('right', scope: scope)['spectrum'], isNotNull);
+    expect(panel.readFor('left', scope: scope)['spectrum'], isNotNull);
   });
 
   test("a panel reads a Flex still taking its slice as waiting, so the band scope that takes it is shown", () async {
@@ -265,7 +303,7 @@ void main() {
     await cat.setDesignated(kCapabilityScope, scope);
     await cat.connect('left');
     await settle();
-    expect(cat.scopeNodeFor(scope), isNull, reason: 'with SDR receivers off, no slice is taken');
+    expect(cat.scopeNodeFor(scope, 'left'), isNull, reason: 'with SDR receivers off, no slice is taken');
     expect(cat.spectrumNodeFor('left'), 'left');
     await settings.setExperimentEnabled('fall', true);
     // Settled at the station's next change, as a radio's next report would.
@@ -294,7 +332,7 @@ void main() {
     await cat.connect('left');
     CatSpectrumSource(cat, settings: settings).followScope(scope, Object(), 'left');
     await settle();
-    expect(cat.scopeNodeFor(scope), 'flex-a/rx:own-A');
+    expect(cat.scopeNodeFor(scope, 'left'), 'flex-a/rx:own-A');
   });
 
   // Kept for when a set works it again, a retired radio's pick would hold a muted slice for nothing,
@@ -309,7 +347,7 @@ void main() {
     await cat.connect('right');
     await cat.connect('left');
     await settle();
-    expect(cat.scopeNodeFor(scope), isNull);
+    expect(cat.scopeNodeFor(scope, 'right'), isNull);
     expect(cat.flexPickProblem('right'), isNull, reason: 'it keeps its own scope, and says nothing of a Flex it does not use');
     // Set A's pick of the same Flex: the slice follows Left, and is never Right's picture.
     await cat.setDesignated(kCapabilityScope, scope);
@@ -322,7 +360,7 @@ void main() {
     await cat.connect('left');
     CatSpectrumSource(cat, settings: settings).followScope(scope, Object(), 'left');
     await settle();
-    expect(cat.scopeNodeFor(scope), 'flex-a/rx:own-B');
+    expect(cat.scopeNodeFor(scope, 'left'), 'flex-a/rx:own-B');
   });
 
   // Connected to follow, a slice the operator Disconnected would have their Disconnect undone; and
@@ -335,12 +373,12 @@ void main() {
     await cat.connect('left');
     CatSpectrumSource(cat, settings: settings).followScope(scope, Object(), 'left');
     await settle();
-    expect(cat.scopeNodeFor(scope), 'flex-a/rx:own-A');
+    expect(cat.scopeNodeFor(scope, 'left'), 'flex-a/rx:own-A');
     expect(cat.stateFor('flex-a/rx:own-B').status, isNot(EquipmentStatus.connected));
     final entries = cat.entriesOf('flex-a');
     await cat.disconnect('flex-a/rx:own-A');
     await settle();
-    expect(cat.scopeNodeFor(scope), isNull);
+    expect(cat.scopeNodeFor(scope, 'left'), isNull);
     expect(cat.stateFor('flex-a/rx:own-A').status, isNot(EquipmentStatus.connected));
     expect(cat.entriesOf('flex-a'), entries, reason: 'no slice opened');
     expect(cat.scopeWhyNot(scope, 'left'), t.settings.station.spectrumFlexSliceDisconnected, reason: 'their Disconnect, not a radio out of slices');
@@ -355,11 +393,11 @@ void main() {
     link.gate = Completer();
     CatSpectrumSource(cat, settings: settings).followScope(scope, Object(), 'left');
     await settle();
-    expect(cat.scopeNodeFor(scope), 'flex-a/rx:own-B');
     final panel = PanelRadioService(cat, RadioService(await SharedPreferences.getInstance(), writeDelay: Duration.zero), sdrEnabled: () => true);
     expect((panel.readFor('left', scope: scope)['spectrum'] as Map?)?['problem'], t.settings.station.spectrumWaiting);
     link.gate!.complete();
     await settle();
+    expect(cat.scopeNodeFor(scope, 'left'), 'flex-a/rx:own-B');
   });
 
   // Followed, the Flex would take another of its slices, mute it and tune it, for a pane that draws nothing.
@@ -369,7 +407,7 @@ void main() {
     await cat.connect('left');
     CatSpectrumSource(cat, settings: settings).followScope(scope, Object(), 'flex-a/rx:own-A');
     await settle();
-    expect(cat.scopeNodeFor(scope), isNull);
+    expect(cat.scopeNodeFor(scope, 'left'), isNull);
     expect(cat.linkedRadioFor(scope), isNull);
   });
 
@@ -381,13 +419,13 @@ void main() {
     await cat.connect('left');
     CatSpectrumSource(cat, settings: settings).followScope(scope, Object(), 'left');
     await settle();
-    expect(cat.scopeNodeFor(scope), 'flex-a/rx:own-B');
+    expect(cat.scopeNodeFor(scope, 'left'), 'flex-a/rx:own-B');
     await cat.shutdown();
     await settle();
-    expect(cat.scopeNodeFor(scope), isNull);
+    expect(cat.scopeNodeFor(scope, 'left'), isNull);
     await cat.connect('left');
     await settle();
-    expect(cat.scopeNodeFor(scope), isNull);
+    expect(cat.scopeNodeFor(scope, 'left'), isNull);
   });
 
   // Falling back to the radio's own scope, or to none, the pane would say nothing of the Flex the
@@ -443,9 +481,9 @@ void main() {
     await cat.setDesignated(kCapabilityScope, scope);
     await cat.connect('left');
     await settle();
-    expect(cat.scopeNodeFor(scope), 'flex-a/rx:own-B');
+    expect(cat.scopeNodeFor(scope, 'left'), 'flex-a/rx:own-B');
     final seen = <String?>{};
-    void look() => seen.add(cat.scopeNodeFor(scope));
+    void look() => seen.add(cat.scopeNodeFor(scope, 'left'));
     cat.addListener(look);
     await cat.removeNode('flex-a');
     await settle();

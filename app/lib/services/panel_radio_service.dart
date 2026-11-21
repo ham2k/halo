@@ -183,7 +183,7 @@ class PanelRadioService {
     // `""` is a form's `none`, as an extension passing its value on names it. A picked Flex with
     // no slice for it draws nothing ([CatService.flexPickProblem]): none to read or set.
     if (scope == null || scope.isEmpty) return sdrEnabled() && cat.flexPickProblem(radioUuid) != null ? null : _spectrumNodeFor(radioUuid);
-    return sdrEnabled() && cat.scopeWhyNot(scope, radioUuid) == null ? cat.scopeNodeFor(scope) : null;
+    return sdrEnabled() && cat.scopeWhyNot(scope, radioUuid) == null ? cat.scopeNodeFor(scope, radioUuid) : null;
   }
 
   /// [radioUuid]'s spectrum as drawn through [scope] ([_scopeFor]). A Flex taking the slice it
@@ -201,7 +201,7 @@ class PanelRadioService {
     // Refused, a scope says why as long as it is the station's and would draw for this radio: one
     // following another radio, a Flex's for one of its own slices, or no scope at all reads as none.
     if (scope == null || scope.isEmpty || !sdrEnabled() || !(flex || cat.isSdr(scope))) return null;
-    if ((cat.linkedRadioFor(scope) ?? radioUuid) != radioUuid || cat.isFlexOwnSlice(scope, radioUuid)) return null;
+    if ((!flex && (cat.linkedRadioFor(scope) ?? radioUuid) != radioUuid) || cat.isFlexOwnSlice(scope, radioUuid)) return null;
     return _waitingSpectrum(cat.scopeWhyNot(scope, radioUuid) ?? t.settings.station.spectrumWaiting);
   }
 

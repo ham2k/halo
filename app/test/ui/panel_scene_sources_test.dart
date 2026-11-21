@@ -89,7 +89,7 @@ class _Station extends ChangeNotifier implements SceneSpectrumSource {
   final takesOnAsk = <String, String>{};
   final _taken = <String, String>{};
   @override
-  String? resolveScope(String scope) => sdrs.contains(scope) ? scope : _taken[scope];
+  String? resolveScope(String scope, String? radio) => sdrs.contains(scope) ? scope : _taken[scope];
   @override
   String? scopeWhyNot(String scope, String? radio) => takesOnAsk.containsKey(scope)
       ? (_taken.containsKey(scope) ? null : 'waiting')

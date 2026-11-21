@@ -187,16 +187,18 @@ extension CatServiceSpectrum on CatService {
     // A Flex's slice drawn through that Flex asks nothing: followed, the Flex would take another of
     // its slices, mute it and tune it, for a pane that draws nothing ([scopeWhyNot]).
     if (radio != null && isFlexFollowScope(sdrUuid) && deviceEntryFor(radio) == _flexFollowDevice(sdrUuid)) radio = null;
-    // Kept from before the SDR first connects: the display asking is what connects it.
-    final follows = isFlexFollowScope(sdrUuid)
-        ? _flexFollowAsks(sdrUuid, create: radio != null)
-        : (radio == null ? _runtimes[sdrUuid] : (isSdr(sdrUuid) ? _runtimeFor(sdrUuid) : null))?.sdrFollows;
-    if (follows == null || follows[owner] == radio) return;
-    // A map keeps an existing key's place when its value changes.
-    if (radio == null) {
-      follows.remove(owner);
+    if (isFlexFollowScope(sdrUuid)) {
+      if (!_flexFollowAsk(sdrUuid, owner, radio)) return;
     } else {
-      follows[owner] = radio;
+      // Kept from before the SDR first connects: the display asking is what connects it.
+      final follows = (radio == null ? _runtimes[sdrUuid] : (isSdr(sdrUuid) ? _runtimeFor(sdrUuid) : null))?.sdrFollows;
+      if (follows == null || follows[owner] == radio) return;
+      // A map keeps an existing key's place when its value changes.
+      if (radio == null) {
+        follows.remove(owner);
+      } else {
+        follows[owner] = radio;
+      }
     }
     // Told after: a display's build can be what asks.
     scheduleMicrotask(() {
@@ -209,27 +211,27 @@ extension CatServiceSpectrum on CatService {
   /// display drawing it began asking last ([followSdr]). Null when nothing links
   /// it. The station's link outranks a display: a panel asking for another
   /// radio would otherwise retune the scope the operator picked for theirs.
+  /// A Flex's follow scope follows every radio asked of it, each with a slice of its own: for one,
+  /// this is the radio a set picked it for, or else the one a display asked for last.
   String? linkedRadioFor(String sdrUuid) =>
-      _stationLinkFor(sdrUuid) ?? (_runtimes[sdrUuid]?.sdrFollows ?? _flexFollowAsks(sdrUuid))?.values.lastWhereOrNull(_nodes.containsKey);
+      _stationLinkFor(sdrUuid) ??
+      (isFlexFollowScope(sdrUuid) ? _flexLastAsked(sdrUuid) : _runtimes[sdrUuid]?.sdrFollows.values.lastWhereOrNull(_nodes.containsKey));
 
-  /// The node whose sweeps draw [scope]: the SDR itself, or the slice following for a Flex's
-  /// follow scope, null before one is taken.
-  String? scopeNodeFor(String scope) => isSdr(scope) ? scope : _flexFollowSlice(scope);
+  /// The node whose sweeps draw [scope] for [radio]: the SDR itself, or the slice following [radio]
+  /// for a Flex's follow scope, null before one is taken.
+  String? scopeNodeFor(String scope, String? radio) => isSdr(scope) ? scope : (radio == null ? null : _flexFollowSlice(scope, radio));
 
   /// The radio whose dial, meters and readings go with [uuid]'s sweeps: the radio an SDR, or a
   /// Flex slice following one, draws for ([linkedRadioFor]); otherwise [uuid] itself.
   String? radioDrawnBy(String uuid) {
     if (isSdr(uuid) || isFlexFollowScope(uuid)) return linkedRadioFor(uuid);
-    for (final MapEntry(key: scope, value: follower) in _flexFollowers.entries) {
-      if (follower.slice == uuid) return linkedRadioFor(scope);
-    }
-    return uuid;
+    return _flexFollowedBy(uuid) ?? uuid;
   }
 
   /// Why a display of [radio] cannot draw through [scope] now, or null when it can: [scope] is
   /// no SDR or Flex follow scope, or a Flex's for one of its own slices, which would take that very
-  /// slice and silence it; the operator Disconnected the SDR; it follows another radio
-  /// ([linkedRadioFor]); or a Flex has no slice following yet. The one
+  /// slice and silence it; the operator Disconnected the SDR; an SDR follows another radio
+  /// ([linkedRadioFor]); or a Flex has no slice following this one yet. The one
   /// rule for the scene that draws a scope and the panel calls that read and set it: disagreeing,
   /// a panel would move a picture nobody sees, or one drawn for another radio. A Disconnected SDR
   /// still has its station's link, so without its own answer it would read as held by that radio.
@@ -238,12 +240,12 @@ extension CatServiceSpectrum on CatService {
     if (!flex && !isSdr(scope)) return st.spectrumScopeUnavailable;
     if (flex && radio != null && deviceEntryFor(radio) == _flexFollowDevice(scope)) return st.spectrumFlexOwnSlice;
     if (_runtimes[scope]?.userDisconnected ?? false) return st.spectrumSdrNotConnected;
+    // A Flex follows each radio with a slice of its own, so never another radio instead.
+    if (flex) return flexFollowProblem(scope, radio);
     if (linkedRadioFor(scope) case final followed? when followed != radio) {
-      if (nodeFor(followed) case final node?) {
-        return flex ? st.spectrumFlexFollows(radio: radioNameFor(node)) : st.spectrumScopeFollows(radio: radioNameFor(node));
-      }
+      if (nodeFor(followed) case final node?) return st.spectrumScopeFollows(radio: radioNameFor(node));
     }
-    return flex ? flexFollowProblem(scope) : null;
+    return null;
   }
 
   /// The local radio whose position picked SDR [sdrUuid] as its scope.
@@ -279,16 +281,19 @@ extension CatServiceSpectrum on CatService {
     final picked = designatedFor(kCapabilityScope, radio: radioUuid);
     if (picked != null && isSdr(picked) && !(_runtimes[picked]?.userDisconnected ?? false)) return picked;
     if (picked != null && isFlexFollowScope(picked)) {
-      // Following another radio, the slice is that radio's picture, not this one's.
-      if (_flexFollowSlice(picked) case final slice? when linkedRadioFor(picked) == radioUuid) return slice;
+      if (_flexFollowSlice(picked, radioUuid) case final slice?) return slice;
     }
     return radioUuid;
   }
 
   /// The dial of the radio [sdrUuid] is linked to, in Hz.
-  double? _linkedVfoHz(String sdrUuid) {
-    final radio = linkedRadioFor(sdrUuid);
-    if (radio == null) return null;
+  double? _linkedVfoHz(String sdrUuid) => switch (linkedRadioFor(sdrUuid)) {
+    final radio? => _dialHz(radio),
+    null => null,
+  };
+
+  /// [radio]'s dial in Hz, while it is connected.
+  double? _dialHz(String radio) {
     final state = stateFor(radio);
     if (state.status != EquipmentStatus.connected) return null;
     return switch (state.vfo.freqKHz) {
