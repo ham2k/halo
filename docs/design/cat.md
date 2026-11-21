@@ -4348,7 +4348,25 @@ rows. It is centred on the receiver's frequency (the slice's, or the VFO)
 until a display moves it, never past the clear middle of the IQ; a display
 moved past that moves the session's IQ there, as a recentre of its own scope
 does, and a middle a display put is let go for the receiver's once the IQ
-has moved away from it. No more than three sweeps run beyond the widest
+has moved away from it. An SDR on its own antenna, behind rtl_tcp or on this
+computer's USB, does the same from IQ at up to a few megahertz, where even
+16k points would give a narrow span a few hundred: each narrower sweep first
+mixes every sample to its band and halves the rate by half-band filters
+(`iq_decimator.dart`, `drivers/sdr_sub_scope.dart`) for as long as the band
+stays half again as wide as the display's span, short seven-tap filters
+first, an eleven-tap one for the third halving from the end and a sharp
+47-tap one for the last two, so what would fold onto the band shown is 70 dB
+down or more. The band follows the linked radio's dial, moved only as the
+display nears its edge, since each move restarts the filters, and a middle a
+display put is let go for the dial once the SDR's IQ moves past it. The
+receiver's DC offset is taken out first, followed over about 50 ms of
+samples: the SDR tunes its middle onto the dial, and the narrower sweep
+would draw the offset as a carrier on the dial marker. A sweep that fails is
+dropped, saying so, and the others go on. While one runs, every sample is
+converted, where the SDR's own sweep converts only its windows: about 2 to
+5% of a core per sweep at 2.4 MHz. A SpyServer sends finished
+sweeps and no IQ, and an IF tap's sweeps are relabelled around the dial, so
+both keep cropping (neither session is a `MultiScopeSession`). No more than three sweeps run beyond the widest
 (`spectrumExtraScopesMax`), each a pan of the radio's or a transform of
 every sample; a display past them crops the narrowest that covers it. A
 display cropping a coarser sweep than its own says why in a small caption

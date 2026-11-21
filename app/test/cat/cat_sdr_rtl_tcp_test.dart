@@ -265,4 +265,94 @@ void main() {
     session.handleData(Uint8List.fromList('HTTP/1.1 200 OK\r\n'.codeUnits));
     expect(sink.problems.single, t.settings.station.rtlTcpNotAServer);
   });
+
+  // Cropped from the widest sweep, a narrow display spreads few points: two signals 150 Hz apart
+  // are one bump at the 1 kHz a point of a 2 MHz sweep.
+  test('a narrower display gets a sweep of its own, fine enough to draw two carriers 150 Hz apart', () {
+    final sink = _Sink()..linkedVfoHz = 14100000;
+    final session = _session(sink, {sdrTuningConfigKey: 'independent'}) as MultiScopeSession;
+    session.startSpectrum();
+    final center = sink.tuned.last;
+    // The dial well off the IQ's middle, inside what it shows: the band goes to the dial, not the middle.
+    final dialHz = center + 300000;
+    sink.linkedVfoHz = dialHz.toDouble();
+    final narrow = _Sink();
+    final sub = session.openScope(narrow)!..setSpectrum(const SpectrumRequest(spanHz: 6000));
+    final dial = dialHz - center;
+    final bytes = Uint8List(_rate * 2);
+    for (var n = 0; n < _rate; n++) {
+      final (a, b) = (2 * math.pi * (dial + 1000) * n / _rate, 2 * math.pi * (dial + 1150) * n / _rate);
+      bytes[n * 2] = (127.5 + 50 * math.cos(a) + 50 * math.cos(b)).round();
+      bytes[n * 2 + 1] = (127.5 + 50 * math.sin(a) + 50 * math.sin(b)).round();
+    }
+    _send(session as RtlTcpSession, bytes);
+    expect(sink.tuned.last, center, reason: 'the window kept where it was: the dial is inside it');
+    expect(_stepHz(sink.frames.last), greaterThan(150), reason: 'the widest sweep cannot tell them apart');
+    final frame = narrow.frames.last;
+    expect(frame.highHz - frame.lowHz, closeTo(12000, 200), reason: "the display's own span");
+    expect((frame.lowHz + frame.highHz) / 2, closeTo(dialHz, 500), reason: "on the radio's dial");
+    int at(double hz) => ((hz - frame.lowHz) / (frame.highHz - frame.lowHz) * (frame.levels.length - 1)).round();
+    final (a, b) = (at(dialHz + 1000.0), at(dialHz + 1150.0));
+    final between = [for (var i = a + 1; i < b; i++) frame.levels[i]].reduce(math.min);
+    expect(between, lessThan(math.min(frame.levels[a], frame.levels[b]) - 6), reason: 'two carriers, not one');
+    sub.close();
+  });
+
+  // An IF tap's sweeps are relabelled around the dial, and mirrored where the IF is: a sweep of its own
+  // from the same IQ would be drawn unrelabelled, at the IF.
+  test('an IF tap keeps its narrower displays cropping', () {
+    final sink = _Sink()..linkedVfoHz = 14074000;
+    final session = const RtlTcpDriver().createSession(sink, {sdrTuningConfigKey: 'ifTap', sdrIfHzConfigKey: 9000000});
+    expect(session, isNot(isA<MultiScopeSession>()));
+  });
+
+  // Every zero-IF receiver has a DC offset, a spike at the middle of its IQ, which the SDR tunes onto
+  // the dial: drawn by a narrower sweep, a false carrier on the dial marker.
+  test("a narrower display draws no spike from the receiver's DC offset on the dial", () {
+    final sink = _Sink()..linkedVfoHz = 14100000;
+    final session = _session(sink, {sdrTuningConfigKey: 'independent'}) as MultiScopeSession;
+    session.startSpectrum();
+    final narrow = _Sink();
+    session.openScope(narrow)!.setSpectrum(const SpectrumRequest(spanHz: 6000));
+    final random = math.Random(3);
+    final bytes = Uint8List(_rate * 2);
+    for (var n = 0; n < _rate * 2; n++) {
+      // Noise, and an offset of 12 counts on I and 8 on Q.
+      bytes[n] = (127.5 + (n.isEven ? 12 : 8) + 20 * (random.nextDouble() - 0.5)).round();
+    }
+    _send(session as RtlTcpSession, bytes);
+    final frame = narrow.frames.last;
+    final levels = [...frame.levels]..sort();
+    final median = levels[levels.length ~/ 2];
+    int at(double hz) => ((hz - frame.lowHz) / (frame.highHz - frame.lowHz) * (frame.levels.length - 1)).round();
+    expect(sink.tuned.last, 14100000, reason: "the device's middle, and its DC, on the dial");
+    final atDial = at(14100000.0);
+    final peak = [for (var i = atDial - 2; i <= atDial + 2; i++) frame.levels[i]].reduce(math.max);
+    expect(peak, lessThan(median + 10), reason: 'noise on the dial, not a carrier');
+  });
+
+  // One sweep failing must not take the others with it, nor be fed again and fail at every chunk.
+  test("a narrower sweep that fails is dropped, and the SDR's own sweep goes on", () {
+    final sink = _Sink()..linkedVfoHz = 14100000;
+    final session = _session(sink, {sdrTuningConfigKey: 'independent'}) as MultiScopeSession;
+    session.startSpectrum();
+    final failing = _FailingSink();
+    session.openScope(failing)!.setSpectrum(const SpectrumRequest(spanHz: 6000));
+    for (var i = 0; i < 5; i++) {
+      _stream(session as RtlTcpSession, 100000);
+    }
+    expect(failing.spectrumProblems, [t.settings.station.spectrumSweepFailed]);
+    expect(failing.tries, 1, reason: 'not fed again');
+    expect(sink.frames, isNotEmpty);
+  });
+}
+
+/// A narrower sweep's sink that fails on its first sweep.
+class _FailingSink extends _Sink {
+  int tries = 0;
+  @override
+  void reportSpectrum(SpectrumFrame frame) {
+    tries++;
+    throw StateError('drawn nowhere');
+  }
 }

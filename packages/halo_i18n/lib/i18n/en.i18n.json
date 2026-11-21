@@ -2565,6 +2565,7 @@
       "spectrumCropped(why)": "Cropped from a wider sweep. ${why}",
       "spectrumCroppedCap(max)": "${max} narrower sweeps of this radio are already running",
       "spectrumNoSweepToSpare": "The radio has no other sweep to spare",
+      "spectrumSweepFailed": "This narrower sweep stopped working",
       "civScopeAdjust": "Automatically adjust bandscope",
       "civScopeAdjustApp": "Let this app adjust the bandscope",
       "civScopeAdjustRadio": "Use the radio's bandscope settings as-is",

@@ -3201,6 +3201,7 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String spectrumCropped({required Object why}) => '—·—· ·—· ——— ·——· ·——· · —·· / ··—· ·—· ——— —— / ·— / ·—— ·· —·· · ·—· / ··· ·—— · · ·——· ·—·—·— / ${why}';
 	@override String spectrumCroppedCap({required Object max}) => '${max} / —· ·— ·—· ·—· ——— ·—— · ·—· / ··· ·—— · · ·——· ··· / ——— ··—· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ·— ·—· · / ·— ·—·· ·—· · ·— —·· —·—— / ·—· ··— —· —· ·· —· ——·';
 	@override String get spectrumNoSweepToSpare => '— ···· · / ·—· ·— —·· ·· ——— / ···· ·— ··· / —· ——— / ——— — ···· · ·—· / ··· ·—— · · ·——· / — ——— / ··· ·——· ·— ·—· ·';
+	@override String get spectrumSweepFailed => '— ···· ·· ··· / —· ·— ·—· ·—· ——— ·—— · ·—· / ··· ·—— · · ·——· / ··· — ——— ·——· ·——· · —·· / ·—— ——— ·—· —·— ·· —· ——·';
 	@override String get civScopeAdjust => '·— ··— — ——— —— ·— — ·· —·—· ·— ·—·· ·—·· —·—— / ·— —·· ·——— ··— ··· — / —··· ·— —· —·· ··· —·—· ——— ·——· ·';
 	@override String get civScopeAdjustApp => '·—·· · — / — ···· ·· ··· / ·— ·——· ·——· / ·— —·· ·——— ··— ··· — / — ···· · / —··· ·— —· —·· ··· —·—· ——— ·——· ·';
 	@override String get civScopeAdjustRadio => '··— ··· · / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —··· ·— —· —·· ··· —·—· ——— ·——· · / ··· · — — ·· —· ——· ··· / ·— ··· —····— ·· ···';
@@ -7713,6 +7714,7 @@ extension on TranslationsCw {
 			'settings.station.spectrumCropped' => ({required Object why}) => '—·—· ·—· ——— ·——· ·——· · —·· / ··—· ·—· ——— —— / ·— / ·—— ·· —·· · ·—· / ··· ·—— · · ·——· ·—·—·— / ${why}',
 			'settings.station.spectrumCroppedCap' => ({required Object max}) => '${max} / —· ·— ·—· ·—· ——— ·—— · ·—· / ··· ·—— · · ·——· ··· / ——— ··—· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ·— ·—· · / ·— ·—·· ·—· · ·— —·· —·—— / ·—· ··— —· —· ·· —· ——·',
 			'settings.station.spectrumNoSweepToSpare' => '— ···· · / ·—· ·— —·· ·· ——— / ···· ·— ··· / —· ——— / ——— — ···· · ·—· / ··· ·—— · · ·——· / — ——— / ··· ·——· ·— ·—· ·',
+			'settings.station.spectrumSweepFailed' => '— ···· ·· ··· / —· ·— ·—· ·—· ——— ·—— · ·—· / ··· ·—— · · ·——· / ··· — ——— ·——· ·——· · —·· / ·—— ——— ·—· —·— ·· —· ——·',
 			'settings.station.civScopeAdjust' => '·— ··— — ——— —— ·— — ·· —·—· ·— ·—·· ·—·· —·—— / ·— —·· ·——— ··— ··· — / —··· ·— —· —·· ··· —·—· ——— ·——· ·',
 			'settings.station.civScopeAdjustApp' => '·—·· · — / — ···· ·· ··· / ·— ·——· ·——· / ·— —·· ·——— ··— ··· — / — ···· · / —··· ·— —· —·· ··· —·—· ——— ·——· ·',
 			'settings.station.civScopeAdjustRadio' => '··— ··· · / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —··· ·— —· —·· ··· —·—· ——— ·——· · / ··· · — — ·· —· ——· ··· / ·— ··· —····— ·· ···',
@@ -8142,9 +8144,9 @@ extension on TranslationsCw {
 			'settings.station.placeholderPower' => '·——· ——— ·—— · ·—· / —·——· ·—— ·— — — ··· —·——·—',
 			'settings.station.placeholderPurpose' => '··— ··· · / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — ——— / —·— · · ·——· / — ·—· ·— —·—· —·— / ——— ··—· / ·—— ···· ·· —·—· ···· / ·—· ·· ——· / —·—— ——— ··— ·————· ·—· · / ··— ··· ·· —· ——· / ··—· ——— ·—· / ·—·· ——— ——· ——· ·· —· ——· / ·——· ··— ·—· ·——· ——— ··· · ···',
 			'settings.station.placeholderReplyDelay' => '·—· · ·——· ·—·· —·—— / —·· · ·—·· ·— —·—— / —·——· —— ··· —·——·—',
-			'settings.station.placeholderReplyDelayDescription' => '···· ——— ·—— / ·—·· ——— —· ——· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — ·— —·— · ··· / — ——— / ·—· · ·——· ——— ·—· — / ·— / —·—· ···· ·— —· ——· · / —··· ·— —·—· —·— ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / ·—· · ·——· ·—·· ·· · ··· / ·— — / ——— —· —·—· · ·—·—·—',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderReplyDelayDescription' => '···· ——— ·—— / ·—·· ——— —· ——· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — ·— —·— · ··· / — ——— / ·—· · ·——· ——— ·—· — / ·— / —·—· ···· ·— —· ——· · / —··· ·— —·—· —·— ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / ·—· · ·——· ·—·· ·· · ··· / ·— — / ——— —· —·—· · ·—·—·—',
 			'settings.station.cwKeyerField' => '—·—· ·— — / —·—· ·—— / —·— · —·—— · ·—·',
 			'settings.station.cwKeyerFieldDescription' => '·—— ···· · — ···· · ·—· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / —·— · —·—— ··· / —·—· ·—— / ··—· ·—· ——— —— / — · —··— — / ——— ···— · ·—· / —·—· ·— — ·—·—·— / ——— ··—· ··—· / ··—· ——— ·—· / ·— / ·—· ·· ——· / — ···· · / ·— ·——· ·——· / —·· ——— · ··· / —· ——— — / —·— —· ——— ·—— ·—·—·—',
 			'settings.station.voiceMemories' => '···— ——— ·· —·—· · / —— · —— ——— ·—· ·· · ···',
@@ -8656,9 +8658,9 @@ extension on TranslationsCw {
 			'keyboardShortcuts.editor.removeCommand' => '·—· · —— ——— ···— · / —·—· ——— —— —— ·— —· —··',
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => '—· ——— / —·—· ——— —— —— ·— —· —·· / ·—· · ·— —·· ··· / “ ${text} ”',
 			'keyboardShortcuts.editor.noShortcuts' => '—· ——— / —·— · —·—— / —·—— · —',
-			'keyboardShortcuts.file.importTitle' => '·· —— ·——· ——— ·—· — / ··· ···· ——— ·—· — —·—· ··— — ···',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.file.importTitle' => '·· —— ·——· ——— ·—· — / ··· ···· ——— ·—· — —·—· ··— — ···',
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => '·—— ·—· ·· — — · —· / ——— —· / ${platform} ·—·—·—',
 			'keyboardShortcuts.file.writtenOnUnknown' => '— ···· · / ··—· ·· ·—·· · / —·· ——— · ··· —· ’ — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·— · —·—— —··· ——— ·— ·—· —·· / ·· — / ·—— ·— ··· / ·—— ·—· ·· — — · —· / ——— —· ·—·—·—',
 			'keyboardShortcuts.file.translate' => '·—— ···· ·— — / ··· ···· ——— ··— ·—·· —·· / · ·— —·—· ···· / ——— ··—· / — ···· · ··· · / —·— · —·—— ··· / —··· · / ——— —· / — ···· ·· ··· / —·— · —·—— —··· ——— ·— ·—· —·· ··——··',

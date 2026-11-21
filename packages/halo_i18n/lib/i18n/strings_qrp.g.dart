@@ -3201,6 +3201,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String spectrumCropped({required Object why}) => 'cropped from a wider sweep. ${why}';
 	@override String spectrumCroppedCap({required Object max}) => '${max} narrower sweeps of this radio are already running';
 	@override String get spectrumNoSweepToSpare => 'the radio has no other sweep to spare';
+	@override String get spectrumSweepFailed => 'this narrower sweep stopped working';
 	@override String get civScopeAdjust => 'automatically adjust bandscope';
 	@override String get civScopeAdjustApp => 'let this app adjust the bandscope';
 	@override String get civScopeAdjustRadio => 'use the radio\'s bandscope settings as-is';
@@ -7713,6 +7714,7 @@ extension on TranslationsQrp {
 			'settings.station.spectrumCropped' => ({required Object why}) => 'cropped from a wider sweep. ${why}',
 			'settings.station.spectrumCroppedCap' => ({required Object max}) => '${max} narrower sweeps of this radio are already running',
 			'settings.station.spectrumNoSweepToSpare' => 'the radio has no other sweep to spare',
+			'settings.station.spectrumSweepFailed' => 'this narrower sweep stopped working',
 			'settings.station.civScopeAdjust' => 'automatically adjust bandscope',
 			'settings.station.civScopeAdjustApp' => 'let this app adjust the bandscope',
 			'settings.station.civScopeAdjustRadio' => 'use the radio\'s bandscope settings as-is',
@@ -8142,9 +8144,9 @@ extension on TranslationsQrp {
 			'settings.station.placeholderPower' => 'power (watts)',
 			'settings.station.placeholderPurpose' => 'use this radio to keep track of which rig you\'re using for logging purposes',
 			'settings.station.placeholderReplyDelay' => 'reply delay (ms)',
-			'settings.station.placeholderReplyDelayDescription' => 'how long this radio takes to report a change back. blank or 0 replies at once.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderReplyDelayDescription' => 'how long this radio takes to report a change back. blank or 0 replies at once.',
 			'settings.station.cwKeyerField' => 'cat cw keyer',
 			'settings.station.cwKeyerFieldDescription' => 'whether this radio keys cw from text over cat. off for a rig the app does not know.',
 			'settings.station.voiceMemories' => 'voice memories',
@@ -8656,9 +8658,9 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.editor.removeCommand' => 'remove command',
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => 'no command reads “${text}”',
 			'keyboardShortcuts.editor.noShortcuts' => 'no key yet',
-			'keyboardShortcuts.file.importTitle' => 'import shortcuts',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.file.importTitle' => 'import shortcuts',
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => 'written on ${platform}.',
 			'keyboardShortcuts.file.writtenOnUnknown' => 'the file doesn’t say which keyboard it was written on.',
 			'keyboardShortcuts.file.translate' => 'what should each of these keys be on this keyboard?',

@@ -93,13 +93,26 @@ class RtlTcpDriver extends EquipmentDriver {
       },
   ];
 
+  /// A receiver on its own antenna runs sweeps of its own for narrower displays ([RtlTcpScopesSession]);
+  /// an IF tap's are relabelled around the dial, and stay its own.
   @override
-  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => RtlTcpSession(
-    sink,
-    SdrConfig.fromConfig(config),
-    rates: rates,
-    directSampling: directSampling ? int.tryParse('${config[rtlDirectSamplingConfigKey] ?? 0}') ?? 0 : 0,
-  );
+  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) {
+    final sdr = SdrConfig.fromConfig(config), sampling = directSampling ? int.tryParse('${config[rtlDirectSamplingConfigKey] ?? 0}') ?? 0 : 0;
+    return sdr.tuning == SdrTuning.independent
+        ? RtlTcpScopesSession(sink, sdr, rates: rates, directSampling: sampling)
+        : RtlTcpSession(sink, sdr, rates: rates, directSampling: sampling);
+  }
+}
+
+/// An rtl_tcp receiver on its own antenna, with a sweep of its own for each narrower display.
+class RtlTcpScopesSession extends RtlTcpSession implements MultiScopeSession {
+  RtlTcpScopesSession(super.sink, super.config, {required super.rates, super.directSampling});
+
+  @override
+  SpectrumScope? openScope(SpectrumSink sink) => spectrum.openSub(sink);
+
+  @override
+  bool get scopesTakeAnySpan => true;
 }
 
 class RtlTcpSession implements SpectrumSession, SdrTuner {

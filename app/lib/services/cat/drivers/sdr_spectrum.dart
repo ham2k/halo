@@ -17,9 +17,11 @@ import 'package:halo_core/halo_core.dart' show nowMillis, realNowMillis;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_sdr_usb/halo_sdr_usb.dart' show SdrUsbDevice;
 
+import '../../error_reporting_service.dart';
 import '../driver.dart';
 import '../spectrum.dart';
 import '../spectrum_fft.dart';
+import 'sdr_sub_scope.dart';
 
 /// Where the SDR's antenna input comes from.
 enum SdrTuning {
@@ -256,7 +258,41 @@ class SdrSpectrum {
     _wanted = false;
     _restartWindow();
     _noise.reset();
+    // Closed by their caller as this scope stops; fed nothing more meanwhile.
+    _subs.clear();
     sink?.reportSpectrumProblem(null);
+  }
+
+  /// The sweeps beyond this one ([openSub]), each from the same IQ.
+  final _subs = <SdrSubScope>{};
+
+  /// IQ still to pass by after a retune or a rate change before the sweeps beyond this one see it:
+  /// apart from this sweep's own gaps between windows, which they do not share.
+  int _subSettle = 0;
+
+  /// Every sample converted, for the sweeps beyond this one: grown as needed and kept, since at
+  /// megahertz a list a chunk is a garbage collector kept busy.
+  Float32List _all = Float32List(0);
+
+  /// The DC offset every zero-IF receiver has, followed over the chunks: this sweep draws over the
+  /// spike at its middle bin, but a narrower sweep's band sits on the dial, which is where the SDR
+  /// tunes its middle, and would draw it there as a carrier on the dial marker.
+  double? _dcI, _dcQ;
+
+  /// A sweep of its own for a narrower display, from every sample of the IQ, brought down to a band
+  /// around the linked radio's dial until a display moves it. Null while this scope is not running,
+  /// for a server that sends finished sweeps, which has no IQ to give, and for an IF tap, whose
+  /// sweeps are relabelled around the dial and so are its own alone.
+  SdrSubScope? openSub(SpectrumSink sink) {
+    if (!_wanted || serverSweeps || config.tuning == SdrTuning.ifTap) return null;
+    final sub = SdrSubScope(
+      sink: sink,
+      receiverHz: () => vfo?.linkedVfoHz?.round(),
+      moveIq: (hz) => set(SpectrumRequest(centerHz: hz)),
+      closed: _subs.remove,
+    );
+    _subs.add(sub);
+    return sub;
   }
 
   bool set(SpectrumRequest request) {
@@ -291,8 +327,20 @@ class SdrSpectrum {
   /// samples `from` to `from + n` as interleaved I/Q floats into `into` at
   /// `at`. Most of a fast stream is never converted: a display shows a few
   /// thousand samples per sweep out of millions a second.
+  ///
+  /// With a sweep beyond this one open, every sample is converted: each brings the whole stream down
+  /// to its own band.
   void feed(int count, void Function(int from, int n, Float32List into, int at) convert) {
     if (!_wanted) return;
+    Float32List? forSubs;
+    final centerBefore = _centerHz;
+    if (_subs.isNotEmpty && count > 0) {
+      if (_all.length < count * 2) _all = Float32List(count * 2);
+      final all = _all;
+      convert(0, count, all, 0);
+      convert = (from, n, into, at) => into.setRange(at, at + n * 2, all, from * 2);
+      forSubs = Float32List.sublistView(all, 0, count * 2);
+    }
     final size = _fftSize;
     if (_window.length != size * 2) {
       _window = Float32List(size * 2);
@@ -318,6 +366,55 @@ class SdrSpectrum {
         final fft = _fft?.size == size ? _fft! : (_fft = IqSpectrum(size: size, hop: size));
         fft.add(_window, _emit);
       }
+    }
+    // After this sweep's windows took their samples, since the sweeps beyond it take the DC out in
+    // place; and only while the device is where it was: a sweep drawn just now can have moved it,
+    // and these samples, taken before, would be labelled where it went.
+    if (forSubs != null && centerBefore != null && _centerHz == centerBefore) _feedSubs(forSubs, centerBefore);
+  }
+
+  /// [all] taken with the device's middle at [center]; the DC is taken out in place.
+  void _feedSubs(Float32List all, int center) {
+    var from = 0;
+    if (_subSettle > 0) {
+      from = _subSettle.clamp(0, all.length ~/ 2);
+      _subSettle -= from;
+    }
+    if (from * 2 >= all.length) return;
+    final samples = from == 0 ? all : Float32List.sublistView(all, from * 2);
+    var sumI = 0.0, sumQ = 0.0;
+    for (var n = 0; n < samples.length; n += 2) {
+      sumI += samples[n];
+      sumQ += samples[n + 1];
+    }
+    final count = samples.length ~/ 2;
+    // Followed over about 50 ms of samples, so a chunk of one sample, as an I/Q pair split between two
+    // reads leaves, moves it as little as one sample should: a carrier off the middle averages out over
+    // that, the offset does not.
+    final weight = 1 - math.exp(-count / (_rate * 0.05));
+    final dcI = _dcI = (_dcI ?? sumI / count) + (sumI / count - (_dcI ?? sumI / count)) * weight;
+    final dcQ = _dcQ = (_dcQ ?? sumQ / count) + (sumQ / count - (_dcQ ?? sumQ / count)) * weight;
+    for (var n = 0; n < samples.length; n += 2) {
+      samples[n] -= dcI;
+      samples[n + 1] -= dcQ;
+    }
+    for (final sub in _subs.toList()) {
+      try {
+        sub.feed(samples, rate: _rate, iqCenterHz: center, visibleHalfWidth: _halfWidthOf(_rate));
+      } catch (e, st) {
+        // Its own failure: this sweep, and the others, go on. Dropped by the station, so not fed again.
+        ErrorReportingService.report(e, st, context: 'sdr:narrower-sweep');
+        _subs.remove(sub);
+        sub.fail(t.settings.station.spectrumSweepFailed);
+      }
+    }
+  }
+
+  /// Samples the device skipped: the sweeps beyond this one start their filters over rather than
+  /// join the two sides of the gap.
+  void skipped() {
+    for (final sub in _subs) {
+      sub.reset();
     }
   }
 
@@ -368,6 +465,12 @@ class SdrSpectrum {
   void _restartWindow({bool settle = false}) {
     _filled = 0;
     _skip = settle ? (_rate * _settleSeconds).round() : 0;
+    if (settle) {
+      _subSettle = _skip;
+      for (final sub in _subs) {
+        sub.reset();
+      }
+    }
     // Two sweeps at a server's usual 15 a second, about as long as the IQ
     // settle. Not measured on any server here.
     _dropSweeps = settle && serverSweeps ? 2 : 0;

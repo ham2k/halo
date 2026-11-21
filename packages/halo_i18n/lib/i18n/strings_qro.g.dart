@@ -3201,6 +3201,7 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String spectrumCropped({required Object why}) => 'CROPPED FROM A WIDER SWEEP. ${why}';
 	@override String spectrumCroppedCap({required Object max}) => '${max} NARROWER SWEEPS OF THIS RADIO ARE ALREADY RUNNING';
 	@override String get spectrumNoSweepToSpare => 'THE RADIO HAS NO OTHER SWEEP TO SPARE';
+	@override String get spectrumSweepFailed => 'THIS NARROWER SWEEP STOPPED WORKING';
 	@override String get civScopeAdjust => 'AUTOMATICALLY ADJUST BANDSCOPE';
 	@override String get civScopeAdjustApp => 'LET THIS APP ADJUST THE BANDSCOPE';
 	@override String get civScopeAdjustRadio => 'USE THE RADIO\'S BANDSCOPE SETTINGS AS-IS';
@@ -7713,6 +7714,7 @@ extension on TranslationsQro {
 			'settings.station.spectrumCropped' => ({required Object why}) => 'CROPPED FROM A WIDER SWEEP. ${why}',
 			'settings.station.spectrumCroppedCap' => ({required Object max}) => '${max} NARROWER SWEEPS OF THIS RADIO ARE ALREADY RUNNING',
 			'settings.station.spectrumNoSweepToSpare' => 'THE RADIO HAS NO OTHER SWEEP TO SPARE',
+			'settings.station.spectrumSweepFailed' => 'THIS NARROWER SWEEP STOPPED WORKING',
 			'settings.station.civScopeAdjust' => 'AUTOMATICALLY ADJUST BANDSCOPE',
 			'settings.station.civScopeAdjustApp' => 'LET THIS APP ADJUST THE BANDSCOPE',
 			'settings.station.civScopeAdjustRadio' => 'USE THE RADIO\'S BANDSCOPE SETTINGS AS-IS',
@@ -8142,9 +8144,9 @@ extension on TranslationsQro {
 			'settings.station.placeholderPower' => 'POWER (WATTS)',
 			'settings.station.placeholderPurpose' => 'USE THIS RADIO TO KEEP TRACK OF WHICH RIG YOU\'RE USING FOR LOGGING PURPOSES',
 			'settings.station.placeholderReplyDelay' => 'REPLY DELAY (MS)',
-			'settings.station.placeholderReplyDelayDescription' => 'HOW LONG THIS RADIO TAKES TO REPORT A CHANGE BACK. BLANK OR 0 REPLIES AT ONCE.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderReplyDelayDescription' => 'HOW LONG THIS RADIO TAKES TO REPORT A CHANGE BACK. BLANK OR 0 REPLIES AT ONCE.',
 			'settings.station.cwKeyerField' => 'CAT CW KEYER',
 			'settings.station.cwKeyerFieldDescription' => 'WHETHER THIS RADIO KEYS CW FROM TEXT OVER CAT. OFF FOR A RIG THE APP DOES NOT KNOW.',
 			'settings.station.voiceMemories' => 'VOICE MEMORIES',
@@ -8656,9 +8658,9 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.removeCommand' => 'REMOVE COMMAND',
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => 'NO COMMAND READS “${text}”',
 			'keyboardShortcuts.editor.noShortcuts' => 'NO KEY YET',
-			'keyboardShortcuts.file.importTitle' => 'IMPORT SHORTCUTS',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.file.importTitle' => 'IMPORT SHORTCUTS',
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => 'WRITTEN ON ${platform}.',
 			'keyboardShortcuts.file.writtenOnUnknown' => 'THE FILE DOESN’T SAY WHICH KEYBOARD IT WAS WRITTEN ON.',
 			'keyboardShortcuts.file.translate' => 'WHAT SHOULD EACH OF THESE KEYS BE ON THIS KEYBOARD?',

@@ -70,8 +70,22 @@ class SdrUsbDriver extends EquipmentDriver {
   ];
 
   @override
-  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) =>
-      SdrUsbSession(sink, SdrConfig.fromConfig(config), gain: gainStep ? sdrConfigNumber(config, sdrUsbGainConfigKey)?.round() : null);
+  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) {
+    final sdr = SdrConfig.fromConfig(config), gain = gainStep ? sdrConfigNumber(config, sdrUsbGainConfigKey)?.round() : null;
+    // On its own antenna, a sweep of its own for each narrower display; an IF tap's stay its own.
+    return sdr.tuning == SdrTuning.independent ? SdrUsbScopesSession(sink, sdr, gain: gain) : SdrUsbSession(sink, sdr, gain: gain);
+  }
+}
+
+/// A receiver on this computer's USB on its own antenna, with a sweep of its own for each narrower display.
+class SdrUsbScopesSession extends SdrUsbSession implements MultiScopeSession {
+  SdrUsbScopesSession(super.sink, super.config, {super.gain});
+
+  @override
+  SpectrumScope? openScope(SpectrumSink sink) => _spectrum?.openSub(sink);
+
+  @override
+  bool get scopesTakeAnySpan => true;
 }
 
 class SdrUsbSession implements SpectrumSession, SdrTuner {
@@ -167,6 +181,7 @@ class SdrUsbSession implements SpectrumSession, SdrTuner {
     // reads, and a window it has just overwritten would come back empty.
     final count = math.min(written - _seen, device.capacity ~/ 2);
     final from = written - count;
+    if (written - _seen > count) spectrum.skipped();
     _seen = written;
     spectrum.feed(count, (at, n, into, offset) {
       final got = device.read(from + at, n, into, offset);

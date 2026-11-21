@@ -63,8 +63,11 @@ class IqSubScope implements SpectrumScope {
     if (request.centerHz case final hz?) {
       _askedCenter = hz;
       _askedAtIq = _iqCenter;
-      final half = (_halfWidth ?? _visibleHalf).clamp(1, _visibleHalf);
-      if (_visibleHalf > 0 && (hz - _iqCenter).abs() > _visibleHalf - half) return moveIq(hz);
+      // Before the first IQ there is nothing to measure against, and no range to clamp the half-width into.
+      if (_visibleHalf > 0) {
+        final half = (_halfWidth ?? _visibleHalf).clamp(1, _visibleHalf);
+        if ((hz - _iqCenter).abs() > _visibleHalf - half) return moveIq(hz);
+      }
     }
     if (request.refLevelDb case final ref?) _report(_settings.copyWith(refLevelDb: ref));
     if (request.speed case final speed?) {

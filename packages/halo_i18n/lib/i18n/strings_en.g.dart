@@ -7097,6 +7097,9 @@ class Translations$settings$station$en {
 	/// en: 'The radio has no other sweep to spare'
 	String get spectrumNoSweepToSpare => 'The radio has no other sweep to spare';
 
+	/// en: 'This narrower sweep stopped working'
+	String get spectrumSweepFailed => 'This narrower sweep stopped working';
+
 	/// en: 'Automatically adjust bandscope'
 	String get civScopeAdjust => 'Automatically adjust bandscope';
 
@@ -14553,6 +14556,7 @@ extension on Translations {
 			'settings.station.spectrumCropped' => ({required Object why}) => 'Cropped from a wider sweep. ${why}',
 			'settings.station.spectrumCroppedCap' => ({required Object max}) => '${max} narrower sweeps of this radio are already running',
 			'settings.station.spectrumNoSweepToSpare' => 'The radio has no other sweep to spare',
+			'settings.station.spectrumSweepFailed' => 'This narrower sweep stopped working',
 			'settings.station.civScopeAdjust' => 'Automatically adjust bandscope',
 			'settings.station.civScopeAdjustApp' => 'Let this app adjust the bandscope',
 			'settings.station.civScopeAdjustRadio' => 'Use the radio\'s bandscope settings as-is',
@@ -14982,9 +14986,9 @@ extension on Translations {
 			'settings.station.placeholderPower' => 'Power (watts)',
 			'settings.station.placeholderPurpose' => 'Use this radio to keep track of which rig you\'re using for logging purposes',
 			'settings.station.placeholderReplyDelay' => 'Reply delay (ms)',
-			'settings.station.placeholderReplyDelayDescription' => 'How long this radio takes to report a change back. Blank or 0 replies at once.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderReplyDelayDescription' => 'How long this radio takes to report a change back. Blank or 0 replies at once.',
 			'settings.station.cwKeyerField' => 'CAT CW keyer',
 			'settings.station.cwKeyerFieldDescription' => 'Whether this radio keys CW from text over CAT. Off for a rig the app does not know.',
 			'settings.station.voiceMemories' => 'Voice memories',
@@ -15496,9 +15500,9 @@ extension on Translations {
 			'keyboardShortcuts.editor.removeCommand' => 'Remove Command',
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => 'No command reads “${text}”',
 			'keyboardShortcuts.editor.noShortcuts' => 'No key yet',
-			'keyboardShortcuts.file.importTitle' => 'Import Shortcuts',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.file.importTitle' => 'Import Shortcuts',
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => 'Written on ${platform}.',
 			'keyboardShortcuts.file.writtenOnUnknown' => 'The file doesn’t say which keyboard it was written on.',
 			'keyboardShortcuts.file.translate' => 'What should each of these keys be on this keyboard?',
