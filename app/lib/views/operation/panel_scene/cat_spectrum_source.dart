@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart' show realNowMillis;
 import 'package:halo_i18n/halo_i18n.dart';
 
+import '../../../services/cat/capability.dart';
 import '../../../services/cat/cat_service.dart';
 import '../../../services/cat/equipment.dart';
 import '../../../services/cat/spectrum.dart';
@@ -44,20 +45,31 @@ class CatSpectrumSource implements SceneSpectrumSource {
   /// has one, otherwise the radio. Everything about the radio itself — its
   /// dial, its meters — is read back through [_radioOf], so a scene's
   /// `radio` values stay the radio's whichever node draws.
+  ///
+  /// While the Flex a radio's position picked draws nothing for it ([CatService.flexPickProblem]),
+  /// that Flex's follow scope: a node of its own, so a control subscribed to nothing while it said
+  /// why subscribes afresh once it can draw, through the Flex or the radio's own scope again. Its
+  /// own scope is not the picture its panes show, and subscribed it would stream for nothing.
   @override
   String? resolve(String? radio) {
     final uuid = _radioNode(radio);
     if (uuid == null || !_sdrs) return uuid;
+    if (cat.flexPickProblem(uuid) != null) return cat.designatedFor(kCapabilityScope, radio: uuid);
     return cat.spectrumNodeFor(uuid);
   }
 
-  String? _radioOf(String uuid) => cat.isSdr(uuid) ? cat.linkedRadioFor(uuid) : uuid;
+  String? _radioOf(String uuid) => cat.radioDrawnBy(uuid);
+
+  /// A Flex's follow scope stands in for a radio whose picked Flex draws nothing ([resolve]): no
+  /// node, and no sweeps.
+  bool _standIn(String uuid) => cat.isFlexFollowScope(uuid);
 
   @override
-  Stream<SpectrumFrame> frames(String uuid, Object owner) => cat.spectrumFrames(uuid, owner: owner);
+  Stream<SpectrumFrame> frames(String uuid, Object owner) => _standIn(uuid) ? const Stream.empty() : cat.spectrumFrames(uuid, owner: owner);
 
   @override
   String? problem(String uuid) {
+    if (_standIn(uuid)) return cat.flexFollowProblem(uuid) ?? t.settings.station.spectrumWaiting;
     final state = cat.stateFor(uuid);
     if (cat.isSdr(uuid)) {
       if (cat.sdrConnectionProblem(uuid) case final problem?) return problem;
@@ -86,24 +98,17 @@ class CatSpectrumSource implements SceneSpectrumSource {
   };
 
   @override
-  String? resolveScope(String scope) => _sdrs && cat.isSdr(scope) ? scope : null;
+  String? resolveScope(String scope) => _sdrs ? cat.scopeNodeFor(scope) : null;
 
   @override
-  String? scopeWhyNot(String scope, String? radio) {
-    if (resolveScope(scope) == null) return t.settings.station.spectrumScopeUnavailable;
-    return switch (cat.linkedRadioFor(scope)) {
-      final followed? when followed != _radioNode(radio) => switch (cat.nodeFor(followed)) {
-        final node? => t.settings.station.spectrumScopeFollows(radio: cat.radioNameFor(node)),
-        null => null,
-      },
-      _ => null,
-    };
-  }
+  String? scopeWhyNot(String scope, String? radio) => _sdrs ? cat.scopeWhyNot(scope, _radioNode(radio)) : t.settings.station.spectrumScopeUnavailable;
 
   /// [radio] as [resolve] takes it; one that is no radio here has the SDR follow nothing of this
   /// display's.
   @override
-  void followScope(String scope, Object owner, String? radio) => cat.followSdr(scope, owner, _radioNode(radio));
+  void followScope(String scope, Object owner, String? radio) {
+    if (_sdrs) cat.followSdr(scope, owner, _radioNode(radio));
+  }
 
   @override
   void leaveScope(String scope, Object owner) => cat.followSdr(scope, owner, null);
@@ -240,8 +245,9 @@ class CatSpectrumSource implements SceneSpectrumSource {
   /// Any panel that draws the scope, commanding the radio or not: the span
   /// it sizes is only ever one that changes nothing on the radio.
   @override
-  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false}) =>
-      cat.wantSpectrumWidth(uuid, owner, widthHz, leads: canCommand && !secondary);
+  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false}) {
+    if (!_standIn(uuid)) cat.wantSpectrumWidth(uuid, owner, widthHz, leads: canCommand && !secondary);
+  }
 
   @override
   bool ledElsewhere(String uuid, Object owner) => cat.spectrumLedElsewhere(uuid, owner);

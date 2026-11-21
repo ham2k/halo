@@ -130,10 +130,7 @@ class PanelRadioService {
       'maxWatts': config?['maxWatts'] as num?,
       'modes': type == null ? const <String>[] : _settableModes(type, config!),
       'keying': live ? _keying(node.uuid) : null,
-      'spectrum': switch (node == null || !live ? null : _scopeFor(node.uuid, scope)) {
-        final source? => _spectrum(source),
-        null => null,
-      },
+      'spectrum': node == null || !live ? null : _spectrumThrough(node.uuid, scope),
     };
   }
 
@@ -179,18 +176,33 @@ class PanelRadioService {
   /// panel reads and sets are those of the scope its control draws.
   String _spectrumNodeFor(String radioUuid) => sdrEnabled() ? cat.spectrumNodeFor(radioUuid) : radioUuid;
 
-  /// [radioUuid]'s own scope with no [scope], or an empty one; [scope] where it names an SDR the app can draw and
-  /// the SDR follows that radio or none; otherwise null. Must agree with the scene's
-  /// `CatSpectrumSource.scopeWhyNot`: a panel reading or setting a scope its control does not draw
-  /// would move a picture nobody sees, or one drawn for another radio.
+  /// The node drawing [radioUuid]: its own scope with no [scope], or an empty one; [scope]'s
+  /// ([CatService.scopeNodeFor]) where a display of that radio can draw through it
+  /// ([CatService.scopeWhyNot]); otherwise null.
   String? _scopeFor(String radioUuid, String? scope) {
-    // `""` is a form's `none`, as an extension passing its value on names it.
-    if (scope == null || scope.isEmpty) return _spectrumNodeFor(radioUuid);
-    if (!sdrEnabled() || !cat.isSdr(scope)) return null;
-    return switch (cat.linkedRadioFor(scope)) {
-      final other? when other != radioUuid => null,
-      _ => scope,
-    };
+    // `""` is a form's `none`, as an extension passing its value on names it. A picked Flex with
+    // no slice for it draws nothing ([CatService.flexPickProblem]): none to read or set.
+    if (scope == null || scope.isEmpty) return sdrEnabled() && cat.flexPickProblem(radioUuid) != null ? null : _spectrumNodeFor(radioUuid);
+    return sdrEnabled() && cat.scopeWhyNot(scope, radioUuid) == null ? cat.scopeNodeFor(scope) : null;
+  }
+
+  /// [radioUuid]'s spectrum as drawn through [scope] ([_scopeFor]). A Flex taking the slice it
+  /// draws with, or connecting the one it took, is said as waiting, as an SDR not yet connected is
+  /// ([_spectrum]), and for the same reason: it takes one only once a display asks.
+  Map<String, dynamic>? _spectrumThrough(String radioUuid, String? scope) {
+    // The radio's own scope is not what its panes draw while its picked Flex has no slice for it.
+    if ((scope == null || scope.isEmpty) && sdrEnabled()) {
+      if (cat.flexPickProblem(radioUuid) case final problem?) return _waitingSpectrum(problem);
+    }
+    final flex = scope != null && sdrEnabled() && cat.isFlexFollowScope(scope);
+    if (_scopeFor(radioUuid, scope) case final source?) {
+      return _spectrum(source) ?? (flex ? _waitingSpectrum(t.settings.station.spectrumWaiting) : null);
+    }
+    // Refused, a scope says why as long as it is the station's and would draw for this radio: one
+    // following another radio, a Flex's for one of its own slices, or no scope at all reads as none.
+    if (scope == null || scope.isEmpty || !sdrEnabled() || !(flex || cat.isSdr(scope))) return null;
+    if ((cat.linkedRadioFor(scope) ?? radioUuid) != radioUuid || cat.isFlexOwnSlice(scope, radioUuid)) return null;
+    return _waitingSpectrum(cat.scopeWhyNot(scope, radioUuid) ?? t.settings.station.spectrumWaiting);
   }
 
   /// The radio's scope as the radio reports it, and what it accepts. Null for
@@ -204,24 +216,7 @@ class PanelRadioService {
     // Said as a problem rather than as no spectrum at all: a panel that shows
     // its control only for a radio with a spectrum would otherwise never show
     // the one display that connects it.
-    if (session == null && cat.isSdr(uuid)) {
-      return {
-        'problem': sdrProblem ?? t.settings.station.spectrumWaiting,
-        'mode': null,
-        'spanHz': null,
-        'lowHz': null,
-        'highHz': null,
-        'refLevelDb': null,
-        'speed': null,
-        'spansHz': const <int>[],
-        'autoSpan': false,
-        'refMinDb': 0,
-        'refMaxDb': 0,
-        'refStepDb': 0,
-        'modes': const <String>[],
-        'speeds': const <String>[],
-      };
-    }
+    if (session == null && cat.isSdr(uuid)) return _waitingSpectrum(sdrProblem ?? t.settings.station.spectrumWaiting);
     if (session == null) return null;
     final state = cat.stateFor(uuid);
     final settings = state.spectrum;
@@ -244,6 +239,24 @@ class PanelRadioService {
     };
   }
 
+  /// A scope with nothing drawing it yet, saying [problem] and offering no settings.
+  Map<String, dynamic> _waitingSpectrum(String problem) => {
+    'problem': problem,
+    'mode': null,
+    'spanHz': null,
+    'lowHz': null,
+    'highHz': null,
+    'refLevelDb': null,
+    'speed': null,
+    'spansHz': const <int>[],
+    'autoSpan': false,
+    'refMinDb': 0,
+    'refMaxDb': 0,
+    'refStepDb': 0,
+    'modes': const <String>[],
+    'speeds': const <String>[],
+  };
+
   /// Changes the radio's scope. Unpaced, unlike [tune]: a scope setting does
   /// not move the radio off a frequency, and the radio's answer comes back in
   /// [read] like every other reading.
@@ -254,6 +267,11 @@ class PanelRadioService {
     final state = _read(selection, scope);
     if (args['id'] == null || args['id'] != state['id']) return {'accepted': false, 'reason': 'changed', 'state': state};
     final source = _scopeFor(state['id'] as String, scope);
+    // A scope no radio holds is drawn by nobody: set now, it would greet whichever display takes it,
+    // for whichever radio, with this panel's settings. Said as a scope no display runs.
+    if (source != null && scope != null && scope.isNotEmpty && cat.linkedRadioFor(scope) == null) {
+      return {'accepted': false, 'reason': 'stopped', 'state': state};
+    }
     final session = source == null ? null : cat.spectrumSessionFor(source);
     if (source == null || session == null || session.spectrumUnavailable != null) return {'accepted': false, 'reason': 'disconnected', 'state': state};
     T? pick<T extends Enum>(List<T> values, Object? name) => name == null ? null : values.asNameMap()[name];

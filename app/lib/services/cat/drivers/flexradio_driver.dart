@@ -489,6 +489,9 @@ class FlexRadioSession
   @override
   void setRfGain(double level) {}
 
+  /// The slice's mute as the radio last said it; null before it has.
+  bool? get audioMuted => _radio._slices[slice]?.audioMute;
+
   @override
   void setMute(bool muted) {
     if (slice >= 0) _radio._sendCommand('slice set $slice audio_mute=${muted ? 1 : 0}');

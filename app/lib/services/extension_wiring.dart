@@ -13,7 +13,7 @@ import '../settings/spotting_settings_group.dart';
 import '../views/dock_host.dart' show DockLayoutControl;
 import '../views/settings/accounts_panel.dart';
 import 'cat/equipment.dart';
-import 'cat/cat_service.dart' show CatDevices, CatService;
+import 'cat/cat_service.dart' show CatDevices, CatService, CatServiceFlexFollow;
 import 'cluster/cluster_service.dart';
 import 'cluster/cluster_settings.dart';
 import 'extensions/extension_catalog_migration.dart';
@@ -130,8 +130,8 @@ void _wireCluster(HaLoServices services) {
 }
 
 /// [SystemLists.equipment] for [cat]'s station: its equipment of one kind (`radio`, `rotator`,
-/// `antennaSwitch`, `scope`, the last its SDRs), each `{label, value}` with its id as the value.
-/// No scopes without [sdrs]: a band scope naming one would draw nothing.
+/// `antennaSwitch`, `scope`, the last its SDRs and each Flex's follow scope), each `{label, value}`
+/// with its id as the value. No scopes without [sdrs]: a band scope naming one would draw nothing.
 List<Map<String, dynamic>> equipmentChoices(CatService cat, String kind, {required bool sdrs}) {
   if (kind == 'scope' && !sdrs) return const [];
   final category = switch (kind) {
@@ -143,5 +143,7 @@ List<Map<String, dynamic>> equipmentChoices(CatService cat, String kind, {requir
   return [
     for (final node in cat.nodes)
       if (cat.typeFor(node)?.category == category) {'label': cat.radioNameFor(node), 'value': node.uuid},
+    if (kind == 'scope')
+      for (final flex in cat.flexFollowScopes()) {'label': flex.label, 'value': flex.scope},
   ];
 }

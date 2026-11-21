@@ -4,6 +4,8 @@
 // A scene's named sources (several radios, rotators and antenna switches fed
 // live by the host), the reveal binding, and a binding's peak hold.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,10 +84,16 @@ class _Station extends ChangeNotifier implements SceneSpectrumSource {
 
   /// The radio an SDR follows for someone else: the station's link, or another display's ask.
   final heldFor = <String, String>{};
+
+  /// Scopes drawn by a receiver they take only once asked, as a Flex takes a slice: the receiver each will take.
+  final takesOnAsk = <String, String>{};
+  final _taken = <String, String>{};
   @override
-  String? resolveScope(String scope) => sdrs.contains(scope) ? scope : null;
+  String? resolveScope(String scope) => sdrs.contains(scope) ? scope : _taken[scope];
   @override
-  String? scopeWhyNot(String scope, String? radio) => !sdrs.contains(scope)
+  String? scopeWhyNot(String scope, String? radio) => takesOnAsk.containsKey(scope)
+      ? (_taken.containsKey(scope) ? null : 'waiting')
+      : !sdrs.contains(scope)
       ? 'no such SDR'
       : switch (heldFor[scope]) {
           final other? when other != (radio ?? designated) => 'following $other',
@@ -98,6 +106,10 @@ class _Station extends ChangeNotifier implements SceneSpectrumSource {
     if (_asked[owner] == ask) return;
     _asked[owner] = ask;
     follows.add(ask);
+    if (takesOnAsk[scope] case final receiver? when !_taken.containsKey(scope)) {
+      _taken[scope] = receiver;
+      scheduleMicrotask(notifyListeners);
+    }
   }
 
   @override
@@ -535,6 +547,26 @@ void main() {
       await tester.pump();
       expect(find.text('following rig-a'), findsNothing);
       expect(station.drawn, ['sdr-x']);
+    });
+
+    // A Flex takes the slice it draws with only once a display asks: asked only for what already
+    // draws, a band scope through it would wait for ever.
+    testWidgets('drawn through a scope that takes its receiver once asked, asks first and draws it then', (tester) async {
+      final station = _Station()..takesOnAsk['flex/scope:follow'] = 'flex/rx:own-B';
+      final doc = scene(
+        controls: [
+          {'id': 'scope', 'kind': 'bandScope', 'label': 'Scope', 'radio': 'sub', 'scope': 'flex/scope:follow'},
+        ],
+        layout: {
+          'column': [
+            {'control': 'scope', 'flex': 1},
+          ],
+        },
+      );
+      await show(tester, doc, station);
+      expect(station.follows, [('flex/scope:follow', 'rig-b')]);
+      await tester.pump();
+      expect(station.drawn, ['flex/rx:own-B']);
     });
 
     // An extension passing a form's value on names `""` for the form's `none`, the radio's own scope.

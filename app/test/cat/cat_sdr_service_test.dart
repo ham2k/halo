@@ -493,6 +493,11 @@ void main() {
     final radio1 = (cat.radio1 as LocalRadio).uuid;
     expect(scene.scopeWhyNot(sdr, null), scene.scopeWhyNot(sdr, radio1), reason: 'named with no radio, radio1');
     expect(scene.scopeWhyNot(left, left), isNotNull, reason: 'no SDR');
+    // The operator's Disconnect hands Right its own scope back but leaves the station's link, which
+    // alone would tell Left's pane the SDR is busy following Right.
+    await cat.disconnect(sdr);
+    expect(scene.scopeWhyNot(sdr, left), t.settings.station.spectrumSdrNotConnected);
+    expect(scene.scopeWhyNot(sdr, right), t.settings.station.spectrumSdrNotConnected);
   });
 
   test("a radio read through an SDR answers the SDR's scope, and sets it", () async {
@@ -514,12 +519,20 @@ void main() {
     expect(panel.readFor(left, scope: left)['spectrum'], isNull, reason: 'a scope that is no SDR is none');
     expect(panel.setSpectrum({'id': left, 'scope': left, 'spanHz': 96000})['reason'], 'disconnected', reason: 'nor set as the radio\'s own');
     expect(panel.setSpectrum({'id': left, 'scope': 42, 'spanHz': 96000})['reason'], 'invalid');
+    // Set with no display drawing it, the change would greet whichever display took the SDR next.
+    expect(panel.setSpectrum({'id': left, 'scope': sdr, 'spanHz': 96000})['reason'], 'stopped', reason: 'drawn for nobody yet');
+    cat.followSdr(sdr, Object(), left);
     final set = panel.setSpectrum({'id': left, 'scope': sdr, 'spanHz': 96000});
     expect(set['accepted'], isTrue, reason: '$set');
     // Answered with the radio's own read, a pane redrawing its controls from the answer would show
     // no scope, or another scope's span, straight after a set that took.
     expect((set['state'] as Map)['spectrum'], isNotNull, reason: "the state is the scope's it set");
     expect(panel.setSpectrum({'id': left, 'spanHz': 96000})['accepted'], isFalse, reason: 'without it, the radio\'s own scope, which it has not');
+    // Read as no spectrum, a pane shown only for a radio with one would hide, and its reason with it.
+    await cat.disconnect(sdr);
+    expect((panel.readFor(left, scope: sdr)['spectrum'] as Map?)?['problem'], t.settings.station.spectrumSdrNotConnected);
+    await cat.connect(sdr);
+    await settle();
     // Read or set while the SDR follows another radio, a pane would move the picture drawn for it.
     final right = (await cat.addNode(typeKey: 'right-type', name: 'Right', config: const {})).uuid;
     await cat.setDesignated(kCapabilityScope, sdr, radio: right);

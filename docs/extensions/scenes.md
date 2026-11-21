@@ -543,15 +543,15 @@ a scope, the control says why instead. Placed like a native control, it takes:
 
 - `radio` (an id from `listRadios`, or the name of one of the scene's radio
   [sources](#named-sources); omitted, the designated radio),
-  `scope` (API 31: an SDR's id, as the `$core.scopes` system list gives it,
-  to draw the radio through instead of the scope it has; the SDR follows the
-  radio's dial while the control is seen, and clicks tune the radio. An SDR
-  has one tuner: an SDR the operator picked as a radio's scope stays with
-  that radio, and of several controls drawing an SDR nobody picked for
-  different radios, the one shown last has it, then the one before it. A
-  control whose SDR follows another radio, or that names no SDR the station
-  can draw, draws nothing and says why; `""`, a `none` choice's value, is the
-  radio's own),
+  `scope` (API 31: an SDR's id, or a FlexRadio's scope, as the `$core.scopes`
+  system list gives them, to draw the radio through instead of the scope it
+  has; the SDR, or a muted slice of the Flex's, follows the radio's dial while
+  the control is seen, and clicks tune the radio. Each has one tuner: one the
+  operator picked as a radio's scope stays with that radio, and of several
+  controls drawing one nobody picked for different radios, the one shown
+  last has it, then the one before it. A control whose scope follows another
+  radio, or that names no scope the station can draw, draws nothing and says
+  why; `""`, a `none` choice's value, is the radio's own),
   `display` (`both`, `spectrum`, `waterfall`), `split`, and `flow`, which way
   the waterfall moves (`down`, `up`, `right`, `left`), the spectrum on the
   side it comes from.

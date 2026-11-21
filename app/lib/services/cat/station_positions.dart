@@ -133,11 +133,13 @@ class StationPositions {
   }
 
   /// The device a pick names: the device of an audio slot's capability
-  /// address, and the node itself for every other pick. Told apart by kind,
-  /// never by shape: a Flex slice's node id is an address (`<flex>/rx:1`),
-  /// and names that node, not the radio.
+  /// address, or of a Flex's scope for another radio (`<flex>/scope:follow`),
+  /// and the node itself for every other pick. Told apart by kind, never by
+  /// shape: a Flex slice's node id is an address (`<flex>/rx:1`), and names
+  /// that node, not the radio. Read as a node, a capability's address is no
+  /// node of the station's, and its pick is dropped at the next load.
   static String _deviceOf(String picked) => switch (CapabilityAddress.parse(picked)) {
-    CapabilityAddress(:final device, kind: kCapabilityAudio) => device,
+    CapabilityAddress(:final device, kind: kCapabilityAudio || kCapabilityScope) => device,
     _ => picked,
   };
 

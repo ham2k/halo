@@ -57,10 +57,11 @@ extension _SpectrumWindow on _SceneSpectrumViewState {
     _ => null,
   };
 
-  /// The SDR this control asks to follow its radio, while it is seen and its radio is there: asked
-  /// even while the SDR follows another radio, since an ask given back would never come round.
+  /// The scope this control asks to follow its radio, while it is seen and its radio is there: asked
+  /// even while it follows another radio, since an ask given back would never come round, and
+  /// before anything draws it, since a Flex takes the slice it draws with only once asked.
   String? get _scopeAsked => switch ((widget.source, widget.scope)) {
-    (final source?, final scope?) when widget.awake && source.resolve(widget.radio) != null => source.resolveScope(scope),
+    (final source?, final scope?) when widget.awake && source.resolve(widget.radio) != null => scope,
     _ => null,
   };
 

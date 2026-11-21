@@ -3181,6 +3181,12 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get spectrumUnavailable => '··· ·——· · —·—· — ·—· ··— —— / —·· ·· ··· ·——· ·—·· ·— —·—— / ·· ··· / —· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·';
 	@override String get spectrumScopeUnavailable => '— ···· ·· ··· / ··· —·· ·—· / ·· ··· / —· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·';
 	@override String spectrumScopeFollows({required Object radio}) => '— ···· ·· ··· / ··· —·· ·—· / ·· ··· / ··—· ——— ·—·· ·—·· ——— ·—— ·· —· ——· / ${radio}';
+	@override String spectrumFlexFollows({required Object radio}) => '— ···· ·· ··· / ··—· ·—·· · —··— / ·· ··· / ··—· ——— ·—·· ·—·· ——— ·—— ·· —· ——· / ${radio}';
+	@override String get spectrumFlexNoSlice => '— ···· · / ··—· ·—·· · —··— / ···· ·— ··· / —· ——— / ··· ·—·· ·· —·—· · / ··—· ·—· · · / — ——— / ··· ···· ——— ·—— / — ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / —··· ·— —· —··';
+	@override String get spectrumFlexNotConnected => '— ···· · / ··—· ·—·· · —··— / ·· ··· / —· ——— — / —·—· ——— —· —· · —·—· — · —··';
+	@override String get spectrumFlexRefused => '— ···· · / ··—· ·—·· · —··— / ·—— ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / ·— / ··· ·—·· ·· —·—· · / — ——— / ··· ···· ——— ·—— / — ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / —··· ·— —· —··';
+	@override String get spectrumFlexSliceDisconnected => '——— —· · / ——— ··—· / — ···· · / ··· ·—·· ·· —·—· · ··· / ——— —· / — ···· · / ··—· ·—·· · —··— / ·· ··· / —·· ·· ··· —·—· ——— —· —· · —·—· — · —··';
+	@override String get spectrumFlexOwnSlice => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / ——— —· · / ——— ··—· / — ···· · / ··—· ·—·· · —··— ·————· ··· / ——— ·—— —· / ··· ·—·· ·· —·—· · ··· ——··—— / ·—— ·· — ···· / ·— / ··· —·—· ——— ·——· · / ——— ··—· / ·· — ··· / ——— ·—— —·';
 	@override String get spectrumNoDaxChannel => '· ···— · ·—· —·—— / —·· ·— —··— / ·· ——·— / —·—· ···· ·— —· —· · ·—·· / ——— —· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / ·· —· / ··— ··· ·';
 	@override String get spectrumNoPanadapter => '— ···· ·· ··· / ··· ·—·· ·· —·—· · / ···· ·— ··· / —· ——— / ·——· ·— —· ·— —·· ·— ·——· — · ·—· / ——— —· / — ···· · / ·—· ·— —·· ·· ———';
 	@override String spectrumStreamRefused({required Object code}) => '— ···· · / ·—· ·— —·· ·· ——— / ·—· · ··—· ··— ··· · —·· / ·— / —·· ·— —··— / ·· ——·— / ··· — ·—· · ·— —— / —·——· · ·—· ·—· ——— ·—· / ${code} —·——·—';
@@ -7665,6 +7671,12 @@ extension on TranslationsCw {
 			'settings.station.spectrumUnavailable' => '··· ·——· · —·—· — ·—· ··— —— / —·· ·· ··· ·——· ·—·· ·— —·—— / ·· ··· / —· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
 			'settings.station.spectrumScopeUnavailable' => '— ···· ·· ··· / ··· —·· ·—· / ·· ··· / —· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
 			'settings.station.spectrumScopeFollows' => ({required Object radio}) => '— ···· ·· ··· / ··· —·· ·—· / ·· ··· / ··—· ——— ·—·· ·—·· ——— ·—— ·· —· ——· / ${radio}',
+			'settings.station.spectrumFlexFollows' => ({required Object radio}) => '— ···· ·· ··· / ··—· ·—·· · —··— / ·· ··· / ··—· ——— ·—·· ·—·· ——— ·—— ·· —· ——· / ${radio}',
+			'settings.station.spectrumFlexNoSlice' => '— ···· · / ··—· ·—·· · —··— / ···· ·— ··· / —· ——— / ··· ·—·· ·· —·—· · / ··—· ·—· · · / — ——— / ··· ···· ——— ·—— / — ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / —··· ·— —· —··',
+			'settings.station.spectrumFlexNotConnected' => '— ···· · / ··—· ·—·· · —··— / ·· ··· / —· ——— — / —·—· ——— —· —· · —·—· — · —··',
+			'settings.station.spectrumFlexRefused' => '— ···· · / ··—· ·—·· · —··— / ·—— ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / ·— / ··· ·—·· ·· —·—· · / — ——— / ··· ···· ——— ·—— / — ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / —··· ·— —· —··',
+			'settings.station.spectrumFlexSliceDisconnected' => '——— —· · / ——— ··—· / — ···· · / ··· ·—·· ·· —·—· · ··· / ——— —· / — ···· · / ··—· ·—·· · —··— / ·· ··· / —·· ·· ··· —·—· ——— —· —· · —·—· — · —··',
+			'settings.station.spectrumFlexOwnSlice' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / ——— —· · / ——— ··—· / — ···· · / ··—· ·—·· · —··— ·————· ··· / ——— ·—— —· / ··· ·—·· ·· —·—· · ··· ——··—— / ·—— ·· — ···· / ·— / ··· —·—· ——— ·——· · / ——— ··—· / ·· — ··· / ——— ·—— —·',
 			'settings.station.spectrumNoDaxChannel' => '· ···— · ·—· —·—— / —·· ·— —··— / ·· ——·— / —·—· ···· ·— —· —· · ·—·· / ——— —· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / ·· —· / ··— ··· ·',
 			'settings.station.spectrumNoPanadapter' => '— ···· ·· ··· / ··· ·—·· ·· —·—· · / ···· ·— ··· / —· ——— / ·——· ·— —· ·— —·· ·— ·——· — · ·—· / ——— —· / — ···· · / ·—· ·— —·· ·· ———',
 			'settings.station.spectrumStreamRefused' => ({required Object code}) => '— ···· · / ·—· ·— —·· ·· ——— / ·—· · ··—· ··— ··· · —·· / ·— / —·· ·— —··— / ·· ——·— / ··· — ·—· · ·— —— / —·——· · ·—· ·—· ——— ·—· / ${code} —·——·—',
@@ -8108,14 +8120,14 @@ extension on TranslationsCw {
 			'settings.station.placeholderPurpose' => '··— ··· · / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — ——— / —·— · · ·——· / — ·—· ·— —·—· —·— / ——— ··—· / ·—— ···· ·· —·—· ···· / ·—· ·· ——· / —·—— ——— ··— ·————· ·—· · / ··— ··· ·· —· ——· / ··—· ——— ·—· / ·—·· ——— ——· ——· ·· —· ——· / ·——· ··— ·—· ·——· ——— ··· · ···',
 			'settings.station.placeholderReplyDelay' => '·—· · ·——· ·—·· —·—— / —·· · ·—·· ·— —·—— / —·——· —— ··· —·——·—',
 			'settings.station.placeholderReplyDelayDescription' => '···· ——— ·—— / ·—·· ——— —· ——· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — ·— —·— · ··· / — ——— / ·—· · ·——· ——— ·—· — / ·— / —·—· ···· ·— —· ——· · / —··· ·— —·—· —·— ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / ·—· · ·——· ·—·· ·· · ··· / ·— — / ——— —· —·—· · ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.cwKeyerField' => '—·—· ·— — / —·—· ·—— / —·— · —·—— · ·—·',
 			'settings.station.cwKeyerFieldDescription' => '·—— ···· · — ···· · ·—· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / —·— · —·—— ··· / —·—· ·—— / ··—· ·—· ——— —— / — · —··— — / ——— ···— · ·—· / —·—· ·— — ·—·—·— / ——— ··—· ··—· / ··—· ——— ·—· / ·— / ·—· ·· ——· / — ···· · / ·— ·——· ·——· / —·· ——— · ··· / —· ——— — / —·— —· ——— ·—— ·—·—·—',
 			'settings.station.voiceMemories' => '···— ——— ·· —·—· · / —— · —— ——— ·—· ·· · ···',
 			'settings.station.voiceMemoriesDescription' => '···· ——— ·—— / —— ·— —· —·—— / ···— ——— ·· —·—· · / —— · —— ——— ·—· ·· · ··· / — ···· · / ·—· ·— —·· ·· ——— / ·——· ·—·· ·— —·—— ··· / ——— ···— · ·—· / —·—· ·— — ·—·—·— / ————— / ··—· ——— ·—· / —· ——— —· · ·—·—·—',
 			'settings.station.voiceMemoriesInvalid' => '·— / ·—— ···· ——— ·—·· · / —· ··— —— —··· · ·—· ——··—— / ————— / ——— ·—· / —— ——— ·—· ·',
 			'settings.station.provides' => '·——· ·—· ——— ···— ·· —·· · ···',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.providesScope' => '—··· ·— —· —·· / ··· —·—· ——— ·——· ·',
 			'settings.station.providesKeyer' => '—·—· ·—— / —·— · —·—— · ·—·',
 			'settings.station.providesVoice' => '···— ——— ·· —·—· · / —·— · —·—— · ·—·',
@@ -8622,14 +8634,14 @@ extension on TranslationsCw {
 			'keyboardShortcuts.modifier.ctrl' => '—·—· — ·—· ·—··',
 			'keyboardShortcuts.modifier.meta' => '·—— ·· —· —·· ——— ·—— ··· / —··—· / ··· ··— ·——· · ·—·',
 			'keyboardShortcuts.platform.macos' => '—— ·— —·—· ——— ···',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.platform.ios' => '·· ·——· ·— —·· ——— ···',
 			'keyboardShortcuts.platform.windows' => '·—— ·· —· —·· ——— ·—— ···',
 			'keyboardShortcuts.platform.linux' => '·—·· ·· —· ··— —··—',
 			'keyboardShortcuts.platform.android' => '·— —· —·· ·—· ——— ·· —··',
 			'expiredBuild.title' => '— ···· ·· ··· / —··· ··— ·· ·—·· —·· / ···· ·— ··· / · —··— ·——· ·· ·—· · —··',
 			'expiredBuild.body' => '·——· ·—·· · ·— ··· · / ···— ·· ··· ·· — / ···· ·— —— ··——— —·— ·—·—·— —·—· ——— —— / ·— —· —·· / ——· · — / ·— / —· · ·—— · ·—· / ···— · ·—· ··· ·· ——— —· ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'expiredBuild.visit' => '···— ·· ··· ·· — / ···· ·— —— ··——— —·— ·—·—·— —·—· ——— ——',
 			'expiredBuild.dismiss' => '—·—· ——— —· — ·· —· ··— · / ·— —· —·—— ·—— ·— —·——',
 			'staleness.codePushFloorTitle' => '·— —· / ·· —— ·——· ——— ·—· — ·— —· — / ··— ·——· —·· ·— — · / ·· ··· / ·—— ·— ·· — ·· —· ——·',

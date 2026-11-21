@@ -4743,12 +4743,53 @@ picked follows the display that began asking last, and when it goes the one befo
 changing its radio keeps its place. A display whose SDR
 follows another radio draws nothing and names that radio, but keeps its ask, so it has the SDR once
 it is free; `readRadio`/`setRadioSpectrum` refuse the same scope, so a panel never moves a picture
-drawn for another radio. An ask lasts while its display is seen and is never stored: the SDR's saved
+drawn for another radio, and `setRadioSpectrum` refuses one no display draws yet, whose next display
+would meet the panel's settings. `CatService.scopeWhyNot` is that rule, for the scene and the panel
+calls alike; an SDR the operator Disconnected says so there rather than naming the radio whose
+station link it still has. An ask lasts while its display is seen and is never stored: the SDR's saved
 link is the station's. Only where SDRs are: with the experiment off, `$core.scopes` is empty and a
 band scope naming one draws nothing, saying the SDR is not available.
 An SDR no display has connected reports its spectrum as waiting (or the
 reason it could not connect) rather than absent, so a panel that shows its control only for a radio with a spectrum
 still shows the one display that connects it.
+
+**A Flex as a scope.** A FlexRadio offers a scope for another radio's band, `<flex>/scope:follow`
+(`CatService.flexFollowScopeOf`), beside the SDRs in a position's Spectrum From line and in
+`$core.scopes`, under the same experiment; never for one of its own slices, which has a scope of its
+own and could be the very slice taken to follow it, and a pane drawing one that way asks nothing of
+it. It draws with one slice of HaLo's own station
+(§ HaLo's own station on a Flex) that follows the linked radio's dial (`FlexScopeFollower`): the
+highest-lettered of HaLo's slices that is free, D before B before A, since A is the one an operator is
+likeliest to log on. Free is one rule (`stillFree`): no logging set works it, it is not the radio it
+would follow, the operator has not Disconnected it, which taking it would undo, and the radio has not
+closed it, which connects and never becomes a slice to tune. With none free it
+opens one as "New Slice" does, unless the operator Disconnected one of HaLo's slices, since opening
+connects HaLo's station; a radio that opens none is asked again only after 30 s, and meanwhile the
+pane says which: it has no slice left, one of HaLo's slices is Disconnected, the Flex is not
+connected, or it would not open one. No slice is taken while one is being opened: it is a free slice of the
+station's before the open answers. A slice SmartSDR or a Maestro holds is never taken: retuning it would
+move the operator's own screen. The slice is muted while it follows, as an SDR makes no sound, and it
+follows the dial onto any band. Both wait until the radio has said which slice it is, before which
+the radio drops them, and are sent again after a reconnect, the radio keeping a slice as it last was. A slice let go while it cannot be told is owed its mute, sent once it is ready and
+followed by none, and kept as its earlier mute by the next to take it.
+A slice whose connect fails is tried again every 30 s, its error on the pane meanwhile. It is wanted while its radio is connected and set A's or B's radio picks it, or a display
+asks for it; a position of a radio no set works is kept for when one does, holds no slice, and links
+the Flex to no radio. A Flex being removed counts as no scope from the start, its slice handed back
+first: taken apart entry by entry, it would otherwise take each free slice as the one before goes. It is
+let go 30 s after: a slice it found is left open with its mute as it was, one it opened is closed, and
+one a set logs on by then is handed back, never closed; each is unmuted before any close, so one the
+radio does not close is left as any other slice of the station's. As the app quits, before the radios
+are let go, every slice is handed back unmuted and none is taken again; nothing is closed then, the
+connection a close would go over closing too, so an opened slice is the first one taken next time.
+Its drawing slice is `CatService.scopeNodeFor`, and that slice's dial marker, readings and clicks are
+the linked radio's (`radioDrawnBy`). A display asks before anything draws, since the slice is taken
+only once asked, and a Flex still taking or connecting one reads as waiting, as an SDR not yet
+connected does. A set's radio whose picked Flex has no slice following it, or one that failed, draws
+nothing of its own scope and says why on its panes (`flexPickProblem`), as a picked SDR that failed
+does: its own scope is not the picture the operator chose, and would stream for nothing. Its panes
+draw the Flex's scope's address meanwhile, no node, so they subscribe afresh once it can draw. `readRadio`
+reads it as a spectrum with that problem, and `setRadioSpectrum` answers `disconnected`. A radio no
+set works keeps its own scope.
 
 **Two ways to wire one** (`sdrTuning`):
 

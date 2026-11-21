@@ -175,7 +175,7 @@ extension CatServiceSpectrum on CatService {
       } ??
       false;
 
-  /// [owner], a display drawing SDR [sdrUuid], asks it to follow [radio]'s
+  /// [owner], a display drawing SDR [sdrUuid] (or a Flex's follow scope), asks it to follow [radio]'s
   /// dial, or, null, no longer asks. An SDR has one tuner: the station's link
   /// ([_stationLinkFor]) holds it, and an SDR no position picked follows the
   /// display that began asking last, then the one before it; [linkedRadioFor]
@@ -184,8 +184,13 @@ extension CatServiceSpectrum on CatService {
   /// the designated radio would take the SDR whenever the operator changed
   /// radios.
   void followSdr(String sdrUuid, Object owner, String? radio) {
+    // A Flex's slice drawn through that Flex asks nothing: followed, the Flex would take another of
+    // its slices, mute it and tune it, for a pane that draws nothing ([scopeWhyNot]).
+    if (radio != null && isFlexFollowScope(sdrUuid) && deviceEntryFor(radio) == _flexFollowDevice(sdrUuid)) radio = null;
     // Kept from before the SDR first connects: the display asking is what connects it.
-    final follows = (radio == null ? _runtimes[sdrUuid] : (isSdr(sdrUuid) ? _runtimeFor(sdrUuid) : null))?.sdrFollows;
+    final follows = isFlexFollowScope(sdrUuid)
+        ? _flexFollowAsks(sdrUuid, create: radio != null)
+        : (radio == null ? _runtimes[sdrUuid] : (isSdr(sdrUuid) ? _runtimeFor(sdrUuid) : null))?.sdrFollows;
     if (follows == null || follows[owner] == radio) return;
     // A map keeps an existing key's place when its value changes.
     if (radio == null) {
@@ -204,7 +209,42 @@ extension CatServiceSpectrum on CatService {
   /// display drawing it began asking last ([followSdr]). Null when nothing links
   /// it. The station's link outranks a display: a panel asking for another
   /// radio would otherwise retune the scope the operator picked for theirs.
-  String? linkedRadioFor(String sdrUuid) => _stationLinkFor(sdrUuid) ?? _runtimes[sdrUuid]?.sdrFollows.values.lastWhereOrNull(_nodes.containsKey);
+  String? linkedRadioFor(String sdrUuid) =>
+      _stationLinkFor(sdrUuid) ?? (_runtimes[sdrUuid]?.sdrFollows ?? _flexFollowAsks(sdrUuid))?.values.lastWhereOrNull(_nodes.containsKey);
+
+  /// The node whose sweeps draw [scope]: the SDR itself, or the slice following for a Flex's
+  /// follow scope, null before one is taken.
+  String? scopeNodeFor(String scope) => isSdr(scope) ? scope : _flexFollowSlice(scope);
+
+  /// The radio whose dial, meters and readings go with [uuid]'s sweeps: the radio an SDR, or a
+  /// Flex slice following one, draws for ([linkedRadioFor]); otherwise [uuid] itself.
+  String? radioDrawnBy(String uuid) {
+    if (isSdr(uuid) || isFlexFollowScope(uuid)) return linkedRadioFor(uuid);
+    for (final MapEntry(key: scope, value: follower) in _flexFollowers.entries) {
+      if (follower.slice == uuid) return linkedRadioFor(scope);
+    }
+    return uuid;
+  }
+
+  /// Why a display of [radio] cannot draw through [scope] now, or null when it can: [scope] is
+  /// no SDR or Flex follow scope, or a Flex's for one of its own slices, which would take that very
+  /// slice and silence it; the operator Disconnected the SDR; it follows another radio
+  /// ([linkedRadioFor]); or a Flex has no slice following yet. The one
+  /// rule for the scene that draws a scope and the panel calls that read and set it: disagreeing,
+  /// a panel would move a picture nobody sees, or one drawn for another radio. A Disconnected SDR
+  /// still has its station's link, so without its own answer it would read as held by that radio.
+  String? scopeWhyNot(String scope, String? radio) {
+    final st = t.settings.station, flex = isFlexFollowScope(scope);
+    if (!flex && !isSdr(scope)) return st.spectrumScopeUnavailable;
+    if (flex && radio != null && deviceEntryFor(radio) == _flexFollowDevice(scope)) return st.spectrumFlexOwnSlice;
+    if (_runtimes[scope]?.userDisconnected ?? false) return st.spectrumSdrNotConnected;
+    if (linkedRadioFor(scope) case final followed? when followed != radio) {
+      if (nodeFor(followed) case final node?) {
+        return flex ? st.spectrumFlexFollows(radio: radioNameFor(node)) : st.spectrumScopeFollows(radio: radioNameFor(node));
+      }
+    }
+    return flex ? flexFollowProblem(scope) : null;
+  }
 
   /// The local radio whose position picked SDR [sdrUuid] as its scope.
   /// Several can, since a scope can be watched from more than one position;
@@ -212,9 +252,15 @@ extension CatServiceSpectrum on CatService {
   /// in use. A display's ask is left out: it lasts while the display is
   /// seen, and stored it would become the SDR's link.
   String? _stationLinkFor(String sdrUuid) {
+    // A Flex's only from the radios the sets work: one picked by a radio no set works holds no
+    // slice, and so draws nothing for it to follow.
+    final flex = isFlexFollowScope(sdrUuid);
     final picking = [
       for (final position in _positions.all)
-        if (position.radio case LocalRadio(:final uuid) when position.slots[kCapabilityScope] == sdrUuid && _nodes.containsKey(uuid)) uuid,
+        if (position.radio case LocalRadio(
+          :final uuid,
+        ) when position.slots[kCapabilityScope] == sdrUuid && _nodes.containsKey(uuid) && (!flex || _flexSetRadio(uuid)))
+          uuid,
     ];
     for (final set in [kSetA, kSetB]) {
       if (_positions.radioOf(set) case LocalRadio(:final uuid) when picking.contains(uuid)) return uuid;
@@ -223,13 +269,19 @@ extension CatServiceSpectrum on CatService {
   }
 
   /// Where [radioUuid]'s spectrum comes from: the SDR its position picked as
-  /// its scope, or the radio itself. A picked SDR wins over the radio's own
-  /// scope until the operator Disconnects it. One that failed to connect
-  /// still wins, and says why: falling back would swap pictures each time a
-  /// server came and went.
+  /// its scope, the slice of a picked Flex following it, or the radio itself.
+  /// A picked SDR wins over the radio's own scope until the operator
+  /// Disconnects it. One that failed to connect still wins, and says why:
+  /// falling back would swap pictures each time a server came and went. A
+  /// picked Flex with no slice following this radio leaves the radio named
+  /// here, and says why instead ([flexPickProblem]).
   String spectrumNodeFor(String radioUuid) {
     final picked = designatedFor(kCapabilityScope, radio: radioUuid);
     if (picked != null && isSdr(picked) && !(_runtimes[picked]?.userDisconnected ?? false)) return picked;
+    if (picked != null && isFlexFollowScope(picked)) {
+      // Following another radio, the slice is that radio's picture, not this one's.
+      if (_flexFollowSlice(picked) case final slice? when linkedRadioFor(picked) == radioUuid) return slice;
+    }
     return radioUuid;
   }
 

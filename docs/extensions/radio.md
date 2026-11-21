@@ -265,13 +265,17 @@ and leaves `spanHz` alone; setting `spanHz` too has the panels take turns.
 nearer. It answers `stopped` when no control is running the scope; nothing
 is queued for later.
 
-A panel drawing its radio through an SDR (a band scope's `scope`, API 31)
-reads and sets that SDR's scope instead: `host.readRadio(id, { scope })`
-answers the radio with the SDR's `spectrum`, and `scope` in
-`setRadioSpectrum`'s arguments changes the SDR's. Where the control would
-draw nothing (the `scope` is no SDR of the station's, or the SDR follows
-another radio) the radio reads with `spectrum` `null`, and a set answers
-`disconnected`.
+A panel drawing its radio through an SDR or a FlexRadio (a band scope's
+`scope`, API 31) reads and sets that scope instead: `host.readRadio(id, { scope })`
+answers the radio with its `spectrum`, and `scope` in `setRadioSpectrum`'s
+arguments changes it. Where the control would draw nothing (the `scope` is
+none of the station's, or it follows another radio) the radio reads with
+`spectrum` `null`, and a set answers `disconnected`; while no control draws
+the scope yet, a set answers `stopped`. A scope of the station's that cannot
+draw for the radio just now (an SDR not yet connected or that the operator
+Disconnected, a FlexRadio still taking its slice or with none for it) reads
+as a `spectrum` whose `problem` says why, so a control shown only for a
+radio with a spectrum is still shown.
 
 ## Antenna switches and rotators
 

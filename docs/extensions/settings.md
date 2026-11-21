@@ -223,8 +223,8 @@ the popular bands flagged `common`) and `$core.modes` (every ADIF mode and
 submode, the main ones flagged `common`). `$core.radios`, `$core.rotators` and
 `$core.antennaSwitches` (API 23) are the station's own, each labeled by its
 name with its id as the value; `$core.scopes` (API 31) lists the station's
-SDRs the same way, for a band scope's `scope`, and is empty where the app
-draws no SDRs. `$core.radioChoices` (API 28) is for a field
+SDRs and each FlexRadio's scope the same way, for a band scope's `scope`,
+and is empty where the app draws no SDRs. `$core.radioChoices` (API 28) is for a field
 that picks the radio something shows: first the radio a logging set works, its
 value `A` or `B` as `host.readRadio` takes it ("Current Radio"; under SO2R
 "Radio for Position A" and "Radio for Position B"), then each of the station's

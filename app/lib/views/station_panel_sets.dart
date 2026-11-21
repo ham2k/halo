@@ -279,12 +279,8 @@ extension _SetRows on StationPanel {
   /// null for set A's.
   Widget? _scopeRow(BuildContext context, String? uuid, {required String? radio, required EdgeInsets inset}) {
     if (uuid == null || !services.settings.experimentEnabled('fall') /* stored key, see experiments.yaml */ ) return null;
-    final sdrs = [
-      for (final node in _cat.nodes)
-        // Never set A's for set B: an SDR follows one radio's dial.
-        if (_cat.typeFor(node)?.category == kCategorySdr && (radio == null || node.uuid != _cat.designatedFor(kCapabilityScope))) node,
-    ];
-    if (sdrs.isEmpty) return null;
+    final (:sdrs, :flexes) = _cat.scopePicksFor(uuid, radio: radio);
+    if (sdrs.isEmpty && flexes.isEmpty) return null;
     final st = context.t.settings.station;
     final picked = _cat.designatedFor(kCapabilityScope, radio: radio);
     return Padding(
@@ -293,6 +289,7 @@ extension _SetRows on StationPanel {
         key: ValueKey('scope:$uuid:$picked'),
         label: st.scopeInUse,
         nodes: sdrs,
+        extras: flexes,
         selected: picked,
         displayName: _displayName,
         noneLabel: st.scopeRadiosOwn,

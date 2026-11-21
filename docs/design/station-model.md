@@ -624,8 +624,9 @@ Each is a full task. Nothing is visible to the operator before phase 3.
     id is taken today (§ 8.4), with tags (§ 8.2).
     *Status: the first piece is built: a scene band scope draws its radio through a `scope`, an
     SDR from `$core.scopes`, with `scope` in `readRadio` and `setRadioSpectrum` (extension API 31;
-    cat.md § SDR receivers). A Flex acting as an SDR joins the list once a Flex can be a position's
-    scope.*
+    cat.md § SDR receivers). A Flex is a scope for another radio too, `<flex>/scope:follow`, in a
+    position's scope slot and the same list, drawn with a slice of HaLo's own station that follows
+    that radio (cat.md § SDR receivers, "A Flex as a scope").*
 
 Phases 5 to 10 do not depend on each other and can be reordered.
 

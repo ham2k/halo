@@ -116,6 +116,7 @@ part 'cat_credentials.dart';
 part 'cat_everyware.dart';
 part 'cat_devices.dart';
 part 'cat_gps.dart';
+part 'cat_flex_follow.dart';
 
 /// Bump when the stored shape changes in a way a reader has to know about.
 ///
@@ -426,6 +427,7 @@ class CatService extends ChangeNotifier
     _lastSeenVfoPower = _radio?.vfoA.power;
     _radio?.addListener(_onVfoChanged);
     _startSo2r();
+    addListener(_scheduleFlexFollows);
     _ptt.held.addListener(_restartSilentDrops);
     // The computer's voice keyer, where this device can run one.
     if (voiceAudio != null && voiceAudio.isSupported && voiceMessagesDirectory != null) _wireComputerVoice(voiceAudio, voiceMessagesDirectory);
@@ -1068,19 +1070,19 @@ class CatService extends ChangeNotifier
   /// load would make a new device for.
   Future<void> removeNode(String uuid) async {
     final device = deviceEntryFor(uuid);
-    for (final receiver in {..._k4SiblingIds(uuid), ...entriesOf(device)}) {
-      if (receiver != device && _nodes.containsKey(receiver)) await _removeOne(receiver);
-    }
-    await _removeOne(device);
+    await _whileFlexRemoving(device, () async {
+      for (final receiver in {..._k4SiblingIds(uuid), ...entriesOf(device)}) {
+        if (receiver != device && _nodes.containsKey(receiver)) await _removeOne(receiver);
+      }
+      await _removeOne(device);
+    });
   }
 
   Future<void> _removeOne(String uuid) async {
     await _everywareNodeRemoving(uuid);
     await disconnect(uuid, byUser: _everywareServerOf(uuid) == null);
-    // The keychain entry outlives the prefs blob unless we say otherwise —
-    // and catalogue-wide, since a node re-typed away from the pairing that
-    // stored a secret would otherwise leave it behind with nothing left that
-    // could ever name it.
+    // The keychain entry outlives the prefs blob unless we say otherwise — and catalogue-wide, since a node re-typed away
+    // from the pairing that stored a secret would otherwise leave it behind with nothing left that could ever name it.
     final node = _nodes[uuid];
     final owner = node == null ? uuid : _k4Identity(node);
     if (!_nodes.values.any((other) => other.uuid != uuid && _k4Identity(other) == owner)) {
@@ -1229,8 +1231,8 @@ class CatService extends ChangeNotifier
   /// teardown unawaited, so the process can exit before the datagrams are
   /// even sent.
   Future<void> shutdown() async {
-    // A copy: disconnect mutates state the iteration would otherwise be
-    // walking, and a node may remove itself on the way down.
+    _handBackFlexFollows();
+    // A copy: disconnect mutates state the iteration would otherwise be walking, and a node may remove itself on the way down.
     for (final uuid in _runtimes.keys.toList()) {
       try {
         await disconnect(uuid);
@@ -1450,11 +1452,11 @@ class CatService extends ChangeNotifier
     _stopSo2r();
     _radioAudio?.close();
     _radio?.removeListener(_onVfoChanged);
-    // Cancelled, not merely guarded: the callback checks _disposed, but a
-    // pending timer can still sit scheduled for minutes, and a test harness
-    // will rightly complain about one outliving its service.
+    // Cancelled, not merely guarded: the callback checks _disposed, but a pending timer can still
+    // sit scheduled for minutes, and a test harness will rightly complain about one outliving its service.
     _idleRetryTimer?.cancel();
     _idleRetryTimer = null;
+    _handBackFlexFollows();
     _cancelSnap(null);
     stopDiscovery();
     for (final runtime in _runtimes.values) {

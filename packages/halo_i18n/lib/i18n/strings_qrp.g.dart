@@ -3181,6 +3181,12 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get spectrumUnavailable => 'spectrum display is not available';
 	@override String get spectrumScopeUnavailable => 'this sdr is not available';
 	@override String spectrumScopeFollows({required Object radio}) => 'this sdr is following ${radio}';
+	@override String spectrumFlexFollows({required Object radio}) => 'this flex is following ${radio}';
+	@override String get spectrumFlexNoSlice => 'the flex has no slice free to show this radio\'s band';
+	@override String get spectrumFlexNotConnected => 'the flex is not connected';
+	@override String get spectrumFlexRefused => 'the flex would not open a slice to show this radio\'s band';
+	@override String get spectrumFlexSliceDisconnected => 'one of the slices on the flex is disconnected';
+	@override String get spectrumFlexOwnSlice => 'this radio is one of the flex\'s own slices, with a scope of its own';
 	@override String get spectrumNoDaxChannel => 'every dax iq channel on this radio is in use';
 	@override String get spectrumNoPanadapter => 'this slice has no panadapter on the radio';
 	@override String spectrumStreamRefused({required Object code}) => 'the radio refused a dax iq stream (error ${code})';
@@ -7665,6 +7671,12 @@ extension on TranslationsQrp {
 			'settings.station.spectrumUnavailable' => 'spectrum display is not available',
 			'settings.station.spectrumScopeUnavailable' => 'this sdr is not available',
 			'settings.station.spectrumScopeFollows' => ({required Object radio}) => 'this sdr is following ${radio}',
+			'settings.station.spectrumFlexFollows' => ({required Object radio}) => 'this flex is following ${radio}',
+			'settings.station.spectrumFlexNoSlice' => 'the flex has no slice free to show this radio\'s band',
+			'settings.station.spectrumFlexNotConnected' => 'the flex is not connected',
+			'settings.station.spectrumFlexRefused' => 'the flex would not open a slice to show this radio\'s band',
+			'settings.station.spectrumFlexSliceDisconnected' => 'one of the slices on the flex is disconnected',
+			'settings.station.spectrumFlexOwnSlice' => 'this radio is one of the flex\'s own slices, with a scope of its own',
 			'settings.station.spectrumNoDaxChannel' => 'every dax iq channel on this radio is in use',
 			'settings.station.spectrumNoPanadapter' => 'this slice has no panadapter on the radio',
 			'settings.station.spectrumStreamRefused' => ({required Object code}) => 'the radio refused a dax iq stream (error ${code})',
@@ -8108,14 +8120,14 @@ extension on TranslationsQrp {
 			'settings.station.placeholderPurpose' => 'use this radio to keep track of which rig you\'re using for logging purposes',
 			'settings.station.placeholderReplyDelay' => 'reply delay (ms)',
 			'settings.station.placeholderReplyDelayDescription' => 'how long this radio takes to report a change back. blank or 0 replies at once.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.cwKeyerField' => 'cat cw keyer',
 			'settings.station.cwKeyerFieldDescription' => 'whether this radio keys cw from text over cat. off for a rig the app does not know.',
 			'settings.station.voiceMemories' => 'voice memories',
 			'settings.station.voiceMemoriesDescription' => 'how many voice memories the radio plays over cat. 0 for none.',
 			'settings.station.voiceMemoriesInvalid' => 'a whole number, 0 or more',
 			'settings.station.provides' => 'provides',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.providesScope' => 'band scope',
 			'settings.station.providesKeyer' => 'cw keyer',
 			'settings.station.providesVoice' => 'voice keyer',
@@ -8622,14 +8634,14 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.modifier.ctrl' => 'ctrl',
 			'keyboardShortcuts.modifier.meta' => 'windows / super',
 			'keyboardShortcuts.platform.macos' => 'macos',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.platform.ios' => 'ipados',
 			'keyboardShortcuts.platform.windows' => 'windows',
 			'keyboardShortcuts.platform.linux' => 'linux',
 			'keyboardShortcuts.platform.android' => 'android',
 			'expiredBuild.title' => 'this build has expired',
 			'expiredBuild.body' => 'please visit ham2k.com and get a newer version.',
-			_ => null,
-		} ?? switch (path) {
 			'expiredBuild.visit' => 'visit ham2k.com',
 			'expiredBuild.dismiss' => 'continue anyway',
 			'staleness.codePushFloorTitle' => 'an important update is waiting',
