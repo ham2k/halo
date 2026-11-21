@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// About: version, build, the recent release notes, and the credits.
+// About: version, build, the credits, and the recent release notes.
 
 import 'dart:async';
 
@@ -18,6 +18,7 @@ import '../notice_history_view.dart';
 import '../release_overlay.dart';
 import '../update_check_row.dart';
 import '../version_label.dart';
+import 'credits_view.dart';
 
 /// How many releases' notes show in the About screen's "Release Notes"
 /// preview/modal — a handful of the most recent, not the full history.
@@ -106,6 +107,16 @@ class AboutPanel extends StatelessWidget {
                   scrollable: false,
                   builder: (context) => NoticeHistoryView(services: services),
                 ),
+                mouseCursor: SystemMouseCursors.click,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: ListTile(
+                leading: const Icon(MdiIcons.accountGroup),
+                title: Text(context.t.settings.about.credits),
+                subtitle: Text(context.t.settings.about.creditsDescription),
+                trailing: const Icon(MdiIcons.chevronRight),
+                onTap: () => showCredits(context, services),
                 mouseCursor: SystemMouseCursors.click,
               ),
             ),

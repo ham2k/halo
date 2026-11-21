@@ -1942,6 +1942,7 @@ class Translations$settings$en {
 	late final Translations$settings$search$en search = Translations$settings$search$en.internal(_root);
 	late final Translations$settings$developer$en developer = Translations$settings$developer$en.internal(_root);
 	late final Translations$settings$about$en about = Translations$settings$about$en.internal(_root);
+	late final Translations$settings$credits$en credits = Translations$settings$credits$en.internal(_root);
 	late final Translations$settings$panels$en panels = Translations$settings$panels$en.internal(_root);
 
 	/// en: 'Show more settings'
@@ -8655,6 +8656,54 @@ class Translations$settings$about$en {
 
 	/// en: 'Copied version details to clipboard'
 	String get copiedVersion => 'Copied version details to clipboard';
+
+	/// en: 'Credits'
+	String get credits => 'Credits';
+
+	/// en: 'The people who make this app'
+	String get creditsDescription => 'The people who make this app';
+}
+
+// Path: settings.credits
+class Translations$settings$credits$en {
+	Translations$settings$credits$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Credits'
+	String get title => 'Credits';
+
+	/// en: 'Created by ${callsign}'
+	String createdBy({required Object callsign}) => 'Created by ${callsign}';
+
+	/// en: '${app} is Open Source'
+	String openSource({required Object app}) => '${app} is Open Source';
+
+	/// en: 'Check out the code and contribute on GitHub!'
+	String get checkOutCode => 'Check out the code and contribute on GitHub!';
+
+	/// en: 'Team PoLo'
+	String get teamPoLo => 'Team PoLo';
+
+	/// en: 'Creator & Lead Developer'
+	String get creator => 'Creator & Lead Developer';
+
+	/// en: 'Developer'
+	String get developer => 'Developer';
+
+	/// en: 'Lead Support & Documentation'
+	String get leadSupport => 'Lead Support & Documentation';
+
+	/// en: 'More contributors'
+	String get moreContributors => 'More contributors';
+
+	/// en: 'Code Contributor: ${contributions}'
+	String codeContributor({required Object contributions}) => 'Code Contributor: ${contributions}';
+
+	/// en: 'Documentation'
+	String get documentation => 'Documentation';
 }
 
 // Path: settings.panels
@@ -15189,6 +15238,19 @@ extension on Translations {
 			'settings.about.noticesDescription' => 'Announcements and status messages',
 			'settings.about.releaseNotes' => 'Release Notes',
 			'settings.about.copiedVersion' => 'Copied version details to clipboard',
+			'settings.about.credits' => 'Credits',
+			'settings.about.creditsDescription' => 'The people who make this app',
+			'settings.credits.title' => 'Credits',
+			'settings.credits.createdBy' => ({required Object callsign}) => 'Created by ${callsign}',
+			'settings.credits.openSource' => ({required Object app}) => '${app} is Open Source',
+			'settings.credits.checkOutCode' => 'Check out the code and contribute on GitHub!',
+			'settings.credits.teamPoLo' => 'Team PoLo',
+			'settings.credits.creator' => 'Creator & Lead Developer',
+			'settings.credits.developer' => 'Developer',
+			'settings.credits.leadSupport' => 'Lead Support & Documentation',
+			'settings.credits.moreContributors' => 'More contributors',
+			'settings.credits.codeContributor' => ({required Object contributions}) => 'Code Contributor: ${contributions}',
+			'settings.credits.documentation' => 'Documentation',
 			'settings.panels.settings' => 'Application Preferences',
 			'settings.panels.settingsDescription' => 'Make the app work how you want it',
 			'settings.panels.commonSettings' => 'Common Preferences',
@@ -15435,6 +15497,8 @@ extension on Translations {
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => 'No command reads “${text}”',
 			'keyboardShortcuts.editor.noShortcuts' => 'No key yet',
 			'keyboardShortcuts.file.importTitle' => 'Import Shortcuts',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => 'Written on ${platform}.',
 			'keyboardShortcuts.file.writtenOnUnknown' => 'The file doesn’t say which keyboard it was written on.',
 			'keyboardShortcuts.file.translate' => 'What should each of these keys be on this keyboard?',
@@ -15448,8 +15512,6 @@ extension on Translations {
 			'keyboardShortcuts.modifier.ctrl' => 'Ctrl',
 			'keyboardShortcuts.modifier.meta' => 'Windows / Super',
 			'keyboardShortcuts.platform.macos' => 'macOS',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.platform.ios' => 'iPadOS',
 			'keyboardShortcuts.platform.windows' => 'Windows',
 			'keyboardShortcuts.platform.linux' => 'Linux',

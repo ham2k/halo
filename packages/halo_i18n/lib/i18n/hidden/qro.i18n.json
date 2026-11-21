@@ -3302,7 +3302,22 @@
       "notices": "NOTICES & MESSAGES",
       "noticesDescription": "ANNOUNCEMENTS AND STATUS MESSAGES",
       "releaseNotes": "RELEASE NOTES",
-      "copiedVersion": "COPIED VERSION DETAILS TO CLIPBOARD"
+      "copiedVersion": "COPIED VERSION DETAILS TO CLIPBOARD",
+      "credits": "CREDITS",
+      "creditsDescription": "THE PEOPLE WHO MAKE THIS APP"
+    },
+    "credits": {
+      "title": "CREDITS",
+      "createdBy": "CREATED BY ${callsign}",
+      "openSource": "${app} IS OPEN SOURCE",
+      "checkOutCode": "CHECK OUT THE CODE AND CONTRIBUTE ON GITHUB!",
+      "teamPoLo": "TEAM POLO",
+      "creator": "CREATOR & LEAD DEVELOPER",
+      "developer": "DEVELOPER",
+      "leadSupport": "LEAD SUPPORT & DOCUMENTATION",
+      "moreContributors": "MORE CONTRIBUTORS",
+      "codeContributor": "CODE CONTRIBUTOR: ${contributions}",
+      "documentation": "DOCUMENTATION"
     },
     "panels": {
       "settings": "APPLICATION PREFERENCES",

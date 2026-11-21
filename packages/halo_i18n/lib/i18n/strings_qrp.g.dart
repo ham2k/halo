@@ -866,6 +866,7 @@ class _Translations$settings$qrp extends Translations$settings$en {
 	@override late final _Translations$settings$search$qrp search = _Translations$settings$search$qrp._(_root);
 	@override late final _Translations$settings$developer$qrp developer = _Translations$settings$developer$qrp._(_root);
 	@override late final _Translations$settings$about$qrp about = _Translations$settings$about$qrp._(_root);
+	@override late final _Translations$settings$credits$qrp credits = _Translations$settings$credits$qrp._(_root);
 	@override late final _Translations$settings$panels$qrp panels = _Translations$settings$panels$qrp._(_root);
 	@override String get showMoreSettings => 'show more settings';
 	@override String get gridPrecision => 'grid precision';
@@ -3769,6 +3770,28 @@ class _Translations$settings$about$qrp extends Translations$settings$about$en {
 	@override String get noticesDescription => 'announcements and status messages';
 	@override String get releaseNotes => 'release notes';
 	@override String get copiedVersion => 'copied version details to clipboard';
+	@override String get credits => 'credits';
+	@override String get creditsDescription => 'the people who make this app';
+}
+
+// Path: settings.credits
+class _Translations$settings$credits$qrp extends Translations$settings$credits$en {
+	_Translations$settings$credits$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'credits';
+	@override String createdBy({required Object callsign}) => 'created by ${callsign}';
+	@override String openSource({required Object app}) => '${app} is open source';
+	@override String get checkOutCode => 'check out the code and contribute on github!';
+	@override String get teamPoLo => 'team polo';
+	@override String get creator => 'creator & lead developer';
+	@override String get developer => 'developer';
+	@override String get leadSupport => 'lead support & documentation';
+	@override String get moreContributors => 'more contributors';
+	@override String codeContributor({required Object contributions}) => 'code contributor: ${contributions}';
+	@override String get documentation => 'documentation';
 }
 
 // Path: settings.panels
@@ -8375,6 +8398,19 @@ extension on TranslationsQrp {
 			'settings.about.noticesDescription' => 'announcements and status messages',
 			'settings.about.releaseNotes' => 'release notes',
 			'settings.about.copiedVersion' => 'copied version details to clipboard',
+			'settings.about.credits' => 'credits',
+			'settings.about.creditsDescription' => 'the people who make this app',
+			'settings.credits.title' => 'credits',
+			'settings.credits.createdBy' => ({required Object callsign}) => 'created by ${callsign}',
+			'settings.credits.openSource' => ({required Object app}) => '${app} is open source',
+			'settings.credits.checkOutCode' => 'check out the code and contribute on github!',
+			'settings.credits.teamPoLo' => 'team polo',
+			'settings.credits.creator' => 'creator & lead developer',
+			'settings.credits.developer' => 'developer',
+			'settings.credits.leadSupport' => 'lead support & documentation',
+			'settings.credits.moreContributors' => 'more contributors',
+			'settings.credits.codeContributor' => ({required Object contributions}) => 'code contributor: ${contributions}',
+			'settings.credits.documentation' => 'documentation',
 			'settings.panels.settings' => 'application preferences',
 			'settings.panels.settingsDescription' => 'make the app work how you want it',
 			'settings.panels.commonSettings' => 'common preferences',
@@ -8621,6 +8657,8 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => 'no command reads “${text}”',
 			'keyboardShortcuts.editor.noShortcuts' => 'no key yet',
 			'keyboardShortcuts.file.importTitle' => 'import shortcuts',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => 'written on ${platform}.',
 			'keyboardShortcuts.file.writtenOnUnknown' => 'the file doesn’t say which keyboard it was written on.',
 			'keyboardShortcuts.file.translate' => 'what should each of these keys be on this keyboard?',
@@ -8634,8 +8672,6 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.modifier.ctrl' => 'ctrl',
 			'keyboardShortcuts.modifier.meta' => 'windows / super',
 			'keyboardShortcuts.platform.macos' => 'macos',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.platform.ios' => 'ipados',
 			'keyboardShortcuts.platform.windows' => 'windows',
 			'keyboardShortcuts.platform.linux' => 'linux',

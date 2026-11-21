@@ -866,6 +866,7 @@ class _Translations$settings$cw extends Translations$settings$en {
 	@override late final _Translations$settings$search$cw search = _Translations$settings$search$cw._(_root);
 	@override late final _Translations$settings$developer$cw developer = _Translations$settings$developer$cw._(_root);
 	@override late final _Translations$settings$about$cw about = _Translations$settings$about$cw._(_root);
+	@override late final _Translations$settings$credits$cw credits = _Translations$settings$credits$cw._(_root);
 	@override late final _Translations$settings$panels$cw panels = _Translations$settings$panels$cw._(_root);
 	@override String get showMoreSettings => '··· ···· ——— ·—— / —— ——— ·—· · / ··· · — — ·· —· ——· ···';
 	@override String get gridPrecision => '——· ·—· ·· —·· / ·——· ·—· · —·—· ·· ··· ·· ——— —·';
@@ -3769,6 +3770,28 @@ class _Translations$settings$about$cw extends Translations$settings$about$en {
 	@override String get noticesDescription => '·— —· —· ——— ··— —· —·—· · —— · —· — ··· / ·— —· —·· / ··· — ·— — ··— ··· / —— · ··· ··· ·— ——· · ···';
 	@override String get releaseNotes => '·—· · ·—·· · ·— ··· · / —· ——— — · ···';
 	@override String get copiedVersion => '—·—· ——— ·——· ·· · —·· / ···— · ·—· ··· ·· ——— —· / —·· · — ·— ·· ·—·· ··· / — ——— / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —··';
+	@override String get credits => '—·—· ·—· · —·· ·· — ···';
+	@override String get creditsDescription => '— ···· · / ·——· · ——— ·——· ·—·· · / ·—— ···· ——— / —— ·— —·— · / — ···· ·· ··· / ·— ·——· ·——·';
+}
+
+// Path: settings.credits
+class _Translations$settings$credits$cw extends Translations$settings$credits$en {
+	_Translations$settings$credits$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '—·—· ·—· · —·· ·· — ···';
+	@override String createdBy({required Object callsign}) => '—·—· ·—· · ·— — · —·· / —··· —·—— / ${callsign}';
+	@override String openSource({required Object app}) => '${app} / ·· ··· / ——— ·——· · —· / ··· ——— ··— ·—· —·—· ·';
+	@override String get checkOutCode => '—·—· ···· · —·—· —·— / ——— ··— — / — ···· · / —·—· ——— —·· · / ·— —· —·· / —·—· ——— —· — ·—· ·· —··· ··— — · / ——— —· / ——· ·· — ···· ··— —··· —·—·——';
+	@override String get teamPoLo => '— · ·— —— / ·——· ——— ·—·· ———';
+	@override String get creator => '—·—· ·—· · ·— — ——— ·—· / ·—··· / ·—·· · ·— —·· / —·· · ···— · ·—·· ——— ·——· · ·—·';
+	@override String get developer => '—·· · ···— · ·—·· ——— ·——· · ·—·';
+	@override String get leadSupport => '·—·· · ·— —·· / ··· ··— ·——· ·——· ——— ·—· — / ·—··· / —·· ——— —·—· ··— —— · —· — ·— — ·· ——— —·';
+	@override String get moreContributors => '—— ——— ·—· · / —·—· ——— —· — ·—· ·· —··· ··— — ——— ·—· ···';
+	@override String codeContributor({required Object contributions}) => '—·—· ——— —·· · / —·—· ——— —· — ·—· ·· —··· ··— — ——— ·—· ———··· / ${contributions}';
+	@override String get documentation => '—·· ——— —·—· ··— —— · —· — ·— — ·· ——— —·';
 }
 
 // Path: settings.panels
@@ -8375,6 +8398,19 @@ extension on TranslationsCw {
 			'settings.about.noticesDescription' => '·— —· —· ——— ··— —· —·—· · —— · —· — ··· / ·— —· —·· / ··· — ·— — ··— ··· / —— · ··· ··· ·— ——· · ···',
 			'settings.about.releaseNotes' => '·—· · ·—·· · ·— ··· · / —· ——— — · ···',
 			'settings.about.copiedVersion' => '—·—· ——— ·——· ·· · —·· / ···— · ·—· ··· ·· ——— —· / —·· · — ·— ·· ·—·· ··· / — ——— / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —··',
+			'settings.about.credits' => '—·—· ·—· · —·· ·· — ···',
+			'settings.about.creditsDescription' => '— ···· · / ·——· · ——— ·——· ·—·· · / ·—— ···· ——— / —— ·— —·— · / — ···· ·· ··· / ·— ·——· ·——·',
+			'settings.credits.title' => '—·—· ·—· · —·· ·· — ···',
+			'settings.credits.createdBy' => ({required Object callsign}) => '—·—· ·—· · ·— — · —·· / —··· —·—— / ${callsign}',
+			'settings.credits.openSource' => ({required Object app}) => '${app} / ·· ··· / ——— ·——· · —· / ··· ——— ··— ·—· —·—· ·',
+			'settings.credits.checkOutCode' => '—·—· ···· · —·—· —·— / ——— ··— — / — ···· · / —·—· ——— —·· · / ·— —· —·· / —·—· ——— —· — ·—· ·· —··· ··— — · / ——— —· / ——· ·· — ···· ··— —··· —·—·——',
+			'settings.credits.teamPoLo' => '— · ·— —— / ·——· ——— ·—·· ———',
+			'settings.credits.creator' => '—·—· ·—· · ·— — ——— ·—· / ·—··· / ·—·· · ·— —·· / —·· · ···— · ·—·· ——— ·——· · ·—·',
+			'settings.credits.developer' => '—·· · ···— · ·—·· ——— ·——· · ·—·',
+			'settings.credits.leadSupport' => '·—·· · ·— —·· / ··· ··— ·——· ·——· ——— ·—· — / ·—··· / —·· ——— —·—· ··— —— · —· — ·— — ·· ——— —·',
+			'settings.credits.moreContributors' => '—— ——— ·—· · / —·—· ——— —· — ·—· ·· —··· ··— — ——— ·—· ···',
+			'settings.credits.codeContributor' => ({required Object contributions}) => '—·—· ——— —·· · / —·—· ——— —· — ·—· ·· —··· ··— — ——— ·—· ———··· / ${contributions}',
+			'settings.credits.documentation' => '—·· ——— —·—· ··— —— · —· — ·— — ·· ——— —·',
 			'settings.panels.settings' => '·— ·——· ·——· ·—·· ·· —·—· ·— — ·· ——— —· / ·——· ·—· · ··—· · ·—· · —· —·—· · ···',
 			'settings.panels.settingsDescription' => '—— ·— —·— · / — ···· · / ·— ·——· ·——· / ·—— ——— ·—· —·— / ···· ——— ·—— / —·—— ——— ··— / ·—— ·— —· — / ·· —',
 			'settings.panels.commonSettings' => '—·—· ——— —— —— ——— —· / ·——· ·—· · ··—· · ·—· · —· —·—· · ···',
@@ -8621,6 +8657,8 @@ extension on TranslationsCw {
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => '—· ——— / —·—· ——— —— —— ·— —· —·· / ·—· · ·— —·· ··· / “ ${text} ”',
 			'keyboardShortcuts.editor.noShortcuts' => '—· ——— / —·— · —·—— / —·—— · —',
 			'keyboardShortcuts.file.importTitle' => '·· —— ·——· ——— ·—· — / ··· ···· ——— ·—· — —·—· ··— — ···',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => '·—— ·—· ·· — — · —· / ——— —· / ${platform} ·—·—·—',
 			'keyboardShortcuts.file.writtenOnUnknown' => '— ···· · / ··—· ·· ·—·· · / —·· ——— · ··· —· ’ — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·— · —·—— —··· ——— ·— ·—· —·· / ·· — / ·—— ·— ··· / ·—— ·—· ·· — — · —· / ——— —· ·—·—·—',
 			'keyboardShortcuts.file.translate' => '·—— ···· ·— — / ··· ···· ——— ··— ·—·· —·· / · ·— —·—· ···· / ——— ··—· / — ···· · ··· · / —·— · —·—— ··· / —··· · / ——— —· / — ···· ·· ··· / —·— · —·—— —··· ——— ·— ·—· —·· ··——··',
@@ -8634,8 +8672,6 @@ extension on TranslationsCw {
 			'keyboardShortcuts.modifier.ctrl' => '—·—· — ·—· ·—··',
 			'keyboardShortcuts.modifier.meta' => '·—— ·· —· —·· ——— ·—— ··· / —··—· / ··· ··— ·——· · ·—·',
 			'keyboardShortcuts.platform.macos' => '—— ·— —·—· ——— ···',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.platform.ios' => '·· ·——· ·— —·· ——— ···',
 			'keyboardShortcuts.platform.windows' => '·—— ·· —· —·· ——— ·—— ···',
 			'keyboardShortcuts.platform.linux' => '·—·· ·· —· ··— —··—',

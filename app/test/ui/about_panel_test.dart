@@ -22,6 +22,7 @@ import 'package:ham2k_logger/config/tester_notes.dart';
 import 'package:ham2k_logger/config/version.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/views/ham2k_logo.dart';
+import 'package:ham2k_logger/views/operation/call_info_panel.dart';
 import 'package:ham2k_logger/views/settings_view.dart';
 import 'package:ham2k_logger/views/version_label.dart';
 
@@ -105,6 +106,43 @@ void main() {
     // history by the time the modal pane opens, so its title proves the
     // real notice-history list rendered (not just the pane's own title).
     expect(find.text('Some settings are unavailable'), findsOneWidget);
+  });
+
+  testWidgets('Credits opens from About; Team PoLo heads the contributors, and a person opens their call info', (tester) async {
+    setReleaseNotesForTesting([_testRelease]);
+    setTesterNotesForTesting(const []);
+
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpHaLo(tester, (services) => SettingsView(services: services));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ListTile, 'About'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Credits'));
+    await tester.pumpAndSettle();
+
+    // Team PoLo is KI2D, M1SDH, N1RWJ and VK1AO; PoLo's other contributors
+    // and HaLo's own sit under the heading after it.
+    final moreHeading = find.text('More contributors');
+    final forrest = find.text('Forrest Filler • KD2MZH');
+    await tester.ensureVisible(forrest);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(forrest).dy, greaterThan(tester.getTopLeft(moreHeading).dy));
+    for (final member in ['Sebastián Delmont • KI2D', 'Steve Hiscocks • M1SDH', 'Robert Jackson • N1RWJ', 'Alan McDonald • VK1AO']) {
+      expect(tester.getTopLeft(find.text(member)).dy, lessThan(tester.getTopLeft(moreHeading).dy), reason: member);
+    }
+
+    // A person opens the Call Info panel for their call (the suffix-less
+    // base call for a slashed one), not a bare title.
+    await tester.ensureVisible(find.text('Robert Jackson • N1RWJ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Robert Jackson • N1RWJ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CallInfoPanel), findsOneWidget);
+    expect(tester.widget<CallInfoPanel>(find.byType(CallInfoPanel)).call, 'N1RWJ');
   });
 
   testWidgets('tapping the version row copies the app name and version details to the clipboard', (tester) async {

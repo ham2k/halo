@@ -3302,7 +3302,22 @@
       "notices": "notices & messages",
       "noticesDescription": "announcements and status messages",
       "releaseNotes": "release notes",
-      "copiedVersion": "copied version details to clipboard"
+      "copiedVersion": "copied version details to clipboard",
+      "credits": "credits",
+      "creditsDescription": "the people who make this app"
+    },
+    "credits": {
+      "title": "credits",
+      "createdBy": "created by ${callsign}",
+      "openSource": "${app} is open source",
+      "checkOutCode": "check out the code and contribute on github!",
+      "teamPoLo": "team polo",
+      "creator": "creator & lead developer",
+      "developer": "developer",
+      "leadSupport": "lead support & documentation",
+      "moreContributors": "more contributors",
+      "codeContributor": "code contributor: ${contributions}",
+      "documentation": "documentation"
     },
     "panels": {
       "settings": "application preferences",

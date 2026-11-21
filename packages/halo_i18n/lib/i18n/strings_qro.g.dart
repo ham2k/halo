@@ -866,6 +866,7 @@ class _Translations$settings$qro extends Translations$settings$en {
 	@override late final _Translations$settings$search$qro search = _Translations$settings$search$qro._(_root);
 	@override late final _Translations$settings$developer$qro developer = _Translations$settings$developer$qro._(_root);
 	@override late final _Translations$settings$about$qro about = _Translations$settings$about$qro._(_root);
+	@override late final _Translations$settings$credits$qro credits = _Translations$settings$credits$qro._(_root);
 	@override late final _Translations$settings$panels$qro panels = _Translations$settings$panels$qro._(_root);
 	@override String get showMoreSettings => 'SHOW MORE SETTINGS';
 	@override String get gridPrecision => 'GRID PRECISION';
@@ -3769,6 +3770,28 @@ class _Translations$settings$about$qro extends Translations$settings$about$en {
 	@override String get noticesDescription => 'ANNOUNCEMENTS AND STATUS MESSAGES';
 	@override String get releaseNotes => 'RELEASE NOTES';
 	@override String get copiedVersion => 'COPIED VERSION DETAILS TO CLIPBOARD';
+	@override String get credits => 'CREDITS';
+	@override String get creditsDescription => 'THE PEOPLE WHO MAKE THIS APP';
+}
+
+// Path: settings.credits
+class _Translations$settings$credits$qro extends Translations$settings$credits$en {
+	_Translations$settings$credits$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'CREDITS';
+	@override String createdBy({required Object callsign}) => 'CREATED BY ${callsign}';
+	@override String openSource({required Object app}) => '${app} IS OPEN SOURCE';
+	@override String get checkOutCode => 'CHECK OUT THE CODE AND CONTRIBUTE ON GITHUB!';
+	@override String get teamPoLo => 'TEAM POLO';
+	@override String get creator => 'CREATOR & LEAD DEVELOPER';
+	@override String get developer => 'DEVELOPER';
+	@override String get leadSupport => 'LEAD SUPPORT & DOCUMENTATION';
+	@override String get moreContributors => 'MORE CONTRIBUTORS';
+	@override String codeContributor({required Object contributions}) => 'CODE CONTRIBUTOR: ${contributions}';
+	@override String get documentation => 'DOCUMENTATION';
 }
 
 // Path: settings.panels
@@ -8375,6 +8398,19 @@ extension on TranslationsQro {
 			'settings.about.noticesDescription' => 'ANNOUNCEMENTS AND STATUS MESSAGES',
 			'settings.about.releaseNotes' => 'RELEASE NOTES',
 			'settings.about.copiedVersion' => 'COPIED VERSION DETAILS TO CLIPBOARD',
+			'settings.about.credits' => 'CREDITS',
+			'settings.about.creditsDescription' => 'THE PEOPLE WHO MAKE THIS APP',
+			'settings.credits.title' => 'CREDITS',
+			'settings.credits.createdBy' => ({required Object callsign}) => 'CREATED BY ${callsign}',
+			'settings.credits.openSource' => ({required Object app}) => '${app} IS OPEN SOURCE',
+			'settings.credits.checkOutCode' => 'CHECK OUT THE CODE AND CONTRIBUTE ON GITHUB!',
+			'settings.credits.teamPoLo' => 'TEAM POLO',
+			'settings.credits.creator' => 'CREATOR & LEAD DEVELOPER',
+			'settings.credits.developer' => 'DEVELOPER',
+			'settings.credits.leadSupport' => 'LEAD SUPPORT & DOCUMENTATION',
+			'settings.credits.moreContributors' => 'MORE CONTRIBUTORS',
+			'settings.credits.codeContributor' => ({required Object contributions}) => 'CODE CONTRIBUTOR: ${contributions}',
+			'settings.credits.documentation' => 'DOCUMENTATION',
 			'settings.panels.settings' => 'APPLICATION PREFERENCES',
 			'settings.panels.settingsDescription' => 'MAKE THE APP WORK HOW YOU WANT IT',
 			'settings.panels.commonSettings' => 'COMMON PREFERENCES',
@@ -8621,6 +8657,8 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => 'NO COMMAND READS “${text}”',
 			'keyboardShortcuts.editor.noShortcuts' => 'NO KEY YET',
 			'keyboardShortcuts.file.importTitle' => 'IMPORT SHORTCUTS',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => 'WRITTEN ON ${platform}.',
 			'keyboardShortcuts.file.writtenOnUnknown' => 'THE FILE DOESN’T SAY WHICH KEYBOARD IT WAS WRITTEN ON.',
 			'keyboardShortcuts.file.translate' => 'WHAT SHOULD EACH OF THESE KEYS BE ON THIS KEYBOARD?',
@@ -8634,8 +8672,6 @@ extension on TranslationsQro {
 			'keyboardShortcuts.modifier.ctrl' => 'CTRL',
 			'keyboardShortcuts.modifier.meta' => 'WINDOWS / SUPER',
 			'keyboardShortcuts.platform.macos' => 'MACOS',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.platform.ios' => 'IPADOS',
 			'keyboardShortcuts.platform.windows' => 'WINDOWS',
 			'keyboardShortcuts.platform.linux' => 'LINUX',
