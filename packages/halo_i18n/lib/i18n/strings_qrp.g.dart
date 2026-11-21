@@ -5582,6 +5582,17 @@ class _Translations$settings$station$midi$qrp extends Translations$settings$stat
 	@override String get device => 'device';
 	@override String get deviceNone => 'choose a device';
 	@override String deviceMissing({required Object name}) => '${name} (not connected)';
+	@override String get inputType => 'input type';
+	@override String get controllerInput => 'mapped controls';
+	@override String get liveCw => 'live cw';
+	@override String get liveCwK4 => 'use one local radio a on the k4’s secure network connection in cw mode.';
+	@override String get liveCwUnavailable => 'live cw requires halo for macos with the cw keyer experiment enabled.';
+	@override String get tinyMidiPairing => 'pair tinymidi in macos audio midi setup. its usb-c connector supplies power.';
+	@override String get paddleMode => 'paddle mode';
+	@override String get iambicA => 'iambic a';
+	@override String get iambicB => 'iambic b';
+	@override String get sidetonePitch => 'sidetone pitch';
+	@override String sidetonePitchRange({required Object min, required Object max}) => 'enter a pitch from ${min} to ${max} hz.';
 	@override String get statusConnected => 'connected';
 	@override String get statusWaiting => 'not connected — plug it in or turn it on';
 	@override String get statusNoDevice => 'choose the device this controller is';
@@ -8332,6 +8343,17 @@ extension on TranslationsQrp {
 			'settings.station.midi.device' => 'device',
 			'settings.station.midi.deviceNone' => 'choose a device',
 			'settings.station.midi.deviceMissing' => ({required Object name}) => '${name} (not connected)',
+			'settings.station.midi.inputType' => 'input type',
+			'settings.station.midi.controllerInput' => 'mapped controls',
+			'settings.station.midi.liveCw' => 'live cw',
+			'settings.station.midi.liveCwK4' => 'use one local radio a on the k4’s secure network connection in cw mode.',
+			'settings.station.midi.liveCwUnavailable' => 'live cw requires halo for macos with the cw keyer experiment enabled.',
+			'settings.station.midi.tinyMidiPairing' => 'pair tinymidi in macos audio midi setup. its usb-c connector supplies power.',
+			'settings.station.midi.paddleMode' => 'paddle mode',
+			'settings.station.midi.iambicA' => 'iambic a',
+			'settings.station.midi.iambicB' => 'iambic b',
+			'settings.station.midi.sidetonePitch' => 'sidetone pitch',
+			'settings.station.midi.sidetonePitchRange' => ({required Object min, required Object max}) => 'enter a pitch from ${min} to ${max} hz.',
 			'settings.station.midi.statusConnected' => 'connected',
 			'settings.station.midi.statusWaiting' => 'not connected — plug it in or turn it on',
 			'settings.station.midi.statusNoDevice' => 'choose the device this controller is',
@@ -8351,6 +8373,8 @@ extension on TranslationsQrp {
 			'settings.station.midi.learning' => 'move a control…',
 			'settings.station.midi.clear' => 'clear',
 			'settings.station.midi.unmapped' => '—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.needsButton' => 'needs a button or pad — try another',
 			'settings.station.midi.needsEncoder' => 'needs a knob sending cc — try another',
 			'settings.station.midi.needsFader' => 'needs a knob or slider — try another',
@@ -8362,8 +8386,6 @@ extension on TranslationsQrp {
 			'settings.station.midi.codings.absolute' => 'absolute knob',
 			'settings.station.midi.step' => 'step',
 			'settings.station.midi.stepCw' => 'cw step',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttHold' => 'hold',
 			'settings.station.midi.pttToggle' => 'toggle',
 			'settings.station.midi.pttMode' => 'ptt mode',
@@ -8865,6 +8887,8 @@ extension on TranslationsQrp {
 			'sets.topLevel' => 'top level',
 			'sets.export' => 'export…',
 			'sets.import' => 'import…',
+			_ => null,
+		} ?? switch (path) {
 			'sets.delete' => 'delete…',
 			'sets.deleteSet' => 'delete set',
 			'sets.deleteConfirm' => ({required Object name}) => 'delete ${name}? this cannot be undone.',
@@ -8876,8 +8900,6 @@ extension on TranslationsQrp {
 			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',

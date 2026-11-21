@@ -5582,6 +5582,17 @@ class _Translations$settings$station$midi$qro extends Translations$settings$stat
 	@override String get device => 'DEVICE';
 	@override String get deviceNone => 'CHOOSE A DEVICE';
 	@override String deviceMissing({required Object name}) => '${name} (NOT CONNECTED)';
+	@override String get inputType => 'INPUT TYPE';
+	@override String get controllerInput => 'MAPPED CONTROLS';
+	@override String get liveCw => 'LIVE CW';
+	@override String get liveCwK4 => 'USE ONE LOCAL RADIO A ON THE K4’S SECURE NETWORK CONNECTION IN CW MODE.';
+	@override String get liveCwUnavailable => 'LIVE CW REQUIRES HALO FOR MACOS WITH THE CW KEYER EXPERIMENT ENABLED.';
+	@override String get tinyMidiPairing => 'PAIR TINYMIDI IN MACOS AUDIO MIDI SETUP. ITS USB-C CONNECTOR SUPPLIES POWER.';
+	@override String get paddleMode => 'PADDLE MODE';
+	@override String get iambicA => 'IAMBIC A';
+	@override String get iambicB => 'IAMBIC B';
+	@override String get sidetonePitch => 'SIDETONE PITCH';
+	@override String sidetonePitchRange({required Object min, required Object max}) => 'ENTER A PITCH FROM ${min} TO ${max} HZ.';
 	@override String get statusConnected => 'CONNECTED';
 	@override String get statusWaiting => 'NOT CONNECTED — PLUG IT IN OR TURN IT ON';
 	@override String get statusNoDevice => 'CHOOSE THE DEVICE THIS CONTROLLER IS';
@@ -8332,6 +8343,17 @@ extension on TranslationsQro {
 			'settings.station.midi.device' => 'DEVICE',
 			'settings.station.midi.deviceNone' => 'CHOOSE A DEVICE',
 			'settings.station.midi.deviceMissing' => ({required Object name}) => '${name} (NOT CONNECTED)',
+			'settings.station.midi.inputType' => 'INPUT TYPE',
+			'settings.station.midi.controllerInput' => 'MAPPED CONTROLS',
+			'settings.station.midi.liveCw' => 'LIVE CW',
+			'settings.station.midi.liveCwK4' => 'USE ONE LOCAL RADIO A ON THE K4’S SECURE NETWORK CONNECTION IN CW MODE.',
+			'settings.station.midi.liveCwUnavailable' => 'LIVE CW REQUIRES HALO FOR MACOS WITH THE CW KEYER EXPERIMENT ENABLED.',
+			'settings.station.midi.tinyMidiPairing' => 'PAIR TINYMIDI IN MACOS AUDIO MIDI SETUP. ITS USB-C CONNECTOR SUPPLIES POWER.',
+			'settings.station.midi.paddleMode' => 'PADDLE MODE',
+			'settings.station.midi.iambicA' => 'IAMBIC A',
+			'settings.station.midi.iambicB' => 'IAMBIC B',
+			'settings.station.midi.sidetonePitch' => 'SIDETONE PITCH',
+			'settings.station.midi.sidetonePitchRange' => ({required Object min, required Object max}) => 'ENTER A PITCH FROM ${min} TO ${max} HZ.',
 			'settings.station.midi.statusConnected' => 'CONNECTED',
 			'settings.station.midi.statusWaiting' => 'NOT CONNECTED — PLUG IT IN OR TURN IT ON',
 			'settings.station.midi.statusNoDevice' => 'CHOOSE THE DEVICE THIS CONTROLLER IS',
@@ -8351,6 +8373,8 @@ extension on TranslationsQro {
 			'settings.station.midi.learning' => 'MOVE A CONTROL…',
 			'settings.station.midi.clear' => 'CLEAR',
 			'settings.station.midi.unmapped' => '—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.needsButton' => 'NEEDS A BUTTON OR PAD — TRY ANOTHER',
 			'settings.station.midi.needsEncoder' => 'NEEDS A KNOB SENDING CC — TRY ANOTHER',
 			'settings.station.midi.needsFader' => 'NEEDS A KNOB OR SLIDER — TRY ANOTHER',
@@ -8362,8 +8386,6 @@ extension on TranslationsQro {
 			'settings.station.midi.codings.absolute' => 'ABSOLUTE KNOB',
 			'settings.station.midi.step' => 'STEP',
 			'settings.station.midi.stepCw' => 'CW STEP',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttHold' => 'HOLD',
 			'settings.station.midi.pttToggle' => 'TOGGLE',
 			'settings.station.midi.pttMode' => 'PTT MODE',
@@ -8865,6 +8887,8 @@ extension on TranslationsQro {
 			'sets.topLevel' => 'TOP LEVEL',
 			'sets.export' => 'EXPORT…',
 			'sets.import' => 'IMPORT…',
+			_ => null,
+		} ?? switch (path) {
 			'sets.delete' => 'DELETE…',
 			'sets.deleteSet' => 'DELETE SET',
 			'sets.deleteConfirm' => ({required Object name}) => 'DELETE ${name}? THIS CANNOT BE UNDONE.',
@@ -8876,8 +8900,6 @@ extension on TranslationsQro {
 			'sets.exportedNamed' => ({required Object names}) => 'SAVED ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'COULD NOT EXPORT: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'COULD NOT OPEN THE FILE: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'IMPORTED ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} IS NOT A SET THIS APP CAN READ: ${problem}',
