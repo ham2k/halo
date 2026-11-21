@@ -7578,6 +7578,15 @@ class Translations$settings$station$en {
 	/// en: 'Sub'
 	String get k4ReceiverSub => 'Sub';
 
+	/// en: 'Diversity reception (DIV)'
+	String get k4Diversity => 'Diversity reception (DIV)';
+
+	/// en: 'Sub follows Main frequency, mode and bandwidth.'
+	String get k4DiversityFollowing => 'Sub follows Main frequency, mode and bandwidth.';
+
+	/// en: 'Main and Sub tune independently.'
+	String get k4DiversityIndependent => 'Main and Sub tune independently.';
+
 	/// en: 'The K4 sub receiver is off'
 	String get k4SubReceiverOff => 'The K4 sub receiver is off';
 
@@ -15275,6 +15284,9 @@ extension on Translations {
 			'settings.station.k4RemoteNotes' => 'Enable remote access on your K4 and enter its network password. Main and Sub share one encrypted connection for radio control and spectrum. The default port is 9204; enter your forwarded port when connecting remotely.\n\nAudio playback and microphone streaming are not supported.',
 			'settings.station.k4ReceiverMain' => 'Main',
 			'settings.station.k4ReceiverSub' => 'Sub',
+			'settings.station.k4Diversity' => 'Diversity reception (DIV)',
+			'settings.station.k4DiversityFollowing' => 'Sub follows Main frequency, mode and bandwidth.',
+			'settings.station.k4DiversityIndependent' => 'Main and Sub tune independently.',
 			'settings.station.k4SubReceiverOff' => 'The K4 sub receiver is off',
 			'settings.station.k4RemotePasswordRequired' => 'Enter the K4’s network password to connect securely.',
 			'settings.station.k4RemoteHandshakeFailed' => 'The K4 could not establish a secure connection. Check its network password and remote access settings.',
@@ -15437,11 +15449,11 @@ extension on Translations {
 			'settings.station.midi.codings.offset64' => 'Relative (offset 64)',
 			'settings.station.midi.codings.sign' => 'Relative (sign bit)',
 			'settings.station.midi.codings.absolute' => 'Absolute knob',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.step' => 'Step',
 			'settings.station.midi.stepCw' => 'CW step',
 			'settings.station.midi.pttHold' => 'Hold',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttToggle' => 'Toggle',
 			'settings.station.midi.pttMode' => 'PTT mode',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} settings',
@@ -15951,11 +15963,11 @@ extension on Translations {
 			'sets.empty' => 'Empty folder',
 			'sets.exported' => ({required Object location}) => 'Saved to ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.imported' => ({required Object name}) => 'Imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
 			'sets.problemUnreadable' => 'it is not a set file',
