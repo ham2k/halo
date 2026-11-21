@@ -178,14 +178,21 @@ extension CatServiceSpectrum on CatService {
   /// [owner], a display drawing SDR [sdrUuid], asks it to follow [radio]'s
   /// dial, or, null, no longer asks. An SDR has one tuner: the station's link
   /// ([_stationLinkFor]) holds it, and an SDR no position picked follows the
-  /// display that asked last, then the one before it; [linkedRadioFor]
-  /// answers which. An ask the SDR is not following waits its turn.
+  /// display that began asking last, then the one before it; [linkedRadioFor]
+  /// answers which. An ask the SDR is not following waits its turn, and a
+  /// display changing its radio keeps its place: re-queued, a pane following
+  /// the designated radio would take the SDR whenever the operator changed
+  /// radios.
   void followSdr(String sdrUuid, Object owner, String? radio) {
     // Kept from before the SDR first connects: the display asking is what connects it.
     final follows = (radio == null ? _runtimes[sdrUuid] : (isSdr(sdrUuid) ? _runtimeFor(sdrUuid) : null))?.sdrFollows;
     if (follows == null || follows[owner] == radio) return;
-    follows.remove(owner);
-    if (radio != null) follows[owner] = radio;
+    // A map keeps an existing key's place when its value changes.
+    if (radio == null) {
+      follows.remove(owner);
+    } else {
+      follows[owner] = radio;
+    }
     // Told after: a display's build can be what asks.
     scheduleMicrotask(() {
       if (!_disposed) _changed();
@@ -194,7 +201,7 @@ extension CatServiceSpectrum on CatService {
 
   /// The radio SDR [sdrUuid] shows the spectrum for, and whose dial it
   /// follows: the station's link ([_stationLinkFor]), or else the one a
-  /// display drawing it asked for last ([followSdr]). Null when nothing links
+  /// display drawing it began asking last ([followSdr]). Null when nothing links
   /// it. The station's link outranks a display: a panel asking for another
   /// radio would otherwise retune the scope the operator picked for theirs.
   String? linkedRadioFor(String sdrUuid) => _stationLinkFor(sdrUuid) ?? _runtimes[sdrUuid]?.sdrFollows.values.lastWhereOrNull(_nodes.containsKey);

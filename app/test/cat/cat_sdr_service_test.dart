@@ -402,7 +402,7 @@ void main() {
     expect(cat.nodeFor('on-left')!.config.containsKey('sdrRadio'), isFalse, reason: 'the position holds it now');
   });
 
-  test('an SDR follows the radio whose position picked it, else the display that asked last', () async {
+  test('an SDR follows the radio whose position picked it, else the display that began asking last', () async {
     // One tuner. A display asking for another radio would otherwise retune the scope the operator
     // picked for theirs; and without an order among displays, the SDR would follow whichever came
     // first in a map, and a display leaving would not hand it back.
@@ -420,7 +420,9 @@ void main() {
     expect(cat.linkedRadioFor(sdr), right, reason: 'asking again for the same radio is no new ask');
     final other = (await cat.addNode(typeKey: 'left-type', name: 'Other', config: const {})).uuid;
     cat.followSdr(sdr, first, other);
-    expect(cat.linkedRadioFor(sdr), other, reason: 'a display changing its radio asks anew');
+    // Re-queued, a pane following the designated radio would take the SDR from the one shown last
+    // whenever the operator changed radios.
+    expect(cat.linkedRadioFor(sdr), right, reason: 'a display changing its radio keeps its place');
     cat.followSdr(sdr, first, left);
     cat.followSdr(sdr, second, null);
     expect(cat.linkedRadioFor(sdr), left, reason: 'the display before it takes over');

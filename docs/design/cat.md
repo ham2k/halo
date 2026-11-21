@@ -4737,7 +4737,8 @@ while the control is seen (`CatService.followSdr`); clicks tune the radio. `read
 and `setRadioSpectrum`'s `scope` read and set that SDR's scope, so a panel's levels and span are
 the ones it draws. An SDR has one tuner, and the station's link holds it: a display asking for
 another radio would otherwise retune the scope the operator picked for theirs. An SDR no position
-picked follows the display that asked last, and when it goes the one before it. A display whose SDR
+picked follows the display that began asking last, and when it goes the one before it; a display
+changing its radio keeps its place. A display whose SDR
 follows another radio draws nothing and names that radio, but keeps its ask, so it has the SDR once
 it is free; `readRadio`/`setRadioSpectrum` refuse the same scope, so a panel never moves a picture
 drawn for another radio. An ask lasts while its display is seen and is never stored: the SDR's saved

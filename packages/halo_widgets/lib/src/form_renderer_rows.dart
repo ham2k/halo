@@ -49,7 +49,7 @@ mixin _RowFields on State<FormRenderer> {
     final description = el['description'] as String?;
     if (description == null || !description.contains(r'${value}')) return description;
     final options = el['options'] is List ? (el['options'] as List).whereType<Map<dynamic, dynamic>>() : const <Map<dynamic, dynamic>>[];
-    final chosen = options.firstWhereOrNull((option) => option['value'] == (value ?? ''));
+    final chosen = options.firstWhereOrNull((option) => option['value'] == value || option['value'] == (value ?? ''));
     return switch (chosen?['phrase'] ?? chosen?['label']) {
       final String words => description.replaceAll(r'${value}', words),
       _ => null,

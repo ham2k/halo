@@ -55,6 +55,24 @@ void main() {
     expect(find.text('The selected radio'), findsWidgets);
   });
 
+  // Matched against '' alone, an option declared with a null value never names an unset field, and
+  // the row shows the bare chosen label in place of the description.
+  testWidgets('a choice left unmade reads as an option whose value is null', (tester) async {
+    const mode = {
+      'type': 'field',
+      'fieldType': 'select',
+      'key': 'mode',
+      'label': 'Mode',
+      'description': r'Log ${value}',
+      'options': [
+        {'label': 'Any mode', 'value': null, 'phrase': 'every mode'},
+        {'label': 'CW', 'value': 'cw'},
+      ],
+    };
+    await tester.pumpWidget(renderer([mode], const {}));
+    expect(find.text('Log every mode'), findsOneWidget);
+  });
+
   // Shown as written, the template would put `${value}` in front of the operator.
   testWidgets('a value no option holds leaves the description out rather than show the template', (tester) async {
     // No default to fall back on: a value no option holds is reset to none, which no option is.
