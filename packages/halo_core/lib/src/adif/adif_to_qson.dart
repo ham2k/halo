@@ -78,8 +78,10 @@ class AdifRecord {
 
 /// A parsed ADIF file.
 class AdifLog {
-  /// Header fields, names lowercased. `programid` identifies the writing
-  /// logger and is the only header this layer acts on — see [_genericQslFor].
+  /// Header fields, names lowercased. This layer acts on none of them; the
+  /// import interpreters are handed them, since `programid` says whether a
+  /// file's generic QSL fields describe a paper card. A file with no `<EOH>`
+  /// has its first record's `programid` here.
   final Map<String, String> headers;
 
   /// Records accepted as contacts, in time order; records sharing a timestamp
@@ -132,7 +134,6 @@ AdifLog parseAdifLogBytes(List<int> bytes) {
   final errors = <AdifRecord>[];
   final warnings = <AdifRecord>[];
   var count = 0;
-  bool? genericQsl;
 
   for (final segment in parseAdifBytes(bytes)) {
     if (segment.type == AdifSegmentType.header) {
@@ -154,14 +155,17 @@ AdifLog parseAdifLogBytes(List<int> bytes) {
       if (field.anomaly != null && field.anomaly != AdifFieldAnomaly.characterCount) suspect = true;
     }
 
-    // A file with no `<EOH>` produces no header segment at all, so `headers`
-    // is still empty here and the writing program can only be identified from
-    // the record's own fields. Without this fallback a LoTW download missing
-    // its `<EOH>` gets paper QSLs invented for every contact — the exact
-    // failure `_genericQslFor` exists to prevent.
-    genericQsl ??= _genericQslFor(headers.isNotEmpty ? headers : fields);
+    // A file with no `<EOH>` produces no header segment at all, so the
+    // writing program is named only in its first record. Kept as the file's
+    // header: an interpreter deciding whether the generic QSL fields describe
+    // a paper card reads it there, and without it every record of a LoTW
+    // download missing its `<EOH>` but the first would invent one.
+    if (qsos.isEmpty && errors.isEmpty && headers.isEmpty) {
+      final program = fields['programid'];
+      if (program != null) headers['programid'] = program;
+    }
 
-    final qso = _qsoFrom(fields, genericQsl);
+    final qso = _qsoFrom(fields);
     final problems = _viabilityOf(qso, suspect: suspect);
     final record = AdifRecord(number: count, fields: fields, qso: qso, problems: problems);
 
@@ -195,16 +199,7 @@ List<AdifRecordProblem> _viabilityOf(Map<String, dynamic> qso, {required bool su
   return problems;
 }
 
-/// Whether the plain `QSL_RCVD`/`QSLRDATE` fields describe a paper QSL.
-///
-/// In a LoTW download they do not — LoTW writes its own confirmation into the
-/// generic fields, so honouring them would invent a paper card the operator
-/// never received. Trimmed and case-folded because a logger that over-declares
-/// `<PROGRAMID:5>LoTW` by one byte drags the newline into the value, and an
-/// exact comparison would then silently take the wrong branch.
-bool _genericQslFor(Map<String, String> source) => source['programid']?.trim().toUpperCase() != 'LOTW';
-
-Map<String, dynamic> _qsoFrom(Map<String, String> f, bool genericQsl) {
+Map<String, dynamic> _qsoFrom(Map<String, String> f) {
   final our = <String, dynamic>{};
   final their = <String, dynamic>{};
   final qso = <String, dynamic>{'our': our, 'their': their};
@@ -327,70 +322,10 @@ Map<String, dynamic> _qsoFrom(Map<String, String> f, bool genericQsl) {
   final notes = _present(f['notes']) ?? _present(f['notes_intl']) ?? _present(f['comment']) ?? _present(f['comment_intl']);
   if (notes != null) qso['notes'] = notes;
 
-  final qsl = _qslFrom(f, genericQsl);
-  if (qsl.isNotEmpty) qso['qsl'] = qsl;
-
   final credits = _creditsFrom(f);
   if (credits.isNotEmpty) qso['credits'] = credits;
 
   return qso;
-}
-
-/// Confirmations, one sub-map per service plus a rolled-up `received`.
-///
-/// Which services a file can attest to depends on who wrote it, so each block
-/// is gated on a field only that service emits. LoTW's own dates are checked
-/// before its `_RCVD` flag because a QRZ download carries LoTW dates too.
-///
-/// Gated on a field having a VALUE, not on the key being present: loggers
-/// write empty tags (`<COMMENT:0>` fourteen times in one corpus file), and a
-/// present-but-empty confirmation date would otherwise mark the QSO confirmed
-/// with nothing behind it.
-Map<String, dynamic> _qslFrom(Map<String, String> f, bool genericQsl) {
-  final qsl = <String, dynamic>{};
-
-  if (_present(f['app_qrzlog_qsldate']) != null) {
-    final qrz = <String, dynamic>{'received': true};
-    _set(f, qrz, 'app_qrzlog_logid', 'id');
-    _set(f, qrz, 'app_qrzlog_qsldate', 'receivedOn', _dateMillis);
-    qsl['qrz'] = qrz;
-  }
-
-  if (_present(f['lotw_qslrdate']) != null) {
-    final lotw = <String, dynamic>{'received': true};
-    _set(f, lotw, 'lotw_qslrdate', 'receivedOn', _dateMillis);
-    _set(f, lotw, 'lotw_qslsdate', 'sentOn', _dateMillis);
-    qsl['lotw'] = lotw;
-  } else if (_present(f['app_lotw_rxqsl']) != null) {
-    final lotw = <String, dynamic>{'received': true};
-    _set(f, lotw, 'app_lotw_rxqsl', 'receivedOn', _dateMillis);
-    _set(f, lotw, 'app_lotw_rxqso', 'sentOn', _dateMillis);
-    qsl['lotw'] = lotw;
-  } else if (_confirmed(f['lotw_qsl_rcvd'])) {
-    qsl['lotw'] = <String, dynamic>{'received': true};
-  }
-
-  if (_confirmed(f['eqsl_qsl_rcvd'])) {
-    final eqsl = <String, dynamic>{'received': true};
-    _set(f, eqsl, 'eqsl_qslrdate', 'receivedOn', _dateMillis);
-    qsl['eqsl'] = eqsl;
-  }
-
-  if (_confirmed(f['app_dxkeeper_clublog_qsl_rcvd'])) {
-    final clublog = <String, dynamic>{'received': true};
-    _set(f, clublog, 'app_dxkeeper_clublog_qslrdate', 'receivedOn', _dateMillis);
-    qsl['clublog'] = clublog;
-  }
-
-  if (_confirmed(f['qsl_rcvd']) && genericQsl) {
-    final paper = <String, dynamic>{'received': true};
-    _set(f, paper, 'qslrdate', 'receivedOn', _dateMillis);
-    _set(f, paper, 'qslsdate', 'sentOn', _dateMillis);
-    qsl['qsl'] = paper;
-  }
-
-  if (qsl.isNotEmpty) qsl['received'] = true;
-  return qsl;
 }
 
 /// The chasing program each ADIF award credit counts toward
@@ -460,18 +395,6 @@ void _setTimes(Map<String, String> f, Map<String, dynamic> qso) {
 
   if (start != null) qso['startAtMillis'] = start;
   if (end != null) qso['endAtMillis'] = end;
-}
-
-/// Whether a QSL_RCVD-style enumeration says the contact is confirmed.
-///
-/// `Y` is the common answer and `V` ("verified") is a stronger one — both mean
-/// the confirmation exists, and dropping `V` would quietly discard the best
-/// evidence a log carries. `ki2d-clublog.adi` writes `V` on 8 of its 14
-/// records. Compared case-insensitively because ADIF enumeration values are,
-/// and loggers really do lowercase them.
-bool _confirmed(String? value) {
-  final v = value?.toUpperCase();
-  return v == 'Y' || v == 'V';
 }
 
 /// Null for a field that is absent OR present-but-empty. ADIF files carry
@@ -613,16 +536,6 @@ int? _timestamp(String date, String time) {
   // in-range componentwise and lands on May 1st.
   if (stamp.month != month || stamp.day != day) return null;
   return stamp.millisecondsSinceEpoch;
-}
-
-/// A confirmation date, in either shape loggers write it: ADIF's own
-/// `YYYYMMDD`, or the `YYYY-MM-DD HH:MM:SS` stamp LoTW uses for
-/// `APP_LOTW_RXQSL` — and that Station Master Pro writes into plain
-/// `LOTW_QSLRDATE` for a third of its records.
-int? _dateMillis(String value) {
-  final plain = _timestamp(value, '000000');
-  if (plain != null) return plain;
-  return DateTime.tryParse('${value.replaceFirst(' ', 'T')}Z')?.millisecondsSinceEpoch;
 }
 
 const _namedEntities = {'amp': '&', 'lt': '<', 'gt': '>', 'quot': '"', 'apos': "'", 'nbsp': ' '};

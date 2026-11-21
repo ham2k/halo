@@ -1,7 +1,7 @@
 {
   "key": "adif",
-  "name": "ADIF Export",
+  "name": "ADIF",
   "version": "0.0.1",
-  "description": "Exports operations as ADIF log files",
-  "hooks": ["export"]
+  "description": "Exports operations as ADIF log files, and reads the confirmations in imported ones",
+  "hooks": ["export", "import"]
 }

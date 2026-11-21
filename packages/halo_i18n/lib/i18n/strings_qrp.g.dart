@@ -1465,12 +1465,12 @@ class _Translations$adifImport$qrp extends Translations$adifImport$en {
 		other: '${formatted} need a closer look',
 	);
 	@override String missingRefs({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
-		one: 'references could not be recovered for ${count} contact',
-		other: 'references could not be recovered for ${formatted} contacts',
+		one: 'references and confirmations could not be read for ${count} contact',
+		other: 'references and confirmations could not be read for ${formatted} contacts',
 	);
 	@override String partialRefs({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
-		one: '${programs} references may be incomplete for ${count} contact',
-		other: '${programs} references may be incomplete for ${formatted} contacts',
+		one: 'references or confirmations from ${programs} may be incomplete for ${count} contact',
+		other: 'references or confirmations from ${programs} may be incomplete for ${formatted} contacts',
 	);
 	@override String get stackingTypesUnknown => 'combined contacts may lose a reference — the activities could not say which types stack. cancel and retry to avoid this.';
 	@override String get nothingToImport => 'nothing in this file can be imported';
@@ -1661,6 +1661,8 @@ class _Translations$home$logs$qrp extends Translations$home$logs$en {
 	@override late final _Translations$home$logs$period$qrp period = _Translations$home$logs$period$qrp._(_root);
 	@override late final _Translations$home$logs$periodTitle$qrp periodTitle = _Translations$home$logs$periodTitle$qrp._(_root);
 	@override late final _Translations$home$logs$columns$qrp columns = _Translations$home$logs$columns$qrp._(_root);
+	@override late final _Translations$home$logs$imports$qrp imports = _Translations$home$logs$imports$qrp._(_root);
+	@override late final _Translations$home$logs$qsl$qrp qsl = _Translations$home$logs$qsl$qrp._(_root);
 	@override late final _Translations$home$logs$panels$qrp panels = _Translations$home$logs$panels$qrp._(_root);
 	@override late final _Translations$home$logs$import$qrp import = _Translations$home$logs$import$qrp._(_root);
 }
@@ -4074,6 +4076,33 @@ class _Translations$home$logs$columns$qrp extends Translations$home$logs$columns
 	@override String get state => 'state';
 	@override String get country => 'country';
 	@override String get refs => 'refs';
+	@override String get qsl => 'qsl';
+}
+
+// Path: home.logs.imports
+class _Translations$home$logs$imports$qrp extends Translations$home$logs$imports$en {
+	_Translations$home$logs$imports$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'imports';
+	@override String get adif => 'import adif…';
+	@override String get adifDescription => 'add the contacts in an adif file to your logs';
+}
+
+// Path: home.logs.qsl
+class _Translations$home$logs$qsl$qrp extends Translations$home$logs$qsl$en {
+	_Translations$home$logs$qsl$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String get lotw => 'lotw';
+	@override String get card => 'qsl card';
+	@override String get qrz => 'qrz.com';
+	@override String get eqsl => 'eqsl';
+	@override String get clublog => 'club log';
 }
 
 // Path: home.logs.panels
@@ -5800,6 +5829,15 @@ extension on TranslationsQrp {
 			'home.logs.columns.state' => 'state',
 			'home.logs.columns.country' => 'country',
 			'home.logs.columns.refs' => 'refs',
+			'home.logs.columns.qsl' => 'qsl',
+			'home.logs.imports.title' => 'imports',
+			'home.logs.imports.adif' => 'import adif…',
+			'home.logs.imports.adifDescription' => 'add the contacts in an adif file to your logs',
+			'home.logs.qsl.lotw' => 'lotw',
+			'home.logs.qsl.card' => 'qsl card',
+			'home.logs.qsl.qrz' => 'qrz.com',
+			'home.logs.qsl.eqsl' => 'eqsl',
+			'home.logs.qsl.clublog' => 'club log',
 			'home.logs.panels.qsos' => 'qso log',
 			'home.logs.panels.qsosDescription' => 'the selected callsign\'s qsos, across every operation.',
 			'home.logs.panels.info' => 'info',
@@ -6017,6 +6055,8 @@ extension on TranslationsQrp {
 			'operation.layout.missingExtensionUnavailable' => 'not available in this app',
 			'operation.layout.missingExtensionNotInCatalog' => 'not in the catalog',
 			'operation.layout.missingExtensionCatalogUnreachable' => 'couldn’t reach the catalog. try again',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.missingExtensionFailed' => 'that didn’t work. try again',
 			'operation.layout.previewUnavailable' => 'this panel\'s preview image could not be shown.',
 			'operation.layout.nestedPaneTitle' => 'more',
@@ -6026,8 +6066,6 @@ extension on TranslationsQrp {
 			'operation.layout.layouts.menuNew' => 'new…',
 			'operation.layout.layouts.menuExport' => 'export…',
 			'operation.layout.layouts.menuImport' => 'import…',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.layouts.menuTitle' => 'layouts',
 			'operation.layout.layouts.newTitle' => 'new layout',
 			'operation.layout.layouts.editTitle' => 'edit layout',
@@ -6531,6 +6569,8 @@ extension on TranslationsQrp {
 			'map.postcard.copyFailed' => 'the clipboard didn\'t take the image. try again.',
 			'map.postcard.shareFailed' => 'could not share the postcard. try again.',
 			'map.postcard.fileName' => 'postcard',
+			_ => null,
+		} ?? switch (path) {
 			'mapsView.title' => 'maps',
 			'mapsView.searchHint' => 'search parks, summits and more',
 			'mapsView.activities' => 'activities',
@@ -6540,8 +6580,6 @@ extension on TranslationsQrp {
 			'mapsView.facilities' => 'park facilities',
 			'mapsView.boundaries' => 'boundaries',
 			'mapsView.currentLocation' => 'current location',
-			_ => null,
-		} ?? switch (path) {
 			'mapsView.noMatches' => ({required Object text}) => 'nothing matches “${text}”',
 			'mapsView.picksAt' => ({required num count, required Object where}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} reference at ${where}', other: '${count} references at ${where}', ), 
 			'mapsView.startOperation' => 'start an operation with these references',
@@ -7045,6 +7083,8 @@ extension on TranslationsQrp {
 			'settings.radio.cwMessages.setDefault' => 'default',
 			'settings.radio.cwMessages.setPota' => 'pota',
 			'settings.radio.cwMessages.setEsm' => 'esm messages',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.cwMessages.setSaved' => 'my messages',
 			'settings.radio.cwMessages.setsTitle' => 'cw message sets',
 			'settings.radio.cwMessages.manageSets' => 'manage cw sets…',
@@ -7054,8 +7094,6 @@ extension on TranslationsQrp {
 			'settings.radio.cwMessages.repeatShort' => 'repeat m1',
 			'settings.radio.cwMessages.cooldown' => 'cooldown before repeat',
 			'settings.radio.cwMessages.cooldownSeconds' => ({required Object n}) => '${n} seconds',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.cwMessages.repeatWait' => 'repeating',
 			'settings.radio.cwMessages.keyboard' => 'type to send',
 			'settings.radio.cwMessages.keyboardField' => 'type to send',
@@ -7559,6 +7597,8 @@ extension on TranslationsQrp {
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'slice ${letter}',
 			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => 'slice ${letter} on ${station}',
 			'settings.station.flexNewSlice' => 'new slice',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.flexNewSliceRefused' => 'the radio did not open a new slice',
 			'settings.station.flexCloseSliceRefused' => 'the radio did not close the slice',
 			'settings.station.flexStationRefused' => 'the radio refused halo as a station',
@@ -7568,8 +7608,6 @@ extension on TranslationsQrp {
 			'settings.station.audioProblemRoute' => 'not heard here: halo could not route its audio',
 			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'not heard here: the sound card ${name} is not connected',
 			'settings.station.audioProblemReceiveCardOpen' => 'not heard here: its sound card would not open',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.audioProblemDaxChannels' => 'not heard here: every dax channel on the radio is taken',
 			'settings.station.audioProblemStream' => 'not heard here: the radio refused its audio stream',
 			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'can\'t talk here: the microphone ${name} is not connected',
@@ -8073,6 +8111,8 @@ extension on TranslationsQrp {
 			'settings.station.providesScope' => 'band scope',
 			'settings.station.providesKeyer' => 'cw keyer',
 			'settings.station.providesVoice' => 'voice keyer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.providesSwitch' => 'antenna switch',
 			'settings.station.providesRotator' => 'rotator',
 			'settings.station.providesAudioMixer' => 'audio mixer',
@@ -8082,8 +8122,6 @@ extension on TranslationsQrp {
 			'settings.station.yaesuMeterCapture' => 'capture meter readings',
 			'settings.station.yaesuBinaryMeterCaptureDescription' => 'reads the radio\'s power-output meter and high-swr flag while transmitting and prints the raw values to the log. for building the scale yaesu does not publish — the values are not shown as meters.',
 			'settings.station.kenwoodMeterCaptureDescription' => 'reads the radio\'s s-meter while receiving and its power, swr, comp and alc meters while transmitting, and prints the raw values to the log. for building the scales kenwood does not publish.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.yaesuMeterCaptureDescription' => 'reads the radio\'s po, swr and alc meters while transmitting and prints the raw values to the log. for building the scale yaesu does not publish — the values are not shown as meters.',
 			'settings.station.telemetryInterval' => 'meter reading interval (ms)',
 			'settings.station.telemetryIntervalDescription' => 'how often to read the radio\'s meters while it is transmitting. leave blank for the fastest this connection can handle, up to 200 ms.',
@@ -8587,6 +8625,8 @@ extension on TranslationsQrp {
 			'expiredBuild.visit' => 'visit ham2k.com',
 			'expiredBuild.dismiss' => 'continue anyway',
 			'staleness.codePushFloorTitle' => 'an important update is waiting',
+			_ => null,
+		} ?? switch (path) {
 			'staleness.codePushFloorBody' => 'this version has a fix you don\'t have yet.',
 			'staleness.restartToApply' => 'restart the app to apply it.',
 			'staleness.quitAndReopen' => 'quit the app and open it again to apply it.',
@@ -8596,8 +8636,6 @@ extension on TranslationsQrp {
 			'spotting.setFrequencyFirst' => 'set a frequency first.',
 			'spotting.nothingToSpot' => 'nothing to spot — no extension offers spotting here.',
 			'spotting.noSuchSource' => ({required Object source, required Object sources}) => 'no spot source matches "${source}" — installed: ${sources}.',
-			_ => null,
-		} ?? switch (path) {
 			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" isn\'t spotting here — on offer: ${sources}.',
 			'spotting.selfSpotTo' => ({required Object sources}) => 'self-spot to ${sources}?',
 			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'self-spot to ${sources} with "${comment}"?',
@@ -8802,8 +8840,8 @@ extension on TranslationsQrp {
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} will merge with an existing contact', other: '${formatted} will merge with existing contacts', ), 
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} cannot be imported (no callsign)', other: '${formatted} cannot be imported (no callsign)', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} needs a closer look', other: '${formatted} need a closer look', ), 
-			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'references could not be recovered for ${count} contact', other: 'references could not be recovered for ${formatted} contacts', ), 
-			'adifImport.partialRefs' => ({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${programs} references may be incomplete for ${count} contact', other: '${programs} references may be incomplete for ${formatted} contacts', ), 
+			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'references and confirmations could not be read for ${count} contact', other: 'references and confirmations could not be read for ${formatted} contacts', ), 
+			'adifImport.partialRefs' => ({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'references or confirmations from ${programs} may be incomplete for ${count} contact', other: 'references or confirmations from ${programs} may be incomplete for ${formatted} contacts', ), 
 			'adifImport.stackingTypesUnknown' => 'combined contacts may lose a reference — the activities could not say which types stack. cancel and retry to avoid this.',
 			'adifImport.nothingToImport' => 'nothing in this file can be imported',
 			'adifImport.confirm' => 'import',

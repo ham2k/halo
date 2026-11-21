@@ -22,10 +22,12 @@ import '../services/chase_service.dart';
 import '../services/command_actions.dart';
 import '../services/halo_services.dart';
 import '../services/panel_service.dart';
+import '../services/integration_service.dart';
 import '../services/logging_scope.dart';
 import '../services/settings_service.dart';
 import '../services/spot_board_service.dart' show SpotBoardSubscription;
 import '../services/transfer_service.dart' show ChasingPushScope;
+import '../services/watcher_service.dart' show WatcherFeed;
 import '../settings/core_settings_groups.dart' show GeneralSettingsGroup, LoggingSettingsGroup;
 import '../settings/settings_scan.dart' show frontSettingsOverrides;
 import '../settings/settings_target_dialog.dart';
@@ -34,6 +36,7 @@ import 'operation/everyware_steering.dart';
 import 'extensions_panel.dart';
 import 'home_navigation_rail.dart';
 import 'chase_import_flow.dart';
+import 'chase_integrations.dart';
 import 'file_open/file_router.dart';
 import 'operation/information_panel.dart';
 import 'operation/information_panel_settings.dart';
@@ -48,6 +51,7 @@ import 'operation/operation_export_panel.dart' show showOperationExportPanel;
 import 'operation/operation_location_screen.dart';
 import 'operation/operation_runtime_state.dart';
 import 'operation/spots_panel.dart';
+import 'operation/watcher_feed_port.dart';
 import 'tester_overlay.dart' show testerOverlayCovering;
 import 'operation_dialogs.dart' show editTwoFieldDialog;
 import 'operation_view.dart' show zeroBeatSuggestionFor;
@@ -314,7 +318,8 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
   /// The stand-in operation everything here logs and renders against: no
   /// uuid — so a contact lands with no operation — and the chasing station
   /// and location, read afresh each time so a change to either reaches the
-  /// next contact.
+  /// next contact. Its local data holds Chasing's integrations
+  /// (chase_integrations.dart).
   Operation get _operation {
     final stationCall = (asQsonString(_station['stationCall']) ?? '').trim();
     final operatorCall = (asQsonString(_station['operatorCall']) ?? '').trim();
@@ -327,8 +332,16 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
         for (final key in _chaseLocationKeys)
           if (location[key] != null) key: location[key],
       },
+      localData: {IntegrationService.localDataKey: chaseIntegrationsOn(widget.services.settings)},
     );
   }
+
+  late final WatcherFeed _integrationFeed = widget.services.integrations.openFeed();
+
+  /// What the integrations are handed: none of Chasing while it is out of
+  /// sight. The view stays mounted behind the others, and an integration on
+  /// for Chasing would otherwise go on reporting it from under an operation.
+  PanelRenderContext get _integrationContext => widget.visible ? panelRenderContext : const PanelRenderContext();
 
   /// Only the controls side of the runtime state: with no current operation
   /// it never rescores — a pass over every loose contact on the account is
@@ -631,6 +644,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
     widget.services.settings.removeListener(_onSettingsChanged);
     widget.services.extensions.runtimeGeneration.removeListener(_onRuntimeGenerationChanged);
     widget.services.chase.removeListener(_onChaseChanged);
+    _integrationFeed.close();
     if (widget.visible) _hidden();
     _runtime.dispose();
     _spotsVisible.dispose();
@@ -796,6 +810,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
               : AnimatedBuilder(animation: _sheetAnimation ?? kAlwaysDismissedAnimation, builder: (context, _) => _buildTitle(context, operation, goals)),
           actions: [
             if (!layoutEditing) ...[
+              chaseIntegrationsButton(context, services: widget.services, standIn: () => _operation, labeled: isTwoPane),
               headerActionButton(
                 context,
                 icon: MdiIcons.export,
@@ -829,42 +844,46 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
                   open: (context, file) => importDroppedChaseFile(context, widget.services, file, station: stationOfOperation(_operation)),
                 ),
               ],
-              child: buildDock(
-                children: {
-                  ChaseView.loggingPanelId: KeyedSubtree(
-                    key: _loggingKey,
-                    child: Builder(
-                      builder: (context) => KeyboardAccessoryVisibility(visible: DockPaneVisibility.of(context), child: loggingPanel),
-                    ),
-                  ),
-                  ChaseView.spotsPanelId: KeyedSubtree(key: _spotsKey, child: spotsPanel),
-                  ChaseView.infoPanelId: infoPanel,
-                  ChaseView.mapPanelId: KeyedSubtree(key: _mapKey, child: mapPanel),
-                },
-                operationLocation: operation.location,
-                callLocation: callInfoLocation(_callInfo),
-                tabActions: {
-                  ChaseView.loggingPanelId: (context) => buildTargetSettingsButton(
-                    context,
-                    target: 'logging',
-                    title: context.t.operation.menu.loggingSettingsTitle,
-                    groupOverrides: _loggingSettings,
-                    // ⌘F's twin, for a device with no keyboard to press it on.
-                    actions: [
-                      (
-                        icon: 'magnify',
-                        label: findMenuItemLabel(context.t),
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          _openFind();
-                        },
+              child: WatcherFeedPort(
+                feeds: [_integrationFeed],
+                renderContext: _integrationContext,
+                child: buildDock(
+                  children: {
+                    ChaseView.loggingPanelId: KeyedSubtree(
+                      key: _loggingKey,
+                      child: Builder(
+                        builder: (context) => KeyboardAccessoryVisibility(visible: DockPaneVisibility.of(context), child: loggingPanel),
                       ),
-                    ],
-                  ),
-                  ChaseView.spotsPanelId: (context) =>
-                      buildTuneButton(context, label: context.t.operation.spots.filters.title, onPressed: _spotsController.openFilters),
-                },
-                extraChildren: (inLayout) => sharedDashboardPanes(inLayout, operationGrid: operation.displayGrid),
+                    ),
+                    ChaseView.spotsPanelId: KeyedSubtree(key: _spotsKey, child: spotsPanel),
+                    ChaseView.infoPanelId: infoPanel,
+                    ChaseView.mapPanelId: KeyedSubtree(key: _mapKey, child: mapPanel),
+                  },
+                  operationLocation: operation.location,
+                  callLocation: callInfoLocation(_callInfo),
+                  tabActions: {
+                    ChaseView.loggingPanelId: (context) => buildTargetSettingsButton(
+                      context,
+                      target: 'logging',
+                      title: context.t.operation.menu.loggingSettingsTitle,
+                      groupOverrides: _loggingSettings,
+                      // ⌘F's twin, for a device with no keyboard to press it on.
+                      actions: [
+                        (
+                          icon: 'magnify',
+                          label: findMenuItemLabel(context.t),
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            _openFind();
+                          },
+                        ),
+                      ],
+                    ),
+                    ChaseView.spotsPanelId: (context) =>
+                        buildTuneButton(context, label: context.t.operation.spots.filters.title, onPressed: _spotsController.openFilters),
+                  },
+                  extraChildren: (inLayout) => sharedDashboardPanes(inLayout, operationGrid: operation.displayGrid),
+                ),
               ),
             ),
           ),

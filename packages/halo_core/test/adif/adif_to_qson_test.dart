@@ -7,8 +7,10 @@
 // three overlapping confirmation blocks, or LogHK's ordering. Each `expect`
 // below is a dialect difference, not a restatement of the mapper.
 //
-// Ported from web-kitchen's `qson-adif.spec.ts`, minus every reference
-// assertion: refs belong to the `adifImport` hook, not to this layer.
+// Ported from web-kitchen's `qson-adif.spec.ts`, minus every reference and
+// confirmation assertion: refs belong to the `adifImport` hook and
+// confirmations to the core ADIF extension's `import` interpreter
+// (app/test/extension/adif_import_confirmations_test.dart), not to this layer.
 
 import 'dart:convert';
 import 'dart:io';
@@ -22,16 +24,8 @@ AdifLog _load(String name) => parseAdifLog(const Utf8Decoder(allowMalformed: tru
 
 int _at(String iso) => DateTime.parse(iso).millisecondsSinceEpoch;
 
-/// Reads the file's own answer, so the expectation comes from the ADIF rather
-/// than from a copy of the mapper's logic.
-bool _confirmedInFile(String? qslRcvd) {
-  final v = qslRcvd?.toUpperCase();
-  return v == 'Y' || v == 'V';
-}
-
 Map<String, dynamic> _our(AdifRecord r) => r.qso['our'] as Map<String, dynamic>;
 Map<String, dynamic> _their(AdifRecord r) => r.qso['their'] as Map<String, dynamic>;
-Map<String, dynamic>? _qsl(AdifRecord r) => r.qso['qsl'] as Map<String, dynamic>?;
 
 void main() {
   group('LoTW', () {
@@ -69,19 +63,10 @@ void main() {
       expect(_their(q)['grid'], 'EM74XU');
     });
 
-    test("reads LoTW's own APP_LOTW_RXQSL stamp, which is not an ADIF date", () {
-      final lotw = _qsl(log.qsos[5])!['lotw'] as Map<String, dynamic>;
-      expect(lotw['receivedOn'], _at('2021-07-06T12:59:09Z'));
-      expect(lotw['sentOn'], _at('2021-07-06T12:59:09Z'));
-    });
-
-    test('does not invent a paper QSL from the generic fields', () {
-      // LoTW writes its own confirmation into QSL_RCVD/QSLRDATE. Trusting
-      // those would claim the operator received a card they never got.
+    test('names the writing program in its header', () {
+      // What tells the confirmation interpreter that QSL_RCVD/QSLRDATE are
+      // LoTW's own, not a paper card's.
       expect(log.headers['programid'], 'LoTW');
-      for (final q in log.qsos) {
-        expect(_qsl(q)?.containsKey('qsl') ?? false, isFalse);
-      }
     });
   });
 
@@ -111,18 +96,6 @@ void main() {
     test('a non-US country gets no invented county scheme', () {
       expect(_their(log.qsos[5]).containsKey('county'), isFalse);
     });
-
-    test('carries all three confirmation services a QRZ download reports', () {
-      // QRZ re-exports LoTW's dates alongside its own and the paper card's,
-      // so this file is what proves the blocks are independent rather than
-      // one winning.
-      expect(_qsl(log.qsos[5]), {
-        'qrz': {'received': true, 'id': '629033963', 'receivedOn': _at('2021-05-09T00:00:00Z')},
-        'lotw': {'received': true, 'receivedOn': _at('2021-05-10T00:00:00Z'), 'sentOn': _at('2021-05-10T00:00:00Z')},
-        'qsl': {'received': true, 'receivedOn': _at('2021-05-22T00:00:00Z'), 'sentOn': _at('2021-05-25T00:00:00Z')},
-        'received': true,
-      });
-    });
   });
 
   group('N1MM', () {
@@ -142,7 +115,6 @@ void main() {
       expect(_their(q)['call'], 'HG5D');
       expect(_their(q)['cqZone'], 15);
       expect(_their(q)['sent'], '599');
-      expect(_qsl(q), isNull);
     });
 
     test('CONTEST_ID produces no ref — the extension owns that', () {
@@ -169,8 +141,6 @@ void main() {
       expect(_their(q)['call'], 'AF4MT');
       expect(_their(q)['dxccCode'], 291);
       expect(_their(q)['sent'], '599');
-      expect((_qsl(q)!['qsl'] as Map)['receivedOn'], _at('2020-09-04T00:00:00Z'));
-      expect(_qsl(q)!['received'], isTrue);
     });
   });
 
@@ -528,9 +498,9 @@ void main() {
     });
 
     test("a PROGRAMID with a swallowed newline still identifies the logger", () {
-      // ve9cf-smp.adi writes <PROGRAMID:19> for 18 bytes. _genericQslFor
-      // compares this header, so an untrimmed value silently takes the wrong
-      // branch and invents paper QSLs on a LoTW file.
+      // ve9cf-smp.adi writes <PROGRAMID:19> for 18 bytes. The confirmation
+      // interpreter compares this header, so an untrimmed value silently takes
+      // the wrong branch and invents paper QSLs on a LoTW file.
       expect(_load('ve9cf-smp.adi').headers['programid'], 'Station Master Pro');
 
       final log = parseAdifLog(
@@ -538,7 +508,6 @@ void main() {
         '<CALL:4>W1AW<QSO_DATE:8>20240723<QSL_RCVD:1>Y<EOR>',
       );
       expect(log.headers['programid'], 'LoTW');
-      expect(log.qsos.single.qso['qsl'], isNull);
     });
   });
 
@@ -553,12 +522,6 @@ void main() {
       final log = parseAdifLog('<CALL:4>W1AW<MODE:3>FT8<SUBMODE:0><EOR>');
 
       expect(log.qsos.single.qso['mode'], 'FT8');
-    });
-
-    test('an empty confirmation date does not mark the QSO confirmed', () {
-      final log = parseAdifLog('<CALL:4>W1AW<LOTW_QSLRDATE:0><EOR>');
-
-      expect(log.qsos.single.qso['qsl'], isNull);
     });
 
     test('an empty NOTES falls through to COMMENT', () {
@@ -603,90 +566,24 @@ void main() {
 
       expect(log.qsos.single.qso.containsKey('startAtMillis'), isFalse);
     });
-
-    test('LOTW_QSLRDATE written as a timestamp still yields a date', () {
-      // Station Master Pro writes this form in 27 of ve9cf-smp.adi's records,
-      // alongside 30 in the plain YYYYMMDD form.
-      final log = parseAdifLog('<CALL:4>W1AW<LOTW_QSLRDATE:19>2026-05-12 11:15:41<EOR>');
-      final lotw = (log.qsos.single.qso['qsl'] as Map)['lotw'] as Map;
-
-      expect(lotw['receivedOn'], _at('2026-05-12T11:15:41Z'));
-    });
-
-    // The ADIF field is EQSL_QSLRDATE, and it is what the ADIF export writes:
-    // reading any other name loses the date on every round trip.
-    test('an eQSL confirmation keeps its date', () {
-      final log = parseAdifLog('<CALL:4>W1AW<EQSL_QSL_RCVD:1>Y<EQSL_QSLRDATE:8>20260512<EOR>');
-      final eqsl = (log.qsos.single.qso['qsl'] as Map)['eqsl'] as Map;
-
-      expect(eqsl['receivedOn'], _at('2026-05-12T00:00:00Z'));
-    });
-
-    test('every LoTW confirmation in the SMP file resolves a date', () {
-      final log = _load('ve9cf-smp.adi');
-      final confirmed = log.qsos.where((q) => ((q.qso['qsl'] as Map?)?['lotw'] as Map?) != null);
-
-      expect(confirmed, isNotEmpty);
-      for (final q in confirmed) {
-        final lotw = (q.qso['qsl'] as Map)['lotw'] as Map;
-        expect(lotw['receivedOn'], isNotNull, reason: 'record ${q.number} lost its LoTW date');
-      }
-    });
-  });
-
-  group('QSL enumerations', () {
-    test("'V' means verified, which is a confirmation", () {
-      // ki2d-clublog.adi writes V on 8 of its 14 records — dropping it
-      // discards the strongest evidence a log carries.
-      final log = parseAdifLog('<PROGRAMID:4>N1MM<eoh><CALL:4>W1AW<QSL_RCVD:1>V<EOR>');
-
-      expect(((log.qsos.single.qso['qsl'] as Map)['qsl'] as Map)['received'], isTrue);
-    });
-
-    test('the value is matched case-insensitively, like every ADIF enumeration', () {
-      // Tag NAMES are normalized; values are not, and loggers lowercase them.
-      final log = parseAdifLog('<PROGRAMID:4>N1MM<eoh><CALL:4>W1AW<QSL_RCVD:1>y<EOR>');
-
-      expect(log.qsos.single.qso['qsl'], isNotNull);
-    });
-
-    test('N and R are not confirmations', () {
-      // Guards the two above from simply accepting anything.
-      for (final value in ['N', 'R', 'I']) {
-        final log = parseAdifLog('<PROGRAMID:4>N1MM<eoh><CALL:4>W1AW<QSL_RCVD:1>$value<EOR>');
-
-        expect(log.qsos.single.qso['qsl'], isNull, reason: value);
-      }
-    });
-
-    test('every confirmed Club Log record carries a QSL', () {
-      // 6 Y plus 8 V in that file; before this, the 8 imported unconfirmed.
-      final log = _load('ki2d-clublog.adi');
-      final confirmed = log.qsos.where((q) => _confirmedInFile(q.fields['qsl_rcvd']));
-
-      expect(confirmed, hasLength(14));
-      for (final q in confirmed) {
-        expect(q.qso['qsl'], isNotNull, reason: 'record ${q.number}');
-      }
-    });
   });
 
   group('missing EOH', () {
-    test('a LoTW file without EOH does not invent paper QSL cards', () {
-      // headers is filled only from an EOH-closed segment, so without one the
-      // writing program can be identified solely from the record's own fields
-      // — and getting this wrong invents a card the operator never received.
+    test('a file without EOH takes its writing program from its first record', () {
+      // A LoTW download missing its EOH would otherwise read as written by no
+      // one, and its generic QSL fields as paper cards on every record but
+      // the first.
       const body = '<CALL:4>W1AW<QSO_DATE:8>20250201<QSL_RCVD:1>Y<QSLRDATE:8>20250201<EOR>';
-      final log = parseAdifLog('<ADIF_VER:5>3.1.4<PROGRAMID:4>LoTW\n$body');
+      final log = parseAdifLog('<ADIF_VER:5>3.1.4<PROGRAMID:4>LoTW\n$body$body');
 
-      expect(log.qsos.single.qso['qsl'], isNull);
+      expect(log.headers, {'programid': 'LoTW'});
+      expect(log.qsos, hasLength(2));
     });
 
-    test('a non-LoTW file without EOH still records its paper QSL', () {
-      const body = '<CALL:4>W1AW<QSO_DATE:8>20250201<QSL_RCVD:1>Y<QSLRDATE:8>20250201<EOR>';
-      final log = parseAdifLog('<PROGRAMID:3>N1MM\n$body');
+    test('a file with a header keeps it as written', () {
+      final log = parseAdifLog('<PROGRAMID:4>N1MM<EOH><CALL:4>W1AW<PROGRAMID:4>LoTW<EOR>');
 
-      expect(((log.qsos.single.qso['qsl'] as Map)['qsl'] as Map)['received'], isTrue);
+      expect(log.headers, {'programid': 'N1MM'});
     });
   });
 

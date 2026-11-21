@@ -262,6 +262,14 @@ test("a bundle registering an integration must declare the api that calls it", (
   assert.equal(validateManifest({ ...integration, api: 29 }).length, 0)
 })
 
+test("a bundle registering an import hook must declare the api that calls it", () => {
+  // An older app reads the file without it: the bundle installs and the
+  // fields it reads never reach a contact.
+  const reader = { ...validManifest, hooks: ["import"] }
+  assert.match(validateManifest({ ...reader, api: 30 }).join(), /'import' needs 'api' 31/)
+  assert.equal(validateManifest({ ...reader, api: 31 }).length, 0)
+})
+
 test("a bundle declaring requiresRadioRaw must declare the api that answers it", () => {
   // An older app knows no such grant: its install screen would show the
   // bundle as asking for nothing it can name, and refuse every raw command.

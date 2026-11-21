@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // Confirmations and award credit, written back in the fields the importer
-// (`adif_to_qson.dart`) reads them from, so a log exported and imported again
-// keeps what was confirmed and what a sponsor credited.
+// reads them from (confirmations in qslImport.ts, credit in
+// `adif_to_qson.dart`), so a log exported and imported again keeps what was
+// confirmed and what a sponsor credited.
 
 import { fmtADIFDate } from "@ham2k/lib-format-tools"
 

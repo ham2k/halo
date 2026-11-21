@@ -28,6 +28,7 @@ abstract final class HookCategories {
   static const dataFile = 'dataFile';
   static const export = 'export';
   static const form = 'form';
+  static const import = 'import';
   static const integration = 'integration';
   static const keyerSets = 'keyerSets';
   static const lookup = 'lookup';
@@ -109,6 +110,9 @@ abstract final class Hooks {
   static const exportSuggestExportOptions = HookRef(HookCategories.export, 'suggestExportOptions');
   static const exportGetExportTypes = HookRef(HookCategories.export, 'getExportTypes');
   static const exportGenerateExport = HookRef(HookCategories.export, 'generateExport');
+
+  static const importReads = HookRef(HookCategories.import, 'reads');
+  static const importInterpret = HookRef(HookCategories.import, 'interpret');
 
   static const transferLabel = HookRef(HookCategories.transfer, 'label');
   static const transferDescription = HookRef(HookCategories.transfer, 'description');

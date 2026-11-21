@@ -15,6 +15,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:intl/intl.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
+import '../services/file_pick.dart';
 import '../services/halo_services.dart';
 import 'app_shell/home_rail_state.dart';
 import '../services/adif_import_plan.dart';
@@ -43,6 +44,7 @@ import 'sheet_header_dots.dart';
 import 'tester_overlay.dart' show testerOverlayCovering;
 import 'version_label.dart' show versionDetailsText;
 
+part 'logs/logs_confirmations.dart';
 part 'logs/logs_table.dart';
 part 'logs/logs_side_panes.dart';
 part 'logs/logs_edit_panel.dart';
@@ -1153,6 +1155,13 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
                 ),
           actions: [
             if (!layoutEditing) ...[
+              headerActionButton(
+                context,
+                icon: MdiIcons.import,
+                label: context.t.home.logs.imports.title,
+                labeled: isTwoPane,
+                onPressed: () => unawaited(_openImports(context)),
+              ),
               headerActionButton(
                 context,
                 icon: MdiIcons.export,

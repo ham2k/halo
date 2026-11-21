@@ -3274,16 +3274,16 @@ class Translations$adifImport$en {
 		other: '${formatted} need a closer look',
 	);
 
-	/// en: '(one) {References could not be recovered for ${count} contact} (other) {References could not be recovered for ${formatted} contacts}'
+	/// en: '(one) {References and confirmations could not be read for ${count} contact} (other) {References and confirmations could not be read for ${formatted} contacts}'
 	String missingRefs({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
-		one: 'References could not be recovered for ${count} contact',
-		other: 'References could not be recovered for ${formatted} contacts',
+		one: 'References and confirmations could not be read for ${count} contact',
+		other: 'References and confirmations could not be read for ${formatted} contacts',
 	);
 
-	/// en: '(one) {${programs} references may be incomplete for ${count} contact} (other) {${programs} references may be incomplete for ${formatted} contacts}'
+	/// en: '(one) {References or confirmations from ${programs} may be incomplete for ${count} contact} (other) {References or confirmations from ${programs} may be incomplete for ${formatted} contacts}'
 	String partialRefs({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
-		one: '${programs} references may be incomplete for ${count} contact',
-		other: '${programs} references may be incomplete for ${formatted} contacts',
+		one: 'References or confirmations from ${programs} may be incomplete for ${count} contact',
+		other: 'References or confirmations from ${programs} may be incomplete for ${formatted} contacts',
 	);
 
 	/// en: 'Combined contacts may lose a reference — the activities could not say which types stack. Cancel and retry to avoid this.'
@@ -3704,6 +3704,8 @@ class Translations$home$logs$en {
 	late final Translations$home$logs$period$en period = Translations$home$logs$period$en.internal(_root);
 	late final Translations$home$logs$periodTitle$en periodTitle = Translations$home$logs$periodTitle$en.internal(_root);
 	late final Translations$home$logs$columns$en columns = Translations$home$logs$columns$en.internal(_root);
+	late final Translations$home$logs$imports$en imports = Translations$home$logs$imports$en.internal(_root);
+	late final Translations$home$logs$qsl$en qsl = Translations$home$logs$qsl$en.internal(_root);
 	late final Translations$home$logs$panels$en panels = Translations$home$logs$panels$en.internal(_root);
 	late final Translations$home$logs$import$en import = Translations$home$logs$import$en.internal(_root);
 }
@@ -9256,6 +9258,51 @@ class Translations$home$logs$columns$en {
 
 	/// en: 'Refs'
 	String get refs => 'Refs';
+
+	/// en: 'QSL'
+	String get qsl => 'QSL';
+}
+
+// Path: home.logs.imports
+class Translations$home$logs$imports$en {
+	Translations$home$logs$imports$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Imports'
+	String get title => 'Imports';
+
+	/// en: 'Import ADIF…'
+	String get adif => 'Import ADIF…';
+
+	/// en: 'Add the contacts in an ADIF file to your logs'
+	String get adifDescription => 'Add the contacts in an ADIF file to your logs';
+}
+
+// Path: home.logs.qsl
+class Translations$home$logs$qsl$en {
+	Translations$home$logs$qsl$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'LoTW'
+	String get lotw => 'LoTW';
+
+	/// en: 'QSL card'
+	String get card => 'QSL card';
+
+	/// en: 'QRZ.com'
+	String get qrz => 'QRZ.com';
+
+	/// en: 'eQSL'
+	String get eqsl => 'eQSL';
+
+	/// en: 'Club Log'
+	String get clublog => 'Club Log';
 }
 
 // Path: home.logs.panels
@@ -12578,6 +12625,15 @@ extension on Translations {
 			'home.logs.columns.state' => 'State',
 			'home.logs.columns.country' => 'Country',
 			'home.logs.columns.refs' => 'Refs',
+			'home.logs.columns.qsl' => 'QSL',
+			'home.logs.imports.title' => 'Imports',
+			'home.logs.imports.adif' => 'Import ADIF…',
+			'home.logs.imports.adifDescription' => 'Add the contacts in an ADIF file to your logs',
+			'home.logs.qsl.lotw' => 'LoTW',
+			'home.logs.qsl.card' => 'QSL card',
+			'home.logs.qsl.qrz' => 'QRZ.com',
+			'home.logs.qsl.eqsl' => 'eQSL',
+			'home.logs.qsl.clublog' => 'Club Log',
 			'home.logs.panels.qsos' => 'QSO Log',
 			'home.logs.panels.qsosDescription' => 'The selected callsign\'s QSOs, across every operation.',
 			'home.logs.panels.info' => 'Info',
@@ -12795,6 +12851,8 @@ extension on Translations {
 			'operation.layout.missingExtensionUnavailable' => 'Not available in this app',
 			'operation.layout.missingExtensionNotInCatalog' => 'Not in the catalog',
 			'operation.layout.missingExtensionCatalogUnreachable' => 'Couldn’t reach the catalog. Try again',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.missingExtensionFailed' => 'That didn’t work. Try again',
 			'operation.layout.previewUnavailable' => 'This panel\'s preview image could not be shown.',
 			'operation.layout.nestedPaneTitle' => 'More',
@@ -12804,8 +12862,6 @@ extension on Translations {
 			'operation.layout.layouts.menuNew' => 'New…',
 			'operation.layout.layouts.menuExport' => 'Export…',
 			'operation.layout.layouts.menuImport' => 'Import…',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.layouts.menuTitle' => 'Layouts',
 			'operation.layout.layouts.newTitle' => 'New Layout',
 			'operation.layout.layouts.editTitle' => 'Edit Layout',
@@ -13309,6 +13365,8 @@ extension on Translations {
 			'map.postcard.copyFailed' => 'The clipboard didn\'t take the image. Try again.',
 			'map.postcard.shareFailed' => 'Could not share the postcard. Try again.',
 			'map.postcard.fileName' => 'postcard',
+			_ => null,
+		} ?? switch (path) {
 			'mapsView.title' => 'Maps',
 			'mapsView.searchHint' => 'Search parks, summits and more',
 			'mapsView.activities' => 'Activities',
@@ -13318,8 +13376,6 @@ extension on Translations {
 			'mapsView.facilities' => 'Park facilities',
 			'mapsView.boundaries' => 'Boundaries',
 			'mapsView.currentLocation' => 'Current location',
-			_ => null,
-		} ?? switch (path) {
 			'mapsView.noMatches' => ({required Object text}) => 'Nothing matches “${text}”',
 			'mapsView.picksAt' => ({required num count, required Object where}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} Reference at ${where}', other: '${count} References at ${where}', ), 
 			'mapsView.startOperation' => 'Start an operation with these references',
@@ -13823,6 +13879,8 @@ extension on Translations {
 			'settings.radio.cwMessages.setDefault' => 'Default',
 			'settings.radio.cwMessages.setPota' => 'POTA',
 			'settings.radio.cwMessages.setEsm' => 'ESM Messages',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.cwMessages.setSaved' => 'My Messages',
 			'settings.radio.cwMessages.setsTitle' => 'CW Message Sets',
 			'settings.radio.cwMessages.manageSets' => 'Manage CW Sets…',
@@ -13832,8 +13890,6 @@ extension on Translations {
 			'settings.radio.cwMessages.repeatShort' => 'Repeat M1',
 			'settings.radio.cwMessages.cooldown' => 'Cooldown before repeat',
 			'settings.radio.cwMessages.cooldownSeconds' => ({required Object n}) => '${n} seconds',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.cwMessages.repeatWait' => 'Repeating',
 			'settings.radio.cwMessages.keyboard' => 'Type to send',
 			'settings.radio.cwMessages.keyboardField' => 'Type to send',
@@ -14337,6 +14393,8 @@ extension on Translations {
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'Slice ${letter}',
 			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => 'Slice ${letter} on ${station}',
 			'settings.station.flexNewSlice' => 'New Slice',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.flexNewSliceRefused' => 'The radio did not open a new slice',
 			'settings.station.flexCloseSliceRefused' => 'The radio did not close the slice',
 			'settings.station.flexStationRefused' => 'The radio refused HaLo as a station',
@@ -14346,8 +14404,6 @@ extension on Translations {
 			'settings.station.audioProblemRoute' => 'Not heard here: HaLo could not route its audio',
 			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'Not heard here: the sound card ${name} is not connected',
 			'settings.station.audioProblemReceiveCardOpen' => 'Not heard here: its sound card would not open',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.audioProblemDaxChannels' => 'Not heard here: every DAX channel on the radio is taken',
 			'settings.station.audioProblemStream' => 'Not heard here: the radio refused its audio stream',
 			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'Can\'t talk here: the microphone ${name} is not connected',
@@ -14851,6 +14907,8 @@ extension on Translations {
 			'settings.station.providesScope' => 'Band Scope',
 			'settings.station.providesKeyer' => 'CW Keyer',
 			'settings.station.providesVoice' => 'Voice Keyer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.providesSwitch' => 'Antenna Switch',
 			'settings.station.providesRotator' => 'Rotator',
 			'settings.station.providesAudioMixer' => 'Audio Mixer',
@@ -14860,8 +14918,6 @@ extension on Translations {
 			'settings.station.yaesuMeterCapture' => 'Capture meter readings',
 			'settings.station.yaesuBinaryMeterCaptureDescription' => 'Reads the radio\'s power-output meter and high-SWR flag while transmitting and prints the raw values to the log. For building the scale Yaesu does not publish — the values are not shown as meters.',
 			'settings.station.kenwoodMeterCaptureDescription' => 'Reads the radio\'s S-meter while receiving and its power, SWR, COMP and ALC meters while transmitting, and prints the raw values to the log. For building the scales Kenwood does not publish.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.yaesuMeterCaptureDescription' => 'Reads the radio\'s PO, SWR and ALC meters while transmitting and prints the raw values to the log. For building the scale Yaesu does not publish — the values are not shown as meters.',
 			'settings.station.telemetryInterval' => 'Meter reading interval (ms)',
 			'settings.station.telemetryIntervalDescription' => 'How often to read the radio\'s meters while it is transmitting. Leave blank for the fastest this connection can handle, up to 200 ms.',
@@ -15365,6 +15421,8 @@ extension on Translations {
 			'expiredBuild.visit' => 'Visit ham2k.com',
 			'expiredBuild.dismiss' => 'Continue anyway',
 			'staleness.codePushFloorTitle' => 'An important update is waiting',
+			_ => null,
+		} ?? switch (path) {
 			'staleness.codePushFloorBody' => 'This version has a fix you don\'t have yet.',
 			'staleness.restartToApply' => 'Restart the app to apply it.',
 			'staleness.quitAndReopen' => 'Quit the app and open it again to apply it.',
@@ -15374,8 +15432,6 @@ extension on Translations {
 			'spotting.setFrequencyFirst' => 'Set a frequency first.',
 			'spotting.nothingToSpot' => 'Nothing to spot — no extension offers spotting here.',
 			'spotting.noSuchSource' => ({required Object source, required Object sources}) => 'No spot source matches "${source}" — installed: ${sources}.',
-			_ => null,
-		} ?? switch (path) {
 			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" isn\'t spotting here — on offer: ${sources}.',
 			'spotting.selfSpotTo' => ({required Object sources}) => 'Self-spot to ${sources}?',
 			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'Self-spot to ${sources} with "${comment}"?',
@@ -15580,8 +15636,8 @@ extension on Translations {
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} will merge with an existing contact', other: '${formatted} will merge with existing contacts', ), 
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} cannot be imported (no callsign)', other: '${formatted} cannot be imported (no callsign)', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} needs a closer look', other: '${formatted} need a closer look', ), 
-			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'References could not be recovered for ${count} contact', other: 'References could not be recovered for ${formatted} contacts', ), 
-			'adifImport.partialRefs' => ({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${programs} references may be incomplete for ${count} contact', other: '${programs} references may be incomplete for ${formatted} contacts', ), 
+			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'References and confirmations could not be read for ${count} contact', other: 'References and confirmations could not be read for ${formatted} contacts', ), 
+			'adifImport.partialRefs' => ({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'References or confirmations from ${programs} may be incomplete for ${count} contact', other: 'References or confirmations from ${programs} may be incomplete for ${formatted} contacts', ), 
 			'adifImport.stackingTypesUnknown' => 'Combined contacts may lose a reference — the activities could not say which types stack. Cancel and retry to avoid this.',
 			'adifImport.nothingToImport' => 'Nothing in this file can be imported',
 			'adifImport.confirm' => 'Import',

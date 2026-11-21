@@ -494,6 +494,10 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
                   ),
                   const SizedBox(width: Space.md),
                   Flexible(child: _operationButton(context, theme)),
+                  const SizedBox(width: Space.md),
+                  Flexible(
+                    child: _QslDetails(qso: widget.qso, color: theme.colorScheme.onSecondaryContainer),
+                  ),
                 ],
               ),
             ],

@@ -320,7 +320,20 @@
         "grid": "grid",
         "state": "state",
         "country": "country",
-        "refs": "refs"
+        "refs": "refs",
+        "qsl": "qsl"
+      },
+      "imports": {
+        "title": "imports",
+        "adif": "import adif…",
+        "adifDescription": "add the contacts in an adif file to your logs"
+      },
+      "qsl": {
+        "lotw": "lotw",
+        "card": "qsl card",
+        "qrz": "qrz.com",
+        "eqsl": "eqsl",
+        "clublog": "club log"
       },
       "panels": {
         "qsos": "qso log",
@@ -3875,12 +3888,12 @@
       "other": "${formatted} need a closer look"
     },
     "missingRefs": {
-      "one": "references could not be recovered for ${count} contact",
-      "other": "references could not be recovered for ${formatted} contacts"
+      "one": "references and confirmations could not be read for ${count} contact",
+      "other": "references and confirmations could not be read for ${formatted} contacts"
     },
     "partialRefs": {
-      "one": "${programs} references may be incomplete for ${count} contact",
-      "other": "${programs} references may be incomplete for ${formatted} contacts"
+      "one": "references or confirmations from ${programs} may be incomplete for ${count} contact",
+      "other": "references or confirmations from ${programs} may be incomplete for ${formatted} contacts"
     },
     "stackingTypesUnknown": "combined contacts may lose a reference — the activities could not say which types stack. cancel and retry to avoid this.",
     "nothingToImport": "nothing in this file can be imported",

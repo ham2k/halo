@@ -18,6 +18,54 @@ mixin _LogsAdifDrop on State<LogsView> {
   Future<void> _pauseLog();
   void _resumeLog(LogFilter filter);
 
+  /// The Imports pane: an ADIF file to pick, the same import a drop runs.
+  ///
+  /// The picker opens from the tap itself, not after the pane closes: a
+  /// browser opens a file picker only in answer to a gesture.
+  Future<void> _openImports(BuildContext context) async {
+    final t = context.t.home.logs.imports;
+    final failed = context.t.adifImport.failed;
+    final notAdif = context.t.adifImport.notAdif;
+    final file = await showModalPane<XFile>(
+      context,
+      title: t.title,
+      closeLabel: context.t.common.close,
+      builder: (paneContext) => ListTile(
+        leading: const Icon(MdiIcons.fileImportOutline),
+        title: Text(t.adif),
+        subtitle: Text(t.adifDescription),
+        onTap: () async {
+          final XFile? picked;
+          try {
+            picked = await pickFile(acceptedTypeGroups: adifTypeGroups());
+          } catch (e, stack) {
+            ErrorReportingService.report(e, stack, context: 'logsImport:picker', told: mounted);
+            if (mounted) await _showAdifNotice(failed(filename: '', error: ErrorReportingService.messageOf(e)));
+            return;
+          }
+          if (picked != null && paneContext.mounted) Navigator.of(paneContext).pop(picked);
+        },
+      ),
+    );
+    if (file == null || !mounted) return;
+    // A drop reaches [_handleAdifDrop] already sorted by kind; a picked file
+    // has not been (Android's picker offers every file).
+    final bool isAdif;
+    try {
+      isAdif = await fileLooksLikeAdif(file);
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'logsImport:sniff', told: mounted);
+      if (mounted) await _showAdifNotice(failed(filename: file.name, error: e.toString()));
+      return;
+    }
+    if (!mounted) return;
+    if (!isAdif) {
+      await _showAdifNotice(notAdif(filename: file.name));
+      return;
+    }
+    await _handleAdifDrop(file);
+  }
+
   /// A deliberately simpler import than `operation/adif_import_flow.dart`'s:
   /// this reads straight from the parser, never stamping a record's own
   /// station callsign to match one target operation's (that's what
@@ -137,7 +185,9 @@ mixin _LogsAdifDrop on State<LogsView> {
         detail.value = importT.checkingDetail(done: formatNumber(checked), total: formatNumber(checkTotal));
       }
 
-      final hookOutcome = await AdifImportService(widget.services.extensions.host).applyHooks(log.qsos, onBatch: (done, total) => reportChecked(done));
+      final hookOutcome = await AdifImportService(
+        widget.services.extensions.host,
+      ).applyHooks(log.qsos, headers: log.headers, filename: file.name, onBatch: (done, total) => reportChecked(done));
       // One batched query rather than one per distinct counterparty — a
       // large file's callsigns run into the thousands, and a sequential
       // `historyForCall` per callsign turns that into thousands of

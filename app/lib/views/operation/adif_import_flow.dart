@@ -66,7 +66,6 @@ const maxOperationImportRecords = 1000;
 /// The filter handed to the picker. Android's offers every file whatever
 /// this asks for ([pickFile]); what the operator picks is filtered by
 /// [looksLikeAdif] and [bytesLookLikeAdif] there.
-@visibleForTesting
 List<XTypeGroup> adifTypeGroups() {
   return [
     XTypeGroup(
@@ -117,6 +116,11 @@ Future<Uint8List> readAdifHead(XFile file) async {
   return builder.takeBytes();
 }
 
+/// Whether [file] is ADIF: by its name, or else by its first bytes. The name
+/// is only the first answer ([bytesLookLikeAdif]), so the bytes get the last
+/// word before a refusal. Throws what reading the file throws.
+Future<bool> fileLooksLikeAdif(XFile file) async => looksLikeAdif(file.name) || bytesLookLikeAdif(await readAdifHead(file));
+
 /// Opens the file picker, then runs [importAdifFile] on what was chosen.
 Future<void> pickAndImportAdif(BuildContext context, {required HaLoServices services, required Operation operation}) async {
   final XFile? file;
@@ -148,28 +152,24 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
     return;
   }
 
-  if (!looksLikeAdif(filename)) {
-    // The name is only the first answer ([bytesLookLikeAdif]), so the bytes
-    // get the last word before a refusal.
-    final Uint8List head;
-    try {
-      head = await readAdifHead(file);
-    } catch (e, stack) {
-      _reportFailure(services, 'adifImport:sniff', e, stack, t.failed(filename: filename, error: ErrorReportingService.messageOf(e)));
-      if (context.mounted) {
-        await _showNotice(context, t.failed(filename: filename, error: e.toString()));
-      }
-      return;
+  final bool isAdif;
+  try {
+    isAdif = await fileLooksLikeAdif(file);
+  } catch (e, stack) {
+    _reportFailure(services, 'adifImport:sniff', e, stack, t.failed(filename: filename, error: ErrorReportingService.messageOf(e)));
+    if (context.mounted) {
+      await _showNotice(context, t.failed(filename: filename, error: e.toString()));
     }
-    if (!context.mounted) return;
-    if (!bytesLookLikeAdif(head)) {
-      // A dialog, not the status bar. Dropping the wrong file is a mistake
-      // made in the moment and the operator is watching the window, not the
-      // status line — a refusal they can miss reads as the drop having done
-      // nothing.
-      await _showNotice(context, t.notAdif(filename: filename));
-      return;
-    }
+    return;
+  }
+  if (!context.mounted) return;
+  if (!isAdif) {
+    // A dialog, not the status bar. Dropping the wrong file is a mistake
+    // made in the moment and the operator is watching the window, not the
+    // status line — a refusal they can miss reads as the drop having done
+    // nothing.
+    await _showNotice(context, t.notAdif(filename: filename));
+    return;
   }
 
   adifImportInFlight = true;
@@ -419,7 +419,7 @@ List<String> failedProgramNames(Iterable<ExtensionInfo> available, Set<String> f
 Future<AdifImportPlan> _planFor(HaLoServices services, Operation operation, Uint8List bytes, String filename) async {
   final stacking = await _stackingRefTypes(services, operation);
   final log = parseAdifLogBytes(bytes);
-  final outcome = await AdifImportService(services.extensions.host).applyHooks(log.qsos);
+  final outcome = await AdifImportService(services.extensions.host).applyHooks(log.qsos, headers: log.headers, filename: filename);
 
   return planAdifImport(
     filename: filename,

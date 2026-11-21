@@ -30,6 +30,9 @@ class _RecordingHost implements ExtensionHost {
     Duration timeout = const Duration(seconds: 10),
     bool partialOnTimeout = false,
   }) async {
+    // The core reader, reading nothing: these fakes stand for `adifImport`
+    // hooks.
+    if (category == HookCategories.import) return _coreReaderOnly;
     final records = ((args as Map)['records'] as List).map((r) => ((r as Map)['fields'] as Map).cast<String, String>()).toList();
     batchSizes.add(records.length);
     return [
@@ -56,6 +59,9 @@ class _MixedFailureHost implements ExtensionHost {
     Duration timeout = const Duration(seconds: 10),
     bool partialOnTimeout = false,
   }) async {
+    // The core reader, reading nothing: these fakes stand for `adifImport`
+    // hooks.
+    if (category == HookCategories.import) return _coreReaderOnly;
     final batch = _batch++;
     if (batch == 0) throw StateError('crossing died');
     if (batch == 1) {
@@ -74,6 +80,54 @@ class _MixedFailureHost implements ExtensionHost {
         'value': [for (var i = 0; i < count; i++) null],
       },
     ];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// The core ADIF reader listed, declaring nothing: what an import with no
+/// other interpreter sees, minus the confirmations.
+const _coreReaderOnly = [
+  {
+    'key': 'adif',
+    'ok': true,
+    'value': {'adif': <String>[]},
+  },
+];
+
+/// `import` interpreters and nothing else: [reads] is each hook's declaration,
+/// [answer] its reply to one call, given the field maps it was handed.
+class _InterpreterHost implements ExtensionHost {
+  _InterpreterHost(this.reads, this.answer, {this.withCoreReader = true, this.listingFails = false});
+
+  final Map<String, Object?> reads;
+  final bool withCoreReader;
+  final bool listingFails;
+  final Object? Function(String key, List<Map<String, String>> fields) answer;
+  final asked = <String, List<Map<String, String>>>{};
+
+  @override
+  Future<List<Map<String, dynamic>>> invokeHookAll(
+    String category, {
+    required String method,
+    Object? args,
+    Duration timeout = const Duration(seconds: 10),
+    bool partialOnTimeout = false,
+  }) async {
+    if (category != HookCategories.import) return const [];
+    if (listingFails) throw ExtensionHostException('runtime is dead');
+    return [
+      ...?(reads.containsKey('adif') || !withCoreReader ? null : _coreReaderOnly),
+      for (final entry in reads.entries) {'key': entry.key, 'ok': true, 'value': entry.value},
+    ];
+  }
+
+  @override
+  Future<dynamic> invokeHook(String category, {String? key, required String method, Object? args, Duration timeout = const Duration(seconds: 10)}) async {
+    final fields = [for (final record in (args! as Map)['records'] as List) ((record as Map)['fields'] as Map).cast<String, String>()];
+    asked.putIfAbsent(key!, () => []).addAll(fields);
+    return answer(key, fields);
   }
 
   @override
@@ -316,6 +370,118 @@ void main() {
     expect(outcome.recordsUnreachable, isZero);
     expect(outcome.recordsWithFailedHooks, isZero);
   });
+  group('import interpreters', () {
+    AdifRecord record(int number, Map<String, String> fields) => AdifRecord(number: number, fields: fields, qso: <String, dynamic>{'their': {}});
+
+    test('an interpreter is asked only about records carrying a field it reads, and sees only those fields', () async {
+      final host = _InterpreterHost({
+        'lotw': {
+          'adif': ['lotw_*', 'QSL_RCVD'],
+        },
+      }, (key, fields) => [for (final _ in fields) null]);
+      await AdifImportService(host).applyHooks([
+        record(1, {'call': 'W1', 'lotw_qsl_rcvd': 'Y', 'comment': 'private'}),
+        record(2, {'call': 'W2', 'comment': 'nothing it reads'}),
+        record(3, {'call': 'W3', 'qsl_rcvd': 'Y', 'lotw_qslrdate': ''}),
+      ]);
+      // Handing every field would show an extension the whole contact, and
+      // calling it for records it cannot read costs a crossing per batch of
+      // nothing.
+      expect(host.asked['lotw'], [
+        {'lotw_qsl_rcvd': 'Y'},
+        {'qsl_rcvd': 'Y'},
+      ]);
+    });
+
+    test('a confirmation is never lost to a later answer, and the first answer wins a plain field', () async {
+      final host = _InterpreterHost(
+        {
+          'first': {
+            'adif': ['x'],
+          },
+          'second': {
+            'adif': ['x'],
+          },
+        },
+        (key, fields) => [
+          key == 'first'
+              ? {
+                  'qsl': {
+                    'lotw': {'received': true},
+                  },
+                  'their': {'name': 'First'},
+                }
+              : {
+                  'qsl': {
+                    'lotw': {'received': false, 'receivedOn': 5},
+                  },
+                  'their': {'name': 'Second', 'grid': 'FN20'},
+                },
+        ],
+      );
+      final outcome = await AdifImportService(host).applyHooks([
+        record(1, {'call': 'W1', 'x': '1'}),
+      ]);
+      expect(outcome.records.single.qso['qsl'], {
+        'lotw': {'received': true, 'receivedOn': 5},
+        'received': true,
+      });
+      expect(outcome.records.single.qso['their'], {'name': 'First', 'grid': 'FN20'});
+      expect(outcome.degraded, isFalse);
+    });
+
+    test('a reply of the wrong length is dropped and the interpreter reported, with the records it cost', () async {
+      final host = _InterpreterHost(
+        {
+          'broken': {
+            'adif': ['x'],
+          },
+        },
+        (key, fields) => [
+          <String, dynamic>{
+            'qsl': <String, dynamic>{
+              'qsl': <String, dynamic>{'received': true},
+            },
+          },
+        ],
+      );
+      final outcome = await AdifImportService(host).applyHooks([
+        record(1, {'call': 'W1', 'x': '1'}),
+        record(2, {'call': 'W2', 'x': '1'}),
+      ]);
+      expect(outcome.records.map((r) => r.qso['qsl']), [null, null]);
+      expect(outcome.failedHooks, {'broken'});
+      expect(outcome.recordsWithFailedHooks, 2);
+    });
+
+    test('an interpreter whose declaration cannot be read is reported against every record it may have cost', () async {
+      final host = _InterpreterHost({'vague': 'everything', 'quiet': null}, (key, fields) => fail('never asked'));
+      final outcome = await AdifImportService(host).applyHooks([
+        record(1, {'call': 'W1'}),
+        record(2, {'call': 'W2'}),
+      ]);
+      // Named but uncounted, the summary's line for it never shows. A hook
+      // with no `reads` at all declares nothing, and is not a failure.
+      expect(outcome.failedHooks, {'vague'});
+      expect(outcome.recordsWithFailedHooks, 2);
+    });
+
+    test('with the core reader missing, or the readers not answering, the confirmations lost are reported', () async {
+      // Before the readers, the parser read confirmations whatever happened;
+      // now an import that loses every one would otherwise report itself
+      // clean.
+      for (final host in [
+        _InterpreterHost({}, (key, fields) => fail('never asked'), withCoreReader: false),
+        _InterpreterHost({}, (key, fields) => fail('never asked'), listingFails: true),
+      ]) {
+        final outcome = await AdifImportService(host).applyHooks([
+          record(1, {'call': 'W1', 'lotw_qsl_rcvd': 'Y'}),
+        ]);
+        expect(outcome.failedHooks, {'adif'});
+        expect(outcome.recordsWithFailedHooks, 1);
+      }
+    });
+  });
 }
 
 /// One hook replies `ok: false`, the runtime's per-hook failure channel.
@@ -327,9 +493,11 @@ class _FailingHookHost implements ExtensionHost {
     Object? args,
     Duration timeout = const Duration(seconds: 10),
     bool partialOnTimeout = false,
-  }) async => [
-    {'key': 'pota', 'ok': false, 'error': 'TypeError: normalize is not a function'},
-  ];
+  }) async => category == HookCategories.import
+      ? _coreReaderOnly
+      : [
+          {'key': 'pota', 'ok': false, 'error': 'TypeError: normalize is not a function'},
+        ];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

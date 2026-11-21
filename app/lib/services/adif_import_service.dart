@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The extension half of an ADIF import: `halo_core`'s parser produces QSON
-// with no references at all, and this runs the `adifImport` hooks that put
-// them back (docs/extensions/hooks.md).
+// with no references and no confirmations, and this runs the `adifImport`
+// hooks that put the references back and the `import` interpreters that read
+// the rest (docs/extensions/import-export.md).
 //
 // It sits in the app rather than in `halo_core` because `halo_core` is pure
 // Dart with no extension-host dependency, and keeping it that way is what lets
@@ -27,6 +28,10 @@ const _batchSize = 500;
 /// against its own offline dataset, and losing a whole batch's refs is worse
 /// than waiting.
 const _batchTimeout = Duration(seconds: 30);
+
+/// The core ADIF extension's `import` hook, which reads every file's
+/// confirmations (extensions/core/adif).
+const _confirmationsReader = 'adif';
 
 /// What the hook pass could not do, so an import summary can say so.
 ///
@@ -74,19 +79,29 @@ class AdifImportService {
 
   AdifImportService(this._host);
 
-  /// Fills in each record's `refs` from the `adifImport` hooks.
+  /// Fills in each record's `refs` from the `adifImport` hooks, then what the
+  /// `import` interpreters read from it, confirmations included.
   ///
   /// Mutates the records' `qso` maps in place; the returned outcome carries
   /// them plus whatever went wrong, so a caller can hand the parser's output
   /// straight through and still report a partial result honestly.
   ///
   /// Degrades rather than fails: with no host, no hooks, or a failing batch,
-  /// the QSOs import ref-less rather than not at all.
+  /// the QSOs import without what those hooks would have read rather than not
+  /// at all.
   /// [onBatch], when given, is called after every batch with (records
   /// processed so far, total records) — the natural checkpoint for a caller
   /// showing real progress rather than an indeterminate spinner for however
   /// long the crossings take.
-  Future<AdifImportOutcome> applyHooks(List<AdifRecord> records, {void Function(int done, int total)? onBatch}) async {
+  ///
+  /// [headers] are the file's, handed to every interpreter; [filename] is
+  /// where the records came from.
+  Future<AdifImportOutcome> applyHooks(
+    List<AdifRecord> records, {
+    Map<String, String> headers = const {},
+    String filename = '',
+    void Function(int done, int total)? onBatch,
+  }) async {
     final host = _host;
     if (host == null || records.isEmpty) {
       return AdifImportOutcome(
@@ -101,6 +116,7 @@ class AdifImportService {
     final failed = <String>{};
     var unreachable = 0;
     var withFailedHooks = 0;
+    final (:interpreters, :broken) = await _interpreters(host);
     for (var start = 0; start < records.length; start += _batchSize) {
       final end = start + _batchSize < records.length ? start + _batchSize : records.length;
       final batch = records.sublist(start, end);
@@ -110,6 +126,20 @@ class AdifImportService {
       // damage — understating exactly the number this exists to report.
       final batchFailed = <String>{};
       await _applyBatch(host, batch, batchFailed);
+      // A batch the runtime never saw is already reported as nothing read;
+      // naming a reader on top of that would say the same twice.
+      if (!batchFailed.contains('*')) {
+        // A reader that could not say what it reads may have read any of
+        // these: every batch counts against it, so the summary says so.
+        batchFailed.addAll(broken);
+        // After the refs: an interpreter is handed the QSON as it stands.
+        for (final interpreter in interpreters) {
+          await _interpretBatch(host, interpreter, batch, headers, filename, batchFailed);
+        }
+      }
+      for (final record in batch) {
+        _rollUpReceived(record.qso);
+      }
       // A caller's progress UI throwing (a disposed notifier, a formatting
       // edge case) must not fail the import itself, or discard the
       // failure/unreachable counts already accumulated from batches that
@@ -208,4 +238,134 @@ class AdifImportService {
       }
     }
   }
+
+  /// Every `import` hook that declares ADIF fields, in the order the runtime
+  /// lists them, which is priority order, and the keys of those whose
+  /// declaration could not be read: they read nothing, and every record may
+  /// have lost what they would have read. A hook with no `reads` at all
+  /// declares nothing, and is neither.
+  ///
+  /// The core ADIF extension's reader ([_confirmationsReader]) is the one
+  /// every file's confirmations depend on, so the hooks not answering, or it
+  /// missing from them, counts against it: otherwise an import that lost every
+  /// confirmation would report itself clean.
+  Future<({List<_Interpreter> interpreters, Set<String> broken})> _interpreters(ExtensionHost host) async {
+    final List<Map<String, dynamic>> entries;
+    try {
+      entries = await host.invokeAll(Hooks.importReads, timeout: _batchTimeout);
+    } catch (e) {
+      debugPrint('[extensions] import hooks could not be listed: $e');
+      return (interpreters: const <_Interpreter>[], broken: {_confirmationsReader});
+    }
+    final interpreters = <_Interpreter>[];
+    final broken = <String>{};
+    for (final entry in entries) {
+      final key = entry['key'] as String?;
+      if (key == null) continue;
+      final value = entry['value'];
+      if (entry['ok'] == true && value == null) continue;
+      final reads = entry['ok'] == true ? asQsonMap(value) : null;
+      final adif = reads == null ? null : (reads['adif'] ?? const <String>[]);
+      final names = adif is List ? adif.whereType<String>().map((name) => name.toLowerCase()).toList() : null;
+      if (names == null) {
+        debugPrint('[extensions] import hook $key declares no readable ADIF fields: ${entry['error'] ?? value}');
+        broken.add(key);
+        continue;
+      }
+      if (names.isNotEmpty) interpreters.add(_Interpreter(key, names));
+    }
+    if (!entries.any((entry) => entry['key'] == _confirmationsReader)) {
+      debugPrint('[extensions] the core ADIF reader is not registered: no confirmation in this file is read');
+      broken.add(_confirmationsReader);
+    }
+    return (interpreters: interpreters, broken: broken);
+  }
+
+  /// Asks [interpreter] about the records in [batch] carrying one of its
+  /// fields, with only those fields, and folds each answer into its record.
+  Future<void> _interpretBatch(
+    ExtensionHost host,
+    _Interpreter interpreter,
+    List<AdifRecord> batch,
+    Map<String, String> headers,
+    String filename,
+    Set<String> failed,
+  ) async {
+    final asked = <AdifRecord>[];
+    final fields = <Map<String, String>>[];
+    for (final record in batch) {
+      final read = {
+        for (final entry in record.fields.entries)
+          if (entry.value.isNotEmpty && interpreter.reads(entry.key)) entry.key: entry.value,
+      };
+      if (read.isEmpty) continue;
+      asked.add(record);
+      fields.add(read);
+    }
+    if (asked.isEmpty) return;
+
+    final Object? value;
+    try {
+      value = await host.invoke(
+        Hooks.importInterpret,
+        key: interpreter.key,
+        args: {
+          'format': 'adif',
+          'headers': headers,
+          'source': {'file': filename},
+          'records': [
+            for (var i = 0; i < asked.length; i++) {'qso': asked[i].qso, 'fields': fields[i]},
+          ],
+        },
+        timeout: _batchTimeout,
+      );
+    } catch (e) {
+      debugPrint('[extensions] import hook ${interpreter.key} failed: $e');
+      failed.add(interpreter.key);
+      return;
+    }
+    // Positional, as for `adifImport`: a reply of the wrong length has lost
+    // track of which record is which.
+    if (value is! List || value.length != asked.length) {
+      debugPrint(
+        '[extensions] import hook ${interpreter.key} returned ${value is List ? '${value.length} results' : value.runtimeType} for ${asked.length} records',
+      );
+      failed.add(interpreter.key);
+      return;
+    }
+    for (var i = 0; i < asked.length; i++) {
+      final partial = asQsonMap(value[i]);
+      if (partial == null) continue;
+      final merged = withImportInterpretation(asked[i].qso, partial);
+      asked[i].qso
+        ..clear()
+        ..addAll(merged);
+    }
+  }
+
+  /// `qsl.received`: whether any medium confirmed the contact.
+  void _rollUpReceived(Map<String, dynamic> qso) {
+    final qsl = qso['qsl'];
+    if (qsl is! Map) return;
+    if (qsl.entries.any((entry) => entry.key != 'received' && entry.value is Map && (entry.value as Map)['received'] == true)) qsl['received'] = true;
+  }
+}
+
+/// An `import` hook and the ADIF fields it declared.
+class _Interpreter {
+  _Interpreter(this.key, List<String> names)
+    : _exact = {
+        for (final name in names)
+          if (!name.endsWith('*')) name,
+      },
+      _prefixes = [
+        for (final name in names)
+          if (name.endsWith('*')) name.substring(0, name.length - 1),
+      ];
+
+  final String key;
+  final Set<String> _exact;
+  final List<String> _prefixes;
+
+  bool reads(String field) => _exact.contains(field) || _prefixes.any(field.startsWith);
 }

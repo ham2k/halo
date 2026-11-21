@@ -33,6 +33,7 @@ export const HOOK_CATEGORIES = [
   "dataFile",
   "export",
   "form",
+  "import",
   "integration",
   "keyerSets",
   "lookup",

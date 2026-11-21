@@ -4,8 +4,10 @@
 asks no `transfer` hook anything. Push (§2–§7) is built in the app and the
 SDK, at extension API 28, and offered from an operation's Exports panel;
 the Chasing and Logs views' Exports panels offer it too, over their whole
-log, at API 29. The `import` hook
-(§9) builds on imports.md (HALO-841), and pull (§8) on both.*
+log, at API 29. The `import` hook's interpreters (§9) are built, for
+everyone and not behind the experiment, at API 31, and the core ADIF
+extension reads confirmations with one; its readers and logger keys build
+on imports.md (HALO-841), and pull (§8) on both.*
 
 Operators keep copies of their log elsewhere: QRZ.com's logbook, Wavelog,
 a program's own archive (SOTA's activator and chaser logs). Getting contacts
@@ -353,7 +355,7 @@ registerHook("import", {
 
     reads?: { adif: ["lotw_*", "app_qrzlog_*"] },                         // an interpreter
     loggerKey?: { format: "adif"; field: "app_qrzlog_logid"; service: "qrz" },
-    interpret?(args: { format; records: { qso; fields }[]; source }, ctx): Promise<(Partial<Qson> | null)[]>,
+    interpret?(args: { format; headers; records: { qso; fields }[]; source }, ctx): Promise<(Partial<Qson> | null)[]>,
   },
 })
 // source: { file: name } | { transfer: service; destination? }
@@ -364,7 +366,9 @@ registerHook("import", {
   hands back each record's raw bytes so the import can hash it as it hashes
   an ADIF row.
 - An **interpreter** declares the fields it reads, by format, and is called
-  only for batches that carry one of them, with only those fields. It
+  only for the records that carry one of them, with only those fields, plus
+  the file's header: whether `QSL_RCVD` is a paper card depends on who
+  wrote the file (LoTW writes its own confirmation there). It
   returns part of a QSON record, merged under the rules imports already
   follow ([qso_merge.dart](../../packages/halo_core/lib/src/models/qso_merge.dart)):
   references accumulate, `qsl.<medium>` merges per medium and never loses
@@ -387,7 +391,8 @@ this stage adds a Confirmations section to the contact's details.
 ## 10. Stages
 
 1. **Push**, with QRZ.com: §2–§7.
-2. **The `import` hook and `qsl:<medium>`**: §9, on top of imports.md.
+2. **The `import` hook and `qsl:<medium>`**: §9. Its interpreters first;
+   its readers and logger keys on top of imports.md.
 3. **Pull**, with QRZ.com's downloads and confirmations: §8.
 4. **Wavelog**: push and pull, no confirmations, to prove `transfer`
    stands on its own.

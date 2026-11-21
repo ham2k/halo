@@ -49,6 +49,12 @@ your extension.
   other devices. A contact synced from another device joins the log here
   like any other, so an operation logged on several devices needs it on in
   only one of them.
+- **Chasing has a switch of its own.** The Chasing view's Integrations
+  dialog lists the integrations alone. Switched on there, an integration is
+  handed Chasing as an operation whose `uuid` is empty: the chasing station
+  and location, with the contacts logged in Chasing in `changes`. There is no
+  log for `ctx.getQsos` to read for it, which answers null. It is called
+  only while the Chasing view is on screen.
 - **The settings are the same in every operation.** The app keeps them
   under `integration:<hook key>:<key>`, so renaming a `key` loses them.
   Credentials belong in an [account](accounts.md), not in the `form`.

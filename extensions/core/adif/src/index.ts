@@ -28,6 +28,7 @@ import {
 import type { ExportOption, ExportOptionsRequest, ExportRequest, ExportResult, ExportSettings, HookContext, JSONValue } from "@ham2k/extension-sdk"
 
 import manifest from "../manifest.json" with { type: "json" }
+import { QslImport } from "./qslImport.ts"
 import { formatAdifCoordinate } from "./coordinates.ts"
 import { isGridCenter, isPlaceholderLocation } from "./grid.ts"
 import { adifAddress } from "./address.ts"
@@ -913,5 +914,6 @@ defineExtension({
   ...manifest,
   onActivation({ registerHook }) {
     registerHook("export", { hook: ExportHandler, key: "adif" })
+    registerHook("import", { hook: QslImport, key: "adif" })
   },
 })

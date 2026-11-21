@@ -107,6 +107,46 @@ Map<String, dynamic> mergeQsos(Map<String, dynamic> older, Map<String, dynamic> 
   return stationCall == null ? merged : qsoForStation(merged, stationCall);
 }
 
+/// [qso] with what an import interpreter read from its record folded in
+/// (docs/extensions/import-export.md, `import`).
+///
+/// Unlike [mergeQsos], the incoming part never replaces anything: what the
+/// app mapped, and what an interpreter called before this one said, wins, and
+/// [partial] only fills gaps. Interpreters run in priority order, so that is
+/// how priority decides between two of them setting one field. Two parts are
+/// not a contest:
+///
+/// - **`refs` accumulate**, never the same type and value twice: the
+///   `adifImport` pass may already hold the one an interpreter names, with
+///   fields of its own, and a second copy would be scored and exported twice.
+/// - **`qsl.<medium>` merges per medium, and `received` is never lost**: a
+///   medium one interpreter saw confirmed stays confirmed whatever another
+///   says about its dates.
+///
+/// The result shares no mutable structure with [partial].
+Map<String, dynamic> withImportInterpretation(Map<String, dynamic> qso, Map<String, dynamic> partial) {
+  final merged = _mergeMaps(partial, qso);
+
+  final refs = <Map<String, dynamic>>[];
+  final seen = <String>{};
+  for (final ref in [..._refsOf(qso), ..._refsOf(partial)]) {
+    if (seen.add('${ref['type']}|${ref['ref']}')) refs.add(_deepCopyMap(ref));
+  }
+  if (refs.isNotEmpty) merged['refs'] = refs;
+
+  final qsl = merged['qsl'];
+  if (qsl is Map) {
+    for (final entry in qsl.entries) {
+      final medium = entry.value;
+      if (medium is! Map) continue;
+      final before = (qso['qsl'] as Map?)?[entry.key];
+      final incoming = (partial['qsl'] as Map?)?[entry.key];
+      if ((before is Map && before['received'] == true) || (incoming is Map && incoming['received'] == true)) medium['received'] = true;
+    }
+  }
+  return merged;
+}
+
 /// [qso] as though it had been logged by [stationCall].
 ///
 /// A log file records who transmitted, and that is not always who is importing

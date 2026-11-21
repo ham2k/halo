@@ -19,6 +19,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/extensions/extension_info.dart';
 import 'package:ham2k_logger/services/inbound_qso_listener_service.dart';
 import 'package:ham2k_logger/services/integration_service.dart';
+import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/views/operation/operation_integrations_panel.dart';
 
 import '../support/halo_test_support.dart';
@@ -250,6 +251,51 @@ void main() {
     await _settle(tester);
     expect(asked, ['stream']);
     expect(find.text('Streams contacts to the club'), findsOneWidget, reason: 'what it said is about an operation it is no longer on in');
+    await _unmount(tester);
+  });
+
+  // Chasing has no operation row to hold a switch: the view keeps them in its
+  // own options and hands the dialog a stand-in operation carrying them. A
+  // dialog that watched the stand-in by its empty uuid would never see a
+  // switch it wrote.
+  testWidgets("Chasing's dialog lists the integrations alone, and a switch it writes reaches its stand-in operation", (tester) async {
+    final asked = <String>[];
+    final h = await makeHaLoServices(
+      extensions: _ClubIntegrations((args) {
+        asked.add('${args['integrationKey']} in ${(args['operation'] as Map)['stationCall']}');
+        return 'stream answers';
+      }),
+    );
+    List<String> on() => [...?(h.settings.layoutData(LayoutKeys.chaseOptions)?['integrations'] as List?)?.cast<String>()];
+    Operation standIn() => Operation(uuid: '', data: const {'stationCall': 'N0DEV'}, localData: {IntegrationService.localDataKey: on()});
+    await pumpHaLo(
+      tester,
+      (services) => Scaffold(
+        body: OperationIntegrationsPanel(
+          services: services,
+          operation: standIn(),
+          standIn: standIn,
+          setOn: (integration, value) => h.settings.setLayoutData(LayoutKeys.chaseOptions, {
+            'integrations': [...on().where((id) => id != integration.id), if (value) integration.id],
+          }),
+        ),
+      ),
+      harness: h,
+    );
+    await _settle(tester);
+    expect(find.text('Import QSOs from ADIF'), findsNothing, reason: 'Chasing imports through its own sheet');
+    expect(find.text('Club Stream'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(of: find.text('Club Stream'), matching: find.byType(ListTile)).first,
+        matching: find.byType(Switch),
+      ),
+    );
+    await _settle(tester);
+    expect(on(), [_stream]);
+    expect(asked, ['stream in N0DEV']);
+    expect(find.text('stream answers'), findsOneWidget);
     await _unmount(tester);
   });
 

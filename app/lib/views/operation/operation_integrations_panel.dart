@@ -5,7 +5,8 @@
 // (docs/extensions/integrations.md), each switched on or off for this
 // operation on this device; and "Listen for other apps" (HALO-306) — N1MM
 // and WSJT-X UDP listeners that buffer captured QSOs until the operator
-// decides whether to add them to this operation.
+// decides whether to add them to this operation. The Chasing view opens it
+// on its stand-in operation, with the integrations alone.
 //
 // A Modal Pane like the Exports panel (operation_export_panel.dart), for the
 // same reason: a picker the operator visits briefly, not a place, presenting
@@ -49,11 +50,41 @@ Future<void> showOperationIntegrationsPanel(BuildContext context, {required HaLo
   );
 }
 
+/// The Chasing view's: its integrations, switched on for Chasing on this
+/// device. [standIn] is its stand-in operation as it stands now, read again
+/// as the settings change; [setOn] writes a switch where Chasing keeps them.
+/// Chasing imports through its own sheet, and captures from other apps go
+/// to an operation, so neither is offered here.
+Future<void> showChasingIntegrationsPanel(
+  BuildContext context, {
+  required HaLoServices services,
+  required Operation Function() standIn,
+  required Future<void> Function(WatcherDefinition integration, bool on) setOn,
+}) {
+  final t = context.t;
+  return showModalPane<void>(
+    context,
+    title: t.operation.import.integrationsTitle,
+    closeLabel: t.common.close,
+    scrollable: false,
+    closeButton: false,
+    builder: (_) => OperationIntegrationsPanel(services: services, operation: standIn(), standIn: standIn, setOn: setOn),
+  );
+}
+
 class OperationIntegrationsPanel extends StatefulWidget {
   final HaLoServices services;
   final Operation operation;
 
-  const OperationIntegrationsPanel({super.key, required this.services, required this.operation});
+  /// Set for an operation the app does not store (Chasing's): where the panel
+  /// reads it from as the settings change, instead of watching it by uuid.
+  final Operation Function()? standIn;
+
+  /// Set with [standIn]: how a switch is written, there being no operation
+  /// row to hold it.
+  final Future<void> Function(WatcherDefinition integration, bool on)? setOn;
+
+  const OperationIntegrationsPanel({super.key, required this.services, required this.operation, this.standIn, this.setOn});
 
   @override
   State<OperationIntegrationsPanel> createState() => _OperationIntegrationsPanelState();
@@ -73,36 +104,48 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
   @override
   void initState() {
     super.initState();
-    _operationSub = widget.services.operations.watchOperation(widget.operation.uuid).listen((operation) {
-      if (operation == null || !mounted) return;
-      final previous = _operation;
-      setState(() => _operation = operation);
-      // Every write to the operation lands here, its local data moving with
-      // each contact scored: an integration is asked again only when what it
-      // describes moved, or its switch did.
-      final moved = !const DeepCollectionEquality().equals(_describedOf(operation), _describedOf(previous));
-      final catalog = widget.services.integrations.catalog;
-      _describe(
-        moved
-            ? catalog
-            : [...catalog.where((integration) => IntegrationService.isOnIn(integration, operation) != IntegrationService.isOnIn(integration, previous))],
-      );
-    });
+    if (widget.standIn == null) {
+      _operationSub = widget.services.operations.watchOperation(widget.operation.uuid).listen((operation) {
+        if (operation != null && mounted) _operationMoved(operation);
+      });
+    } else {
+      widget.services.settings.addListener(_onStandInMoved);
+    }
     widget.services.integrations.addListener(_onIntegrationsChanged);
     _describe();
     // Web has no UDP sockets, so the listen feature is hidden there
     // entirely — nothing to react to.
-    if (!isWebPlatform) {
+    if (!isWebPlatform && widget.standIn == null) {
       widget.services.settings.addListener(_onChanged);
       widget.services.inboundQsos.addListener(_onChanged);
     }
   }
 
+  void _onStandInMoved() {
+    if (mounted) _operationMoved(widget.standIn!());
+  }
+
+  void _operationMoved(Operation operation) {
+    final previous = _operation;
+    setState(() => _operation = operation);
+    // Every write to the operation lands here, its local data moving with
+    // each contact scored: an integration is asked again only when what it
+    // describes moved, or its switch did.
+    final moved = !const DeepCollectionEquality().equals(_describedOf(operation), _describedOf(previous));
+    final catalog = widget.services.integrations.catalog;
+    _describe(
+      moved
+          ? catalog
+          : [...catalog.where((integration) => IntegrationService.isOnIn(integration, operation) != IntegrationService.isOnIn(integration, previous))],
+    );
+  }
+
   @override
   void dispose() {
     unawaited(_operationSub?.cancel());
+    if (widget.standIn != null) widget.services.settings.removeListener(_onStandInMoved);
     widget.services.integrations.removeListener(_onIntegrationsChanged);
-    if (!isWebPlatform) {
+    if (!isWebPlatform && widget.standIn == null) {
       widget.services.settings.removeListener(_onChanged);
       widget.services.inboundQsos.removeListener(_onChanged);
     }
@@ -325,10 +368,12 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
             integration: integration,
             described: _described[integration.id],
             on: IntegrationService.isOnIn(integration, _operation),
-            onChanged: (on) => unawaited(widget.services.integrations.setOn(integration, _operation.uuid, on)),
+            onChanged: (on) => unawaited(widget.setOn?.call(integration, on) ?? widget.services.integrations.setOn(integration, _operation.uuid, on)),
             onSettings: integration.formFields.isEmpty ? null : () => unawaited(_showIntegrationSettings(integration)),
           ),
     ];
+
+    if (widget.standIn != null) return integrationRows;
 
     // UDP sockets don't exist on web — there is nothing this feature could
     // ever do there, so it doesn't offer to.

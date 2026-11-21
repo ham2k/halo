@@ -779,4 +779,27 @@ void main() {
       expect((current['their'] as Map)['name'], 'Hiram');
     });
   });
+
+  group('withImportInterpretation', () {
+    test('a reference the import already holds is not added again, whatever else the interpreter says about it', () {
+      // Two copies of one park are scored and exported twice.
+      final merged = withImportInterpretation(
+        {
+          'refs': [
+            {'type': 'pota', 'ref': 'US-0001'},
+          ],
+        },
+        {
+          'refs': [
+            {'type': 'pota', 'ref': 'US-0001', 'name': 'Acadia'},
+            {'type': 'sota', 'ref': 'W1/AM-001'},
+          ],
+        },
+      );
+      expect(merged['refs'], [
+        {'type': 'pota', 'ref': 'US-0001'},
+        {'type': 'sota', 'ref': 'W1/AM-001'},
+      ]);
+    });
+  });
 }

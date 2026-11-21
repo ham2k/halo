@@ -541,6 +541,89 @@ void main() {
     });
   });
 
+  group('imports', () {
+    testWidgets('Imports opens a pane offering an ADIF file, even with nothing logged yet', (tester) async {
+      final h = await _harness();
+      await _pumpLogs(tester, h);
+
+      // Exports needs contacts to export; an empty log is exactly when an
+      // import is wanted.
+      await tester.tap(find.byIcon(MdiIcons.import));
+      await settleFrames(tester, frames: 6);
+      expect(find.text('Import ADIF…'), findsOneWidget);
+      await _unmount(tester);
+    });
+  });
+
+  group('confirmations', () {
+    Future<Qso> confirmed(HaLoServices services, Operation operation, String their, int at, Map<String, dynamic> qsl) => services.qsos.add(operation.uuid, {
+      'our': {'call': operation.stationCall},
+      'their': {'call': their},
+      'band': '20m',
+      'mode': 'CW',
+      'startAtMillis': at,
+      'qsl': qsl,
+    });
+
+    Icon? markOf(WidgetTester tester, String call) {
+      // The nearest Row around the callsign is its table row: a farther one
+      // holds every row, and would answer with the first row's mark.
+      final row = find.ancestor(of: _row(call), matching: find.byWidgetPredicate((widget) => widget is Row)).first;
+      final marks = find.descendant(of: row, matching: find.byIcon(MdiIcons.checkboxMarked));
+      return marks.evaluate().isEmpty ? null : tester.widget<Icon>(marks.first);
+    }
+
+    testWidgets('the QSL column marks a contact in its most trusted confirmation\'s color, and sorts by it', (tester) async {
+      final h = await _harness();
+      final operation = await h.services.operations.create(stationCall: 'K1ABC');
+      await confirmed(h.services, operation, 'W1AW', _utc(20, 10), {
+        'eqsl': {'received': true},
+        'lotw': {'received': true},
+        'received': true,
+      });
+      await confirmed(h.services, operation, 'K2AA', _utc(21, 9), {
+        'qsl': {'received': true},
+        'received': true,
+      });
+      // Sent and not answered confirms nothing.
+      await confirmed(h.services, operation, 'N3BB', _utc(21, 12), {
+        'lotw': {'sentOn': _utc(21, 13)},
+      });
+      await h.settings.setLayoutData(LayoutKeys.logsQsoVisibleColumns, {'qsl': true});
+      await h.settings.setLayoutData(LayoutKeys.logsQsoSort, {'column': 'qsl', 'ascending': true});
+      await h.settings.setLayoutData(LayoutKeys.logsFilter, {'group': 'none'});
+      await _pumpLogs(tester, h);
+
+      final colors = HaLoColors.of(tester.element(_table));
+      // LoTW outranks the eQSL beside it: the mark says how far the contact
+      // is confirmed, not by whom first.
+      expect(markOf(tester, 'W1AW')?.color, colors.important);
+      expect(markOf(tester, 'K2AA')?.color, colors.onSurfaceAccent);
+      expect(markOf(tester, 'N3BB'), isNull);
+      expect(_order(tester, ['W1AW', 'K2AA', 'N3BB']), ['W1AW', 'K2AA', 'N3BB']);
+      await _unmount(tester);
+    });
+
+    testWidgets('the selected contact lists every confirmation, most trusted first, with the day it arrived', (tester) async {
+      final h = await _harness();
+      final operation = await h.services.operations.create(stationCall: 'K1ABC');
+      await confirmed(h.services, operation, 'W1AW', _utc(20, 10), {
+        'qrz': {'received': true, 'receivedOn': _utc(25, 0)},
+        'lotw': {'received': true, 'receivedOn': _utc(22, 0)},
+        'received': true,
+      });
+      await _pumpLogs(tester, h);
+      await _tapRow(tester, 'W1AW');
+
+      final lotw = find.text('LoTW 2026-09-22');
+      final qrz = find.text('QRZ.com 2026-09-25');
+      expect(lotw, findsOneWidget);
+      expect(qrz, findsOneWidget);
+      expect(tester.getTopLeft(lotw).dx, lessThan(tester.getTopLeft(qrz).dx));
+      await _unmount(tester);
+    });
+  });
+
   group('the sheet', () {
     testWidgets('opens from the title even with one callsign, and a second one widens the view to All', (tester) async {
       final h = await _harness();

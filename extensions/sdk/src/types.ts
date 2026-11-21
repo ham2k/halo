@@ -1518,6 +1518,43 @@ export interface AdifImportHook {
   refsForRecords(args: { records: { fields: Record<string, string> }[] }, ctx: HookContext): Promise<(AdifImportResult | null)[]>
 }
 
+/// Where the records an `import` interpreter reads came from.
+export type ImportSource = { file: string }
+
+/// One record as an `import` interpreter sees it: the QSON the app made of it
+/// so far, and only the fields the interpreter declared in [ImportHook.reads].
+export interface ImportRecord {
+  qso: Record<string, unknown>
+  fields: Record<string, string>
+}
+
+export interface ImportInterpretArgs {
+  format: "adif"
+  /// The file's header fields, names lowercased. Not filtered by `reads`.
+  headers: Record<string, string>
+  records: ImportRecord[]
+  source: ImportSource
+}
+
+/// Reads fields of an imported file into QSON (registered under 'import').
+///
+/// An interpreter declares the fields it reads, and is called only with the
+/// records that carry one of them, holding only those. **Batched**, like
+/// `adifImport`: return one entry per record, positionally, `null` for a
+/// record you have nothing to say about; a reply of the wrong length is
+/// discarded whole.
+///
+/// What it returns is part of a QSON record, merged into what the app made:
+/// `qsl.<medium>` merges per medium and never loses `received`, `refs`
+/// accumulate, and any other field fills a gap only, so the app's own
+/// mapping and a higher-priority interpreter win.
+export interface ImportHook {
+  /// Lowercased ADIF field names; a trailing `*` matches every field that
+  /// starts with what comes before it (`"lotw_*"`).
+  reads: { adif?: string[] }
+  interpret(args: ImportInterpretArgs, ctx: HookContext): Promise<(Record<string, unknown> | null)[]>
+}
+
 /// Settings shared by every extension offering the same registered export type.
 export interface ExportSettings {
   includePrivateData?: boolean
@@ -3061,6 +3098,7 @@ export type Hook =
   | ActivityHook
   | AdifFieldsHook
   | AdifImportHook
+  | ImportHook
   | CommandHook
   | SyncTransportHook
   | AccountHook

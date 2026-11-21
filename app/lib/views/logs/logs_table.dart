@@ -12,7 +12,7 @@ part of '../logs_view.dart';
 /// last because the trailing column is the one that stretches (see
 /// [_LogsTableWidth]), and a stretched Name reads better than a stretched
 /// anything else.
-const _allLogsColumns = ['date', 'time', 'station', 'freq', 'band', 'mode', 'sent', 'rcvd', 'call', 'grid', 'state', 'country', 'refs', 'name'];
+const _allLogsColumns = ['date', 'time', 'station', 'freq', 'band', 'mode', 'sent', 'rcvd', 'call', 'grid', 'state', 'country', 'refs', 'qsl', 'name'];
 
 /// All a compact row has room for, whatever else is switched on: the columns
 /// a QSO can be told apart by. With no header at that width there is no way
@@ -42,6 +42,7 @@ String _logsColumnLabel(BuildContext context, String id) {
     'state' => t.state,
     'country' => t.country,
     'refs' => t.refs,
+    'qsl' => t.qsl,
     'name' => t.name,
     _ => id,
   };
@@ -71,6 +72,7 @@ class _LogsColumnWidths {
     'state': 48.0,
     'country': 64.0,
     'refs': 110.0,
+    'qsl': 40.0,
     'name': 150.0,
   };
 
@@ -224,6 +226,11 @@ Comparable<Object>? _sortKeyOf(String column, Qso qso) {
         'state' => text(qso.theirState),
         'country' => text(qso.theirEntityPrefix),
         'refs' => text(_refsText(qso)),
+        // The most trusted confirmation first, as the mark shows it.
+        'qsl' => switch (_bestQslMedium(qso)) {
+          final best? => _qslTrustRank(best),
+          null => null,
+        },
         'name' => text(qso.theirName),
         _ => null,
       }
@@ -1150,6 +1157,7 @@ double _autoFitColumnWidth(String column, BuildContext context, List<Qso> qsos, 
   // flag in Country. This measures the column, not the string.
   final glyphExtent = switch (column) {
     'name' when qsos.any((qso) => qso.hasNotes) => _notesMarkerExtent,
+    'qsl' => _logsQslMarkSize,
     'country' => switch (qsos.map((qso) => qso.theirFlag).firstWhere((flag) => flag != null && flag.isNotEmpty, orElse: () => null)) {
       final flag? => textWidth(context, flag, emojiStyle(fontSize: _logsFlagSize)) + Space.xs,
       null => 0.0,
@@ -1304,6 +1312,7 @@ class _LogQsoSummaryRow extends StatelessWidget {
         ],
       ),
       'refs' => plain(_refsText(qso), monoStyle),
+      'qsl' => _qslMark(context, qso) ?? const SizedBox.shrink(),
       // The notes marker rides in the Name cell, this row having no badge
       // column: where Name goes — [compact], or hidden in the column menu —
       // the marker goes with it, deliberately. A sibling of the text rather

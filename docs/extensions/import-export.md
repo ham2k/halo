@@ -1,10 +1,12 @@
 # Import & export
 
-Four categories move a log in and out of the app. `export` writes a file;
+Five categories move a log in and out of the app. `export` writes a file;
 `adifFields` lets a program add its own fields to every ADIF record a
 contact produces, whoever is writing the file; `adifImport` recovers a
-program's references from an ADIF file someone else wrote; `transfer` sends
-contacts to a service and remembers what it sent. [How hooks
+program's references from an ADIF file someone else wrote; `import` reads
+any other field of an imported file into the contact, confirmations
+included; `transfer` sends contacts to a service and remembers what it
+sent. [How hooks
 work](hooks.md) covers registration, keys, priority and `ctx`. Which files
 operators expect, and what goes in them, is in Guidelines,
 [for an activity](guidelines.md#exports) and
@@ -296,6 +298,51 @@ the bare bird otherwise; and a free-form "custom" program registers none,
 because a hook claiming every `SIG` would add a spurious reference to every
 other program's records, and "claim the `SIG`s nobody else claimed" is not
 expressible by hooks that run independently.
+
+## `import`
+
+**For:** fields of an imported file the app does not map itself, read into
+the contact. The parser maps universal ADIF only, and **no
+confirmations**: the paper, LoTW, eQSL, Club Log and QRZ.com fields are read
+by the core ADIF extension's own `import` hook.
+
+**Called:** a hook only for the records that carry a field it declares, in
+**batches of 500**, holding **only those fields**. A hook declaring nothing
+is never called.
+
+```ts
+interface ImportHook {
+  reads: { adif?: string[] }
+  interpret(args: { format: "adif"; headers: Record<string, string>; records: { qso; fields: Record<string, string> }[]; source: { file: string } }, ctx)
+    : Promise<(Partial<Qso> | null)[]>
+}
+```
+
+- **`reads`** lists ADIF field names, lowercased. A trailing `*` matches every
+  field that starts with what comes before it: `"lotw_*"`.
+- **`fields`** holds the record's declared fields that have a value, names
+  lowercased. **`qso`** is the contact as the app made it so far, references
+  included.
+- **`headers`** is the file's header, never filtered. A file with no `<EOH>`
+  has its first record's `programid` there, so a rule that depends on who
+  wrote the file can read it. A LoTW download writes its own confirmation
+  into the generic `QSL_RCVD`, which is a paper card anywhere else.
+
+**Return one entry per record, positionally**, `null` for a record you have
+nothing to say about, as for `adifImport`. Each entry is part of a contact,
+merged into what the app made:
+
+- `qsl.<medium>` merges per medium, and `received` is never lost: a medium
+  one hook saw confirmed stays confirmed. The app sets `qsl.received` when
+  any medium is.
+- `refs` accumulate, never the same one twice.
+- Any other field **fills a gap only**. What the app mapped wins, and so does
+  a hook called before yours: hooks are called in priority order.
+
+A confirmation is `qsl.<medium>`: `{ received: true, receivedOn?, sentOn?,
+id? }`, dates as UTC milliseconds, `id` the service's own for the contact.
+The core reads `qsl` (paper), `lotw`, `eqsl`, `clublog` and `qrz`; a service
+names its own medium after its key.
 
 ## `transfer`
 
