@@ -96,6 +96,10 @@ class _ExtensionHostCalls {
 
   Future<dynamic> _getKeychain(Map<String, dynamic> params) async {
     final ns = _ownNamespace('getKeychain', params);
+    // Not reported: the keychain has not refused anything, and the policy's
+    // once-a-session line for a refusing keychain would be spent on the boot
+    // instead. The kernel asks again once the settings land.
+    if (_service.settings == null) throw ExtensionHostException('getKeychain: the settings are not loaded yet');
     try {
       return await _service.keychainValues.read(ns);
     } catch (e, st) {

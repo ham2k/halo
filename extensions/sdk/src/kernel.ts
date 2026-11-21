@@ -976,12 +976,17 @@ const CONTEXT_CACHE_TTL_MILLIS = 3000
 // let every one of them miss before the first fetch resolves.
 let cachedSettings: { value: Promise<unknown>; at: number } | null = null
 const cachedAccounts = new Map<string, { value: Promise<unknown>; at: number }>()
-const cachedKeychains = new Map<string, { value: Promise<unknown>; at: number }>()
+// `failedAt` is set only once a read has been refused; an entry without it
+// is either answered or still being asked.
+const cachedKeychains = new Map<string, { value: Promise<unknown>; failedAt?: number }>()
 
 function invalidateContext() {
   cachedSettings = null
   cachedAccounts.clear()
-  cachedKeychains.clear()
+  // A kept keychain answer stays: nothing the host invalidates for (a
+  // setting, a style, a locale) changes it, and the host invalidates often.
+  // A refused one is asked again, since what refused it may have changed.
+  for (const [key, entry] of cachedKeychains) if (entry.failedAt !== undefined) cachedKeychains.delete(key)
 }
 
 function getSettingsContext(): Promise<unknown> {
@@ -1016,21 +1021,36 @@ function getAccountContext(extensionKey: string): Promise<unknown> {
   return value
 }
 
-/// What [extensionKey] keeps with `host.keychainSet`, for `ctx.keychain`.
-/// Cached as the account is, and on the same trusted path: the host answers
-/// the kernel's own record of who this is.
+/// What [extensionKey] keeps with `host.keychainSet`, for `ctx.keychain`,
+/// asked on the same trusted path as the account: the host answers the
+/// kernel's own record of who this is.
+///
+/// Unlike the account, an answer is kept for the runtime's life, not for the
+/// TTL: the values change only through this extension's own `keychainSet`,
+/// which drops its entry, and every other writer (an uninstall, an install,
+/// a takeover copying another extension's values) restarts the runtime.
+/// Re-asking would cost every extension a bridge round trip every few seconds
+/// on the hottest hook paths, for values that cannot have changed.
+///
+/// A refused read is the exception: a keychain locked at launch is asked
+/// again once the TTL has passed since the refusal, or at the next
+/// `invalidateContext`. A read still being asked is never asked twice: a
+/// keychain waiting on the operator's unlock prompt would otherwise get a
+/// second prompt stacked behind the first every few seconds.
 function getKeychainContext(extensionKey: string): Promise<unknown> {
   const cached = cachedKeychains.get(extensionKey)
-  if (cached && realNow() - cached.at < CONTEXT_CACHE_TTL_MILLIS) return cached.value
-  const value = (async () => {
+  if (cached && (cached.failedAt === undefined || realNow() - cached.failedAt < CONTEXT_CACHE_TTL_MILLIS)) return cached.value
+  const entry: { value: Promise<unknown>; failedAt?: number } = { value: Promise.resolve(undefined) }
+  entry.value = (async () => {
     try {
       return (await dispatchHostCall("getKeychain", {}, extensionKey, extensionKey)) as unknown
     } catch (e) {
+      entry.failedAt = realNow()
       return undefined
     }
   })()
-  cachedKeychains.set(extensionKey, { value, at: realNow() })
-  return value
+  cachedKeychains.set(extensionKey, entry)
+  return entry.value
 }
 
 /// The uuid of the `operation` a hook was handed, if it was handed one — the

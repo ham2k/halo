@@ -436,10 +436,10 @@ class ErrorPolicy {
       reason:
           'an extension\'s host.keychainSet values could not be read, or one of them would not '
           'decode. Its hooks are handed no ctx.keychain, or the value is left out, and the extension '
-          'says so to the operator itself (QRZ.com\'s panel and push rows do). It recurs on every '
-          'hook call that reads the values, once per few seconds per extension, for as long as the '
-          'keychain refuses, so the console gets it once per session and nothing more: an upload or '
-          'a notice per read would be the same report hundreds of times',
+          'says so to the operator itself (QRZ.com\'s panel and push rows do). A refusing keychain is '
+          'asked again every few seconds per extension for as long as it refuses, so the console gets '
+          'it once per session and nothing more: an upload or a notice per read would be the same '
+          'report hundreds of times',
       disposition: ErrorDisposition.ignore,
       logOncePerSession: true,
       matches: (error, _) => error is ExtensionKeychainUnreadable,

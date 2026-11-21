@@ -201,6 +201,9 @@ class ExtensionService
     // A runtime that activated before this had nowhere to keep the keyer
     // sets its extensions offer. One still activating asks once it has.
     if (value != null && runtimeGeneration.value > 0) unawaited(refreshOfferedKeyerSets());
+    // Hooks that ran meanwhile were refused their keychain values, and are
+    // handed them on their next call rather than a few seconds later.
+    if (value != null) invalidateHookContext();
   }
 
   LookupRepository? lookups;
@@ -285,10 +288,16 @@ class ExtensionService
   CatalogService? catalog;
 
   /// What each extension keeps in the keychain with `host.keychainSet`.
+  ///
+  /// Before [settings] are wired the recorded names are unknown, not empty:
+  /// answering `{}` then would hand a hook "nothing entered", and the kernel
+  /// keeps a readable answer for the runtime's life. Failing leaves a refused
+  /// read, which the kernel asks again when the [settings] setter
+  /// invalidates.
   @override
   late final keychainValues = ExtensionKeychainValues(
     _secureStorage,
-    names: () => settings?.extensionSecretNames ?? const {},
+    names: () => settings?.extensionSecretNames ?? (throw StateError('keychain values asked for before settings are loaded')),
     recordName: (name) async => settings?.recordExtensionSecretName(name),
     forgetName: (name) async => settings?.forgetExtensionSecretNames((recorded) => recorded == name),
   );

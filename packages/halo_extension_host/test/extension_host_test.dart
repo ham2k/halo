@@ -7,6 +7,8 @@
 // activation, invoke/invokeAll, per-extension KV namespacing, and error
 // isolation without any network.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
 import 'package:halo_extension_host/src/fetch_policy.dart';
@@ -1382,6 +1384,74 @@ __halo.defineExtension({
     await host.invokeHookAll('ctxTest', method: 'probe');
     expect(getSettingsCalls, 2);
   });
+
+  test(
+    'keychain values are asked once for the runtime, a refused read is asked again, and one still pending is never asked twice',
+    () async {
+      final asked = <String, int>{};
+      final unlock = Completer<void>();
+      String probe(String key, String category) =>
+          '''
+__halo.defineExtension({
+  key: '$key',
+  name: '$key',
+  version: '0.0.1',
+  onActivation: function (api) {
+    api.registerHook('$category', { key: '$key', hook: { probe: async function (args, ctx) { return ctx.keychain ?? null } } })
+  },
+})
+''';
+      final host = await ExtensionHost.start(
+        kernelSource: bundleSource('kernel'),
+        extensions: [
+          ExtensionBundle(key: 'keeper', source: probe('keeper', 'keychainTest')),
+          ExtensionBundle(key: 'locked', source: probe('locked', 'keychainTest')),
+          ExtensionBundle(key: 'prompting', source: probe('prompting', 'keychainPrompt')),
+        ],
+        useIsolate: false,
+        onHostCall: (method, params) async {
+          if (method != 'getKeychain') return null;
+          final ns = params['ns'] as String;
+          asked[ns] = (asked[ns] ?? 0) + 1;
+          if (ns == 'locked') throw StateError('keychain locked');
+          if (ns == 'prompting') await unlock.future;
+          return <String, Object?>{'token': ns};
+        },
+      );
+      addTearDown(host.dispose);
+      Future<dynamic> prompting() => host.invokeHook('keychainPrompt', key: 'prompting', method: 'probe', timeout: const Duration(seconds: 20));
+
+      await host.invokeHookAll('keychainTest', method: 'probe');
+      expect(asked, {'keeper': 1, 'locked': 1});
+
+      // The host invalidates on a style change, a locale switch, a developer
+      // toggle: a kept answer dropped there is asked again all through a
+      // contest, for values only the extension's own keychainSet can change.
+      host.invalidateHookContext();
+      await host.invokeHookAll('keychainTest', method: 'probe');
+      expect(asked, {'keeper': 1, 'locked': 2}, reason: 'the refused read is asked again, the kept answer is not');
+
+      // A read waiting on the operator's unlock prompt, past the context TTL:
+      // asked again, it stacks a second prompt behind the first.
+      final first = prompting();
+      await Future<void>.delayed(const Duration(milliseconds: 3100));
+      final second = prompting();
+      final values = await host.invokeHookAll('keychainTest', method: 'probe');
+      expect(
+        {for (final v in values) v['key']: v['value']},
+        {
+          'keeper': {'token': 'keeper'},
+          'locked': null,
+        },
+      );
+      expect(asked, {'keeper': 1, 'locked': 3, 'prompting': 1}, reason: 'a keychain locked at launch is asked again once the TTL has passed');
+      unlock.complete();
+      expect(await first, {'token': 'prompting'});
+      expect(await second, {'token': 'prompting'});
+      expect(asked['prompting'], 1);
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
 
   test(
     'a command hook can push a later interpretation via host.updateInterpretation (issue #189)',

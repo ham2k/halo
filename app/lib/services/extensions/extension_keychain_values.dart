@@ -38,8 +38,11 @@ class ExtensionKeychainUnreadable implements Exception {
 /// an extension that never stored anything then costs no keychain read at
 /// all, which every hook call of every extension would otherwise pay.
 ///
-/// Nothing is held here: every read goes to the keychain, and the kernel's
-/// short-lived context cache is the only copy, dropped on every write.
+/// Nothing is held here: every read goes to the keychain. The kernel keeps
+/// each extension's answer for the runtime's life, dropping it only at that
+/// extension's own `keychainSet`, so a write that does not pass through the
+/// kernel ([copy], an uninstall's removal) must be followed by a fresh
+/// runtime, as every caller's install, adoption or uninstall is.
 class ExtensionKeychainValues {
   ExtensionKeychainValues(this._storage, {required this.names, required this.recordName, required this.forgetName});
 

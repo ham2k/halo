@@ -5,6 +5,7 @@
 // extension keeps there is its own, whatever another names, and its hooks see
 // it on their very next call.
 
+import 'package:flutter/foundation.dart' show DebugPrintCallback, debugPrint;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,6 +135,31 @@ void main() {
       await expectLater(extensions.debugHandleHostCall('keychainSet', {'key': 'token', 'value': 'x'}), throwsA(isA<ExtensionHostException>()));
       expect(await keychainOf('keeper'), {'token': 'secret'});
     }, timeout: const Timeout(Duration(seconds: 60)));
+
+    test(
+      'a hook that runs before the settings land is handed no keychain, unreported, and its next call after is handed it',
+      () async {
+        await call('keeper', 'set', {'key': 'token', 'value': 'secret'});
+        final settings = extensions.settings;
+        final printed = <String>[];
+        final DebugPrintCallback original = debugPrint;
+        debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+        try {
+          extensions.settings = null;
+          expect(await keychainOf('keeper'), isNull);
+          // Reported as an unreadable keychain, the boot would take the one
+          // console line a session gets for a keychain that really refuses.
+          expect(printed.where((line) => line.contains('keychain-read')), isEmpty);
+        } finally {
+          debugPrint = original;
+        }
+        // Without the setter invalidating, the refusal is kept for the TTL and
+        // the extension reads as holding nothing for its first few seconds.
+        extensions.settings = settings;
+        expect(await keychainOf('keeper'), {'token': 'secret'});
+      },
+      timeout: const Timeout(Duration(seconds: 60)),
+    );
   });
 
   group('the store', () {
@@ -255,6 +281,15 @@ void main() {
         'logbooks': ['A'],
         'token': 't',
       });
+    });
+
+    test('before settings are wired, a read fails rather than saying nothing was kept', () async {
+      // The runtime boots before the settings reach the service, and hooks
+      // run meanwhile. An empty answer then would be kept by the kernel for
+      // the session: an extension holding a token would see none entered.
+      final early = ExtensionService();
+      await expectLater(early.keychainValues.read('keeper'), throwsStateError);
+      await expectLater(early.keychainValues.write('keeper', 'token', 'x'), throwsStateError, reason: 'a name it could not record would be lost');
     });
 
     test("held to kvSet's limits: ten keys, and 4,096 characters of key and JSON each", () async {

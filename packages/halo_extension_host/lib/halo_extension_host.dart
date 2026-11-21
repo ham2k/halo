@@ -709,9 +709,12 @@ class ExtensionHost {
     _dispatch({'type': 'kvSet', 'ns': extensionKey, 'key': key, 'value': value});
   }
 
-  /// Drops the kernel's cached hook context (settings, account credentials).
-  /// Call after the app writes either, so the next hook call sees the fresh
-  /// values instead of waiting out the kernel-side cache TTL.
+  /// Drops the kernel's cached hook context (settings, account credentials,
+  /// and keychain reads that were refused). Call after the app writes
+  /// settings or credentials, so the next hook call sees the fresh values
+  /// rather than waiting out the kernel-side cache TTL. A keychain answer the
+  /// kernel holds stays: only the extension's own `keychainSet` or a fresh
+  /// runtime replaces it.
   void invalidateHookContext() {
     _dispatch(const {'type': 'invalidateContext'});
   }
