@@ -2468,7 +2468,9 @@ most of what it says; every other dialect is still from the manuals and hamlib:
   M1–M4 (`SWT21;`, `SWT31;`, `SWT35;`, `SWT39;`) plays that message and keys the radio, `RX;` stops
   it, `TQ;` follows it; four memories, in whichever of the radio's two banks is selected. Voice
   messages need the KDVR3 option, so the K3 entries ask `OM;` at connect and report no memories
-  once it answers without its `D`; until then, the entry's four.
+  once it answers without its `D`; until then, the entry's four. Nothing in its CAT records, so the
+  memory's dialog gives the KDVR3's front-panel procedure (`EquipmentModel.recordingHelp`), from
+  the K3S Owner's Manual (rev. A1, p. 31): REC first, never PTT, which transmits instead.
 - **FlexRadio** (SmartSDR+ only — its DVK is a licensed feature), from FlexRadio's own API reference,
   [TCPIP-dvk](https://github.com/flexradio/smartsdr-api-docs/wiki/TCPIP-dvk), with the status and
   licence lines captured from a FLEX-6600 on 4.2.20 and play, stop, record and rename verified on it.

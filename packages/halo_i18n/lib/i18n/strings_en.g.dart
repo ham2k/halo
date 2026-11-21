@@ -10972,6 +10972,9 @@ class Translations$settings$radio$voiceMessages$en {
 	/// en: 'Wait for the [REC] indicator to blink at least four times, then hold the PTT button and record your message. End it by pressing the STOP button here in the app before releasing PTT to avoid unwanted clicks.'
 	String get recordHelpFt891 => 'Wait for the [REC] indicator to blink at least four times, then hold the PTT button and record your message. End it by pressing the STOP button here in the app before releasing PTT to avoid unwanted clicks.';
 
+	/// en: 'Set MIC gain for 5 ALC bars on voice peaks. Tap REC (never PTT), then M1–M4, speak, and tap REC to stop. Hold REC to switch between the radio's two banks.'
+	String get recordHelpK3 => 'Set MIC gain for 5 ALC bars on voice peaks. Tap REC (never PTT), then M1–M4, speak, and tap REC to stop. Hold REC to switch between the radio\'s two banks.';
+
 	/// en: 'Voice'
 	String get pill => 'Voice';
 
@@ -13884,6 +13887,7 @@ extension on Translations {
 			'settings.radio.voiceMessages.namedOnRadio' => 'Saved in the radio, where its other clients see it too.',
 			'settings.radio.voiceMessages.recordHelpYaesuDvs' => 'Wait for the [REC] indicator on the radio, then hold the PTT button and record your message. End it by pressing the STOP button here in the app before releasing PTT to avoid unwanted clicks.',
 			'settings.radio.voiceMessages.recordHelpFt891' => 'Wait for the [REC] indicator to blink at least four times, then hold the PTT button and record your message. End it by pressing the STOP button here in the app before releasing PTT to avoid unwanted clicks.',
+			'settings.radio.voiceMessages.recordHelpK3' => 'Set MIC gain for 5 ALC bars on voice peaks. Tap REC (never PTT), then M1–M4, speak, and tap REC to stop. Hold REC to switch between the radio\'s two banks.',
 			'settings.radio.voiceMessages.pill' => 'Voice',
 			'settings.radio.voiceMessages.play' => ({required Object n}) => 'Play memory ${n}',
 			'settings.radio.voiceMessages.stop' => 'Stop',
@@ -14342,9 +14346,9 @@ extension on Translations {
 			'settings.station.audioProblemRoute' => 'Not heard here: HaLo could not route its audio',
 			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'Not heard here: the sound card ${name} is not connected',
 			'settings.station.audioProblemReceiveCardOpen' => 'Not heard here: its sound card would not open',
-			'settings.station.audioProblemDaxChannels' => 'Not heard here: every DAX channel on the radio is taken',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.audioProblemDaxChannels' => 'Not heard here: every DAX channel on the radio is taken',
 			'settings.station.audioProblemStream' => 'Not heard here: the radio refused its audio stream',
 			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'Can\'t talk here: the microphone ${name} is not connected',
 			'settings.station.audioProblemMicrophoneOpen' => 'Can\'t talk here: the microphone would not open',
@@ -14856,9 +14860,9 @@ extension on Translations {
 			'settings.station.yaesuMeterCapture' => 'Capture meter readings',
 			'settings.station.yaesuBinaryMeterCaptureDescription' => 'Reads the radio\'s power-output meter and high-SWR flag while transmitting and prints the raw values to the log. For building the scale Yaesu does not publish — the values are not shown as meters.',
 			'settings.station.kenwoodMeterCaptureDescription' => 'Reads the radio\'s S-meter while receiving and its power, SWR, COMP and ALC meters while transmitting, and prints the raw values to the log. For building the scales Kenwood does not publish.',
-			'settings.station.yaesuMeterCaptureDescription' => 'Reads the radio\'s PO, SWR and ALC meters while transmitting and prints the raw values to the log. For building the scale Yaesu does not publish — the values are not shown as meters.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.yaesuMeterCaptureDescription' => 'Reads the radio\'s PO, SWR and ALC meters while transmitting and prints the raw values to the log. For building the scale Yaesu does not publish — the values are not shown as meters.',
 			'settings.station.telemetryInterval' => 'Meter reading interval (ms)',
 			'settings.station.telemetryIntervalDescription' => 'How often to read the radio\'s meters while it is transmitting. Leave blank for the fastest this connection can handle, up to 200 ms.',
 			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => 'A whole number of milliseconds, ${min} to ${max}',
@@ -15370,9 +15374,9 @@ extension on Translations {
 			'spotting.setFrequencyFirst' => 'Set a frequency first.',
 			'spotting.nothingToSpot' => 'Nothing to spot — no extension offers spotting here.',
 			'spotting.noSuchSource' => ({required Object source, required Object sources}) => 'No spot source matches "${source}" — installed: ${sources}.',
-			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" isn\'t spotting here — on offer: ${sources}.',
 			_ => null,
 		} ?? switch (path) {
+			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" isn\'t spotting here — on offer: ${sources}.',
 			'spotting.selfSpotTo' => ({required Object sources}) => 'Self-spot to ${sources}?',
 			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'Self-spot to ${sources} with "${comment}"?',
 			'spotting.selfSpottingTo' => ({required Object sources}) => 'Self-spotting to ${sources}…',

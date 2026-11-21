@@ -4921,6 +4921,7 @@ class _Translations$settings$radio$voiceMessages$qro extends Translations$settin
 	@override String get namedOnRadio => 'SAVED IN THE RADIO, WHERE ITS OTHER CLIENTS SEE IT TOO.';
 	@override String get recordHelpYaesuDvs => 'WAIT FOR THE [REC] INDICATOR ON THE RADIO, THEN HOLD THE PTT BUTTON AND RECORD YOUR MESSAGE. END IT BY PRESSING THE STOP BUTTON HERE IN THE APP BEFORE RELEASING PTT TO AVOID UNWANTED CLICKS.';
 	@override String get recordHelpFt891 => 'WAIT FOR THE [REC] INDICATOR TO BLINK AT LEAST FOUR TIMES, THEN HOLD THE PTT BUTTON AND RECORD YOUR MESSAGE. END IT BY PRESSING THE STOP BUTTON HERE IN THE APP BEFORE RELEASING PTT TO AVOID UNWANTED CLICKS.';
+	@override String get recordHelpK3 => 'SET MIC GAIN FOR 5 ALC BARS ON VOICE PEAKS. TAP REC (NEVER PTT), THEN M1–M4, SPEAK, AND TAP REC TO STOP. HOLD REC TO SWITCH BETWEEN THE RADIO\'S TWO BANKS.';
 	@override String get pill => 'VOICE';
 	@override String play({required Object n}) => 'PLAY MEMORY ${n}';
 	@override String get stop => 'STOP';
@@ -7108,6 +7109,7 @@ extension on TranslationsQro {
 			'settings.radio.voiceMessages.namedOnRadio' => 'SAVED IN THE RADIO, WHERE ITS OTHER CLIENTS SEE IT TOO.',
 			'settings.radio.voiceMessages.recordHelpYaesuDvs' => 'WAIT FOR THE [REC] INDICATOR ON THE RADIO, THEN HOLD THE PTT BUTTON AND RECORD YOUR MESSAGE. END IT BY PRESSING THE STOP BUTTON HERE IN THE APP BEFORE RELEASING PTT TO AVOID UNWANTED CLICKS.',
 			'settings.radio.voiceMessages.recordHelpFt891' => 'WAIT FOR THE [REC] INDICATOR TO BLINK AT LEAST FOUR TIMES, THEN HOLD THE PTT BUTTON AND RECORD YOUR MESSAGE. END IT BY PRESSING THE STOP BUTTON HERE IN THE APP BEFORE RELEASING PTT TO AVOID UNWANTED CLICKS.',
+			'settings.radio.voiceMessages.recordHelpK3' => 'SET MIC GAIN FOR 5 ALC BARS ON VOICE PEAKS. TAP REC (NEVER PTT), THEN M1–M4, SPEAK, AND TAP REC TO STOP. HOLD REC TO SWITCH BETWEEN THE RADIO\'S TWO BANKS.',
 			'settings.radio.voiceMessages.pill' => 'VOICE',
 			'settings.radio.voiceMessages.play' => ({required Object n}) => 'PLAY MEMORY ${n}',
 			'settings.radio.voiceMessages.stop' => 'STOP',
@@ -7566,9 +7568,9 @@ extension on TranslationsQro {
 			'settings.station.audioProblemRoute' => 'NOT HEARD HERE: HALO COULD NOT ROUTE ITS AUDIO',
 			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'NOT HEARD HERE: THE SOUND CARD ${name} IS NOT CONNECTED',
 			'settings.station.audioProblemReceiveCardOpen' => 'NOT HEARD HERE: ITS SOUND CARD WOULD NOT OPEN',
-			'settings.station.audioProblemDaxChannels' => 'NOT HEARD HERE: EVERY DAX CHANNEL ON THE RADIO IS TAKEN',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.audioProblemDaxChannels' => 'NOT HEARD HERE: EVERY DAX CHANNEL ON THE RADIO IS TAKEN',
 			'settings.station.audioProblemStream' => 'NOT HEARD HERE: THE RADIO REFUSED ITS AUDIO STREAM',
 			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'CAN\'T TALK HERE: THE MICROPHONE ${name} IS NOT CONNECTED',
 			'settings.station.audioProblemMicrophoneOpen' => 'CAN\'T TALK HERE: THE MICROPHONE WOULD NOT OPEN',
@@ -8080,9 +8082,9 @@ extension on TranslationsQro {
 			'settings.station.yaesuMeterCapture' => 'CAPTURE METER READINGS',
 			'settings.station.yaesuBinaryMeterCaptureDescription' => 'READS THE RADIO\'S POWER-OUTPUT METER AND HIGH-SWR FLAG WHILE TRANSMITTING AND PRINTS THE RAW VALUES TO THE LOG. FOR BUILDING THE SCALE YAESU DOES NOT PUBLISH — THE VALUES ARE NOT SHOWN AS METERS.',
 			'settings.station.kenwoodMeterCaptureDescription' => 'READS THE RADIO\'S S-METER WHILE RECEIVING AND ITS POWER, SWR, COMP AND ALC METERS WHILE TRANSMITTING, AND PRINTS THE RAW VALUES TO THE LOG. FOR BUILDING THE SCALES KENWOOD DOES NOT PUBLISH.',
-			'settings.station.yaesuMeterCaptureDescription' => 'READS THE RADIO\'S PO, SWR AND ALC METERS WHILE TRANSMITTING AND PRINTS THE RAW VALUES TO THE LOG. FOR BUILDING THE SCALE YAESU DOES NOT PUBLISH — THE VALUES ARE NOT SHOWN AS METERS.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.yaesuMeterCaptureDescription' => 'READS THE RADIO\'S PO, SWR AND ALC METERS WHILE TRANSMITTING AND PRINTS THE RAW VALUES TO THE LOG. FOR BUILDING THE SCALE YAESU DOES NOT PUBLISH — THE VALUES ARE NOT SHOWN AS METERS.',
 			'settings.station.telemetryInterval' => 'METER READING INTERVAL (MS)',
 			'settings.station.telemetryIntervalDescription' => 'HOW OFTEN TO READ THE RADIO\'S METERS WHILE IT IS TRANSMITTING. LEAVE BLANK FOR THE FASTEST THIS CONNECTION CAN HANDLE, UP TO 200 MS.',
 			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => 'A WHOLE NUMBER OF MILLISECONDS, ${min} TO ${max}',
@@ -8594,9 +8596,9 @@ extension on TranslationsQro {
 			'spotting.setFrequencyFirst' => 'SET A FREQUENCY FIRST.',
 			'spotting.nothingToSpot' => 'NOTHING TO SPOT — NO EXTENSION OFFERS SPOTTING HERE.',
 			'spotting.noSuchSource' => ({required Object source, required Object sources}) => 'NO SPOT SOURCE MATCHES "${source}" — INSTALLED: ${sources}.',
-			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" ISN\'T SPOTTING HERE — ON OFFER: ${sources}.',
 			_ => null,
 		} ?? switch (path) {
+			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" ISN\'T SPOTTING HERE — ON OFFER: ${sources}.',
 			'spotting.selfSpotTo' => ({required Object sources}) => 'SELF-SPOT TO ${sources}?',
 			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'SELF-SPOT TO ${sources} WITH "${comment}"?',
 			'spotting.selfSpottingTo' => ({required Object sources}) => 'SELF-SPOTTING TO ${sources}…',

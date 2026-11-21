@@ -209,7 +209,8 @@ class EquipmentModel {
   /// How to record a voice memory on THIS radio, where the CAT command is
   /// only half the procedure — the FT-891 wants the operator on PTT while
   /// the DVS records, which no protocol can express and no operator can
-  /// guess. Shown in the memory's dialog, beside Record. Null where the
+  /// guess — or where the front panel is the whole procedure, as on a K3,
+  /// whose CAT records nothing. Shown in the memory's dialog, beside Record. Null where the
   /// radio needs no explanation, which is most of them.
   ///
   /// On the MODEL rather than the driver: it describes a radio's front

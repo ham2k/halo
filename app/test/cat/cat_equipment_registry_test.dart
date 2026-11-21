@@ -907,6 +907,21 @@ void main() {
     expect(noteFor('yaesu-generic'), isNull);
   });
 
+  test('the K3 and K3S, whose CAT records nothing, say how their front panel does', () {
+    // The KDVR3 records only from the panel, and a PTT pressed before REC
+    // transmits instead — the one step an operator coming from a Yaesu gets
+    // backwards. The two entries are one radio line: one string, not two
+    // that can drift apart.
+    final k3 = registry.modelFor('k3')?.recordingHelp;
+    final k3s = registry.modelFor('k3s')?.recordingHelp;
+    expect(k3, isNotNull);
+    expect(k3, contains('REC (never PTT)'));
+    expect(k3s, k3);
+    // The KX2 and KX3 record from their panel too, by a different
+    // procedure: no note rather than the K3's.
+    expect(registry.modelFor('kx3')?.recordingHelp, isNull);
+  });
+
   for (final model in registry.models) {
     group('model ${model.key}', () {
       test('has at least one way in', () => expect(model.variants, isNotEmpty));

@@ -1958,6 +1958,7 @@
         "namedOnRadio": "saved in the radio, where its other clients see it too.",
         "recordHelpYaesuDvs": "wait for the [rec] indicator on the radio, then hold the ptt button and record your message. end it by pressing the stop button here in the app before releasing ptt to avoid unwanted clicks.",
         "recordHelpFt891": "wait for the [rec] indicator to blink at least four times, then hold the ptt button and record your message. end it by pressing the stop button here in the app before releasing ptt to avoid unwanted clicks.",
+        "recordHelpK3": "set mic gain for 5 alc bars on voice peaks. tap rec (never ptt), then m1–m4, speak, and tap rec to stop. hold rec to switch between the radio's two banks.",
         "pill": "voice",
         "play": "play memory $n",
         "stop": "stop",

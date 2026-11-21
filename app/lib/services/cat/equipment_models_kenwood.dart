@@ -395,6 +395,9 @@ const k3Model = EquipmentModel(
   manufacturer: elecraftBrand,
   category: kCategoryTransceiver,
   name: _k3Name,
+  // CAT plays M1-M4 and records nothing: the KDVR3 records only from the
+  // front panel, and a PTT pressed before REC transmits instead.
+  recordingHelp: _k3RecordingHelp,
   variants: [
     EquipmentVariant(
       key: _k3SerialKey,
@@ -414,6 +417,7 @@ const k3sModel = EquipmentModel(
   manufacturer: elecraftBrand,
   category: kCategoryTransceiver,
   name: _k3sName,
+  recordingHelp: _k3RecordingHelp,
   variants: [
     EquipmentVariant(
       key: _k3sSerialKey,
@@ -446,6 +450,10 @@ String _elecraftGenericName() => t.settings.station.models.elecraftGeneric;
 String _k3Name() => t.settings.station.models.k3;
 
 String _k3sName() => t.settings.station.models.k3s;
+
+/// The KDVR3 procedure, from the K3S Owner's Manual (rev. A1, p. 31) and the
+/// KDVR3 installation manual (rev. C, p. 14). Shared by the K3 and K3S.
+String _k3RecordingHelp() => t.settings.radio.voiceMessages.recordHelpK3;
 
 String _kx2Name() => t.settings.station.models.kx2;
 

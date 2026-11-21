@@ -4921,6 +4921,7 @@ class _Translations$settings$radio$voiceMessages$qrp extends Translations$settin
 	@override String get namedOnRadio => 'saved in the radio, where its other clients see it too.';
 	@override String get recordHelpYaesuDvs => 'wait for the [rec] indicator on the radio, then hold the ptt button and record your message. end it by pressing the stop button here in the app before releasing ptt to avoid unwanted clicks.';
 	@override String get recordHelpFt891 => 'wait for the [rec] indicator to blink at least four times, then hold the ptt button and record your message. end it by pressing the stop button here in the app before releasing ptt to avoid unwanted clicks.';
+	@override String get recordHelpK3 => 'set mic gain for 5 alc bars on voice peaks. tap rec (never ptt), then m1–m4, speak, and tap rec to stop. hold rec to switch between the radio\'s two banks.';
 	@override String get pill => 'voice';
 	@override String play({required Object n}) => 'play memory ${n}';
 	@override String get stop => 'stop';
@@ -7108,6 +7109,7 @@ extension on TranslationsQrp {
 			'settings.radio.voiceMessages.namedOnRadio' => 'saved in the radio, where its other clients see it too.',
 			'settings.radio.voiceMessages.recordHelpYaesuDvs' => 'wait for the [rec] indicator on the radio, then hold the ptt button and record your message. end it by pressing the stop button here in the app before releasing ptt to avoid unwanted clicks.',
 			'settings.radio.voiceMessages.recordHelpFt891' => 'wait for the [rec] indicator to blink at least four times, then hold the ptt button and record your message. end it by pressing the stop button here in the app before releasing ptt to avoid unwanted clicks.',
+			'settings.radio.voiceMessages.recordHelpK3' => 'set mic gain for 5 alc bars on voice peaks. tap rec (never ptt), then m1–m4, speak, and tap rec to stop. hold rec to switch between the radio\'s two banks.',
 			'settings.radio.voiceMessages.pill' => 'voice',
 			'settings.radio.voiceMessages.play' => ({required Object n}) => 'play memory ${n}',
 			'settings.radio.voiceMessages.stop' => 'stop',
@@ -7566,9 +7568,9 @@ extension on TranslationsQrp {
 			'settings.station.audioProblemRoute' => 'not heard here: halo could not route its audio',
 			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'not heard here: the sound card ${name} is not connected',
 			'settings.station.audioProblemReceiveCardOpen' => 'not heard here: its sound card would not open',
-			'settings.station.audioProblemDaxChannels' => 'not heard here: every dax channel on the radio is taken',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.audioProblemDaxChannels' => 'not heard here: every dax channel on the radio is taken',
 			'settings.station.audioProblemStream' => 'not heard here: the radio refused its audio stream',
 			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'can\'t talk here: the microphone ${name} is not connected',
 			'settings.station.audioProblemMicrophoneOpen' => 'can\'t talk here: the microphone would not open',
@@ -8080,9 +8082,9 @@ extension on TranslationsQrp {
 			'settings.station.yaesuMeterCapture' => 'capture meter readings',
 			'settings.station.yaesuBinaryMeterCaptureDescription' => 'reads the radio\'s power-output meter and high-swr flag while transmitting and prints the raw values to the log. for building the scale yaesu does not publish — the values are not shown as meters.',
 			'settings.station.kenwoodMeterCaptureDescription' => 'reads the radio\'s s-meter while receiving and its power, swr, comp and alc meters while transmitting, and prints the raw values to the log. for building the scales kenwood does not publish.',
-			'settings.station.yaesuMeterCaptureDescription' => 'reads the radio\'s po, swr and alc meters while transmitting and prints the raw values to the log. for building the scale yaesu does not publish — the values are not shown as meters.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.yaesuMeterCaptureDescription' => 'reads the radio\'s po, swr and alc meters while transmitting and prints the raw values to the log. for building the scale yaesu does not publish — the values are not shown as meters.',
 			'settings.station.telemetryInterval' => 'meter reading interval (ms)',
 			'settings.station.telemetryIntervalDescription' => 'how often to read the radio\'s meters while it is transmitting. leave blank for the fastest this connection can handle, up to 200 ms.',
 			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => 'a whole number of milliseconds, ${min} to ${max}',
@@ -8594,9 +8596,9 @@ extension on TranslationsQrp {
 			'spotting.setFrequencyFirst' => 'set a frequency first.',
 			'spotting.nothingToSpot' => 'nothing to spot — no extension offers spotting here.',
 			'spotting.noSuchSource' => ({required Object source, required Object sources}) => 'no spot source matches "${source}" — installed: ${sources}.',
-			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" isn\'t spotting here — on offer: ${sources}.',
 			_ => null,
 		} ?? switch (path) {
+			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" isn\'t spotting here — on offer: ${sources}.',
 			'spotting.selfSpotTo' => ({required Object sources}) => 'self-spot to ${sources}?',
 			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'self-spot to ${sources} with "${comment}"?',
 			'spotting.selfSpottingTo' => ({required Object sources}) => 'self-spotting to ${sources}…',

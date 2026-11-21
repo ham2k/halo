@@ -827,12 +827,14 @@ class CatKeying {
   bool get voiceMessagesNamedOnRadio => voiceMessagesAreLocal && _radioHeldMemories(station.localKeyingRadio).isNotEmpty;
 
   /// How to record a memory on radio1, where the radio needs saying — see
-  /// [EquipmentModel.recordingHelp]. Null when nothing can record, or when
-  /// the radio's own procedure needs no explaining. Carries the model's NAME
-  /// with it: the note is about one rig's front panel, and the operator has
-  /// to know which rig is being described.
+  /// [EquipmentModel.recordingHelp]. Null unless radio1's own memories are
+  /// the keyer, or when the radio's own procedure needs no explaining. Asked
+  /// whether or not CAT can record: a radio that records only from its front
+  /// panel needs its procedure said most. Carries the model's NAME with it:
+  /// the note is about one rig's front panel, and the operator has to know
+  /// which rig is being described.
   ({String model, String text})? get voiceRecordingHelp {
-    if (_voiceKeyer?.canRecordVoice != true || _voiceKeyer is ComputerVoiceKeyer) return null;
+    if (_voiceKeyer == null || _voiceKeyer is ComputerVoiceKeyer) return null;
     // The LOCAL node: a peer's rig has a front panel nobody here can reach.
     final uuid = station.localKeyingRadio;
     if (uuid == null) return null;

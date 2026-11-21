@@ -631,9 +631,11 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
                   padding: rowInset.copyWith(bottom: Space.xl),
                   child: Text(m.recordOnRadio, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.8))),
                 ),
-              // Under the buttons: it explains what to do AFTER pressing
-              // Record, not what Record is (EquipmentModel.recordingHelp).
-              if (keyer.canRecordVoice && keyer.voiceRecordingHelp != null)
+              // Under the buttons: it explains the radio's half of recording
+              // — after pressing Record, or in its place on a radio whose
+              // CAT records nothing — not what Record is
+              // (EquipmentModel.recordingHelp).
+              if (keyer.voiceRecordingHelp != null)
                 Padding(
                   padding: rowInset.copyWith(bottom: Space.xl),
                   child: Text.rich(
