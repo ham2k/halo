@@ -443,6 +443,8 @@ class _Translations$operation$cw extends Translations$operation$en {
 	@override String get spotKeysNoneDown => '—· ——— / —— ——— ·—· · / ··· ·——· ——— — ··· / —·· ——— ·—— —· / — ···· · / —··· ·— —· —··';
 	@override String get spotKeysNoMultUp => '—· ——— / —— ——— ·—· · / —· · ·—— / —— ··— ·—·· — ·· ·——· ·—·· ·· · ·—· ··· / ··— ·——· / — ···· · / —··· ·— —· —··';
 	@override String get spotKeysNoMultDown => '—· ——— / —— ——— ·—· · / —· · ·—— / —— ··— ·—·· — ·· ·——· ·—·· ·· · ·—· ··· / —·· ——— ·—— —· / — ···· · / —··· ·— —· —··';
+	@override String get spotKeysWrappedUp => '·—— ·—· ·— ·——· ·——· · —·· / ·— ·—· ——— ··— —· —·· / — ——— / — ···· · / —··· ——— — — ——— —— / ——— ··—· / — ···· · / —··· ·— —· —··';
+	@override String get spotKeysWrappedDown => '·—— ·—· ·— ·——· ·——· · —·· / ·— ·—· ——— ··— —· —·· / — ——— / — ···· · / — ——— ·——· / ——— ··—· / — ···· · / —··· ·— —· —··';
 	@override String get locationNone => '—· ——— — / ··· · —';
 	@override String get generalOperation => '——· · —· · ·—· ·— ·—·· / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override late final _Translations$operation$lifecycle$cw lifecycle = _Translations$operation$lifecycle$cw._(_root);
@@ -5936,6 +5938,8 @@ extension on TranslationsCw {
 			'operation.spotKeysNoneDown' => '—· ——— / —— ——— ·—· · / ··· ·——· ——— — ··· / —·· ——— ·—— —· / — ···· · / —··· ·— —· —··',
 			'operation.spotKeysNoMultUp' => '—· ——— / —— ——— ·—· · / —· · ·—— / —— ··— ·—·· — ·· ·——· ·—·· ·· · ·—· ··· / ··— ·——· / — ···· · / —··· ·— —· —··',
 			'operation.spotKeysNoMultDown' => '—· ——— / —— ——— ·—· · / —· · ·—— / —— ··— ·—·· — ·· ·——· ·—·· ·· · ·—· ··· / —·· ——— ·—— —· / — ···· · / —··· ·— —· —··',
+			'operation.spotKeysWrappedUp' => '·—— ·—· ·— ·——· ·——· · —·· / ·— ·—· ——— ··— —· —·· / — ——— / — ···· · / —··· ——— — — ——— —— / ——— ··—· / — ···· · / —··· ·— —· —··',
+			'operation.spotKeysWrappedDown' => '·—— ·—· ·— ·——· ·——· · —·· / ·— ·—· ——— ··— —· —·· / — ——— / — ···· · / — ——— ·——· / ——— ··—· / — ···· · / —··· ·— —· —··',
 			'operation.locationNone' => '—· ——— — / ··· · —',
 			'operation.generalOperation' => '——· · —· · ·—· ·— ·—·· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'operation.lifecycle.paused' => '·——· ·— ··— ··· · —··',
@@ -6021,10 +6025,10 @@ extension on TranslationsCw {
 			'operation.layout.layouts.menuNew' => '—· · ·—— …',
 			'operation.layout.layouts.menuExport' => '· —··— ·——· ——— ·—· — …',
 			'operation.layout.layouts.menuImport' => '·· —— ·——· ——— ·—· — …',
-			'operation.layout.layouts.menuTitle' => '·—·· ·— —·—— ——— ··— — ···',
-			'operation.layout.layouts.newTitle' => '—· · ·—— / ·—·· ·— —·—— ——— ··— —',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.layouts.menuTitle' => '·—·· ·— —·—— ——— ··— — ···',
+			'operation.layout.layouts.newTitle' => '—· · ·—— / ·—·· ·— —·—— ——— ··— —',
 			'operation.layout.layouts.editTitle' => '· —·· ·· — / ·—·· ·— —·—— ——— ··— —',
 			'operation.layout.layouts.edit' => '· —·· ·· —',
 			'operation.layout.layouts.duplicateCurrent' => '—·· ··— ·——· ·—·· ·· —·—· ·— — · / —·—· ··— ·—· ·—· · —· — / ·—·· ·— —·—— ——— ··— —',
@@ -6535,10 +6539,10 @@ extension on TranslationsCw {
 			'mapsView.facilities' => '·——· ·— ·—· —·— / ··—· ·— —·—· ·· ·—·· ·· — ·· · ···',
 			'mapsView.boundaries' => '—··· ——— ··— —· —·· ·— ·—· ·· · ···',
 			'mapsView.currentLocation' => '—·—· ··— ·—· ·—· · —· — / ·—·· ——— —·—· ·— — ·· ——— —·',
-			'mapsView.noMatches' => ({required Object text}) => '—· ——— — ···· ·· —· ——· / —— ·— — —·—· ···· · ··· / “ ${text} ”',
-			'mapsView.picksAt' => ({required num count, required Object where}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·—· · ··—· · ·—· · —· —·—· · / ·— — / ${where}', other: '${count} / ·—· · ··—· · ·—· · —· —·—· · ··· / ·— — / ${where}', ), 
 			_ => null,
 		} ?? switch (path) {
+			'mapsView.noMatches' => ({required Object text}) => '—· ——— — ···· ·· —· ——· / —— ·— — —·—· ···· · ··· / “ ${text} ”',
+			'mapsView.picksAt' => ({required num count, required Object where}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·—· · ··—· · ·—· · —· —·—· · / ·— — / ${where}', other: '${count} / ·—· · ··—· · ·—· · —· —·—· · ··· / ·— — / ${where}', ), 
 			'mapsView.startOperation' => '··· — ·— ·—· — / ·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·· — ···· / — ···· · ··· · / ·—· · ··—· · ·—· · —· —·—· · ···',
 			'activitiesView.title' => '·— —·—· — ·· ···— ·· — ·· · ···',
 			'activitiesView.activitiesCountZero' => '—· ——— / ·— —·—· — ·· ···— ·· — ·· · ··· / ··· · ·—·· · —·—· — · —··',
@@ -7049,10 +7053,10 @@ extension on TranslationsCw {
 			'settings.radio.cwMessages.repeatShort' => '·—· · ·——· · ·— — / —— ·————',
 			'settings.radio.cwMessages.cooldown' => '—·—· ——— ——— ·—·· —·· ——— ·—— —· / —··· · ··—· ——— ·—· · / ·—· · ·——· · ·— —',
 			'settings.radio.cwMessages.cooldownSeconds' => ({required Object n}) => '${n} / ··· · —·—· ——— —· —·· ···',
-			'settings.radio.cwMessages.repeatWait' => '·—· · ·——· · ·— — ·· —· ——·',
-			'settings.radio.cwMessages.keyboard' => '— —·—— ·——· · / — ——— / ··· · —· —··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.cwMessages.repeatWait' => '·—· · ·——· · ·— — ·· —· ——·',
+			'settings.radio.cwMessages.keyboard' => '— —·—— ·——· · / — ——— / ··· · —· —··',
 			'settings.radio.cwMessages.keyboardField' => '— —·—— ·——· · / — ——— / ··· · —· —··',
 			'settings.radio.cwMessages.help' => '···· · ·—·· ·——·',
 			'settings.radio.cwMessages.helpTitle' => '·—— ·—· ·· — ·· —· ——· / —·—· ·—— / —— · ··· ··· ·— ——· · ···',
@@ -7563,10 +7567,10 @@ extension on TranslationsCw {
 			'settings.station.audioProblemReceiveCard' => ({required Object name}) => '—· ——— — / ···· · ·— ·—· —·· / ···· · ·—· · ———··· / — ···· · / ··· ——— ··— —· —·· / —·—· ·— ·—· —·· / ${name} / ·· ··· / —· ——— — / —·—· ——— —· —· · —·—· — · —··',
 			'settings.station.audioProblemReceiveCardOpen' => '—· ——— — / ···· · ·— ·—· —·· / ···· · ·—· · ———··· / ·· — ··· / ··· ——— ··— —· —·· / —·—· ·— ·—· —·· / ·—— ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —·',
 			'settings.station.audioProblemDaxChannels' => '—· ——— — / ···· · ·— ·—· —·· / ···· · ·—· · ———··· / · ···— · ·—· —·—— / —·· ·— —··— / —·—· ···· ·— —· —· · ·—·· / ——— —· / — ···· · / ·—· ·— —·· ·· ——— / ·· ··· / — ·— —·— · —·',
-			'settings.station.audioProblemStream' => '—· ——— — / ···· · ·— ·—· —·· / ···· · ·—· · ———··· / — ···· · / ·—· ·— —·· ·· ——— / ·—· · ··—· ··— ··· · —·· / ·· — ··· / ·— ··— —·· ·· ——— / ··· — ·—· · ·— ——',
-			'settings.station.audioProblemMicrophone' => ({required Object name}) => '—·—· ·— —· ·————· — / — ·— ·—·· —·— / ···· · ·—· · ———··· / — ···· · / —— ·· —·—· ·—· ——— ·——· ···· ——— —· · / ${name} / ·· ··· / —· ——— — / —·—· ——— —· —· · —·—· — · —··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.audioProblemStream' => '—· ——— — / ···· · ·— ·—· —·· / ···· · ·—· · ———··· / — ···· · / ·—· ·— —·· ·· ——— / ·—· · ··—· ··— ··· · —·· / ·· — ··· / ·— ··— —·· ·· ——— / ··· — ·—· · ·— ——',
+			'settings.station.audioProblemMicrophone' => ({required Object name}) => '—·—· ·— —· ·————· — / — ·— ·—·· —·— / ···· · ·—· · ———··· / — ···· · / —— ·· —·—· ·—· ——— ·——· ···· ——— —· · / ${name} / ·· ··· / —· ——— — / —·—· ——— —· —· · —·—· — · —··',
 			'settings.station.audioProblemMicrophoneOpen' => '—·—· ·— —· ·————· — / — ·— ·—·· —·— / ···· · ·—· · ———··· / — ···· · / —— ·· —·—· ·—· ——— ·——· ···· ——— —· · / ·—— ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —·',
 			'settings.station.audioProblemTalkStream' => '—·—· ·— —· ·————· — / — ·— ·—·· —·— / ···· · ·—· · ———··· / — ···· · / ·—· ·— —·· ·· ——— / ·—· · ··—· ··— ··· · —·· / — ···· · / —— ·· —·—· ·—· ——— ·——· ···· ——— —· · / ··· — ·—· · ·— ——',
 			'settings.station.audioProblemTalkCard' => ({required Object name}) => '—·—· ·— —· ·————· — / — ·— ·—·· —·— / ···· · ·—· · ———··· / — ···· · / ··· ——— ··— —· —·· / —·—· ·— ·—· —·· / ${name} / ·· ··· / —· ——— — / —·—· ——— —· —· · —·—· — · —··',
@@ -8077,10 +8081,10 @@ extension on TranslationsCw {
 			'settings.station.yaesuBinaryMeterCaptureDescription' => '·—· · ·— —·· ··· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ·——· ——— ·—— · ·—· —····— ——— ··— — ·——· ··— — / —— · — · ·—· / ·— —· —·· / ···· ·· ——· ···· —····— ··· ·—— ·—· / ··—· ·—·· ·— ——· / ·—— ···· ·· ·—·· · / — ·—· ·— —· ··· —— ·· — — ·· —· ——· / ·— —· —·· / ·——· ·—· ·· —· — ··· / — ···· · / ·—· ·— ·—— / ···— ·— ·—·· ··— · ··· / — ——— / — ···· · / ·—·· ——— ——· ·—·—·— / ··—· ——— ·—· / —··· ··— ·· ·—·· —·· ·· —· ——· / — ···· · / ··· —·—· ·— ·—·· · / —·—— ·— · ··· ··— / —·· ——— · ··· / —· ——— — / ·——· ··— —··· ·—·· ·· ··· ···· / — / — ···· · / ···— ·— ·—·· ··— · ··· / ·— ·—· · / —· ——— — / ··· ···· ——— ·—— —· / ·— ··· / —— · — · ·—· ··· ·—·—·—',
 			'settings.station.kenwoodMeterCaptureDescription' => '·—· · ·— —·· ··· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ··· —····— —— · — · ·—· / ·—— ···· ·· ·—·· · / ·—· · —·—· · ·· ···— ·· —· ——· / ·— —· —·· / ·· — ··· / ·——· ——— ·—— · ·—· ——··—— / ··· ·—— ·—· ——··—— / —·—· ——— —— ·——· / ·— —· —·· / ·— ·—·· —·—· / —— · — · ·—· ··· / ·—— ···· ·· ·—·· · / — ·—· ·— —· ··· —— ·· — — ·· —· ——· ——··—— / ·— —· —·· / ·——· ·—· ·· —· — ··· / — ···· · / ·—· ·— ·—— / ···— ·— ·—·· ··— · ··· / — ——— / — ···· · / ·—·· ——— ——· ·—·—·— / ··—· ——— ·—· / —··· ··— ·· ·—·· —·· ·· —· ——· / — ···· · / ··· —·—· ·— ·—·· · ··· / —·— · —· ·—— ——— ——— —·· / —·· ——— · ··· / —· ——— — / ·——· ··— —··· ·—·· ·· ··· ···· ·—·—·—',
 			'settings.station.yaesuMeterCaptureDescription' => '·—· · ·— —·· ··· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ·——· ——— ——··—— / ··· ·—— ·—· / ·— —· —·· / ·— ·—·· —·—· / —— · — · ·—· ··· / ·—— ···· ·· ·—·· · / — ·—· ·— —· ··· —— ·· — — ·· —· ——· / ·— —· —·· / ·——· ·—· ·· —· — ··· / — ···· · / ·—· ·— ·—— / ···— ·— ·—·· ··— · ··· / — ——— / — ···· · / ·—·· ——— ——· ·—·—·— / ··—· ——— ·—· / —··· ··— ·· ·—·· —·· ·· —· ——· / — ···· · / ··· —·—· ·— ·—·· · / —·—— ·— · ··· ··— / —·· ——— · ··· / —· ——— — / ·——· ··— —··· ·—·· ·· ··· ···· / — / — ···· · / ···— ·— ·—·· ··— · ··· / ·— ·—· · / —· ——— — / ··· ···· ——— ·—— —· / ·— ··· / —— · — · ·—· ··· ·—·—·—',
-			'settings.station.telemetryInterval' => '—— · — · ·—· / ·—· · ·— —·· ·· —· ——· / ·· —· — · ·—· ···— ·— ·—·· / —·——· —— ··· —·——·—',
-			'settings.station.telemetryIntervalDescription' => '···· ——— ·—— / ——— ··—· — · —· / — ——— / ·—· · ·— —·· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —— · — · ·—· ··· / ·—— ···· ·· ·—·· · / ·· — / ·· ··· / — ·—· ·— —· ··· —— ·· — — ·· —· ——· ·—·—·— / ·—·· · ·— ···— · / —··· ·—·· ·— —· —·— / ··—· ——— ·—· / — ···· · / ··—· ·— ··· — · ··· — / — ···· ·· ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / —·—· ·— —· / ···· ·— —· —·· ·—·· · ——··—— / ··— ·——· / — ——— / ··——— ————— ————— / —— ··· ·—·—·—',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.telemetryInterval' => '—— · — · ·—· / ·—· · ·— —·· ·· —· ——· / ·· —· — · ·—· ···— ·— ·—·· / —·——· —— ··· —·——·—',
+			'settings.station.telemetryIntervalDescription' => '···· ——— ·—— / ——— ··—· — · —· / — ——— / ·—· · ·— —·· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —— · — · ·—· ··· / ·—— ···· ·· ·—·· · / ·· — / ·· ··· / — ·—· ·— —· ··· —— ·· — — ·· —· ——· ·—·—·— / ·—·· · ·— ···— · / —··· ·—·· ·— —· —·— / ··—· ——— ·—· / — ···· · / ··—· ·— ··· — · ··· — / — ···· ·· ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / —·—· ·— —· / ···· ·— —· —·· ·—·· · ——··—— / ··— ·——· / — ——— / ··——— ————— ————— / —— ··· ·—·—·—',
 			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => '·— / ·—— ···· ——— ·—·· · / —· ··— —— —··· · ·—· / ——— ··—· / —— ·· ·—·· ·—·· ·· ··· · —·—· ——— —· —·· ··· ——··—— / ${min} / — ——— / ${max}',
 			'settings.station.pollInterval' => '·· —·· ·—·· · / ·——· ——— ·—·· ·—·· ·· —· ——· / ·· —· — · ·—· ···— ·— ·—·· / —·——· —— ··· —·——·—',
 			'settings.station.pollIntervalDescription' => ({required Object fallback}) => '···· ——— ·—— / ——— ··—· — · —· / — ——— / ·— ··· —·— / — ···· · / ·—· ·— —·· ·· ——— / ··—· ——— ·—· / ·· — ··· / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ·— —· —·· / —— ——— —·· · / ·—— ···· ·· ·—·· · / —· · ·· — ···· · ·—· / ·· ··· / —·—· ···· ·— —· ——· ·· —· ——· ·—·—·— / ·—·· · ·— ···— · / —··· ·—·· ·— —· —·— / ··—· ——— ·—· / ${fallback} / —— ··· ·—·—·—',
@@ -8591,10 +8595,10 @@ extension on TranslationsCw {
 			'spotting.nothingToSpot' => '—· ——— — ···· ·· —· ——· / — ——— / ··· ·——· ——— — / — / —· ——— / · —··— — · —· ··· ·· ——— —· / ——— ··—· ··—· · ·—· ··· / ··· ·——· ——— — — ·· —· ——· / ···· · ·—· · ·—·—·—',
 			'spotting.noSuchSource' => ({required Object source, required Object sources}) => '—· ——— / ··· ·——· ——— — / ··· ——— ··— ·—· —·—· · / —— ·— — —·—· ···· · ··· / ·—··—· ${source} ·—··—· / — / ·· —· ··· — ·— ·—·· ·—·· · —·· ———··· / ${sources} ·—·—·—',
 			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '·—··—· ${source} ·—··—· / ·· ··· —· ·————· — / ··· ·——· ——— — — ·· —· ——· / ···· · ·—· · / — / ——— —· / ——— ··—· ··—· · ·—· ———··· / ${sources} ·—·—·—',
-			'spotting.selfSpotTo' => ({required Object sources}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — / — ——— / ${sources} ··——··',
-			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — / — ——— / ${sources} / ·—— ·· — ···· / ·—··—· ${comment} ·—··—· ··——··',
 			_ => null,
 		} ?? switch (path) {
+			'spotting.selfSpotTo' => ({required Object sources}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — / — ——— / ${sources} ··——··',
+			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — / — ——— / ${sources} / ·—— ·· — ···· / ·—··—· ${comment} ·—··—· ··——··',
 			'spotting.selfSpottingTo' => ({required Object sources}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — — ·· —· ——· / — ——— / ${sources} …',
 			'spotting.selfSpottingToComment' => ({required Object sources, required Object comment}) => '··· · ·—·· ··—· —····— ··· ·——· ——— — — ·· —· ——· / — ——— / ${sources} ———··· / ${comment}',
 			'spotting.spotLastTo' => ({required Object sources}) => '··· ·——· ——— — / — ···· · / ·—·· ·— ··· — / ·—·· ——— ——· ——· · —·· / ——·— ··· ——— / — ——— / ${sources} ··——··',

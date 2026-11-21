@@ -961,6 +961,12 @@ class Translations$operation$en {
 	/// en: 'No more new multipliers down the band'
 	String get spotKeysNoMultDown => 'No more new multipliers down the band';
 
+	/// en: 'Wrapped around to the bottom of the band'
+	String get spotKeysWrappedUp => 'Wrapped around to the bottom of the band';
+
+	/// en: 'Wrapped around to the top of the band'
+	String get spotKeysWrappedDown => 'Wrapped around to the top of the band';
+
 	/// en: 'Not set'
 	String get locationNone => 'Not set';
 
@@ -12708,6 +12714,8 @@ extension on Translations {
 			'operation.spotKeysNoneDown' => 'No more spots down the band',
 			'operation.spotKeysNoMultUp' => 'No more new multipliers up the band',
 			'operation.spotKeysNoMultDown' => 'No more new multipliers down the band',
+			'operation.spotKeysWrappedUp' => 'Wrapped around to the bottom of the band',
+			'operation.spotKeysWrappedDown' => 'Wrapped around to the top of the band',
 			'operation.locationNone' => 'Not set',
 			'operation.generalOperation' => 'General Operation',
 			'operation.lifecycle.paused' => 'Paused',
@@ -12793,10 +12801,10 @@ extension on Translations {
 			'operation.layout.layouts.menuNew' => 'New…',
 			'operation.layout.layouts.menuExport' => 'Export…',
 			'operation.layout.layouts.menuImport' => 'Import…',
-			'operation.layout.layouts.menuTitle' => 'Layouts',
-			'operation.layout.layouts.newTitle' => 'New Layout',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.layouts.menuTitle' => 'Layouts',
+			'operation.layout.layouts.newTitle' => 'New Layout',
 			'operation.layout.layouts.editTitle' => 'Edit Layout',
 			'operation.layout.layouts.edit' => 'Edit',
 			'operation.layout.layouts.duplicateCurrent' => 'Duplicate current layout',
@@ -13307,10 +13315,10 @@ extension on Translations {
 			'mapsView.facilities' => 'Park facilities',
 			'mapsView.boundaries' => 'Boundaries',
 			'mapsView.currentLocation' => 'Current location',
-			'mapsView.noMatches' => ({required Object text}) => 'Nothing matches “${text}”',
-			'mapsView.picksAt' => ({required num count, required Object where}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} Reference at ${where}', other: '${count} References at ${where}', ), 
 			_ => null,
 		} ?? switch (path) {
+			'mapsView.noMatches' => ({required Object text}) => 'Nothing matches “${text}”',
+			'mapsView.picksAt' => ({required num count, required Object where}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} Reference at ${where}', other: '${count} References at ${where}', ), 
 			'mapsView.startOperation' => 'Start an operation with these references',
 			'activitiesView.title' => 'Activities',
 			'activitiesView.activitiesCountZero' => 'No Activities Selected',
@@ -13821,10 +13829,10 @@ extension on Translations {
 			'settings.radio.cwMessages.repeatShort' => 'Repeat M1',
 			'settings.radio.cwMessages.cooldown' => 'Cooldown before repeat',
 			'settings.radio.cwMessages.cooldownSeconds' => ({required Object n}) => '${n} seconds',
-			'settings.radio.cwMessages.repeatWait' => 'Repeating',
-			'settings.radio.cwMessages.keyboard' => 'Type to send',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.cwMessages.repeatWait' => 'Repeating',
+			'settings.radio.cwMessages.keyboard' => 'Type to send',
 			'settings.radio.cwMessages.keyboardField' => 'Type to send',
 			'settings.radio.cwMessages.help' => 'Help',
 			'settings.radio.cwMessages.helpTitle' => 'Writing CW Messages',
@@ -14335,10 +14343,10 @@ extension on Translations {
 			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'Not heard here: the sound card ${name} is not connected',
 			'settings.station.audioProblemReceiveCardOpen' => 'Not heard here: its sound card would not open',
 			'settings.station.audioProblemDaxChannels' => 'Not heard here: every DAX channel on the radio is taken',
-			'settings.station.audioProblemStream' => 'Not heard here: the radio refused its audio stream',
-			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'Can\'t talk here: the microphone ${name} is not connected',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.audioProblemStream' => 'Not heard here: the radio refused its audio stream',
+			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'Can\'t talk here: the microphone ${name} is not connected',
 			'settings.station.audioProblemMicrophoneOpen' => 'Can\'t talk here: the microphone would not open',
 			'settings.station.audioProblemTalkStream' => 'Can\'t talk here: the radio refused the microphone stream',
 			'settings.station.audioProblemTalkCard' => ({required Object name}) => 'Can\'t talk here: the sound card ${name} is not connected',
@@ -14849,10 +14857,10 @@ extension on Translations {
 			'settings.station.yaesuBinaryMeterCaptureDescription' => 'Reads the radio\'s power-output meter and high-SWR flag while transmitting and prints the raw values to the log. For building the scale Yaesu does not publish — the values are not shown as meters.',
 			'settings.station.kenwoodMeterCaptureDescription' => 'Reads the radio\'s S-meter while receiving and its power, SWR, COMP and ALC meters while transmitting, and prints the raw values to the log. For building the scales Kenwood does not publish.',
 			'settings.station.yaesuMeterCaptureDescription' => 'Reads the radio\'s PO, SWR and ALC meters while transmitting and prints the raw values to the log. For building the scale Yaesu does not publish — the values are not shown as meters.',
-			'settings.station.telemetryInterval' => 'Meter reading interval (ms)',
-			'settings.station.telemetryIntervalDescription' => 'How often to read the radio\'s meters while it is transmitting. Leave blank for the fastest this connection can handle, up to 200 ms.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.telemetryInterval' => 'Meter reading interval (ms)',
+			'settings.station.telemetryIntervalDescription' => 'How often to read the radio\'s meters while it is transmitting. Leave blank for the fastest this connection can handle, up to 200 ms.',
 			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => 'A whole number of milliseconds, ${min} to ${max}',
 			'settings.station.pollInterval' => 'Idle polling interval (ms)',
 			'settings.station.pollIntervalDescription' => ({required Object fallback}) => 'How often to ask the radio for its frequency and mode while neither is changing. Leave blank for ${fallback} ms.',
@@ -15363,10 +15371,10 @@ extension on Translations {
 			'spotting.nothingToSpot' => 'Nothing to spot — no extension offers spotting here.',
 			'spotting.noSuchSource' => ({required Object source, required Object sources}) => 'No spot source matches "${source}" — installed: ${sources}.',
 			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" isn\'t spotting here — on offer: ${sources}.',
-			'spotting.selfSpotTo' => ({required Object sources}) => 'Self-spot to ${sources}?',
-			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'Self-spot to ${sources} with "${comment}"?',
 			_ => null,
 		} ?? switch (path) {
+			'spotting.selfSpotTo' => ({required Object sources}) => 'Self-spot to ${sources}?',
+			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'Self-spot to ${sources} with "${comment}"?',
 			'spotting.selfSpottingTo' => ({required Object sources}) => 'Self-spotting to ${sources}…',
 			'spotting.selfSpottingToComment' => ({required Object sources, required Object comment}) => 'Self-spotting to ${sources}: ${comment}',
 			'spotting.spotLastTo' => ({required Object sources}) => 'Spot the last logged QSO to ${sources}?',

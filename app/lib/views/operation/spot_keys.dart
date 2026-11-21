@@ -24,6 +24,8 @@ const _commands = [
   (id: spotsPreviousMultCommandId, higher: false, mult: true),
 ];
 
+const _noticeKey = 'spot-keys';
+
 final _arrows = {LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowRight};
 
 /// How far from a spot the VFO can sit and still be on it: past the widest
@@ -85,13 +87,16 @@ class SpotKeys {
       takeKeyEvent(event);
       final tuned = services.radio.vfo(vfo);
       final spots = spotKeysCandidates(services, operation, vfo: vfo, mult: command.mult);
-      final spot = spotKeysStep(spots, freqKHz: tuned.freq, higher: command.higher, landed: _landed[vfo]);
-      if (spot == null) {
-        // Said once a press: a held key's repeats would restate it each time.
-        if (event is KeyDownEvent) {
+      // A held key stops at the band's end; the next press goes round.
+      final step = spotKeysStep(spots, freqKHz: tuned.freq, higher: command.higher, landed: _landed[vfo], wrap: event is KeyDownEvent);
+      // One key for every notice, so the latest press's replaces the last's.
+      if (step == null) {
+        // Said by a fresh press, and by a held key's first repeat to reach the
+        // end: the repeats after it would only restate it.
+        if (event is KeyDownEvent || !services.statusBar.items.any((item) => item.key == _noticeKey)) {
           final o = t.operation;
           services.statusBar.setMessage(
-            key: 'spot-keys:none',
+            key: _noticeKey,
             icon: 'keyboard',
             text: switch ((command.mult, command.higher)) {
               (false, true) => o.spotKeysNoneUp,
@@ -103,6 +108,17 @@ class SpotKeys {
           );
         }
         return true;
+      }
+      final spot = step.spot;
+      if (step.wrapped) {
+        services.statusBar.setMessage(
+          key: _noticeKey,
+          icon: 'keyboard',
+          text: command.higher ? t.operation.spotKeysWrappedUp : t.operation.spotKeysWrappedDown,
+          dismissAfter: StatusBarService.completedDismissDelay,
+        );
+      } else {
+        services.statusBar.clear(_noticeKey);
       }
       // Where the VFO stood: the suggestion tunes it a frame later, and a
       // repeat arriving first must step on rather than find this spot again.
@@ -178,7 +194,9 @@ bool _worthNothing(Map<String, dynamic> spot, Map<String, num> values) {
 String spotKeysKey(Map<String, dynamic> spot) => '${asSpotString(asSpotMap(spot['their'])?['call'])}@${asSpotNum(spot['freq'])?.toDouble()}';
 
 /// The spot one press [higher] or lower goes to among [spots], or null with
-/// none that way.
+/// none that way. With [wrap], past the last spot that way it goes round to
+/// the first from the other end of the band, `wrapped` — unless that is the
+/// station the press started on, the only one there is.
 ///
 /// From [landed], the station last suggested, while the VFO is still on it
 /// ([spotKeysOnSpotKHz]) or still where it stood for the press that suggested
@@ -186,7 +204,13 @@ String spotKeysKey(Map<String, dynamic> spot) => '${asSpotString(asSpotMap(spot[
 /// frequency — whether or not that station is still among [spots], since
 /// logging it strikes it. Otherwise the nearest spot clear of the VFO's
 /// frequency [freqKHz]: the lowest or highest on the band when the VFO has none.
-Map<String, dynamic>? spotKeysStep(List<Map<String, dynamic>> spots, {required double? freqKHz, required bool higher, SpotKeysLanding? landed}) {
+({Map<String, dynamic> spot, bool wrapped})? spotKeysStep(
+  List<Map<String, dynamic>> spots, {
+  required double? freqKHz,
+  required bool higher,
+  SpotKeysLanding? landed,
+  bool wrap = false,
+}) {
   double freqOf(Map<String, dynamic> spot) => asSpotNum(spot['freq'])?.toDouble() ?? 0;
   int order(double freqA, String keyA, double freqB, String keyB) => switch (freqA.compareTo(freqB)) {
     0 => keyA.compareTo(keyB),
@@ -197,19 +221,20 @@ Map<String, dynamic>? spotKeysStep(List<Map<String, dynamic>> spots, {required d
       if (freqOf(spot) > 0) spot,
   ]..sort((a, b) => order(freqOf(a), spotKeysKey(a), freqOf(b), spotKeysKey(b)));
   if (sorted.isEmpty) return null;
-  if (freqKHz == null || freqKHz <= 0) return higher ? sorted.first : sorted.last;
-  if (landed != null && ((landed.freq - freqKHz).abs() <= spotKeysOnSpotKHz || landed.from == freqKHz)) {
+  if (freqKHz == null || freqKHz <= 0) return (spot: higher ? sorted.first : sorted.last, wrapped: false);
+  final onLanded = landed != null && ((landed.freq - freqKHz).abs() <= spotKeysOnSpotKHz || landed.from == freqKHz);
+  final Map<String, dynamic>? next;
+  if (onLanded) {
     int fromLanded(Map<String, dynamic> spot) => order(freqOf(spot), spotKeysKey(spot), landed.freq, landed.key);
-    return higher ? sorted.where((spot) => fromLanded(spot) > 0).firstOrNull : sorted.where((spot) => fromLanded(spot) < 0).lastOrNull;
-  }
-  if (higher) {
-    for (final spot in sorted) {
-      if (freqOf(spot) > freqKHz + spotKeysOnSpotKHz) return spot;
-    }
+    next = higher ? sorted.where((spot) => fromLanded(spot) > 0).firstOrNull : sorted.where((spot) => fromLanded(spot) < 0).lastOrNull;
   } else {
-    for (final spot in sorted.reversed) {
-      if (freqOf(spot) < freqKHz - spotKeysOnSpotKHz) return spot;
-    }
+    next = higher
+        ? sorted.where((spot) => freqOf(spot) > freqKHz + spotKeysOnSpotKHz).firstOrNull
+        : sorted.where((spot) => freqOf(spot) < freqKHz - spotKeysOnSpotKHz).lastOrNull;
   }
-  return null;
+  if (next != null) return (spot: next, wrapped: false);
+  if (!wrap) return null;
+  final round = higher ? sorted.first : sorted.last;
+  final startedOn = onLanded ? spotKeysKey(round) == landed.key : (freqOf(round) - freqKHz).abs() <= spotKeysOnSpotKHz;
+  return startedOn ? null : (spot: round, wrapped: true);
 }

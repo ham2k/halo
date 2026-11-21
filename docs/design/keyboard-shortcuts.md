@@ -138,7 +138,11 @@ suggestion tunes only a frame later: the next spot in frequency order, then
 call order on one frequency. So stations spotted on one frequency are each
 reached, the one just logged and struck through included; otherwise a press
 goes to the nearest spot more than 80 Hz from the VFO. Past the last spot
-that way a press says so on the status bar. On a Mac ⌃↑ and ⌃↓ are Mission Control's and App Exposé's out
+that way a press goes round to the first from the other end of the band and
+says so on the status bar for five seconds; a held key's repeats stop at the
+end instead, saying so, so holding it never races round and round. With no
+other spot to go round to, the press says there are no more. Each press's
+notice replaces the last one's, and a press that steps on clears it. On a Mac ⌃↑ and ⌃↓ are Mission Control's and App Exposé's out
 of the box, which is why the defaults use the platform's ⌘ there.
 
 They stand aside as the VFO keys do — with a logged contact loaded, in free

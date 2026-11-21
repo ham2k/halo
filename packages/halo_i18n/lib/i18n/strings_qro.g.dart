@@ -443,6 +443,8 @@ class _Translations$operation$qro extends Translations$operation$en {
 	@override String get spotKeysNoneDown => 'NO MORE SPOTS DOWN THE BAND';
 	@override String get spotKeysNoMultUp => 'NO MORE NEW MULTIPLIERS UP THE BAND';
 	@override String get spotKeysNoMultDown => 'NO MORE NEW MULTIPLIERS DOWN THE BAND';
+	@override String get spotKeysWrappedUp => 'WRAPPED AROUND TO THE BOTTOM OF THE BAND';
+	@override String get spotKeysWrappedDown => 'WRAPPED AROUND TO THE TOP OF THE BAND';
 	@override String get locationNone => 'NOT SET';
 	@override String get generalOperation => 'GENERAL OPERATION';
 	@override late final _Translations$operation$lifecycle$qro lifecycle = _Translations$operation$lifecycle$qro._(_root);
@@ -5936,6 +5938,8 @@ extension on TranslationsQro {
 			'operation.spotKeysNoneDown' => 'NO MORE SPOTS DOWN THE BAND',
 			'operation.spotKeysNoMultUp' => 'NO MORE NEW MULTIPLIERS UP THE BAND',
 			'operation.spotKeysNoMultDown' => 'NO MORE NEW MULTIPLIERS DOWN THE BAND',
+			'operation.spotKeysWrappedUp' => 'WRAPPED AROUND TO THE BOTTOM OF THE BAND',
+			'operation.spotKeysWrappedDown' => 'WRAPPED AROUND TO THE TOP OF THE BAND',
 			'operation.locationNone' => 'NOT SET',
 			'operation.generalOperation' => 'GENERAL OPERATION',
 			'operation.lifecycle.paused' => 'PAUSED',
@@ -6021,10 +6025,10 @@ extension on TranslationsQro {
 			'operation.layout.layouts.menuNew' => 'NEW…',
 			'operation.layout.layouts.menuExport' => 'EXPORT…',
 			'operation.layout.layouts.menuImport' => 'IMPORT…',
-			'operation.layout.layouts.menuTitle' => 'LAYOUTS',
-			'operation.layout.layouts.newTitle' => 'NEW LAYOUT',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.layouts.menuTitle' => 'LAYOUTS',
+			'operation.layout.layouts.newTitle' => 'NEW LAYOUT',
 			'operation.layout.layouts.editTitle' => 'EDIT LAYOUT',
 			'operation.layout.layouts.edit' => 'EDIT',
 			'operation.layout.layouts.duplicateCurrent' => 'DUPLICATE CURRENT LAYOUT',
@@ -6535,10 +6539,10 @@ extension on TranslationsQro {
 			'mapsView.facilities' => 'PARK FACILITIES',
 			'mapsView.boundaries' => 'BOUNDARIES',
 			'mapsView.currentLocation' => 'CURRENT LOCATION',
-			'mapsView.noMatches' => ({required Object text}) => 'NOTHING MATCHES “${text}”',
-			'mapsView.picksAt' => ({required num count, required Object where}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} REFERENCE AT ${where}', other: '${count} REFERENCES AT ${where}', ), 
 			_ => null,
 		} ?? switch (path) {
+			'mapsView.noMatches' => ({required Object text}) => 'NOTHING MATCHES “${text}”',
+			'mapsView.picksAt' => ({required num count, required Object where}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} REFERENCE AT ${where}', other: '${count} REFERENCES AT ${where}', ), 
 			'mapsView.startOperation' => 'START AN OPERATION WITH THESE REFERENCES',
 			'activitiesView.title' => 'ACTIVITIES',
 			'activitiesView.activitiesCountZero' => 'NO ACTIVITIES SELECTED',
@@ -7049,10 +7053,10 @@ extension on TranslationsQro {
 			'settings.radio.cwMessages.repeatShort' => 'REPEAT M1',
 			'settings.radio.cwMessages.cooldown' => 'COOLDOWN BEFORE REPEAT',
 			'settings.radio.cwMessages.cooldownSeconds' => ({required Object n}) => '${n} SECONDS',
-			'settings.radio.cwMessages.repeatWait' => 'REPEATING',
-			'settings.radio.cwMessages.keyboard' => 'TYPE TO SEND',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.cwMessages.repeatWait' => 'REPEATING',
+			'settings.radio.cwMessages.keyboard' => 'TYPE TO SEND',
 			'settings.radio.cwMessages.keyboardField' => 'TYPE TO SEND',
 			'settings.radio.cwMessages.help' => 'HELP',
 			'settings.radio.cwMessages.helpTitle' => 'WRITING CW MESSAGES',
@@ -7563,10 +7567,10 @@ extension on TranslationsQro {
 			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'NOT HEARD HERE: THE SOUND CARD ${name} IS NOT CONNECTED',
 			'settings.station.audioProblemReceiveCardOpen' => 'NOT HEARD HERE: ITS SOUND CARD WOULD NOT OPEN',
 			'settings.station.audioProblemDaxChannels' => 'NOT HEARD HERE: EVERY DAX CHANNEL ON THE RADIO IS TAKEN',
-			'settings.station.audioProblemStream' => 'NOT HEARD HERE: THE RADIO REFUSED ITS AUDIO STREAM',
-			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'CAN\'T TALK HERE: THE MICROPHONE ${name} IS NOT CONNECTED',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.audioProblemStream' => 'NOT HEARD HERE: THE RADIO REFUSED ITS AUDIO STREAM',
+			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'CAN\'T TALK HERE: THE MICROPHONE ${name} IS NOT CONNECTED',
 			'settings.station.audioProblemMicrophoneOpen' => 'CAN\'T TALK HERE: THE MICROPHONE WOULD NOT OPEN',
 			'settings.station.audioProblemTalkStream' => 'CAN\'T TALK HERE: THE RADIO REFUSED THE MICROPHONE STREAM',
 			'settings.station.audioProblemTalkCard' => ({required Object name}) => 'CAN\'T TALK HERE: THE SOUND CARD ${name} IS NOT CONNECTED',
@@ -8077,10 +8081,10 @@ extension on TranslationsQro {
 			'settings.station.yaesuBinaryMeterCaptureDescription' => 'READS THE RADIO\'S POWER-OUTPUT METER AND HIGH-SWR FLAG WHILE TRANSMITTING AND PRINTS THE RAW VALUES TO THE LOG. FOR BUILDING THE SCALE YAESU DOES NOT PUBLISH — THE VALUES ARE NOT SHOWN AS METERS.',
 			'settings.station.kenwoodMeterCaptureDescription' => 'READS THE RADIO\'S S-METER WHILE RECEIVING AND ITS POWER, SWR, COMP AND ALC METERS WHILE TRANSMITTING, AND PRINTS THE RAW VALUES TO THE LOG. FOR BUILDING THE SCALES KENWOOD DOES NOT PUBLISH.',
 			'settings.station.yaesuMeterCaptureDescription' => 'READS THE RADIO\'S PO, SWR AND ALC METERS WHILE TRANSMITTING AND PRINTS THE RAW VALUES TO THE LOG. FOR BUILDING THE SCALE YAESU DOES NOT PUBLISH — THE VALUES ARE NOT SHOWN AS METERS.',
-			'settings.station.telemetryInterval' => 'METER READING INTERVAL (MS)',
-			'settings.station.telemetryIntervalDescription' => 'HOW OFTEN TO READ THE RADIO\'S METERS WHILE IT IS TRANSMITTING. LEAVE BLANK FOR THE FASTEST THIS CONNECTION CAN HANDLE, UP TO 200 MS.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.telemetryInterval' => 'METER READING INTERVAL (MS)',
+			'settings.station.telemetryIntervalDescription' => 'HOW OFTEN TO READ THE RADIO\'S METERS WHILE IT IS TRANSMITTING. LEAVE BLANK FOR THE FASTEST THIS CONNECTION CAN HANDLE, UP TO 200 MS.',
 			'settings.station.telemetryIntervalInvalid' => ({required Object min, required Object max}) => 'A WHOLE NUMBER OF MILLISECONDS, ${min} TO ${max}',
 			'settings.station.pollInterval' => 'IDLE POLLING INTERVAL (MS)',
 			'settings.station.pollIntervalDescription' => ({required Object fallback}) => 'HOW OFTEN TO ASK THE RADIO FOR ITS FREQUENCY AND MODE WHILE NEITHER IS CHANGING. LEAVE BLANK FOR ${fallback} MS.',
@@ -8591,10 +8595,10 @@ extension on TranslationsQro {
 			'spotting.nothingToSpot' => 'NOTHING TO SPOT — NO EXTENSION OFFERS SPOTTING HERE.',
 			'spotting.noSuchSource' => ({required Object source, required Object sources}) => 'NO SPOT SOURCE MATCHES "${source}" — INSTALLED: ${sources}.',
 			'spotting.sourceNotOffered' => ({required Object source, required Object sources}) => '"${source}" ISN\'T SPOTTING HERE — ON OFFER: ${sources}.',
-			'spotting.selfSpotTo' => ({required Object sources}) => 'SELF-SPOT TO ${sources}?',
-			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'SELF-SPOT TO ${sources} WITH "${comment}"?',
 			_ => null,
 		} ?? switch (path) {
+			'spotting.selfSpotTo' => ({required Object sources}) => 'SELF-SPOT TO ${sources}?',
+			'spotting.selfSpotToWithComment' => ({required Object sources, required Object comment}) => 'SELF-SPOT TO ${sources} WITH "${comment}"?',
 			'spotting.selfSpottingTo' => ({required Object sources}) => 'SELF-SPOTTING TO ${sources}…',
 			'spotting.selfSpottingToComment' => ({required Object sources, required Object comment}) => 'SELF-SPOTTING TO ${sources}: ${comment}',
 			'spotting.spotLastTo' => ({required Object sources}) => 'SPOT THE LAST LOGGED QSO TO ${sources}?',

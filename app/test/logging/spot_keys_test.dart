@@ -34,21 +34,61 @@ void main() {
 
   group('one press', () {
     final band = [spot('K1A', 14010), spot('K2B', 14020), spot('K3C', 14030)];
+    ({Map<String, dynamic> spot, bool wrapped})? stepping(
+      double? freq, {
+      required bool higher,
+      Map<String, dynamic>? landed,
+      double? from,
+      List<Map<String, dynamic>>? spots,
+      bool wrap = false,
+    }) => spotKeysStep(
+      spots ?? band,
+      freqKHz: freq,
+      higher: higher,
+      landed: landed == null ? null : (freq: (landed['freq'] as num).toDouble(), key: spotKeysKey(landed), from: from),
+      wrap: wrap,
+    );
     String? step(double? freq, {required bool higher, Map<String, dynamic>? landed, double? from, List<Map<String, dynamic>>? spots}) =>
-        (spotKeysStep(
-                  spots ?? band,
-                  freqKHz: freq,
-                  higher: higher,
-                  landed: landed == null ? null : (freq: (landed['freq'] as num).toDouble(), key: spotKeysKey(landed), from: from),
-                )?['their']
-                as Map?)?['call']
-            as String?;
+        (stepping(freq, higher: higher, landed: landed, from: from, spots: spots)?.spot['their'] as Map?)?['call'] as String?;
+    String? wrapping(double freq, {required bool higher, Map<String, dynamic>? landed, List<Map<String, dynamic>>? spots}) {
+      final result = stepping(freq, higher: higher, landed: landed, spots: spots, wrap: true);
+      if (result == null) return null;
+      return '${(result.spot['their'] as Map)['call']}${result.wrapped ? ' wrapped' : ''}';
+    }
 
     test('goes to the nearest spot up or down the band from the VFO, and nowhere past its end', () {
       expect(step(14015, higher: true), 'K2B');
       expect(step(14015, higher: false), 'K1A');
       expect(step(14035, higher: true), isNull);
       expect(step(14005, higher: false), isNull);
+    });
+
+    // Past the end the operator goes round to the other end rather than stop
+    // at a band edge with stations still unworked behind them; the wrap is
+    // flagged, since a press that moved the other way needs saying.
+    test('goes round to the other end of the band past the last spot, saying it did', () {
+      expect(wrapping(14015, higher: true), 'K2B');
+      expect(wrapping(14035, higher: true), 'K1A wrapped');
+      expect(wrapping(14005, higher: false), 'K3C wrapped');
+      expect(wrapping(14030, higher: true, landed: band[2]), 'K1A wrapped');
+      expect(wrapping(14010, higher: false, landed: band[0]), 'K3C wrapped');
+    });
+
+    // Going round to the station the VFO is already on is no move at all: the
+    // press says there is nothing more instead.
+    test('does not go round to the station the press started on', () {
+      final alone = [spot('K2B', 14020)];
+      expect(wrapping(14020, higher: true, spots: alone), isNull);
+      expect(wrapping(14020.05, higher: false, spots: alone, landed: alone[0]), isNull);
+      expect(wrapping(14025, higher: true, spots: alone), 'K2B wrapped', reason: 'the VFO is off it');
+    });
+
+    // On one frequency it is the station, not the frequency, that the press
+    // started on: the other station there is still somewhere to go round to.
+    test('goes round to another station on the frequency the press started on', () {
+      final pair = [spot('K2B', 14020), spot('K2Z', 14020)];
+      expect(wrapping(14020, higher: true, spots: pair, landed: pair[1]), 'K2B wrapped');
+      expect(wrapping(14020, higher: false, spots: pair, landed: pair[0]), 'K2Z wrapped');
     });
 
     // With no frequency there is nowhere to step from; the band's first spot
@@ -261,7 +301,47 @@ void main() {
     await unmount(tester);
   });
 
-  bool saidNoSpots() => services.statusBar.items.any((item) => item.key == 'spot-keys:none');
+  // A held key racing round the band again and again would never let the
+  // operator stop at its end; a fresh press goes round, and the status bar
+  // says it did for a few seconds.
+  String? notice() => services.statusBar.items.where((item) => item.key == 'spot-keys').firstOrNull?.text;
+
+  Future<bool> hold(WidgetTester tester, LogicalKeyboardKey arrow) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    final taken = await tester.sendKeyRepeatEvent(arrow);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    return taken;
+  }
+
+  // A held key racing round the band again and again would never let the
+  // operator stop at its end; a fresh press goes round, and the status bar
+  // says which end it went round to, for a few seconds.
+  testWidgets('go round to the other end of the band on a fresh press, not on a held key', (tester) async {
+    await pumpOperation(tester);
+    services.radio.setVfo('vfoA', freq: 14015, band: '20m', mode: 'CW');
+    services.spots.replaceSpots('feed', [spot('K1A', 14010), spot('K2B', 14020)]);
+    await tester.pump();
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(call(tester), 'K2B');
+    expect(await hold(tester, LogicalKeyboardKey.arrowDown), isTrue, reason: 'the repeat is a spot key');
+    expect(call(tester), 'K2B', reason: 'a repeat stops at the end');
+    expect(notice(), t.operation.spotKeysNoneUp, reason: 'and says so');
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(call(tester), 'K1A');
+    expect(notice(), t.operation.spotKeysWrappedUp, reason: 'replacing the notice the held key left');
+    await tester.pump(const Duration(seconds: 5));
+    expect(notice(), isNull, reason: 'the notice clears after 5 seconds');
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(call(tester), 'K2B', reason: 'down the band, it goes round to the top');
+    expect(notice(), t.operation.spotKeysWrappedDown);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(call(tester), 'K1A');
+    expect(notice(), isNull, reason: 'an ordinary step clears a notice left by the last press');
+    await unmount(tester);
+  });
+
+  bool saidNoSpots() => notice() != null;
 
   // A layout with no logging pane has nowhere to show a suggestion: a press
   // taken there would land on a spot that never appears, and keep landing on

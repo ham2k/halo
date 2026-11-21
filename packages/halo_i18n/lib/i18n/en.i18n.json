@@ -509,6 +509,8 @@
     "spotKeysNoneDown": "No more spots down the band",
     "spotKeysNoMultUp": "No more new multipliers up the band",
     "spotKeysNoMultDown": "No more new multipliers down the band",
+    "spotKeysWrappedUp": "Wrapped around to the bottom of the band",
+    "spotKeysWrappedDown": "Wrapped around to the top of the band",
     "locationNone": "Not set",
     "generalOperation": "General Operation",
     "lifecycle": {

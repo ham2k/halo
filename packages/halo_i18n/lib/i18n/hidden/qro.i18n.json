@@ -509,6 +509,8 @@
     "spotKeysNoneDown": "NO MORE SPOTS DOWN THE BAND",
     "spotKeysNoMultUp": "NO MORE NEW MULTIPLIERS UP THE BAND",
     "spotKeysNoMultDown": "NO MORE NEW MULTIPLIERS DOWN THE BAND",
+    "spotKeysWrappedUp": "WRAPPED AROUND TO THE BOTTOM OF THE BAND",
+    "spotKeysWrappedDown": "WRAPPED AROUND TO THE TOP OF THE BAND",
     "locationNone": "NOT SET",
     "generalOperation": "GENERAL OPERATION",
     "lifecycle": {
