@@ -381,24 +381,32 @@ void main() {
       expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Our #')).controller?.text, '12');
     });
 
-    testWidgets('a call list numbers each call in turn, not all under the displayed one', (tester) async {
-      // The displayed number is what the operator read out — but only to the
-      // first station. The rest of a pileup got the next numbers in the series.
-      // Writing the displayed number through (rather than treating it as a
-      // guess) makes this the one place it must NOT be copied.
+    testWidgets('a call list logs the call under the cursor with the number shown, and the rest one at a time', (tester) async {
+      // Logged together, the calls after the first are numbered from the log
+      // alone: blind to the number the other SO2R set shows, and sent none
+      // of them on the air before they are logged.
       final repo = allocating();
       await tester.pumpWidget(hostWith(repo));
       await startContact(tester);
       await pumpUntilSerial(tester, 'Our #');
+      TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label));
+      int serialOf(Qso qso) => (qso.refs.firstWhere((r) => r['type'] == 'cqwpx')['ourSerial'] as num).toInt();
 
       await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW,K1ABC,N1XYZ');
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      var logged = await waitForQsos(tester, 1, repository: repo);
+      expect([for (final q in logged) (q.theirCall, serialOf(q))], [('N1XYZ', 1)]);
+      expect(field('Their call').controller!.text, 'W1AW,K1ABC');
 
-      final logged = await waitForQsos(tester, 3, repository: repo);
-      expect(logged, hasLength(3));
-      final serials = [for (final qso in logged) (qso.refs.firstWhere((r) => r['type'] == 'cqwpx')['ourSerial'] as num).toInt()]..sort();
-      expect(serials, [1, 2, 3], reason: 'three stations worked, three numbers sent');
+      await pumpUntilSerial(tester, 'Our #');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await waitForQsos(tester, 2, repository: repo);
+      await pumpUntilSerial(tester, 'Our #');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      logged = await waitForQsos(tester, 3, repository: repo);
+      expect({for (final q in logged) q.theirCall: serialOf(q)}, {'N1XYZ': 1, 'K1ABC': 2, 'W1AW': 3}, reason: 'three stations worked, three numbers sent');
+      expect(field('Their call').controller!.text, isEmpty);
     });
 
     const descriptor = SequenceDescriptor(refType: 'cqwpx', field: 'ourSerial', key: 'cqwpx/serial');

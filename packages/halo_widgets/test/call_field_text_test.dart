@@ -123,4 +123,26 @@ void main() {
     expect(_at('W1AW, K1ABC', 8).templateCalls, (call: 'K1ABC', nextCall: '', nextPartial: ''));
     expect(_at('KI2D//NK2Y', 3, stacking: false).templateCalls.nextCall, '', reason: 'editing never stacks');
   });
+
+  group('pickCallAtCursor, for an entry that numbers its contacts', () {
+    // A list logged whole numbers every call past the cursor's from the log
+    // alone; one at a time, each is sent the number shown on its turn.
+    test('a list gives up the call under the cursor and keeps the rest in order', () {
+      final picked = _at('W1AW,K1ABC,N1XYZ', 6).pickCallAtCursor()!;
+      expect(picked.calls, ['K1ABC']);
+      expect(picked.remainder, 'W1AW,N1XYZ');
+      expect(_at('W1AW,K1ABC', -1).pickCallAtCursor()!.calls, ['K1ABC'], reason: 'no cursor: the last, as a stack plays out');
+    });
+
+    test("a stacked list's other calls stay in its place in the stack", () {
+      final picked = _at('KI2D//W1AB,W1AC//N1XYZ', 8).pickCallAtCursor()!;
+      expect(picked.calls, ['W1AB']);
+      expect(picked.remainder, 'KI2D//W1AC//N1XYZ');
+    });
+
+    test('one call, or a list with a part still being typed, is no pick', () {
+      expect(_at('W1AW', -1).pickCallAtCursor(), isNull);
+      expect(_at('W1AW,K1', -1).pickCallAtCursor(), isNull);
+    });
+  });
 }

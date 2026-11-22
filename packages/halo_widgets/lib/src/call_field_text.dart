@@ -208,6 +208,28 @@ class CallFieldText {
     return null;
   }
 
+  /// One call out of a list, for an entry that numbers its contacts
+  /// (logging-fields.md § A numbered entry logs one call at a time): the call
+  /// under the cursor, with the rest of the field left for the next contact,
+  /// a stacked segment's other calls back in its place. A stack's pick as
+  /// [pickStackedCall] makes it when its segment holds one call; null for a
+  /// field that is no list, or whose entries are not all calls yet.
+  StackedPick? pickCallAtCursor() {
+    final StackedPick? picked = isStack
+        ? pickStackedCall()
+        : switch (_segmentCalls(text)) {
+            final calls? when calls.length > 1 => (calls: calls, remainder: '', index: 0),
+            _ => null,
+          };
+    if (picked == null || picked.calls.length < 2) return picked;
+    final atCursor = callAtCursor;
+    final call = picked.calls.contains(atCursor) ? atCursor : picked.calls.first;
+    final others = ([...picked.calls]..remove(call)).join(',');
+    if (!isStack) return (calls: [call], remainder: others, index: 0);
+    final segments = picked.remainder.split('//')..insert(picked.index, others);
+    return (calls: [call], remainder: segments.join('//'), index: picked.index);
+  }
+
   /// The calls in one stacked segment, or null when it doesn't read as a
   /// loggable call or a comma list of them.
   static List<String>? _segmentCalls(String segment) {

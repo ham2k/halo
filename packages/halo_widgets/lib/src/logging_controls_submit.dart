@@ -540,7 +540,13 @@ extension _Submit on _LoggingControlsState {
       // Everything else is identical to a typed list, deliberately — no
       // information carries over between stacked calls either way.
       final added = <Qso>[];
-      final stacked = editingQso == null ? _callText.pickStackedCall() : null;
+      // An entry that numbers its contacts logs the call under the cursor
+      // alone, with the number shown, and leaves the rest of a list as a
+      // stack leaves its rest: each caller is sent the number shown when
+      // their turn comes, where logged together they would be numbered on
+      // the log's word alone, past the other SO2R set's.
+      final numbered = _exchange.serialSequences.isNotEmpty;
+      final stacked = editingQso == null ? ((numbered ? _callText.pickCallAtCursor() : null) ?? _callText.pickStackedCall()) : null;
       final calls = stacked?.calls ?? _callList;
       final isList = calls.length > 1;
       // `their.call` for the whole batch comes from `dataFor` below, but the

@@ -1374,6 +1374,15 @@ with no comma is just a one-item list, so this is also the common path. The
 list is all-or-nothing: one implausible entry and nothing logs (an
 incomplete one is not implausible).
 
+**A numbered entry logs one call at a time.** Where the entry sends a serial
+(a contest's numbered exchange), a list logs only the call under the cursor,
+with the number shown, and the rest stay in the field as a stack's do: each
+station worked from it is sent the number shown when its turn comes. Logged
+together, the calls after the first would be numbered from the log alone,
+blind to the number the other SO2R set is showing. A `//` segment holding a
+list plays out the same way, one call at a time, its other calls kept in
+its place.
+
 **`//` stacks calls** — a second station worked in while the first is still
 queued up. `K1ABC//W1AW` holds both, and Enter logs *one* segment: the one
 the cursor is in, or, when that isn't a callsign yet, the first one to its
