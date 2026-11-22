@@ -785,6 +785,8 @@ class _Translations$fyi$cw extends Translations$fyi$en {
 	@override String swrAlert({required Object swr}) => '···· ·· ——· ···· / ··· ·—— ·—· / ${swr}';
 	@override String swrWarning({required Object swr}) => '··· ·—— ·—· / ${swr}';
 	@override String respotIn({required Object seconds}) => '·—· · ··· ·——· ——— — — ·· —· ——· / ·· —· / ${seconds} / ···';
+	@override String spottedBy({required Object spotter}) => '··· ·——· ——— — — · —·· / —··· —·—— / ${spotter}';
+	@override String spottedByOn({required Object spotter, required Object freq}) => '··· ·——· ——— — — · —·· / —··· —·—— / ${spotter} / ——— —· / ${freq}';
 	@override String get run => '·—· ··— —·';
 	@override String get sp => '··· ·—··· ·——·';
 }
@@ -6896,6 +6898,8 @@ extension on TranslationsCw {
 			'fyi.swrAlert' => ({required Object swr}) => '···· ·· ——· ···· / ··· ·—— ·—· / ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => '··· ·—— ·—· / ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => '·—· · ··· ·——· ——— — — ·· —· ——· / ·· —· / ${seconds} / ···',
+			'fyi.spottedBy' => ({required Object spotter}) => '··· ·——· ——— — — · —·· / —··· —·—— / ${spotter}',
+			'fyi.spottedByOn' => ({required Object spotter, required Object freq}) => '··· ·——· ——— — — · —·· / —··· —·—— / ${spotter} / ——— —· / ${freq}',
 			'fyi.run' => '·—· ··— —·',
 			'fyi.sp' => '··· ·—··· ·——·',
 			'callInfo.qrz' => '——·— ·—· ——··',
@@ -7127,10 +7131,10 @@ extension on TranslationsCw {
 			'settings.radio.enterSends.semantics' => ({required Object state}) => '· —· — · ·—· / ··· · —· —·· ··· / —— · ··· ··· ·— ——· · ··· ———··· / ${state} ·—·—·— / — ·— ·——· / — ——— / —·—· ···· ·— —· ——· · ·—·—·—',
 			'settings.radio.keyerSpeed.title' => '—·— · —·—— · ·—· / ··· ·——· · · —··',
 			'settings.radio.keyerSpeed.unit' => '·—— ·——· ——',
-			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} / ·—— ·——· ——',
-			'settings.radio.keyerSpeed.pillUnknown' => '– / ·—— ·——· ——',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} / ·—— ·——· ——',
+			'settings.radio.keyerSpeed.pillUnknown' => '– / ·—— ·——· ——',
 			'settings.radio.cwMessages.title' => '—·—· ·—— / —·— · —·—— · ·—· / —— · ··· ··· ·— ——· · ···',
 			'settings.radio.cwMessages.notSupported' => '—·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ——— / —·· ——— · ··· / —· ——— — / ··· ··— ·——· ·——· ——— ·—· — / —·—· ·—— / —·— · —·—— ·· —· ——·',
 			'settings.radio.cwMessages.key' => ({required Object n}) => '—— ${n}',
@@ -7641,10 +7645,10 @@ extension on TranslationsCw {
 			'settings.station.bleConnectFailed' => '—·—· ·— —· —· ——— — / ·—· · ·— —·—· ···· / — ···· · / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · / —·· · ···— ·· —·—· · ·—·—·— / —·—· ···· · —·—· —·— / — ···· ·— — / ·· — ·————· ··· / ——— —· ——··—— / —· · ·— ·—· —··· —·—— ——··—— / ·— —· —·· / —· ——— — / —·—· ——— —· —· · —·—· — · —·· / — ——— / ·— —· ——— — ···· · ·—· / ·— ·——· ·——· ·—·—·—',
 			'settings.station.bleNoSerialService' => ({required Object services}) => '— ···· ·· ··· / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · / —·· · ···— ·· —·—· · / ···· ·— ··· / —· ——— / ··· · ·—· ·· ·— ·—·· / ··· · ·—· ···— ·· —·—· · / — ···· · / ·— ·——· ·——· / ·—· · —·—· ——— ——· —· ·· ——·· · ··· ·—·—·— / ·——· ·—·· · ·— ··· · / ·—· · ·——· ——— ·—· — / ·· — / ·—— ·· — ···· / ·· — ··· / ··· · ·—· ···— ·· —·—· · ··· ———··· / ${services}',
 			'settings.station.baudRate' => '··· ·——· · · —·· / —·——· —··· ·— ··— —·· —·——·—',
-			'settings.station.baudRateDescription' => '—— ··— ··· — / —— ·— — —·—· ···· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·— — / —— · —· ··— ·—·—·— / ·—— ·· — ···· / ·— / —— ·· ··· —— ·— — —·—· ···· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / ··· · —· —·· ··· / —··· ·— —·—· —·— / ——· ·— ·—· —··· ·— ——· · / ·— —· —·· / —· ——— / · ·—· ·—· ——— ·—· ·—·—·—',
-			'settings.station.serialRtsHigh' => '···· ——— ·—·· —·· / ·—· — ··· / ···· ·· ——· ····',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.baudRateDescription' => '—— ··— ··· — / —— ·— — —·—· ···· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·— — / —— · —· ··— ·—·—·— / ·—— ·· — ···· / ·— / —— ·· ··· —— ·— — —·—· ···· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / ··· · —· —·· ··· / —··· ·— —·—· —·— / ——· ·— ·—· —··· ·— ——· · / ·— —· —·· / —· ——— / · ·—· ·—· ——— ·—· ·—·—·—',
+			'settings.station.serialRtsHigh' => '···· ——— ·—·· —·· / ·—· — ··· / ···· ·· ——· ····',
 			'settings.station.serialRtsHighDescription' => '——— —· ·—·· —·—— / ··—· ——— ·—· / ·— / ·—· ·— —·· ·· ——— / — ···· ·— — / ·—— ·— ·· — ··· / ··—· ——— ·—· / ·—· — ··· / —··· · ··—· ——— ·—· · / ·—· · ··· ·——· ——— —· —·· ·· —· ——· ——··—— / ··· ··— —·—· ···· / ·— ··· / ·— / —·—— ·— · ··· ··— / ·—— ·· — ···· / —·—· ·— — / ·—· — ··· / — ··— ·—· —· · —·· / ——— —· ·—·—·— / ——— —· / ·— / —·· ·· ——· ·· ·—· ·· ——· ——··—— / ··· ·· ——· —· ·— ·—·· ·· —· —·— / ·— —· —·· / —— ——— ··· — / ···· ——— —— · —····— —— ·— —·· · / —·—· ·— —··· ·—·· · ··· / ·—· — ··· / ·· ··· / ·——· — — ——··—— / ·— —· —·· / ···· ——— ·—·· —·· ·· —· ——· / ·· — / ···· ·· ——· ···· / — ·—· ·— —· ··· —— ·· — ··· ·—·—·—',
 			'settings.station.serialDtrHigh' => '···· ——— ·—·· —·· / —·· — ·—· / ···· ·· ——· ····',
 			'settings.station.serialDtrHighDescription' => '——— —· ·—·· —·—— / ··—· ——— ·—· / ·— / —·—· ·— — / ·· —· — · ·—· ··—· ·— —·—· · / — ···· ·— — / —·· ·—· ·— ·—— ··· / ·· — ··· / ·——· ——— ·—— · ·—· / ··—· ·—· ——— —— / —·· — ·—· ——··—— / ··· ··— —·—· ···· / ·— ··· / ··· ——— —— · / ·—· ··· —····— ··——— ···—— ··——— / —·—· ·— —··· ·—·· · ··· / ··—· ——— ·—· / — ···· · / ··—· — —····— ———·· ·———— ——··· ·—·—·— / ——— —· / —— ·— —· —·—— / —·—· ·— —··· ·—·· · ··· / —·· — ·—· / —·— · —·—— ··· / —·—· ·—— / ——— ·—· / ·——· — — ——··—— / ·— —· —·· / ···· ——— ·—·· —·· ·· —· ——· / ·· — / ···· ·· ——· ···· / — ·—· ·— —· ··· —— ·· — ··· ·—·—·—',
@@ -8155,10 +8159,10 @@ extension on TranslationsCw {
 			'settings.station.trackFieldKey' => '—·—· ·—— / —·— · —·——',
 			'settings.station.placeholderConnectDelay' => '—·—· ——— —· —· · —·—· — / —·· · ·—·· ·— —·—— / —·——· —— ··· —·——·—',
 			'settings.station.placeholderConnectDelayDescription' => '···· ——— ·—— / ·—·· ——— —· ——· / — ···· · / ··· ·· —— ··— ·—·· ·— — · —·· / ···· ·— —· —·· ··· ···· ·— —·— · / — ·— —·— · ··· ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / —·—· ——— —· —· · —·—· — ··· / ·· —· ··· — ·— —· — ·—·· —·—— ·—·—·—',
-			'settings.station.placeholderDropAfter' => '—·· ·—· ——— ·——· / ·— ··—· — · ·—· / —·——· ··· · —·—· ——— —· —·· ··· —·——·—',
-			'settings.station.placeholderDropAfterDescription' => '—·—· ·—·· ——— ··· · / — ···· · / —·—· ——— —· —· · —·—· — ·· ——— —· / ——— —· / ·· — ··· / ——— ·—— —· ——··—— / — ——— / · —··— · ·—· —·—· ·· ··· · / — ···· · / ·—· · —·—· ——— —· —· · —·—· — / ·——· ·— — ···· ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / —· · ···— · ·—· / —·· ·—· ——— ·——· ··· ·—·—·—',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderDropAfter' => '—·· ·—· ——— ·——· / ·— ··—· — · ·—· / —·——· ··· · —·—· ——— —· —·· ··· —·——·—',
+			'settings.station.placeholderDropAfterDescription' => '—·—· ·—·· ——— ··· · / — ···· · / —·—· ——— —· —· · —·—· — ·· ——— —· / ——— —· / ·· — ··· / ——— ·—— —· ——··—— / — ——— / · —··— · ·—· —·—· ·· ··· · / — ···· · / ·—· · —·—· ——— —· —· · —·—· — / ·——· ·— — ···· ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / —· · ···— · ·—· / —·· ·—· ——— ·——· ··· ·—·—·—',
 			'settings.station.placeholderFailConnect' => '·— ·—·· ·—— ·— —·—— ··· / ··—· ·— ·· ·—·· / — ——— / —·—· ——— —· —· · —·—· —',
 			'settings.station.placeholderConnectFailure' => '— ···· ·· ··· / · ——·— ··— ·· ·——· —— · —· — / ·—— ·— ··· / — ——— ·—·· —·· / — ——— / ·—· · ··—· ··— ··· · / — ···· · / —·—· ——— —· —· · —·—· — ·· ——— —·',
 			'settings.station.placeholderFreq' => '··—· ·—· · ——·— ··— · —· —·—· —·—— / —·——· —·— ···· ——·· —·——·—',
@@ -8669,10 +8673,10 @@ extension on TranslationsCw {
 			'keyboardShortcuts.editor.add' => '·— —·· —··',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} / —··· · ·—·· ——— —· ——· ··· / — ——— / — ···· · / ·—·· ——— ——· ——· ·· —· ——· / ··—· ·· · ·—·· —·· ··· / ——— ·—· / ·— / —·· ·· ·— ·—·· ——— ——· ——··—— / ·— —· —·· / —·—· ·— —· ’ — / —··· · / —·—· ···· ·— —· ——· · —·· ·—·—·—',
 			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} / ·· ··· / ···· ——— ·—— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· ··· / ·— ·—· · / — —·—— ·——· · —·· ·—·—·— / ···· ——— ·—·· —·· / —·—· —— —·· ——··—— / —·—· — ·—· ·—·· / ——— ·—· / ·— ·—·· — / ·—— ·· — ···· / ·· — ·—·—·—',
-			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => '— ···· · / ··· —·—— ··· — · —— / —— ·— —·—— / — ·— —·— · / ${keys} / —··· · ··—· ——— ·—· · / — ···· · / ·— ·——· ·——· / ··· · · ··· / ·· — ·—·—·—',
-			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} / ·· ··· / ·— ·—·· ··· ——— / — —·—— ·——· · —·· / ·· —· / — ···· · / —·—· ·— ·—·· ·—·· / ··—· ·· · ·—·· —·· ——··—— / ··—· ——— ·—· / — ···· · / — ·· —— · / —·—· ——— —— —— ·— —· —·· ··· / ·— —· —·· / —··· ·— —· —·· / — ·— ——· ··· ·—·—·— / —··· ——— ··— —· —·· ——··—— / — ···· · / ··· ···· ——— ·—· — —·—· ··— — / ·—— ·· —· ··· / — ···· · ·—· · ·—·—·—',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => '— ···· · / ··· —·—— ··· — · —— / —— ·— —·—— / — ·— —·— · / ${keys} / —··· · ··—· ——— ·—· · / — ···· · / ·— ·——· ·——· / ··· · · ··· / ·· — ·—·—·—',
+			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} / ·· ··· / ·— ·—·· ··· ——— / — —·—— ·——· · —·· / ·· —· / — ···· · / —·—· ·— ·—·· ·—·· / ··—· ·· · ·—·· —·· ——··—— / ··—· ——— ·—· / — ···· · / — ·· —— · / —·—· ——— —— —— ·— —· —·· ··· / ·— —· —·· / —··· ·— —· —·· / — ·— ——· ··· ·—·—·— / —··· ——— ··— —· —·· ——··—— / — ···· · / ··· ···· ——— ·—· — —·—· ··— — / ·—— ·· —· ··· / — ···· · ·—· · ·—·—·—',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / ——— —· · / ——— ··—· / — ···· ·· ··· / —·—· ——— —— —— ·— —· —·· ’ ··· / —·— · —·—— ··· ·—·—·—',
 			'keyboardShortcuts.editor.takeIt' => ({required Object keys, required Object command}) => '— ·— —·— · / ${keys} / ··—· ·—· ——— —— / “ ${command} ”',
 			'keyboardShortcuts.editor.resetDefault' => '·—· · ··· · — / — ——— / —·· · ··—· ·— ··— ·—·· —',

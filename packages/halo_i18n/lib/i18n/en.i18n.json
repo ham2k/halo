@@ -1581,6 +1581,8 @@
     "swrAlert": "High SWR $swr",
     "swrWarning": "SWR $swr",
     "respotIn": "Respotting in $seconds s",
+    "spottedBy": "Spotted by $spotter",
+    "spottedByOn": "Spotted by $spotter on $freq",
     "run": "Run",
     "sp": "S&P"
   },

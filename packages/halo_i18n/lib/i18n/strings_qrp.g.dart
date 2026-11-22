@@ -785,6 +785,8 @@ class _Translations$fyi$qrp extends Translations$fyi$en {
 	@override String swrAlert({required Object swr}) => 'high swr ${swr}';
 	@override String swrWarning({required Object swr}) => 'swr ${swr}';
 	@override String respotIn({required Object seconds}) => 'respotting in ${seconds} s';
+	@override String spottedBy({required Object spotter}) => 'spotted by ${spotter}';
+	@override String spottedByOn({required Object spotter, required Object freq}) => 'spotted by ${spotter} on ${freq}';
 	@override String get run => 'run';
 	@override String get sp => 's&p';
 }
@@ -6896,6 +6898,8 @@ extension on TranslationsQrp {
 			'fyi.swrAlert' => ({required Object swr}) => 'high swr ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'swr ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'respotting in ${seconds} s',
+			'fyi.spottedBy' => ({required Object spotter}) => 'spotted by ${spotter}',
+			'fyi.spottedByOn' => ({required Object spotter, required Object freq}) => 'spotted by ${spotter} on ${freq}',
 			'fyi.run' => 'run',
 			'fyi.sp' => 's&p',
 			'callInfo.qrz' => 'qrz',
@@ -7127,10 +7131,10 @@ extension on TranslationsQrp {
 			'settings.radio.enterSends.semantics' => ({required Object state}) => 'enter sends messages: ${state}. tap to change.',
 			'settings.radio.keyerSpeed.title' => 'keyer speed',
 			'settings.radio.keyerSpeed.unit' => 'wpm',
-			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
+			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'cw keyer messages',
 			'settings.radio.cwMessages.notSupported' => 'current radio does not support cw keying',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'm${n}',
@@ -7641,10 +7645,10 @@ extension on TranslationsQrp {
 			'settings.station.bleConnectFailed' => 'cannot reach the bluetooth le device. check that it\'s on, nearby, and not connected to another app.',
 			'settings.station.bleNoSerialService' => ({required Object services}) => 'this bluetooth le device has no serial service the app recognizes. please report it with its services: ${services}',
 			'settings.station.baudRate' => 'speed (baud)',
-			'settings.station.baudRateDescription' => 'must match the radio\'s cat menu. with a mismatch, the radio sends back garbage and no error.',
-			'settings.station.serialRtsHigh' => 'hold rts high',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.baudRateDescription' => 'must match the radio\'s cat menu. with a mismatch, the radio sends back garbage and no error.',
+			'settings.station.serialRtsHigh' => 'hold rts high',
 			'settings.station.serialRtsHighDescription' => 'only for a radio that waits for rts before responding, such as a yaesu with cat rts turned on. on a digirig, signalink and most home-made cables rts is ptt, and holding it high transmits.',
 			'settings.station.serialDtrHigh' => 'hold dtr high',
 			'settings.station.serialDtrHighDescription' => 'only for a cat interface that draws its power from dtr, such as some rs-232 cables for the ft-817. on many cables dtr keys cw or ptt, and holding it high transmits.',
@@ -8155,10 +8159,10 @@ extension on TranslationsQrp {
 			'settings.station.trackFieldKey' => 'cw key',
 			'settings.station.placeholderConnectDelay' => 'connect delay (ms)',
 			'settings.station.placeholderConnectDelayDescription' => 'how long the simulated handshake takes. blank or 0 connects instantly.',
-			'settings.station.placeholderDropAfter' => 'drop after (seconds)',
-			'settings.station.placeholderDropAfterDescription' => 'close the connection on its own, to exercise the reconnect path. blank or 0 never drops.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderDropAfter' => 'drop after (seconds)',
+			'settings.station.placeholderDropAfterDescription' => 'close the connection on its own, to exercise the reconnect path. blank or 0 never drops.',
 			'settings.station.placeholderFailConnect' => 'always fail to connect',
 			'settings.station.placeholderConnectFailure' => 'this equipment was told to refuse the connection',
 			'settings.station.placeholderFreq' => 'frequency (khz)',
@@ -8669,10 +8673,10 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.editor.add' => 'add',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} belongs to the logging fields or a dialog, and can’t be changed.',
 			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} is how callsigns are typed. hold cmd, ctrl or alt with it.',
-			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'the system may take ${keys} before the app sees it.',
-			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} is also typed in the call field, for the time commands and band tags. bound, the shortcut wins there.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'the system may take ${keys} before the app sees it.',
+			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} is also typed in the call field, for the time commands and band tags. bound, the shortcut wins there.',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} is already one of this command’s keys.',
 			'keyboardShortcuts.editor.takeIt' => ({required Object keys, required Object command}) => 'take ${keys} from “${command}”',
 			'keyboardShortcuts.editor.resetDefault' => 'reset to default',

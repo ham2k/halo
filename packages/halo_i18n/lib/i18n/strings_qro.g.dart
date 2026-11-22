@@ -785,6 +785,8 @@ class _Translations$fyi$qro extends Translations$fyi$en {
 	@override String swrAlert({required Object swr}) => 'HIGH SWR ${swr}';
 	@override String swrWarning({required Object swr}) => 'SWR ${swr}';
 	@override String respotIn({required Object seconds}) => 'RESPOTTING IN ${seconds} S';
+	@override String spottedBy({required Object spotter}) => 'SPOTTED BY ${spotter}';
+	@override String spottedByOn({required Object spotter, required Object freq}) => 'SPOTTED BY ${spotter} ON ${freq}';
 	@override String get run => 'RUN';
 	@override String get sp => 'S&P';
 }
@@ -6896,6 +6898,8 @@ extension on TranslationsQro {
 			'fyi.swrAlert' => ({required Object swr}) => 'HIGH SWR ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'RESPOTTING IN ${seconds} S',
+			'fyi.spottedBy' => ({required Object spotter}) => 'SPOTTED BY ${spotter}',
+			'fyi.spottedByOn' => ({required Object spotter, required Object freq}) => 'SPOTTED BY ${spotter} ON ${freq}',
 			'fyi.run' => 'RUN',
 			'fyi.sp' => 'S&P',
 			'callInfo.qrz' => 'QRZ',
@@ -7127,10 +7131,10 @@ extension on TranslationsQro {
 			'settings.radio.enterSends.semantics' => ({required Object state}) => 'ENTER SENDS MESSAGES: ${state}. TAP TO CHANGE.',
 			'settings.radio.keyerSpeed.title' => 'KEYER SPEED',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
-			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} WPM',
-			'settings.radio.keyerSpeed.pillUnknown' => '– WPM',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} WPM',
+			'settings.radio.keyerSpeed.pillUnknown' => '– WPM',
 			'settings.radio.cwMessages.title' => 'CW KEYER MESSAGES',
 			'settings.radio.cwMessages.notSupported' => 'CURRENT RADIO DOES NOT SUPPORT CW KEYING',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -7641,10 +7645,10 @@ extension on TranslationsQro {
 			'settings.station.bleConnectFailed' => 'CANNOT REACH THE BLUETOOTH LE DEVICE. CHECK THAT IT\'S ON, NEARBY, AND NOT CONNECTED TO ANOTHER APP.',
 			'settings.station.bleNoSerialService' => ({required Object services}) => 'THIS BLUETOOTH LE DEVICE HAS NO SERIAL SERVICE THE APP RECOGNIZES. PLEASE REPORT IT WITH ITS SERVICES: ${services}',
 			'settings.station.baudRate' => 'SPEED (BAUD)',
-			'settings.station.baudRateDescription' => 'MUST MATCH THE RADIO\'S CAT MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE AND NO ERROR.',
-			'settings.station.serialRtsHigh' => 'HOLD RTS HIGH',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.baudRateDescription' => 'MUST MATCH THE RADIO\'S CAT MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE AND NO ERROR.',
+			'settings.station.serialRtsHigh' => 'HOLD RTS HIGH',
 			'settings.station.serialRtsHighDescription' => 'ONLY FOR A RADIO THAT WAITS FOR RTS BEFORE RESPONDING, SUCH AS A YAESU WITH CAT RTS TURNED ON. ON A DIGIRIG, SIGNALINK AND MOST HOME-MADE CABLES RTS IS PTT, AND HOLDING IT HIGH TRANSMITS.',
 			'settings.station.serialDtrHigh' => 'HOLD DTR HIGH',
 			'settings.station.serialDtrHighDescription' => 'ONLY FOR A CAT INTERFACE THAT DRAWS ITS POWER FROM DTR, SUCH AS SOME RS-232 CABLES FOR THE FT-817. ON MANY CABLES DTR KEYS CW OR PTT, AND HOLDING IT HIGH TRANSMITS.',
@@ -8155,10 +8159,10 @@ extension on TranslationsQro {
 			'settings.station.trackFieldKey' => 'CW KEY',
 			'settings.station.placeholderConnectDelay' => 'CONNECT DELAY (MS)',
 			'settings.station.placeholderConnectDelayDescription' => 'HOW LONG THE SIMULATED HANDSHAKE TAKES. BLANK OR 0 CONNECTS INSTANTLY.',
-			'settings.station.placeholderDropAfter' => 'DROP AFTER (SECONDS)',
-			'settings.station.placeholderDropAfterDescription' => 'CLOSE THE CONNECTION ON ITS OWN, TO EXERCISE THE RECONNECT PATH. BLANK OR 0 NEVER DROPS.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderDropAfter' => 'DROP AFTER (SECONDS)',
+			'settings.station.placeholderDropAfterDescription' => 'CLOSE THE CONNECTION ON ITS OWN, TO EXERCISE THE RECONNECT PATH. BLANK OR 0 NEVER DROPS.',
 			'settings.station.placeholderFailConnect' => 'ALWAYS FAIL TO CONNECT',
 			'settings.station.placeholderConnectFailure' => 'THIS EQUIPMENT WAS TOLD TO REFUSE THE CONNECTION',
 			'settings.station.placeholderFreq' => 'FREQUENCY (KHZ)',
@@ -8669,10 +8673,10 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.add' => 'ADD',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} BELONGS TO THE LOGGING FIELDS OR A DIALOG, AND CAN’T BE CHANGED.',
 			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} IS HOW CALLSIGNS ARE TYPED. HOLD CMD, CTRL OR ALT WITH IT.',
-			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'THE SYSTEM MAY TAKE ${keys} BEFORE THE APP SEES IT.',
-			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} IS ALSO TYPED IN THE CALL FIELD, FOR THE TIME COMMANDS AND BAND TAGS. BOUND, THE SHORTCUT WINS THERE.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'THE SYSTEM MAY TAKE ${keys} BEFORE THE APP SEES IT.',
+			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} IS ALSO TYPED IN THE CALL FIELD, FOR THE TIME COMMANDS AND BAND TAGS. BOUND, THE SHORTCUT WINS THERE.',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} IS ALREADY ONE OF THIS COMMAND’S KEYS.',
 			'keyboardShortcuts.editor.takeIt' => ({required Object keys, required Object command}) => 'TAKE ${keys} FROM “${command}”',
 			'keyboardShortcuts.editor.resetDefault' => 'RESET TO DEFAULT',

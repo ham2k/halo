@@ -1792,6 +1792,12 @@ class Translations$fyi$en {
 	/// en: 'Respotting in $seconds s'
 	String respotIn({required Object seconds}) => 'Respotting in ${seconds} s';
 
+	/// en: 'Spotted by $spotter'
+	String spottedBy({required Object spotter}) => 'Spotted by ${spotter}';
+
+	/// en: 'Spotted by $spotter on $freq'
+	String spottedByOn({required Object spotter, required Object freq}) => 'Spotted by ${spotter} on ${freq}';
+
 	/// en: 'Run'
 	String get run => 'Run';
 
@@ -13758,6 +13764,8 @@ extension on Translations {
 			'fyi.swrAlert' => ({required Object swr}) => 'High SWR ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Respotting in ${seconds} s',
+			'fyi.spottedBy' => ({required Object spotter}) => 'Spotted by ${spotter}',
+			'fyi.spottedByOn' => ({required Object spotter, required Object freq}) => 'Spotted by ${spotter} on ${freq}',
 			'fyi.run' => 'Run',
 			'fyi.sp' => 'S&P',
 			'callInfo.qrz' => 'QRZ',
@@ -13989,10 +13997,10 @@ extension on Translations {
 			'settings.radio.enterSends.semantics' => ({required Object state}) => 'Enter Sends Messages: ${state}. Tap to change.',
 			'settings.radio.keyerSpeed.title' => 'Keyer speed',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
-			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
+			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CW Keyer Messages',
 			'settings.radio.cwMessages.notSupported' => 'Current radio does not support CW keying',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -14503,10 +14511,10 @@ extension on Translations {
 			'settings.station.bleConnectFailed' => 'Cannot reach the Bluetooth LE device. Check that it\'s on, nearby, and not connected to another app.',
 			'settings.station.bleNoSerialService' => ({required Object services}) => 'This Bluetooth LE device has no serial service the app recognizes. Please report it with its services: ${services}',
 			'settings.station.baudRate' => 'Speed (baud)',
-			'settings.station.baudRateDescription' => 'Must match the radio\'s CAT menu. With a mismatch, the radio sends back garbage and no error.',
-			'settings.station.serialRtsHigh' => 'Hold RTS high',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.baudRateDescription' => 'Must match the radio\'s CAT menu. With a mismatch, the radio sends back garbage and no error.',
+			'settings.station.serialRtsHigh' => 'Hold RTS high',
 			'settings.station.serialRtsHighDescription' => 'Only for a radio that waits for RTS before responding, such as a Yaesu with CAT RTS turned on. On a Digirig, SignaLink and most home-made cables RTS is PTT, and holding it high transmits.',
 			'settings.station.serialDtrHigh' => 'Hold DTR high',
 			'settings.station.serialDtrHighDescription' => 'Only for a CAT interface that draws its power from DTR, such as some RS-232 cables for the FT-817. On many cables DTR keys CW or PTT, and holding it high transmits.',
@@ -15017,10 +15025,10 @@ extension on Translations {
 			'settings.station.trackFieldKey' => 'CW Key',
 			'settings.station.placeholderConnectDelay' => 'Connect delay (ms)',
 			'settings.station.placeholderConnectDelayDescription' => 'How long the simulated handshake takes. Blank or 0 connects instantly.',
-			'settings.station.placeholderDropAfter' => 'Drop after (seconds)',
-			'settings.station.placeholderDropAfterDescription' => 'Close the connection on its own, to exercise the reconnect path. Blank or 0 never drops.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderDropAfter' => 'Drop after (seconds)',
+			'settings.station.placeholderDropAfterDescription' => 'Close the connection on its own, to exercise the reconnect path. Blank or 0 never drops.',
 			'settings.station.placeholderFailConnect' => 'Always fail to connect',
 			'settings.station.placeholderConnectFailure' => 'This equipment was told to refuse the connection',
 			'settings.station.placeholderFreq' => 'Frequency (kHz)',
@@ -15531,10 +15539,10 @@ extension on Translations {
 			'keyboardShortcuts.editor.add' => 'Add',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} belongs to the logging fields or a dialog, and can’t be changed.',
 			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} is how callsigns are typed. Hold Cmd, Ctrl or Alt with it.',
-			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'The system may take ${keys} before the app sees it.',
-			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} is also typed in the call field, for the time commands and band tags. Bound, the shortcut wins there.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'The system may take ${keys} before the app sees it.',
+			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} is also typed in the call field, for the time commands and band tags. Bound, the shortcut wins there.',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} is already one of this command’s keys.',
 			'keyboardShortcuts.editor.takeIt' => ({required Object keys, required Object command}) => 'Take ${keys} from “${command}”',
 			'keyboardShortcuts.editor.resetDefault' => 'Reset to Default',

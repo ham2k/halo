@@ -105,6 +105,7 @@ import 'settings_service.dart';
 import 'spot_board_service.dart';
 import 'spots_board_store.dart';
 import 'spots_service.dart';
+import 'spotted_watch.dart';
 import 'spotting_settings.dart';
 import 'fyi_service.dart';
 import 'status_bar_service.dart';
@@ -495,6 +496,10 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
   /// boot: nothing else touches it.
   late final SwrWatch swrWatch = SwrWatch(cat: cat, fyi: fyi);
   late final StyleWatch styleWatch = StyleWatch(cat: cat, fyi: fyi, settings: settings);
+
+  /// Another station's spot of ours, as the FYI area reports it. Started by
+  /// the boot.
+  late final SpottedWatch spottedWatch = SpottedWatch(spots: spots, operation: () => spotBoard.operation, radio: radio, fyi: fyi);
   late final PanelRadioService panelRadio = PanelRadioService(
     cat,
     radio,

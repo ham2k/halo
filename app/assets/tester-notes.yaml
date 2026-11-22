@@ -18,6 +18,7 @@ upcoming:
     - "New Integrations dialog replaces Imports, with per-operation switches for extension integrations"
     - "New spot keys: ⌘↑/⌘↓ (Ctrl elsewhere) step through spots, ⇧ for multipliers"
     - "New auto-respot countdown in the FYI area, 15 s ahead and the last 5"
+    - "New FYI line when another station spots you"
 
 "195":
   changes:
