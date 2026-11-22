@@ -1752,8 +1752,11 @@ Frequency, Band and Mode and the More pane edit the contact, so they move
 where it is measured from instead, as does a spot that fills the entry and
 tunes the radio for it. Like the operator's own wipe it leaves manual time
 entry, back to the live clock, and its undo goes back into it; unlike it, it
-leaves focus and the command line's message alone: the gesture was made at
-the radio, not the panel.
+leaves the command line's message alone. Focus goes back to the callsign
+field only from another of the set's main fields, where the next station is
+what the operator will type: anywhere else — the other SO2R set, the log, an
+open control — they are working there, and the gesture was made at the
+radio, not the panel.
 
 What the radio reports is not always a move. For three seconds after the
 entry's own write, and after the radio connects, whatever it reports becomes

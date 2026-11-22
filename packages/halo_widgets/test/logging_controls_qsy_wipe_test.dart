@@ -51,6 +51,25 @@ void main() {
     expect(tunedRadio.vfoA.mode, 'SSB');
   });
 
+  testWidgets("a QSY wipe puts the keyboard back in Call from the set's other fields, and nowhere else", (tester) async {
+    await tester.pumpWidget(host());
+    TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label).first);
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+    field('Rcvd').focusNode!.requestFocus();
+    await tester.pump();
+    await tune(tester, freq: 14250);
+    // Left in Rcvd, the next call typed lands in the report.
+    expect(field('Their call').focusNode!.hasFocus, isTrue, reason: 'the next station is what the operator types next');
+
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'K1ABC');
+    // Focus outside the set's fields: the other SO2R set, the log, a control.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tune(tester, freq: 14300);
+    expect(field('Their call').controller!.text, isEmpty);
+    expect(field('Their call').focusNode!.hasFocus, isFalse, reason: 'a QSY at the radio never takes the keyboard from where the operator is working');
+  });
+
   testWidgets('a nudge on a voice keeps the entry, and the nudges add up from where it started', (tester) async {
     await tester.pumpWidget(host());
     await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');

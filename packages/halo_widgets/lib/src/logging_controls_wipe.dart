@@ -188,7 +188,9 @@ extension _WipeAndUndo on _LoggingControlsState {
   /// [startedOn] with it.
   ///
   /// It leaves manual time entry as the operator's wipe does, and its undo
-  /// goes back into it — but leaves focus alone: the gesture was made at the
+  /// goes back into it. Focus goes back to Call only from another of this
+  /// set's main fields: anywhere else — the other SO2R set, the log, a
+  /// control — the operator is working there, and the gesture was made at the
   /// radio, not this panel.
   void _wipeOnQsy(Vfo startedOn) {
     // Dropped, not flushed: a frequency still being typed belongs to the
@@ -203,7 +205,8 @@ extension _WipeAndUndo on _LoggingControlsState {
     // As a seed, not an edit: the wipe writes the VFO's new frequency into
     // the field, which read as typed stops the panel following the radio and
     // pushes that frequency back at it five seconds on.
-    _draft.populate(() => _wipe(focusCall: false, inPlace: true));
+    final inFields = _ladder.primaryFocusOrder.any((node) => node.hasFocus);
+    _draft.populate(() => _wipe(focusCall: inFields, inPlace: true));
   }
 
   void _stashForUndo(Map<String, dynamic> data) {
