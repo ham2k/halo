@@ -579,6 +579,28 @@ void main() {
     expect(field('Their call').controller!.selection.baseOffset, field('Their call').controller!.text.length);
   });
 
+  testWidgets('Shift-Space walks back call → rcvd → sent', (tester) async {
+    await tester.pumpWidget(host());
+    TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label));
+    Future<void> shiftSpace() async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+    }
+
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+    await tester.pump();
+    await shiftSpace();
+    // Unbound, a shifted space reaches the call field as text and walks FORWARD.
+    expect(field('Rcvd').focusNode!.hasFocus, isTrue, reason: 'back from Call wraps to the last field, as Shift-Tab does');
+    expect(field('Their call').controller!.text, 'W1AW');
+    await shiftSpace();
+    expect(field('Sent').focusNode!.hasFocus, isTrue);
+    await shiftSpace();
+    expect(field('Their call').focusNode!.hasFocus, isTrue);
+  });
+
   testWidgets('space cycles through contest exchange fields, not just the built-in ones', (tester) async {
     // A contest exchange is a PRIMARY field, so it takes its turn in the same
     // keyboard cycle as Sent/Rcvd — an operator running a contest never leaves
@@ -1023,6 +1045,25 @@ void main() {
 
     expect(field('Their call').controller!.text, 'RELOAD ', reason: 'the space is a literal parameter character here');
     expect(field('Their call').focusNode!.hasFocus, isTrue, reason: 'focus must not advance mid-command');
+  });
+
+  testWidgets('Shift-Space is a literal character while a command awaits its parameter, even typed at once', (tester) async {
+    // Read off the debounced interpretation alone, "RELOAD" Shift-Spaced in
+    // one motion walks the operator back a field with the space lost.
+    Future<Map<String, dynamic>?> fakeReloadPrefix(String input, [Map<String, dynamic>? operation, Map<String, dynamic>? qso, bool execute = false]) async {
+      if (input.trim().toUpperCase() == 'RELOAD') return {'expectsParams': true};
+      return null;
+    }
+
+    await tester.pumpWidget(host(commands: CommandHooks(interpretCommand: fakeReloadPrefix)));
+    TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label));
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'RELOAD');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(field('Their call').controller!.text, 'RELOAD ');
+    expect(field('Their call').focusNode!.hasFocus, isTrue);
   });
 
   group('the entry row is a loop, not a waypoint', () {

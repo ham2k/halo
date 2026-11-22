@@ -192,6 +192,16 @@ class LoggingFocusLadder {
     if (next != null) fields[next].focus.requestFocus();
   }
 
+  /// Moves focus to the primary field before this one, as Shift-Tab does:
+  /// wrapping from Call to the last, caret at the end of the value.
+  void retreatPrimaryFocus() {
+    final fields = config().primaryFields();
+    final current = fields.indexWhere((f) => f.focus.hasFocus);
+    // Nothing focused counts as sitting on Call, so the walk starts at the last field.
+    final previous = _nextStop(fields, current < 0 ? 0 : current, forward: false);
+    if (previous != null) movePrimaryFocus(previous, caretAtStart: false);
+  }
+
   /// The index of the field Space and Tab stop at after (or, going back,
   /// before) [index], wrapping at both ends and passing over every
   /// `skipFocus` field. Null when no other field takes a stop.

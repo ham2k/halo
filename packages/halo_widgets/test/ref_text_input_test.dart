@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
@@ -41,6 +42,19 @@ void main() {
     expect(field.enableSuggestions, isFalse, reason: 'no predictive suggestions');
     expect(field.smartDashesType, SmartDashesType.disabled, reason: 'no smart dashes');
     expect(field.smartQuotesType, SmartQuotesType.disabled, reason: 'no smart quotes');
+  });
+
+  testWidgets('Space and Shift-Space both type the separator', (tester) async {
+    // Inside the logging panel, a shifted space unbound here is the panel's
+    // Shift-Space, which walks back a field and loses the separator.
+    await tester.pumpWidget(build());
+    await tester.tap(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'K-1234');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'K-1234 ');
   });
 
   group('transforms', () {

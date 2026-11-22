@@ -732,6 +732,11 @@ from the callsign field goes to the last main field. This deliberately
 breaks the platform default of continuing on through the rest of the
 screen's focusable elements — the entry row is a loop, not a waypoint.
 
+**Shift-Space** is Shift-Tab's move: the previous main field, wrapping from
+the callsign field to the last. Where Space types a space — the callsign
+field in free-text entry, Notes, a spot's comment — so does Shift-Space: a
+shifted word break is still one.
+
 **Right arrow** at the last position of a field's value moves to the first
 position of the next field; **left arrow** at the first position moves to
 the last position of the previous field. Both wrap between the first and

@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/cat/cw_live_typing.dart';
 import 'package:ham2k_logger/services/cat/drivers/cw_send_queue.dart';
+import 'package:ham2k_logger/views/cw_typing_field.dart';
 
 void main() {
   late List<String> sent;
@@ -192,5 +195,35 @@ void main() {
       expect(typing.done, isTrue);
       expect(sent, ['CQ ', 'DE'], reason: 'a timeout is not an Escape: what was typed goes out');
     });
+  });
+
+  testWidgets('a space typed with Shift held is a word break, not the logging panel\'s walk back a field', (tester) async {
+    var walkedBack = 0;
+    final typing = start();
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: Scaffold(
+            // The logging panel's bindings, which hold the keyer control and this field.
+            body: CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.space): () {},
+                const SingleActivator(LogicalKeyboardKey.space, shift: true): () => walkedBack++,
+              },
+              child: CwTypingField(typing: typing),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'CQ');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(walkedBack, 0);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'CQ ', reason: 'a shifted space lost here runs two words together on the air');
+    typing.cancel();
   });
 }

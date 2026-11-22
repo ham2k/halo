@@ -121,6 +121,39 @@ extension _SpaceAndNumbers on _LoggingControlsState {
     // shortcut.
   }
 
+  /// Shift-Space: Space's walk backwards, Shift-Tab's move. A field that takes
+  /// spaces takes this one too — a shifted word break in a note, or in a
+  /// command's parameter, is still a word break.
+  Future<void> _handleShiftSpace() async {
+    if (_callFocus.hasFocus) {
+      if (_command.fieldAcceptsSpaces) {
+        _insertAtCursor(_callController, ' ');
+        return;
+      }
+      // Asked as [_handleSpace] asks, for the same reason: the debounced
+      // interpretation lags the last keystroke, and "RELOAD" typed and
+      // Shift-Spaced in one motion is a command awaiting its parameter.
+      if (_call.isNotEmpty && widget.session.editingQso == null && widget.commands.interpretCommand != null) {
+        final (interpretation: result, :stale) = await _command.interpretNow(applyToDisplay: true);
+        if (stale || !mounted) return;
+        if (result != null && (result['expectsParams'] == true || result['mixedCase'] == true)) {
+          _insertAtCursor(_callController, ' ');
+          return;
+        }
+      }
+      _ladder.retreatPrimaryFocus();
+    } else if (_spotting.commentFocus.hasFocus) {
+      _insertAtCursor(_spotting.commentController, ' ');
+    } else if (_notesFocus.hasFocus) {
+      _insertAtCursor(_notesController, ' ');
+      _onNotesChanged(_notesController.text);
+    } else if (_ladder.primaryFocusOrder.any((node) => node.hasFocus)) {
+      // As Space does on leaving: a walked highlight is the operator's pick.
+      _exchange.acceptOnLeave();
+      _ladder.retreatPrimaryFocus();
+    }
+  }
+
   /// Whether the caret sits at the end of a value that already ends in a space
   /// — the double-space that exits a field which otherwise accepts spaces (see
   /// `_handleSpace`'s free-text branch and [VirtualSpaceFormatter]).

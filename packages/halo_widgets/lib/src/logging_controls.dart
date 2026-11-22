@@ -1199,6 +1199,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
         const SingleActivator(LogicalKeyboardKey.enter, shift: true): _handleEnter,
         const SingleActivator(LogicalKeyboardKey.numpadEnter, shift: true): _handleEnter,
         const SingleActivator(LogicalKeyboardKey.space): _handleSpace,
+        const SingleActivator(LogicalKeyboardKey.space, shift: true): _handleShiftSpace,
       },
       child: FocusTraversalGroup(
         child: Material(

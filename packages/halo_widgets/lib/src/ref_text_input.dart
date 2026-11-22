@@ -409,7 +409,12 @@ class _RefTextInputState extends State<RefTextInput> {
   @override
   Widget build(BuildContext context) {
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.space): () => _insertAtCursor(' ')},
+      // Shifted too: the logging panel binds Shift-Space to walk back a field,
+      // and would take a separator typed with Shift held.
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.space): () => _insertAtCursor(' '),
+        const SingleActivator(LogicalKeyboardKey.space, shift: true): () => _insertAtCursor(' '),
+      },
       child: TextField(
         controller: _controller,
         focusNode: _focus,

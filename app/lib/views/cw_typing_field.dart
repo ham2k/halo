@@ -93,7 +93,9 @@ class _CwTypingFieldState extends State<CwTypingField> {
         return KeyEventResult.ignored;
       },
       child: CallbackShortcuts(
-        bindings: {const SingleActivator(LogicalKeyboardKey.space): _insertSpace},
+        // Shifted too: the logging panel binds Shift-Space to walk back a
+        // field, and would take a word break typed with Shift held.
+        bindings: {const SingleActivator(LogicalKeyboardKey.space): _insertSpace, const SingleActivator(LogicalKeyboardKey.space, shift: true): _insertSpace},
         child: TextField(
           controller: _controller,
           focusNode: _focus,

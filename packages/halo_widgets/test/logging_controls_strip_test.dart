@@ -231,6 +231,20 @@ void main() {
       expect(logged.single.data['notes'], 'Ran 5W to a wire');
     });
 
+    testWidgets('Shift-Space types a word break too, rather than walking back a field', (tester) async {
+      await tester.pumpWidget(host(strip: ControlStripSettings(controlOrder: const ['time', 'radio', 'notes'])));
+      await tester.pump();
+      await openControl(tester, MdiIcons.noteOutline);
+      final notes = find.widgetWithText(TextField, 'Notes');
+      await tester.enterText(notes, 'Ran');
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(tester.widget<TextField>(notes).controller!.text, 'Ran ');
+    });
+
     testWidgets('Space types a word break instead of moving the keyboard on', (tester) async {
       // The panel binds Space panel-wide to advance the main fields. A note
       // is a sentence, so without an branch of its own here every word break

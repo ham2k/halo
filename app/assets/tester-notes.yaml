@@ -19,6 +19,7 @@ upcoming:
     - "New spot keys: ⌘↑/⌘↓ (Ctrl elsewhere) step through spots, ⇧ for multipliers"
     - "New auto-respot countdown in the FYI area, 15 s ahead and the last 5"
     - "New FYI line when another station spots you"
+    - "New Shift-Space moves back a field, as Shift-Tab does"
 
 "195":
   changes:
