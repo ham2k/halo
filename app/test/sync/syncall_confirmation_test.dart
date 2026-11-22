@@ -93,5 +93,7 @@ void main() {
     expect(services.statusBar.items.map((i) => i.text), contains(t.commands.syncAllUnavailable));
     final remaining = await tester.runAsync(() => services.qsos.syncCounts());
     expect(remaining!.total, 1);
+    // The answer clears itself after a while: waited out, so no timer outlives the test.
+    await tester.pump(commandOutcomeShownFor);
   });
 }

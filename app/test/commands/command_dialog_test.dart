@@ -1353,6 +1353,8 @@ void main() {
     gate.complete();
     await _settle(tester);
     expect(services.statusBar.items.map((i) => i.text), contains(_t(tester).commands.enableSyncFirst), reason: 'the palette is gone; the message is not');
+    // The answer clears itself after a while: waited out, so no timer outlives the test.
+    await tester.pump(commandOutcomeShownFor);
     await _unmount(tester);
   });
 

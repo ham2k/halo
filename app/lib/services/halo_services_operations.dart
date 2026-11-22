@@ -7,6 +7,10 @@
 
 part of 'halo_services.dart';
 
+/// How long an action's answer stays in the status bar
+/// ([_OperationStack.reportCommandOutcome]).
+const commandOutcomeShownFor = Duration(seconds: 10);
+
 mixin _OperationStack {
   StatusBarService get statusBar;
   CatService get cat;
@@ -84,10 +88,13 @@ mixin _OperationStack {
 
   /// Says [outcome] where `runCommandAction` says an action's answer: the
   /// command bar waiting on it ([commandResponseSink]), else the status bar —
-  /// also for an action a logging panel runs itself.
+  /// also for an action a logging panel runs itself, such as SWAP on its key —
+  /// for [commandOutcomeShownFor], as an answer to one press and not a state.
   void reportCommandOutcome(CommandActionOutcome outcome) {
     final sink = commandResponseSink;
-    if (sink == null || !sink(outcome.text, failed: outcome.failed)) statusBar.setMessage(key: 'commandAction', text: outcome.text);
+    if (sink == null || !sink(outcome.text, failed: outcome.failed)) {
+      statusBar.setMessage(key: 'commandAction', text: outcome.text, dismissAfter: commandOutcomeShownFor);
+    }
   }
 
   /// The last command response a ⌘K palette showed, and when that palette

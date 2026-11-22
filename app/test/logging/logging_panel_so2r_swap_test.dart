@@ -93,6 +93,12 @@ void main() {
     expect((callIn(tester, 'A'), callIn(tester, 'B')), ('K1ABC', 'W1AW'));
     expect(vfos(), (7025, 14025));
     expect(said(), t.commands.swapDone);
+    // An answer to one press, not a state: left up, it reads as news at the
+    // next glance, long after the swap.
+    await tester.pump(const Duration(seconds: 9));
+    expect(said(), t.commands.swapDone);
+    await tester.pump(const Duration(seconds: 1));
+    expect(said(), isNull);
     await unmount(tester);
   });
 

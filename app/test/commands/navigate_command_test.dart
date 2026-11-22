@@ -45,6 +45,8 @@ void main() {
     await services.settings.setExperimentEnabled('logs', true);
     expect(await runCommandAction(services, 'navigate', {'to': 'logs'}), isFalse);
     expect(homeRail.destination, HomeDestination.logs);
+    // The answer clears itself after a while: waited out, so no timer outlives the test.
+    await tester.pump(commandOutcomeShownFor);
   });
 
   testWidgets('a Settings panel that is turned off is refused', (tester) async {
@@ -53,12 +55,16 @@ void main() {
     expect(said(services), t.commands.goUnavailable(place: t.settings.panels.peers));
     expect(await runCommandAction(services, 'navigate', {'to': 'developer'}), isTrue);
     expect(said(services), t.commands.goUnavailable(place: t.settings.panels.developerSettings));
+    // The answer clears itself after a while: waited out, so no timer outlives the test.
+    await tester.pump(commandOutcomeShownFor);
   });
 
   testWidgets('a place the app does not know is an error, not silence', (tester) async {
     final services = (await makeHaLoServices()).services;
     expect(await runCommandAction(services, 'navigate', {'to': 'nowhere'}), isTrue);
     expect(said(services), t.commands.goUnknown(to: 'nowhere'));
+    // The answer clears itself after a while: waited out, so no timer outlives the test.
+    await tester.pump(commandOutcomeShownFor);
   });
 
   testWidgets('a dialog that refuses to close stops GO, and stays up', (tester) async {
@@ -85,5 +91,7 @@ void main() {
     expect(said(services), t.commands.goBlocked);
     expect(find.text('importing'), findsOneWidget);
     expect(homeRail.destination, HomeDestination.operations);
+    // The answer clears itself after a while: waited out, so no timer outlives the test.
+    await tester.pump(commandOutcomeShownFor);
   });
 }
