@@ -81,6 +81,16 @@ int k3WattsPerPowerBar(num setWatts) => setWatts > 12 ? 10 : 1;
 
 String buildK3ReadSwrCommand() => 'SW;';
 
+/// The power bars a K3's bargraph shows before its `SW` reads true: past the
+/// bar or two at the edges of an over, whose figures are wild. A count, not a
+/// share of the set power: a K3 folds its power back on a real mismatch, and
+/// held to half the setting, that is the reading that would go unheard.
+const k3SwrMinPowerBars = 3;
+
+/// What `SW` answers keyed with too little RF to measure: `SW209`, the same
+/// figure every time, where a real mismatch wanders from read to read.
+const k3NoSwrMeasured = 20.9;
+
 /// `SW015` → 1.5. SWR in tenths, 1.0 to 99.9. Null outside that.
 double? parseK3SwrParams(String params) {
   if (!RegExp(r'^\d{3}$').hasMatch(params)) return null;

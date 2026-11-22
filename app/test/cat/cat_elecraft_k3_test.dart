@@ -233,6 +233,23 @@ void main() {
       expect(sink.meters, isEmpty);
     });
 
+    test('SW read keyed with too little RF out is not a reading', () {
+      // Between words on SSB a K3 answers SW209 every time, and wild figures
+      // at a bar or two: averaged into the over, one such read raises the
+      // high-SWR alert on a matched antenna.
+      final session = sessionFor('k3-serial');
+      receive(session, '${_info(tx: true)}PC040;TM0;BG00T;SW065;BG01T;SW109;BG05T;SW209;BG02T;SW040;BG03T;SW012;${_info(tx: true)}');
+      expect(sink.meters.where((m) => m.$1 == RadioMeter.swr), [(RadioMeter.swr, 1.2)]);
+    });
+
+    test('a real mismatch reads with the power folded back under half the setting', () {
+      // A K3 cuts its own power on a high SWR: held to a share of the set
+      // power, the one reading that matters would be the one dropped.
+      final session = sessionFor('k3-serial');
+      receive(session, '${_info(tx: true)}PC100;TM0;BG03T;SW035;${_info(tx: true)}');
+      expect(sink.meters.where((m) => m.$1 == RadioMeter.swr), [(RadioMeter.swr, 3.5)]);
+    });
+
     test('SW answered while receiving is the last over\'s, and not reported', () {
       final session = sessionFor('k3-serial');
       receive(session, '${_info(tx: false)}SW030;${_info(tx: false)}');

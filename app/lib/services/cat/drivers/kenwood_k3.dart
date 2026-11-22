@@ -33,6 +33,10 @@ mixin _ElecraftK3 {
   /// shows ALC rather than power.
   bool? _k3MeterAlc;
 
+  /// The bars the last bargraph read showed while transmitting, on either
+  /// scale: whether the `SW` read after it had RF to measure.
+  int _k3Bars = 0;
+
   /// RX ANT switched in, from `AR`. Read ahead of `AN`, whose answer reports
   /// both.
   bool _k3RxAntenna = false;
@@ -63,6 +67,7 @@ mixin _ElecraftK3 {
     _k3Modules = null;
     _k3SetWatts = null;
     _k3MeterAlc = null;
+    _k3Bars = 0;
     _k3RxAntenna = false;
     _k3WasExtended = null;
     _k3Extended = false;
@@ -192,6 +197,7 @@ mixin _ElecraftK3 {
   void _handleK3Bargraph(String params) {
     final reading = parseK3BargraphParams(params);
     final alc = _k3MeterAlc;
+    _k3Bars = reading != null && reading.transmitting ? reading.bars : 0;
     if (reading == null || !reading.transmitting || alc == null) return;
     if (alc) {
       _hold(RadioMeter.alc, (reading.bars / k3AlcBars).clamp(0, 1), keyed: true);
@@ -202,10 +208,24 @@ mixin _ElecraftK3 {
   }
 
   /// `SW` holds the last transmission's figure after the unkey, so only a
-  /// reading taken keyed is one.
+  /// reading taken keyed is one — and only with enough RF out to measure, as
+  /// the bargraph read just before it says ([_k3SwrMeasurable]). Between
+  /// words on SSB the radio answers [k3NoSwrMeasured], or a figure as wild
+  /// at a bar or two, and an over gives only a few readings: one of those
+  /// averaged in raises a high-SWR alert on a matched antenna.
   void _handleK3Swr(String params) {
     final swr = parseK3SwrParams(params);
-    if (swr != null && _transmitting) _hold(RadioMeter.swr, swr, keyed: true);
+    if (swr == null || !_transmitting || !_k3SwrMeasurable || swr == k3NoSwrMeasured) return;
+    _hold(RadioMeter.swr, swr, keyed: true);
+  }
+
+  /// Whether the last bargraph showed enough RF for `SW` to mean anything:
+  /// [k3SwrMinPowerBars] on the power scale. Any bar on the ALC scale, which
+  /// says nothing of the power.
+  bool get _k3SwrMeasurable {
+    if (_k3Bars == 0) return false;
+    if (_k3MeterAlc != false) return true;
+    return _k3Bars >= k3SwrMinPowerBars;
   }
 
   /// ANT2 needs the KAT3, RX ANT the KXV3; with neither there is no choice to
