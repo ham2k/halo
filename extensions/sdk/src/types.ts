@@ -1404,7 +1404,9 @@ export interface ActivityHook {
   /// in-progress QSO (including any `their.guess` data from the callsign
   /// lookup pipeline) — re-supplied whenever that lookup resolves, not on
   /// every keystroke, so extensions can key a dynamic `placeholder`/
-  /// `transforms` (e.g. a DXCC-derived reference prefix) off it.
+  /// `transforms` (e.g. a DXCC-derived reference prefix) off it. `qso.opStyle`
+  /// is the style of the logging set asking (extension API 31), and it asks
+  /// again when that changes, with `qso` the style alone before a call is typed.
   loggingControls?(args: { operation: Record<string, JSONValue>; qso?: Record<string, JSONValue> }, ctx: HookContext): Promise<LoggingControlDescriptor[]>
   /// Controls shown in operation settings (e.g. "which park am I activating").
   operationControls?(args: { operation: Record<string, JSONValue>; qso?: Record<string, JSONValue> }, ctx: HookContext): Promise<LoggingControlDescriptor[]>

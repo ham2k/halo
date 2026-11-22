@@ -40,6 +40,7 @@ import 'log_find_bar.dart';
 import 'operation_lifecycle_presentation.dart';
 
 part 'logging_panel_so2r.dart';
+part 'logging_panel_styles.dart';
 
 /// Builds the QSO list's day-header/event-row vocabulary for the active
 /// locale. Month/weekday abbreviations come from `intl`'s `DateFormat`
@@ -243,7 +244,7 @@ class LoggingPanel extends StatefulWidget {
   State<LoggingPanel> createState() => _LoggingPanelState();
 }
 
-class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r {
+class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _LoggingPanelStyles {
   @override
   Qso? _selectedQso;
 
@@ -382,6 +383,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r {
     // the Radio control, without waiting for an unrelated rebuild.
     widget.services.radio.addListener(_onRadioChanged);
     widget.services.cat.addListener(_onCatChanged);
+    _startStyles();
     // A peer's rig going away or coming back is this notifier's news
     // alone — CatService hears nothing, so without this the chip keeps
     // whatever colour it had when the link dropped.
@@ -424,6 +426,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r {
     if (widget.logRequest?.serial != oldWidget.logRequest?.serial) _logRequests[_so2r ? _so2rLink.active : 'A'] = widget.logRequest;
     if (widget.draftPatch?.serial != oldWidget.draftPatch?.serial) _draftPatches[_so2r ? _so2rLink.active : 'A'] = widget.draftPatch;
     _draftSuggestions.operationUuid = widget.operation.uuid;
+    if (!identical(widget.loggingControls, oldWidget.loggingControls) || widget.operation.uuid != oldWidget.operation.uuid) _stylesStale();
   }
 
   @override
@@ -434,6 +437,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r {
     _disposeSo2r();
     widget.services.radio.removeListener(_onRadioChanged);
     widget.services.cat.removeListener(_onCatChanged);
+    _stopStyles();
     widget.services.peerRemoteRadios.removeListener(_onCatChanged);
     // Only clear if still ours — a newer logging panel may have taken over.
     if (DevBridge.instance.actionHandler == _devAction) {
@@ -1174,9 +1178,9 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r {
         onMissingRadioState: (missing) => _postMissingRadio(radio, missing),
       ),
       activities: ActivityHooks(
-        activityControls: widget.loggingControls,
+        activityControls: _controlsOf(radio),
         refreshActivityControls: (qso) => widget.services.extensions
-            .loggingControls(operationPayloadFor(widget.operation), qso: qso)
+            .loggingControls(operationPayloadFor(widget.operation), qso: _withStyle(qso, radio))
             .then((result) => result.loadFailed ? null : result.controls),
         decorateRef: widget.services.extensions.decorateRef,
       ),

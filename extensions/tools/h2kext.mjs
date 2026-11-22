@@ -91,7 +91,8 @@ import yazl from "yazl"
 /// `integration` hook category, and `host.randomBytes`; 30 a spot
 /// candidate's `value`; 31 `host.keychainSet`, with `ctx.keychain`, a
 /// scene answer's `openUrl` and a scene event's `modifiers`, the `import`
-/// hook category, and `host.protocols` with the manifest's `protocols`.
+/// hook category, `host.protocols` with the manifest's `protocols`, and a
+/// `loggingControls` request's `qso.opStyle`.
 export const H2KEXT_API_VERSION = 31
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
