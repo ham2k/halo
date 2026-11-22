@@ -175,6 +175,79 @@ class LocalSerialNumberSource implements SerialNumberSource {
   bool isConflicted(String operationUuid, SequenceRequest request, int number) => false;
 }
 
+/// The sources for several logging sets composing on one device at once —
+/// SO2R's two — when nothing else coordinates: each set is shown the
+/// sequence's next number that no other set is showing. `peek` alone gives
+/// both sets the same number, and both operators send it.
+///
+/// A set's number is held from its claim until its draft is wiped or
+/// committed; a commit puts it in the log, where `peek` moves past it.
+class LocalSetSerialNumbers {
+  final SequencesRepository sequences;
+
+  LocalSetSerialNumbers(this.sequences);
+
+  /// Operation, then label, then set: the number that set is showing.
+  final Map<String, Map<String, Map<String, int>>> _held = {};
+
+  final Map<String, SerialNumberSource> _sources = {};
+
+  /// Bumped by each set's release: a claim that was still awaiting `peek`
+  /// when its set let go holds nothing, or the number would stay held past
+  /// the release, and come back after the log had moved past it.
+  final Map<String, int> _releases = {};
+
+  /// [set]'s source — the same one each time, so the panel sees no swap.
+  SerialNumberSource forSet(String set) => _sources[set] ??= _SetSerialNumberSource(this, set);
+
+  Future<int> _claim(String set, String operationUuid, SequenceRequest request) async {
+    if (_held[operationUuid]?[request.label]?[set] case final mine?) return mine;
+    final releases = _releases[set] ?? 0;
+    var number = await sequences.peek(operationUuid, request);
+    if ((_releases[set] ?? 0) != releases) return number;
+    final bySet = (_held[operationUuid] ??= {})[request.label] ??= {};
+    // A claim that settled while `peek` awaited the database wins the slot.
+    if (bySet[set] case final raced?) return raced;
+    final others = {
+      for (final entry in bySet.entries)
+        if (entry.key != set) entry.value,
+    };
+    while (others.contains(number)) {
+      number++;
+    }
+    return bySet[set] = number;
+  }
+
+  void _release(String set, String operationUuid, Set<String>? labels) {
+    _releases[set] = (_releases[set] ?? 0) + 1;
+    final byLabel = _held[operationUuid];
+    if (byLabel == null) return;
+    for (final label in labels ?? byLabel.keys.toList()) {
+      final bySet = byLabel[label];
+      if (bySet == null) continue;
+      bySet.remove(set);
+      if (bySet.isEmpty) byLabel.remove(label);
+    }
+    if (byLabel.isEmpty) _held.remove(operationUuid);
+  }
+}
+
+class _SetSerialNumberSource implements SerialNumberSource {
+  final LocalSetSerialNumbers _sets;
+  final String _set;
+
+  _SetSerialNumberSource(this._sets, this._set);
+
+  @override
+  Future<int> claim(String operationUuid, SequenceRequest request) => _sets._claim(_set, operationUuid, request);
+
+  @override
+  void release(String operationUuid, {Map<SequenceRequest, int> committed = const {}, Set<String>? labels}) => _sets._release(_set, operationUuid, labels);
+
+  @override
+  bool isConflicted(String operationUuid, SequenceRequest request, int number) => false;
+}
+
 class SequencesRepository {
   final HaLoDatabase db;
 

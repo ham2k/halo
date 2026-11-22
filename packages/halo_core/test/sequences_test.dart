@@ -316,6 +316,58 @@ void main() {
     expect(SequenceDescriptor.fromInput({'kind': 'serial', 'refType': 'x', 'field': 'y', 'sequence': {}}, extensionKey: 'x'), isNull);
   });
 
+  test("two sets composing at once are each shown a number the other isn't", () async {
+    // SO2R: both operators' screens peek the same next number, and both send
+    // it, unless each set's number is held against the other's.
+    final sets = LocalSetSerialNumbers(sequences);
+    final a = sets.forSet('A');
+    final b = sets.forSet('B');
+    final request = _serial.requestFor(Qso(uuid: '', operationUuid: op, data: _qsoData()));
+
+    expect(await a.claim(op, request), 1);
+    expect(await b.claim(op, request), 2, reason: 'set A is already showing 1');
+    expect(await a.claim(op, request), 1, reason: 'a number shown is never changed');
+
+    // A logs its 1; B, still composing, keeps 2, and A's next is past both.
+    await qsos.add(
+      op,
+      _qsoData(
+        refs: [
+          {'type': 'cqwpx', 'serial': 1},
+        ],
+      ),
+      serialSequences: [_serial],
+    );
+    a.release(op, committed: {request: 1});
+    expect(await b.claim(op, request), 2);
+    expect(await a.claim(op, request), 3);
+
+    // B wipes: its 2 goes back, and only a set claiming afresh can be shown it.
+    b.release(op);
+    expect(await b.claim(op, request), 2);
+  });
+
+  test('a set that lets go while its claim is in flight holds nothing', () async {
+    // Held past the release, the number comes straight back on the set's next
+    // claim, even once the log has moved past it: a serial sent twice.
+    final sets = LocalSetSerialNumbers(sequences);
+    final a = sets.forSet('A');
+    final request = _serial.requestFor(Qso(uuid: '', operationUuid: op, data: _qsoData()));
+    final inFlight = a.claim(op, request);
+    a.release(op);
+    expect(await inFlight, 1);
+    await qsos.add(
+      op,
+      _qsoData(
+        refs: [
+          {'type': 'cqwpx', 'serial': 1},
+        ],
+      ),
+      serialSequences: [_serial],
+    );
+    expect(await a.claim(op, request), 2);
+  });
+
   group('the duplicate-serial mark (docs/design/contests.md §5.8.1)', () {
     test('a number already in the log is written, and the QSO says so', () async {
       // Two positions sent 1: the second record keeps the number that went

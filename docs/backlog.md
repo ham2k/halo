@@ -165,6 +165,15 @@ existing framing, so BLE gets the same protection, or `wss://` with pinned
 certificates. The media ticket then moves into that channel rather than the
 URL, and `peerProtocolVersion` is bumped.
 
+## Under peer sharing, two SO2R sets share one serial claim
+
+With peer draft sharing on (`EXP P2P`), both SO2R sets on one device take
+the same `SerialClaims` source, whose claims are keyed by sequence label
+alone: the two sets show the same number again, and one set's wipe
+releases the other's hold. Without it each set claims through
+`LocalSetSerialNumbers`, which keeps them apart. When the experiment
+graduates, its claims want a set key beside the device's.
+
 ## Deferred from the 2026-07-14 architecture review
 
 All P0/P1 findings from the 2026-07-14 architecture review were fixed in its

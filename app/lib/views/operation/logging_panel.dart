@@ -254,6 +254,10 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
 
   /// The QSO list's box, for [_pageRows] to measure.
   final _listBoxKey = GlobalKey();
+
+  /// Each SO2R set's serial numbers while no peer source coordinates them,
+  /// so the two sets never show (and send) the same one.
+  late final _setSerials = LocalSetSerialNumbers(widget.services.sequences);
   // Imperative handle into LoggingControls, used to drive the dev bridge
   // (setField/tap) when it's installed (any non-release build).
   @override
@@ -1031,7 +1035,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         },
         onWriteError: (error, stack, {required context, required told}) => ErrorReportingService.report(error, stack, context: context, told: told),
         operationsRepository: widget.services.operations,
-        serialNumbers: widget.serialNumbers,
+        serialNumbers: widget.serialNumbers ?? (so2r == null ? null : _setSerials.forSet(radio)),
         onLogged: (qso) {
           // Event rows (NOTE/TODO/SOLAR/WEATHER annotations, operation
           // start/break/end) also arrive here via the command `addQso`
