@@ -974,6 +974,7 @@ class SpottingHooks {
     this.pulseBeforeRespot = true,
     this.destinations = const {},
     this.onOpenSettings,
+    this.onRespotDue,
   });
 
   /// Spotting control (ham2k/halo-dist#10) — null (either) disables the
@@ -1001,6 +1002,11 @@ class SpottingHooks {
   /// Opens those settings — the tune button at the end of the control's
   /// row, shown only when this is set.
   final VoidCallback? onOpenSettings;
+
+  /// When the next auto-respot is due, on the real clock in milliseconds,
+  /// or null once none is: called as it changes, for the host to count down
+  /// to it where the operator is looking.
+  final ValueChanged<int?>? onRespotDue;
 }
 
 /// Which of the operator's self-spots a spot destination is sent (Settings ›

@@ -243,7 +243,11 @@ normal style says nothing, or `S&P` on a grey pill with **Always show
 Run/S&P indicator** (Logging settings, off by default, and hidden while
 styles are never tracked); an untracked style says nothing. A tap switches the
 style rather than dismissing the pill, so with the setting off a tap on
-`Run` takes it down. Extensions post through `host.fyi`
+`Run` takes it down. A set auto-respotting counts down to it
+(`RespotCountdown`): `Respotting in 15 s` fifteen seconds ahead, then each of
+the last five, an operational message under one key per set, in time to stop
+it, and taken down as the respot goes out, stops, or the set goes away.
+Extensions post through `host.fyi`
 (extension API 14, docs/extensions/host.md), bounded on the bridge beside
 the footer's calls (`extension_host_calls.dart`): four messages each, a
 `text` of one line, every one of them dismissible — the operator has the

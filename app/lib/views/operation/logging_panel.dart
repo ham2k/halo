@@ -38,6 +38,7 @@ import 'extension_panel.dart' show PanelRenderContext;
 import 'lazy_qso_list.dart';
 import 'log_find_bar.dart';
 import 'operation_lifecycle_presentation.dart';
+import 'respot_countdown.dart';
 
 part 'logging_panel_so2r.dart';
 part 'logging_panel_styles.dart';
@@ -258,6 +259,9 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
   /// Each SO2R set's serial numbers while no peer source coordinates them,
   /// so the two sets never show (and send) the same one.
   late final _setSerials = LocalSetSerialNumbers(widget.services.sequences);
+
+  /// Each set's count down to its next auto-respot, in the FYI area.
+  late final _respotCountdown = RespotCountdown(widget.services.fyi);
   // Imperative handle into LoggingControls, used to drive the dev bridge
   // (setField/tap) when it's installed (any non-release build).
   @override
@@ -435,6 +439,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
 
   @override
   void dispose() {
+    _respotCountdown.dispose();
     widget.services.settings.removeListener(_onSettingsChanged);
     _so2rLink.activeSet.removeListener(_onSo2rLinkChanged);
     _so2rLink.dispose();
@@ -1240,6 +1245,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
           );
         },
         onOpenSettings: () => showSettingsForTarget(context, services: widget.services, target: 'spotting', title: t.settings.spotting.title),
+        onRespotDue: (due) => _respotCountdown.due(radio, due),
       ),
       prefs: LoggingPreferences(
         // Leftie Mode is a one-handed-phone layout; a desktop or web session

@@ -289,6 +289,9 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
   /// travelled to.
   int? _respotDueRealMillis;
 
+  /// When the next auto-respot is due (real clock, milliseconds), or null.
+  int? get respotDueRealMillis => _respotDueRealMillis;
+
   /// When the current round of auto-respots went out (real clock), and which
   /// sources refused it and are owed their one retry.
   int _roundAtRealMillis = 0;

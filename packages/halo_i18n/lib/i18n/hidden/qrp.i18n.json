@@ -1580,6 +1580,7 @@
   "fyi": {
     "swrAlert": "high swr $swr",
     "swrWarning": "swr $swr",
+    "respotIn": "respotting in $seconds s",
     "run": "run",
     "sp": "s&p"
   },

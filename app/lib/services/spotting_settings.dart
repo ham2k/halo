@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 
-import 'package:flutter/foundation.dart' show VoidCallback, mapEquals;
+import 'package:flutter/foundation.dart' show ValueChanged, VoidCallback, mapEquals;
 import 'package:halo_widgets/halo_widgets.dart' show SendSpot, SpotDestinationPolicy, SpottingHooks, SuggestSpotSources;
 
 import 'settings_service.dart';
@@ -40,16 +40,22 @@ abstract final class SpottingSettings {
   /// The Spotting control's hooks, carrying [values]; the rest are the
   /// panel's. Built here rather than at the logging panel, which sits at its
   /// file-size budget: each setting passed there by hand is a line it lacks.
-  static SpottingHooks hooks(SpottingValues values, {SuggestSpotSources? suggestSpotSources, SendSpot? sendSpot, VoidCallback? onOpenSettings}) =>
-      SpottingHooks(
-        suggestSpotSources: suggestSpotSources,
-        sendSpot: sendSpot,
-        respotInterval: values.respotInterval,
-        autoRespotByDefault: values.autoRespotByDefault,
-        pulseBeforeRespot: values.pulseBeforeRespot,
-        destinations: values.destinations,
-        onOpenSettings: onOpenSettings,
-      );
+  static SpottingHooks hooks(
+    SpottingValues values, {
+    SuggestSpotSources? suggestSpotSources,
+    SendSpot? sendSpot,
+    VoidCallback? onOpenSettings,
+    ValueChanged<int?>? onRespotDue,
+  }) => SpottingHooks(
+    suggestSpotSources: suggestSpotSources,
+    sendSpot: sendSpot,
+    respotInterval: values.respotInterval,
+    autoRespotByDefault: values.autoRespotByDefault,
+    pulseBeforeRespot: values.pulseBeforeRespot,
+    destinations: values.destinations,
+    onOpenSettings: onOpenSettings,
+    onRespotDue: onRespotDue,
+  );
 
   /// Whether [a] and [b] hold the same values: a record's own `==` compares
   /// [SpottingValues.destinations] by identity, and every [read] builds a new

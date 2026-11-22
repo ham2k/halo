@@ -756,12 +756,25 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
   /// fill until that lands.
   Map<String, dynamic>? _pendingLogRequest;
 
+  /// What [SpottingHooks.onRespotDue] was last told.
+  int? _reportedRespotDue;
+
+  /// Tells [SpottingHooks.onRespotDue] when the next auto-respot is due, as
+  /// that changes.
+  void _reportRespotDue() {
+    final due = _spotting.respotDueRealMillis;
+    if (due == _reportedRespotDue) return;
+    _reportedRespotDue = due;
+    widget.spotting.onRespotDue?.call(due);
+  }
+
   /// One of the panel's models changed something it paints — a typed
   /// frequency, a resolved lookup, a command's describe preview. None of
   /// them notifies during build (the Radio control's one build-phase write
   /// defers itself a frame), so a direct `setState` here is safe.
   void _onModelChanged() {
     if (!mounted) return;
+    _reportRespotDue();
     setState(() {});
     _publishEsmFacts();
   }
@@ -894,6 +907,13 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
 
   @override
   void dispose() {
+    // A set going away (SO2R turned off) has no respot coming, and its host's
+    // count would run on to one. Told after the frame: the count posts to
+    // listeners that may not rebuild while the tree is torn down.
+    if (_reportedRespotDue != null) {
+      final report = widget.spotting.onRespotDue;
+      scheduleMicrotask(() => report?.call(null));
+    }
     _detachSuggestions(widget.session.draftSuggestions);
     for (final host in widget.strip.hostControls) {
       host.openRequests?.removeListener(_hostOpenListeners[host.key] ?? () {});

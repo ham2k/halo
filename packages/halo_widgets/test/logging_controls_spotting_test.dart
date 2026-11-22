@@ -224,6 +224,26 @@ void main() {
       expect(sent, hasLength(2));
     });
 
+    testWidgets('the host hears when the next respot is due, and that none is once the set goes away', (tester) async {
+      // Never told, a host counting down to it would count a set that SO2R
+      // took off the screen down to a respot that never goes out.
+      final told = <int?>[];
+      await tester.pumpWidget(
+        host(
+          commands: CommandHooks(interpretCommand: fakeRespot),
+          spotting: SpottingHooks(suggestSpotSources: oneSource, sendSpot: recordingSend, onRespotDue: told.add),
+        ),
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'RESPOT');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(told.last, isNotNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(told.last, isNull);
+    });
+
     testWidgets('a spot that does not go through says so instead of confirming', (tester) async {
       accept = false;
       await runRespot(tester);
