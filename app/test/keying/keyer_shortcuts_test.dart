@@ -185,6 +185,22 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets("F1 over message 1's own repeat is ignored: the chain runs on", (tester) async {
+    // Sent, a second F1 ends the repeating CQ and starts another chain, with
+    // a fresh five minutes.
+    await pumpOperation(tester);
+    var repeated = 0;
+    services.cat.armKeyerRepeat(delay: const Duration(seconds: 5), text: 'CQ TEST', send: () => repeated++);
+    final deadline = services.cat.keyerRepeatDeadlineMillis;
+    await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(services.cat.cwSending, isFalse, reason: 'nothing keyed over the chain');
+    expect(services.cat.keyerRepeating, isTrue);
+    expect(services.cat.keyerRepeatDeadlineMillis, deadline, reason: 'the same chain, not a new one');
+    services.cat.cancelKeyerRepeat();
+    await unmount(tester);
+  });
+
   testWidgets('Stop sending, bound to a key, stops a message as Escape does', (tester) async {
     // For a keyboard whose Escape never reaches the app: on a Samsung tablet
     // One UI can make it Home, and the operator's only way to stop a message

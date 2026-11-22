@@ -2063,7 +2063,9 @@ memory's words or its label — and under them a bar that EMPTIES, for the whole
 ending and the next message reaching the radio, which is why `keyerRepeatActive` is a notifier and
 not a getter. A chain ends on Escape or a stop, on a tap of the countdown, on another message, on a
 call entered, on the switch going off, and in any case after five minutes — an unattended CQ that
-keys forever is a transmitter nobody is watching. A keypress by itself stops nothing.
+keys forever is a transmitter nobody is watching. A keypress by itself stops nothing, and message 1's
+own key over its chain is ignored: the CQ it asks for is the one already repeating, and ending the
+chain there would cost the operator its countdown for a press made by habit.
 
 **A chain also ends when the VFO leaves its frequency**: more than 50 Hz for CW, 300 Hz for voice,
 or onto another band, measured from where the LAST repeat went out (`KeyerRepeat.noteVfo`). Any move

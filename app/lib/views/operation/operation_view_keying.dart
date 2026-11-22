@@ -196,6 +196,10 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
     // Nothing keys in a Digital mode, where the keyer's pill is disabled too:
     // the key stays free, as one past the radio's last memory does.
     if (_keyingSuperMode == 'Digital') return false;
+    // Message 1 over its own repeat is the CQ already going out (cat.md §
+    // Message 1 can repeat): taken, and nothing done. Sent, it ends the chain
+    // and starts another; and it is no new CQ to start a new entry for.
+    if (n == 1 && keyer.keyerRepeatActive.value) return true;
     // The DRAFT's mode decides — [_keyingPhone], the same answer the keyer
     // area is built with: the message is for the contact being logged,
     // whatever the rig sits in. Under SO2R, on the radio of the set the
