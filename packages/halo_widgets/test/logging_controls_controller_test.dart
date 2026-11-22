@@ -28,6 +28,7 @@ void main() {
     expect(() => controller.openControl('radio'), returnsNormally);
     expect(controller.takeEntry(), isNull);
     expect(() => controller.putEntry(const LoggingEntry(data: {}, guesses: (forCall: null, guessed: []))), returnsNormally);
+    expect(() => controller.startCq(), returnsNormally);
 
     String? field;
     String? value;
@@ -40,6 +41,7 @@ void main() {
     String? opened;
     const entry = LoggingEntry(data: {'freq': 7025.0}, guesses: (forCall: null, guessed: []));
     LoggingEntry? put;
+    var cq = false;
     controller.attach(
       setField: (f, v) {
         field = f;
@@ -55,6 +57,7 @@ void main() {
       openControl: (key) => opened = key,
       takeEntry: () => entry,
       putEntry: (e) => put = e,
+      startCq: () => cq = true,
     );
 
     expect(controller.isAttached, isTrue);
@@ -86,6 +89,9 @@ void main() {
     expect(controller.takeEntry(), same(entry));
     controller.putEntry(entry);
     expect(put, same(entry));
+    // F1's CQ, which the host sends to the set the operator keyed it on.
+    controller.startCq();
+    expect(cq, isTrue);
 
     controller.detach();
     expect(controller.isAttached, isFalse);

@@ -40,6 +40,7 @@ class LoggingControlsController {
   void Function(String key)? _openControl;
   LoggingEntry? Function()? _takeEntry;
   void Function(LoggingEntry entry)? _putEntry;
+  void Function()? _startCq;
 
   /// Wired by [LoggingControls] on mount/unmount — not meant for callers.
   void attach({
@@ -54,6 +55,7 @@ class LoggingControlsController {
     required void Function(String key) openControl,
     required LoggingEntry? Function() takeEntry,
     required void Function(LoggingEntry entry) putEntry,
+    required void Function() startCq,
   }) {
     _setField = setField;
     _submit = submit;
@@ -66,6 +68,7 @@ class LoggingControlsController {
     _openControl = openControl;
     _takeEntry = takeEntry;
     _putEntry = putEntry;
+    _startCq = startCq;
   }
 
   /// Wired by [LoggingControls] on unmount — not meant for callers.
@@ -81,6 +84,7 @@ class LoggingControlsController {
     _openControl = null;
     _takeEntry = null;
     _putEntry = null;
+    _startCq = null;
   }
 
   /// Whether a LoggingControls is currently attached.
@@ -96,6 +100,10 @@ class LoggingControlsController {
 
   /// Clears the compose fields — the same as Wipe.
   void wipe() => _wipe?.call();
+
+  /// Message 1, the CQ, was keyed from its key: the entry is wiped as the
+  /// wipe button wipes it, and the keyboard put in Call.
+  void startCq() => _startCq?.call();
 
   /// Whether the attached [LoggingControls] is showing a read-only,
   /// staged-delete or deleted QSO — Escape must not close that view (see

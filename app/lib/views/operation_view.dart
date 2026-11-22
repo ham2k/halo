@@ -1039,6 +1039,7 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
                 includeOurExchange: _includeOurExchange,
                 showQsoNumbers: _showQsoNumbers,
                 findRequest: _findRequest,
+                cqRequest: _cqRequest,
                 defaultReport: _defaultReport,
                 defaultReportCW: _defaultReportCW,
                 defaultReportFT8: _defaultReportFT8,

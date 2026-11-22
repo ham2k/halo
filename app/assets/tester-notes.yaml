@@ -20,6 +20,7 @@ upcoming:
     - "New auto-respot countdown in the FYI area, 15 s ahead and the last 5"
     - "New FYI line when another station spots you"
     - "New Shift-Space moves back a field, as Shift-Tab does"
+    - "F1 (CQ) clears an untouched spot entry and puts you in the callsign"
 
 "195":
   changes:

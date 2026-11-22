@@ -750,6 +750,11 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
   String? _suggestedCall;
   bool _suggestionWasTentative = false;
 
+  /// What the operator owns of the entry ([_operatorEntry]) the moment the
+  /// last suggestion was applied — what [_isUntouchedSuggestion] compares
+  /// against.
+  Map<String, Object?>? _suggestedEntry;
+
   /// A [LoggingSession.logRequest] that is waiting for an edit to be
   /// cancelled before it can be applied. `onEditCanceled` reaches the parent
   /// and comes back as a widget update, so the fields are not this panel's to

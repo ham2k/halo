@@ -70,6 +70,78 @@ void main() {
     expect(field('Their call').focusNode!.hasFocus, isFalse, reason: 'a QSY at the radio never takes the keyboard from where the operator is working');
   });
 
+  group('a CQ keyed from its key', () {
+    final controller = LoggingControlsController();
+    TextField field(WidgetTester tester, String label) => tester.widget<TextField>(find.widgetWithText(TextField, label).first);
+
+    Future<void> spotted(WidgetTester tester, String call) async {
+      await tester.pumpWidget(host(session: LoggingSession(controller: controller)));
+      await tester.pump();
+      await tester.pumpWidget(
+        host(
+          session: LoggingSession(
+            controller: controller,
+            suggestedQso: {
+              'their': {'call': call},
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets("wipes an entry a spot filled, with the wipe button's undo, and puts the keyboard in Call", (tester) async {
+      await spotted(tester, 'W1AW');
+      field(tester, 'Rcvd').focusNode!.requestFocus();
+      await tester.pump();
+
+      controller.startCq();
+      await tester.pump();
+      // Left standing, whoever answers the CQ is typed beside a station the operator has moved on from.
+      expect(field(tester, 'Their call').controller!.text, isEmpty);
+      expect(field(tester, 'Their call').focusNode!.hasFocus, isTrue);
+      await tester.tap(find.byIcon(MdiIcons.undo));
+      await tester.pump();
+      expect(field(tester, 'Their call').controller!.text, 'W1AW', reason: 'a CQ keyed by mistake costs nothing');
+    });
+
+    testWidgets('leaves an entry the operator typed, and the keyboard where it is', (tester) async {
+      await tester.pumpWidget(host(session: LoggingSession(controller: controller)));
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+      field(tester, 'Rcvd').focusNode!.requestFocus();
+      await tester.pump();
+
+      controller.startCq();
+      await tester.pump();
+      // What the operator typed is theirs: a CQ keyed over it never costs them the call being copied.
+      expect(field(tester, 'Their call').controller!.text, 'W1AW');
+      expect(field(tester, 'Rcvd').focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets('leaves a spotted entry once the operator has changed anything in it, not only its call', (tester) async {
+      await spotted(tester, 'W1AW');
+      await tester.enterText(find.widgetWithText(TextField, 'Rcvd'), '57');
+      await tester.pump();
+
+      controller.startCq();
+      await tester.pump();
+      // The call alone still reads as the spot's: a check on the call only wipes a copied report.
+      expect(field(tester, 'Their call').controller!.text, 'W1AW');
+      expect(field(tester, 'Rcvd').controller!.text, '57');
+    });
+
+    testWidgets('only takes the keyboard to Call when there is nothing to wipe', (tester) async {
+      await tester.pumpWidget(host(session: LoggingSession(controller: controller)));
+      field(tester, 'Rcvd').focusNode!.requestFocus();
+      await tester.pump();
+
+      controller.startCq();
+      await tester.pump();
+      expect(field(tester, 'Their call').focusNode!.hasFocus, isTrue);
+      expect(find.byIcon(MdiIcons.undo), findsNothing, reason: 'an empty entry leaves nothing to undo');
+    });
+  });
+
   testWidgets('a nudge on a voice keeps the entry, and the nudges add up from where it started', (tester) async {
     await tester.pumpWidget(host());
     await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');

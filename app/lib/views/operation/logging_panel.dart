@@ -192,6 +192,11 @@ class LoggingPanel extends StatefulWidget {
   /// is already open, it just takes the keyboard back to it.
   final int findRequest;
 
+  /// Bumped when message 1, the CQ, is keyed from its key on [radio]'s set:
+  /// that set's entry is wiped, with the wipe button's undo, and the keyboard
+  /// put in its Call (`LoggingControlsController.startCq`).
+  final ({int serial, String radio})? cqRequest;
+
   const LoggingPanel({
     super.key,
     required this.operation,
@@ -240,6 +245,7 @@ class LoggingPanel extends StatefulWidget {
     this.scope = LoggingScope.operation,
     this.focusRequest = 0,
     this.findRequest = 0,
+    this.cqRequest,
   });
 
   @override
@@ -430,6 +436,13 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
       });
     }
     if (widget.findRequest != oldWidget.findRequest) _openFind();
+    if (widget.cqRequest case final cq? when cq.serial != oldWidget.cqRequest?.serial) {
+      // After the frame: the wipe sets the controls' state, which may not
+      // change while this panel builds.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) (cq.radio == 'B' ? _loggingControllerB : _loggingController).startCq();
+      });
+    }
     if (!identical(widget.suggestedQso, oldWidget.suggestedQso)) _suggestionSet = _so2r ? _so2rLink.active : 'A';
     _suggestions[_so2r ? _suggestionSet : 'A'] = (qso: widget.suggestedQso, tentative: widget.suggestedQsoIsTentative, settled: widget.suggestionSettledSerial);
     if (widget.logRequest?.serial != oldWidget.logRequest?.serial) _logRequests[_so2r ? _so2rLink.active : 'A'] = widget.logRequest;

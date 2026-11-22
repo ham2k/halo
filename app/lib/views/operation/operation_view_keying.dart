@@ -35,6 +35,16 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   /// has let it through. Read by [_sendCwMessage] and [_keyingPhone] only.
   Map<String, dynamic>? _latestDraftQso;
 
+  /// Bumped when a message key keys message 1, the CQ, on [radio]'s set —
+  /// [LoggingPanel.cqRequest].
+  ({int serial, String radio})? _cqRequest;
+
+  /// A CQ keyed from its key: the set it went out on starts a new entry
+  /// (logging-fields.md § Message 1 keyed from its key). Not a repeat's or
+  /// ESM's: a repeat goes out while the operator types a caller's call, and
+  /// ESM keys it only with the call empty.
+  void _cqKeyed(String radio) => setState(() => _cqRequest = (serial: (_cqRequest?.serial ?? 0) + 1, radio: radio));
+
   /// Each radio's last Enter Sends Messages CW send — see [_sendEsmMessages].
   /// One per radio: a step on one radio never waits on the other's.
   final _esmSending = <String, Future<void>>{};
@@ -203,6 +213,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
       // Behind what the radio is playing, as CW queues on the key.
       keyer.cancelKeyerRepeat();
       keyer.queueVoiceMemory(n);
+      if (n == 1) _cqKeyed(keyer.radio);
       return true;
     }
     final template = services.settings.cwMessage(n);
@@ -210,6 +221,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
     if (!cwKeyerOrSay(context, services, keyer)) return keyer.radio == 'B';
     _endChainsForKey(keyer);
     unawaited(_sendCwMessages([(n: n, template: template)], radio: keyer.radio, pressed: services.cat.keyMark));
+    if (n == 1) _cqKeyed(keyer.radio);
     return true;
   }
 

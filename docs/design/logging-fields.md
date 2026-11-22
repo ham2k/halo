@@ -1758,6 +1758,18 @@ what the operator will type: anywhere else — the other SO2R set, the log, an
 open control — they are working there, and the gesture was made at the
 radio, not the panel.
 
+**Message 1 keyed from its key starts a new entry.** F1 (or whatever key
+message 1 is bound to, a MIDI controller's included) is a CQ, and whoever
+answers it is a new contact. An entry a spot filled, still exactly as the
+spot left it, is wiped as the set's wipe button wipes it, undo and all, and
+the keyboard goes to its callsign field; an empty entry just takes the
+keyboard there. An entry the operator typed or changed anything in is
+theirs, and is left as it is, the keyboard with it: what a lookup or a
+guess filled in after the spot does not count as a change, anything the
+operator did does. A logged contact open for editing is left as it is. Only the key does this: a
+repeat's CQ goes out while the operator types a caller's call, and ESM's
+goes out only with the call empty.
+
 What the radio reports is not always a move. For three seconds after the
 entry's own write, and after the radio connects, whatever it reports becomes
 the start: a rig answers in its own terms (FT8 as USB on one without a data

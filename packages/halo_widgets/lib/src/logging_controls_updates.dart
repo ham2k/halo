@@ -149,6 +149,7 @@ extension _WidgetUpdates on _LoggingControlsState {
     openControl: _onSelectControl,
     takeEntry: _takeEntry,
     putEntry: _putEntry,
+    startCq: _startCq,
   );
 
   void _syncController(LoggingControls oldWidget) {
@@ -396,7 +397,38 @@ extension _WidgetUpdates on _LoggingControlsState {
   void _rememberSuggestedCall({required bool tentative}) {
     _suggestedCall = _call.isEmpty ? null : _call;
     _suggestionWasTentative = tentative;
+    _suggestedEntry = _suggestedCall == null ? null : _operatorEntry;
   }
+
+  /// Every part of the entry the operator can change, leaving out what the
+  /// app fills in on its own after a suggestion lands: a lookup's guessed
+  /// refs and exchange values, a serial preview, the VFO's frequency. Any
+  /// difference from [_suggestedEntry] is the operator's work.
+  Map<String, Object?> get _operatorEntry {
+    final guessed = _refs.takeGuessSnapshot().guessed;
+    return {
+      'call': _callController.text,
+      'sent': _sentController.text,
+      'rcvd': _rcvdController.text,
+      'exchange': _exchange.typedValues,
+      'refs': [
+        for (final ref in _refs.allRefs)
+          if (!guessed.any((g) => g['type'] == ref['type'] && g['ref'] == ref['ref'])) '${ref['type']}:${ref['ref']}',
+      ],
+      'grid': _draft.gridTouched ? _gridController.text : null,
+      'state': _draft.stateTouched ? _stateController.text : null,
+      'notes': _notesController.text,
+      'name': _draft.theirNameOverride,
+      'time': _time.manualStartAtMillis,
+      'extra': {..._draft.extra},
+      'our': {..._draft.ourExtra},
+      'their': {..._draft.theirExtra},
+    };
+  }
+
+  /// Whether the entry is still exactly what the last suggestion (a spot,
+  /// most often) filled in, with nothing the operator changed since.
+  bool get _isUntouchedSuggestion => _callIsUntouchedSuggestion && const DeepCollectionEquality().equals(_suggestedEntry, _operatorEntry);
 
   /// Handles a log request from outside — the spots list's slide.
   ///

@@ -209,6 +209,21 @@ extension _WipeAndUndo on _LoggingControlsState {
     _draft.populate(() => _wipe(focusCall: inFields, inPlace: true));
   }
 
+  /// Message 1 keyed from its key (F1): a CQ, so whoever answers is a new
+  /// contact. An entry a spot filled that the operator has not changed is
+  /// wiped as the wipe button does, undo and all, and an empty one just takes
+  /// the keyboard to Call. Anything the operator typed or changed is theirs:
+  /// the entry, and where the keyboard is, are left as they are. So is a
+  /// logged contact open for editing.
+  void _startCq() {
+    if (widget.session.editingQso != null || _fieldsLocked) return;
+    if (!_draft.hasComposedValues) {
+      _callFocus.requestFocus();
+    } else if (_isUntouchedSuggestion) {
+      _handleWipeTap();
+    }
+  }
+
   void _stashForUndo(Map<String, dynamic> data) {
     // Beside the draft, never inside it: [QsoDraft.toData] writes the refs
     // and not which of them a lookup proposed, and the wipe after this is
