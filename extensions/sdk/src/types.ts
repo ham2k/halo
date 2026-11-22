@@ -4579,6 +4579,11 @@ export interface PanelRadioState {
    * track styles (extension API 19).
    */
   opStyle?: "run" | "normal" | null
+  /**
+   * Whether this is the radio of the set the operator is in: under SO2R, the set the keyboard is
+   * in; otherwise the logging radio (extension API 31).
+   */
+  operating?: boolean
   status: "disconnected" | "connecting" | "connected" | "disconnecting" | "error"
   stale: boolean
   problem: string | null

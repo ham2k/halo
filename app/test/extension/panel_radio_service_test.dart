@@ -115,6 +115,8 @@ class TestCat extends Fake implements CatService {
   @override
   bool tracksStyle = true;
   @override
+  String operatorRadio = 'A';
+  @override
   OperatingStyle? trackedStyleOf(String radio) => tracksStyle ? styles[radio] : null;
   final deviceIds = <String, String>{};
   final channels = <String, Map<String, String>>{};
@@ -356,6 +358,16 @@ void main() {
     cat.tracksStyle = false;
     expect((bridge.read()['set'], bridge.read()['opStyle']), ('A', null));
     expect(bridge.opStyles(), isNull);
+  });
+
+  test("the radio of the set the operator is in says so, and no other", () {
+    // A station-wide map or switch takes a click to be for that radio; read
+    // off the logging radio alone, Radio B's operator turns Radio A's tower.
+    final cat = TestCat()..radioB = 'b';
+    final bridge = PanelRadioService(cat, TestRadio());
+    expect([for (final radio in bridge.list()) (radio['id'], radio['operating'])], [('a', true), ('b', false)]);
+    cat.operatorRadio = 'B';
+    expect([for (final radio in bridge.list()) (radio['id'], radio['operating'])], [('a', false), ('b', true)]);
   });
 
   // A letter picks a set's radio, for an extension that wants "Radio B"

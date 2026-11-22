@@ -95,6 +95,7 @@ class PanelRadioService {
       'name': node == null ? null : cat.displayNameFor(node),
       'set': set,
       'opStyle': set == null ? null : cat.trackedStyleOf(set)?.value,
+      'operating': set != null && set == cat.operatorRadio,
       'deviceId': ?(node == null ? null : cat.logicalDeviceIdFor(node.uuid)),
       'channel': ?(node == null ? null : cat.logicalChannelFor(node.uuid)),
       'status': state.status.name,

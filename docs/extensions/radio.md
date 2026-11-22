@@ -98,6 +98,11 @@ Extension API 19 adds:
   becomes `frequencyHz` too: a radio that refused or rounded the tune is
   where it says.
 
+Extension API 31 adds `operating`: true for the radio of the set the
+operator is in, which under SO2R is the set the keyboard is in, and
+otherwise the logging radio; false for every other. It is the radio a
+station-wide control, a map or a switch, can take a click to be for.
+
 Logical receivers keep separate `id`s. When several share a physical radio
 the answer may also carry `deviceId`, an opaque string shared by those
 receivers, and `channel: { key, label }` (`main` or `sub` on a radio with
