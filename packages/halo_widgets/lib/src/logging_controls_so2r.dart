@@ -304,22 +304,6 @@ List<Widget> so2rFramed(BuildContext context, So2rSet? so2r, ThemeData theme, St
                   ),
                 ),
               ),
-            Padding(
-              // The background reaches a little past the buttons and the
-              // fields, on every set so the layout holds as the keyboard moves.
-              padding: EdgeInsetsDirectional.only(
-                start: pillWidth + Space.sm,
-                end: _washInset,
-                top: entryRowAbove ? _washInset : ruleGap,
-                bottom: entryRowAbove ? ruleGap : _washInset,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                verticalDirection: entryRowAbove ? VerticalDirection.up : VerticalDirection.down,
-                children: children,
-              ),
-            ),
             // From the pill's edge, not under it: where the two are a
             // translucent wash, an overlap paints twice and shows as a seam.
             PositionedDirectional(
@@ -336,6 +320,24 @@ List<Widget> so2rFramed(BuildContext context, So2rSet? so2r, ThemeData theme, St
               ),
             ),
             PositionedDirectional(start: 0, top: 0, bottom: 0, width: pillWidth, child: pill),
+            // Last, so the exchange suggestions floating out of the fields
+            // paint over the rule and the pill rather than under them.
+            Padding(
+              // The background reaches a little past the buttons and the
+              // fields, on every set so the layout holds as the keyboard moves.
+              padding: EdgeInsetsDirectional.only(
+                start: pillWidth + Space.sm,
+                end: _washInset,
+                top: entryRowAbove ? _washInset : ruleGap,
+                bottom: entryRowAbove ? ruleGap : _washInset,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                verticalDirection: entryRowAbove ? VerticalDirection.up : VerticalDirection.down,
+                children: children,
+              ),
+            ),
           ],
         ),
       ),
