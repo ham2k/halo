@@ -100,6 +100,11 @@ class EverywareRotorDriver extends EquipmentDriver {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => EverywareRotorSession(sink, _deviceName(config));
 }
 
+/// How far, in degrees, one report may move a rotor's heading from the last
+/// before it waits for the next to confirm it: well past what any mast turns
+/// in the second between two.
+const everywareLeap = 45;
+
 /// One rotor. The server pushes where it points, and already speaks true
 /// headings — the controller behind it has its own calibration and end
 /// stops — so this node carries no offsets and no limits, as PstRotator's
@@ -115,6 +120,22 @@ class EverywareRotorSession with _AwaitsAnnouncement implements RotatorSession {
 
   /// The last whole-degree heading reported.
   int? _last;
+
+  /// A heading that leapt from [_last], held back until the next reading
+  /// says the same ([everywareLeap]).
+  int? _leapt;
+
+  /// [_last] and [_leapt] as the controller read them, before the overlap
+  /// was folded into the compass ([_gap]).
+  double? _lastHeading;
+  double? _leaptHeading;
+
+  /// How far apart two readings are. On the compass, unless either is on a
+  /// rotor's overlap past 360: there the controller's own scale is where the
+  /// mast is along its travel, and a garbled hundreds digit (459.8 for 59.8)
+  /// lands 40° away on the compass but 400° away on the mast.
+  static double _gap(int azimuth, double heading, int other, double otherHeading) =>
+      heading > 360 || otherHeading > 360 ? (heading - otherHeading).abs() : rotatorHeadingGap(azimuth, other).toDouble();
 
   /// Until when an unchanged heading is not news, after a turn. The server
   /// repeats every heading about once a second, and a turn shows no movement
@@ -139,7 +160,7 @@ class EverywareRotorSession with _AwaitsAnnouncement implements RotatorSession {
   void handleData(Uint8List chunk) {
     for (final line in _splitter.add(chunk)) {
       switch (parseEverywareLine(line)) {
-        case EverywarePoint(:final name, :final heading, :final unreachable) when name == rotor:
+        case EverywarePoint(:final name, :final heading, :final status, :final unreachable) when name == rotor:
           _noteAnnounced();
           // Every repeat is the server answering for this rotor, whatever it
           // says: the paths below that report no heading would otherwise let
@@ -149,20 +170,42 @@ class EverywareRotorSession with _AwaitsAnnouncement implements RotatorSession {
             // Where it was when the server last reached it: not a heading to
             // draw a beam on, or to measure a turn's arrival against.
             _sink.reportProblem(t.settings.station.everywareRotorUnreachable);
+            // Turned meanwhile, from the controller's own panel, it comes
+            // back somewhere else: no leap to hold against.
+            _last = null;
+            _leapt = null;
+            _lastHeading = null;
+            _leaptHeading = null;
             continue;
           }
           _sink.reportProblem(null);
-          // Above 360 is a fixed antenna's "no heading", never a direction.
-          if (heading < 0 || heading > 360) continue;
+          // A fixed antenna says it has no heading (`999`, status `7`). Past
+          // 360 is otherwise a rotor with overlap, still pointing somewhere.
+          if (status == everywareFixedAntenna || heading < 0 || heading >= 720) continue;
           // Whole degrees, as every rotator here reports: and the controller's
           // tenths flicker between two readings a step apart when it is at
           // rest, which a whole degree mostly absorbs.
           final azimuth = heading.round() % 360;
+          // A mast cannot turn this far between two reports a second apart:
+          // a controller link that garbles a digit (373.8 sent as 473.8)
+          // would swing the beam drawn 100° and back. A real jump — the
+          // first reading after a gap — is followed by one near it, and
+          // stands: near, not the same, as a mast caught mid-turn reads
+          // further on at every report.
+          if (_last case final last? when _gap(azimuth, heading, last, _lastHeading!) > everywareLeap) {
+            final confirmed = _leapt != null && _gap(azimuth, heading, _leapt!, _leaptHeading!) <= everywareLeap;
+            _leapt = azimuth;
+            _leaptHeading = heading;
+            if (!confirmed) continue;
+          }
+          _leapt = null;
+          _leaptHeading = null;
           if (azimuth == _last && _turnStartsBy != null && realNowMillis() < _turnStartsBy!) continue;
           // Moving, or past the wait: from here a mast standing still has
           // stopped.
           if (azimuth != _last) _turnStartsBy = null;
           _last = azimuth;
+          _lastHeading = heading;
           if (_sink case final RotatorSink sink) sink.reportRotator(RotatorPosition(azimuth: azimuth));
         case EverywareRotorRemoved(:final name) when name == rotor:
           _sink.reportProblem(t.settings.station.everywareDeviceGone);

@@ -386,6 +386,53 @@ void main() {
       expect(sink.problems.first, st.everywareRotorUnreachable);
     });
 
+    test('a rotor past 360 on its overlap still points somewhere', () {
+      // Dropped as no heading, an overlap rotor's arrow sits wherever the
+      // last reading under 360 left it, however far it has turned since.
+      final sink = _Sink();
+      EverywareRotorSession(sink, 'R').feed(_wire('POINT|R|373.8|0|0'));
+      expect(sink.positions, [const RotatorPosition(azimuth: 14)]);
+    });
+
+    test('a heading that leaps and comes back is a garbled reading, one that reads twice a move', () {
+      // A controller link garbling the hundreds digit sends 359.8 as 459.8:
+      // drawn, the beam swings 100° and back.
+      final sink = _Sink();
+      EverywareRotorSession(sink, 'R')
+        ..feed(_wire('POINT|R|359.8|0|0'))
+        ..feed(_wire('POINT|R|459.8|0|0'))
+        ..feed(_wire('POINT|R|359.2|0|0'))
+        ..feed(_wire('POINT|R|180.0|0|0'))
+        ..feed(_wire('POINT|R|180.4|0|0'));
+      expect(sink.positions.map((p) => p.azimuth), [0, 359, 180]);
+    });
+
+    test('a garbled hundreds digit that lands near the heading on the compass is still held', () {
+      // 459.8 for 59.8 is 100°, 40° away on the compass and under the leap:
+      // measured there, the beam swings and back. The mast would have had to
+      // travel 400°.
+      final sink = _Sink();
+      EverywareRotorSession(sink, 'R')
+        ..feed(_wire('POINT|R|59.8|0|0'))
+        ..feed(_wire('POINT|R|459.8|0|0'))
+        ..feed(_wire('POINT|R|59.8|0|0'));
+      expect(sink.positions.map((p) => p.azimuth), [60, 60]);
+    });
+
+    test('a jump caught mid-turn stands at the next reading, and one after an unreachable spell at once', () {
+      // Confirmed only by a reading matching the held one, a turning mast
+      // never confirms: the beam stays where it was for the whole turn.
+      final sink = _Sink();
+      EverywareRotorSession(sink, 'R')
+        ..feed(_wire('POINT|R|10.0|0|0'))
+        ..feed(_wire('POINT|R|180.0|0|0'))
+        ..feed(_wire('POINT|R|186.0|0|0'))
+        ..feed(_wire('POINT|R|192.0|0|0'))
+        ..feed(_wire('POINT|R|192.0|5|0'))
+        ..feed(_wire('POINT|R|300.0|0|0'));
+      expect(sink.positions.map((p) => p.azimuth), [10, 186, 192, 300]);
+    });
+
     test('a full turn is north, and stop names the rotor', () {
       final sink = _Sink();
       final rotor = EverywareRotorSession(sink, 'R');

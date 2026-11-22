@@ -168,6 +168,9 @@ class EverywareRotorRemoved extends EverywareMessage {
   const EverywareRotorRemoved(this.name);
 }
 
+/// [EverywarePoint.status] for a fixed antenna, whose heading is `999`.
+const everywareFixedAntenna = '7';
+
 /// Where a rotor points, and how the server says it is.
 class EverywarePoint extends EverywareMessage {
   final String name;
