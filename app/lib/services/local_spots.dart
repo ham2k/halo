@@ -296,8 +296,12 @@ class _LocalSpotIndex {
 /// frequency is whatever was last typed in, so no spot is made or moved;
 /// one already up stays, since the station was there when it was made, and
 /// only a retraction (a null [qso]) takes it down.
-bool updateLocalSpot(SpotsService spots, String key, Map<String, dynamic>? qso, {required bool enabled, required bool live}) {
-  if (qso != null && enabled && !live) return spots.hasLocalSpot(key);
+///
+/// While [running], the same: every station worked calls on the set's own
+/// frequency, and a spot of each would bury the band map's one spot there
+/// under the run's callers.
+bool updateLocalSpot(SpotsService spots, String key, Map<String, dynamic>? qso, {required bool enabled, required bool live, bool running = false}) {
+  if (qso != null && enabled && (!live || running)) return spots.hasLocalSpot(key);
   final spot = qso == null || !enabled ? null : localSpotFromQso(qso, now: nowMillis());
   spot == null ? spots.removeLocalSpot(key) : spots.putLocalSpot(key, spot);
   return spot != null;

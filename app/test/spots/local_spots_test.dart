@@ -548,6 +548,19 @@ void main() {
       expect(board(service), ['W1AW']);
     });
 
+    test('a running set spots none of its callers, and keeps the spot it made pouncing', () {
+      // Running, every station worked calls on the set's own frequency: a
+      // spot of each would bury the run under its callers on the band map.
+      final service = SpotsService(fetchSpots: feed(const []));
+      addTearDown(service.dispose);
+      expect(updateLocalSpot(service, 'a', draft('W1AW'), enabled: true, live: true, running: true), isFalse);
+      expect(service.spotsBySource[localSpotSource], anyOf(isNull, isEmpty));
+
+      expect(updateLocalSpot(service, 'a', draft('W1AW'), enabled: true, live: true), isTrue);
+      expect(updateLocalSpot(service, 'a', draft('K2ABC'), enabled: true, live: true, running: true), isTrue);
+      expect(callsOn(service, localSpotSource), ['W1AW'], reason: 'the station was there when it was spotted');
+    });
+
     test('local spots outlive a refresh, which no source answers for', () async {
       final service = SpotsService(fetchSpots: feed([fetched('K2ABC', freq: 7200, mode: 'CW')]));
       addTearDown(service.dispose);

@@ -15,6 +15,7 @@ import 'draft_suggestions_feed.dart';
 import '../../services/halo_services.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import '../../services/cat/equipment.dart';
+import '../../services/cat/operating_style.dart';
 import '../../services/cat/cat_service.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/fyi_service.dart';
@@ -1106,8 +1107,14 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         onQsoChanged: active ? widget.onQsoChanged : null,
         onPeerDraftChanged: active ? widget.onPeerDraftChanged : null,
         // Every set's: each works its own station.
-        onDraftSpot: (key, qso) =>
-            updateLocalSpot(widget.services.spots, key, qso, enabled: SpottingSettings.localSpots(widget.services.settings), live: _setIsLive(radio)),
+        onDraftSpot: (key, qso) => updateLocalSpot(
+          widget.services.spots,
+          key,
+          qso,
+          enabled: SpottingSettings.localSpots(widget.services.settings),
+          live: _setIsLive(radio),
+          running: widget.services.cat.trackedStyleOf(radio) == OperatingStyle.run,
+        ),
         onBandTag: (text, at) => putBandTag(widget.services.spots, text, at, enabled: SpottingSettings.localSpots(widget.services.settings)),
         onClearLocalSpots: (at) => clearLocalSpotsAt(widget.services.spots, at),
       ),
