@@ -4,7 +4,7 @@
 #
 # How to write one, and what never goes in: docs/releases.md §2.7.
 
-upcoming:
+"196":
   changes:
     - "New Credits list in Settings → About"
     - "New for extension authors: h2kext-dev asks the desktop app to run your extension"
