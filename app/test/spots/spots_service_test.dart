@@ -579,6 +579,36 @@ void main() {
     expect(service.spotsForCall('N0DEV', maxAge: const Duration(minutes: 30)), isEmpty);
   });
 
+  test('a source left out while its extension is still loaded keeps its spots', () async {
+    // The extension is reloading, or its new build failed to load: it is
+    // still the operator's, and has said nothing about its band.
+    var both = true;
+    final service = SpotsService(
+      isExtensionLoaded: (extension) => extension == 'ham2k-sota',
+      fetchSpots: () async => both
+          ? (
+              items: [
+                spot('KI2D', ageMinutes: 1, source: 'pota'),
+                spot('N0DEV', ageMinutes: 1, source: 'sota'),
+                spot('W1AW', ageMinutes: 1, source: 'wwff'),
+              ],
+              succeeded: const ['pota', 'sota', 'wwff'],
+              unreachable: const <String>[],
+              failed: const <String>[],
+            )
+          : (items: [spot('KI2D', ageMinutes: 1, source: 'pota')], succeeded: const ['pota'], unreachable: const <String>[], failed: const <String>[]),
+    );
+    addTearDown(service.dispose);
+    addTearDown(service.subscribe());
+    service.noteSourceOwners({'sota': 'ham2k-sota', 'wwff': 'ham2k-wwff'});
+
+    await service.refresh();
+    both = false;
+    await service.refresh();
+    expect(service.spotsBySource['sota'], hasLength(1));
+    expect(service.spotsBySource.containsKey('wwff'), isFalse, reason: 'its extension is not loaded: switched off');
+  });
+
   test('a source that answers with no spots empties, while a failing one holds', () async {
     // The half that keeps retention honest: "keep what we had" must not
     // become "never clear anything". An empty band and a silent server are

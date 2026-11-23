@@ -274,6 +274,7 @@ class ExtensionService
   /// which the `spot-history` lookup hook reads. Optional like the other
   /// service references — a host without it answers with an empty list, so
   /// the hook simply contributes nothing.
+  @override
   SpotsService? spots;
 
   /// What extensions put and the hooks answer about the bands, read through

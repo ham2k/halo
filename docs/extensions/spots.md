@@ -38,7 +38,10 @@ spotted. Filter QRT and stale entries at the source. `icon` is a Material
 Design Icons name or a FontAwesome `fa-` name, drawn on the row. A spot
 without a `mode`, fetched or pushed, takes the band plan's for its
 frequency as the app takes it in, where the plan names one, and is held and handed to `getSpots` that
-way: give the mode when the feed knows it.
+way: give the mode when the feed knows it. When the feed cannot be read,
+throw: the board keeps your last spots until you answer again, across a
+restart of the app too, while an empty answer says the bands are quiet and
+clears them.
 
 **Pushing** (extension API 21) puts spots on the board as they happen,
 instead of at the next refresh, two minutes away at most. A feed that

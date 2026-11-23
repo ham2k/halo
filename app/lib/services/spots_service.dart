@@ -6,6 +6,7 @@ import 'package:halo_core/halo_core.dart';
 
 import 'band_annotations_service.dart';
 import 'local_spots.dart';
+import 'spots_board_store.dart';
 
 /// One fan-out across every spot source: the spots that came back, the hook
 /// keys of the sources that answered at all, the keys of the sources nothing
@@ -40,10 +41,13 @@ class SpotsService extends ChangeNotifier {
     BandAnnotationsService? bandAnnotations,
     this.refreshInterval = const Duration(minutes: 2),
     this.isOffline,
+    this.isExtensionLoaded,
     Stream<bool>? offlineChanges,
     this.pushNoticeDelay = const Duration(milliseconds: 250),
+    this.savedBoard,
   }) : bandAnnotations = bandAnnotations ?? BandAnnotationsService(),
        _ownsBandAnnotations = bandAnnotations == null {
+    if (savedBoard != null) _restoring = _restore().whenComplete(() => _restoring = null);
     // Straight away on recovery rather than up to a whole refreshInterval
     // later: the board an operator comes back to is stale by exactly the
     // length of the outage, and that is the moment they look at it.
@@ -53,6 +57,18 @@ class SpotsService extends ChangeNotifier {
   }
 
   StreamSubscription<bool>? _offlineSubscription;
+
+  /// Where the board is kept between launches: read back as the service
+  /// starts, written after every fetch. Null keeps it in memory only (tests).
+  final SpotsBoardStore? savedBoard;
+
+  /// The saved board being read back, until it is. A fetch waits for it:
+  /// landing after one, it would put back spots the fetch had just replaced.
+  Future<void>? _restoring;
+
+  /// The save in progress, so the next waits for it rather than writing the
+  /// same file at once.
+  Future<void> _saving = Future.value();
 
   /// How long the listeners wait after a push, so a burst of them — a source
   /// putting its spots a few at a time — repaints the board once.
@@ -78,6 +94,25 @@ class SpotsService extends ChangeNotifier {
   /// coverage returns fetches — and a spot that was worth fetching two
   /// minutes ago is worth fetching now, not replaying.
   final bool Function()? isOffline;
+
+  /// Whether an extension is in the running set, whether or not it has
+  /// finished activating. A fetch that did not ask a source whose extension
+  /// is ([noteSourceOwners]) has heard nothing about its band (the extension
+  /// is reloading, activating, or failed to load), so its spots stand. Null
+  /// counts every extension as not loaded (tests).
+  final bool Function(String extensionKey)? isExtensionLoaded;
+
+  /// The extension behind each source, from its answers and pushes, and
+  /// from [savedBoard] for a source not heard from since the launch.
+  final Map<String, String> _owners = {};
+
+  /// Records the extension behind each source in [owners].
+  void noteSourceOwners(Map<String, String> owners) => _owners.addAll(owners);
+
+  bool _ownerLoaded(String source) {
+    final owner = _owners[source];
+    return owner != null && (isExtensionLoaded?.call(owner) ?? false);
+  }
 
   /// Matches the cadence the Spots Panel polled at when it owned the fetch.
   final Duration refreshInterval;
@@ -388,6 +423,10 @@ class SpotsService extends ChangeNotifier {
   bool _lastRefreshWasSkipped = false;
 
   Future<void> _doRefresh() async {
+    if (_restoring case final restoring?) {
+      await restoring;
+      if (_disposed) return;
+    }
     if (isOffline?.call() ?? false) {
       _lastRefreshWasSkipped = true;
       // Deliberately touches nothing — not _bySource, not the outage lists,
@@ -443,9 +482,11 @@ class SpotsService extends ChangeNotifier {
           answered[source] = [...after];
         }
       }
-      // A source in none of the three lists was not consulted this cycle —
-      // one the operator has just switched off — and its spots go, or they
-      // would sit on the board for the rest of the session.
+      // A source in none of the three lists was not consulted this cycle.
+      // One the operator switched off goes, or its spots would sit on the
+      // board for the rest of the session. One whose extension is still in
+      // the running set ([isExtensionLoaded]) stands: it is reloading,
+      // activating or failed to load, and has said nothing about its band.
       final askedNothing = fetched.succeeded.isEmpty && fetched.unreachable.isEmpty && fetched.failed.isEmpty;
       final outOfTouch = <String>{...fetched.unreachable, ...fetched.failed};
       // Keyed off what ANSWERED rather than off the outage lists alone: a
@@ -468,7 +509,7 @@ class SpotsService extends ChangeNotifier {
       final retained = {
         for (final entry in _bySource.entries)
           if (!answered.containsKey(entry.key) &&
-              (askedNothing || outOfTouch.contains(entry.key) || (_pushers.contains(entry.key) && !consulted.contains(entry.key))))
+              (askedNothing || outOfTouch.contains(entry.key) || (!consulted.contains(entry.key) && (_pushers.contains(entry.key) || _ownerLoaded(entry.key)))))
             entry.key: entry.value,
       };
       // Nothing older than [maxSpotAge] is kept, whoever offered it. Spots
@@ -501,6 +542,7 @@ class SpotsService extends ChangeNotifier {
       _reindex();
       _loaded = true;
       _error = null;
+      _save();
     } catch (e) {
       _pushedDuringFetch = null;
       _error = e;
@@ -513,6 +555,58 @@ class SpotsService extends ChangeNotifier {
     }
     if (!_disposed) notifyListeners();
   }
+
+  /// Puts the saved board's sources on the board, those still inside
+  /// [maxSpotAge], with their extensions: they stand as a source that did
+  /// not answer does, until a fetch hears from it. A source already on the
+  /// board (pushed meanwhile) keeps what it holds.
+  ///
+  /// Never throws: a fetch waits on it, and a store that fails is an empty
+  /// board, not a board that cannot fetch.
+  Future<void> _restore() async {
+    final SavedSpotsBoard saved;
+    try {
+      saved = await savedBoard?.load() ?? emptySpotsBoard;
+    } catch (e) {
+      debugPrint('[spots] saved board unreadable, starting empty: $e');
+      return;
+    }
+    if (saved.sources.isEmpty || _disposed) return;
+    for (final MapEntry(key: source, value: owner) in saved.owners.entries) {
+      _owners.putIfAbsent(source, () => owner);
+    }
+    var restored = false;
+    for (final MapEntry(key: source, value: spots) in saved.sources.entries) {
+      if (_bySource.containsKey(source)) continue;
+      final fresh = _fresh(spots);
+      if (fresh.isEmpty) continue;
+      _bySource[source] = fresh;
+      restored = true;
+    }
+    if (!restored) return;
+    _rebuildBoard();
+    _reindex();
+    notifyListeners();
+  }
+
+  /// Writes what [_bySource] holds now to [savedBoard], with the extension
+  /// behind each source. The local spots are this session's drafts and are
+  /// left out.
+  void _save() {
+    final file = savedBoard;
+    if (file == null) return;
+    final SavedSpotsBoard board = (
+      sources: {for (final MapEntry(:key, :value) in _bySource.entries) key: List.of(value)},
+      owners: {for (final source in _bySource.keys) source: ?_owners[source]},
+    );
+    _saving = _saving.then((_) => file.save(board)).catchError((Object e) => debugPrint('[spots] saving the board failed: $e'));
+  }
+
+  @visibleForTesting
+  Future<void> get saving => _saving;
+
+  @visibleForTesting
+  Future<void> get restoring => _restoring ?? Future.value();
 
   /// Every cached spot for [call] no older than [maxAge], newest first.
   ///

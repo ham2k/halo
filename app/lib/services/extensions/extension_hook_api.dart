@@ -291,6 +291,7 @@ mixin _ExtensionHookApi {
   String _describedByOwner(String describe, String? extensionKey);
   bool get activationIncomplete;
   Set<String> get _loadedExtensionKeys;
+  SpotsService? get spots;
   ValueNotifier<int> get runtimeGeneration;
   void invalidateHookContext();
   Future<void> presentResultMessage(Map<String, dynamic> message, {String ns, String? accountsOf});
@@ -316,8 +317,9 @@ mixin _ExtensionHookApi {
   /// `succeeded` names the hooks that answered at all. `ran` is false when
   /// the fan-out never happened — no host, or `invokeHookAll` itself
   /// throwing — which the lists alone cannot tell from no hook being
-  /// registered.
-  Future<({List<Map<String, dynamic>> items, List<String> succeeded, List<String> unreachable, List<String> failed, bool ran})> _collectHookResults(
+  /// registered. `owners` names the extension behind each hook that settled.
+  Future<({List<Map<String, dynamic>> items, List<String> succeeded, List<String> unreachable, List<String> failed, bool ran, Map<String, String> owners})>
+  _collectHookResults(
     HookRef hook, {
     required Object? args,
     required String debugLabel,
@@ -326,12 +328,24 @@ mixin _ExtensionHookApi {
   }) async {
     final host = this.host;
     if (host == null) {
-      return (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[], ran: false);
+      return (
+        items: const <Map<String, dynamic>>[],
+        succeeded: const <String>[],
+        unreachable: const <String>[],
+        failed: const <String>[],
+        ran: false,
+        owners: const <String, String>{},
+      );
     }
     var parts = emptyHookPartition;
     var ran = false;
+    final owners = <String, String>{};
     try {
-      parts = partitionHookEntries(await host.invokeAll(hook, args: args, timeout: const Duration(seconds: 10), partialOnTimeout: partialOnTimeout));
+      final entries = await host.invokeAll(hook, args: args, timeout: const Duration(seconds: 10), partialOnTimeout: partialOnTimeout);
+      for (final entry in entries) {
+        if ((entry['key'], entry['extensionKey']) case (final String key, final String owner)) owners[key] = owner;
+      }
+      parts = partitionHookEntries(entries);
       ran = true;
     } catch (e) {
       debugPrint('[extensions] $debugLabel failed: $e');
@@ -361,7 +375,14 @@ mixin _ExtensionHookApi {
         threshold: failureThreshold,
       );
     }
-    return (items: parts.items, succeeded: parts.succeeded, unreachable: parts.unreachable, failed: [for (final f in parts.failed) f.key], ran: ran);
+    return (
+      items: parts.items,
+      succeeded: parts.succeeded,
+      unreachable: parts.unreachable,
+      failed: [for (final f in parts.failed) f.key],
+      ran: ran,
+      owners: owners,
+    );
   }
 
   /// Consecutive failures before a spot source is worth uploading, well above
@@ -489,8 +510,13 @@ mixin _ExtensionHookApi {
       partialOnTimeout: true,
       failureThreshold: _spotSourceFailureThreshold,
     );
+    spots?.noteSourceOwners(parts.owners);
     return (items: validSpots(parts.items), succeeded: parts.succeeded, unreachable: parts.unreachable, failed: parts.failed);
   }
+
+  /// Whether the extension under [key] is in the running set: enabled and
+  /// loaded, whether or not it has finished activating.
+  bool isExtensionLoaded(String key) => _loadedExtensionKeys.contains(key);
 
   /// Every annotation every `bandAnnotations` hook gives for [band], at
   /// [station]'s location where one is known, as held: on [band] whatever

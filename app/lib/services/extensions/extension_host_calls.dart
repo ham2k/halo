@@ -724,6 +724,7 @@ class _ExtensionHostCalls {
     if ((source != ns && !source.startsWith('${ns}_')) || source == localSpotSource) {
       throw ExtensionHostException("$method refused: '$source' is not a spots source of '$ns'");
     }
+    _service.spots?.noteSourceOwners({source: ns});
     return source;
   }
 

@@ -103,6 +103,7 @@ import 'scoring_service.dart';
 import 'key_bindings_service.dart';
 import 'settings_service.dart';
 import 'spot_board_service.dart';
+import 'spots_board_store.dart';
 import 'spots_service.dart';
 import 'spotting_settings.dart';
 import 'fyi_service.dart';
@@ -590,7 +591,11 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
       fetchSpots: extensions.getSpots,
       bandAnnotations: extensions.bandAnnotations,
       isOffline: () => ConnectivityService.isOffline,
+      isExtensionLoaded: extensions.isExtensionLoaded,
       offlineChanges: ConnectivityService.offlineChanges,
+      // Not under test: the board would be read from, and written to, the
+      // app's real data directory.
+      savedBoard: !kIsWeb && io.Platform.environment.containsKey('FLUTTER_TEST') ? null : createSpotsBoardStore(),
     );
     settings.addListener(() {
       if (SpottingSettings.localSpots(settings)) return;
