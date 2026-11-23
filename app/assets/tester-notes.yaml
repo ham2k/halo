@@ -21,6 +21,7 @@ upcoming:
     - "New FYI line when another station spots you"
     - "New Shift-Space moves back a field, as Shift-Tab does"
     - "F1 (CQ) clears an untouched spot entry and puts you in the callsign"
+    - "New Sent column in the QSO list, with the serial number you sent"
 
 "195":
   changes:

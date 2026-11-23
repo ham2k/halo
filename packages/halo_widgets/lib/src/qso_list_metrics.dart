@@ -25,6 +25,7 @@ class _QsoListMetrics {
   final double freqWidth;
   final double rstWidth;
   final double exchangeWidth;
+  final double sentWidth;
   final double refsWidth;
 
   /// Whether notes markers are all the refs column holds — what lets the
@@ -51,6 +52,7 @@ class _QsoListMetrics {
     required this.freqWidth,
     required this.rstWidth,
     required this.exchangeWidth,
+    required this.sentWidth,
     required this.refsWidth,
     required this.refsAreNotesOnly,
     required this.hzDigits,
@@ -181,10 +183,11 @@ _QsoListMetrics _computeMetrics({
   final modesUsed = <String>{};
   var anyUnexpectedSideband = false;
   // Widest band shown in the freq/band column (only null-freq rows fall back
-  // to the band) and widest exchange pair, so both columns reserve a
+  // to the band) and widest exchanges, so these columns reserve a
   // list-wide width and stay aligned even on rows that lack them (#354).
   var longestBand = '';
   var longestExchange = '';
+  var longestSent = '';
   // Seeded at the floor, then widened for anything longer a QSO actually holds.
   var longestRst = _rstMinSample;
   // Only the single longest flag and longest state ever matter for
@@ -224,8 +227,10 @@ _QsoListMetrics _computeMetrics({
       final label = q.band ?? _noBandLabel;
       if (label.length > longestBand.length) longestBand = label;
     }
-    final exchange = _exchangePair(q, switchSentRcvd: false);
+    final exchange = q.theirExchange ?? '';
     if (exchange.length > longestExchange.length) longestExchange = exchange;
+    final sent = _sentExchange(q);
+    if (sent.length > longestSent.length) longestSent = sent;
     final rstPair = '${q.sentRST ?? ''} ${q.receivedRST ?? ''}';
     if (rstPair.length > longestRst.length) longestRst = rstPair;
     // The DISPLAYED mode, so an operation that worked USB on 20m and LSB on
@@ -297,6 +302,7 @@ _QsoListMetrics _computeMetrics({
   // The exchange column (after the signal reports) reserves width only
   // when some QSO actually carries an exchange, like DX/State above (#354).
   final exchangeWidth = longestExchange.isEmpty ? 0.0 : textWidth(context, longestExchange, monoDim);
+  final sentWidth = longestSent.isEmpty ? 0.0 : textWidth(context, longestSent, monoDim);
   // Measured from the largest count actually present, so a three-figure
   // repeat is budgeted at its real width rather than a two-digit sample.
   // Reserved for EVERY icon on the widest row rather than only the ones
@@ -332,6 +338,7 @@ _QsoListMetrics _computeMetrics({
     freqWidth: freqWidth,
     rstWidth: rstWidth,
     exchangeWidth: exchangeWidth,
+    sentWidth: sentWidth,
     refsWidth: refsWidth,
     refsAreNotesOnly: !anyRefOrConflict,
     hzDigits: hzDigits,

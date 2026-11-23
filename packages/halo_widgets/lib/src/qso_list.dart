@@ -119,7 +119,7 @@ const double _modeWidth = 42;
 /// are added while there is room, in descending order of what the row loses
 /// without them. Time, freq and callsign are never dropped (the callsign still
 /// never truncates), and Name keeps absorbing whatever is left over.
-enum _Column { numbers, dxState, mode, rst, refs, exchange }
+enum _Column { numbers, dxState, mode, rst, refs, exchange, sent }
 
 @immutable
 class _ColumnPlan {
@@ -133,6 +133,7 @@ class _ColumnPlan {
   bool get showRst => _shown.contains(_Column.rst);
   bool get showRefs => _shown.contains(_Column.refs);
   bool get showExchange => _shown.contains(_Column.exchange);
+  bool get showSent => _shown.contains(_Column.sent);
 }
 
 /// Country flags on contacts: [dx] only (app-polo's default), [all]
@@ -902,7 +903,9 @@ class _QsoListState extends State<QsoList> {
     /// [other] set, of [QsoList.otherQsos]: dated rather than timed, and inert.
     Widget buildRowContent(BuildContext context, int chronologicalIndex, _ColumnPlan plan, {bool other = false}) {
       final qso = (other ? others : qsos)[chronologicalIndex];
-      final _QsoListMetrics(:numberWidth, :callsignWidth, :dxStateWidth, :freqWidth, :rstWidth, :exchangeWidth, :hzDigits) = other ? otherMetrics! : metrics;
+      final _QsoListMetrics(:numberWidth, :callsignWidth, :dxStateWidth, :freqWidth, :rstWidth, :exchangeWidth, :sentWidth, :hzDigits) = other
+          ? otherMetrics!
+          : metrics;
 
       if (qso.isEvent) {
         // Operation segment markers keep their centered-label treatment;
@@ -1180,30 +1183,38 @@ class _QsoListState extends State<QsoList> {
                           textAlign: TextAlign.right,
                         ),
                       ),
-                    // The exchange, after the signal reports (#354): ours then
-                    // theirs in the RST cell's order, so a serial contest shows
-                    // the number that went out next to the one that came back.
-                    // Reserved list-wide only when some QSO carries one, so it
-                    // costs no space in the common (RST-only) case.
-                    if (plan.showExchange) ...[
-                      const SizedBox(width: _columnGap),
-                      SizedBox(
-                        width: exchangeWidth,
-                        child: Opacity(
-                          opacity: qso.theirFieldIsGuessed('exchange') ? 0.8 : 1.0,
-                          child: Text(
-                            _exchangePair(qso, switchSentRcvd: widget.switchSentRcvd),
-                            // A `?` is a part of their exchange logged as not
-                            // copied, past a scorer that asked for it: orange
-                            // like an incomplete call, for the same reason.
-                            style: (qso.theirExchange ?? '').contains('?')
-                                ? rowMonoDim.copyWith(color: theme.colorScheme.tertiary.withValues(alpha: rowMonoDim.color?.a ?? 1.0))
-                                : rowMonoDim,
-                            textAlign: TextAlign.right,
+                    // The exchanges, after the signal reports, each in a
+                    // column of its own and in the RST cell's order, so a
+                    // serial contest shows the number that went out beside
+                    // the one that came back. Each is reserved list-wide only
+                    // when some QSO carries one, so it costs no space in the
+                    // common (RST-only) case.
+                    for (final column in widget.switchSentRcvd ? const [_Column.exchange, _Column.sent] : const [_Column.sent, _Column.exchange])
+                      if (column == _Column.sent && plan.showSent) ...[
+                        const SizedBox(width: _columnGap),
+                        SizedBox(
+                          width: sentWidth,
+                          child: Text(_sentExchange(qso), style: rowMonoDim),
+                        ),
+                      ] else if (column == _Column.exchange && plan.showExchange) ...[
+                        const SizedBox(width: _columnGap),
+                        SizedBox(
+                          width: exchangeWidth,
+                          child: Opacity(
+                            opacity: qso.theirFieldIsGuessed('exchange') ? 0.8 : 1.0,
+                            child: Text(
+                              qso.theirExchange ?? '',
+                              // A `?` is a part of their exchange logged as not
+                              // copied, past a scorer that asked for it: orange
+                              // like an incomplete call, for the same reason.
+                              style: (qso.theirExchange ?? '').contains('?')
+                                  ? rowMonoDim.copyWith(color: theme.colorScheme.tertiary.withValues(alpha: rowMonoDim.color?.a ?? 1.0))
+                                  : rowMonoDim,
+                              textAlign: TextAlign.right,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
                   ],
                 ),
               ),
@@ -1263,6 +1274,9 @@ class _QsoListState extends State<QsoList> {
       // a contest log costs every row its exchange in a narrow pane.
       if (!m.refsAreNotesOnly) (id: _Column.refs, earned: m.refsWidth > 0, width: m.refsWidth),
       (id: _Column.exchange, earned: m.exchangeWidth > 0, width: m.exchangeWidth + _columnGap),
+      // Ours is the operator's own record, which the logging row keeps
+      // counting: the first of the two to give up.
+      (id: _Column.sent, earned: m.sentWidth > 0, width: m.sentWidth + _columnGap),
       if (m.refsAreNotesOnly) (id: _Column.refs, earned: m.refsWidth > 0, width: m.refsWidth),
     ];
 
@@ -1417,17 +1431,21 @@ class _QsoListState extends State<QsoList> {
   }
 }
 
-/// The exchange column's text: what we sent, then what they sent — or just
-/// theirs, for a contest whose sent exchange is fixed and so lives on the
-/// operation rather than on each QSO. Ours-then-theirs unless the row order
-/// is switched, exactly as the RST cell does.
-String _exchangePair(Qso qso, {required bool switchSentRcvd}) {
-  final ours = qso.ourExchange ?? '';
-  final theirs = qso.theirExchange ?? '';
-  // Joined, not interpolated: a lone half must not carry a stray space that
-  // would misalign the right-aligned cell and be measured into the column.
-  final parts = switchSentRcvd ? [theirs, ours] : [ours, theirs];
-  return parts.where((p) => p.isNotEmpty).join(' ');
+/// The Sent column's text: the serial we sent, where the contest's ref on
+/// [qso] carries one (`ourSerial`, the same field message templates read),
+/// else what the contest stored as our exchange (`our.exchange`). The serial
+/// alone, not the rest of the exchange: everything else in it is the same on
+/// every row, and repeated down the column it only pushes the rest aside.
+String _sentExchange(Qso qso) {
+  for (final ref in qso.refs) {
+    switch (ref['ourSerial']) {
+      case final num serial:
+        return serial.toString();
+      case final String serial when serial.trim().isNotEmpty:
+        return serial.trim();
+    }
+  }
+  return qso.ourExchange ?? '';
 }
 
 /// Draws the hairline between [QsoList] rows as [child]'s own bottom edge

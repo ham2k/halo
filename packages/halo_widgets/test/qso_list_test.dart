@@ -1973,10 +1973,10 @@ void main() {
     expect(tester.getTopLeft(exchange).dx, greaterThan(tester.getTopLeft(find.text('599 599')).dx));
   });
 
-  testWidgets('a serial contest shows the number we sent ahead of the one received', (tester) async {
-    // Without `our.exchange` in the cell, a serial contest's row shows only
-    // what came back, and the operator has nothing to check their own
-    // number against. Same sent-then-received order as the RST cell.
+  testWidgets('a serial contest shows the number we sent in a column of its own, ahead of the one received', (tester) async {
+    // Without the number we sent, the operator has nothing to check their
+    // own count against; run together with theirs in one cell, the two read
+    // as one exchange. Same sent-then-received order as the RST cell.
     final qso = Qso(
       uuid: 'q1',
       operationUuid: 'op-1',
@@ -1987,29 +1987,23 @@ void main() {
         'startAtMillis': 1000,
       },
     );
-
-    await tester.pumpWidget(
+    Future<void> pump(List<Qso> qsos, {bool switched = false}) => tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: QsoList(qsos: [qso], onSelect: (_) {}),
+          body: QsoList(qsos: qsos, onSelect: (_) {}, switchSentRcvd: switched),
         ),
       ),
     );
 
-    expect(find.text('042 117'), findsOneWidget);
-    expect(find.text('117'), findsNothing, reason: 'the received serial never stands alone');
+    await pump([qso]);
+    expect(tester.getTopLeft(find.text('042')).dx, lessThan(tester.getTopLeft(find.text('117')).dx));
+    expect(tester.getTopLeft(find.text('042')).dx, greaterThan(tester.getTopLeft(find.text('599 599')).dx));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: QsoList(qsos: [qso], onSelect: (_) {}, switchSentRcvd: true),
-        ),
-      ),
-    );
-    expect(find.text('117 042'), findsOneWidget, reason: 'the switched row order flips the pair too');
+    await pump([qso], switched: true);
+    expect(tester.getTopLeft(find.text('117')).dx, lessThan(tester.getTopLeft(find.text('042')).dx), reason: 'the switched row order flips them too');
 
     // Only ours so far (theirs not yet typed, or a call-list entry whose
-    // number the core issues after the hook): no stray space either side.
+    // number the core issues after the hook).
     final oursOnly = Qso(
       uuid: 'q2',
       operationUuid: 'op-1',
@@ -2020,14 +2014,45 @@ void main() {
         'startAtMillis': 2000,
       },
     );
+    await pump([oursOnly]);
+    expect(find.text('043'), findsOneWidget);
+  });
+
+  testWidgets('the sent column shows the serial a contest ref holds, never the parts of our exchange every row repeats', (tester) async {
+    // Sweepstakes keeps our serial on its ref and stores no `our.exchange`;
+    // a contest storing the whole exchange there would fill the column with
+    // the same precedence, check and section on every row.
+    Qso contact(String uuid, int serial, {String? ourExchange}) => Qso(
+      uuid: uuid,
+      operationUuid: 'op-1',
+      data: {
+        'our': {'sent': '59', 'exchange': ?ourExchange},
+        'their': {'call': 'W1AW', 'sent': '59', 'exchange': '43 M 31 IL'},
+        'refs': [
+          {'type': 'arrl-ss', 'ourSerial': serial, 'theirSerial': '43'},
+        ],
+        'mode': 'SSB',
+        'startAtMillis': serial * 1000,
+      },
+    );
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: QsoList(qsos: [oursOnly], onSelect: (_) {}),
+          body: QsoList(
+            qsos: [
+              contact('a', 123),
+              contact('b', 124, ourExchange: '124 A 79 CT'),
+            ],
+            onSelect: (_) {},
+          ),
         ),
       ),
     );
-    expect(find.text('043'), findsOneWidget);
+    expect(find.text('123'), findsOneWidget);
+    expect(find.text('124'), findsOneWidget);
+    expect(find.textContaining('A 79 CT'), findsNothing);
+    expect(find.text('43 M 31 IL'), findsNWidgets(2));
   });
 
   testWidgets('the RST cell is wide enough to fit "599 599" without clipping', (tester) async {
