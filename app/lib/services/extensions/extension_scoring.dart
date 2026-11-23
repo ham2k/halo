@@ -124,6 +124,13 @@ mixin ExtensionScoring {
   final Map<String, String> _heldCheckpoints = {};
   int _heldGeneration = -1;
 
+  /// How many times a scorer has failed inside [scoreCandidates]: what a
+  /// caller reads before and after a pass to tell a result that is only the
+  /// surviving scorers' verdicts from a whole answer, the map alone looking
+  /// the same either way.
+  int get candidateScorerFailures => _candidateScorerFailures;
+  int _candidateScorerFailures = 0;
+
   Map<String, String> get _held {
     final generation = runtimeGeneration.value;
     if (generation != _heldGeneration) {
@@ -555,6 +562,7 @@ mixin ExtensionScoring {
           // Per-scorer, like scoreQso: a contest scorer that throws must not cost
           // the spots their core dupe marking.
           failed = true;
+          _candidateScorerFailures++;
           if (_isNamed(scorer)) namedFailed = true;
           _reportScorerFailure(scorer.key, Hooks.scoringScoreCandidates.method, e, stackTrace);
         }

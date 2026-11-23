@@ -39,6 +39,14 @@ class _FakeExtensions extends ExtensionService {
   /// The calls scoring answers as duplicates; null for every one.
   Set<String>? duplicates;
 
+  /// While set, a pass answers as one with a failed scorer does: the
+  /// survivors' verdicts, which here are none.
+  bool scorerFails = false;
+  int _scorerFailures = 0;
+
+  @override
+  int get candidateScorerFailures => _scorerFailures;
+
   /// The chasing programs registered: none, unless a test registers some.
   Map<String, ChasingProgram> programs = const {};
 
@@ -94,6 +102,10 @@ class _FakeExtensions extends ExtensionService {
   }) async {
     passes.add(candidates);
     await hold?.future;
+    if (scorerFails) {
+      _scorerFailures++;
+      return const {};
+    }
     return {
       for (final MapEntry(:key, :value) in candidates.entries)
         key: {
@@ -841,6 +853,92 @@ void main() {
         extensions.lookupHold!.complete();
         await pumpEventQueue();
         expect(extensions.lookedUp..sort(), ['N0XYZ', 'N1XYZ', 'N2XYZ']);
+      }),
+    );
+  });
+
+  // The scorers judge every candidate they are handed on the runtime the
+  // logging panel waits on. Handed the whole board on each of a contest
+  // cluster's changes, they keep it busy most of every minute; handed only the
+  // new spots after a contact is logged, they leave the station just worked
+  // unstruck.
+  group('scoring under a busy cluster', () {
+    Set<String> callsIn(Map<String, Map<String, dynamic>> pass) => {for (final candidate in pass.values) (candidate['their'] as Map)['call'] as String};
+    final everyCall = {'K1ABC', 'W1AW', 'N0XYZ'};
+
+    Future<void> spotted(String call) async {
+      extensions.spotItems = [...extensions.spotItems, _spot(call, hookKey: 'pota')];
+      await services.spots.refresh();
+      await Future<void>.delayed(_lookupWait);
+      await pumpEventQueue();
+    }
+
+    test(
+      'a new spot is the only one asked about, and the rest keep their verdicts until the log moves',
+      () => runOnFakeClock((_) async {
+        await openBoard();
+        final operation = await show();
+        extensions.passes.clear();
+
+        await spotted('N0XYZ');
+        expect(extensions.passes, isNotEmpty);
+        expect(extensions.passes.map(callsIn), everyElement({'N0XYZ'}));
+        expect(services.spotBoard.scoresFor(operation.uuid)!.keys.map((key) => key.split('|').first).toSet(), everyCall);
+
+        extensions.passes.clear();
+        view.show(operation, const [], logRevision: 'r1');
+        await Future<void>.delayed(_debounce);
+        expect(callsIn(extensions.passes.single), everyCall);
+      }),
+    );
+
+    test(
+      'the whole board is asked about again once its verdicts are a while old',
+      () => runOnFakeClock((async) async {
+        await openBoard();
+        await show();
+        extensions.passes.clear();
+
+        async.elapseBlocking(SpotBoardService.rescoreAllEvery);
+        await spotted('N0XYZ');
+        expect(callsIn(extensions.passes.first), everyCall);
+      }),
+    );
+
+    test(
+      'a change to the operation itself has the whole board asked about again, the log unchanged',
+      () => runOnFakeClock((_) async {
+        await openBoard();
+        final operation = await show();
+        extensions.passes.clear();
+
+        // A contest set up mid-session: its scorer answers for every spot,
+        // and the log says nothing has moved.
+        view.show(
+          Operation(uuid: operation.uuid, data: {...operation.data, 'title': 'Now a contest'}),
+          const [],
+          logRevision: 'r0',
+        );
+        await spotted('N0XYZ');
+        expect(callsIn(extensions.passes.first), everyCall);
+      }),
+    );
+
+    test(
+      'a pass a scorer failed in is followed by one that asks about the whole board',
+      () => runOnFakeClock((_) async {
+        await openBoard();
+        await show();
+        extensions.passes.clear();
+
+        extensions.scorerFails = true;
+        await spotted('N0XYZ');
+        extensions.scorerFails = false;
+        extensions.passes.clear();
+        // Asked only about the next new spot, the board would keep the failed
+        // pass's missing marks on N0XYZ for minutes, until the log moved.
+        await spotted('KA1ZZZ');
+        expect(callsIn(extensions.passes.first), {...everyCall, 'KA1ZZZ'});
       }),
     );
   });

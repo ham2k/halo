@@ -376,7 +376,7 @@ class SpotBoardService extends ChangeNotifier {
   void _onSpotsChanged() {
     _bump();
     _refreshCallInfoSoon();
-    _scheduleScores();
+    _scheduleScores(all: false);
   }
 
   /// [refreshCallInfo] now, unless a pass ran within [spotLookupCoalesce] —
@@ -514,7 +514,7 @@ class SpotBoardService extends ChangeNotifier {
           if (result == null) continue;
           learned |= _keepGuess('${batch[i].toUpperCase()}|', result, revision);
         }
-        if (learned && _shown != null) _scheduleScores();
+        if (learned && _shown != null) _scheduleScores(all: false);
         _bump();
       }
     } catch (error, stack) {
@@ -554,7 +554,12 @@ class SpotBoardService extends ChangeNotifier {
   /// own 300ms: nothing here is per-keystroke.
   Timer? _scoreDebounce;
 
-  void _scheduleScores() {
+  /// [all] when what changed can move any spot's verdict (the log, the data
+  /// the lookups read, the sources merged); otherwise the next pass asks only
+  /// about the spots new to the board, or asked otherwise than last time
+  /// ([_scoredAs]).
+  void _scheduleScores({bool all = true}) {
+    _rescoreAll |= all;
     _scoreDebounce?.cancel();
     _scoreDebounce = Timer(const Duration(milliseconds: 600), () {
       if (_subscribers > 0) unawaited(refreshScores());
@@ -567,6 +572,35 @@ class SpotBoardService extends ChangeNotifier {
   /// skipped isn't simply lost.
   bool _scoring = false;
   bool _scoresStale = false;
+
+  /// A busy cluster changes the board every few seconds, and each scorer
+  /// judges every candidate it is handed on the runtime the logging panel
+  /// waits on: asked about the whole board each time, a contest's scorers
+  /// keep that runtime busy for most of every minute. So a pass asks only
+  /// about the candidates whose question changed, keeping the rest's
+  /// verdicts, unless something that answers for every candidate moved:
+  /// [_rescoreAll], the operation or its data ([_scoredOperation]), the
+  /// runtime ([_scoredGeneration]), or the time ([rescoreAllEvery]).
+  bool _rescoreAll = true;
+
+  /// What each candidate in the verdicts was asked as ([_askedAs]), by key.
+  Map<String, String> _scoredAs = {};
+
+  /// The operation's data the last whole-board pass judged against: a
+  /// contest or a reference added mid-session changes the scorers and what
+  /// they answer for every spot, with the log the same.
+  String? _scoredOperation;
+  int? _scoredGeneration;
+  int _scoredAllAt = 0;
+
+  /// How long a verdict stands for a log that has not moved. A candidate is
+  /// judged as worked now, and now moves on: a new UTC day is a new band for
+  /// an activation, a contest ends.
+  static const rescoreAllEvery = Duration(minutes: 2);
+
+  /// A candidate's question, as [_scoredAs] keeps it: everything but the
+  /// time, which differs on every pass.
+  static String _askedAs(Map<String, dynamic> candidate) => jsonEncode({...candidate}..remove('startAtMillis'));
 
   /// Scores every spot on the board against the operation's log, so readers
   /// can strike the ones already worked and accent what is new.
@@ -631,6 +665,7 @@ class SpotBoardService extends ChangeNotifier {
             _scores = {};
             _scoreValues = {};
             _scoreIcons = {};
+            _scoredAs = {};
             _judgements = {};
             _scoredUuid = operation.uuid;
             _mergeChase();
@@ -650,18 +685,41 @@ class SpotBoardService extends ChangeNotifier {
           _lookUpGuesses(candidates.values, segmented.current).then((learned) {
             if (!learned || operation.uuid != _shown?.operation.uuid) return;
             _bump();
-            _scheduleScores();
+            _scheduleScores(all: false);
           }),
         );
-        final scored = await extensions.scoreCandidates(
-          operation: segmented.current,
-          operationUuid: operation.uuid,
-          candidates: _withGuesses(candidates),
-          segments: segmented.isSegmented ? segmented.payload : null,
-          resume: scoring.liveResumeFor(operation, qsos),
-          resumesFor: (scorers) => scoring.candidateResumesFor(operation, qsos, scorers),
-          huntedRefTypes: _huntedRefTypesOf(operation),
-        );
+        final generation = extensions.runtimeGeneration.value;
+        final operationAs = jsonEncode(operation.data);
+        final all =
+            _rescoreAll ||
+            _scoredUuid != operation.uuid ||
+            _scoredOperation != operationAs ||
+            _scoredGeneration != generation ||
+            now - _scoredAllAt >= rescoreAllEvery.inMilliseconds;
+        _rescoreAll = false;
+        final asked = _withGuesses(candidates);
+        final askedAs = {for (final MapEntry(:key, :value) in asked.entries) key: _askedAs(value)};
+        final toAsk = all
+            ? asked
+            : {
+                for (final MapEntry(:key, :value) in asked.entries)
+                  if (_scoredAs[key] != askedAs[key]) key: value,
+              };
+        final failuresBefore = extensions.candidateScorerFailures;
+        final scored = toAsk.isEmpty
+            ? const <String, Map<String, dynamic>>{}
+            : await extensions.scoreCandidates(
+                operation: segmented.current,
+                operationUuid: operation.uuid,
+                candidates: toAsk,
+                segments: segmented.isSegmented ? segmented.payload : null,
+                resume: scoring.liveResumeFor(operation, qsos),
+                resumesFor: (scorers) => scoring.candidateResumesFor(operation, qsos, scorers),
+                // The whole board's references, not only those of the spots
+                // asked about: they choose the scorers, and a spot asked about
+                // alone must be judged by the same ones as beside the rest.
+                huntedRefTypes: {..._huntedRefTypesOf(operation), for (final candidate in candidates.values) ...ExtensionService.refTypesOf(candidate)},
+              );
         // Nobody is left reading: the verdicts describe nothing on screen.
         if (_subscribers == 0) return;
         // Judged against an operation no longer shown. The switch that moved
@@ -679,18 +737,47 @@ class SpotBoardService extends ChangeNotifier {
         // keeps strikes put there by a scorer that is no longer answering.
         if (scored != null) {
           List<String> keys(dynamic list) => ((list as List?) ?? const []).whereType<String>().toList();
-          _scores = {for (final entry in scored.entries) entry.key: (notices: keys(entry.value['notices']), alerts: keys(entry.value['alerts']))};
+          // The verdicts of the candidates not asked about stand, and those
+          // of candidates gone from the board go.
+          bool kept(String key) => !all && candidates.containsKey(key) && !toAsk.containsKey(key);
+          _scores = {
+            for (final entry in _scores.entries)
+              if (kept(entry.key)) entry.key: entry.value,
+            for (final entry in scored.entries) entry.key: (notices: keys(entry.value['notices']), alerts: keys(entry.value['alerts'])),
+          };
           _scoreValues = {
+            for (final entry in _scoreValues.entries)
+              if (kept(entry.key)) entry.key: entry.value,
             for (final entry in scored.entries)
               if (entry.value['value'] case final num value) entry.key: value,
           };
           _scoreIcons = {
+            for (final entry in _scoreIcons.entries)
+              if (kept(entry.key)) entry.key: entry.value,
             for (final entry in scored.entries)
               if (((entry.value['icons'] as List?) ?? const []).map(spotIconFrom).nonNulls.toList() case final icons when icons.isNotEmpty) entry.key: icons,
           };
+          _scoredAs = {
+            for (final entry in _scoredAs.entries)
+              if (kept(entry.key)) entry.key: entry.value,
+            for (final key in toAsk.keys) key: askedAs[key]!,
+          };
+          if (extensions.candidateScorerFailures != failuresBefore) {
+            // Only the surviving scorers' verdicts: kept, the spots asked
+            // about would miss the failed scorer's marks, and the rest keep
+            // its old ones, until the next full pass. So the next pass is one.
+            _rescoreAll = true;
+          } else if (all) {
+            _scoredOperation = operationAs;
+            _scoredGeneration = generation;
+            _scoredAllAt = now;
+          }
           _scoredUuid = operation.uuid;
           _mergeChase();
           _bump();
+        } else if (all) {
+          // No scorer ran: whatever wanted the whole board judged still does.
+          _rescoreAll = true;
         }
         await _judge();
       } while (_scoresStale && _subscribers > 0);
