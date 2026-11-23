@@ -8,19 +8,14 @@ upcoming:
   changes:
     - "New Credits list in Settings → About"
     - "New for extension authors: h2kext-dev asks the desktop app to run your extension"
-    - "Panel maps show the Great Lakes and other large lakes"
-    - "New per-pane map settings, with Map Movements and Map Framing choices"
     - "Added Elecraft K3 and K3S to the radio list, with CW and voice keying (tell us how it behaves)"
     - "New CW and phone messages on F1–F8 through a CAT-controlled radio"
     - "New Track run / S&P operating styles setting (Settings → Logging)"
-    - "Links in Web Site panels open inside the panel, with a Back button"
     - "New Info and Summaries panel settings: themes, section order, checklist style"
-    - "New Integrations dialog replaces Imports, with per-operation switches for extension integrations"
     - "New spot keys: ⌘↑/⌘↓ (Ctrl elsewhere) step through spots, ⇧ for multipliers"
     - "New auto-respot countdown in the FYI area, 15 s ahead and the last 5"
     - "New FYI line when another station spots you"
     - "New Shift-Space moves back a field, as Shift-Tab does"
-    - "F1 (CQ) clears an untouched spot entry and puts you in the callsign"
     - "New Sent column in the QSO list, with the serial number you sent"
 
 "195":
