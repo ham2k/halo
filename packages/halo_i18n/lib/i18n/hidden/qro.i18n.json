@@ -329,7 +329,15 @@
       "imports": {
         "title": "IMPORTS",
         "adif": "IMPORT ADIF…",
-        "adifDescription": "ADD THE CONTACTS IN AN ADIF FILE TO YOUR LOGS"
+        "adifDescription": "ADD THE CONTACTS IN AN ADIF FILE TO YOUR LOGS",
+        "pullSection": "PULL FROM SERVICES",
+        "pullFrom": "${service} · ${destination}",
+        "lastPulled": "LAST PULLED ${date}",
+        "neverPulled": "NEVER PULLED: THE FIRST PULL BRINGS EVERYTHING",
+        "pullEverything": "PULL EVERYTHING",
+        "pulling": "PULLING FROM ${service}…",
+        "pullFailed": "COULDN’T PULL FROM ${service}: ${error}",
+        "pullsUnavailable": "SERVICES ARE UNAVAILABLE RIGHT NOW"
       },
       "qsl": {
         "lotw": "LOTW",
@@ -3891,6 +3899,10 @@
     "alreadyLogged": {
       "one": "${count} ALREADY IN YOUR LOG",
       "other": "${formatted} ALREADY IN YOUR LOG"
+    },
+    "keptDeleted": {
+      "one": "${count} YOU DELETED STAYS DELETED",
+      "other": "${formatted} YOU DELETED STAY DELETED"
     },
     "willImport": {
       "one": "${count} WILL BE IMPORTED",

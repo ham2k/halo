@@ -24,7 +24,7 @@ import '../services/error_reporting_service.dart';
 import '../services/panel_service.dart';
 import '../services/settings_service.dart';
 import '../services/status_bar_service.dart';
-import '../services/transfer_service.dart' show LogPushScope;
+import '../services/transfer_service.dart' show LogPushScope, PullMatch, PullRow, PullSettled, PulledFile;
 import '../tools/log_find_query.dart';
 import '../tools/operation_title.dart';
 import 'dock_host.dart';

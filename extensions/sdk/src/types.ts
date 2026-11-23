@@ -2948,6 +2948,32 @@ export interface TransferHook {
   /// its chunk, so the next push sends those records again without an `id`:
   /// sending one twice must not make a copy.
   push?(args: PushRequest, ctx: HookContext): Promise<PushRecordResult[]>
+  /// What the service holds at one destination, as a file the app imports:
+  /// matched contacts take what it says, the rest are added, after the
+  /// operator confirms. Left out, the hook only pushes.
+  pull?(args: PullRequest, ctx: HookContext): Promise<PullResult>
+}
+
+export interface PullRequest {
+  service: string
+  destination: TransferDestination
+  /// What the last pull to this destination answered as its `cursor`;
+  /// absent for the first pull, and when the operator asks for everything.
+  cursor?: string
+}
+
+export interface PullResult {
+  format: "adif"
+  content: string
+  /// Kept for the next pull to this destination, and handed back as its
+  /// `cursor` once this one is imported. Left out, the next pull fetches
+  /// everything again.
+  cursor?: string
+  /// The lowercased ADIF field holding the service's own id for each
+  /// contact (`app_qrzlog_logid`). A record carrying an id a contact's
+  /// transfer record already holds goes to that contact, and every contact
+  /// imported keeps its record's id, so a push never sends it again as new.
+  idField?: string
 }
 
 export interface DestinationsRequest {

@@ -1448,6 +1448,10 @@ class _Translations$adifImport$cw extends Translations$adifImport$en {
 		one: '${count} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·',
 		other: '${formatted} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·',
 	);
+	@override String keptDeleted({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${count} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— ··· / —·· · ·—·· · — · —··',
+		other: '${formatted} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— / —·· · ·—·· · — · —··',
+	);
 	@override String willImport({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
 		one: '${count} / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —··',
 		other: '${formatted} / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —··',
@@ -4122,6 +4126,14 @@ class _Translations$home$logs$imports$cw extends Translations$home$logs$imports$
 	@override String get title => '·· —— ·——· ——— ·—· — ···';
 	@override String get adif => '·· —— ·——· ——— ·—· — / ·— —·· ·· ··—· …';
 	@override String get adifDescription => '·— —·· —·· / — ···· · / —·—· ——— —· — ·— —·—· — ··· / ·· —· / ·— —· / ·— —·· ·· ··—· / ··—· ·· ·—·· · / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——· ···';
+	@override String get pullSection => '·——· ··— ·—·· ·—·· / ··—· ·—· ——— —— / ··· · ·—· ···— ·· —·—· · ···';
+	@override String pullFrom({required Object service, required Object destination}) => '${service} / · / ${destination}';
+	@override String lastPulled({required Object date}) => '·—·· ·— ··· — / ·——· ··— ·—·· ·—·· · —·· / ${date}';
+	@override String get neverPulled => '—· · ···— · ·—· / ·——· ··— ·—·· ·—·· · —·· ———··· / — ···· · / ··—· ·· ·—· ··· — / ·——· ··— ·—·· ·—·· / —··· ·—· ·· —· ——· ··· / · ···— · ·—· —·—— — ···· ·· —· ——·';
+	@override String get pullEverything => '·——· ··— ·—·· ·—·· / · ···— · ·—· —·—— — ···· ·· —· ——·';
+	@override String pulling({required Object service}) => '·——· ··— ·—·· ·—·· ·· —· ——· / ··—· ·—· ——— —— / ${service} …';
+	@override String pullFailed({required Object service, required Object error}) => '—·—· ——— ··— ·—·· —·· —· ’ — / ·——· ··— ·—·· ·—·· / ··—· ·—· ——— —— / ${service} ———··· / ${error}';
+	@override String get pullsUnavailable => '··· · ·—· ···— ·· —·—· · ··· / ·— ·—· · / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·—· ·· ——· ···· — / —· ——— ·——';
 }
 
 // Path: home.logs.qsl
@@ -5869,6 +5881,14 @@ extension on TranslationsCw {
 			'home.logs.imports.title' => '·· —— ·——· ——— ·—· — ···',
 			'home.logs.imports.adif' => '·· —— ·——· ——— ·—· — / ·— —·· ·· ··—· …',
 			'home.logs.imports.adifDescription' => '·— —·· —·· / — ···· · / —·—· ——— —· — ·— —·—· — ··· / ·· —· / ·— —· / ·— —·· ·· ··—· / ··—· ·· ·—·· · / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——· ···',
+			'home.logs.imports.pullSection' => '·——· ··— ·—·· ·—·· / ··—· ·—· ——— —— / ··· · ·—· ···— ·· —·—· · ···',
+			'home.logs.imports.pullFrom' => ({required Object service, required Object destination}) => '${service} / · / ${destination}',
+			'home.logs.imports.lastPulled' => ({required Object date}) => '·—·· ·— ··· — / ·——· ··— ·—·· ·—·· · —·· / ${date}',
+			'home.logs.imports.neverPulled' => '—· · ···— · ·—· / ·——· ··— ·—·· ·—·· · —·· ———··· / — ···· · / ··—· ·· ·—· ··· — / ·——· ··— ·—·· ·—·· / —··· ·—· ·· —· ——· ··· / · ···— · ·—· —·—— — ···· ·· —· ——·',
+			'home.logs.imports.pullEverything' => '·——· ··— ·—·· ·—·· / · ···— · ·—· —·—— — ···· ·· —· ——·',
+			'home.logs.imports.pulling' => ({required Object service}) => '·——· ··— ·—·· ·—·· ·· —· ——· / ··—· ·—· ——— —— / ${service} …',
+			'home.logs.imports.pullFailed' => ({required Object service, required Object error}) => '—·—· ——— ··— ·—·· —·· —· ’ — / ·——· ··— ·—·· ·—·· / ··—· ·—· ——— —— / ${service} ———··· / ${error}',
+			'home.logs.imports.pullsUnavailable' => '··· · ·—· ···— ·· —·—· · ··· / ·— ·—· · / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·—· ·· ——· ···· — / —· ——— ·——',
 			'home.logs.qsl.lotw' => '·—·· ——— — ·——',
 			'home.logs.qsl.card' => '——·— ··· ·—·· / —·—· ·— ·—· —··',
 			'home.logs.qsl.qrz' => '——·— ·—· ——·· ·—·—·— —·—· ——— ——',
@@ -6080,6 +6100,8 @@ extension on TranslationsCw {
 			'operation.layout.paneShowHeaderTabset' => '·— ·—·· ·—— ·— —·—— ··· / ··· ···· ——— ·—— —· / ·—— ···· ·· ·—·· · / — ···· ·· ··· / ·——· ·— —· · / ··· ···· ·— ·—· · ··· / ·— / ——· ·—· ——— ··— ·——· / — / — ···· · / ···· · ·— —·· · ·—· / ·· ··· / ···· ——— ·—— / — ···· · / ——— — ···· · ·—· ··· / ·— ·—· · / ·—· · ·— —·—· ···· · —··',
 			'operation.layout.paneInherit' => '··· ·— —— · / ·— ··· / — ···· · / ·— ·——· ·——·',
 			'operation.layout.searchHint' => '··· · ·— ·—· —·—· ···· / ·——· ·— —· · ·—·· ···',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.noPanelsMatch' => '—· ——— / ·——· ·— —· · ·—·· / —— ·— — —·—· ···· · ··· / —·—— ——— ··— ·—· / ··· · ·— ·—· —·—· ···· ·—·—·—',
 			'operation.layout.nothingToAdd' => '— ···· ·· ··· / ···— ·· · ·—— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ··· / ·— ·—·· ·—·· / ·——· ——— ··· ··· ·· —··· ·—·· · / ·——· ·— —· · ·—·· ···',
 			'operation.layout.addPanel' => ({required Object panel}) => '·— —·· —·· / ${panel}',
@@ -6088,8 +6110,6 @@ extension on TranslationsCw {
 			'operation.layout.missingExtensionEnable' => '· —· ·— —··· ·—·· ·',
 			'operation.layout.missingExtensionInstall' => '·· —· ··· — ·— ·—·· ·—·· …',
 			'operation.layout.missingExtensionWontRun' => '— ···· ·· ··· / ···— · ·—· ··· ·· ——— —· / ·—— ——— —· ’ — / ·—· ··— —· ·—·—·— / ··— ·——· —·· ·— — · / ·· — / ·· —· / ··· · — — ·· —· ——· ··· / › / · —··— — · —· ··· ·· ——— —· ··· ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.missingExtensionUnavailable' => '—· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·· —· / — ···· ·· ··· / ·— ·——· ·——·',
 			'operation.layout.missingExtensionNotInCatalog' => '—· ——— — / ·· —· / — ···· · / —·—· ·— — ·— ·—·· ——— ——·',
 			'operation.layout.missingExtensionCatalogUnreachable' => '—·—· ——— ··— ·—·· —·· —· ’ — / ·—· · ·— —·—· ···· / — ···· · / —·—· ·— — ·— ·—·· ——— ——· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·',
@@ -6594,6 +6614,8 @@ extension on TranslationsCw {
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => '·——· ·— ——· · / ${page} / ——— ··—· / ${count}',
 			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·—', other: '${count} / ——·— ···', ), 
 			'map.postcard.options' => '·——· ——— ··· — —·—· ·— ·—· —·· / ——— ·——· — ·· ——— —· ···',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.bandLegend' => '··· ···· ——— ·—— / —··· ·— —· —·· / ·—·· · ——· · —· —··',
 			'map.postcard.grayline' => '··· ···· ——— ·—— / ——· ·—· ·— —·—— ·—·· ·· —· ·',
 			'map.postcard.sectionsAndOrder' => '··· ··— —— —— ·— ·—· —·—— / ··· · —·—· — ·· ——— —· ··· / ·— —· —·· / ——— ·—· —·· · ·—· ·· —· ——·',
@@ -6602,8 +6624,6 @@ extension on TranslationsCw {
 			'map.postcard.failed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —— ·— —·— · / — ···· · / ·——· ——— ··· — —·—· ·— ·—· —·· ———··· / ${error}',
 			'map.postcard.mapNotReady' => '— ···· · / —— ·— ·——· / —·· ·· —·· —· ·————· — / ··—· ·· —· ·· ··· ···· / ·—·· ——— ·— —·· ·· —· ——· ·—·—·— / —·—· ···· · —·—· —·— / — ···· · / —·—· ——— —· —· · —·—· — ·· ——— —· / ·— —· —·· / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
 			'map.postcard.saveFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ·— ···— · / — ···· · / ·——· ——— ··· — —·—· ·— ·—· —·· ———··· / ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.copyFailed' => '— ···· · / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —·· / —·· ·· —·· —· ·————· — / — ·— —·— · / — ···· · / ·· —— ·— ——· · ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
 			'map.postcard.shareFailed' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ···· ·— ·—· · / — ···· · / ·——· ——— ··· — —·—· ·— ·—· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
 			'map.postcard.fileName' => '·——· ——— ··· — —·—· ·— ·—· —··',
@@ -7108,6 +7128,8 @@ extension on TranslationsCw {
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} / ·—— ·——· ——',
 			'settings.radio.keyerSpeed.pillUnknown' => '– / ·—— ·——· ——',
 			'settings.radio.cwMessages.title' => '—·—· ·—— / —·— · —·—— · ·—· / —— · ··· ··· ·— ——· · ···',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.cwMessages.notSupported' => '—·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ——— / —·· ——— · ··· / —· ——— — / ··· ··— ·——· ·——· ——— ·—· — / —·—· ·—— / —·— · —·—— ·· —· ——·',
 			'settings.radio.cwMessages.key' => ({required Object n}) => '—— ${n}',
 			'settings.radio.cwMessages.messageTitle' => ({required Object n}) => '—— · ··· ··· ·— ——· · / ${n}',
@@ -7116,8 +7138,6 @@ extension on TranslationsCw {
 			'settings.radio.cwMessages.details' => '—·· · — ·— ·· ·—·· ···',
 			'settings.radio.cwMessages.empty' => '—·——· · —— ·——· — —·—— —·——·—',
 			'settings.radio.cwMessages.sets' => '—— · ··· ··· ·— ——· · / ··· · —',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.cwMessages.setDefault' => '—·· · ··—· ·— ··— ·—·· —',
 			'settings.radio.cwMessages.setPota' => '·——· ——— — ·—',
 			'settings.radio.cwMessages.setEsm' => '· ··· —— / —— · ··· ··· ·— ——· · ···',
@@ -7622,6 +7642,8 @@ extension on TranslationsCw {
 			'settings.station.baudRateDescription' => '—— ··— ··· — / —— ·— — —·—· ···· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·— — / —— · —· ··— ·—·—·— / ·—— ·· — ···· / ·— / —— ·· ··· —— ·— — —·—· ···· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / ··· · —· —·· ··· / —··· ·— —·—· —·— / ——· ·— ·—· —··· ·— ——· · / ·— —· —·· / —· ——— / · ·—· ·—· ——— ·—· ·—·—·—',
 			'settings.station.serialRtsHigh' => '···· ——— ·—·· —·· / ·—· — ··· / ···· ·· ——· ····',
 			'settings.station.serialRtsHighDescription' => '——— —· ·—·· —·—— / ··—· ——— ·—· / ·— / ·—· ·— —·· ·· ——— / — ···· ·— — / ·—— ·— ·· — ··· / ··—· ——— ·—· / ·—· — ··· / —··· · ··—· ——— ·—· · / ·—· · ··· ·——· ——— —· —·· ·· —· ——· ——··—— / ··· ··— —·—· ···· / ·— ··· / ·— / —·—— ·— · ··· ··— / ·—— ·· — ···· / —·—· ·— — / ·—· — ··· / — ··— ·—· —· · —·· / ——— —· ·—·—·— / ——— —· / ·— / —·· ·· ——· ·· ·—· ·· ——· ——··—— / ··· ·· ——· —· ·— ·—·· ·· —· —·— / ·— —· —·· / —— ——— ··· — / ···· ——— —— · —····— —— ·— —·· · / —·—· ·— —··· ·—·· · ··· / ·—· — ··· / ·· ··· / ·——· — — ——··—— / ·— —· —·· / ···· ——— ·—·· —·· ·· —· ——· / ·· — / ···· ·· ——· ···· / — ·—· ·— —· ··· —— ·· — ··· ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialDtrHigh' => '···· ——— ·—·· —·· / —·· — ·—· / ···· ·· ——· ····',
 			'settings.station.serialDtrHighDescription' => '——— —· ·—·· —·—— / ··—· ——— ·—· / ·— / —·—· ·— — / ·· —· — · ·—· ··—· ·— —·—· · / — ···· ·— — / —·· ·—· ·— ·—— ··· / ·· — ··· / ·——· ——— ·—— · ·—· / ··—· ·—· ——— —— / —·· — ·—· ——··—— / ··· ··— —·—· ···· / ·— ··· / ··· ——— —— · / ·—· ··· —····— ··——— ···—— ··——— / —·—· ·— —··· ·—·· · ··· / ··—· ——— ·—· / — ···· · / ··—· — —····— ———·· ·———— ——··· ·—·—·— / ——— —· / —— ·— —· —·—— / —·—· ·— —··· ·—·· · ··· / —·· — ·—· / —·— · —·—— ··· / —·—· ·—— / ——— ·—· / ·——· — — ——··—— / ·— —· —·· / ···· ——— ·—·· —·· ·· —· ——· / ·· — / ···· ·· ——· ···· / — ·—· ·— —· ··· —— ·· — ··· ·—·—·—',
 			'settings.station.serialUsbDriver' => '··— ··· —··· / —·—· ···· ·· ·——· / —·· ·—· ·· ···— · ·—·',
@@ -7630,8 +7652,6 @@ extension on TranslationsCw {
 			'settings.station.civAddress' => '·—· ·— —·· ·· ——— / —·—· ·· —····— ···— / ·— —·· —·· ·—· · ··· ···',
 			'settings.station.civAddressDescription' => '···· · —··— ——··—— / ·— ··· / ··· ···· ——— ·—— —· / ·· —· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·· —····— ···— / —— · —· ··— ·—·—·— / — ···· · / ·· —·—· —····— ——··· ————— ····· / ··· ···· ·· ·——· ··· / ·— ··· / ·— ····— ·—·—·—',
 			'settings.station.civAddressInvalid' => '·— / —·—· ·· —····— ···— / ·— —·· —·· ·—· · ··· ··· / ·· ··· / — ·—— ——— / ···· · —··— / —·· ·· ——· ·· — ··· ——··—— / ————— ·———— / — ——— / ··—· ··—·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.flexSliceLabel' => ({required Object letter}) => '··· ·—·· ·· —·—· · / ${letter}',
 			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => '··· ·—·· ·· —·—· · / ${letter} / ——— —· / ${station}',
 			'settings.station.flexNewSlice' => '—· · ·—— / ··· ·—·· ·· —·—· ·',
@@ -8136,6 +8156,8 @@ extension on TranslationsCw {
 			'settings.station.placeholderDropAfter' => '—·· ·—· ——— ·——· / ·— ··—· — · ·—· / —·——· ··· · —·—· ——— —· —·· ··· —·——·—',
 			'settings.station.placeholderDropAfterDescription' => '—·—· ·—·· ——— ··· · / — ···· · / —·—· ——— —· —· · —·—· — ·· ——— —· / ——— —· / ·· — ··· / ——— ·—— —· ——··—— / — ——— / · —··— · ·—· —·—· ·· ··· · / — ···· · / ·—· · —·—· ——— —· —· · —·—· — / ·——· ·— — ···· ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / —· · ···— · ·—· / —·· ·—· ——— ·——· ··· ·—·—·—',
 			'settings.station.placeholderFailConnect' => '·— ·—·· ·—— ·— —·—— ··· / ··—· ·— ·· ·—·· / — ——— / —·—· ——— —· —· · —·—· —',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.placeholderConnectFailure' => '— ···· ·· ··· / · ——·— ··— ·· ·——· —— · —· — / ·—— ·— ··· / — ——— ·—·· —·· / — ——— / ·—· · ··—· ··— ··· · / — ···· · / —·—· ——— —· —· · —·—· — ·· ——— —·',
 			'settings.station.placeholderFreq' => '··—· ·—· · ——·— ··— · —· —·—· —·—— / —·——· —·— ···· ——·· —·——·—',
 			'settings.station.placeholderFreqDescription' => '·—— ···· · ·—· · / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ··· — ·— ·—· — ··· ·—·—·— / ·· — / ·—· · ·——· ——— ·—· — ··· / —··· ·— —·—· —·— / ·—— ···· ·— — · ···— · ·—· / — ···· · / ·— ·——· ·——· / — ··— —· · ··· / ·· — / — ——— / ·— ··—· — · ·—· ·—— ·— ·—· —·· ··· ·—·—·—',
@@ -8144,8 +8166,6 @@ extension on TranslationsCw {
 			'settings.station.placeholderPower' => '·——· ——— ·—— · ·—· / —·——· ·—— ·— — — ··· —·——·—',
 			'settings.station.placeholderPurpose' => '··— ··· · / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — ——— / —·— · · ·——· / — ·—· ·— —·—· —·— / ——— ··—· / ·—— ···· ·· —·—· ···· / ·—· ·· ——· / —·—— ——— ··— ·————· ·—· · / ··— ··· ·· —· ——· / ··—· ——— ·—· / ·—·· ——— ——· ——· ·· —· ——· / ·——· ··— ·—· ·——· ——— ··· · ···',
 			'settings.station.placeholderReplyDelay' => '·—· · ·——· ·—·· —·—— / —·· · ·—·· ·— —·—— / —·——· —— ··· —·——·—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.placeholderReplyDelayDescription' => '···· ——— ·—— / ·—·· ——— —· ——· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — ·— —·— · ··· / — ——— / ·—· · ·——· ——— ·—· — / ·— / —·—· ···· ·— —· ——· · / —··· ·— —·—· —·— ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / ·—· · ·——· ·—·· ·· · ··· / ·— — / ——— —· —·—· · ·—·—·—',
 			'settings.station.cwKeyerField' => '—·—· ·— — / —·—· ·—— / —·— · —·—— · ·—·',
 			'settings.station.cwKeyerFieldDescription' => '·—— ···· · — ···· · ·—· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / —·— · —·—— ··· / —·—· ·—— / ··—· ·—· ——— —— / — · —··— — / ——— ···— · ·—· / —·—· ·— — ·—·—·— / ——— ··—· ··—· / ··—· ——— ·—· / ·— / ·—· ·· ——· / — ···· · / ·— ·——· ·——· / —·· ——— · ··· / —· ——— — / —·— —· ——— ·—— ·—·—·—',
@@ -8650,6 +8670,8 @@ extension on TranslationsCw {
 			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => '— ···· · / ··· —·—— ··· — · —— / —— ·— —·—— / — ·— —·— · / ${keys} / —··· · ··—· ——— ·—· · / — ···· · / ·— ·——· ·——· / ··· · · ··· / ·· — ·—·—·—',
 			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} / ·· ··· / ·— ·—·· ··· ——— / — —·—— ·——· · —·· / ·· —· / — ···· · / —·—· ·— ·—·· ·—·· / ··—· ·· · ·—·· —·· ——··—— / ··—· ——— ·—· / — ···· · / — ·· —— · / —·—· ——— —— —— ·— —· —·· ··· / ·— —· —·· / —··· ·— —· —·· / — ·— ——· ··· ·—·—·— / —··· ——— ··— —· —·· ——··—— / — ···· · / ··· ···· ——— ·—· — —·—· ··— — / ·—— ·· —· ··· / — ···· · ·—· · ·—·—·—',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / ——— —· · / ——— ··—· / — ···· ·· ··· / —·—· ——— —— —— ·— —· —·· ’ ··· / —·— · —·—— ··· ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.editor.takeIt' => ({required Object keys, required Object command}) => '— ·— —·— · / ${keys} / ··—· ·—· ——— —— / “ ${command} ”',
 			'keyboardShortcuts.editor.resetDefault' => '·—· · ··· · — / — ——— / —·· · ··—· ·— ··— ·—·· —',
 			'keyboardShortcuts.editor.remove' => '·—· · —— ——— ···— ·',
@@ -8658,8 +8680,6 @@ extension on TranslationsCw {
 			'keyboardShortcuts.editor.removeCommand' => '·—· · —— ——— ···— · / —·—· ——— —— —— ·— —· —··',
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => '—· ——— / —·—· ——— —— —— ·— —· —·· / ·—· · ·— —·· ··· / “ ${text} ”',
 			'keyboardShortcuts.editor.noShortcuts' => '—· ——— / —·— · —·—— / —·—— · —',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.file.importTitle' => '·· —— ·——· ——— ·—· — / ··· ···· ——— ·—· — —·—· ··— — ···',
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => '·—— ·—· ·· — — · —· / ——— —· / ${platform} ·—·—·—',
 			'keyboardShortcuts.file.writtenOnUnknown' => '— ···· · / ··—· ·· ·—·· · / —·· ——— · ··· —· ’ — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·— · —·—— —··· ——— ·— ·—· —·· / ·· — / ·—— ·— ··· / ·—— ·—· ·· — — · —· / ——— —· ·—·—·—',
@@ -8891,6 +8911,7 @@ extension on TranslationsCw {
 			'adifImport.reading' => ({required Object filename}) => '·—· · ·— —·· ·· —· ——· / ${filename} …',
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·— ··· ——— / ·· —· / — ···· ·· ··· / ··—· ·· ·—·· ·', other: '${formatted} / ——·— ··· ——— ··· / ·· —· / — ···· ·· ··· / ··—· ·· ·—·· ·', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·', other: '${formatted} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·', ), 
+			'adifImport.keptDeleted' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— ··· / —·· · ·—·· · — · —··', other: '${formatted} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— / —·· · ·—·· · — · —··', ), 
 			'adifImport.willImport' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —··', other: '${formatted} / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —··', ), 
 			'adifImport.newContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —· · ·—— / —·—· ——— —· — ·— —·—· —', other: '${formatted} / —· · ·—— / —·—· ——— —· — ·— —·—· — ···', ), 
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·—— ·· ·—·· ·—·· / —— · ·—· ——· · / ·—— ·· — ···· / ·— —· / · —··— ·· ··· — ·· —· ——· / —·—· ——— —· — ·— —·—· —', other: '${formatted} / ·—— ·· ·—·· ·—·· / —— · ·—· ——· · / ·—— ·· — ···· / · —··— ·· ··· — ·· —· ——· / —·—· ——— —· — ·— —·—· — ···', ), 

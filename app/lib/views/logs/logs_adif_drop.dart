@@ -26,28 +26,49 @@ mixin _LogsAdifDrop on State<LogsView> {
     final t = context.t.home.logs.imports;
     final failed = context.t.adifImport.failed;
     final notAdif = context.t.adifImport.notAdif;
-    final file = await showModalPane<XFile>(
+    final transfers = widget.services.transfers;
+    // Asked once per opening: each row's destinations come from its hook.
+    final pullRows = transfers.enabled
+        ? transfers.pullRows().onError<Object>((e, stack) {
+            ErrorReportingService.report(e, stack, context: 'logsPull:rows', told: true);
+            Error.throwWithStackTrace(e, stack);
+          })
+        : null;
+    final chosen = await showModalPane<Object>(
       context,
       title: t.title,
       closeLabel: context.t.common.close,
-      builder: (paneContext) => ListTile(
-        leading: const Icon(MdiIcons.fileImportOutline),
-        title: Text(t.adif),
-        subtitle: Text(t.adifDescription),
-        onTap: () async {
-          final XFile? picked;
-          try {
-            picked = await pickFile(acceptedTypeGroups: adifTypeGroups());
-          } catch (e, stack) {
-            ErrorReportingService.report(e, stack, context: 'logsImport:picker', told: mounted);
-            if (mounted) await _showAdifNotice(failed(filename: '', error: ErrorReportingService.messageOf(e)));
-            return;
-          }
-          if (picked != null && paneContext.mounted) Navigator.of(paneContext).pop(picked);
-        },
+      builder: (paneContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            leading: const Icon(MdiIcons.fileImportOutline),
+            title: Text(t.adif),
+            subtitle: Text(t.adifDescription),
+            onTap: () async {
+              final XFile? picked;
+              try {
+                picked = await pickFile(acceptedTypeGroups: adifTypeGroups());
+              } catch (e, stack) {
+                ErrorReportingService.report(e, stack, context: 'logsImport:picker', told: mounted);
+                if (mounted) await _showAdifNotice(failed(filename: '', error: ErrorReportingService.messageOf(e)));
+                return;
+              }
+              if (picked != null && paneContext.mounted) Navigator.of(paneContext).pop(picked);
+            },
+          ),
+          if (pullRows != null) _PullSection(rows: pullRows, onPull: (row, {required everything}) => Navigator.of(paneContext).pop((row, everything))),
+        ],
       ),
     );
-    if (file == null || !mounted) return;
+    if (!mounted) return;
+    if (chosen case (final PullRow row, final bool everything)) {
+      await _runPull(row, everything: everything);
+      return;
+    }
+    if (chosen is! XFile) return;
+    final file = chosen;
     // A drop reaches [_handleAdifDrop] already sorted by kind; a picked file
     // has not been (Android's picker offers every file).
     final bool isAdif;
@@ -66,6 +87,61 @@ mixin _LogsAdifDrop on State<LogsView> {
     await _handleAdifDrop(file);
   }
 
+  /// What [row]'s destination holds, imported as a dropped file is: since
+  /// the last pull imported there, or all of it with [everything].
+  Future<void> _runPull(PullRow row, {required bool everything}) async {
+    final t = context.t.home.logs.imports;
+    final title = ValueNotifier<String>(t.pulling(service: row.label));
+    final progress = ValueNotifier<double?>(null);
+    final detail = ValueNotifier<String>(row.destination?.label ?? '');
+    final dialogNavigator = Navigator.of(context, rootNavigator: true);
+    unawaited(
+      showHaloDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _AdifProgressDialog(title: title, progress: progress, detail: detail),
+      ),
+    );
+    void closeProgress() {
+      if (dialogNavigator.mounted) dialogNavigator.pop();
+      title.dispose();
+      progress.dispose();
+      detail.dispose();
+    }
+
+    final PulledFile pulled;
+    try {
+      pulled = await widget.services.transfers.pull(row, everything: everything);
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'logsPull', told: mounted);
+      // Closed first: the notice would open over it, and nothing closes it
+      // until the notice is dismissed.
+      closeProgress();
+      if (mounted) await _showAdifNotice(t.pullFailed(service: row.label, error: ErrorReportingService.messageOf(e)));
+      return;
+    }
+    closeProgress();
+    if (!mounted) return;
+    await _handleAdifDrop(XFile.fromData(pulled.bytes, name: pulled.filename), pulled: pulled);
+  }
+
+  /// Whether a pull's import took everything it could: every hook answered
+  /// and every planned contact written. Only then does the next pull start
+  /// after it; otherwise it fetches these records again. A record refused as
+  /// unreadable or undated would be refused again, and fetching it again
+  /// would make every later pull a full one.
+  bool _pullComplete(AdifImportPlan plan, int written) => plan.failedHooks.isEmpty && written == plan.importCount;
+
+  /// [TransferService.recordPull] for [settled], whose failure costs a later
+  /// pull or push some repeated work and loses nothing.
+  Future<void> _recordPull(PulledFile pulled, PullSettled settled, {required bool advance}) async {
+    try {
+      await widget.services.transfers.recordPull(pulled, added: settled.added, merged: settled.merged, advance: advance);
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'logsPull:record');
+    }
+  }
+
   /// A deliberately simpler import than `operation/adif_import_flow.dart`'s:
   /// this reads straight from the parser, never stamping a record's own
   /// station callsign to match one target operation's (that's what
@@ -81,7 +157,7 @@ mixin _LogsAdifDrop on State<LogsView> {
   /// — "loose", until an operator (or later, real operation-detection) puts
   /// it in one. A record that MERGES keeps whatever operation (or looseness)
   /// the matched QSO already had.
-  Future<void> _handleAdifDrop(XFile file) async {
+  Future<void> _handleAdifDrop(XFile file, {PulledFile? pulled}) async {
     final t = context.t.adifImport;
     // Same order `adif_import_flow.dart`'s entry points check these in — the
     // busy check first, so an identical drop reports identically regardless
@@ -102,13 +178,17 @@ mixin _LogsAdifDrop on State<LogsView> {
       // with it: an edit in progress is settled, and the editor closed,
       // before anything starts.
       if (!await _settleAndClose() || !mounted) return;
-      await _runAdifDrop(file);
+      await _runAdifDrop(file, pulled: pulled);
     } finally {
       adifImportInFlight = false;
     }
   }
 
-  Future<void> _runAdifDrop(XFile file) async {
+  /// [pulled] is set for what a pull brought back (TransferService.pull):
+  /// its records carry their destination's record, contacts already holding
+  /// their ids are matched with the rest, and the pull is recorded once the
+  /// import lands.
+  Future<void> _runAdifDrop(XFile file, {PulledFile? pulled}) async {
     final t = context.t.adifImport;
     final importT = context.t.home.logs.import;
     final title = ValueNotifier<String>(importT.readingTitle);
@@ -142,6 +222,8 @@ mixin _LogsAdifDrop on State<LogsView> {
 
     AdifLog log;
     AdifImportPlan plan;
+    // A pull's: what its records already are here, by the service's id.
+    var match = const PullMatch();
     try {
       // Streamed rather than one `readAsBytes()` call, purely so this has
       // real bytes-read progress to show instead of an indeterminate spinner
@@ -193,18 +275,29 @@ mixin _LogsAdifDrop on State<LogsView> {
       // `historyForCall` per callsign turns that into thousands of
       // round trips with the progress bar stuck on indeterminate.
       final existing = await widget.services.qsos.historyForCalls(theirCalls, onChunk: (done, total) => reportChecked(log.qsos.length + done));
+      var records = log.qsos;
+      if (pulled != null) {
+        match = await widget.services.transfers.matchPull(pulled, records);
+        records = [
+          for (final record in records)
+            if (!match.gone.contains(record.number)) record,
+        ];
+        pulled.tag(records);
+      }
       // Threaded through to the plan the same way `adif_import_flow.dart`
       // does — dropping these silently degrades a ref-hook failure into a
       // clean-looking import with no references, indistinguishable from a
       // file that genuinely had none.
       plan = planAdifImport(
         filename: file.name,
-        records: log.qsos,
+        records: records,
         existing: existing,
         unusable: log.errors,
         failedHooks: hookOutcome.failedHooks,
         recordsUnreachable: hookOutcome.recordsUnreachable,
         recordsWithFailedHooks: hookOutcome.recordsWithFailedHooks,
+        pinned: match.pinned,
+        unsent: match.unsent,
       );
     } catch (e, stack) {
       disposeNotifiers();
@@ -258,6 +351,7 @@ mixin _LogsAdifDrop on State<LogsView> {
               // has changed since last time."
               Text(dateRangeLabel == null ? totalInFile : '$totalInFile ($dateRangeLabel)'),
               if (plan.alreadyLoggedCount > 0) Text(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount))),
+              if (match.gone.isNotEmpty) Text(t.keptDeleted(count: match.gone.length, formatted: formatNumber(match.gone.length))),
               Text(t.willImport(count: plan.importCount, formatted: formatNumber(plan.importCount))),
               if (plan.refusedCount > 0) ...[
                 const SizedBox(height: Space.sm),
@@ -294,7 +388,7 @@ mixin _LogsAdifDrop on State<LogsView> {
               // re-import, which still has `alreadyLoggedCount` to say so —
               // gets the same explicit line `adif_import_flow.dart`'s
               // summary shows for the same case.
-              if (plan.isEmpty && plan.refusedCount == 0 && plan.alreadyLoggedCount == 0) Text(context.t.adifImport.nothingToImport),
+              if (plan.isEmpty && plan.refusedCount == 0 && plan.alreadyLoggedCount == 0 && match.gone.isEmpty) Text(context.t.adifImport.nothingToImport),
             ],
           ),
           // Empty plans get no confirm action, the same way
@@ -310,9 +404,13 @@ mixin _LogsAdifDrop on State<LogsView> {
     );
     if (confirmed != true || !mounted) {
       disposeNotifiers();
+      // A pull with nothing new still reached where it reads from next.
+      if (pulled != null && plan.isEmpty) await _recordPull(pulled, (added: const {}, merged: const {}), advance: _pullComplete(plan, 0));
       return;
     }
 
+    // Before the write: it gives the additions their uuids.
+    final settled = pulled == null ? null : match.settled(plan, pulled.row.recordKey);
     var written = 0;
     final totalPlanned = plan.importCount;
     title.value = importT.importingTitle;
@@ -436,6 +534,7 @@ mixin _LogsAdifDrop on State<LogsView> {
     resubscribe();
     disposeNotifiers();
     closeProgressDialog();
+    if (pulled != null) await _recordPull(pulled, settled!, advance: _pullComplete(plan, written));
     if (!mounted) return;
     widget.services.statusBar.setMessage(
       key: 'logsAdifImport:status',
@@ -532,4 +631,58 @@ class _AdifProgressDialog extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The Imports pane's pulls: a row per destination a service can pull from,
+/// tapped for what changed since the last pull, or everything from its menu.
+class _PullSection extends StatelessWidget {
+  const _PullSection({required this.rows, required this.onPull});
+
+  final Future<List<PullRow>> rows;
+  final void Function(PullRow row, {required bool everything}) onPull;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t.home.logs.imports;
+    return FutureBuilder<List<PullRow>>(
+      future: rows,
+      builder: (context, snapshot) {
+        final rows = snapshot.data;
+        if (snapshot.hasError) {
+          return ListTile(
+            leading: const Icon(MdiIcons.cloudAlertOutline),
+            title: Text(t.pullsUnavailable),
+            subtitle: Text(ErrorReportingService.messageOf(snapshot.error!)),
+          );
+        }
+        if (rows == null) return const LinearProgressIndicator();
+        if (rows.isEmpty) return const SizedBox.shrink();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(t.pullSection),
+            for (final row in rows)
+              if (row.problem case final problem?)
+                ListTile(enabled: false, leading: const Icon(MdiIcons.cloudAlertOutline), title: Text(row.label), subtitle: Text(problem))
+              else
+                ListTile(
+                  leading: const Icon(MdiIcons.cloudDownloadOutline),
+                  title: Text(t.pullFrom(service: row.label, destination: row.destination!.label)),
+                  subtitle: Text(switch (row.lastPulledAtMillis) {
+                    final at? => t.lastPulled(date: _dateFormat.format(DateTime.fromMillisecondsSinceEpoch(at, isUtc: true))),
+                    null => t.neverPulled,
+                  }),
+                  onTap: () => onPull(row, everything: false),
+                  trailing: PopupMenuButton<bool>(
+                    icon: Icon(MdiIcons.dotsVertical, semanticLabel: t.pullEverything),
+                    onSelected: (everything) => onPull(row, everything: everything),
+                    itemBuilder: (_) => [PopupMenuItem(value: true, child: Text(t.pullEverything))],
+                  ),
+                ),
+          ],
+        );
+      },
+    );
+  }
 }

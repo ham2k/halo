@@ -120,6 +120,7 @@ abstract final class Hooks {
   static const transferSuggestDestinations = HookRef(HookCategories.transfer, 'suggestDestinations');
   static const transferSuggestPushes = HookRef(HookCategories.transfer, 'suggestPushes');
   static const transferPush = HookRef(HookCategories.transfer, 'push');
+  static const transferPull = HookRef(HookCategories.transfer, 'pull');
 
   static const formValidateField = HookRef(HookCategories.form, 'validateField');
   static const formTransformField = HookRef(HookCategories.form, 'transformField');

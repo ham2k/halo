@@ -363,6 +363,7 @@ interface TransferHook {
   suggestDestinations(args: DestinationsRequest, ctx): Promise<TransferDestination[]>
   suggestPushes?(args: PushSuggestionsRequest, ctx): Promise<PushSuggestion[]>
   push?(args: PushRequest, ctx): Promise<PushRecordResult[]>
+  pull?(args: PullRequest, ctx): Promise<PullResult>   // extension API 31
 }
 // DestinationsRequest:    { service, scope: PushScope, stationCalls: string[] }
 // TransferDestination:    { id, label?, stationCall? }
@@ -375,6 +376,8 @@ interface TransferHook {
 // PushRequest:            { service, stationCall, destination, records: PushRecord[] }
 // PushRecord:             { uuid, adif: string[], deleted?, id? }
 // PushRecordResult:       { uuid, id?, error? }
+// PullRequest:            { service, destination: TransferDestination, cursor? }
+// PullResult:             { format: "adif", content, cursor?, idField? }
 ```
 
 **Services and records.** A service is where your hook sends contacts:
@@ -464,6 +467,36 @@ in `adif`. Return one result per record, by `uuid`:
 
 A record with `deleted` asks you to remove the contact from the service by
 its `id`; return it without an `error` once removed.
+
+**Pulling.** A hook with `pull` gets a row per destination in the Logs
+view's Imports pane, asked with `suggestDestinations` for every station
+call the log holds (scope `{ kind: "log" }`). The app hands you the
+`cursor` your last pull answered, or none for the first pull and when the
+operator asks for everything. Return what the service holds since then, as
+an ADIF file in `content`:
+
+- **The app imports it as a dropped file.** It runs the `adifImport` and
+  `import` hooks, so the confirmations your service writes reach `qso.qsl`
+  through an `import` hook that reads them, and the operator confirms a
+  summary before anything is written. Contacts the log lacks are added
+  outside any operation.
+- **`idField`** names the ADIF field holding the service's id for each
+  contact. A record carrying an id that a contact's record for this
+  destination holds goes to that contact, whatever its call or time reads
+  now, and replaces what it holds, time included, unless the contact holds
+  edits the service lacks: then the contact's own values stay and the
+  record only fills what it is missing. A record whose contact the operator
+  deleted is left out, and the next push deletes it from the service.
+- **What the service then holds** is up to date there: a contact added from
+  a record, and one its id named that held no edits of its own. A push
+  sends neither back. A contact matched by its call and time takes the id
+  when it has none for this destination, and stays due for the next push,
+  as does one an edit reached during the import.
+- **`cursor`** is kept once the import takes everything you sent, and handed
+  back next time. Leave it out and the next pull fetches everything again.
+  An import the operator cancels, or one whose hooks fail or that stops
+  partway, keeps the old cursor, so those records come again. A record the
+  app refuses as unreadable or undated does not hold the cursor back.
 
 **Rules:**
 

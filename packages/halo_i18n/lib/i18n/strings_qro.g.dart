@@ -1448,6 +1448,10 @@ class _Translations$adifImport$qro extends Translations$adifImport$en {
 		one: '${count} ALREADY IN YOUR LOG',
 		other: '${formatted} ALREADY IN YOUR LOG',
 	);
+	@override String keptDeleted({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${count} YOU DELETED STAYS DELETED',
+		other: '${formatted} YOU DELETED STAY DELETED',
+	);
 	@override String willImport({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
 		one: '${count} WILL BE IMPORTED',
 		other: '${formatted} WILL BE IMPORTED',
@@ -4122,6 +4126,14 @@ class _Translations$home$logs$imports$qro extends Translations$home$logs$imports
 	@override String get title => 'IMPORTS';
 	@override String get adif => 'IMPORT ADIF…';
 	@override String get adifDescription => 'ADD THE CONTACTS IN AN ADIF FILE TO YOUR LOGS';
+	@override String get pullSection => 'PULL FROM SERVICES';
+	@override String pullFrom({required Object service, required Object destination}) => '${service} · ${destination}';
+	@override String lastPulled({required Object date}) => 'LAST PULLED ${date}';
+	@override String get neverPulled => 'NEVER PULLED: THE FIRST PULL BRINGS EVERYTHING';
+	@override String get pullEverything => 'PULL EVERYTHING';
+	@override String pulling({required Object service}) => 'PULLING FROM ${service}…';
+	@override String pullFailed({required Object service, required Object error}) => 'COULDN’T PULL FROM ${service}: ${error}';
+	@override String get pullsUnavailable => 'SERVICES ARE UNAVAILABLE RIGHT NOW';
 }
 
 // Path: home.logs.qsl
@@ -5869,6 +5881,14 @@ extension on TranslationsQro {
 			'home.logs.imports.title' => 'IMPORTS',
 			'home.logs.imports.adif' => 'IMPORT ADIF…',
 			'home.logs.imports.adifDescription' => 'ADD THE CONTACTS IN AN ADIF FILE TO YOUR LOGS',
+			'home.logs.imports.pullSection' => 'PULL FROM SERVICES',
+			'home.logs.imports.pullFrom' => ({required Object service, required Object destination}) => '${service} · ${destination}',
+			'home.logs.imports.lastPulled' => ({required Object date}) => 'LAST PULLED ${date}',
+			'home.logs.imports.neverPulled' => 'NEVER PULLED: THE FIRST PULL BRINGS EVERYTHING',
+			'home.logs.imports.pullEverything' => 'PULL EVERYTHING',
+			'home.logs.imports.pulling' => ({required Object service}) => 'PULLING FROM ${service}…',
+			'home.logs.imports.pullFailed' => ({required Object service, required Object error}) => 'COULDN’T PULL FROM ${service}: ${error}',
+			'home.logs.imports.pullsUnavailable' => 'SERVICES ARE UNAVAILABLE RIGHT NOW',
 			'home.logs.qsl.lotw' => 'LOTW',
 			'home.logs.qsl.card' => 'QSL CARD',
 			'home.logs.qsl.qrz' => 'QRZ.COM',
@@ -6080,6 +6100,8 @@ extension on TranslationsQro {
 			'operation.layout.paneShowHeaderTabset' => 'ALWAYS SHOWN WHILE THIS PANE SHARES A GROUP — THE HEADER IS HOW THE OTHERS ARE REACHED',
 			'operation.layout.paneInherit' => 'SAME AS THE APP',
 			'operation.layout.searchHint' => 'SEARCH PANELS',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.noPanelsMatch' => 'NO PANEL MATCHES YOUR SEARCH.',
 			'operation.layout.nothingToAdd' => 'THIS VIEW ALREADY HAS ALL POSSIBLE PANELS',
 			'operation.layout.addPanel' => ({required Object panel}) => 'ADD ${panel}',
@@ -6088,8 +6110,6 @@ extension on TranslationsQro {
 			'operation.layout.missingExtensionEnable' => 'ENABLE',
 			'operation.layout.missingExtensionInstall' => 'INSTALL…',
 			'operation.layout.missingExtensionWontRun' => 'THIS VERSION WON’T RUN. UPDATE IT IN SETTINGS › EXTENSIONS.',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.missingExtensionUnavailable' => 'NOT AVAILABLE IN THIS APP',
 			'operation.layout.missingExtensionNotInCatalog' => 'NOT IN THE CATALOG',
 			'operation.layout.missingExtensionCatalogUnreachable' => 'COULDN’T REACH THE CATALOG. TRY AGAIN',
@@ -6594,6 +6614,8 @@ extension on TranslationsQro {
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => 'PAGE ${page} OF ${count}',
 			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} Q', other: '${count} QS', ), 
 			'map.postcard.options' => 'POSTCARD OPTIONS',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.bandLegend' => 'SHOW BAND LEGEND',
 			'map.postcard.grayline' => 'SHOW GRAYLINE',
 			'map.postcard.sectionsAndOrder' => 'SUMMARY SECTIONS AND ORDERING',
@@ -6602,8 +6624,6 @@ extension on TranslationsQro {
 			'map.postcard.failed' => ({required Object error}) => 'COULD NOT MAKE THE POSTCARD: ${error}',
 			'map.postcard.mapNotReady' => 'THE MAP DIDN\'T FINISH LOADING. CHECK THE CONNECTION AND TRY AGAIN.',
 			'map.postcard.saveFailed' => ({required Object error}) => 'COULD NOT SAVE THE POSTCARD: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.copyFailed' => 'THE CLIPBOARD DIDN\'T TAKE THE IMAGE. TRY AGAIN.',
 			'map.postcard.shareFailed' => 'COULD NOT SHARE THE POSTCARD. TRY AGAIN.',
 			'map.postcard.fileName' => 'POSTCARD',
@@ -7108,6 +7128,8 @@ extension on TranslationsQro {
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} WPM',
 			'settings.radio.keyerSpeed.pillUnknown' => '– WPM',
 			'settings.radio.cwMessages.title' => 'CW KEYER MESSAGES',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.cwMessages.notSupported' => 'CURRENT RADIO DOES NOT SUPPORT CW KEYING',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
 			'settings.radio.cwMessages.messageTitle' => ({required Object n}) => 'MESSAGE ${n}',
@@ -7116,8 +7138,6 @@ extension on TranslationsQro {
 			'settings.radio.cwMessages.details' => 'DETAILS',
 			'settings.radio.cwMessages.empty' => '(EMPTY)',
 			'settings.radio.cwMessages.sets' => 'MESSAGE SET',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.cwMessages.setDefault' => 'DEFAULT',
 			'settings.radio.cwMessages.setPota' => 'POTA',
 			'settings.radio.cwMessages.setEsm' => 'ESM MESSAGES',
@@ -7622,6 +7642,8 @@ extension on TranslationsQro {
 			'settings.station.baudRateDescription' => 'MUST MATCH THE RADIO\'S CAT MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE AND NO ERROR.',
 			'settings.station.serialRtsHigh' => 'HOLD RTS HIGH',
 			'settings.station.serialRtsHighDescription' => 'ONLY FOR A RADIO THAT WAITS FOR RTS BEFORE RESPONDING, SUCH AS A YAESU WITH CAT RTS TURNED ON. ON A DIGIRIG, SIGNALINK AND MOST HOME-MADE CABLES RTS IS PTT, AND HOLDING IT HIGH TRANSMITS.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialDtrHigh' => 'HOLD DTR HIGH',
 			'settings.station.serialDtrHighDescription' => 'ONLY FOR A CAT INTERFACE THAT DRAWS ITS POWER FROM DTR, SUCH AS SOME RS-232 CABLES FOR THE FT-817. ON MANY CABLES DTR KEYS CW OR PTT, AND HOLDING IT HIGH TRANSMITS.',
 			'settings.station.serialUsbDriver' => 'USB CHIP DRIVER',
@@ -7630,8 +7652,6 @@ extension on TranslationsQro {
 			'settings.station.civAddress' => 'RADIO CI-V ADDRESS',
 			'settings.station.civAddressDescription' => 'HEX, AS SHOWN IN THE RADIO\'S CI-V MENU. THE IC-705 SHIPS AS A4.',
 			'settings.station.civAddressInvalid' => 'A CI-V ADDRESS IS TWO HEX DIGITS, 01 TO FF',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'SLICE ${letter}',
 			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => 'SLICE ${letter} ON ${station}',
 			'settings.station.flexNewSlice' => 'NEW SLICE',
@@ -8136,6 +8156,8 @@ extension on TranslationsQro {
 			'settings.station.placeholderDropAfter' => 'DROP AFTER (SECONDS)',
 			'settings.station.placeholderDropAfterDescription' => 'CLOSE THE CONNECTION ON ITS OWN, TO EXERCISE THE RECONNECT PATH. BLANK OR 0 NEVER DROPS.',
 			'settings.station.placeholderFailConnect' => 'ALWAYS FAIL TO CONNECT',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.placeholderConnectFailure' => 'THIS EQUIPMENT WAS TOLD TO REFUSE THE CONNECTION',
 			'settings.station.placeholderFreq' => 'FREQUENCY (KHZ)',
 			'settings.station.placeholderFreqDescription' => 'WHERE THIS RADIO STARTS. IT REPORTS BACK WHATEVER THE APP TUNES IT TO AFTERWARDS.',
@@ -8144,8 +8166,6 @@ extension on TranslationsQro {
 			'settings.station.placeholderPower' => 'POWER (WATTS)',
 			'settings.station.placeholderPurpose' => 'USE THIS RADIO TO KEEP TRACK OF WHICH RIG YOU\'RE USING FOR LOGGING PURPOSES',
 			'settings.station.placeholderReplyDelay' => 'REPLY DELAY (MS)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.placeholderReplyDelayDescription' => 'HOW LONG THIS RADIO TAKES TO REPORT A CHANGE BACK. BLANK OR 0 REPLIES AT ONCE.',
 			'settings.station.cwKeyerField' => 'CAT CW KEYER',
 			'settings.station.cwKeyerFieldDescription' => 'WHETHER THIS RADIO KEYS CW FROM TEXT OVER CAT. OFF FOR A RIG THE APP DOES NOT KNOW.',
@@ -8650,6 +8670,8 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'THE SYSTEM MAY TAKE ${keys} BEFORE THE APP SEES IT.',
 			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} IS ALSO TYPED IN THE CALL FIELD, FOR THE TIME COMMANDS AND BAND TAGS. BOUND, THE SHORTCUT WINS THERE.',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} IS ALREADY ONE OF THIS COMMAND’S KEYS.',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.editor.takeIt' => ({required Object keys, required Object command}) => 'TAKE ${keys} FROM “${command}”',
 			'keyboardShortcuts.editor.resetDefault' => 'RESET TO DEFAULT',
 			'keyboardShortcuts.editor.remove' => 'REMOVE',
@@ -8658,8 +8680,6 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.removeCommand' => 'REMOVE COMMAND',
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => 'NO COMMAND READS “${text}”',
 			'keyboardShortcuts.editor.noShortcuts' => 'NO KEY YET',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.file.importTitle' => 'IMPORT SHORTCUTS',
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => 'WRITTEN ON ${platform}.',
 			'keyboardShortcuts.file.writtenOnUnknown' => 'THE FILE DOESN’T SAY WHICH KEYBOARD IT WAS WRITTEN ON.',
@@ -8891,6 +8911,7 @@ extension on TranslationsQro {
 			'adifImport.reading' => ({required Object filename}) => 'READING ${filename}…',
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} QSO IN THIS FILE', other: '${formatted} QSOS IN THIS FILE', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} ALREADY IN YOUR LOG', other: '${formatted} ALREADY IN YOUR LOG', ), 
+			'adifImport.keptDeleted' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} YOU DELETED STAYS DELETED', other: '${formatted} YOU DELETED STAY DELETED', ), 
 			'adifImport.willImport' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} WILL BE IMPORTED', other: '${formatted} WILL BE IMPORTED', ), 
 			'adifImport.newContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} NEW CONTACT', other: '${formatted} NEW CONTACTS', ), 
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} WILL MERGE WITH AN EXISTING CONTACT', other: '${formatted} WILL MERGE WITH EXISTING CONTACTS', ), 

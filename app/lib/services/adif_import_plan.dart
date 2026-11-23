@@ -152,6 +152,17 @@ class AdifImportPlan {
 /// [multiRefTypes] are the ref types the extensions declare as stacking; it is
 /// passed straight to [mergeQsos].
 ///
+/// [pinned] holds, by record number, the live contact a record already
+/// belongs to (a pull's record whose service id a contact holds): it merges
+/// there without being matched, as the source's newer copy of that contact,
+/// times included rather than widened. A pinned contact in [unsent] holds
+/// edits the source lacks: what it holds wins, and the record only fills
+/// gaps.
+///
+/// A matched record never replaces a transfer record its contact already
+/// holds, nor a fold the first record's: one already naming an id there is
+/// a different record at that destination.
+///
 /// **Every match is made against the ORIGINAL records, never a partly-merged
 /// one.** Merging widens a contact's start time backwards while the match
 /// window stays five minutes, so folding pairwise as it goes would make the
@@ -174,6 +185,8 @@ AdifImportPlan planAdifImport({
   bool stackingTypesUnknown = false,
   List<AdifRecord> unusable = const [],
   String? stationCall,
+  Map<int, Qso> pinned = const {},
+  Set<String> unsent = const {},
 }) {
   // Split before anything else: a dateless record is not importable, and
   // `writeBatch` would otherwise stamp it with the time of import.
@@ -224,10 +237,13 @@ AdifImportPlan planAdifImport({
     final call = _callKey(qso.data);
     if (call != null) existingByCall.putIfAbsent(call, () => []).add(qso);
   }
-  final byUuid = {for (final qso in existing) qso.uuid: qso};
+  final byUuid = {
+    for (final qso in [...existing, ...pinned.values]) qso.uuid: qso,
+  };
 
-  // Existing contact uuid -> the file's records that belong to it.
-  final byExisting = <String, List<Map<String, dynamic>>>{};
+  // Existing contact uuid -> the file's records that belong to it, each
+  // with whether it was pinned there.
+  final byExisting = <String, List<(Map<String, dynamic>, bool)>>{};
   // Records matching nothing in the log, each with the file records folded
   // into it. Keyed by the FIRST record of the group, which is what stops the
   // anchor from drifting as a group grows.
@@ -239,6 +255,13 @@ AdifImportPlan planAdifImport({
   var foldedAny = false;
 
   for (final record in incoming) {
+    // A record the service names by an id one contact already holds is that
+    // contact, whatever its call or time says now: either side may have
+    // corrected them, and matching on them would add a second copy.
+    if (pinned[record.number] case final target?) {
+      byExisting.putIfAbsent(target.uuid, () => []).add((record.qso, true));
+      continue;
+    }
     final call = _callKey(record.qso);
     // NEAREST in time, not first in log order. A log holding two real contacts
     // with one station four minutes apart would otherwise fold BOTH file
@@ -251,7 +274,7 @@ AdifImportPlan planAdifImport({
     // second off to become a spurious addition.
     final match = _nearest(existingByCall[call] ?? const <Qso>[], record.qso, (qso) => qso.data, stationCall);
     if (match != null) {
-      byExisting.putIfAbsent(match.uuid, () => []).add(record.qso);
+      byExisting.putIfAbsent(match.uuid, () => []).add((record.qso, false));
       continue;
     }
     final candidates = call == null ? const <_FreshGroup>[] : (freshByCall[call] ?? const <_FreshGroup>[]);
@@ -260,7 +283,7 @@ AdifImportPlan planAdifImport({
       // A fold between two FILE records, which becomes an addition rather
       // than a merge — and drops a ref just as readily, so it counts.
       foldedAny = true;
-      group.folded = mergeQsos(group.folded, record.qso, multiRefTypes: multiRefTypes, stationCall: stationCall);
+      group.folded = _keepingTransfers(mergeQsos(group.folded, record.qso, multiRefTypes: multiRefTypes, stationCall: stationCall), group.folded);
     } else {
       final created = _FreshGroup(record.qso);
       fresh.add(created);
@@ -281,9 +304,24 @@ AdifImportPlan planAdifImport({
     // In the order the parser handed them over — by time — each later record
     // taking precedence over what came before, the same rule that governs the
     // file against the log.
-    for (final record in entry.value) {
+    for (final (record, wasPinned) in entry.value) {
       foldedAny = true;
-      data = mergeQsos(data, record, multiRefTypes: multiRefTypes, stationCall: stationCall);
+      if (!wasPinned) {
+        data = _keepingTransfers(mergeQsos(data, record, multiRefTypes: multiRefTypes, stationCall: stationCall), data);
+      } else if (unsent.contains(target.uuid)) {
+        final kept = withImportInterpretation(data, record);
+        data = stationCall == null ? kept : qsoForStation(kept, stationCall);
+      } else {
+        // Widening would hand a time the operator corrected at the source
+        // back the old one it replaced.
+        final end = record['endAtMillis'] ?? data['endAtMillis'];
+        data = mergeQsos(data, record, multiRefTypes: multiRefTypes, stationCall: stationCall)..['startAtMillis'] = qsoStartMillis(record);
+        if (end == null) {
+          data.remove('endAtMillis');
+        } else {
+          data['endAtMillis'] = end;
+        }
+      }
     }
     // A merge that changes nothing is not a merge. `writeBatch` re-stamps
     // `updatedAtMillis` and clears `synced`, so emitting one would push a
@@ -360,6 +398,16 @@ String? _callKey(Map<String, dynamic> qso) {
 
 /// A contact the log doesn't have yet, plus whatever else in the file turned
 /// out to be the same contact.
+/// [merged] with the transfer records [before] held put back.
+Map<String, dynamic> _keepingTransfers(Map<String, dynamic> merged, Map<String, dynamic> before) {
+  final held = asQsonMap(before[qsoTransferKey]);
+  if (held == null || held.isEmpty) return merged;
+  return {
+    ...merged,
+    qsoTransferKey: {...?asQsonMap(merged[qsoTransferKey]), ...held},
+  };
+}
+
 class _FreshGroup {
   /// The first record of the group, kept unchanged so later records are
   /// matched against where the contact actually started rather than against a

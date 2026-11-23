@@ -7,7 +7,9 @@ the Chasing and Logs views' Exports panels offer it too, over their whole
 log, at API 29. The `import` hook's interpreters (§9) are built, for
 everyone and not behind the experiment, at API 31, and the core ADIF
 extension reads confirmations with one; its readers and logger keys build
-on imports.md (HALO-841), and pull (§8) on both.*
+on imports.md (HALO-841). Pull (§8) is built on the Logs view's ADIF
+import, at API 31, offered from its Imports pane; the hash skip and logger
+keys come with HALO-841.*
 
 Operators keep copies of their log elsewhere: QRZ.com's logbook, Wavelog,
 a program's own archive (SOTA's activator and chaser logs). Getting contacts

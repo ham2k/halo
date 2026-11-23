@@ -8,7 +8,7 @@ part of 'extension_service.dart';
 /// [pushes] says whether the hook has a `push`: a hook may only pull.
 /// [extensionKey] is the extension that registered the hook, whose accounts
 /// it signs in with; null when the runtime could not say.
-typedef TransferServiceInfo = ({String hookKey, String? extensionKey, String key, String label, String? description, bool pushes});
+typedef TransferServiceInfo = ({String hookKey, String? extensionKey, String key, String label, String? description, bool pushes, bool pulls});
 
 /// Every declared service by key, and the `transfer` hooks that could not
 /// say which they declare, each with its error.
@@ -51,6 +51,10 @@ mixin _ExtensionTransferCalls {
       for (final hook in transferHooks)
         if (asQsonList(hook['methods'])?.contains(Hooks.transferPush.method) ?? false) ?asQsonString(hook['key']),
     };
+    final pulling = <String>{
+      for (final hook in transferHooks)
+        if (asQsonList(hook['methods'])?.contains(Hooks.transferPull.method) ?? false) ?asQsonString(hook['key']),
+    };
     final extensionOf = <String, String>{
       for (final hook in transferHooks)
         if ((asQsonString(hook['key']), asQsonString(hook['extensionKey'])) case (final key?, final extension?)) key: extension,
@@ -86,6 +90,7 @@ mixin _ExtensionTransferCalls {
           label: asQsonString(service['label']) ?? valueOf(labels, hookKey) ?? key,
           description: valueOf(descriptions, hookKey),
           pushes: pushing.contains(hookKey),
+          pulls: pulling.contains(hookKey),
         );
       }
     }
@@ -133,5 +138,17 @@ mixin _ExtensionTransferCalls {
     if (host == null) throw ExtensionHostException('Extension runtime is not ready yet');
     final result = await host.invoke(Hooks.transferPush, key: hookKey, args: args, timeout: timeout);
     return [for (final item in asQsonList(result) ?? const []) ?asQsonMap(item)];
+  }
+
+  /// What [hookKey] holds at one destination (`PullResult`). Throws when the
+  /// hook does, and [HookTimeoutException] after [timeout]: a whole logbook
+  /// comes back in one answer, so the caller gives it longer than a push's
+  /// chunk.
+  Future<Map<String, dynamic>> pullRecords(String hookKey, Map<String, dynamic> args, {required Duration timeout}) async {
+    final host = this.host;
+    if (host == null) throw ExtensionHostException('Extension runtime is not ready yet');
+    final result = asQsonMap(await host.invoke(Hooks.transferPull, key: hookKey, args: args, timeout: timeout));
+    if (result == null) throw ExtensionHostException('$hookKey answered a pull with nothing');
+    return result;
   }
 }

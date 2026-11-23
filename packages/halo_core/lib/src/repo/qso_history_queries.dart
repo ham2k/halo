@@ -280,6 +280,34 @@ mixin QsoHistoryQueries {
   /// simply in the next emission.
   Stream<QsoLogRead> watchForAnyOurCall() => _watchOurContacts(db.qsos.ourCall.isNotNull() & db.qsos.ourCall.equals('').not());
 
+  /// The contacts whose transfer record under [key]
+  /// (docs/design/transfer.md §2) holds one of [ids], among those the Logs
+  /// view shows: no tombstone, no event row, none in a deleted operation.
+  /// With [gone], the tombstones and the contacts in deleted operations
+  /// instead. What a pull finds by the service's own id before any matching.
+  /// One scan of every contact row, the ids filtered here: a pull's ids run
+  /// into the thousands, and each IN chunk would scan the table again. A key
+  /// that cannot be written as a JSON path finds nothing.
+  Future<List<Qso>> withTransferIds(String key, Iterable<String> ids, {bool gone = false}) async {
+    final wanted = {...ids.where((id) => id.isNotEmpty)};
+    if (wanted.isEmpty || key.contains('"') || key.contains("'")) return const [];
+    final id = CustomExpression<String>("CASE WHEN json_valid(qsos.data) THEN json_extract(qsos.data, '\$.transfer.\"$key\".id') END");
+    final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
+      ..addColumns([id])
+      ..where(
+        id.isNotNull() &
+            isContact &
+            (gone
+                ? db.qsos.deleted.equals(true) | db.operations.deleted.equals(true)
+                : db.qsos.deleted.equals(false) & (db.operations.deleted.equals(false) | db.operations.uuid.isNull())),
+      );
+    final rows = [
+      for (final row in await query.get())
+        if (wanted.contains(row.read(id))) row.readTable(db.qsos),
+    ];
+    return qsosFromRows(rows);
+  }
+
   /// Every QSO logged under [call] (own station callsign), or under any
   /// call when it is null, across every operation still on the account,
   /// oldest first: a push from the Logs view (docs/design/transfer.md §4).

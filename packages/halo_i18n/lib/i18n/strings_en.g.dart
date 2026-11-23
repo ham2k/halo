@@ -3254,6 +3254,12 @@ class Translations$adifImport$en {
 		other: '${formatted} already in your log',
 	);
 
+	/// en: '(one) {${count} you deleted stays deleted} (other) {${formatted} you deleted stay deleted}'
+	String keptDeleted({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${count} you deleted stays deleted',
+		other: '${formatted} you deleted stay deleted',
+	);
+
 	/// en: '(one) {${count} will be imported} (other) {${formatted} will be imported}'
 	String willImport({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
 		one: '${count} will be imported',
@@ -9358,6 +9364,30 @@ class Translations$home$logs$imports$en {
 
 	/// en: 'Add the contacts in an ADIF file to your logs'
 	String get adifDescription => 'Add the contacts in an ADIF file to your logs';
+
+	/// en: 'Pull from Services'
+	String get pullSection => 'Pull from Services';
+
+	/// en: '${service} · ${destination}'
+	String pullFrom({required Object service, required Object destination}) => '${service} · ${destination}';
+
+	/// en: 'Last pulled ${date}'
+	String lastPulled({required Object date}) => 'Last pulled ${date}';
+
+	/// en: 'Never pulled: the first pull brings everything'
+	String get neverPulled => 'Never pulled: the first pull brings everything';
+
+	/// en: 'Pull everything'
+	String get pullEverything => 'Pull everything';
+
+	/// en: 'Pulling from ${service}…'
+	String pulling({required Object service}) => 'Pulling from ${service}…';
+
+	/// en: 'Couldn’t pull from ${service}: ${error}'
+	String pullFailed({required Object service, required Object error}) => 'Couldn’t pull from ${service}: ${error}';
+
+	/// en: 'Services are unavailable right now'
+	String get pullsUnavailable => 'Services are unavailable right now';
 }
 
 // Path: home.logs.qsl
@@ -12711,6 +12741,14 @@ extension on Translations {
 			'home.logs.imports.title' => 'Imports',
 			'home.logs.imports.adif' => 'Import ADIF…',
 			'home.logs.imports.adifDescription' => 'Add the contacts in an ADIF file to your logs',
+			'home.logs.imports.pullSection' => 'Pull from Services',
+			'home.logs.imports.pullFrom' => ({required Object service, required Object destination}) => '${service} · ${destination}',
+			'home.logs.imports.lastPulled' => ({required Object date}) => 'Last pulled ${date}',
+			'home.logs.imports.neverPulled' => 'Never pulled: the first pull brings everything',
+			'home.logs.imports.pullEverything' => 'Pull everything',
+			'home.logs.imports.pulling' => ({required Object service}) => 'Pulling from ${service}…',
+			'home.logs.imports.pullFailed' => ({required Object service, required Object error}) => 'Couldn’t pull from ${service}: ${error}',
+			'home.logs.imports.pullsUnavailable' => 'Services are unavailable right now',
 			'home.logs.qsl.lotw' => 'LoTW',
 			'home.logs.qsl.card' => 'QSL card',
 			'home.logs.qsl.qrz' => 'QRZ.com',
@@ -12922,6 +12960,8 @@ extension on Translations {
 			'operation.layout.paneShowHeaderTabset' => 'Always shown while this pane shares a group — the header is how the others are reached',
 			'operation.layout.paneInherit' => 'Same as the app',
 			'operation.layout.searchHint' => 'Search panels',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.noPanelsMatch' => 'No panel matches your search.',
 			'operation.layout.nothingToAdd' => 'This view already has all possible panels',
 			'operation.layout.addPanel' => ({required Object panel}) => 'Add ${panel}',
@@ -12930,8 +12970,6 @@ extension on Translations {
 			'operation.layout.missingExtensionEnable' => 'Enable',
 			'operation.layout.missingExtensionInstall' => 'Install…',
 			'operation.layout.missingExtensionWontRun' => 'This version won’t run. Update it in Settings › Extensions.',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.missingExtensionUnavailable' => 'Not available in this app',
 			'operation.layout.missingExtensionNotInCatalog' => 'Not in the catalog',
 			'operation.layout.missingExtensionCatalogUnreachable' => 'Couldn’t reach the catalog. Try again',
@@ -13436,6 +13474,8 @@ extension on Translations {
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => 'Page ${page} of ${count}',
 			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} Q', other: '${count} Qs', ), 
 			'map.postcard.options' => 'Postcard Options',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.bandLegend' => 'Show band legend',
 			'map.postcard.grayline' => 'Show grayline',
 			'map.postcard.sectionsAndOrder' => 'Summary Sections and Ordering',
@@ -13444,8 +13484,6 @@ extension on Translations {
 			'map.postcard.failed' => ({required Object error}) => 'Could not make the postcard: ${error}',
 			'map.postcard.mapNotReady' => 'The map didn\'t finish loading. Check the connection and try again.',
 			'map.postcard.saveFailed' => ({required Object error}) => 'Could not save the postcard: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.copyFailed' => 'The clipboard didn\'t take the image. Try again.',
 			'map.postcard.shareFailed' => 'Could not share the postcard. Try again.',
 			'map.postcard.fileName' => 'postcard',
@@ -13950,6 +13988,8 @@ extension on Translations {
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
 			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CW Keyer Messages',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.cwMessages.notSupported' => 'Current radio does not support CW keying',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
 			'settings.radio.cwMessages.messageTitle' => ({required Object n}) => 'Message ${n}',
@@ -13958,8 +13998,6 @@ extension on Translations {
 			'settings.radio.cwMessages.details' => 'Details',
 			'settings.radio.cwMessages.empty' => '(empty)',
 			'settings.radio.cwMessages.sets' => 'Message Set',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.cwMessages.setDefault' => 'Default',
 			'settings.radio.cwMessages.setPota' => 'POTA',
 			'settings.radio.cwMessages.setEsm' => 'ESM Messages',
@@ -14464,6 +14502,8 @@ extension on Translations {
 			'settings.station.baudRateDescription' => 'Must match the radio\'s CAT menu. With a mismatch, the radio sends back garbage and no error.',
 			'settings.station.serialRtsHigh' => 'Hold RTS high',
 			'settings.station.serialRtsHighDescription' => 'Only for a radio that waits for RTS before responding, such as a Yaesu with CAT RTS turned on. On a Digirig, SignaLink and most home-made cables RTS is PTT, and holding it high transmits.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialDtrHigh' => 'Hold DTR high',
 			'settings.station.serialDtrHighDescription' => 'Only for a CAT interface that draws its power from DTR, such as some RS-232 cables for the FT-817. On many cables DTR keys CW or PTT, and holding it high transmits.',
 			'settings.station.serialUsbDriver' => 'USB chip driver',
@@ -14472,8 +14512,6 @@ extension on Translations {
 			'settings.station.civAddress' => 'Radio CI-V address',
 			'settings.station.civAddressDescription' => 'Hex, as shown in the radio\'s CI-V menu. The IC-705 ships as A4.',
 			'settings.station.civAddressInvalid' => 'A CI-V address is two hex digits, 01 to FF',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'Slice ${letter}',
 			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => 'Slice ${letter} on ${station}',
 			'settings.station.flexNewSlice' => 'New Slice',
@@ -14978,6 +15016,8 @@ extension on Translations {
 			'settings.station.placeholderDropAfter' => 'Drop after (seconds)',
 			'settings.station.placeholderDropAfterDescription' => 'Close the connection on its own, to exercise the reconnect path. Blank or 0 never drops.',
 			'settings.station.placeholderFailConnect' => 'Always fail to connect',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.placeholderConnectFailure' => 'This equipment was told to refuse the connection',
 			'settings.station.placeholderFreq' => 'Frequency (kHz)',
 			'settings.station.placeholderFreqDescription' => 'Where this radio starts. It reports back whatever the app tunes it to afterwards.',
@@ -14986,8 +15026,6 @@ extension on Translations {
 			'settings.station.placeholderPower' => 'Power (watts)',
 			'settings.station.placeholderPurpose' => 'Use this radio to keep track of which rig you\'re using for logging purposes',
 			'settings.station.placeholderReplyDelay' => 'Reply delay (ms)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.placeholderReplyDelayDescription' => 'How long this radio takes to report a change back. Blank or 0 replies at once.',
 			'settings.station.cwKeyerField' => 'CAT CW keyer',
 			'settings.station.cwKeyerFieldDescription' => 'Whether this radio keys CW from text over CAT. Off for a rig the app does not know.',
@@ -15492,6 +15530,8 @@ extension on Translations {
 			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'The system may take ${keys} before the app sees it.',
 			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} is also typed in the call field, for the time commands and band tags. Bound, the shortcut wins there.',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} is already one of this command’s keys.',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.editor.takeIt' => ({required Object keys, required Object command}) => 'Take ${keys} from “${command}”',
 			'keyboardShortcuts.editor.resetDefault' => 'Reset to Default',
 			'keyboardShortcuts.editor.remove' => 'Remove',
@@ -15500,8 +15540,6 @@ extension on Translations {
 			'keyboardShortcuts.editor.removeCommand' => 'Remove Command',
 			'keyboardShortcuts.editor.commandUnknown' => ({required Object text}) => 'No command reads “${text}”',
 			'keyboardShortcuts.editor.noShortcuts' => 'No key yet',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.file.importTitle' => 'Import Shortcuts',
 			'keyboardShortcuts.file.writtenOn' => ({required Object platform}) => 'Written on ${platform}.',
 			'keyboardShortcuts.file.writtenOnUnknown' => 'The file doesn’t say which keyboard it was written on.',
@@ -15733,6 +15771,7 @@ extension on Translations {
 			'adifImport.reading' => ({required Object filename}) => 'Reading ${filename}…',
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO in this file', other: '${formatted} QSOs in this file', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 
+			'adifImport.keptDeleted' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} you deleted stays deleted', other: '${formatted} you deleted stay deleted', ), 
 			'adifImport.willImport' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} will be imported', other: '${formatted} will be imported', ), 
 			'adifImport.newContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} new contact', other: '${formatted} new contacts', ), 
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} will merge with an existing contact', other: '${formatted} will merge with existing contacts', ), 

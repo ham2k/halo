@@ -8,12 +8,14 @@
 
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
 
 import '../config/experiments.dart';
+import 'adif_import_plan.dart';
 import 'error_reporting_service.dart';
 import 'export_service.dart';
 import 'extensions/extension_service.dart';
@@ -78,6 +80,104 @@ class TransferDestination {
   }
 
   Map<String, dynamic> toJson() => {'id': id, 'label': label, 'stationCall': ?stationCall};
+}
+
+/// A destination a `transfer` hook can pull from, as the Logs view's Imports
+/// pane lists it; or, with [problem], a service whose hook could not say
+/// where.
+class PullRow {
+  final String hookKey;
+  final String service;
+  final String label;
+  final TransferDestination? destination;
+  final String? problem;
+
+  /// When the last pull here was imported, by the real clock; null before
+  /// the first.
+  final int? lastPulledAtMillis;
+
+  const PullRow({required this.hookKey, required this.service, required this.label, this.destination, this.problem, this.lastPulledAtMillis});
+
+  /// The record each contact keeps for this destination.
+  String get recordKey => transferKey(service, destination?.id ?? '');
+}
+
+/// What one pull brought back: a file to import as a dropped one is.
+class PulledFile {
+  final PullRow row;
+  final Uint8List bytes;
+  final String filename;
+
+  /// The lowercased ADIF field holding the service's own id per contact.
+  final String? idField;
+
+  /// What the hook answered to hand back next time, kept only once this
+  /// pull is imported.
+  final String? cursor;
+
+  const PulledFile({required this.row, required this.bytes, required this.filename, this.idField, this.cursor});
+
+  /// The service's id for [record], when it gives one.
+  String? idOf(AdifRecord record) => switch (idField) {
+    final field? when (record.fields[field] ?? '').isNotEmpty => record.fields[field],
+    _ => null,
+  };
+
+  /// Gives each record the service identifies the destination's transfer
+  /// record, holding its id: a merge carries it onto the contact matched,
+  /// and an addition is written with it.
+  void tag(Iterable<AdifRecord> records) {
+    for (final record in records) {
+      final id = idOf(record);
+      if (id == null) continue;
+      record.qso[qsoTransferKey] = {
+        row.recordKey: {'key': row.hookKey, 'id': id},
+      };
+    }
+  }
+}
+
+/// The contacts an import left as the service holds them
+/// ([PullMatch.settled]).
+typedef PullSettled = ({Set<String> added, Map<String, Map<String, dynamic>> merged});
+
+/// What a pull's records already are here, by the service's id
+/// ([TransferService.matchPull]).
+class PullMatch {
+  /// By record number, the live contact holding the record's id.
+  final Map<int, Qso> pinned;
+
+  /// The pinned contacts holding edits the service lacks.
+  final Set<String> unsent;
+
+  /// The records whose contact the operator deleted, which a pull leaves
+  /// deleted: the next push deletes them at the service.
+  final Set<int> gone;
+
+  const PullMatch({this.pinned = const {}, this.unsent = const {}, this.gone = const {}});
+
+  /// The contacts [plan] leaves as the service holds them, once written:
+  /// each addition carrying an id under [key], given its uuid here (so
+  /// before the write), and each
+  /// pinned contact merged without unsent edits, with the data it is
+  /// written with. Not a contact matched by call and time, which may hold
+  /// what the service lacks.
+  PullSettled settled(AdifImportPlan plan, String key) {
+    final added = <String>{};
+    for (final qso in plan.additions) {
+      if (transferRecordOf(qso, key) == null) continue;
+      final uuid = asQsonString(qso['uuid']) ?? (qso['uuid'] = uuidGenerator.v4());
+      added.add(uuid);
+    }
+    final pinnedUuids = {for (final qso in pinned.values) qso.uuid};
+    return (
+      added: added,
+      merged: {
+        for (final qso in plan.merges)
+          if (pinnedUuids.contains(qso.uuid) && !unsent.contains(qso.uuid)) qso.uuid: qso.data,
+      },
+    );
+  }
 }
 
 /// One push on offer, with the contacts it would send and the deletes it owes.
@@ -297,6 +397,137 @@ class TransferService {
           if (selector.matchesDelete(qso, service, destination: destination.id, operationRefs: refsOf(qso))) qso,
       ],
     );
+  }
+
+  /// How long one pull may take: the service's whole logbook can come back
+  /// in one answer.
+  @visibleForTesting
+  static Duration pullTimeout = const Duration(minutes: 5);
+
+  /// Where each pull last left off, by record key: `{cursor, atMillis}`.
+  /// Device-local, as the cursor is: another device's pull imported there,
+  /// not here.
+  static const _pullsPref = 'transferPulls';
+
+  Map<String, dynamic> _pulled(String recordKey) => asQsonMap(settings.jsonMapPref(_pullsPref)[recordKey]) ?? const {};
+
+  /// A row per destination each hook that pulls offers, for every station
+  /// call the log holds, or one with its problem for a hook that could not
+  /// say where. None while [enabled] is false. A hook that cannot list its
+  /// services is not here: nothing says it pulls, and Settings and the push
+  /// rows already show its error.
+  Future<List<PullRow>> pullRows() async {
+    if (!enabled) return [];
+    final (byKey: services, failed: _) = await extensions.transferServices();
+    final calls = {...(await qsos.watchDistinctOurCalls().first).keys, settings.activeProfile.operatorCall}..removeWhere((call) => call.isEmpty);
+    final pulling = [...services.values.where((service) => service.pulls)];
+    final asked = await Future.wait([for (final service in pulling) _destinationsFor(service.hookKey, service.key, const LogPushScope(null), calls)]);
+    return [
+      for (final (index, service) in pulling.indexed)
+        if (asked[index].$2 case final problem?)
+          PullRow(hookKey: service.hookKey, service: service.key, label: service.label, problem: problem)
+        else
+          for (final destination in asked[index].$1)
+            PullRow(
+              hookKey: service.hookKey,
+              service: service.key,
+              label: service.label,
+              destination: destination,
+              lastPulledAtMillis: asQsonNum(_pulled(transferKey(service.key, destination.id))['atMillis'])?.toInt(),
+            ),
+    ];
+  }
+
+  /// What [row]'s destination holds since the last pull imported there, or
+  /// all of it with [everything]. Throws what the hook throws, and
+  /// [ExtensionHostException] for an answer the app cannot import.
+  Future<PulledFile> pull(PullRow row, {bool everything = false}) async {
+    final destination = row.destination!;
+    final cursor = everything ? null : asQsonString(_pulled(row.recordKey)['cursor']);
+    final result = await extensions.pullRecords(row.hookKey, {
+      'service': row.service,
+      'destination': destination.toJson(),
+      'cursor': ?cursor,
+    }, timeout: pullTimeout);
+    final format = asQsonString(result['format']);
+    final content = asQsonString(result['content']);
+    if (format != 'adif' || content == null) {
+      throw ExtensionHostException('${row.label} answered a pull as "$format", which the app cannot import');
+    }
+    final idField = asQsonString(result['idField'])?.toLowerCase();
+    return PulledFile(
+      row: row,
+      bytes: utf8.encode(content),
+      filename: '${row.label} ${destination.label}.adi',
+      idField: idField == null || idField.isEmpty ? null : idField,
+      cursor: asQsonString(result['cursor']),
+    );
+  }
+
+  /// What [file]'s [records] already are here, found by the ids they carry
+  /// before any matching on call and time.
+  Future<PullMatch> matchPull(PulledFile file, List<AdifRecord> records) async {
+    final key = file.row.recordKey;
+    final ids = [for (final record in records) ?file.idOf(record)];
+    String? idOf(Qso qso) => asQsonString(transferRecordOf(qso.data, key)?['id']);
+    final live = {for (final qso in await qsos.withTransferIds(key, ids)) ?idOf(qso): qso};
+    final gone = {
+      for (final qso in await qsos.withTransferIds(key, ids, gone: true))
+        if (idOf(qso) case final id? when !live.containsKey(id)) id,
+    };
+    final pinned = <int, Qso>{};
+    final goneRecords = <int>{};
+    for (final record in records) {
+      final id = file.idOf(record);
+      if (id == null) continue;
+      if (live[id] case final qso?) pinned[record.number] = qso;
+      if (gone.contains(id)) goneRecords.add(record.number);
+    }
+    return PullMatch(
+      pinned: pinned,
+      unsent: {
+        for (final qso in live.values)
+          if (transferIsBehind(qso.data, key)) qso.uuid,
+      },
+      gone: goneRecords,
+    );
+  }
+
+  /// Once [file] is imported, the contacts it left as the service holds them
+  /// ([PullMatch.settled]) are up to date at the destination, so a push does
+  /// not send them back: each of [added], and each of [merged] still holding
+  /// what was written. One an edit or a sync reached since holds what the
+  /// service lacks, and still owes it a push. With [advance], the next pull
+  /// starts where this one ended; without, it fetches this one's records
+  /// again.
+  Future<void> recordPull(PulledFile file, {Set<String> added = const {}, Map<String, Map<String, dynamic>> merged = const {}, required bool advance}) async {
+    final key = file.row.recordKey;
+    bool unmoved(Qso qso) {
+      final written = merged[qso.uuid];
+      if (written == null) return added.contains(qso.uuid);
+      Map<String, dynamic> content(Map<String, dynamic> data) => {...data}
+        ..remove('uuid')
+        ..remove('updatedAtMillis');
+      return const DeepCollectionEquality().equals(content(qso.data), content(written));
+    }
+
+    final contacts = [
+      for (final qso in await qsos.getMany([...added, ...merged.keys]))
+        if (unmoved(qso)) qso,
+    ];
+    await qsos.writeTransfers(
+      key,
+      {
+        for (final qso in contacts) qso.uuid: {...?transferRecordOf(qso.data, key), 'key': file.row.hookKey},
+      },
+      sentFrom: {for (final qso in contacts) qso.uuid: asQsonNum(qso.data['updatedAtMillis'])?.toInt()},
+    );
+    if (!advance) return;
+    final pulls = {...settings.jsonMapPref(_pullsPref)};
+    // The real clock: it persists, and a pull is not undone by travelling
+    // back past it.
+    pulls[key] = {'cursor': ?file.cursor, 'atMillis': realNowMillis()};
+    await settings.setJsonMapPref(_pullsPref, pulls);
   }
 
   /// What [hookKey] offers on [service] for [scope], or the problem it
