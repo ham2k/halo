@@ -6,6 +6,13 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<!-- Links reach Dart through app_links only (SceneDelegate hands it the
+	     one that launches the app). Left on, Flutter also pushes every URL
+	     the app is opened with onto the MaterialApp as a named route, which
+	     it has none of, and each one (an OAuth redirect among them) throws
+	     in _onUnknownRoute. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>CFBundleDisplayName</key>
 	<string>$(HALO_DISPLAY_NAME)</string>
 	<!-- Files the app reads (views/file_open/file_kind.dart names the same

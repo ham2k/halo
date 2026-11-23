@@ -38,6 +38,15 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Links reach Dart through app_links only. Left on, Flutter also
+                 pushes every URL the app is opened with (a link, or a file's
+                 content:// URI) onto the MaterialApp as a named route, which
+                 it has none of, and each one (an OAuth redirect among them)
+                 throws in _onUnknownRoute. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
