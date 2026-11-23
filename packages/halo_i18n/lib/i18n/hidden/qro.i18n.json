@@ -2380,6 +2380,7 @@
       "noFileChosen": "NO FILE CHOSEN",
       "fileChosen": "FILE CHOSEN",
       "fileTooLarge": "${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} KB",
+      "fileTooLargeBytes": "${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} BYTES",
       "fileUnreadable": "COULDN'T READ THAT FILE: ${error}",
       "fileEmpty": "${name} IS EMPTY",
       "saveFailed": "SAVE FAILED: ${error}",

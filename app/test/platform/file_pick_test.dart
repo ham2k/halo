@@ -16,6 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/services/file_pick.dart';
 import 'package:ham2k_logger/services/file_pick_discard_io.dart';
 
+import '../support/error_reporting_fakes.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('ham2k/file_pick');
@@ -55,6 +57,30 @@ void main() {
     // Its text is what the caller's notice shows the operator, so it is the
     // platform's sentence and not `PlatformException(pick_failed, …)`.
     await expectLater(pickFile(), throwsA(isA<FilePickException>().having((e) => '$e', 'shown as', 'provider went away')));
+  });
+
+  test('a cap reaches the channel, and its refusal reads as too large, named', () async {
+    // Without the cap the channel copies the whole file into the cache before
+    // anything here can refuse it; without the mapping the refusal would read
+    // as a failed pick, "could not read the file".
+    Object? sent;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      sent = call.arguments;
+      throw PlatformException(code: 'too_large', message: 'too large', details: 'N0DEV.p12');
+    });
+    await expectLater(
+      pickFile(maxBytes: 1024),
+      throwsA(isA<PickedFileTooLarge>().having((e) => e.maxBytes, 'maxBytes', 1024).having((e) => e.name, 'name', 'N0DEV.p12')),
+    );
+    expect(sent, {'maxBytes': 1024});
+
+    // A caller that names no cap sends none: the other pickers read any size.
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      sent = call.arguments;
+      return null;
+    });
+    await pickFile();
+    expect(sent, isNull);
   });
 
   group('readPickedFile', () {
@@ -109,6 +135,40 @@ void main() {
         await discardPickedCopy(file.path, cacheDir: iosCache);
         expect(file.existsSync(), isTrue, reason: file.path);
       }
+    });
+
+    test('finds the copy when one side reaches it through a symlink', () async {
+      // An iPhone answers the pick under /private/var and the temp directory
+      // under /var, a link to it: compared as written, the copy of a .p12
+      // would never be recognised, and would stay.
+      final real = '${root.path}/private/container';
+      Directory('$real/Library/Caches').createSync(recursive: true);
+      Link('${root.path}/container').createSync(real);
+      final copy = make('$real/tmp/com.ham2k.logger-Inbox/N0DEV.p12');
+      await discardPickedCopy(copy.path, cacheDir: '${root.path}/container/Library/Caches');
+      expect(copy.existsSync(), isFalse);
+
+      final android = make('$real/Library/Caches/picked/12345/N0DEV.p12');
+      await discardPickedCopy('${root.path}/container/Library/Caches/picked/12345/N0DEV.p12', cacheDir: '$real/Library/Caches');
+      expect(android.parent.existsSync(), isFalse);
+    });
+
+    test('a copy this side does not recognise is reported, without its name', () async {
+      // On a phone the console reaches no one, and a copy that is never
+      // recognised is every pick's copy staying: of a .p12, a credential.
+      // The name stays out, since a file's name often carries a callsign.
+      final backend = FakeErrorReportingBackend();
+      await withErrorHooks(backend: backend, () async {
+        final stray = make('${root.path}/N0DEV LoTW/picked/12345/N0DEV.p12');
+        await discardPickedCopy(stray.path, cacheDir: '${root.path}/app/cache');
+        expect(stray.existsSync(), isTrue);
+      });
+      final reported = backend.exceptions.single;
+      expect(reported.error, isA<PickedCopyLeftBehind>());
+      expect(reported.context, 'file-pick:discard');
+      // Nor its folder's: outside the app's own, a folder is named as freely.
+      expect('${reported.error}', isNot(contains('N0DEV')));
+      expect('${reported.error}', contains("outside the app's own"));
     });
 
     test('leaves every file that is not that copy alone', () async {

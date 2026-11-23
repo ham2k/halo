@@ -47,6 +47,7 @@ import 'data_file_manager.dart' show DataFileNotADatabase, DataFileRemoveHookFai
 import 'edition_keychain.dart' show KeychainMoveIncomplete;
 import 'extensions/extension_keychain_values.dart' show ExtensionKeychainUnreadable;
 import 'export_service.dart' show ExportException;
+import 'file_pick.dart' show PickedCopyLeftBehind;
 import 'sets/set_category.dart' show SetFileException;
 import 'extensions/extension_catalog_migration.dart' show BundleWouldNotEvaluate, CatalogNotWired, UpgradeLeftNoRuntime;
 import 'extensions/extension_chasing.dart' show ChasingHookFailure;
@@ -196,6 +197,17 @@ class ErrorPolicy {
           'on the server',
       disposition: ErrorDisposition.report,
       matches: (error, _) => error is SyncPullStuck,
+    ),
+    ErrorRule(
+      id: 'picked-copy-left-behind',
+      reason:
+          'a mobile picker\'s copy of a file the app could not remove. The pick itself worked, '
+          'and the copy is swept later, so there is nothing for the operator to do; but the file '
+          'may be a credential, and only a phone runs this, where a console line reaches no one. '
+          'Uploaded, so a change in where a picker copies to is seen at once rather than leaving '
+          'every copy behind',
+      disposition: ErrorDisposition.report,
+      matches: (error, _) => error is PickedCopyLeftBehind,
     ),
     ErrorRule(
       id: 'extensions-not-wired',

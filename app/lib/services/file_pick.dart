@@ -38,12 +38,19 @@ class FilePickException implements Exception {
 /// knows, and it greys out what it cannot match. The caller checks what it
 /// was handed. The file is a copy in the app's cache, named as the provider
 /// names it.
-Future<XFile?> pickFile({List<XTypeGroup> acceptedTypeGroups = const []}) async {
+///
+/// With [maxBytes], Android stops copying a file past it and throws
+/// [PickedFileTooLarge] instead; elsewhere the pick hands back the operator's
+/// own file, and [readPickedFile] is what holds the line.
+Future<XFile?> pickFile({List<XTypeGroup> acceptedTypeGroups = const [], int? maxBytes}) async {
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     final String? path;
     try {
-      path = await _androidChannel.invokeMethod<String>('pickFile');
+      path = await _androidChannel.invokeMethod<String>('pickFile', maxBytes == null ? null : {'maxBytes': maxBytes});
     } on PlatformException catch (e, stack) {
+      if (e.code == 'too_large' && maxBytes != null) {
+        Error.throwWithStackTrace(PickedFileTooLarge(maxBytes, name: e.details is String ? e.details as String : null), stack);
+      }
       Error.throwWithStackTrace(FilePickException(e.message ?? e.code), stack);
     }
     return path == null ? null : XFile(path);
@@ -51,11 +58,27 @@ Future<XFile?> pickFile({List<XTypeGroup> acceptedTypeGroups = const []}) async 
   return openFile(acceptedTypeGroups: acceptedTypeGroups);
 }
 
+/// A mobile picker's copy of a file that this app could not remove: it stays
+/// until the system or the channel's sweep clears it, and the file may be a
+/// credential. The reason names directories, never the file: a file's name
+/// often carries a callsign.
+class PickedCopyLeftBehind implements Exception {
+  const PickedCopyLeftBehind(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'A picked copy was left in place: $reason';
+}
+
 /// A picked file past what its reader takes.
 class PickedFileTooLarge implements Exception {
-  const PickedFileTooLarge(this.maxBytes);
+  const PickedFileTooLarge(this.maxBytes, {this.name});
 
   final int maxBytes;
+
+  /// The file's name, where the refusal came before the caller had the file.
+  final String? name;
 
   @override
   String toString() => 'The file is larger than $maxBytes bytes';

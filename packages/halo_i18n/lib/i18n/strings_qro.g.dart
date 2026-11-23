@@ -3005,6 +3005,7 @@ class _Translations$settings$accounts$qro extends Translations$settings$accounts
 	@override String get noFileChosen => 'NO FILE CHOSEN';
 	@override String get fileChosen => 'FILE CHOSEN';
 	@override String fileTooLarge({required Object name, required Object size}) => '${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} KB';
+	@override String fileTooLargeBytes({required Object name, required Object size}) => '${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} BYTES';
 	@override String fileUnreadable({required Object error}) => 'COULDN\'T READ THAT FILE: ${error}';
 	@override String fileEmpty({required Object name}) => '${name} IS EMPTY';
 	@override String saveFailed({required Object error}) => 'SAVE FAILED: ${error}';
@@ -7544,6 +7545,7 @@ extension on TranslationsQro {
 			'settings.accounts.noFileChosen' => 'NO FILE CHOSEN',
 			'settings.accounts.fileChosen' => 'FILE CHOSEN',
 			'settings.accounts.fileTooLarge' => ({required Object name, required Object size}) => '${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} KB',
+			'settings.accounts.fileTooLargeBytes' => ({required Object name, required Object size}) => '${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} BYTES',
 			'settings.accounts.fileUnreadable' => ({required Object error}) => 'COULDN\'T READ THAT FILE: ${error}',
 			'settings.accounts.fileEmpty' => ({required Object name}) => '${name} IS EMPTY',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'SAVE FAILED: ${error}',
@@ -7644,9 +7646,9 @@ extension on TranslationsQro {
 			'settings.station.bleStarting' => 'BLUETOOTH IS STILL STARTING UP. TRY AGAIN IN A MOMENT.',
 			'settings.station.bleConnectFailed' => 'CANNOT REACH THE BLUETOOTH LE DEVICE. CHECK THAT IT\'S ON, NEARBY, AND NOT CONNECTED TO ANOTHER APP.',
 			'settings.station.bleNoSerialService' => ({required Object services}) => 'THIS BLUETOOTH LE DEVICE HAS NO SERIAL SERVICE THE APP RECOGNIZES. PLEASE REPORT IT WITH ITS SERVICES: ${services}',
-			'settings.station.baudRate' => 'SPEED (BAUD)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.baudRate' => 'SPEED (BAUD)',
 			'settings.station.baudRateDescription' => 'MUST MATCH THE RADIO\'S CAT MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE AND NO ERROR.',
 			'settings.station.serialRtsHigh' => 'HOLD RTS HIGH',
 			'settings.station.serialRtsHighDescription' => 'ONLY FOR A RADIO THAT WAITS FOR RTS BEFORE RESPONDING, SUCH AS A YAESU WITH CAT RTS TURNED ON. ON A DIGIRIG, SIGNALINK AND MOST HOME-MADE CABLES RTS IS PTT, AND HOLDING IT HIGH TRANSMITS.',
@@ -8158,9 +8160,9 @@ extension on TranslationsQro {
 			'settings.station.trackFieldAntenna' => 'ANTENNA',
 			'settings.station.trackFieldKey' => 'CW KEY',
 			'settings.station.placeholderConnectDelay' => 'CONNECT DELAY (MS)',
-			'settings.station.placeholderConnectDelayDescription' => 'HOW LONG THE SIMULATED HANDSHAKE TAKES. BLANK OR 0 CONNECTS INSTANTLY.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderConnectDelayDescription' => 'HOW LONG THE SIMULATED HANDSHAKE TAKES. BLANK OR 0 CONNECTS INSTANTLY.',
 			'settings.station.placeholderDropAfter' => 'DROP AFTER (SECONDS)',
 			'settings.station.placeholderDropAfterDescription' => 'CLOSE THE CONNECTION ON ITS OWN, TO EXERCISE THE RECONNECT PATH. BLANK OR 0 NEVER DROPS.',
 			'settings.station.placeholderFailConnect' => 'ALWAYS FAIL TO CONNECT',
@@ -8672,9 +8674,9 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.midiCap' => ({required Object control}) => 'MIDI ${control}',
 			'keyboardShortcuts.editor.add' => 'ADD',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} BELONGS TO THE LOGGING FIELDS OR A DIALOG, AND CAN’T BE CHANGED.',
-			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} IS HOW CALLSIGNS ARE TYPED. HOLD CMD, CTRL OR ALT WITH IT.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} IS HOW CALLSIGNS ARE TYPED. HOLD CMD, CTRL OR ALT WITH IT.',
 			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'THE SYSTEM MAY TAKE ${keys} BEFORE THE APP SEES IT.',
 			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} IS ALSO TYPED IN THE CALL FIELD, FOR THE TIME COMMANDS AND BAND TAGS. BOUND, THE SHORTCUT WINS THERE.',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} IS ALREADY ONE OF THIS COMMAND’S KEYS.',

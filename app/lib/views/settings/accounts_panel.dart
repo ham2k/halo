@@ -248,7 +248,7 @@ String accountFileNameKey(String key) => '$key:name';
 
 /// The picker a `file` field opens; a test answers it with a file of its own.
 @visibleForTesting
-Future<XFile?> Function({List<XTypeGroup> acceptedTypeGroups}) accountFilePicker = pickFile;
+Future<XFile?> Function({List<XTypeGroup> acceptedTypeGroups, int? maxBytes}) accountFilePicker = pickFile;
 
 /// What a `file` field may hold: its `maxBytes` when that is less than
 /// [kMaxAccountFileBytes].
@@ -260,6 +260,16 @@ int accountFileCap(Map<String, dynamic> field) {
 /// [maxBytes] in KB for the operator, rounded down to a tenth: rounded up, a
 /// cap of 1,500 bytes reads as "up to 2 KB" to someone holding a 1.8 KB file.
 String accountFileSizeLabel(int maxBytes) => NumberFormat('#,##0.#', ui.PlatformDispatcher.instance.locale.toString()).format((maxBytes * 10 ~/ 1024) / 10);
+
+/// Why [name] was refused for a cap of [maxBytes]. Under 1 KB in bytes: in
+/// KB rounded down, a cap under 103 bytes reads as "up to 0 KB".
+String accountFileTooLarge(String name, int maxBytes) => maxBytes < 1024
+    ? t.settings.accounts.fileTooLargeBytes(name: name, size: NumberFormat('#,##0', ui.PlatformDispatcher.instance.locale.toString()).format(maxBytes))
+    : t.settings.accounts.fileTooLarge(name: name, size: accountFileSizeLabel(maxBytes));
+
+/// A failure the operator is told of in the field, reported once the dialog
+/// knows whether it still shows it.
+typedef _FileFailure = ({Object error, StackTrace stack, String context});
 
 /// A `file` field's `accept` as the picker's type groups. Hints only: Android
 /// offers every file whatever they say, and the extension reads what it is
@@ -507,7 +517,22 @@ class _AccountPaneState extends State<AccountPane> {
     final key = field['key'] as String;
     final generation = _fileGeneration;
     setState(() => _reading.add(key));
-    final (picked, error) = await _readFile(field);
+    ({String name, String base64})? picked;
+    String? error;
+    _FileFailure? failure;
+    try {
+      (picked, error, failure) = await _readFile(field);
+    } catch (e, stack) {
+      // Nothing in the read is meant to throw. Left to the zone, it would
+      // leave the field reading, and Save and Test off, until the dialog closed.
+      error = t.settings.accounts.fileUnreadable(error: ErrorReportingService.messageOf(e));
+      failure = (error: e, stack: stack, context: 'accounts:choose-file');
+    }
+    // A pick that lands after Disconnect, or after the dialog closed, shows
+    // nothing: reported as told, it would reach no one at all.
+    if (failure != null) {
+      ErrorReportingService.report(failure.error, failure.stack, context: failure.context, told: mounted && generation == _fileGeneration);
+    }
     if (!mounted) return;
     setState(() {
       _reading.remove(key);
@@ -521,29 +546,30 @@ class _AccountPaneState extends State<AccountPane> {
     });
   }
 
-  /// The file the operator picks for [field], or why it was refused; neither
-  /// for a cancel.
-  Future<(({String name, String base64})?, String?)> _readFile(Map<String, dynamic> field) async {
+  /// The file the operator picks for [field], or why it was refused, with
+  /// the failure to report when it was one; none of them for a cancel.
+  Future<(({String name, String base64})?, String?, _FileFailure?)> _readFile(Map<String, dynamic> field) async {
     final maxBytes = accountFileCap(field);
     final XFile? file;
     try {
-      file = await accountFilePicker(acceptedTypeGroups: accountFileTypeGroups(field));
+      file = await accountFilePicker(acceptedTypeGroups: accountFileTypeGroups(field), maxBytes: maxBytes);
+    } on PickedFileTooLarge catch (e) {
+      // Android's channel refuses it while copying, before there is a file.
+      return (null, accountFileTooLarge(e.name ?? field['label'] as String? ?? '', maxBytes), null);
     } catch (e, stack) {
-      ErrorReportingService.report(e, stack, context: 'accounts:pick-file', told: mounted);
-      return (null, t.settings.accounts.fileUnreadable(error: ErrorReportingService.messageOf(e)));
+      return (null, t.settings.accounts.fileUnreadable(error: ErrorReportingService.messageOf(e)), (error: e, stack: stack, context: 'accounts:pick-file'));
     }
-    if (file == null) return (null, null);
+    if (file == null) return (null, null, null);
     try {
       final bytes = await readPickedFile(file, maxBytes: maxBytes);
       // Stored, an empty file reads back as no file at all, while the
       // operator saw it chosen.
-      if (bytes.isEmpty) return (null, t.settings.accounts.fileEmpty(name: file.name));
-      return ((name: file.name, base64: base64Encode(bytes)), null);
+      if (bytes.isEmpty) return (null, t.settings.accounts.fileEmpty(name: file.name), null);
+      return ((name: file.name, base64: base64Encode(bytes)), null, null);
     } on PickedFileTooLarge {
-      return (null, t.settings.accounts.fileTooLarge(name: file.name, size: accountFileSizeLabel(maxBytes)));
+      return (null, accountFileTooLarge(file.name, maxBytes), null);
     } catch (e, stack) {
-      ErrorReportingService.report(e, stack, context: 'accounts:read-file', told: mounted);
-      return (null, t.settings.accounts.fileUnreadable(error: ErrorReportingService.messageOf(e)));
+      return (null, t.settings.accounts.fileUnreadable(error: ErrorReportingService.messageOf(e)), (error: e, stack: stack, context: 'accounts:read-file'));
     }
   }
 

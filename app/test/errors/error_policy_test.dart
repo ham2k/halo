@@ -50,6 +50,7 @@ import 'package:ham2k_logger/services/website_panel_error.dart' show WebsitePane
 import 'package:ham2k_logger/services/data_file_manager.dart' show DataFileNotADatabase, DataFileRemoveHookFailed, DataFileUnavailable, DataFileWait;
 import 'package:ham2k_logger/services/extensions/extension_requests.dart' show ExtensionUrlRefused;
 import 'package:ham2k_logger/services/extensions/extension_catalog_migration.dart' show CatalogNotWired, UpgradeLeftNoRuntime;
+import 'package:ham2k_logger/services/file_pick.dart' show PickedCopyLeftBehind;
 
 ErrorDisposition dispositionFor(Object error, {FlutterErrorDetails? details}) => ErrorPolicy.decide(error, details: details).disposition;
 
@@ -1089,6 +1090,15 @@ void main() {
       // answer that means "absent" — would classify an unknown failure down
       // to silence, which is what the default tier exists to prevent.
       expect(dispositionFor(DataFileRemoveHookFailed('parks', Exception('TypeError: rows is not iterable'))), ErrorDisposition.notify);
+    });
+  });
+
+  group('a picked copy left behind', () {
+    test('reports without a notice', () {
+      // The pick worked and the copy is swept later, so the operator has
+      // nothing to act on; but on a phone the console reaches no one, and
+      // unreported, every copy of a credential staying looks like nothing.
+      expect(dispositionFor(const PickedCopyLeftBehind('it could not be deleted')), ErrorDisposition.report);
     });
   });
 

@@ -3005,6 +3005,7 @@ class _Translations$settings$accounts$qrp extends Translations$settings$accounts
 	@override String get noFileChosen => 'no file chosen';
 	@override String get fileChosen => 'file chosen';
 	@override String fileTooLarge({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} kb';
+	@override String fileTooLargeBytes({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} bytes';
 	@override String fileUnreadable({required Object error}) => 'couldn\'t read that file: ${error}';
 	@override String fileEmpty({required Object name}) => '${name} is empty';
 	@override String saveFailed({required Object error}) => 'save failed: ${error}';
@@ -7544,6 +7545,7 @@ extension on TranslationsQrp {
 			'settings.accounts.noFileChosen' => 'no file chosen',
 			'settings.accounts.fileChosen' => 'file chosen',
 			'settings.accounts.fileTooLarge' => ({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} kb',
+			'settings.accounts.fileTooLargeBytes' => ({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} bytes',
 			'settings.accounts.fileUnreadable' => ({required Object error}) => 'couldn\'t read that file: ${error}',
 			'settings.accounts.fileEmpty' => ({required Object name}) => '${name} is empty',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'save failed: ${error}',
@@ -7644,9 +7646,9 @@ extension on TranslationsQrp {
 			'settings.station.bleStarting' => 'bluetooth is still starting up. try again in a moment.',
 			'settings.station.bleConnectFailed' => 'cannot reach the bluetooth le device. check that it\'s on, nearby, and not connected to another app.',
 			'settings.station.bleNoSerialService' => ({required Object services}) => 'this bluetooth le device has no serial service the app recognizes. please report it with its services: ${services}',
-			'settings.station.baudRate' => 'speed (baud)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.baudRate' => 'speed (baud)',
 			'settings.station.baudRateDescription' => 'must match the radio\'s cat menu. with a mismatch, the radio sends back garbage and no error.',
 			'settings.station.serialRtsHigh' => 'hold rts high',
 			'settings.station.serialRtsHighDescription' => 'only for a radio that waits for rts before responding, such as a yaesu with cat rts turned on. on a digirig, signalink and most home-made cables rts is ptt, and holding it high transmits.',
@@ -8158,9 +8160,9 @@ extension on TranslationsQrp {
 			'settings.station.trackFieldAntenna' => 'antenna',
 			'settings.station.trackFieldKey' => 'cw key',
 			'settings.station.placeholderConnectDelay' => 'connect delay (ms)',
-			'settings.station.placeholderConnectDelayDescription' => 'how long the simulated handshake takes. blank or 0 connects instantly.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderConnectDelayDescription' => 'how long the simulated handshake takes. blank or 0 connects instantly.',
 			'settings.station.placeholderDropAfter' => 'drop after (seconds)',
 			'settings.station.placeholderDropAfterDescription' => 'close the connection on its own, to exercise the reconnect path. blank or 0 never drops.',
 			'settings.station.placeholderFailConnect' => 'always fail to connect',
@@ -8672,9 +8674,9 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.editor.midiCap' => ({required Object control}) => 'midi ${control}',
 			'keyboardShortcuts.editor.add' => 'add',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} belongs to the logging fields or a dialog, and can’t be changed.',
-			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} is how callsigns are typed. hold cmd, ctrl or alt with it.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} is how callsigns are typed. hold cmd, ctrl or alt with it.',
 			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'the system may take ${keys} before the app sees it.',
 			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} is also typed in the call field, for the time commands and band tags. bound, the shortcut wins there.',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} is already one of this command’s keys.',

@@ -26,6 +26,11 @@ import java.util.concurrent.Executors
 // A failure answering null is what this channel exists to prevent: callers
 // read it as the operator's choice and do nothing at all.
 //
+// A caller that names a `maxBytes` gets the error `too_large`, with the
+// file's name as its details, for a file past it: the copy stops there and
+// is removed, rather than filling the cache with a file the caller would
+// refuse once it had it all.
+//
 // Always `*/*`. `.adi`, `.h2kext` and a sponsor's export map to no MIME type
 // the platform knows, and a picker asked for specific types greys them out;
 // each caller checks what it was handed.
@@ -40,6 +45,20 @@ class FilePickChannel(private val activity: Activity, messenger: BinaryMessenger
     // Copies older than this are swept by the next pick. Long enough that no
     // caller is still reading one; a copy is read straight after its pick.
     private const val KEEP_COPIES_MS = 60 * 60 * 1000L
+
+    // Copies [source] into [sink], throwing [TooLarge] once more than
+    // [maxBytes] have passed, whatever size the provider claimed.
+    fun copyCapped(source: java.io.InputStream, sink: java.io.OutputStream, maxBytes: Long?) {
+      val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+      var total = 0L
+      while (true) {
+        val read = source.read(buffer)
+        if (read < 0) return
+        total += read
+        if (maxBytes != null && total > maxBytes) throw TooLarge()
+        sink.write(buffer, 0, read)
+      }
+    }
 
     // Under the 255-byte filename limit with room to spare, in UTF-8 bytes.
     private const val MAX_NAME_BYTES = 200
@@ -63,6 +82,12 @@ class FilePickChannel(private val activity: Activity, messenger: BinaryMessenger
     }
   }
 
+  class TooLarge : Exception("The file is larger than this pick takes")
+
+  // An error the caller tells apart by its code, with the details its own
+  // message needs.
+  private class Refused(val code: String, message: String, val details: String) : Exception(message)
+
   private val channel = MethodChannel(messenger, CHANNEL).also { it.setMethodCallHandler(this) }
 
   // A thread per copy, not one shared worker: a copy whose provider stalls
@@ -71,6 +96,7 @@ class FilePickChannel(private val activity: Activity, messenger: BinaryMessenger
   private val workers = Executors.newCachedThreadPool()
 
   private var pendingResult: MethodChannel.Result? = null
+  private var pendingMaxBytes: Long? = null
   private var copying = false
 
   // Which pick a copy belongs to, so that one abandoned for a newer pick
@@ -80,6 +106,9 @@ class FilePickChannel(private val activity: Activity, messenger: BinaryMessenger
   fun dispose() {
     channel.setMethodCallHandler(null)
     workers.shutdownNow()
+    // A copy still running finishes as abandoned, and is removed then:
+    // nobody is left to read it.
+    generation++
     // An error, not null: the operator did not cancel anything.
     finish(null, "The app closed before the file could be read")
   }
@@ -87,6 +116,13 @@ class FilePickChannel(private val activity: Activity, messenger: BinaryMessenger
   override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
     if (call.method != "pickFile") {
       result.notImplemented()
+      return
+    }
+    // Read before anything is taken: thrown after, the call is answered but
+    // the pick stays pending, and every later one is refused as busy.
+    val cap = call.argument<Any>("maxBytes")
+    if (cap != null && cap !is Number) {
+      result.error("bad_args", "maxBytes is not a number", null)
       return
     }
     if (pendingResult != null) {
@@ -105,6 +141,7 @@ class FilePickChannel(private val activity: Activity, messenger: BinaryMessenger
     }
     generation++
     pendingResult = result
+    pendingMaxBytes = (cap as Number?)?.toLong()
 
     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
       .addCategory(Intent.CATEGORY_OPENABLE)
@@ -139,13 +176,30 @@ class FilePickChannel(private val activity: Activity, messenger: BinaryMessenger
     }
 
     val pick = generation
+    val maxBytes = pendingMaxBytes
     copying = true
     try {
       workers.execute {
-        val outcome = runCatching { copyToCache(uri) }
+        val outcome = runCatching { copyToCache(uri, maxBytes) }
         activity.runOnUiThread {
-          if (pick != generation) return@runOnUiThread
-          outcome.fold({ finish(it, null) }, { finish(null, it.message ?: it.toString()) })
+          if (pick != generation) {
+            // Abandoned for a newer pick, and answered as a cancel: no caller
+            // will read this copy, or remove it.
+            outcome.getOrNull()?.let { path ->
+              val dir = File(path).parentFile
+              if (dir != null && !dir.deleteRecursively()) {
+                android.util.Log.w("ham2k", "could not remove an abandoned copy at ${dir.path}")
+              }
+            }
+            return@runOnUiThread
+          }
+          outcome.fold(
+            { finish(it, null) },
+            {
+              if (it is Refused) finish(null, it.message, it.code, it.details)
+              else finish(null, it.message ?: it.toString())
+            },
+          )
         }
       }
     } catch (e: Exception) {
@@ -156,16 +210,27 @@ class FilePickChannel(private val activity: Activity, messenger: BinaryMessenger
 
   // The copy lives in a directory of its own so that its NAME can be the
   // provider's display name, collisions and all.
-  private fun copyToCache(uri: Uri): String {
+  private fun copyToCache(uri: Uri, maxBytes: Long?): String {
     val root = File(activity.cacheDir, CACHE_DIR)
     sweepOldCopies(root)
     val dir = File(root, System.nanoTime().toString())
     if (!dir.mkdirs()) throw IllegalStateException("Could not create ${dir.path}")
-    val target = File(dir, safeFileName(queryDisplayName(activity.contentResolver, uri)))
-    val input = activity.contentResolver.openInputStream(uri)
-      ?: throw IllegalStateException("The provider returned no stream for this file")
-    input.use { source -> target.outputStream().use { source.copyTo(it) } }
-    return target.absolutePath
+    var name = "file"
+    try {
+      name = safeFileName(queryDisplayName(activity.contentResolver, uri))
+      val target = File(dir, name)
+      val input = activity.contentResolver.openInputStream(uri)
+        ?: throw IllegalStateException("The provider returned no stream for this file")
+      input.use { source -> target.outputStream().use { copyCapped(source, it, maxBytes) } }
+      return target.absolutePath
+    } catch (e: Throwable) {
+      // A part-copy is of no use to anyone, and may be a credential's first bytes.
+      if (!dir.deleteRecursively()) {
+        android.util.Log.w("ham2k", "could not remove a part-copy at ${dir.path}")
+      }
+      if (e is TooLarge) throw Refused("too_large", e.message ?: "", name)
+      throw e
+    }
   }
 
   // A cache kept forever only grows. Only OLD copies go: a recent one may be
@@ -180,11 +245,12 @@ class FilePickChannel(private val activity: Activity, messenger: BinaryMessenger
     }
   }
 
-  private fun finish(path: String?, errorMessage: String?) {
+  private fun finish(path: String?, errorMessage: String?, code: String = "pick_failed", details: String? = null) {
     val result = pendingResult ?: return
     pendingResult = null
+    pendingMaxBytes = null
     copying = false
-    if (errorMessage != null) result.error("pick_failed", errorMessage, null)
+    if (errorMessage != null) result.error(code, errorMessage, details)
     else result.success(path)
   }
 }

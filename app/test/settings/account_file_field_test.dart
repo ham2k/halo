@@ -19,6 +19,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/file_pick.dart' show PickedFileTooLarge;
 import 'package:ham2k_logger/views/settings/accounts_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -95,14 +96,25 @@ Future<_Harness> _openPane(WidgetTester tester, {int? maxBytes, Map<String, Stri
 }
 
 /// Answers the next pick with [answer]: a file, null for a cancel, or a throw
-/// for a picker that failed. Records the type groups it was asked for.
-List<List<XTypeGroup>> _answerPicks(FutureOr<XFile?> Function() answer) {
+/// for a picker that failed. Records the type groups it was asked for, and
+/// in [caps] the cap it was handed.
+List<List<XTypeGroup>> _answerPicks(FutureOr<XFile?> Function() answer, {List<int?>? caps}) {
   final asked = <List<XTypeGroup>>[];
-  accountFilePicker = ({List<XTypeGroup> acceptedTypeGroups = const []}) async {
+  accountFilePicker = ({List<XTypeGroup> acceptedTypeGroups = const [], int? maxBytes}) async {
     asked.add(acceptedTypeGroups);
+    caps?.add(maxBytes);
     return answer();
   };
   return asked;
+}
+
+/// A file whose name cannot be read: what makes a read fail where nothing
+/// in it was meant to.
+class _NamelessFile extends XFile {
+  _NamelessFile(int size) : super.fromData(Uint8List(size), path: 'nameless.p12');
+
+  @override
+  String get name => throw StateError('no name');
 }
 
 /// An in-memory file. The path only names it — `XFile.fromData` reports an
@@ -131,7 +143,7 @@ Future<void> _settleRead(WidgetTester tester, {Duration wait = Duration.zero}) a
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  tearDown(() => accountFilePicker = ({List<XTypeGroup> acceptedTypeGroups = const []}) async => null);
+  tearDown(() => accountFilePicker = ({List<XTypeGroup> acceptedTypeGroups = const [], int? maxBytes}) async => null);
 
   testWidgets('a picked file is saved as its Base64 bytes, with its name beside them', (tester) async {
     final h = await _openPane(tester);
@@ -216,6 +228,42 @@ void main() {
     expect(find.text('N0DEV.p12'), findsOneWidget);
     await _press(tester, _save);
     expect(h.extensions.store['n0dev-lotw']!['certificate'], base64Encode([1, 2, 3]));
+  });
+
+  testWidgets('a cap under 1 KB is stated in bytes', (tester) async {
+    // In KB rounded down to a tenth, it would read "up to 0 KB".
+    await _openPane(tester, maxBytes: 100);
+    _answerPicks(() => _file('huge.p12', 101));
+    await _press(tester, _choose);
+
+    expect(find.text(t.settings.accounts.fileTooLargeBytes(name: 'huge.p12', size: '100')), findsOneWidget);
+  });
+
+  testWidgets("the picker is handed the cap, and its refusal reads as the file's size", (tester) async {
+    // Android's channel stops copying at the cap and refuses there, before
+    // there is a file; read as a failed pick, that would say "couldn't read".
+    await _openPane(tester, maxBytes: 1024);
+    final caps = <int?>[];
+    _answerPicks(() => throw const PickedFileTooLarge(1024, name: 'huge.p12'), caps: caps);
+    await _press(tester, _choose);
+
+    expect(caps, [1024]);
+    expect(find.text(t.settings.accounts.fileTooLarge(name: 'huge.p12', size: '1')), findsOneWidget);
+    expect(tester.widget<FilledButton>(_save).onPressed, isNotNull);
+  });
+
+  testWidgets('a read that fails where nothing was meant to says so, and Save and Test come back', (tester) async {
+    // Left to the zone, the failure would leave the field reading, and Save
+    // and Test off, until the dialog was closed.
+    await _openPane(tester, maxBytes: 1024);
+    _answerPicks(() => _NamelessFile(2048));
+    await _press(tester, _choose);
+    await _settleRead(tester);
+
+    expect(find.textContaining(t.settings.accounts.fileUnreadable(error: '')), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.widget<FilledButton>(_save).onPressed, isNotNull);
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, t.settings.accounts.test)).onPressed, isNotNull);
   });
 
   testWidgets('an empty file is refused, saying so, and the chosen one stays', (tester) async {

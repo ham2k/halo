@@ -6521,6 +6521,9 @@ class Translations$settings$accounts$en {
 	/// en: '${name} is too large: this account takes a file of up to ${size} KB'
 	String fileTooLarge({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} KB';
 
+	/// en: '${name} is too large: this account takes a file of up to ${size} bytes'
+	String fileTooLargeBytes({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} bytes';
+
 	/// en: 'Couldn't read that file: ${error}'
 	String fileUnreadable({required Object error}) => 'Couldn\'t read that file: ${error}';
 
@@ -14410,6 +14413,7 @@ extension on Translations {
 			'settings.accounts.noFileChosen' => 'No file chosen',
 			'settings.accounts.fileChosen' => 'File chosen',
 			'settings.accounts.fileTooLarge' => ({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} KB',
+			'settings.accounts.fileTooLargeBytes' => ({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} bytes',
 			'settings.accounts.fileUnreadable' => ({required Object error}) => 'Couldn\'t read that file: ${error}',
 			'settings.accounts.fileEmpty' => ({required Object name}) => '${name} is empty',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'Save failed: ${error}',
@@ -14510,9 +14514,9 @@ extension on Translations {
 			'settings.station.bleStarting' => 'Bluetooth is still starting up. Try again in a moment.',
 			'settings.station.bleConnectFailed' => 'Cannot reach the Bluetooth LE device. Check that it\'s on, nearby, and not connected to another app.',
 			'settings.station.bleNoSerialService' => ({required Object services}) => 'This Bluetooth LE device has no serial service the app recognizes. Please report it with its services: ${services}',
-			'settings.station.baudRate' => 'Speed (baud)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.baudRate' => 'Speed (baud)',
 			'settings.station.baudRateDescription' => 'Must match the radio\'s CAT menu. With a mismatch, the radio sends back garbage and no error.',
 			'settings.station.serialRtsHigh' => 'Hold RTS high',
 			'settings.station.serialRtsHighDescription' => 'Only for a radio that waits for RTS before responding, such as a Yaesu with CAT RTS turned on. On a Digirig, SignaLink and most home-made cables RTS is PTT, and holding it high transmits.',
@@ -15024,9 +15028,9 @@ extension on Translations {
 			'settings.station.trackFieldAntenna' => 'Antenna',
 			'settings.station.trackFieldKey' => 'CW Key',
 			'settings.station.placeholderConnectDelay' => 'Connect delay (ms)',
-			'settings.station.placeholderConnectDelayDescription' => 'How long the simulated handshake takes. Blank or 0 connects instantly.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.placeholderConnectDelayDescription' => 'How long the simulated handshake takes. Blank or 0 connects instantly.',
 			'settings.station.placeholderDropAfter' => 'Drop after (seconds)',
 			'settings.station.placeholderDropAfterDescription' => 'Close the connection on its own, to exercise the reconnect path. Blank or 0 never drops.',
 			'settings.station.placeholderFailConnect' => 'Always fail to connect',
@@ -15538,9 +15542,9 @@ extension on Translations {
 			'keyboardShortcuts.editor.midiCap' => ({required Object control}) => 'MIDI ${control}',
 			'keyboardShortcuts.editor.add' => 'Add',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} belongs to the logging fields or a dialog, and can’t be changed.',
-			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} is how callsigns are typed. Hold Cmd, Ctrl or Alt with it.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} is how callsigns are typed. Hold Cmd, Ctrl or Alt with it.',
 			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'The system may take ${keys} before the app sees it.',
 			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} is also typed in the call field, for the time commands and band tags. Bound, the shortcut wins there.',
 			'keyboardShortcuts.editor.already' => ({required Object keys}) => '${keys} is already one of this command’s keys.',
