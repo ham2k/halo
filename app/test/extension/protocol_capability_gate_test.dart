@@ -236,7 +236,7 @@ void main() {
         'message': const {'type': 'radioinfo'},
         ...n1mmTo,
       }),
-      blocked('n1mm transmits contactinfo, contactreplace and contactdelete'),
+      blocked('n1mm transmits contactinfo, contactreplace, contactdelete'),
     );
     expect(network.sent, hasLength(1));
   }, timeout: const Timeout(Duration(seconds: 60)));

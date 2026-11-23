@@ -42,6 +42,7 @@ export 'src/models/transfer.dart';
 export 'src/n1mm/n1mm_call_history.dart';
 export 'src/n1mm/n1mm_contact_info.dart';
 export 'src/n1mm/n1mm_contact_out.dart';
+export 'src/n1mm/n1mm_messages.dart';
 export 'src/net/ham2k_sso_proxy.dart';
 export 'src/peer/peer_link.dart';
 export 'src/peer/peer_outbox.dart';

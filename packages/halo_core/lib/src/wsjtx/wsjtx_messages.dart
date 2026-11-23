@@ -148,16 +148,21 @@ Map<String, Object?>? readWsjtxFields(String type, Uint8List bytes) {
 /// [readWsjtxFields] gives. A field left out is false, zero or empty; in
 /// `configure`, a number or text left out keeps the program's current value,
 /// while its true-or-false fields (`fastMode`, `generateMessages`) WSJT-X
-/// always applies. Throws [FormatException] for a field of the wrong kind.
+/// always applies. Throws [FormatException] for a field the message does
+/// not have, or one of the wrong kind.
 Uint8List writeWsjtxMessage(String type, String id, Map<String, Object?> fields) {
   if (!wsjtxCommandTypes.contains(type)) throw FormatException('wsjtx sends ${wsjtxCommandTypes.join(', ')}');
+  final spec = _fields[type]!;
+  for (final name in fields.keys) {
+    if (!spec.any((field) => field.$1 == name)) throw FormatException('wsjtx: $type has no $name');
+  }
   final w = QDataStreamWriter()
     ..writeUint32(0xadbccbda)
     ..writeUint32(_schema)
     ..writeUint32(wsjtxMessageTypes.indexOf(type))
     ..writeUtf8(id);
   final keep = type == 'configure';
-  for (final (name, kind) in _fields[type]!) {
+  for (final (name, kind) in spec) {
     final value = fields[name];
     int whole(int max, {int min = 0}) {
       if (value == null) return keep && kind == _Kind.uint32 ? _keep : 0;

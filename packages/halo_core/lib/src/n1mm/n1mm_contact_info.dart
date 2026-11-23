@@ -14,9 +14,10 @@
 // [n1mmContactFromFields] maps a replace's fields as it does an info's.
 //
 // A hand-rolled tag scan rather than a real XML parser: N1MM's fields are
-// flat (no nesting, no attributes), so this is the same tradeoff
-// `adif_parser.dart` makes for ADIF's own flat tags, and it avoids a new
-// dependency for one message shape.
+// flat (no nesting, no attributes) in every message but the score report,
+// which n1mm_messages.dart reads from the message's `body` with a scan of
+// its own. This is the same tradeoff `adif_parser.dart` makes for ADIF's
+// own flat tags, and it avoids a new dependency for one message shape.
 
 import '../ham/radio.dart';
 
@@ -46,9 +47,11 @@ N1mmContactInfo? parseN1mmContactInfo(String datagram) {
   return n1mmContactFromFields(message.fields);
 }
 
-/// One N1MM datagram: its root element's name, lowercased, and its fields,
-/// names lowercased and entities decoded.
-typedef N1mmMessage = ({String type, Map<String, String> fields});
+/// One N1MM datagram: its root element's name, lowercased, its fields,
+/// names lowercased and entities decoded, and the XML between the root's
+/// tags as it came, for the one message whose elements nest
+/// (`dynamicresults`).
+typedef N1mmMessage = ({String type, Map<String, String> fields, String body});
 
 /// Reads any N1MM datagram's root element and flat fields, or null for text
 /// that is not one XML element.
@@ -59,14 +62,14 @@ N1mmMessage? readN1mmMessage(String datagram) {
   final withoutDeclaration = datagram.trim().replaceFirst(RegExp(r'^<\?xml[^>]*\?>\s*'), '');
   final root = RegExp(r'^\s*<([a-zA-Z][\w:-]*)>(.*)</\1>\s*$', dotAll: true).firstMatch(withoutDeclaration);
   if (root == null) return null;
-  return (type: root.group(1)!.toLowerCase(), fields: _fields(root.group(2)!));
+  return (type: root.group(1)!.toLowerCase(), fields: readN1mmFields(root.group(2)!), body: root.group(2)!);
 }
 
 /// A `<contactinfo>` or `<contactreplace>` message's fields as QSON, or null
 /// for a record with no callsign or no usable timestamp.
 N1mmContactInfo? n1mmContactFromFields(Map<String, String> f) {
   final call = _present(f['call']);
-  final startAtMillis = _timestamp(f['timestamp']);
+  final startAtMillis = parseN1mmTimestamp(f['timestamp']);
   if (call == null || startAtMillis == null) return null;
 
   final myCall = _present(f['mycall']) ?? '';
@@ -153,10 +156,17 @@ String? _notesFor(Map<String, String> f) {
 String? _bandFromN1mmCode(String? code) {
   final c = _present(code);
   if (c == null) return null;
-  final mhz = double.tryParse(c);
-  if (mhz == null || !mhz.isFinite || mhz <= 0) return null;
+  final mhz = parseN1mmNumber(c);
+  if (mhz == null || mhz <= 0) return null;
   return bandForFrequency(mhz * 1000) ?? (mhz >= 5 ? bands.where((band) => (band.minKHz / 1000).floor() == mhz).firstOrNull?.name : null);
 }
+
+/// A number as N1MM writes it, with the sending PC's decimal separator:
+/// `"3,5"` in much of Europe. Null for one that is not a finite number.
+double? parseN1mmNumber(String value) => switch (double.tryParse(value.trim().replaceFirst(',', '.'))) {
+  final number? when number.isFinite => number,
+  _ => null,
+};
 
 /// N1MM's `txfreq`/`rxfreq` are in tens of Hz, confirmed against a live
 /// capture (`"1420000"` for 14.200MHz) — not kHz as the field's own name
@@ -169,8 +179,9 @@ double? _freqKHz(String? value) {
   return deciHz / 100;
 }
 
-/// `yyyy-MM-dd HH:mm:ss`, always UTC — N1MM's own broadcast format.
-int? _timestamp(String? value) {
+/// `yyyy-MM-dd HH:mm:ss`, always UTC — N1MM's own broadcast format — as
+/// milliseconds since the epoch.
+int? parseN1mmTimestamp(String? value) {
   final v = _present(value);
   if (v == null) return null;
   return DateTime.tryParse('${v.replaceFirst(' ', 'T')}Z')?.millisecondsSinceEpoch;
@@ -195,7 +206,7 @@ final _closeTag = RegExp(r'</([a-zA-Z][\w:-]*)>');
 /// backreference, each opening tag with no closing tag would scan the
 /// datagram to its end, and one datagram of thousands of `<a>` would hold the
 /// main isolate.
-Map<String, String> _fields(String inner) {
+Map<String, String> readN1mmFields(String inner) {
   final closes = <String, List<int>>{};
   for (final close in _closeTag.allMatches(inner)) {
     closes.putIfAbsent(close.group(1)!, () => []).add(close.start);

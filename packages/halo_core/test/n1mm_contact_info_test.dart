@@ -129,6 +129,12 @@ void main() {
     expect(info.qso.containsKey('freq'), isFalse);
   });
 
+  // N1MM writes the band with the sending PC's decimal separator.
+  test('reads a band code written with a comma', () {
+    final noFreq = _contactInfo.replaceFirst('<txfreq>1402540</txfreq>', '').replaceFirst('<band>14</band>', '<band>3,5</band>');
+    expect(parseN1mmContactInfo(noFreq)!.qso['band'], '80m');
+  });
+
   // N1MM sends "18" for 17m, "24" for 12m and "10" for 30m (a live
   // capture): bands that start past the whole MHz their code names.
   test('reads the band code of a band that starts past its whole MHz', () {

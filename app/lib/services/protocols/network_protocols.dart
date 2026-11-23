@@ -40,9 +40,10 @@ abstract class NetworkProtocol {
 /// Every protocol, by the name a manifest and `host.protocols` use.
 const networkProtocols = <String, NetworkProtocol>{'n1mm': N1mmProtocol(), 'wsjtx': WsjtxProtocol(), 'pstrotator': PstRotatorProtocol()};
 
-/// N1MM Logger+'s XML broadcast. Every message arrives with its root element
-/// as `type` and its fields; a contact (`contactinfo`, `contactreplace`) also
-/// as `qso`. The app writes the contact messages only.
+/// N1MM Logger+'s XML messages, and only N1MM's: what it broadcasts, and
+/// the commands it takes. A contact message arrives with its fields as N1MM
+/// sent them and as a `qso`; every other with its fields typed
+/// (n1mm_messages.dart). The app writes all of them but the score report.
 class N1mmProtocol extends NetworkProtocol {
   const N1mmProtocol();
 
@@ -55,16 +56,22 @@ class N1mmProtocol extends NetworkProtocol {
   @override
   Map<String, Object?>? decode(Uint8List data) {
     final message = readN1mmMessage(utf8.decode(data, allowMalformed: true));
-    if (message == null) return null;
-    final qso = message.type == 'contactinfo' || message.type == 'contactreplace' ? n1mmContactFromFields(message.fields)?.qso : null;
-    return {'type': message.type, 'fields': message.fields, 'qso': ?qso};
+    return message == null ? null : readN1mmTyped(message);
   }
 
   @override
   Uint8List encode(Map<String, Object?> message) {
     final type = message['type'];
+    if (type is String && n1mmFieldMessageTypes.contains(type)) {
+      return utf8.encode(writeN1mmFields(type, {...message}..remove('type')));
+    }
     if (type is! String || !n1mmContactMessageTypes.contains(type)) {
-      throw const FormatException('n1mm transmits contactinfo, contactreplace and contactdelete');
+      throw FormatException('n1mm transmits ${[...n1mmContactMessageTypes, ...n1mmFieldMessageTypes].join(', ')}');
+    }
+    // A contact is written from its QSO and fields alone: anything else is
+    // not part of the message, and dropping it would send less than meant.
+    for (final key in message.keys) {
+      if (key != 'type' && key != 'qso' && key != 'fields') throw FormatException('n1mm: a $type has no $key, only qso and fields');
     }
     final qso = message['qso'];
     if (qso != null && qso is! Map) throw const FormatException('n1mm: qso must be an object');
@@ -123,7 +130,13 @@ class WsjtxProtocol extends NetworkProtocol {
     final id = message['id'];
     if (type is! String || !wsjtxCommandTypes.contains(type)) throw FormatException('wsjtx transmits ${wsjtxCommandTypes.join(', ')}');
     if (id is! String || id.isEmpty) throw const FormatException('wsjtx: id names the WSJT-X a command is for');
-    return writeWsjtxMessage(type, id, message);
+    return writeWsjtxMessage(
+      type,
+      id,
+      {...message}
+        ..remove('type')
+        ..remove('id'),
+    );
   }
 }
 

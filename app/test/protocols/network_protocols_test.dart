@@ -73,16 +73,25 @@ void main() {
   });
 
   group('n1mm', () {
-    test('every message is heard, a contact also as a QSO', () {
-      final radio = n1mm.decode(_text('<?xml version="1.0"?><RadioInfo><Freq>1420000</Freq></RadioInfo>'))!;
-      expect(radio['type'], 'radioinfo');
-      expect(radio['fields'], {'freq': '1420000'});
-      expect(radio.containsKey('qso'), isFalse);
+    // The codec itself is halo_core's n1mm_messages_test.dart; these are the
+    // protocol's ends of it.
+    test('N1MM\'s messages are heard, typed, a contact also as a QSO, and nothing else is', () {
+      expect(n1mm.decode(_text('<?xml version="1.0"?><RadioInfo><Freq>1420000</Freq></RadioInfo>')), {'type': 'RadioInfo', 'freq': 14200.0});
       final replace = n1mm.decode(_text('<contactreplace><call>W1AW</call><timestamp>2026-11-20 14:07:00</timestamp><ID>7</ID></contactreplace>'))!;
       expect(((replace['qso'] as Map)['their'] as Map)['call'], 'W1AW');
+      expect(n1mm.decode(_text('<thermostat><setpoint>21</setpoint></thermostat>')), isNull);
     });
 
-    test('only the contact messages are sent, with text, number or true/false fields', () {
+    test('N1MM\'s broadcasts and the commands it takes are sent from fields', () {
+      expect(
+        _sent(n1mm, {'type': 'RadioInfo', 'radioNr': 1, 'freq': 14025.4, 'isRunning': true}),
+        allOf(contains('<RadioInfo>'), contains('<Freq>1402540</Freq>'), contains('<IsRunning>True</IsRunning>')),
+      );
+      expect(_sent(n1mm, {'type': 'radio_setfrequency', 'radioNr': 1, 'frequency': 14053.284}), contains('<frequency>14053.284</frequency>'));
+      expect(() => n1mm.encode({'type': 'dynamicresults'}), throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('lookupinfo'))));
+    });
+
+    test('the contact messages are sent from a QSO, with text, number or true/false fields', () {
       expect(
         _sent(n1mm, {
           'type': 'contactdelete',
@@ -90,7 +99,7 @@ void main() {
         }),
         contains('<contestnr>73</contestnr>'),
       );
-      expect(() => n1mm.encode({'type': 'radioinfo'}), throwsFormatException);
+      expect(() => n1mm.encode({'type': 'radioinfo'}), throwsFormatException, reason: 'spelled as N1MM spells it');
       expect(
         () => n1mm.encode({
           'type': 'contactinfo',
@@ -99,6 +108,15 @@ void main() {
           },
         }),
         throwsFormatException,
+      );
+    });
+
+    // Shaped like the typed messages, a lookup would go out to every N1MM
+    // listener with no call in it.
+    test('a contact message with anything beside its qso and fields is refused, naming it', () {
+      expect(
+        () => n1mm.encode({'type': 'lookupinfo', 'call': 'W1AW'}),
+        throwsA(isA<FormatException>().having((e) => e.message, 'message', 'n1mm: a lookupinfo has no call, only qso and fields')),
       );
     });
 
@@ -238,6 +256,17 @@ void main() {
       expect(() => wsjtx.encode({'type': 'freeText', 'id': 'WSJT-X', 'send': 'yes'}), throwsFormatException);
       expect(() => wsjtx.encode({'type': 'highlightCallsign', 'id': 'WSJT-X', 'callsign': 'W1AW', 'background': 'orange'}), throwsFormatException);
       expect(() => wsjtx.encode({'type': 'reply', 'id': 'WSJT-X', 'snr': 1.5}), throwsFormatException);
+    });
+
+    // A reply spread from the whole decode carries `new` and `offAir`, which
+    // a reply does not have: dropped quietly, a misspelled field would send
+    // WSJT-X a command that does not say what the extension meant.
+    test('a field the command does not have is refused, naming it', () {
+      expect(
+        () => wsjtx.encode({'type': 'freeText', 'id': 'WSJT-X', 'txt': 'TNX 73'}),
+        throwsA(isA<FormatException>().having((e) => e.message, 'message', 'wsjtx: freeText has no txt')),
+      );
+      expect(() => wsjtx.encode({'type': 'reply', 'id': 'WSJT-X', 'message': 'CQ W1AW FN31', 'new': true}), throwsFormatException);
     });
   });
 }

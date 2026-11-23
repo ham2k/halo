@@ -3494,21 +3494,153 @@ export interface ProtocolTransmits {
 
 export type ProtocolName = keyof ProtocolMessages
 
-/// One N1MM Logger+ datagram: its root element as `type` (`contactinfo`,
-/// `contactreplace`, `contactdelete`, `radioinfo`, …) and its fields, names
-/// lowercased. A `contactinfo` or `contactreplace` also as a `qso`.
-export interface N1mmMessage {
-  type: string
+/// One N1MM Logger+ message, and only N1MM's: what it broadcasts, and the
+/// commands it takes on its port 13064. A contact message carries its fields
+/// as N1MM sent them and the contact as a `qso`; every other carries its
+/// fields typed, by N1MM's names with the first letter lowercased: numbers,
+/// true or false, a time in milliseconds, a frequency in kHz.
+export type N1mmMessage = N1mmContactMessage | N1mmAppInfo | N1mmRadioInfo | N1mmSpot | N1mmScore | N1mmSetFrequency | N1mmSpectrum
+
+/// A contact, as N1MM sends it: its fields, names lowercased, and the
+/// contact as QSON (not for a `contactdelete`). A `lookupinfo` is a call
+/// being entered, before it is logged.
+export interface N1mmContactMessage {
+  type: "contactinfo" | "contactreplace" | "contactdelete" | "lookupinfo"
   fields: Record<string, string>
   qso?: Record<string, JSONValue>
 }
+
+/// The program and contest N1MM is running.
+export interface N1mmAppInfo {
+  type: "AppInfo"
+  app?: string
+  dbName?: string
+  contestNr?: number
+  contestName?: string
+  stationName?: string
+  myCall?: string
+}
+
+/// One radio's state: sent every 10 seconds, and as it changes.
+export interface N1mmRadioInfo {
+  type: "RadioInfo"
+  app?: string
+  stationName?: string
+  radioNr?: number
+  /// kHz.
+  freq?: number
+  /// kHz.
+  txFreq?: number
+  mode?: string
+  myCall?: string
+  opCall?: string
+  isRunning?: boolean
+  focusEntry?: number
+  entryWindowHwnd?: number
+  antenna?: number
+  rotors?: string
+  focusRadioNr?: number
+  isStereo?: boolean
+  isSplit?: boolean
+  activeRadioNr?: number
+  /// True only while N1MM itself keys the radio.
+  isTransmitting?: boolean
+  functionKeyCaption?: string
+  radioName?: string
+  auxAntSelected?: number
+  auxAntSelectedName?: string
+  isConnected?: boolean
+}
+
+/// A spot N1MM added (`action: "add"`) or took off (`"delete"`).
+export interface N1mmSpot {
+  type: "spot"
+  app?: string
+  stationName?: string
+  dxCall?: string
+  /// kHz.
+  frequency?: number
+  spotterCall?: string
+  /// Milliseconds since the epoch.
+  timestamp?: number
+  action?: string
+  mode?: string
+  comment?: string
+  /// `cq`, `dupe`, `single mult`, `double mult`, `new qso`, …
+  status?: string
+  statusList?: string
+}
+
+/// A score report.
+export interface N1mmScore {
+  type: "dynamicresults"
+  contest?: string
+  call?: string
+  ops?: string
+  /// `power`, `assisted`, `transmitter`, `ops`, `bands`, `mode`, `overlay`.
+  class?: Record<string, string>
+  club?: string
+  qth?: { dxccCountry?: string; cqZone?: string; iaruZone?: string; arrlSection?: string; stPrvOth?: string; grid6?: string }
+  /// Contacts and points by band and mode; a `band` of `total` sums them.
+  breakdown: { qsos: N1mmTally[]; points: N1mmTally[] }
+  score?: number
+  /// Milliseconds since the epoch.
+  timestamp?: number
+}
+
+export interface N1mmTally {
+  band?: string
+  mode?: string
+  count?: number
+}
+
+/// Tells N1MM to tune a radio.
+export interface N1mmSetFrequency {
+  type: "radio_setfrequency"
+  app?: string
+  radioNr?: number
+  /// kHz.
+  frequency?: number
+  /// `Left` for radio 1; `Right` for radio 2, in SO2V and SO2R.
+  mouseButton?: string
+}
+
+/// A band's spectrum, for N1MM's bandmap.
+export interface N1mmSpectrum {
+  type: "Spectrum"
+  app?: string
+  /// The source N1MM names it by.
+  name?: string
+  /// kHz.
+  lowScopeFrequency?: number
+  /// kHz.
+  highScopeFrequency?: number
+  /// What turns a value into dB.
+  scalingFactor?: number
+  /// `spectrumData`'s length when left out.
+  dataCount?: number
+  /// 0 to 65535 each; left out when any value is not a whole number, since
+  /// the rest would no longer line up with their frequencies.
+  spectrumData?: number[]
+}
+
+/// What the app writes as N1MM: a contact message from a `qso`, and every
+/// other one N1MM sends or takes from its fields, but the score report. A
+/// field the message does not have is refused, not left out.
+export type N1mmTransmit =
+  | N1mmContactTransmit
+  | N1mmAppInfo
+  | N1mmRadioInfo
+  | (N1mmSpot & { dxCall: string; frequency: number })
+  | (N1mmSetFrequency & { frequency: number })
+  | (N1mmSpectrum & { lowScopeFrequency: number; highScopeFrequency: number; spectrumData: number[] })
 
 /// A contact message the app writes from `qso`, with `fields` laid over the
 /// ones it derives (`contestname`, `exchange1`, `StationName`, …). Its `ID`
 /// is the QSO's `uuid` unless `fields` names another; its `app`, the program
 /// it says it comes from, only what `fields` names.
-export interface N1mmTransmit {
-  type: "contactinfo" | "contactreplace" | "contactdelete"
+export interface N1mmContactTransmit {
+  type: "contactinfo" | "contactreplace" | "contactdelete" | "lookupinfo"
   qso?: Record<string, JSONValue>
   fields?: Record<string, string | number | boolean>
 }
@@ -3531,7 +3663,8 @@ export interface WsjtxMessage {
 /// messages come from: `clear`, `reply` (a `decode`'s fields, to answer it),
 /// `close`, `replay`, `haltTx`, `freeText`, `location`, `highlightCallsign`,
 /// `switchConfiguration` or `configure`. `id` names the WSJT-X it is for; a
-/// field left out is false, zero or empty, and in `configure`, unchanged.
+/// field the command does not have is refused, and a field left out is
+/// false, zero or empty, and in `configure`, unchanged.
 export interface WsjtxCommand {
   type: "clear" | "reply" | "close" | "replay" | "haltTx" | "freeText" | "location" | "highlightCallsign" | "switchConfiguration" | "configure"
   id: string

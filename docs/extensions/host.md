@@ -116,7 +116,7 @@ n1mm.onerror = (e) => host.log(`N1MM: ${e.message}`)
 
 | Protocol | Program | Listen | Transmit | A message |
 | --- | --- | --- | --- | --- |
-| `n1mm` | N1MM Logger+'s UDP broadcast | every message | `contactinfo`, `contactreplace`, `contactdelete` | `{ type, fields, qso? }`: the root element, its fields with names lowercased, and a contact as a QSO |
+| `n1mm` | N1MM Logger+ | its messages, and only its: `contactinfo`, `contactreplace`, `contactdelete`, `lookupinfo`, `RadioInfo`, `spot`, `AppInfo`, `dynamicresults`, and the `radio_setfrequency` and `Spectrum` it takes | all but `dynamicresults` | a contact message as `{ type, fields, qso? }`, its fields as N1MM sent them and the contact as a QSO; every other as `{ type, …fields }`, by N1MM's names with the first letter lowercased: numbers, true or false, times in milliseconds, frequencies in kHz |
 | `wsjtx` | WSJT-X | every message | the commands it takes: `reply`, `haltTx`, `freeText`, `highlightCallsign`, `configure`, … | `{ type, id, …fields }`: `heartbeat`, `status`, `decode`, `qsoLogged` with its `qso`, …, the program's `id`, and the message's fields as WSJT-X names them |
 | `pstrotator` | PstRotator's UDP Control | commands and answers | the same | `{ type: "command", azimuth?, elevation?, stop?, query? }`, `{ type: "position", azimuth? or elevation? }`, in whole degrees |
 
@@ -149,17 +149,22 @@ await host.protocols.transmit("n1mm", { type: "contactinfo", qso, fields: { cont
 
 - **`address` is on the local network**: this device, a private address, a
   broadcast or a multicast group. Never the internet.
-- **N1MM**: the app derives a contact's fields from `qso`, and lays
+- **N1MM**: `RadioInfo`, `spot` and `AppInfo` go out as N1MM broadcasts
+  them, and `radio_setfrequency` and `Spectrum` as N1MM takes them, on its
+  port 13064, each from its fields by the names it is heard with. For a
+  contact message the app derives the fields from `qso`, and lays
   `fields` over them. Its `ID` is the QSO's `uuid` unless `fields` names
   another, so a later `contactreplace` or `contactdelete` matches it. Which
   program it says it comes from, its `app`, is yours to put in `fields`.
 - **WSJT-X** takes commands on the socket it sends from: send them to the
   `from` address and port of a message it sent, naming its `id`. A `reply`
-  carries a `decode`'s `time`, `snr`, `deltaTime`, `deltaFrequency`, `mode`
-  and `message`, and answers that station as a double-click would. A field
-  you leave out is false, zero or empty. In `configure`, a number or text
-  you leave out is unchanged, but `fastMode` and `generateMessages` always
-  apply: send the values a `status` reported to keep them.
+  carries a `decode`'s `time`, `snr`, `deltaTime`, `deltaFrequency`,
+  `mode` and `message`, and answers that station as a double-click would.
+  A field the command does not have is refused: a `reply` spread from the
+  whole `decode` is, for its `new` and `offAir`. A field you leave out is
+  false, zero or empty. In `configure`, a number or text you leave out is
+  unchanged, but `fastMode` and `generateMessages` always apply: send the
+  values a `status` reported to keep them.
 - **PstRotator**: a `command` turns, stops or asks for an axis; a
   `position` answers for one axis. The ports are yours to set, to match
   PstRotator's: it listens on one, and answers the address that asked on

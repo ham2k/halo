@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // Builds N1MM Logger+'s contact datagrams (`<contactinfo>`,
-// `<contactreplace>`, `<contactdelete>`) from QSON, the inverse of
+// `<contactreplace>`, `<contactdelete>`, `<lookupinfo>`) from QSON, the inverse of
 // n1mm_contact_info.dart's mapping, for extensions that transmit the
 // protocol (`host.protocols`). Programs listening for N1MM match an edit or a
 // delete to the contact by its `ID`, so every message carries one, from the
@@ -11,8 +11,9 @@
 
 import '../ham/radio.dart';
 
-/// The contact messages an N1MM datagram may carry when the app builds it.
-const n1mmContactMessageTypes = {'contactinfo', 'contactreplace', 'contactdelete'};
+/// The contact messages an N1MM datagram may carry when the app builds it
+/// from a QSO; a `lookupinfo` carries what a `contactinfo` does.
+const n1mmContactMessageTypes = {'contactinfo', 'contactreplace', 'contactdelete', 'lookupinfo'};
 
 final _tagName = RegExp(r'^[A-Za-z][A-Za-z0-9_-]*$');
 
@@ -50,7 +51,7 @@ Map<String, String> n1mmFieldsForQso(String type, Map<String, dynamic> qso, {Map
     if (value != null) fields[name] = value;
   }
 
-  put('timestamp', startAtMillis == null ? null : _timestamp(startAtMillis));
+  put('timestamp', startAtMillis == null ? null : formatN1mmTimestamp(startAtMillis));
   if (type == 'contactdelete') {
     put('call', text(their['call']));
   } else {
@@ -96,7 +97,7 @@ String? _n1mmBandCode(String? band) {
 }
 
 /// `yyyy-MM-dd HH:mm:ss`, UTC, as N1MM writes it.
-String _timestamp(int millis) {
+String formatN1mmTimestamp(int millis) {
   final t = DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
   String two(int n) => n.toString().padLeft(2, '0');
   return '${t.year.toString().padLeft(4, '0')}-${two(t.month)}-${two(t.day)} ${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
