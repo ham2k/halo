@@ -159,7 +159,7 @@ void main() {
 
   // The trap: the pill shows the set with the keyboard, and the radio on the
   // air is often the OTHER one — a CQ running on A while the operator works B.
-  testWidgets('headphones on the pill of each radio heard, over the pill rather than in its lines', (t) async {
+  testWidgets('headphones on the pill of each radio heard, centred in the room its lines leave', (t) async {
     Finder pill(String radio) => find.byWidgetPredicate((w) => w is Semantics && w.properties.identifier == 'so2r.pill.$radio');
     Finder headphones(String radio) => find.descendant(of: pill(radio), matching: find.byIcon(MdiIcons.headphones));
     // The entry row above the log, so the pill's lines hang from its top:
@@ -176,6 +176,11 @@ void main() {
     // A fourth line in the pill's column would push its lines, and in a
     // short set overflow it: the pill is as tall as its set, not its content.
     expect(t.getRect(find.descendant(of: pill('B'), matching: find.text('B'))), letter);
+    // Centred between the last line and the pill's far end, not tucked
+    // against that end.
+    final mode = t.getRect(find.descendant(of: pill('B'), matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.identifier == 'so2r.mode.B')));
+    final room = Rect.fromLTRB(mode.left, mode.bottom, mode.right, t.getRect(pill('B')).bottom - Space.xs);
+    expect(t.getCenter(headphones('B')).dy, moreOrLessEquals(room.center.dy, epsilon: 0.5));
   });
 
   testWidgets("the pill of the radio on the air is red, whichever set has the keyboard", (t) async {

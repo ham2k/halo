@@ -198,7 +198,7 @@ double _pillWidth(BuildContext context, So2rSet so2r, ThemeData theme, String? b
     _pillLines(so2r, theme, band).map((line) => textWidth(context, line.$1, line.$2)).reduce((a, b) => a > b ? a : b) + Space.sm * 2;
 
 /// The headphones on the pill of a radio the operator hears.
-const _heardIconSize = 14.0;
+const _heardIconSize = 24.0;
 
 /// The rule along an SO2R set's top edge, in the pill's colour.
 const _ruleHeight = 4.0;
@@ -231,6 +231,19 @@ List<Widget> so2rFramed(BuildContext context, So2rSet? so2r, ThemeData theme, St
   // read as one piece.
   const corner = Radius.circular(8);
   const shape = RoundedRectangleBorder(borderRadius: BorderRadiusDirectional.horizontal(start: corner));
+  // Centred in what the lines leave of the pill, at the far end from them,
+  // and shrunk where the set is too short to leave it room: the lines stay
+  // put as the headphones move between the pills.
+  final heard = (so2r.heard ?? false)
+      ? Expanded(
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: semanticId('so2r.heard.${so2r.radio}', Icon(MdiIcons.headphones, size: _heardIconSize, color: letter.style?.color)),
+            ),
+          ),
+        )
+      : null;
   final pill = semanticId(
     'so2r.pill.${so2r.radio}',
     Material(
@@ -239,39 +252,24 @@ List<Widget> so2rFramed(BuildContext context, So2rSet? so2r, ThemeData theme, St
       child: InkWell(
         customBorder: shape,
         onTap: () => so2r.link.openRadio(so2r.radio),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // At the far end from the lines, over the pill rather than in its
-            // column: the pill is as tall as its set, which can leave no room
-            // for a fourth line, and the letter stays put as the headphones
-            // move between the pills.
-            if (so2r.heard ?? false)
-              PositionedDirectional(
-                top: entryRowAbove ? null : Space.xs,
-                bottom: entryRowAbove ? Space.xs : null,
-                start: 0,
-                end: 0,
-                child: semanticId('so2r.heard.${so2r.radio}', Icon(MdiIcons.headphones, size: _heardIconSize, color: letter.style?.color)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.xs),
+          child: Column(
+            mainAxisAlignment: entryRowAbove ? MainAxisAlignment.start : MainAxisAlignment.end,
+            children: [
+              if (heard != null && !entryRowAbove) heard,
+              letter,
+              bandLine,
+              semanticId(
+                'so2r.mode.${so2r.radio}',
+                InkWell(
+                  onTap: so2r.onToggleRunning,
+                  child: SizedBox(width: double.infinity, child: mode),
+                ),
               ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.xs),
-              child: Column(
-                mainAxisAlignment: entryRowAbove ? MainAxisAlignment.start : MainAxisAlignment.end,
-                children: [
-                  letter,
-                  bandLine,
-                  semanticId(
-                    'so2r.mode.${so2r.radio}',
-                    InkWell(
-                      onTap: so2r.onToggleRunning,
-                      child: SizedBox(width: double.infinity, child: mode),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+              if (heard != null && entryRowAbove) heard,
+            ],
+          ),
         ),
       ),
     ),
