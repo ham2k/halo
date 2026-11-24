@@ -373,6 +373,9 @@ mixin _LogsAdifDrop on State<LogsView> {
       final totalInFile = repeated == 0
           ? t.totalInFile(count: log.qsos.length, formatted: formatNumber(log.qsos.length))
           : t.totalInFileUnique(count: log.qsos.length - repeated, total: formatNumber(log.qsos.length), unique: formatNumber(log.qsos.length - repeated));
+      final added = plan.additions.length;
+      final merged = plan.merges.length;
+      final unchanged = plan.alreadyLoggedCount - merged;
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,16 +383,14 @@ mixin _LogsAdifDrop on State<LogsView> {
           Text(calls.isEmpty ? importT.noStationCall : importT.fileCallsigns(count: calls.length, calls: calls.join(', '))),
           if (datesLabel != null) Text(datesLabel),
           const SizedBox(height: Space.sm),
-          // Three separate counts, not one combined figure — a re-import
-          // of a file already fully in the log matches every record and
-          // imports none of them, and "0 QSOs" on its own reads as
-          // nothing in the file was recognized rather than as "nothing
-          // has changed since last time."
           Text(totalInFile),
           ...adifTriageLines(dialogContext, triage).map(Text.new),
-          if (plan.alreadyLoggedCount > 0) Text(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount))),
+          if (added > 0) Text(t.newContacts(count: added, formatted: formatNumber(added))),
+          if (merged > 0) Text(t.merging(count: merged, formatted: formatNumber(merged))),
+          // Only count matches that need no write here. Counting merges
+          // twice makes the same contact look like two different outcomes.
+          if (unchanged > 0) Text(t.alreadyLogged(count: unchanged, formatted: formatNumber(unchanged))),
           if (match.gone.isNotEmpty) Text(t.keptDeleted(count: match.gone.length, formatted: formatNumber(match.gone.length))),
-          Text(t.willImport(count: plan.importCount, formatted: formatNumber(plan.importCount))),
           if (plan.refusedCount > 0) ...[
             const SizedBox(height: Space.sm),
             Text(
