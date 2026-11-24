@@ -54,6 +54,7 @@ const _accordionHeaderHeight = 48.0 + Space.sm * 2;
 
 mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _ActivitiesExtensions, _ActivitiesEmptyStates {
   abstract bool _allOptionsFullyOpened;
+  List<OperationLocationCandidate> get _gpsBoundaryChoices;
   Map<String, RefLink> get _refLinks;
   ValueNotifier<bool> get _searchIsEmpty;
   Future<RefLink?> _linkForRef(Map<String, dynamic> ref);
@@ -326,7 +327,11 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
       // Precision says: the pill's blue says it is GPS, and the
       // square is what the operator checks against the park's.
       final gpsAt = locationIsGps ? _operation.location : null;
-      label = gpsAt == null ? operationGrid! : locationToGrid6(gpsAt.latitude, gpsAt.longitude);
+      label = _gpsBoundaryChoices.isNotEmpty
+          ? context.t.operationLocationScreen.reviewGps
+          : gpsAt == null
+          ? operationGrid!
+          : locationToGrid6(gpsAt.latitude, gpsAt.longitude);
       locationColor = pin.color;
     } else {
       if (locStatus == LocationStatus.unknown || locStatus == LocationStatus.determining) {
