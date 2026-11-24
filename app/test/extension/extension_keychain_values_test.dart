@@ -20,8 +20,8 @@ import '../support/shipped_extensions.dart';
 
 /// A keychain that answers a turn later, as the platform's does, and can
 /// refuse: [unreadable] names fail to read, every write fails while
-/// [refuseWrites], and a delete of an item it does not hold fails as macOS 26
-/// answers it.
+/// [refuseWrites], and a delete of an item it does not hold answers
+/// errSecItemNotFound.
 class _Keychain implements FlutterSecureStorage {
   final items = <String, String>{};
   final unreadable = <String>{};
@@ -44,7 +44,7 @@ class _Keychain implements FlutterSecureStorage {
         });
       case #delete:
         return aTurnLater.then<void>((_) {
-          if (items.remove(key) == null) throw PlatformException(code: 'delete', details: -34018);
+          if (items.remove(key) == null) throw PlatformException(code: 'delete', details: -25300);
         });
     }
     return super.noSuchMethod(invocation);

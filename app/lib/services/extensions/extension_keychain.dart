@@ -137,10 +137,11 @@ Future<Map<String, String>?> _readAllOrNull(FlutterSecureStorage storage, {requi
   }
 }
 
-/// Whether [error] is the keychain saying the item is not there: macOS 26
-/// answers a delete of a missing item with errSecMissingEntitlement (-34018)
-/// rather than errSecItemNotFound (-25300).
-bool isKeychainItemMissing(Object error) => error is PlatformException && (error.details == -34018 || error.details == -25300);
+/// Whether [error] is the keychain saying the item is not there
+/// (errSecItemNotFound, -25300). Never errSecMissingEntitlement (-34018):
+/// that is a signing defect of ours, and reading it as "already gone" would
+/// record a credential removed while it stays in the keychain.
+bool isKeychainItemMissing(Object error) => error is PlatformException && error.details == -25300;
 
 /// What macOS answers a `readAll` against the file keychain (ErrorPolicy's
 /// `keychain-cannot-enumerate` rule reads the same value).

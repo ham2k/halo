@@ -65,8 +65,8 @@ class KeychainAccountKeyStore extends AccountKeyStore {
     try {
       await _storage.delete(key: accountKeysItem(kvKey), mOptions: accountKeyOptions.mOptions, iOptions: accountKeyOptions.iOptions);
     } catch (e) {
-      // macOS 26 answers a delete of an item that was never there with
-      // errSecMissingEntitlement; every account without a certificate is one.
+      // Every account without a certificate removes an item that was never
+      // there, which a keychain may answer with "not found".
       if (!isKeychainItemMissing(e)) rethrow;
     } finally {
       _changed(kvKey);

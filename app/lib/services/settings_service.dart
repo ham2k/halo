@@ -536,8 +536,8 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
         try {
           await _secureStorage.delete(key: key);
         } catch (e) {
-          // A secret never set is already clear. macOS 26 answers deleting it with -34018; taken
-          // for a failure, every save of equipment with an empty secret field would report one.
+          // A secret never set is already clear. Taken for a failure, a keychain answering
+          // "not found" would make every save of equipment with an empty secret field report one.
           if (!isKeychainItemMissing(e)) rethrow;
         }
       } else {

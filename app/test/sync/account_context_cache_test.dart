@@ -12,8 +12,11 @@
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ham2k_logger/services/error_reporting_service.dart';
 import 'package:ham2k_logger/services/extensions/extension_account_cache.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
+
+import '../support/error_reporting_fakes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +25,8 @@ void main() {
 
   /// A keychain that counts its reads. [locked] models gnome-keyring refusing:
   /// every read throws, the way the Linux plugin reports KeyringLocked.
-  /// [failDeletes] models macOS 26 refusing a delete with -34018.
+  /// [failDeletes] models the keychain refusing a delete for a missing
+  /// entitlement (-34018).
   ({Map<String, String> store, List<String> reads}) fakeKeychain({bool locked = false, bool failDeletes = false}) {
     final store = <String, String>{};
     final reads = <String>[];
@@ -109,6 +113,22 @@ void main() {
     // A copy saying "no session" here hides the leak until the next launch
     // reads the old token back from the keychain.
     expect((await getAccount(service, 'qrz'))['session'], {'token': 'from-old-login'});
+  });
+
+  // Disconnect shows the account logged out before the keychain answers, so a
+  // delete it refused and nobody heard about leaves the login to come back on
+  // the next launch with no trace outside the console.
+  test('a disconnect the keychain would not carry out is reported', () async {
+    ErrorReportingService.resetForTesting();
+    addTearDown(ErrorReportingService.resetForTesting);
+    final backend = FakeErrorReportingBackend();
+    await ErrorReportingService.run(() {}, backend: backend);
+    final keychain = fakeKeychain(failDeletes: true);
+    keychain.store['account_creds_qrz'] = '{"username":"old"}';
+
+    await ExtensionService().clearAccount('qrz');
+
+    expect(backend.exceptions.map((e) => e.context), contains('accounts:delete-item'));
   });
 
   test('a session written by the extension is what the next hook call sees', () async {

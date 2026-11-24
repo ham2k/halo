@@ -264,20 +264,21 @@ mixin _ExtensionAccounts {
     _host?.invalidateHookContext();
   }
 
-  /// Best-effort keychain delete. Deleting an item that doesn't exist is
-  /// fine everywhere except macOS 26, which reports it as
-  /// errSecMissingEntitlement (-34018) instead of "not found" — so delete
-  /// failures are logged, never thrown. Answers whether the item is gone,
-  /// for a caller whose cached copy must not claim more than that, and for
-  /// one that removes credentials and must not record it done when it is
-  /// not: an item that was never there counts as gone.
+  /// Best-effort keychain delete: failures are reported, never thrown. Answers
+  /// whether the item is gone, for a caller whose cached copy must not claim
+  /// more than that, and for one that removes credentials and must not record
+  /// it done when it is not: an item that was never there counts as gone.
   Future<bool> _deleteAccountItem(String key, ({MacOsOptions mOptions, IOSOptions iOptions}) o) async {
     try {
       await _secureStorage.delete(key: key, mOptions: o.mOptions, iOptions: o.iOptions);
       return true;
-    } catch (e) {
+    } catch (e, st) {
       if (isKeychainItemMissing(e)) return true;
-      debugPrint('[extensions] keychain delete $key failed (ignored): $e');
+      // Reported, not only logged: a disconnect shows the account gone
+      // whatever this answers, and an uninstall carries on past it, so a
+      // credential the keychain kept would otherwise come back on the next
+      // launch with nothing anywhere saying why.
+      ErrorReportingService.report(e, st, context: 'accounts:delete-item');
       return false;
     }
   }

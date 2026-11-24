@@ -92,8 +92,8 @@ class ExtensionKeychainValues {
       try {
         await _storage.delete(key: name);
       } catch (e) {
-        // macOS 26 answers a delete of an item that is not there with an
-        // error: removing a key never set is still a key removed.
+        // Removing a key never set is still a key removed, even from a
+        // keychain that answers "not found".
         if (!isKeychainItemMissing(e)) rethrow;
       }
       await forgetName(name);

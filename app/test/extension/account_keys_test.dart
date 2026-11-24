@@ -93,7 +93,7 @@ void main() {
     expect(await storage.read(key: 'account_keys_n0dev-other'), isNull);
   });
 
-  test('an account with no key removes as cleanly as one with, on macOS 26', () async {
+  test('an account with no key removes as cleanly as one with', () async {
     // Every Disconnect removes the account's keys, and a Save keeping none
     // removes the item: refused for an item never written, every account
     // without a certificate would fail its Save and report its Disconnect.
@@ -125,8 +125,8 @@ void main() {
   });
 }
 
-/// Secure storage that refuses to delete what it does not hold, as the
-/// macOS 26 keychain does (errSecMissingEntitlement).
+/// Secure storage that answers a delete of what it does not hold with
+/// errSecItemNotFound.
 class _MissingDeleteRefused extends FlutterSecureStorage {
   _MissingDeleteRefused() {
     FlutterSecureStorage.setMockInitialValues({});
@@ -143,7 +143,7 @@ class _MissingDeleteRefused extends FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     if (await read(key: key, iOptions: iOptions, mOptions: mOptions) == null) {
-      throw PlatformException(code: 'Unexpected security result code', details: -34018);
+      throw PlatformException(code: 'Unexpected security result code', details: -25300);
     }
     return super.delete(key: key, iOptions: iOptions, aOptions: aOptions, lOptions: lOptions, webOptions: webOptions, mOptions: mOptions, wOptions: wOptions);
   }
