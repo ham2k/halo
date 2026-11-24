@@ -756,22 +756,19 @@ const ExportHandler = {
     ctx: HookContext,
   ): Promise<ExportResult> {
     if (includeLookupData === false) qsos = qsos.map((qso) => exportQso(qso, { includeLookupData: false }))
-    const stationCall = String(operation.stationCall ?? "UNKNOWN")
+    // Empty when the operation names no call, and then left out of the file
+    // rather than written as a placeholder: a reader takes STATION_CALLSIGN
+    // for the call on the air, and a logbook service refuses a record whose
+    // call is not its owner's.
+    const stationCall = String(operation.stationCall ?? "").trim()
     const title = String(operation.title ?? "")
     // Once for the file: an ADIF export is one station's log, and a segmented
     // operation that changed call produces one file per call (the caller has
     // already picked which).
     const ourEntity = entityForCall(stationCall)
-    // Not from "UNKNOWN": a file with no station call has no operator to name.
-    const knownStationCall = String(operation.stationCall ?? "").trim()
+    // A file with no station call has no operator to name.
     const fallbackOperator =
-      knownStationCall === ""
-        ? ""
-        : operatorFallback === "base"
-          ? baseCallOf(knownStationCall)
-          : operatorFallback === "station"
-            ? knownStationCall.toUpperCase()
-            : ""
+      stationCall === "" ? "" : operatorFallback === "base" ? baseCallOf(stationCall) : operatorFallback === "station" ? stationCall.toUpperCase() : ""
     // Decided once, for the file: what a template is withheld for is a
     // property of the export, not of the contact it would have been written on.
     const configured = TEXT_FIELD_TEMPLATES.map((field) => {
@@ -794,7 +791,8 @@ const ExportHandler = {
     // this the switch would strip every field a program might read while
     // still shipping the one line the operator wrote themselves.
     const preamble = exportTitle != null ? [exportTitle] : includePrivateData === true ? [stationCall, title] : [stationCall]
-    lines.push(`ADIF export for ${preamble.filter((x) => x).join(" — ")}`)
+    const named = preamble.filter((x) => x).join(" — ")
+    lines.push(named ? `ADIF export for ${named}` : "ADIF export")
     lines.push(field("ADIF_VER", ADIF_VERSION))
     lines.push(field("PROGRAMID", ctx.appName ?? DEFAULT_PROGRAM_ID))
     lines.push(field("CREATED_TIMESTAMP", `${fmtADIFDate(Date.now())} ${fmtADIFTime(Date.now())}`))

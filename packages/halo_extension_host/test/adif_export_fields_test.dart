@@ -143,6 +143,18 @@ void main() {
     expect(content, contains('<MY_ANTENNA:4>EFHW'));
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  // ADIF has no value meaning "no call": a placeholder in STATION_CALLSIGN
+  // reads as the call on the air, and a logbook keyed to its owner's call
+  // refuses every record carrying it.
+  test('an operation naming no station call writes no STATION_CALLSIGN, never a placeholder', () async {
+    final content = await export(includePrivateData: false, operationOverrides: {'stationCall': null});
+
+    expect(content, isNot(contains('STATION_CALLSIGN')));
+    expect(content, isNot(contains('UNKNOWN')));
+    expect(content, startsWith('ADIF export\n'));
+    expect(content, contains('<CALL:4>W1AW'));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   // An operation records no entity, but a CONTACT can: an ADIF import writes
   // `our.entityName`/`dxccCode`/`continent` from MY_COUNTRY/MY_DXCC/MY_CONT. A
   // log made from Hawaii under a mainland call says 110 where the callsign says
