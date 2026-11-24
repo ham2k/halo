@@ -50,9 +50,9 @@
     },
     {
       "key": "ham2k-qrz",
-      "version": "0.3.0",
-      "file": "ham2k-qrz-0.3.0.h2kext",
-      "sha256": "e064baa12151456691fa83c7b27c8168becb0c8627d2c9ceab3041b93f9cabad"
+      "version": "0.5.0",
+      "file": "ham2k-qrz-0.5.0.h2kext",
+      "sha256": "c4b7b8c5daf548327a1e952f1cc0afcf5bd7ae4f64d2ccbd4818bc7bfe3494d6"
     },
     {
       "key": "ham2k-rotator",
