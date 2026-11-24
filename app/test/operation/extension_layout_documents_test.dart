@@ -6,7 +6,7 @@
 // writes only the ones it made, straight to storage — never into an edit the
 // operator has open, and never over a layout that has become theirs.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';

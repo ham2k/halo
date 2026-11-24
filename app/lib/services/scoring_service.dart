@@ -546,7 +546,7 @@ class ScoringService {
       );
       // On a full pass a scorer that failed is absent from every contact
       // alike; on a tail it would be absent from the newest contact alone.
-      if (append && results.any((entry) => entry.result == null)) return _run(uuid, full: true);
+      if (append && results.any((entry) => entry.result == null)) return await _run(uuid, full: true);
 
       // Per-QSO verdicts are namespaced by scorer — `{core: {...}, cqww: {...}}`
       // — so several scorers can annotate the same QSO without colliding.

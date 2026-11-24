@@ -54,7 +54,7 @@ dependencies:
   file_selector: ^1.1.0
   # Drag a log file onto the operation window. Desktop + web only; mobile has
   # no file-drag concept and reaches the same import through the Options menu.
-  desktop_drop: ^0.6.0
+  desktop_drop: ^0.8.0
   shared_preferences: ^2.5.5
   # Direct dependencies because app_storage_prefs_io.dart substitutes a
   # preference store's path provider: the Windows one to keep the preferences
@@ -97,13 +97,13 @@ dependencies:
   markdown: ^7.3.1
   share_plus: ^13.2.0
   http: ^1.6.0
-  connectivity_plus: ^6.1.0
+  connectivity_plus: ^7.0.0
   wakelock_plus: ^1.8.0
   path_provider: ^2.1.2
   path: ^1.9.0
   crypto: ^3.0.7
   url_launcher: ^6.3.1
-  app_links: ^6.4.0
+  app_links: ^7.0.0
   qr_flutter: ^4.1.0
   package_info_plus: ^10.2.0
   device_info_plus: ^13.2.0

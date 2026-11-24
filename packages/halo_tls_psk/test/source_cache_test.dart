@@ -147,19 +147,15 @@ void main() {
     await expectLater(fixture.prepare(offline: true), throwsA(_errorContaining('Unexpected source cache entry')));
   });
 
-  test(
-    'rejects a cached symlink even when its target has the right bytes',
-    () async {
-      final source = await fixture.prepare();
-      final header = File.fromUri(source.resolve('include/example.h'));
-      final target = File.fromUri(fixture.root.uri.resolve('outside.h'));
-      await target.writeAsString('header\n');
-      await header.delete();
-      await Link(header.path).create(target.path);
-      await expectLater(fixture.prepare(offline: true), throwsA(_errorContaining('Unexpected source cache entry')));
-    },
-    skip: Platform.isWindows ? 'Creating symlinks requires Windows developer mode or elevated privileges' : false,
-  );
+  test('rejects a cached symlink even when its target has the right bytes', () async {
+    final source = await fixture.prepare();
+    final header = File.fromUri(source.resolve('include/example.h'));
+    final target = File.fromUri(fixture.root.uri.resolve('outside.h'));
+    await target.writeAsString('header\n');
+    await header.delete();
+    await Link(header.path).create(target.path);
+    await expectLater(fixture.prepare(offline: true), throwsA(_errorContaining('Unexpected source cache entry')));
+  }, skip: Platform.isWindows ? 'Creating symlinks requires Windows developer mode or elevated privileges' : false);
 
   test('validates selected files again during offline archive reconstruction', () async {
     final source = await fixture.prepare();

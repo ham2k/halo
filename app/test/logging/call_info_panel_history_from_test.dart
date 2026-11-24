@@ -11,7 +11,7 @@
 // is running (and, in an imported log, a stray hunting-type ref); a place
 // line naming either would be wrong.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:intl/date_symbol_data_local.dart';

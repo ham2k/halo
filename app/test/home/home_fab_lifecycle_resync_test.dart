@@ -17,7 +17,7 @@
 // tester.pump() always advances frames explicitly regardless of any
 // simulated visibility state.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -547,11 +547,9 @@ void main() {
     test('a server\'s reboot is one begun after its bundles were added, and a server with nothing to change reboots nothing', () async {
       final service = _NoRuntimeExtensionService();
       await service.setDevBundles({'w7abc-notes': (source: 'notes', info: notes)}, server: 'link:0');
-      expect(
-        service.restarts,
-        [true],
-        reason: 'another server\'s reboot may be under way, begun before these bundles were added: joining it reports connected while the old code runs',
-      );
+      expect(service.restarts, [
+        true,
+      ], reason: 'another server\'s reboot may be under way, begun before these bundles were added: joining it reports connected while the old code runs');
 
       await service.setDevBundles(const {}, server: 'link:1');
       expect(service.restarts, hasLength(1), reason: 'a client retrying a failed connect would restart every extension on each try');

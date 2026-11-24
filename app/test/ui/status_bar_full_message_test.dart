@@ -4,7 +4,7 @@
 // A message the footer cuts short opens in full as a notice. The footer
 // decides WHEN (halo_widgets' own tests); this pins what the app raises.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 

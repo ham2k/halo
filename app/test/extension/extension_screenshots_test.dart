@@ -9,7 +9,7 @@
 // request with an error — so these pin what is laid out and reachable, which
 // is what a broken image must not change either.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';

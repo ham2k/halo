@@ -14,7 +14,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show Color, IconData;
+import 'package:flutter/material.dart' show Color, IconData; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:halo_core/halo_core.dart' show GridLocation;
 
 import 'map_marker_icon.dart' show markerIconDiameter;

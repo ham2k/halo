@@ -6,7 +6,7 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/scheduler.dart';
 
 /// Lets HomeView notice when it is on top again. It is `MaterialApp.home`, so

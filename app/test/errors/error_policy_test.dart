@@ -13,7 +13,7 @@
 import 'dart:async' show TimeoutException;
 import 'dart:io' show FileSystemException, HandshakeException, HttpException, SocketException, WebSocketException;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/services.dart' show MissingPluginException, PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException, ExtensionUrlRefusal, HookTimeoutException;

@@ -8,7 +8,7 @@
 // are unit-tested (dock_layout_test, layout_sheet_test); what only the real
 // view can prove is that they are wired to each other.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:halo_i18n/halo_i18n.dart';
@@ -397,11 +397,11 @@ void main() {
       'logging',
       'map',
     ], reason: 'the class the Save was pressed in');
-    expect(
-      DockNode.fromJson(settings.layoutData(LayoutKeys.operationDock))!.collectModules(),
-      ['logging', 'spots', 'map'],
-      reason: 'and the one that was off screen when it was — its key, not the other class\'s',
-    );
+    expect(DockNode.fromJson(settings.layoutData(LayoutKeys.operationDock))!.collectModules(), [
+      'logging',
+      'spots',
+      'map',
+    ], reason: 'and the one that was off screen when it was — its key, not the other class\'s');
 
     await unmount(tester);
   });
@@ -778,11 +778,10 @@ void main() {
       await tester.tap(headerSave);
       await tester.pumpAndSettle();
 
-      expect(
-        DockNode.fromJson(services.settings.layoutData(LayoutKeys.operationDock))!.collectModules(),
-        ['logging', 'logging'],
-        reason: 'the unreadable original must survive until the operator accepts the recovered default',
-      );
+      expect(DockNode.fromJson(services.settings.layoutData(LayoutKeys.operationDock))!.collectModules(), [
+        'logging',
+        'logging',
+      ], reason: 'the unreadable original must survive until the operator accepts the recovered default');
       // The guard once covered only the spec write — paneOptions/viewOptions
       // persisted unconditionally and could describe the provisional default
       // rather than the operator's real, still-unaccepted arrangement.

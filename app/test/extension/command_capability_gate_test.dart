@@ -172,16 +172,12 @@ void main() {
     expect(result?['extensionKey'], 'trusted-cmds');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
-  test(
-    "a command from an extension that is not the app's own is described under its name, in the preview and in the palette",
-    () async {
-      await load(bundle('visitor', core: false));
-      expect((await interpret('HELLO'))?['describe'], t.extensionService.commandDescribeBy(describe: 'Says hello', extension: 'visitor probe'));
-      final listed = (await extensions.getCommandCatalog()).where((e) => e['command'] == 'HELLO');
-      expect(listed.map((e) => e['describe']), [t.extensionService.commandDescribeBy(describe: 'Says hello', extension: 'visitor probe')]);
-    },
-    timeout: const Timeout(Duration(seconds: 60)),
-  );
+  test("a command from an extension that is not the app's own is described under its name, in the preview and in the palette", () async {
+    await load(bundle('visitor', core: false));
+    expect((await interpret('HELLO'))?['describe'], t.extensionService.commandDescribeBy(describe: 'Says hello', extension: 'visitor probe'));
+    final listed = (await extensions.getCommandCatalog()).where((e) => e['command'] == 'HELLO');
+    expect(listed.map((e) => e['describe']), [t.extensionService.commandDescribeBy(describe: 'Says hello', extension: 'visitor probe')]);
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   test("the app's own command extensions declare what they emit, so SET, DEVMODE, POWER and WPM keep working", () async {
     SharedPreferences.setMockInitialValues({});

@@ -26,7 +26,7 @@
 // replacing it: the map's own recovery signals ('recovered', a late ready)
 // clear this, which a torn-down webview could never send.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';

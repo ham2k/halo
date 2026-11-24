@@ -109,41 +109,37 @@ void main() {
     });
   });
 
-  test(
-    'a migration that cannot delete the original runs from the copies, keeps the set whole, and says so once',
-    () async {
-      await writeLegacyDatabase();
-      // An immutable main file stands in for OneDrive holding it: every copy
-      // succeeds, and only that one delete fails — its sidecars stay
-      // deletable, which is what makes deleting them the tempting mistake.
-      final main = legacyFile('$kDatabaseName.sqlite').path;
-      expect((await Process.run('chflags', ['uchg', main])).exitCode, 0);
-      final backend = FakeErrorReportingBackend();
-      try {
-        await withErrorHooks(backend: backend, () async {
-          expect((await migrateLegacyAppData(legacy: legacy, target: target)).path, target.path);
-          expect((await migrateLegacyAppData(legacy: legacy, target: target)).path, target.path);
-        });
-      } finally {
-        // Before the suite's tearDown, which cannot delete an immutable file.
-        // Recursive, because a copy on macOS carries the flag with it.
-        await Process.run('chflags', ['-R', 'nouchg', root.path]);
-      }
+  test('a migration that cannot delete the original runs from the copies, keeps the set whole, and says so once', () async {
+    await writeLegacyDatabase();
+    // An immutable main file stands in for OneDrive holding it: every copy
+    // succeeds, and only that one delete fails — its sidecars stay
+    // deletable, which is what makes deleting them the tempting mistake.
+    final main = legacyFile('$kDatabaseName.sqlite').path;
+    expect((await Process.run('chflags', ['uchg', main])).exitCode, 0);
+    final backend = FakeErrorReportingBackend();
+    try {
+      await withErrorHooks(backend: backend, () async {
+        expect((await migrateLegacyAppData(legacy: legacy, target: target)).path, target.path);
+        expect((await migrateLegacyAppData(legacy: legacy, target: target)).path, target.path);
+      });
+    } finally {
+      // Before the suite's tearDown, which cannot delete an immutable file.
+      // Recursive, because a copy on macOS carries the flag with it.
+      await Process.run('chflags', ['-R', 'nouchg', root.path]);
+    }
 
-      // Falling back to Documents here would keep the operator there for as
-      // long as the lock holds, which with OneDrive can be forever.
-      expect(await targetFile('$kDatabaseName.sqlite').readAsString(), 'db');
-      expect(await targetFile('$kDatabaseName.sqlite-wal').readAsString(), 'wal');
-      // The original may be another install's live log: a main file whose
-      // -wal went is one missing committed QSOs.
-      expect(await legacyFile('$kDatabaseName.sqlite-wal').readAsString(), 'wal');
-      // The second launch finds the original beside the live log; without
-      // the fingerprint written here it would report the same file again.
-      expect(backend.exceptions.map((e) => e.context), ['app-storage:migrate-database-cleanup']);
-      expect((backend.exceptions.single.error as LegacyDatabaseStranded).cause, isNotNull);
-    },
-    skip: Platform.isMacOS ? false : 'chflags stands in for a locked file only on macOS',
-  );
+    // Falling back to Documents here would keep the operator there for as
+    // long as the lock holds, which with OneDrive can be forever.
+    expect(await targetFile('$kDatabaseName.sqlite').readAsString(), 'db');
+    expect(await targetFile('$kDatabaseName.sqlite-wal').readAsString(), 'wal');
+    // The original may be another install's live log: a main file whose
+    // -wal went is one missing committed QSOs.
+    expect(await legacyFile('$kDatabaseName.sqlite-wal').readAsString(), 'wal');
+    // The second launch finds the original beside the live log; without
+    // the fingerprint written here it would report the same file again.
+    expect(backend.exceptions.map((e) => e.context), ['app-storage:migrate-database-cleanup']);
+    expect((backend.exceptions.single.error as LegacyDatabaseStranded).cause, isNotNull);
+  }, skip: Platform.isMacOS ? false : 'chflags stands in for a locked file only on macOS');
 
   test('keeps running from the old location when the move fails', () async {
     await writeLegacyDatabase();

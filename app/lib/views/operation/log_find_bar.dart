@@ -5,7 +5,7 @@
 // What its text means is LogFindQuery's (tools/log_find_query.dart); what it
 // does to the list is the panel's (LoggingPanel).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/services.dart' show KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';

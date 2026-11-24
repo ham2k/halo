@@ -13,7 +13,7 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 /// The centre of the `i`th of [count] equal columns across [width].
 double weatherColumnCenter(double width, int count, int index) => width * (index + 0.5) / count;

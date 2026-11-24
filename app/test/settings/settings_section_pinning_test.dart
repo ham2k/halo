@@ -8,7 +8,7 @@
 // Both are invisible to a test that only asks whether a widget is present —
 // which is what every other settings test does — so they are pinned here.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 

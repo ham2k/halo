@@ -6,7 +6,7 @@
 // by every header that opens a top sheet from its title, so they all move the
 // same way.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 /// How far into the sheet's open/close slide (0 closed, 1 open) the header's
 /// falling-dots handoff to the accept button completes — shared by the

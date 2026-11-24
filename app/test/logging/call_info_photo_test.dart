@@ -6,7 +6,7 @@
 // callsign with no photo all rendered as the same nothing — and offer no way
 // to see the picture at any size larger than the header thumbnail.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 

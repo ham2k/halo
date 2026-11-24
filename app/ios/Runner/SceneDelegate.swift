@@ -1,19 +1,14 @@
 import Flutter
 import UIKit
-import app_links
 
 class SceneDelegate: FlutterSceneDelegate {
   override func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
     (UIApplication.shared.delegate as? AppDelegate)?.recordLinkSenders(connectionOptions.urlContexts)
     super.scene(scene, willConnectTo: session, options: connectionOptions)
     if let view = window?.rootViewController?.view { DisplayRegions.shared.watch(view) }
-    // A link that cold-launches the app arrives only here, and app_links
-    // implements no launch hook the engine forwards it to, so it is handed
-    // over by hand: it becomes app_links' initial link. With
-    // FlutterDeepLinkingEnabled off nothing else delivers it.
-    for context in connectionOptions.urlContexts where !context.url.isFileURL {
-      AppLinks.shared.handleLink(url: context.url)
-    }
+    // A link that cold-launches the app reaches app_links through the super
+    // call above: it is a scene delegate of the engine's. Handing it over
+    // here as well delivers it to Dart twice.
     // A document that cold-launches the app arrives here, not through
     // scene(_:openURLContexts:).
     openDocuments(connectionOptions.urlContexts)

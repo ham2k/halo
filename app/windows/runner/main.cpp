@@ -93,9 +93,6 @@ static std::string AllArguments() {
 // package and means "this is a link", so borrowing it would both misdescribe
 // the payload and break if the package renumbered.
 //
-// `cbData` is the true byte length of the buffer — not, as app_links' own
-// sender computes, twice it.
-//
 // SendMessageTimeout rather than SendMessage: this blocks on the other
 // process's UI thread, and a wedged instance would otherwise hold this one
 // forever, invisibly, once per launch. A timeout reads as "not delivered",
@@ -137,7 +134,10 @@ static bool ForwardToRunningInstance() {
   // The link half. `SendAppLink` carries a lone `scheme:` argument and
   // nothing else, so it is additive to the payload above rather than an
   // alternative to it — and it runs only now that the instance has proved it
-  // is alive and answering.
+  // is alive and answering. Its result is not a receipt: a running instance
+  // on an older app_links acts on the link and still answers FALSE, so
+  // starting this launch on a FALSE would handle the link twice, on a second
+  // copy of the same log.
   SendAppLink(hwnd);
 
   // Raise last: an operator who clicked something is owed the window, and by

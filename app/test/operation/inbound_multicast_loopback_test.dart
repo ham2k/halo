@@ -78,12 +78,14 @@ Future<void> _sendOnLoopbackUntil(int port, bool Function() heard) async {
   }
 }
 
-/// An interface no join can succeed on: an index no system has, and a
-/// TEST-NET address no local interface carries (macOS joins IPv4 groups by
-/// interface address, every other platform by index).
+/// An interface no join can succeed on: an index no system has, and no
+/// IPv4 address (macOS joins IPv4 groups by interface address and refuses an
+/// interface without one; every other platform joins by index). A stand-in
+/// address cannot fill that role: `dart:io` casts it to its own private
+/// address class.
 class _RefusingInterface implements NetworkInterface {
   @override
-  final addresses = [InternetAddress('192.0.2.1')];
+  final addresses = const <InterfaceAddress>[];
   @override
   final index = 999999;
   @override

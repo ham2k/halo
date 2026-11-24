@@ -20,7 +20,7 @@ import 'panel_scene/scene_spectrum.dart';
 import 'panel_scene/scene_view.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:halo_core/halo_core.dart' show GridLocation;

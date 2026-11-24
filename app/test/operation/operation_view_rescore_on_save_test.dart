@@ -9,7 +9,7 @@
 // on every keystroke until then. The trap is a rescore triggered by the log
 // alone, so the save here is one the log cannot see: a title.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';

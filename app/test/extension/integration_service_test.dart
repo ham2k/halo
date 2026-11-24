@@ -515,11 +515,10 @@ void main() {
       unawaited(service.setOn(stream, 'op-1', true));
       unawaited(service.setOn(board, 'op-1', true));
       async.flushMicrotasks();
-      expect(
-        stored['op-1']?[IntegrationService.localDataKey],
-        [stream.id, board.id],
-        reason: 'each switch makes its list from what the operation holds as it writes; from the copy the dialog last read, the second undoes the first',
-      );
+      expect(stored['op-1']?[IntegrationService.localDataKey], [
+        stream.id,
+        board.id,
+      ], reason: 'each switch makes its list from what the operation holds as it writes; from the copy the dialog last read, the second undoes the first');
       service.dispose();
     });
   });

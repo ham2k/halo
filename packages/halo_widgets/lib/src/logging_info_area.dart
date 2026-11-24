@@ -7,7 +7,7 @@
 // presentation: the panel decides WHAT it shows (which call, which message)
 // and hands it over; nothing here reads a controller.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 import 'call_info_summary.dart';
 import 'halo_markdown.dart';

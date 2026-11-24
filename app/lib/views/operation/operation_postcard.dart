@@ -21,7 +21,7 @@ import 'dart:ui' as ui;
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:halo_core/halo_core.dart';
@@ -527,7 +527,7 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
         if (!mounted) throw StateError('the postcard was closed');
         final layout = _layout(shape);
         if (generation != _generation || layout == null || page > layout.pages.length) throw const MapSnapshotException(_changed);
-        return _png(
+        return await _png(
           await paintOffscreen(
             PostcardSummaryPage(
               shape: shape,
@@ -564,7 +564,7 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
       overlay.dispose();
       final picture = recorder.endRecording();
       try {
-        return _png(await picture.toImage(size.width.round(), size.height.round()));
+        return await _png(await picture.toImage(size.width.round(), size.height.round()));
       } finally {
         picture.dispose();
       }

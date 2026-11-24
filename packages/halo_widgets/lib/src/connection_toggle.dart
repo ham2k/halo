@@ -4,7 +4,7 @@
 // How a connect/disconnect toggle draws its state, wherever it sits: the
 // station rows' plug, and a form band's icon action.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 /// One green that reads on both a light and a dark surface. Spelled out
 /// because the scheme has no semantic "success" colour, and `primary` is the

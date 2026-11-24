@@ -6,7 +6,7 @@
 // cut part-way already suggests it, but only at the bottom and only while
 // the cut falls mid-row.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 class ScrollEdgeShadows extends StatefulWidget {
   /// A vertical scroll view; the shadows follow the nearest one below.

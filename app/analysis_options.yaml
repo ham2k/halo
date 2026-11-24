@@ -12,6 +12,14 @@ analyzer:
     # A BuildContext used after an await is a use-after-dispose waiting for a
     # slow device; as an info it hides in the noise.
     use_build_context_synchronously: error
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   rules:

@@ -18,7 +18,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -761,32 +761,28 @@ void main() {
       expect(find.descendant(of: shield, matching: find.byKey(const ValueKey('platform-view-blocker'))), findsOneWidget);
     });
 
-    testWidgets(
-      'lines the footer actions up from its leading edge, Done at the trailing one, and gives up their labels from the right',
-      (tester) async {
-        // A phone's Save opens a menu; a desktop's Save… a dialog, and is wider.
-        final save = defaultTargetPlatform == TargetPlatform.android ? 'Save' : 'Save…';
-        final labels = ['Share', 'Copy', save];
-        var lastBare = 0;
-        for (var width = 700.0; width >= 300; width -= 20) {
-          await pumpPanel(tester, await freshSettings(), mapIsFlutter: false, width: width);
-          final shown = [for (final label in labels) find.text(label).evaluate().isNotEmpty];
-          final bare = shown.where((s) => !s).length;
-          expect(shown, [for (var i = 0; i < labels.length; i++) i < labels.length - bare], reason: 'the rightmost first, at $width');
-          expect(bare, greaterThanOrEqualTo(lastBare), reason: 'no label comes back as the pane narrows, at $width');
-          lastBare = bare;
-          final pane = tester.getRect(find.byType(OperationPostcardPanel));
-          final done = tester.getRect(find.text('Done'));
-          final share = tester.getRect(find.bySemanticsLabel('Share'));
-          final saveAt = tester.getRect(find.bySemanticsLabel(save));
-          expect(share.left, closeTo(pane.left + Space.xxl, 1), reason: 'at the leading edge, at $width');
-          expect(saveAt.right, lessThanOrEqualTo(done.left), reason: 'clear of Done, at $width');
-          expect(saveAt.center.dy, inInclusiveRange(done.top, done.bottom), reason: 'one row, at $width');
-        }
-        expect(lastBare, greaterThan(0), reason: 'the case being tested: some narrow width gives a label up');
-      },
-      variant: TargetPlatformVariant({TargetPlatform.android, TargetPlatform.macOS}),
-    );
+    testWidgets('lines the footer actions up from its leading edge, Done at the trailing one, and gives up their labels from the right', (tester) async {
+      // A phone's Save opens a menu; a desktop's Save… a dialog, and is wider.
+      final save = defaultTargetPlatform == TargetPlatform.android ? 'Save' : 'Save…';
+      final labels = ['Share', 'Copy', save];
+      var lastBare = 0;
+      for (var width = 700.0; width >= 300; width -= 20) {
+        await pumpPanel(tester, await freshSettings(), mapIsFlutter: false, width: width);
+        final shown = [for (final label in labels) find.text(label).evaluate().isNotEmpty];
+        final bare = shown.where((s) => !s).length;
+        expect(shown, [for (var i = 0; i < labels.length; i++) i < labels.length - bare], reason: 'the rightmost first, at $width');
+        expect(bare, greaterThanOrEqualTo(lastBare), reason: 'no label comes back as the pane narrows, at $width');
+        lastBare = bare;
+        final pane = tester.getRect(find.byType(OperationPostcardPanel));
+        final done = tester.getRect(find.text('Done'));
+        final share = tester.getRect(find.bySemanticsLabel('Share'));
+        final saveAt = tester.getRect(find.bySemanticsLabel(save));
+        expect(share.left, closeTo(pane.left + Space.xxl, 1), reason: 'at the leading edge, at $width');
+        expect(saveAt.right, lessThanOrEqualTo(done.left), reason: 'clear of Done, at $width');
+        expect(saveAt.center.dy, inInclusiveRange(done.top, done.bottom), reason: 'one row, at $width');
+      }
+      expect(lastBare, greaterThan(0), reason: 'the case being tested: some narrow width gives a label up');
+    }, variant: TargetPlatformVariant({TargetPlatform.android, TargetPlatform.macOS}));
 
     testWidgets('sets the pages off with a glow of the other tone when they share the pane\'s', (tester) async {
       List<BoxShadow>? glow() => tester

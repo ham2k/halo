@@ -16,7 +16,7 @@
 // `Text`. That is the whole mechanism — there is no image fallback and no
 // platform branch.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 import 'theme.dart' show emojiStyle;
 

@@ -8,7 +8,7 @@
 // on web. Applying emojiFontFamily IS the whole fix, and it is unconditional —
 // no platform branch — so these assert only that the font reaches the glyph.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 

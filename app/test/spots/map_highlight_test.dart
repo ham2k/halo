@@ -11,6 +11,7 @@
 
 import 'dart:typed_data';
 
+// ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/material.dart' show Color, Colors, HSLColor, IconData, MaterialApp, Opacity, Scaffold, Widget;
 import 'package:flutter_map/flutter_map.dart' show MarkerLayer, PolylineLayer;
 import 'package:flutter_test/flutter_test.dart';

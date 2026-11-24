@@ -6,7 +6,7 @@
 // each group shows. [DockNode] says why the two never share a class.
 
 import 'package:flutter/foundation.dart' show setEquals;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 /// A node in the dock tree: either a [DockSplit] (row/column of children
 /// with weights) or a [DockGroup] (a tabbed stack of module ids).

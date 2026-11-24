@@ -9,7 +9,7 @@
 // evaluates it — and an action is one of three shapes the app knows, never a
 // callback back into the extension.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_markdown/flutter_markdown.dart' show MarkdownSizedImageBuilder;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';

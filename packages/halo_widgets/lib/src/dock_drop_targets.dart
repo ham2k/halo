@@ -5,7 +5,7 @@
 // body bands, the slots between tabs, the dock's own edge, and the delete
 // well. All of them report into DockLayoutViewState; none holds layout.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 import 'density.dart';
 import 'layout.dart';

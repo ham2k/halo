@@ -5,7 +5,7 @@
 // its own editor's footer, not from a button on its row, and a list that
 // declares `itemSwitch` turns each item on and off from a switch on its row.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';

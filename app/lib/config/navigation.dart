@@ -6,6 +6,6 @@
 // until the first frame, so a caller that can arrive earlier retries rather
 // than drops (services/deep_link_router.dart).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 final navigatorKey = GlobalKey<NavigatorState>();

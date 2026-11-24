@@ -10,7 +10,7 @@
 // (docs/design/logging-fields.md § "The three parts", and the squeeze
 // concessions [resolveMainFieldLayout] makes when the row is short of room).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/services.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 

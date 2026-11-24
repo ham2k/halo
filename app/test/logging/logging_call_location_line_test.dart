@@ -6,7 +6,7 @@
 // would be wrong by tens of degrees across an ocean, exactly where an
 // operator turning a dish relies on it.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 

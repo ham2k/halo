@@ -7,7 +7,7 @@
 // suites exercise the same rules through a whole entry; these pin which
 // side of the seam moved.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/src/logging_controls_ladder.dart';

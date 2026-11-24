@@ -4,7 +4,7 @@
 // A scene's `radio` values: the host writes the radio's live readings into
 // the scene as they arrive, so a meter moves at the radio's rate without the
 // extension rendering — which it could only do once a second.
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';

@@ -6,7 +6,7 @@
 // resolves a Navigator — a `dialog` action must open a modal carrying the
 // server-supplied title/text — rather than silently failing.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/main.dart' show navigatorKey;
 import 'package:ham2k_logger/views/notice_actions.dart';

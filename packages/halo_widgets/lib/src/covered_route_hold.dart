@@ -6,7 +6,7 @@
 
 import 'dart:ui' show FlutterView;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/rendering.dart';
 
 /// Lays [child] out at the height it had before the on-screen keyboard came

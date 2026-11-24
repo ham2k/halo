@@ -6,7 +6,7 @@
 // holds back.
 
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart' show MdiIcons;
 import 'package:ham2k_logger/services/fyi_service.dart';
@@ -185,11 +185,10 @@ void main() {
       fyi.post(message('band:A'));
       notified = 0;
       fyi.clearExtension('band');
-      expect(
-        fyi.messages.map((m) => m.key),
-        ['ext:bandit:one', 'band:A'],
-        reason: "a key that merely begins with the name is another extension's, and the app's own pill is no extension's whatever its name",
-      );
+      expect(fyi.messages.map((m) => m.key), [
+        'ext:bandit:one',
+        'band:A',
+      ], reason: "a key that merely begins with the name is another extension's, and the app's own pill is no extension's whatever its name");
       expect(notified, 1);
       // The cleared message's expiry has nothing left to take down.
       async.elapse(const Duration(minutes: 2));

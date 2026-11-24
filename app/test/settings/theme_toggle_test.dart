@@ -4,7 +4,7 @@
 // The ⌘⇧D light/dark hotkey (main.dart) flips to the opposite of what's on
 // screen, resolving ThemeMode.system against the platform brightness.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 

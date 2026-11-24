@@ -5,7 +5,7 @@
 // world and places the scene's decorations on it by bearing and distance.
 
 import 'package:flutter/gestures.dart' show GestureBinding, PointerDeviceKind, PointerScaleEvent, PointerScrollEvent;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';

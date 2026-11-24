@@ -7,7 +7,7 @@
 // app-polo's map callout). The webview backend re-creates the same look in
 // HTML/CSS instead (see mapbox_webview_map_view.dart).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:halo_widgets/halo_widgets.dart';
 
 import 'map_marker_data.dart';

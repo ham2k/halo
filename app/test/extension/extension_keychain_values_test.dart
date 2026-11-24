@@ -136,30 +136,26 @@ void main() {
       expect(await keychainOf('keeper'), {'token': 'secret'});
     }, timeout: const Timeout(Duration(seconds: 60)));
 
-    test(
-      'a hook that runs before the settings land is handed no keychain, unreported, and its next call after is handed it',
-      () async {
-        await call('keeper', 'set', {'key': 'token', 'value': 'secret'});
-        final settings = extensions.settings;
-        final printed = <String>[];
-        final DebugPrintCallback original = debugPrint;
-        debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
-        try {
-          extensions.settings = null;
-          expect(await keychainOf('keeper'), isNull);
-          // Reported as an unreadable keychain, the boot would take the one
-          // console line a session gets for a keychain that really refuses.
-          expect(printed.where((line) => line.contains('keychain-read')), isEmpty);
-        } finally {
-          debugPrint = original;
-        }
-        // Without the setter invalidating, the refusal is kept for the TTL and
-        // the extension reads as holding nothing for its first few seconds.
-        extensions.settings = settings;
-        expect(await keychainOf('keeper'), {'token': 'secret'});
-      },
-      timeout: const Timeout(Duration(seconds: 60)),
-    );
+    test('a hook that runs before the settings land is handed no keychain, unreported, and its next call after is handed it', () async {
+      await call('keeper', 'set', {'key': 'token', 'value': 'secret'});
+      final settings = extensions.settings;
+      final printed = <String>[];
+      final DebugPrintCallback original = debugPrint;
+      debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+      try {
+        extensions.settings = null;
+        expect(await keychainOf('keeper'), isNull);
+        // Reported as an unreadable keychain, the boot would take the one
+        // console line a session gets for a keychain that really refuses.
+        expect(printed.where((line) => line.contains('keychain-read')), isEmpty);
+      } finally {
+        debugPrint = original;
+      }
+      // Without the setter invalidating, the refusal is kept for the TTL and
+      // the extension reads as holding nothing for its first few seconds.
+      extensions.settings = settings;
+      expect(await keychainOf('keeper'), {'token': 'secret'});
+    }, timeout: const Timeout(Duration(seconds: 60)));
   });
 
   group('the store', () {

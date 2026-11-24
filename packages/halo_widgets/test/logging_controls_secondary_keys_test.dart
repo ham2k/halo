@@ -4,7 +4,7 @@
 // The keyboard path across the secondary controls: stepping out of the
 // main fields into the pills, between pills, and back out of an open control.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';

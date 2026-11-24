@@ -7,7 +7,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:halo_core/halo_core.dart' show DevLog;
@@ -354,6 +354,7 @@ class _HaLoAppState extends State<HaLoApp> {
         onNavigationNotification: systemBack.onNavigationNotification,
         locale: TranslationProvider.of(context).locale.formattingLocale,
         supportedLocales: formattingLocales,
+        // ignore: deprecated_member_use -- HALO-952 material_ui migration
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: buildHaLoTheme(Brightness.light),
         darkTheme: buildHaLoTheme(Brightness.dark),

@@ -13,7 +13,7 @@ import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
 import 'package:file_selector/file_selector.dart' show XFile, XTypeGroup;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:http/http.dart' as http;

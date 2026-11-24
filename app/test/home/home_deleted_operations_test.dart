@@ -7,7 +7,7 @@
 // on its own), and a deleted row has to read as deleted, the way app-polo
 // shows one, or the operator logs into it by mistake.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';

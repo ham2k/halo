@@ -209,7 +209,7 @@ class KeyBindingsService extends ChangeNotifier {
     // the next change rather than taken for the one in force.
     _channel
         .invokeMethod<void>('setKeyCommands', commands)
-        .then((_) => _lastNative = encoded, onError: (Object e, StackTrace stack) => ErrorReportingService.report(e, stack, context: 'keys:ios-sync'));
+        .then<void>((_) => _lastNative = encoded, onError: (Object e, StackTrace stack) => ErrorReportingService.report(e, stack, context: 'keys:ios-sync'));
   }
 
   @override

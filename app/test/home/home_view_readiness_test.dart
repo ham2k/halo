@@ -7,7 +7,7 @@
 // only when the bridge is actually installed. These pin both: it fires, and it
 // stays inert on native/production where nothing installed the bridge.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ham2k_logger/config/dev_bridge.dart';

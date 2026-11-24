@@ -7,7 +7,7 @@
 // looks differ by role — a filled band for a category, the unfilled heading
 // for a section inside one, a bold row inside a form — and nothing else does.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 
 import 'collapsing_sliver.dart';
 import 'disclosure_chevron.dart';

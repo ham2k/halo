@@ -5,7 +5,7 @@
 // only scannable when the node has a column of its own, which is the one
 // thing a DropdownMenuItem's single string cannot give it.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 

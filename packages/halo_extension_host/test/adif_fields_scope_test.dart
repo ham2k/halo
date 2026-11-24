@@ -302,21 +302,17 @@ void main() {
   // The full export is one record per contact and asks only `fieldsForOneQSO`,
   // so a hook answering combinations alone is silently absent from the
   // operator's backup — activation is the one place that can say so.
-  test(
-    'the full export writes one record per contact, and a hook that only splits says as it activates that it is never asked',
-    () async {
-      final content = await export(
-        operationRefs: [
-          {'type': 'splitOnly', 'ref': 'S-1'},
-        ],
-      );
+  test('the full export writes one record per contact, and a hook that only splits says as it activates that it is never asked', () async {
+    final content = await export(
+      operationRefs: [
+        {'type': 'splitOnly', 'ref': 'S-1'},
+      ],
+    );
 
-      expect('<EOR>'.allMatches(content).length, 1);
-      expect(content, isNot(contains('APP_TEST_SPLIT')));
-      expect(host.logLines.join('\n'), contains("extension split-only adifFields 'split-only' answers fieldCombinationsForOneQSO without fieldsForOneQSO"));
-    },
-    timeout: const Timeout(Duration(seconds: 60)),
-  );
+    expect('<EOR>'.allMatches(content).length, 1);
+    expect(content, isNot(contains('APP_TEST_SPLIT')));
+    expect(host.logLines.join('\n'), contains("extension split-only adifFields 'split-only' answers fieldCombinationsForOneQSO without fieldsForOneQSO"));
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('a program named as the main handler still gets the records it splits a contact into', () async {
     final content = await export(mainHandler: 'split-only');

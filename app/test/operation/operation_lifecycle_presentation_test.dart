@@ -4,7 +4,7 @@
 // What the app hands the logging panel about an operation's lifecycle: when
 // it counts the operator as present, and how it dates the last export.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -24,6 +24,7 @@ Future<OperationLifecycleSpec?> _specIn(WidgetTester tester, HaLoServices servic
       child: MaterialApp(
         locale: locale,
         supportedLocales: const [Locale('en'), Locale('es')],
+        // ignore: deprecated_member_use -- HALO-952 material_ui migration
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (context) {

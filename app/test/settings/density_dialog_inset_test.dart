@@ -8,7 +8,7 @@
 // other dialog. Drives the real derivation through HaLoApp; a theme built by
 // hand in the test could not catch a derivation that forgets the inset.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -12,7 +12,7 @@ import 'dart:async';
 import 'dart:io' show SocketException, WebSocketException;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException;
 import 'package:http/http.dart' show ClientException;
