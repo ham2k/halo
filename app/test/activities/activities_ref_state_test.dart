@@ -201,6 +201,31 @@ void main() {
     expect(find.byIcon(MdiIcons.mapMarkerRadius), findsOneWidget);
   });
 
+  testWidgets('confirming a GPS state on a park row makes it an operator entry', (tester) async {
+    final changes = await pumpSheet(tester, {
+      'state': 'NY',
+      'gpsState': 'NY',
+      'county': '',
+      'refs': [
+        {...park, 'state': 'NY'},
+      ],
+    });
+
+    Future<void> pickState(String state) async {
+      await tester.tap(find.descendant(of: rowFor('US-4556'), matching: find.byIcon(MdiIcons.mapMarkerRadius)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, state));
+      await tester.pumpAndSettle();
+    }
+
+    await pickState('NY');
+    expect(changes.last.data['state'], 'NY');
+    expect(changes.last.data['gpsState'], isNull);
+    await pickState('PA');
+    expect(changes.last.data['state'], 'PA');
+    expect(changes.last.data['county'], '');
+  });
+
   testWidgets('changing one park of a two-fer moves the other that answered alike', (tester) async {
     final changes = await pumpSheet(tester, {
       'state': 'NY',

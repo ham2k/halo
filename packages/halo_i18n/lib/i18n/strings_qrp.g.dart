@@ -1429,6 +1429,9 @@ class _Translations$operationLocationScreen$qrp extends Translations$operationLo
 	@override String receiverGps({required Object receiver}) => 'gps from ${receiver}';
 	@override String get liveGps => 'live gps location';
 	@override String liveGpsNow({required Object grid}) => '${grid} now — updated every 5 minutes';
+	@override String get reviewGps => 'review gps';
+	@override String get nearBoundary => 'near a boundary';
+	@override String boundaryChoice({required Object county, required Object state}) => '${county}, ${state}';
 	@override String get locating => 'locating…';
 	@override String get gpsUnavailable => 'location unavailable';
 	@override String get permissionDenied => 'location permission denied';
@@ -10542,6 +10545,9 @@ extension on TranslationsQrp {
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => 'gps from ${receiver}',
 			'operationLocationScreen.liveGps' => 'live gps location',
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} now — updated every 5 minutes',
+			'operationLocationScreen.reviewGps' => 'review gps',
+			'operationLocationScreen.nearBoundary' => 'near a boundary',
+			'operationLocationScreen.boundaryChoice' => ({required Object county, required Object state}) => '${county}, ${state}',
 			'operationLocationScreen.locating' => 'locating…',
 			'operationLocationScreen.gpsUnavailable' => 'location unavailable',
 			'operationLocationScreen.permissionDenied' => 'location permission denied',
@@ -11009,11 +11015,11 @@ extension on TranslationsQrp {
 			'wrapped.support.openSource' => 'this app is free and open source.',
 			'wrapped.support.relyOnYou' => 'we rely on the support of users like you to keep this project going!',
 			'wrapped.support.sharingHelps' => 'not today? sharing your wrapped helps too.',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.support.become' => ({required Object year}) => 'become a ${year} supporter',
 			'wrapped.support.contributeMore' => 'contribute more',
 			'wrapped.notice.title' => 'it\'s time to reflect',
-			_ => null,
-		} ?? switch (path) {
 			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',
 			'wrapped.notice.go' => 'let\'s go!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} wrapped',

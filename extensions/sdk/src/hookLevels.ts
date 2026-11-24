@@ -17,4 +17,5 @@ export const HOOK_CATEGORY_API_LEVELS = {
   integration: 29,
   import: 31,
   themes: 34,
+  operationLocation: 36,
 } as const satisfies Partial<Record<HookCategory, number>>

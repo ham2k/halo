@@ -967,6 +967,7 @@ void main() {
         'integration': constant('INTEGRATION_API_VERSION'),
         'import': constant('IMPORT_API_VERSION'),
         'themes': constant('THEMES_API_VERSION'),
+        'operationLocation': constant('OPERATION_LOCATION_API_VERSION'),
       });
       expect(kWebSocketsApiLevel, constant('WEB_SOCKETS_API_VERSION'));
       expect(kLocalDomainsApiLevel, constant('LOCAL_DOMAINS_API_VERSION'));
