@@ -46,6 +46,8 @@ String? refChoiceFor(Map<String, dynamic> ref, String? state) {
 ///    state typed on the Location screen, would otherwise name different
 ///    states for one station, and the export would credit a park's
 ///    activation to a state the station was not in.
+///  - If a GPS-inferred state is withdrawn, refs that followed it ask again
+///    unless the replacement names a choice.
 ///
 /// An answer that differs from the operation's own, from before this write,
 /// is left alone: it was the operator's, and nothing here knows better.
@@ -54,6 +56,7 @@ bool refsFollowOperationState(Map<String, dynamic>? before, Map<String, dynamic>
   if (refs is! List) return false;
   final state = asQsonString(after['state']);
   final previous = asQsonString(before?['state']);
+  final previousWasGps = previous != null && previous == before?['gpsState'];
   final moved = previous != null && previous.toUpperCase() != state?.toUpperCase();
   var changed = false;
   final updated = [...refs];
@@ -61,8 +64,9 @@ bool refsFollowOperationState(Map<String, dynamic>? before, Map<String, dynamic>
     final ref = updated[i];
     if (ref is! Map<String, dynamic>) continue;
     final choice = refChoiceFor(ref, state);
-    if (choice == null || ref['state'] == choice) continue;
+    if (ref['state'] == choice) continue;
     final answeredWithOld = moved && ref['state'] != null && refChoiceFor(ref, previous) == ref['state'];
+    if (choice == null && !(previousWasGps && answeredWithOld)) continue;
     if (!refNeedsState(ref) && !answeredWithOld) continue;
     updated[i] = {...ref, 'state': choice};
     changed = true;
