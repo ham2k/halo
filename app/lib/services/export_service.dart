@@ -660,10 +660,22 @@ class ExportService {
     final all = log?.qsos ?? (operation.uuid.isEmpty ? contacts : await qsos.forOperation(operation.uuid));
     final segmented = log?.segmented ?? SegmentedOperation.from(operation: operation.data, qsos: all);
     final perCall = log?.perCall ?? allStationCallsOf(segmented, all.where((q) => !q.isEvent)).length >= 2;
+    Map<String, dynamic> payloadOf(Qso qso) {
+      final payload = _payloadAs(stationCall, operation, [qso], segmented, perCall: perCall);
+      // The exporter takes STATION_CALLSIGN from the operation alone, and one
+      // naming no call gets `UNKNOWN`, which a logbook service refuses: the
+      // stand-in for contacts outside any operation, such as an imported
+      // file's, names none. [stationCall] is the call the push filed these
+      // contacts under.
+      final payloadOperation = payload['operation'] as Map<String, dynamic>;
+      if ((asQsonString(payloadOperation['stationCall']) ?? '').trim().isEmpty) payloadOperation['stationCall'] = stationCall;
+      return payload;
+    }
+
     final entries = await host.invokeHookBatch([
       for (final qso in contacts)
         Hooks.exportGenerateExport.withArgs({
-          ..._payloadAs(stationCall, operation, [qso], segmented, perCall: perCall),
+          ...payloadOf(qso),
           'exportType': 'adif',
           'includeLookupData': true,
           'includePrivateData': includePrivateData,

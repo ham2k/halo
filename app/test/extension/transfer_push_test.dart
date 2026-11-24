@@ -453,6 +453,11 @@ void main() {
       final outcome = await pushRow(scope, row);
       expect(outcome.sent, 1);
       expect(transferRecordOf((await services.qsos.get(chased.uuid))!.data, 'echo:n0dev'), isNotNull);
+      // No operation names the call of a contact logged outside one, and an
+      // exporter left to find it there writes STATION_CALLSIGN as UNKNOWN,
+      // which a logbook keyed to the call refuses record by record.
+      final adif = ((await lastSent())!['records'] as List).map((r) => ((r as Map)['adif'] as List).join()).join();
+      expect(adif, contains('<STATION_CALLSIGN:5>N0DEV'));
       expect(rowFor(await services.transfers.servicesFor(scope), 'N0DEV').completed, isTrue);
     }, timeout: const Timeout(Duration(seconds: 90)));
 
@@ -473,6 +478,11 @@ void main() {
       }
       row = rowFor(await services.transfers.servicesFor(scope), 'N0DEV');
       await pushRow(scope, row);
+      // An operation's contacts take its call either way; only the loose one
+      // depends on the push handing the exporter a call.
+      final records = ((await lastSent())!['records'] as List).map((r) => ((r as Map)['adif'] as List).join());
+      expect(records, hasLength(3));
+      expect(records, everyElement(contains('<STATION_CALLSIGN:5>N0DEV')));
       // Each operation keeps its summary; neither is marked processed, as no
       // operation was the one being sent.
       for (final uuid in [operation.uuid, other.uuid]) {
