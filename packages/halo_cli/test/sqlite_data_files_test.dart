@@ -40,7 +40,7 @@ void main() {
     sqlite3.open(dbPath)
       ..execute('CREATE TABLE callsigns (callsign TEXT PRIMARY KEY, annual_rate INTEGER)')
       ..execute("INSERT INTO callsigns VALUES ('K1AB', 807), ('W1AW', 12)")
-      ..dispose();
+      ..close();
     final bytes = File(dbPath).readAsBytesSync();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     base = 'http://${server.address.host}:${server.port}';

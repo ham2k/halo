@@ -90,8 +90,8 @@ const logBusyTimeout = Duration(seconds: 5);
 /// where the rollback journal cost two; NORMAL would sync only at
 /// checkpoints and let a power cut take the last commits. The level is
 /// written out because a WAL connection's default is a compile-time option
-/// of the engine: the bundled builds default to FULL, Apple's system
-/// library (which the tests load) to NORMAL. Web is not here: drift's wasm
+/// of the engine: the build the app bundles defaults to FULL, Apple's
+/// system library to NORMAL. Web is not here: drift's wasm
 /// build keeps its own journal mode.
 void _configureLogConnection(CommonDatabase db) {
   db.execute('PRAGMA busy_timeout = ${logBusyTimeout.inMilliseconds}');

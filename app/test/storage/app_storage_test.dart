@@ -456,13 +456,23 @@ void main() {
   group('logDatabaseOptions', () {
     test("the log is write-ahead and every commit is synced, so a contact's commits append rather than rewrite and survive a power cut", () async {
       final file = File(p.join(target.path, '$kDatabaseName.sqlite'));
-      final db = HaLoDatabase(NativeDatabase.createInBackground(file, setup: logDatabaseOptions().setup));
+      // The connection starts at OFF, so FULL can only come from the log's
+      // own setup. The SQLite the tests load defaults a WAL connection to
+      // FULL already, and would hide the pragma being dropped.
+      final db = HaLoDatabase(
+        NativeDatabase.createInBackground(
+          file,
+          setup: (raw) {
+            raw.execute('PRAGMA synchronous = OFF');
+            logDatabaseOptions().setup!(raw);
+          },
+        ),
+      );
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
       expect((await db.customSelect('PRAGMA journal_mode').get()).single.data.values.single, 'wal');
-      // 2 is FULL; a lowered level, or the pragma dropped, fails here — the
-      // system SQLite the test loads defaults a WAL connection to NORMAL.
+      // 2 is FULL.
       expect((await db.customSelect('PRAGMA synchronous').get()).single.data.values.single, 2);
     });
 
@@ -480,7 +490,7 @@ void main() {
       await db.customSelect('SELECT 1').get();
 
       final other = sqlite3.open(file.path);
-      addTearDown(other.dispose);
+      addTearDown(other.close);
       other.execute('BEGIN EXCLUSIVE');
       final released = Future<void>.delayed(const Duration(milliseconds: 300), () => other.execute('COMMIT'));
 

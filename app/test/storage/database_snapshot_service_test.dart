@@ -65,7 +65,7 @@ void main() {
       final rows = copy.select('SELECT COUNT(*) AS n FROM qsos');
       expect(rows.first['n'], 1);
     } finally {
-      copy.dispose();
+      copy.close();
     }
   });
 

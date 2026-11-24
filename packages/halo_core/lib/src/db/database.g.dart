@@ -6378,7 +6378,16 @@ class $$OperationsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$OperationsTable, OperationRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $OperationsTable,
+                    OperationRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6731,7 +6740,16 @@ class $$QsosTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$QsosTable, QsoRow>(table),
+                  BaseReferences<_$HaLoDatabase, $QsosTable, QsoRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -7010,7 +7028,18 @@ class $$OperationsBackupTableTableManager
                 deleted: deleted,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$OperationsBackupTable, OperationBackupRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $OperationsBackupTable,
+                    OperationBackupRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -7248,7 +7277,16 @@ class $$QsosBackupTableTableManager
                 deleted: deleted,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$QsosBackupTable, QsoBackupRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $QsosBackupTable,
+                    QsoBackupRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -7523,7 +7561,16 @@ class $$LookupsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$LookupsTable, LookupRow>(table),
+                  BaseReferences<_$HaLoDatabase, $LookupsTable, LookupRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -7724,7 +7771,16 @@ class $$SequencesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SequencesTable, SequenceRow>(table),
+                  BaseReferences<_$HaLoDatabase, $SequencesTable, SequenceRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -7972,7 +8028,16 @@ class $$InboundCapturesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$InboundCapturesTable, InboundCaptureRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $InboundCapturesTable,
+                    InboundCaptureRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -8195,7 +8260,16 @@ class $$PeerEventsTableTableManager
                 data: data,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PeerEventsTable, PeerEventRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $PeerEventsTable,
+                    PeerEventRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -8363,7 +8437,16 @@ class $$PeerCursorsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PeerCursorsTable, PeerCursorRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $PeerCursorsTable,
+                    PeerCursorRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -8550,7 +8633,16 @@ class $$PeerTrustTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PeerTrustTable, PeerTrustRow>(table),
+                  BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -8977,7 +9069,16 @@ class $$ClaimsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ClaimsTable, ClaimRow>(table),
+                  BaseReferences<_$HaLoDatabase, $ClaimsTable, ClaimRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

@@ -19,7 +19,7 @@ executables:
 dependencies:
   archive: ^4.0.0
   args: ^2.6.0
-  drift: ^2.28.0
+  drift: ^2.35.4
   halo_build_tools:
     path: ../halo_build_tools
   halo_core:
@@ -28,7 +28,7 @@ dependencies:
     path: ../halo_extension_host
   http: ^1.2.0
   path: ^1.9.0
-  sqlite3: ^2.4.0
+  sqlite3: ^3.9.2
 
 dev_dependencies:
   lints: ^6.0.0

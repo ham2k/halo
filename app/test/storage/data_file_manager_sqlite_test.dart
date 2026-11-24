@@ -43,7 +43,7 @@ Uint8List _scpDb(List<(String, int)> calls) {
   for (final (call, rate) in calls) {
     db.execute('INSERT INTO callsigns VALUES (?, ?, 5)', [call, rate]);
   }
-  db.dispose();
+  db.close();
   final bytes = File(path).readAsBytesSync();
   dir.deleteSync(recursive: true);
   return bytes;

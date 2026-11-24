@@ -34,12 +34,12 @@ dependencies:
   # DeepCollectionEquality for the lookup queue's changed-result check;
   # version left to Flutter's own pin of this package.
   collection: any
-  drift: ^2.28.0
-  drift_flutter: ^0.2.4
+  drift: ^2.35.4
+  drift_flutter: ^0.3.1
   # The connection type drift_flutter's `setup` hook is handed (see
   # logDatabaseOptions), and the raw connections tests open beside drift.
   # Transitive via drift; named here to be importable.
-  sqlite3: ^2.4.0
+  sqlite3: ^3.9.2
   # Reading and unpacking .h2kext extension bundles (HALO-422). Already
   # present transitively; named here because a transitive dependency cannot
   # be imported. Also the voice set importer's inflate

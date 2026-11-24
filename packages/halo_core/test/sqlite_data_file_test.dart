@@ -27,7 +27,7 @@ void main() {
     sqlite3.open(path)
       ..execute('CREATE TABLE callsigns (callsign TEXT PRIMARY KEY, annual_rate INTEGER, modes INTEGER, note BLOB, ratio REAL)')
       ..execute("INSERT INTO callsigns VALUES ('K1AB', 807, 5, x'00ff', 0.5), ('W1AW', 12, 1, NULL, NULL)")
-      ..dispose();
+      ..close();
     bytes = File(path).readAsBytesSync();
   });
 
@@ -62,7 +62,7 @@ void main() {
       ..execute('CREATE TABLE callsigns (callsign TEXT PRIMARY KEY)')
       ..execute("INSERT INTO callsigns VALUES ('K1AB')")
       ..execute('PRAGMA wal_checkpoint(TRUNCATE)')
-      ..dispose();
+      ..close();
     final wal = File(path).readAsBytesSync();
     expect([wal[18], wal[19]], [2, 2], reason: 'the fixture must be what it claims');
     expect(await _rows(wal, 'SELECT callsign FROM callsigns'), [
@@ -77,7 +77,7 @@ void main() {
     sqlite3.open(path)
       ..execute('CREATE TABLE t (x REAL)')
       ..execute('INSERT INTO t VALUES (9e999)')
-      ..dispose();
+      ..close();
     expect(await _rows(File(path).readAsBytesSync(), 'SELECT x FROM t'), [
       {'x': null},
     ]);

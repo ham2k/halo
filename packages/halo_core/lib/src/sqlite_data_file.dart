@@ -119,10 +119,10 @@ Future<({List<R> rows, int read})> readSqliteRows<R extends Object>(
       } on SqliteException catch (e) {
         throw _unreadable(key, e);
       } finally {
-        statement.dispose();
+        statement.close();
       }
     } finally {
-      db.dispose();
+      db.close();
     }
   } finally {
     sqlite.unregisterVirtualFileSystem(vfs);

@@ -767,7 +767,7 @@ void main() {
 
       // And the file must be left exactly as the newer build wrote it.
       final raw = sqlite3.open(file.path);
-      addTearDown(raw.dispose);
+      addTearDown(raw.close);
       expect(raw.userVersion, currentVersion + 1, reason: 'the newer version stamp must survive the refused open');
     });
 
@@ -835,7 +835,7 @@ void main() {
       // Inspected raw, because the drift instance above is now in a failed
       // state and reopening one would just re-run the migration.
       final raw = sqlite3.open(file.path);
-      addTearDown(raw.dispose);
+      addTearDown(raw.close);
       final tables = raw.select("SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r['name'] as String).toSet();
 
       expect(raw.userVersion, 1, reason: 'a failed upgrade must not advance the version');
