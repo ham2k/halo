@@ -34,7 +34,7 @@ import 'extension_service.dart';
 /// says so rather than failing somewhere inside a hook. Kept equal to the
 /// packer's `H2KEXT_API_VERSION` (extensions/tools/h2kext.mjs), which lists
 /// what each version adds.
-const kExtensionApiVersion = 31;
+const kExtensionApiVersion = 32;
 
 /// The prefix reserved for Ham2K's own extensions. Refused to an installed
 /// bundle: there is no signing, so anyone could claim it, and the key is what
@@ -245,6 +245,19 @@ class SecretsNotRemoved implements Exception {
 
   @override
   String toString() => 'the saved logins for $name could not all be removed';
+}
+
+/// What an extension being replaced keeps in the keychain and the account
+/// key store did not all reach [name], its replacement: uninstalled, it
+/// would take the operator's logins and certificate keys with it.
+class SecretsNotCarried implements Exception {
+  const SecretsNotCarried(this.name);
+
+  /// The replacement's name, as the operator knows it.
+  final String name;
+
+  @override
+  String toString() => 'the saved logins could not all be copied to $name';
 }
 
 /// Where an install's bytes came from, which an update is compared by: Ham2K

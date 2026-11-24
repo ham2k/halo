@@ -220,6 +220,11 @@ Future<String?> installExtensionFromBytes(
     ErrorReportingService.report(e, stack, context: 'extension-install:secrets', told: true);
     if (context.mounted) await showInstallRefusal(context, context.t.extensionsPanel.secretsNotRemoved(name: bundle.name));
     return null;
+  } on SecretsNotCarried catch (e, stack) {
+    // Refused before the write, like the case above.
+    ErrorReportingService.report(e, stack, context: 'extension-install:carry', told: true);
+    if (context.mounted) await showInstallRefusal(context, context.t.extensionsPanel.secretsNotCarried(name: bundle.name));
+    return null;
   } catch (e, stack) {
     // The install replaces the extension's directory before writing the new
     // one, so a failure here can leave a previously working extension gone.

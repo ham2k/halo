@@ -496,6 +496,9 @@ class Translations$extensionsPanel$en {
 	/// en: 'The saved logins for ${name} could not all be removed, so it was not installed. The version you have is unchanged.'
 	String secretsNotRemoved({required Object name}) => 'The saved logins for ${name} could not all be removed, so it was not installed. The version you have is unchanged.';
 
+	/// en: 'The saved logins could not all be copied to ${name}, so it was not installed. The extension it replaces is unchanged.'
+	String secretsNotCarried({required Object name}) => 'The saved logins could not all be copied to ${name}, so it was not installed. The extension it replaces is unchanged.';
+
 	/// en: 'Could not tell where the installed ${name} came from, so it was not updated.'
 	String installSourceUnknown({required Object name}) => 'Could not tell where the installed ${name} came from, so it was not updated.';
 
@@ -6529,6 +6532,24 @@ class Translations$settings$accounts$en {
 
 	/// en: '${name} is empty'
 	String fileEmpty({required Object name}) => '${name} is empty';
+
+	/// en: 'Password for this certificate file'
+	String get certificatePassword => 'Password for this certificate file';
+
+	/// en: 'The password does not open ${name}'
+	String certificateWrongPassword({required Object name}) => 'The password does not open ${name}';
+
+	/// en: '${name} holds no private key, so it cannot sign. Save the certificate again, with its key'
+	String certificateNoKey({required Object name}) => '${name} holds no private key, so it cannot sign. Save the certificate again, with its key';
+
+	/// en: '${name} is not a certificate file (.p12)'
+	String certificateNotPkcs12({required Object name}) => '${name} is not a certificate file (.p12)';
+
+	/// en: '${name} holds a certificate this app cannot sign with'
+	String certificateUnsupported({required Object name}) => '${name} holds a certificate this app cannot sign with';
+
+	/// en: 'This device holds no key for ${name}. Choose the file again to sign from here'
+	String certificateNotOnDevice({required Object name}) => 'This device holds no key for ${name}. Choose the file again to sign from here';
 
 	/// en: 'Save failed: ${error}'
 	String saveFailed({required Object error}) => 'Save failed: ${error}';
@@ -12582,6 +12603,7 @@ extension on Translations {
 			'extensionsPanel.sourceHam2k' => 'the Ham2K catalog',
 			'extensionsPanel.sourceFile' => 'a file',
 			'extensionsPanel.secretsNotRemoved' => ({required Object name}) => 'The saved logins for ${name} could not all be removed, so it was not installed. The version you have is unchanged.',
+			'extensionsPanel.secretsNotCarried' => ({required Object name}) => 'The saved logins could not all be copied to ${name}, so it was not installed. The extension it replaces is unchanged.',
 			'extensionsPanel.installSourceUnknown' => ({required Object name}) => 'Could not tell where the installed ${name} came from, so it was not updated.',
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} returned ${status} for that extension.',
 			'extensionsPanel.downloadTooLarge' => 'That download is far too large to be an extension.',
@@ -12971,9 +12993,9 @@ extension on Translations {
 			'operation.layout.paneShowHeader' => 'Show header',
 			'operation.layout.paneShowHeaderTabset' => 'Always shown while this pane shares a group — the header is how the others are reached',
 			'operation.layout.paneInherit' => 'Same as the app',
-			'operation.layout.searchHint' => 'Search panels',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.searchHint' => 'Search panels',
 			'operation.layout.noPanelsMatch' => 'No panel matches your search.',
 			'operation.layout.nothingToAdd' => 'This view already has all possible panels',
 			'operation.layout.addPanel' => ({required Object panel}) => 'Add ${panel}',
@@ -13485,9 +13507,9 @@ extension on Translations {
 			'map.postcard.nextPage' => 'Next page',
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => 'Page ${page} of ${count}',
 			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} Q', other: '${count} Qs', ), 
-			'map.postcard.options' => 'Postcard Options',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.options' => 'Postcard Options',
 			'map.postcard.bandLegend' => 'Show band legend',
 			'map.postcard.grayline' => 'Show grayline',
 			'map.postcard.sectionsAndOrder' => 'Summary Sections and Ordering',
@@ -13999,9 +14021,9 @@ extension on Translations {
 			'settings.radio.enterSends.sp' => 'S&P',
 			'settings.radio.enterSends.semantics' => ({required Object state}) => 'Enter Sends Messages: ${state}. Tap to change.',
 			'settings.radio.keyerSpeed.title' => 'Keyer speed',
-			'settings.radio.keyerSpeed.unit' => 'WPM',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
 			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CW Keyer Messages',
@@ -14416,6 +14438,12 @@ extension on Translations {
 			'settings.accounts.fileTooLargeBytes' => ({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} bytes',
 			'settings.accounts.fileUnreadable' => ({required Object error}) => 'Couldn\'t read that file: ${error}',
 			'settings.accounts.fileEmpty' => ({required Object name}) => '${name} is empty',
+			'settings.accounts.certificatePassword' => 'Password for this certificate file',
+			'settings.accounts.certificateWrongPassword' => ({required Object name}) => 'The password does not open ${name}',
+			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} holds no private key, so it cannot sign. Save the certificate again, with its key',
+			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} is not a certificate file (.p12)',
+			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} holds a certificate this app cannot sign with',
+			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => 'This device holds no key for ${name}. Choose the file again to sign from here',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'Save failed: ${error}',
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'Accounts are unavailable right now — try again in a moment',
@@ -14507,6 +14535,8 @@ extension on Translations {
 			'settings.station.bleDeviceDescription' => 'The serial bridge your radio is connected through, such as a LiNK500MP in Mode 4 or a BLE serial adapter.',
 			'settings.station.bleScan' => 'Scan for Bluetooth LE devices…',
 			'settings.station.bleScanNoneFound' => 'No Bluetooth LE devices found. Check that the bridge is on, nearby, and in its Bluetooth LE mode (Mode 4 on a LiNK500MP).',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.bleScanFailed' => ({required Object reason}) => 'The Bluetooth LE scan could not run: ${reason}',
 			'settings.station.bleOff' => 'Bluetooth is turned off.',
 			'settings.station.bleDenied' => 'Bluetooth permission was not granted. Allow it in system settings, then try again.',
@@ -14514,8 +14544,6 @@ extension on Translations {
 			'settings.station.bleStarting' => 'Bluetooth is still starting up. Try again in a moment.',
 			'settings.station.bleConnectFailed' => 'Cannot reach the Bluetooth LE device. Check that it\'s on, nearby, and not connected to another app.',
 			'settings.station.bleNoSerialService' => ({required Object services}) => 'This Bluetooth LE device has no serial service the app recognizes. Please report it with its services: ${services}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.baudRate' => 'Speed (baud)',
 			'settings.station.baudRateDescription' => 'Must match the radio\'s CAT menu. With a mismatch, the radio sends back garbage and no error.',
 			'settings.station.serialRtsHigh' => 'Hold RTS high',
@@ -15021,6 +15049,8 @@ extension on Translations {
 			'settings.station.keyOnDevice' => ({required Object device}) => 'Key on ${device}',
 			'settings.station.trackStationInfo' => 'Track Station Info for each QSO',
 			'settings.station.includeStationInfoInAdif' => 'Include in ADIF exports',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.whatToTrack' => 'What to track?',
 			'settings.station.trackFieldRig' => 'Transceiver',
 			'settings.station.trackFieldPower' => 'Power',
@@ -15028,8 +15058,6 @@ extension on Translations {
 			'settings.station.trackFieldAntenna' => 'Antenna',
 			'settings.station.trackFieldKey' => 'CW Key',
 			'settings.station.placeholderConnectDelay' => 'Connect delay (ms)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.placeholderConnectDelayDescription' => 'How long the simulated handshake takes. Blank or 0 connects instantly.',
 			'settings.station.placeholderDropAfter' => 'Drop after (seconds)',
 			'settings.station.placeholderDropAfterDescription' => 'Close the connection on its own, to exercise the reconnect path. Blank or 0 never drops.',
@@ -15535,6 +15563,8 @@ extension on Translations {
 			'keyboardShortcuts.editor.addMidi' => 'Add MIDI Control',
 			'keyboardShortcuts.editor.listeningMidi' => 'Press a button on your MIDI controller…',
 			'keyboardShortcuts.editor.listeningMidiHint' => 'Press Add MIDI Control again to stop',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.editor.midiNoController' => 'No MIDI controller is connected. Add one in Station Configuration.',
 			'keyboardShortcuts.editor.midiMappedInController' => ({required Object controller}) => 'That control is mapped in ${controller}’s own settings, which win over a shortcut.',
 			'keyboardShortcuts.editor.midiAlready' => 'That control is already here.',
@@ -15542,8 +15572,6 @@ extension on Translations {
 			'keyboardShortcuts.editor.midiCap' => ({required Object control}) => 'MIDI ${control}',
 			'keyboardShortcuts.editor.add' => 'Add',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} belongs to the logging fields or a dialog, and can’t be changed.',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} is how callsigns are typed. Hold Cmd, Ctrl or Alt with it.',
 			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'The system may take ${keys} before the app sees it.',
 			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} is also typed in the call field, for the time commands and band tags. Bound, the shortcut wins there.',

@@ -83,7 +83,8 @@ mixin _ExtensionInstalls {
   Future<void> restartRuntime({bool fresh});
   void invalidateHookContext();
   FlutterSecureStorage get _secureStorage;
-  Future<({MacOsOptions mOptions, IOSOptions iOptions})> _accountKeychainOptions(String kvKey, {bool fromHostCall});
+  Future<({MacOsOptions mOptions, IOSOptions iOptions})> _accountItemOptions(String name);
+  AccountKeyStore get accountKeys;
   Future<bool> _deleteAccountItem(String key, ({MacOsOptions mOptions, IOSOptions iOptions}) o);
   Future<void> copyExtensionSecrets({required String from, required String to});
 
@@ -230,6 +231,8 @@ mixin _ExtensionInstalls {
     final carried = replacing != null
         ? await _carryReplaced(from: replacing, to: bundle.key)
         : fresh && bundle.provenance != null && await carryPredecessorRecords(key: bundle.key, settings: settings, copySecrets: copyExtensionSecrets);
+    // Before the write, so the replaced extension still runs as it was.
+    if (replacing != null && !await _secretsCopied(from: replacing, to: bundle.key)) throw SecretsNotCarried(bundle.name);
     await store.install(bundle);
     // `fresh` drops a stale on/off choice; one just carried is not stale.
     await _recordInstall(bundle, fresh: fresh && !carried);
@@ -278,6 +281,7 @@ mixin _ExtensionInstalls {
   /// stored and its place on screen move to [to], and [from] is uninstalled.
   Future<void> replaceInstalledExtension({required String from, required String to}) async {
     await _carryReplaced(from: from, to: to);
+    if (!await _secretsCopied(from: from, to: to)) throw SecretsNotCarried(extensionInfo(to)?.name ?? to);
     await settings?.moveExtensionPanels(from: from, to: to);
     await uninstallExtension(from);
   }
@@ -391,20 +395,24 @@ mixin _ExtensionInstalls {
     final complete = await forgetExtensionKeychainItems(
       _secureStorage,
       key,
-      deleteOne: (name) async => _deleteAccountItem(name, await _accountKeychainOptions(_accountKvKeyOf(name))),
+      deleteOne: (name) async => _deleteAccountItem(name, await _accountItemOptions(name)),
       named: {...?declared, ...?settings?.extensionSecretNames},
       namedIsEverything: declaredIsEverything,
     );
+    try {
+      await accountKeys.forgetExtension(key);
+    } catch (e, stack) {
+      // A private key outliving the extension that owned it is the thing
+      // this exists to prevent, so a failure here is one worth knowing about.
+      ErrorReportingService.report(e, stack, context: 'extension-uninstall:keys');
+      return false;
+    }
     if (complete) await settings?.forgetExtensionSecretNames((name) => isExtensionKeychainItemOf(name, key));
     return complete;
   }
 
-  /// The account an `account_creds_…`/`account_session_…` item belongs to,
-  /// whose options it was written with.
-  String _accountKvKeyOf(String name) => name.replaceFirst(RegExp(r'^account_(creds|session)_'), '');
-
   Future<String?> _readAccountItem(String name) async {
-    final o = await _accountKeychainOptions(_accountKvKeyOf(name));
+    final o = await _accountItemOptions(name);
     return _secureStorage.read(key: name, mOptions: o.mOptions, iOptions: o.iOptions);
   }
 
@@ -436,10 +444,22 @@ mixin _ExtensionInstalls {
     for (final builtIn in kRetiredBuiltIns.keys) {
       final twin = twinOf(builtIn);
       if (forgotten.contains(builtIn) || wanted.contains(twin)) continue;
-      if (installed.contains(twin) && !await keychainItemsCopied(_secureStorage, from: builtIn, to: twin, readOne: _readAccountItem)) continue;
+      if (installed.contains(twin) && !await _secretsCopied(from: builtIn, to: twin)) continue;
       if (await _forgetKeychainItems(builtIn)) done.add(builtIn);
     }
     if (done.isNotEmpty) await _recordRetiredSecretsForgotten(done);
+  }
+
+  /// Whether everything [from] keeps in the keychain and the account key
+  /// store has its copy under [to]: what makes [from]'s safe to remove.
+  Future<bool> _secretsCopied({required String from, required String to}) async {
+    if (!await keychainItemsCopied(_secureStorage, from: from, to: to, readOne: _readAccountItem)) return false;
+    try {
+      return await accountKeys.extensionCopied(from: from, to: to);
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'extensions:keys-copied');
+      return false;
+    }
   }
 
   /// Where the installed copy [bundle] would replace came from
@@ -501,7 +521,7 @@ mixin _ExtensionInstalls {
       for (final entry in await host.invokeAll(Hooks.accountGetDefinition, timeout: const Duration(seconds: 2))) {
         if (!owns(entry['key'])) continue;
         if (entry['ok'] != true) return null;
-        if (entry['value'] case {'kvKey': final String kvKey}) names.addAll(['account_creds_$kvKey', 'account_session_$kvKey']);
+        if (entry['value'] case {'kvKey': final String kvKey}) names.addAll(['account_creds_$kvKey', 'account_session_$kvKey', 'account_keys_$kvKey']);
       }
       return names;
     } catch (e, stack) {

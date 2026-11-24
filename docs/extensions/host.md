@@ -231,6 +231,33 @@ that wants them synchronously, and seed the library's generator with them.
 - **No secure source, no answer.** Where the platform has none, the call
   rejects; it never answers from a weaker one.
 
+## Signing
+
+### `host.sign(field, data, hash)`
+
+```ts
+const signature = await host.sign("certificate", bytes, "SHA-1")
+```
+
+Extension API 32. `data` signed with the private key of your account's
+`certificate` field `field` ([accounts.md](accounts.md)): RSASSA-PKCS1-v1_5
+over its `"SHA-1"` or `"SHA-256"` hash, as a `Uint8Array`. The key stays
+with the app, so a signature is all you ever get from it.
+
+- **Your account's own key only.** Another extension's certificate cannot
+  sign for you.
+- **No certificate, no signature.** The call rejects when the field holds
+  none, saying to choose one in the account settings. That includes a
+  certificate chosen on another device: the key stays on the device it was
+  chosen on, even when the account's credentials sync.
+- **A Test signs with the file just chosen.** While your
+  `testCredentials` runs, a certificate the operator picked but has not
+  saved signs with its own key, so a Test checks the certificate about to
+  be saved. Every other `host.sign` of the account signs with it too until
+  the Test ends, an upload running meanwhile included.
+- **At most 64 KiB of data a call.** Sign each record, or a hash of a
+  larger whole, rather than a file.
+
 ## Storage and settings
 
 ### `host.kvGet(key)` / `host.kvSet(key, value)`

@@ -249,6 +249,7 @@ class _Translations$extensionsPanel$qro extends Translations$extensionsPanel$en 
 	@override String get sourceHam2k => 'THE HAM2K CATALOG';
 	@override String get sourceFile => 'A FILE';
 	@override String secretsNotRemoved({required Object name}) => 'THE SAVED LOGINS FOR ${name} COULD NOT ALL BE REMOVED, SO IT WAS NOT INSTALLED. THE VERSION YOU HAVE IS UNCHANGED.';
+	@override String secretsNotCarried({required Object name}) => 'THE SAVED LOGINS COULD NOT ALL BE COPIED TO ${name}, SO IT WAS NOT INSTALLED. THE EXTENSION IT REPLACES IS UNCHANGED.';
 	@override String installSourceUnknown({required Object name}) => 'COULD NOT TELL WHERE THE INSTALLED ${name} CAME FROM, SO IT WAS NOT UPDATED.';
 	@override String downloadFailed({required Object source, required Object status}) => '${source} RETURNED ${status} FOR THAT EXTENSION.';
 	@override String get downloadTooLarge => 'THAT DOWNLOAD IS FAR TOO LARGE TO BE AN EXTENSION.';
@@ -3008,6 +3009,12 @@ class _Translations$settings$accounts$qro extends Translations$settings$accounts
 	@override String fileTooLargeBytes({required Object name, required Object size}) => '${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} BYTES';
 	@override String fileUnreadable({required Object error}) => 'COULDN\'T READ THAT FILE: ${error}';
 	@override String fileEmpty({required Object name}) => '${name} IS EMPTY';
+	@override String get certificatePassword => 'PASSWORD FOR THIS CERTIFICATE FILE';
+	@override String certificateWrongPassword({required Object name}) => 'THE PASSWORD DOES NOT OPEN ${name}';
+	@override String certificateNoKey({required Object name}) => '${name} HOLDS NO PRIVATE KEY, SO IT CANNOT SIGN. SAVE THE CERTIFICATE AGAIN, WITH ITS KEY';
+	@override String certificateNotPkcs12({required Object name}) => '${name} IS NOT A CERTIFICATE FILE (.P12)';
+	@override String certificateUnsupported({required Object name}) => '${name} HOLDS A CERTIFICATE THIS APP CANNOT SIGN WITH';
+	@override String certificateNotOnDevice({required Object name}) => 'THIS DEVICE HOLDS NO KEY FOR ${name}. CHOOSE THE FILE AGAIN TO SIGN FROM HERE';
 	@override String saveFailed({required Object error}) => 'SAVE FAILED: ${error}';
 	@override String loginFailed({required Object error}) => 'LOGIN FAILED: ${error}';
 	@override String get lookupFailed => 'ACCOUNTS ARE UNAVAILABLE RIGHT NOW — TRY AGAIN IN A MOMENT';
@@ -5714,6 +5721,7 @@ extension on TranslationsQro {
 			'extensionsPanel.sourceHam2k' => 'THE HAM2K CATALOG',
 			'extensionsPanel.sourceFile' => 'A FILE',
 			'extensionsPanel.secretsNotRemoved' => ({required Object name}) => 'THE SAVED LOGINS FOR ${name} COULD NOT ALL BE REMOVED, SO IT WAS NOT INSTALLED. THE VERSION YOU HAVE IS UNCHANGED.',
+			'extensionsPanel.secretsNotCarried' => ({required Object name}) => 'THE SAVED LOGINS COULD NOT ALL BE COPIED TO ${name}, SO IT WAS NOT INSTALLED. THE EXTENSION IT REPLACES IS UNCHANGED.',
 			'extensionsPanel.installSourceUnknown' => ({required Object name}) => 'COULD NOT TELL WHERE THE INSTALLED ${name} CAME FROM, SO IT WAS NOT UPDATED.',
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} RETURNED ${status} FOR THAT EXTENSION.',
 			'extensionsPanel.downloadTooLarge' => 'THAT DOWNLOAD IS FAR TOO LARGE TO BE AN EXTENSION.',
@@ -6103,9 +6111,9 @@ extension on TranslationsQro {
 			'operation.layout.paneShowHeader' => 'SHOW HEADER',
 			'operation.layout.paneShowHeaderTabset' => 'ALWAYS SHOWN WHILE THIS PANE SHARES A GROUP — THE HEADER IS HOW THE OTHERS ARE REACHED',
 			'operation.layout.paneInherit' => 'SAME AS THE APP',
-			'operation.layout.searchHint' => 'SEARCH PANELS',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.searchHint' => 'SEARCH PANELS',
 			'operation.layout.noPanelsMatch' => 'NO PANEL MATCHES YOUR SEARCH.',
 			'operation.layout.nothingToAdd' => 'THIS VIEW ALREADY HAS ALL POSSIBLE PANELS',
 			'operation.layout.addPanel' => ({required Object panel}) => 'ADD ${panel}',
@@ -6617,9 +6625,9 @@ extension on TranslationsQro {
 			'map.postcard.nextPage' => 'NEXT PAGE',
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => 'PAGE ${page} OF ${count}',
 			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} Q', other: '${count} QS', ), 
-			'map.postcard.options' => 'POSTCARD OPTIONS',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.options' => 'POSTCARD OPTIONS',
 			'map.postcard.bandLegend' => 'SHOW BAND LEGEND',
 			'map.postcard.grayline' => 'SHOW GRAYLINE',
 			'map.postcard.sectionsAndOrder' => 'SUMMARY SECTIONS AND ORDERING',
@@ -7131,9 +7139,9 @@ extension on TranslationsQro {
 			'settings.radio.enterSends.sp' => 'S&P',
 			'settings.radio.enterSends.semantics' => ({required Object state}) => 'ENTER SENDS MESSAGES: ${state}. TAP TO CHANGE.',
 			'settings.radio.keyerSpeed.title' => 'KEYER SPEED',
-			'settings.radio.keyerSpeed.unit' => 'WPM',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} WPM',
 			'settings.radio.keyerSpeed.pillUnknown' => '– WPM',
 			'settings.radio.cwMessages.title' => 'CW KEYER MESSAGES',
@@ -7548,6 +7556,12 @@ extension on TranslationsQro {
 			'settings.accounts.fileTooLargeBytes' => ({required Object name, required Object size}) => '${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} BYTES',
 			'settings.accounts.fileUnreadable' => ({required Object error}) => 'COULDN\'T READ THAT FILE: ${error}',
 			'settings.accounts.fileEmpty' => ({required Object name}) => '${name} IS EMPTY',
+			'settings.accounts.certificatePassword' => 'PASSWORD FOR THIS CERTIFICATE FILE',
+			'settings.accounts.certificateWrongPassword' => ({required Object name}) => 'THE PASSWORD DOES NOT OPEN ${name}',
+			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} HOLDS NO PRIVATE KEY, SO IT CANNOT SIGN. SAVE THE CERTIFICATE AGAIN, WITH ITS KEY',
+			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} IS NOT A CERTIFICATE FILE (.P12)',
+			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} HOLDS A CERTIFICATE THIS APP CANNOT SIGN WITH',
+			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => 'THIS DEVICE HOLDS NO KEY FOR ${name}. CHOOSE THE FILE AGAIN TO SIGN FROM HERE',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'SAVE FAILED: ${error}',
 			'settings.accounts.loginFailed' => ({required Object error}) => 'LOGIN FAILED: ${error}',
 			'settings.accounts.lookupFailed' => 'ACCOUNTS ARE UNAVAILABLE RIGHT NOW — TRY AGAIN IN A MOMENT',
@@ -7639,6 +7653,8 @@ extension on TranslationsQro {
 			'settings.station.bleDeviceDescription' => 'THE SERIAL BRIDGE YOUR RADIO IS CONNECTED THROUGH, SUCH AS A LINK500MP IN MODE 4 OR A BLE SERIAL ADAPTER.',
 			'settings.station.bleScan' => 'SCAN FOR BLUETOOTH LE DEVICES…',
 			'settings.station.bleScanNoneFound' => 'NO BLUETOOTH LE DEVICES FOUND. CHECK THAT THE BRIDGE IS ON, NEARBY, AND IN ITS BLUETOOTH LE MODE (MODE 4 ON A LINK500MP).',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.bleScanFailed' => ({required Object reason}) => 'THE BLUETOOTH LE SCAN COULD NOT RUN: ${reason}',
 			'settings.station.bleOff' => 'BLUETOOTH IS TURNED OFF.',
 			'settings.station.bleDenied' => 'BLUETOOTH PERMISSION WAS NOT GRANTED. ALLOW IT IN SYSTEM SETTINGS, THEN TRY AGAIN.',
@@ -7646,8 +7662,6 @@ extension on TranslationsQro {
 			'settings.station.bleStarting' => 'BLUETOOTH IS STILL STARTING UP. TRY AGAIN IN A MOMENT.',
 			'settings.station.bleConnectFailed' => 'CANNOT REACH THE BLUETOOTH LE DEVICE. CHECK THAT IT\'S ON, NEARBY, AND NOT CONNECTED TO ANOTHER APP.',
 			'settings.station.bleNoSerialService' => ({required Object services}) => 'THIS BLUETOOTH LE DEVICE HAS NO SERIAL SERVICE THE APP RECOGNIZES. PLEASE REPORT IT WITH ITS SERVICES: ${services}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.baudRate' => 'SPEED (BAUD)',
 			'settings.station.baudRateDescription' => 'MUST MATCH THE RADIO\'S CAT MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE AND NO ERROR.',
 			'settings.station.serialRtsHigh' => 'HOLD RTS HIGH',
@@ -8153,6 +8167,8 @@ extension on TranslationsQro {
 			'settings.station.keyOnDevice' => ({required Object device}) => 'KEY ON ${device}',
 			'settings.station.trackStationInfo' => 'TRACK STATION INFO FOR EACH QSO',
 			'settings.station.includeStationInfoInAdif' => 'INCLUDE IN ADIF EXPORTS',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.whatToTrack' => 'WHAT TO TRACK?',
 			'settings.station.trackFieldRig' => 'TRANSCEIVER',
 			'settings.station.trackFieldPower' => 'POWER',
@@ -8160,8 +8176,6 @@ extension on TranslationsQro {
 			'settings.station.trackFieldAntenna' => 'ANTENNA',
 			'settings.station.trackFieldKey' => 'CW KEY',
 			'settings.station.placeholderConnectDelay' => 'CONNECT DELAY (MS)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.placeholderConnectDelayDescription' => 'HOW LONG THE SIMULATED HANDSHAKE TAKES. BLANK OR 0 CONNECTS INSTANTLY.',
 			'settings.station.placeholderDropAfter' => 'DROP AFTER (SECONDS)',
 			'settings.station.placeholderDropAfterDescription' => 'CLOSE THE CONNECTION ON ITS OWN, TO EXERCISE THE RECONNECT PATH. BLANK OR 0 NEVER DROPS.',
@@ -8667,6 +8681,8 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.addMidi' => 'ADD MIDI CONTROL',
 			'keyboardShortcuts.editor.listeningMidi' => 'PRESS A BUTTON ON YOUR MIDI CONTROLLER…',
 			'keyboardShortcuts.editor.listeningMidiHint' => 'PRESS ADD MIDI CONTROL AGAIN TO STOP',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.editor.midiNoController' => 'NO MIDI CONTROLLER IS CONNECTED. ADD ONE IN STATION CONFIGURATION.',
 			'keyboardShortcuts.editor.midiMappedInController' => ({required Object controller}) => 'THAT CONTROL IS MAPPED IN ${controller}’S OWN SETTINGS, WHICH WIN OVER A SHORTCUT.',
 			'keyboardShortcuts.editor.midiAlready' => 'THAT CONTROL IS ALREADY HERE.',
@@ -8674,8 +8690,6 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.midiCap' => ({required Object control}) => 'MIDI ${control}',
 			'keyboardShortcuts.editor.add' => 'ADD',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} BELONGS TO THE LOGGING FIELDS OR A DIALOG, AND CAN’T BE CHANGED.',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} IS HOW CALLSIGNS ARE TYPED. HOLD CMD, CTRL OR ALT WITH IT.',
 			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => 'THE SYSTEM MAY TAKE ${keys} BEFORE THE APP SEES IT.',
 			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} IS ALSO TYPED IN THE CALL FIELD, FOR THE TIME COMMANDS AND BAND TAGS. BOUND, THE SHORTCUT WINS THERE.',

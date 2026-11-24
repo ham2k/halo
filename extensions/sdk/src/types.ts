@@ -2874,12 +2874,15 @@ export interface SyncTransportHook {
 export interface AccountField {
   key: string
   label: string
-  type: "text" | "email" | "secret" | "file"
+  /// `certificate` (extension API 32): a PKCS#12 file (`.p12`) and its
+  /// password, opened by the host, which keeps the private key. Read the
+  /// certificate with `readAccountCertificate`, sign with `host.sign`.
+  type: "text" | "email" | "secret" | "file" | "certificate"
   preface?: string
   postface?: string
-  /// `file` only: what the picker offers, as file extensions without the
-  /// dot and MIME types. A hint the platform may ignore; check the bytes.
-  /// Without `extensions` the picker offers every file.
+  /// `file` and `certificate`: what the picker offers, as file extensions
+  /// without the dot and MIME types. A hint the platform may ignore; check
+  /// the bytes. Without `extensions` the picker offers every file.
   accept?: { extensions?: string[]; mimeTypes?: string[] }
   /// `file` only: the largest file the field takes, in bytes. The app holds
   /// every file field to 65,536 whatever this asks.

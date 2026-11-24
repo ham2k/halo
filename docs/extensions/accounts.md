@@ -61,6 +61,20 @@ registerHook("account", {
   `maxBytes` refuses a larger file; no file field holds more than 64 KiB.
   Parsing the file, and asking for any password it needs in a `secret`
   field beside it, are yours.
+- **A `certificate` field** holds a signing certificate whose private key
+  your extension never sees. The operator picks a PKCS#12 file (`.p12`) and
+  types its password, and the app opens it on Save and on Test. It keeps the
+  key itself, on this device, and stores neither the file nor the password.
+  Extension API 32.
+  - **Read the certificate** with `readAccountCertificate(credentials, key)`:
+    its DER bytes, its serial number in decimal, its validity in
+    milliseconds, and its subject and issuer attributes and its extensions,
+    each keyed by OID. Its file name is at `credentials["<key>:name"]`.
+  - **Sign** with `host.sign(key, data, hash)` (see [host.md](host.md)).
+  - **What opens:** one RSA key and exactly one certificate that matches it,
+    in the PBES2 (AES) or the older RC2 and 3DES encryption. The operator is
+    told when the password is wrong, when the file holds no key, and when it
+    is not a `.p12`.
 - **`testCredentials`** answers a sentence for the operator. Throw, or
   answer a sentence that says so, when the login fails; the app shows it.
 - **`host.setAccountSession(session)`** stores a session (a token, an

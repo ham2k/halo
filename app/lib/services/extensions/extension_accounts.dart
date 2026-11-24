@@ -20,6 +20,7 @@ mixin _ExtensionAccounts {
   ExtensionHost? get _host;
   Future<void>? get _starting;
   ExtensionKeychainValues get keychainValues;
+  AccountKeyStore get accountKeys;
 
   final FlutterSecureStorage _secureStorage = EditionSecureStorage();
 
@@ -129,6 +130,12 @@ mixin _ExtensionAccounts {
     final declared = _accountSynchronizable[kvKey] ?? false;
     return (mOptions: macKeychainOptions, iOptions: IOSOptions(accountName: iosKeychainService, synchronizable: declared));
   }
+
+  /// The options account item [name] was written with: a certificate's key
+  /// never synchronizes, while the credentials and the session follow their
+  /// account's declaration.
+  Future<({MacOsOptions mOptions, IOSOptions iOptions})> _accountItemOptions(String name) async =>
+      name.startsWith('account_keys_') ? accountKeyOptions : _accountKeychainOptions(name.replaceFirst(RegExp(r'^account_(creds|session)_'), ''));
 
   /// Every extension-declared account, or null when the extensions could not
   /// be asked at all — no runtime yet, a dead one, or the fan-out failing or
@@ -245,6 +252,14 @@ mixin _ExtensionAccounts {
     final o = await _accountKeychainOptions(kvKey);
     await _deleteAccountItem('account_creds_$kvKey', o);
     await _deleteAccountItem('account_session_$kvKey', o);
+    try {
+      await accountKeys.remove(kvKey);
+    } catch (e, st) {
+      // `host.sign` refuses a field the credentials no longer name, so the
+      // key no longer signs; but a private key the operator disconnected is
+      // still on the device.
+      ErrorReportingService.report(e, st, context: 'accounts:remove-keys');
+    }
     _accountItems.remove(kvKey);
     _host?.invalidateHookContext();
   }
@@ -274,6 +289,7 @@ mixin _ExtensionAccounts {
   Future<void> copyExtensionSecrets({required String from, required String to}) async {
     await copyExtensionKeychainItems(_secureStorage, from: from, to: to, copyOne: _copyAccountItem);
     await keychainValues.copy(from: from, to: to);
+    await accountKeys.copyExtension(from: from, to: to);
   }
 
   /// Reads one account item and writes it under another name, each with the
@@ -282,10 +298,8 @@ mixin _ExtensionAccounts {
   /// [_accountKeychainOptions], because an item written under one set of
   /// options is not found by a read issued with another.
   Future<void> _copyAccountItem(String from, String to) async {
-    final fromKey = from.replaceFirst(RegExp(r'^account_(creds|session)_'), '');
-    final toKey = to.replaceFirst(RegExp(r'^account_(creds|session)_'), '');
-    final fromOptions = await _accountKeychainOptions(fromKey);
-    final toOptions = await _accountKeychainOptions(toKey);
+    final fromOptions = await _accountItemOptions(from);
+    final toOptions = await _accountItemOptions(to);
     if (await _secureStorage.read(key: to, mOptions: toOptions.mOptions, iOptions: toOptions.iOptions) != null) return;
     final value = await _secureStorage.read(key: from, mOptions: fromOptions.mOptions, iOptions: fromOptions.iOptions);
     if (value == null) return;

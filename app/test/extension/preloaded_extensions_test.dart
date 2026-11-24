@@ -612,13 +612,17 @@ void main() {
     // keychain this build has to use. Treating enumeration as reliable meant
     // the copy did nothing at all and reported a platform exception in place
     // of the work it skipped — an operator saw their SOTA login simply gone.
-    test('falls back to the account pair, whose names are fixed by convention', () async {
+    test("falls back to the account's items, whose names are fixed by convention", () async {
       final copied = <String, String>{};
       await copyExtensionKeychainItems(const FlutterSecureStorage(), from: 'sota', to: 'ham2k-sota', copyOne: (from, to) async => copied[from] = to);
-      expect(copied, {'account_creds_sota': 'account_creds_ham2k-sota', 'account_session_sota': 'account_session_ham2k-sota'});
+      expect(copied, {
+        'account_creds_sota': 'account_creds_ham2k-sota',
+        'account_session_sota': 'account_session_ham2k-sota',
+        'account_keys_sota': 'account_keys_ham2k-sota',
+      });
     });
 
-    test('and the uninstall removes that same pair rather than nothing', () async {
+    test('and the uninstall removes those same items rather than nothing', () async {
       final deleted = <String>[];
       await forgetExtensionKeychainItems(
         const FlutterSecureStorage(),
@@ -628,7 +632,9 @@ void main() {
           return true;
         },
       );
-      expect(deleted, ['account_creds_ham2k-sota', 'account_session_ham2k-sota']);
+      // The signing key among them: a private key must not outlive the
+      // extension whose certificate it was.
+      expect(deleted, ['account_creds_ham2k-sota', 'account_session_ham2k-sota', 'account_keys_ham2k-sota']);
     });
   });
 }

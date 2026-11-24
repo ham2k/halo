@@ -16,7 +16,9 @@ import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
+import 'package:halo_widgets/halo_widgets.dart' show SecretTextField;
 import 'package:ham2k_logger/main.dart';
+import 'package:ham2k_logger/services/extensions/account_keys.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/services/file_pick.dart' show PickedFileTooLarge;
@@ -31,15 +33,20 @@ class _AccountExtensionService extends ExtensionServiceWithFakeHost {
   _AccountExtensionService(super.mockHost);
   final Map<String, Map<String, String>> store = {};
 
+  /// Secure storage that will not answer a read, or refuses a write.
+  bool unreadable = false;
+  bool unwritable = false;
+
   @override
-  Future<Map<String, String>> getAccountCredentials(String kvKey) async => store[kvKey] ?? const {};
+  Future<Map<String, String>?> getAccountCredentials(String kvKey) async => unreadable ? null : store[kvKey] ?? const {};
   @override
   Future<void> setAccountCredentials(String kvKey, Map<String, String> credentials) async {
+    if (unwritable) throw StateError('keychain refused the write');
     store[kvKey] = credentials;
   }
 }
 
-Map<String, dynamic> _definition({int? maxBytes}) => {
+Map<String, dynamic> _definition({int? maxBytes, String type = 'file'}) => {
   'key': 'n0dev-lotw',
   'ok': true,
   'value': {
@@ -51,7 +58,7 @@ Map<String, dynamic> _definition({int? maxBytes}) => {
       {
         'key': 'certificate',
         'label': 'Certificate',
-        'type': 'file',
+        'type': type,
         'accept': {
           'extensions': ['p12'],
         },
@@ -62,15 +69,72 @@ Map<String, dynamic> _definition({int? maxBytes}) => {
   },
 };
 
-typedef _Harness = ({_AccountExtensionService extensions, List<Map<String, dynamic>> tested});
+typedef _Harness = ({_AccountExtensionService extensions, List<Map<String, dynamic>> tested, _FakeKeys keys});
 
-Future<_Harness> _openPane(WidgetTester tester, {int? maxBytes, Map<String, String>? stored}) async {
+/// The key store, recorded: what a Save keeps, adds and drops, and what a
+/// Test signs with.
+class _FakeKeys extends AccountKeyStore {
+  final Map<String, Map<String, Uint8List>> held = {};
+  int updates = 0;
+  bool undoFails = false;
+
+  /// Keys [withKeys] lent, by field, as each Test saw them.
+  final List<Set<String>> tried = [];
+
+  @override
+  Future<UndoKeys> update(String kvKey, Map<String, Uint8List> added, {required Set<String> keep}) async {
+    updates++;
+    final before = held[kvKey];
+    final kept = {
+      for (final MapEntry(:key, :value) in (before ?? const {}).entries)
+        if (keep.contains(key)) key: value,
+    };
+    held[kvKey] = {...kept, ...added};
+    return () async {
+      if (undoFails) throw StateError('keychain refused the undo');
+      before == null ? held.remove(kvKey) : held[kvKey] = before;
+    };
+  }
+
+  @override
+  Future<void> remove(String kvKey) async => held.remove(kvKey);
+
+  @override
+  Future<bool> holds(String kvKey, String field) async => held[kvKey]?.containsKey(field) ?? false;
+
+  @override
+  Future<void> forgetExtension(String key) async => held.removeWhere((kvKey, _) => kvKey == key || kvKey.startsWith('${key}_'));
+
+  @override
+  Future<void> copyExtension({required String from, required String to}) async {}
+
+  @override
+  Future<bool> extensionCopied({required String from, required String to}) async => true;
+
+  @override
+  Future<T> withKeys<T>(String kvKey, Map<String, Uint8List> keys, Future<T> Function() body) {
+    tried.add(keys.keys.toSet());
+    return super.withKeys(kvKey, keys, body);
+  }
+
+  @override
+  Future<Uint8List> signStored(String kvKey, String field, Uint8List data, String hash) => throw UnimplementedError();
+}
+
+Future<_Harness> _openPane(
+  WidgetTester tester, {
+  int? maxBytes,
+  Map<String, String>? stored,
+  String type = 'file',
+  Map<String, Map<String, Uint8List>>? heldKeys,
+  bool unreadable = false,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final settings = SettingsService(await SharedPreferences.getInstance());
   final tested = <Map<String, dynamic>>[];
   final extensions = _AccountExtensionService(
     FakeExtensionHost({
-      'account:*:getDefinition': [_definition(maxBytes: maxBytes)],
+      'account:*:getDefinition': [_definition(maxBytes: maxBytes, type: type)],
       'account:n0dev-lotw:testCredentials': (Object? args) {
         tested.add((args as Map).cast<String, dynamic>());
         return 'Signed in';
@@ -78,6 +142,9 @@ Future<_Harness> _openPane(WidgetTester tester, {int? maxBytes, Map<String, Stri
     }),
   );
   extensions.settings = settings;
+  final keys = _FakeKeys()..held.addAll({...?heldKeys});
+  extensions.accountKeys = keys;
+  extensions.unreadable = unreadable;
   extensions.debugSetAvailableExtensions([ExtensionInfo(key: 'n0dev-lotw', file: 'n0dev-lotw.js', core: false, name: 'LoTW')]);
   if (stored != null) extensions.store['n0dev-lotw'] = stored;
   final services = HaLoServices(HaLoDatabase(NativeDatabase.memory()), settings, extensions: extensions);
@@ -92,7 +159,7 @@ Future<_Harness> _openPane(WidgetTester tester, {int? maxBytes, Map<String, Stri
   );
   unawaited(showAccountDialogByKey(services, 'n0dev-lotw'));
   await tester.pumpAndSettle();
-  return (extensions: extensions, tested: tested);
+  return (extensions: extensions, tested: tested, keys: keys);
 }
 
 /// Answers the next pick with [answer]: a file, null for a cancel, or a throw
@@ -135,9 +202,17 @@ Future<void> _press(WidgetTester tester, Finder button) async {
 }
 
 /// Lets a read that finished outside the event queue land in the dialog.
+/// A certificate opens by real key derivation, which on a loaded machine
+/// outlasts any fixed [wait]: its spinner is waited out, or pumpAndSettle
+/// times out on it.
 Future<void> _settleRead(WidgetTester tester, {Duration wait = Duration.zero}) async {
   await tester.runAsync(() => Future<void>.delayed(wait));
   await tester.runAsync(() => pumpEventQueue());
+  await tester.pump();
+  for (var i = 0; i < 200 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+  }
   await tester.pumpAndSettle();
 }
 
@@ -366,6 +441,155 @@ void main() {
 
     expect(find.textContaining('provider went away'), findsOneWidget);
     expect(find.text(t.settings.accounts.noFileChosen), findsOneWidget);
+  });
+
+  group('a certificate field', () {
+    const storedCertificate = {'certificate': '{"stored":true}', 'certificate:name': 'W1AW.p12'};
+    final heldKey = {
+      'n0dev-lotw': {
+        'certificate': Uint8List.fromList([1]),
+      },
+    };
+    final p12 = File('test/fixtures/pkcs12/synthetic-current.p12').readAsBytesSync();
+    XFile pickedP12() => XFile.fromData(p12, name: 'W1AW.p12', path: 'W1AW.p12');
+    Finder password() => find.widgetWithText(SecretTextField, t.settings.accounts.certificatePassword);
+
+    /// Saves, letting the file open off the event queue first.
+    Future<void> saveAndSettle(WidgetTester tester) async {
+      await tester.tap(_save);
+      await _settleRead(tester, wait: const Duration(milliseconds: 500));
+    }
+
+    testWidgets('a picked file is opened on Save: the certificate is stored, the key kept apart, the file and password nowhere', (tester) async {
+      final h = await _openPane(tester, type: 'certificate');
+      _answerPicks(pickedP12);
+      await _press(tester, _choose);
+      await tester.enterText(password(), 'ferry-fixture');
+      await saveAndSettle(tester);
+
+      final stored = h.extensions.store['n0dev-lotw']!;
+      final view = jsonDecode(stored['certificate']!) as Map<String, dynamic>;
+      expect((view['subject'] as List).map((a) => (a as Map)['value']), contains('W1AW'));
+      expect(stored['certificate:name'], 'W1AW.p12');
+      // Only the public half: neither the file nor its password is kept.
+      expect(stored.values, isNot(contains(base64Encode(p12))));
+      expect(stored.values.any((v) => v.contains('ferry-fixture')), isFalse);
+      expect(h.keys.held['n0dev-lotw']!.keys, ['certificate']);
+    });
+
+    testWidgets('a wrong password says so under the field, and nothing is saved', (tester) async {
+      final h = await _openPane(tester, type: 'certificate');
+      _answerPicks(pickedP12);
+      await _press(tester, _choose);
+      await tester.enterText(password(), 'wrong');
+      await saveAndSettle(tester);
+
+      expect(find.text(t.settings.accounts.certificateWrongPassword(name: 'W1AW.p12')), findsOneWidget);
+      expect(h.extensions.store, isEmpty);
+      expect(h.keys.held, isEmpty);
+    });
+
+    testWidgets('a stored certificate stays through a Save, asks no password, and Remove drops its key', (tester) async {
+      // Saved again without touching it, a certificate whose key the store
+      // dropped would be named in the credentials and sign with nothing.
+      final h = await _openPane(tester, type: 'certificate', stored: storedCertificate, heldKeys: heldKey);
+      expect(find.text('W1AW.p12'), findsOneWidget);
+      expect(find.text(t.settings.accounts.certificateNotOnDevice(name: 'W1AW.p12')), findsNothing);
+      expect(password(), findsNothing);
+      await saveAndSettle(tester);
+      expect(h.extensions.store['n0dev-lotw']!['certificate'], '{"stored":true}');
+      expect(h.keys.held['n0dev-lotw']!.keys, ['certificate']);
+
+      final again = await _openPane(tester, type: 'certificate', stored: h.extensions.store['n0dev-lotw'], heldKeys: heldKey);
+      await _press(tester, _remove);
+      await saveAndSettle(tester);
+      expect(again.keys.held['n0dev-lotw'], anyOf(isNull, isEmpty));
+      expect(again.extensions.store['n0dev-lotw']!.containsKey('certificate'), isFalse);
+    });
+
+    testWidgets('a stored certificate this device has no key for says so, and stays chosen', (tester) async {
+      // Synchronized credentials reach a device the key never does. Shown as
+      // chosen and nothing more, every upload there fails at its signature;
+      // and dropped from the credentials, a Save would sync the loss back to
+      // the device that has the key.
+      final h = await _openPane(tester, type: 'certificate', stored: storedCertificate);
+      await _settleRead(tester);
+      expect(find.text(t.settings.accounts.certificateNotOnDevice(name: 'W1AW.p12')), findsOneWidget);
+      await saveAndSettle(tester);
+      expect(h.extensions.store['n0dev-lotw']!['certificate'], '{"stored":true}');
+    });
+
+    testWidgets('Test signs with the key of a file just picked, and keeps nothing', (tester) async {
+      // The stored key is the old certificate's, or none: a Test signing
+      // with it checks a certificate the operator is replacing.
+      final h = await _openPane(tester, type: 'certificate');
+      _answerPicks(pickedP12);
+      await _press(tester, _choose);
+      await tester.enterText(password(), 'ferry-fixture');
+      await tester.tap(find.widgetWithText(TextButton, t.settings.accounts.test));
+      await _settleRead(tester, wait: const Duration(milliseconds: 500));
+      expect(h.tested, isNotEmpty);
+      expect(h.keys.tried.last, {'certificate'});
+      expect(h.keys.held, isEmpty);
+    });
+
+    testWidgets('a second Save while the first opens the file saves once, and closes only the dialog', (tester) async {
+      // Each Save ends in a pop: two would close the screen under the dialog.
+      final h = await _openPane(tester, type: 'certificate');
+      _answerPicks(pickedP12);
+      await _press(tester, _choose);
+      await tester.enterText(password(), 'ferry-fixture');
+      await tester.tap(_save);
+      await tester.tap(_save, warnIfMissed: false);
+      await _settleRead(tester, wait: const Duration(milliseconds: 500));
+      expect(h.keys.updates, 1);
+      expect(find.byType(Scaffold), findsOneWidget);
+    });
+
+    testWidgets('credentials that fail to save put the keys back', (tester) async {
+      // Left as written, the store signs with the new key while the
+      // credentials still send the old certificate: every upload rejected.
+      final h = await _openPane(tester, type: 'certificate', stored: storedCertificate, heldKeys: heldKey);
+      h.extensions.unwritable = true;
+      _answerPicks(pickedP12);
+      await _press(tester, _choose);
+      await tester.enterText(password(), 'ferry-fixture');
+      await saveAndSettle(tester);
+      expect(h.keys.updates, 1);
+      expect(h.keys.held['n0dev-lotw']!['certificate'], [1]);
+    });
+
+    testWidgets('keys that cannot be put back are dropped, and the fields say to choose the files again', (tester) async {
+      // Left as the failed undo left them, the keys may sign the stored
+      // certificate's uploads with another certificate's key: every one
+      // rejected, with nothing on screen saying why.
+      final h = await _openPane(tester, type: 'certificate', stored: storedCertificate, heldKeys: heldKey);
+      h.extensions.unwritable = true;
+      h.keys.undoFails = true;
+      await saveAndSettle(tester);
+      expect(h.keys.held['n0dev-lotw'], isNull);
+      expect(find.text(t.settings.accounts.certificateNotOnDevice(name: 'W1AW.p12')), findsOneWidget);
+    });
+
+    testWidgets('a Save after the stored credentials could not be read leaves the keys alone', (tester) async {
+      // The fields then show no certificate, and keeping none would delete a
+      // key only the original file can bring back.
+      final h = await _openPane(tester, type: 'certificate', heldKeys: heldKey, unreadable: true);
+      await saveAndSettle(tester);
+      expect(h.keys.held['n0dev-lotw']!['certificate'], [1]);
+    });
+
+    testWidgets('a file picked after the stored credentials could not be read keeps its key', (tester) async {
+      // Its credentials are saved naming it; without its key, every
+      // signature fails and the dialog says to choose the file just chosen.
+      final h = await _openPane(tester, type: 'certificate', unreadable: true);
+      _answerPicks(pickedP12);
+      await _press(tester, _choose);
+      await tester.enterText(password(), 'ferry-fixture');
+      await saveAndSettle(tester);
+      expect(h.extensions.store['n0dev-lotw']!['certificate'], isNotNull);
+      expect(h.keys.held['n0dev-lotw']!.keys, ['certificate']);
+    });
   });
 
   group('accountFileTypeGroups', () {

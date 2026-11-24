@@ -249,6 +249,7 @@ class _Translations$extensionsPanel$cw extends Translations$extensionsPanel$en {
 	@override String get sourceHam2k => '— ···· · / ···· ·— —— ··——— —·— / —·—· ·— — ·— ·—·· ——— ——·';
 	@override String get sourceFile => '·— / ··—· ·· ·—·· ·';
 	@override String secretsNotRemoved({required Object name}) => '— ···· · / ··· ·— ···— · —·· / ·—·· ——— ——· ·· —· ··· / ··—· ——— ·—· / ${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / ·— ·—·· ·—·· / —··· · / ·—· · —— ——— ···— · —·· ——··—— / ··· ——— / ·· — / ·—— ·— ··· / —· ——— — / ·· —· ··· — ·— ·—·· ·—·· · —·· ·—·—·— / — ···· · / ···— · ·—· ··· ·· ——— —· / —·—— ——— ··— / ···· ·— ···— · / ·· ··· / ··— —· —·—· ···· ·— —· ——· · —·· ·—·—·—';
+	@override String secretsNotCarried({required Object name}) => '— ···· · / ··· ·— ···— · —·· / ·—·· ——— ——· ·· —· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / ·— ·—·· ·—·· / —··· · / —·—· ——— ·——· ·· · —·· / — ——— / ${name} ——··—— / ··· ——— / ·· — / ·—— ·— ··· / —· ——— — / ·· —· ··· — ·— ·—·· ·—·· · —·· ·—·—·— / — ···· · / · —··— — · —· ··· ·· ——— —· / ·· — / ·—· · ·——· ·—·· ·— —·—· · ··· / ·· ··· / ··— —· —·—· ···· ·— —· ——· · —·· ·—·—·—';
 	@override String installSourceUnknown({required Object name}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / — · ·—·· ·—·· / ·—— ···· · ·—· · / — ···· · / ·· —· ··· — ·— ·—·· ·—·· · —·· / ${name} / —·—· ·— —— · / ··—· ·—· ——— —— ——··—— / ··· ——— / ·· — / ·—— ·— ··· / —· ——— — / ··— ·——· —·· ·— — · —·· ·—·—·—';
 	@override String downloadFailed({required Object source, required Object status}) => '${source} / ·—· · — ··— ·—· —· · —·· / ${status} / ··—· ——— ·—· / — ···· ·— — / · —··— — · —· ··· ·· ——— —· ·—·—·—';
 	@override String get downloadTooLarge => '— ···· ·— — / —·· ——— ·—— —· ·—·· ——— ·— —·· / ·· ··· / ··—· ·— ·—· / — ——— ——— / ·—·· ·— ·—· ——· · / — ——— / —··· · / ·— —· / · —··— — · —· ··· ·· ——— —· ·—·—·—';
@@ -3008,6 +3009,12 @@ class _Translations$settings$accounts$cw extends Translations$settings$accounts$
 	@override String fileTooLargeBytes({required Object name, required Object size}) => '${name} / ·· ··· / — ——— ——— / ·—·· ·— ·—· ——· · ———··· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· — / — ·— —·— · ··· / ·— / ··—· ·· ·—·· · / ——— ··—· / ··— ·——· / — ——— / ${size} / —··· —·—— — · ···';
 	@override String fileUnreadable({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ·—· · ·— —·· / — ···· ·— — / ··—· ·· ·—·· · ———··· / ${error}';
 	@override String fileEmpty({required Object name}) => '${name} / ·· ··· / · —— ·——· — —·——';
+	@override String get certificatePassword => '·——· ·— ··· ··· ·—— ——— ·—· —·· / ··—· ——— ·—· / — ···· ·· ··· / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ··—· ·· ·—·· ·';
+	@override String certificateWrongPassword({required Object name}) => '— ···· · / ·——· ·— ··· ··· ·—— ——— ·—· —·· / —·· ——— · ··· / —· ——— — / ——— ·——· · —· / ${name}';
+	@override String certificateNoKey({required Object name}) => '${name} / ···· ——— ·—·· —·· ··· / —· ——— / ·——· ·—· ·· ···— ·— — · / —·— · —·—— ——··—— / ··· ——— / ·· — / —·—· ·— —· —· ——— — / ··· ·· ——· —· ·—·—·— / ··· ·— ···— · / — ···· · / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ·— ——· ·— ·· —· ——··—— / ·—— ·· — ···· / ·· — ··· / —·— · —·——';
+	@override String certificateNotPkcs12({required Object name}) => '${name} / ·· ··· / —· ——— — / ·— / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ··—· ·· ·—·· · / —·——· ·—·—·— ·——· ·———— ··——— —·——·—';
+	@override String certificateUnsupported({required Object name}) => '${name} / ···· ——— ·—·· —·· ··· / ·— / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / — ···· ·· ··· / ·— ·——· ·——· / —·—· ·— —· —· ——— — / ··· ·· ——· —· / ·—— ·· — ····';
+	@override String certificateNotOnDevice({required Object name}) => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ···· ——— ·—·· —·· ··· / —· ——— / —·— · —·—— / ··—· ——— ·—· / ${name} ·—·—·— / —·—· ···· ——— ——— ··· · / — ···· · / ··—· ·· ·—·· · / ·— ——· ·— ·· —· / — ——— / ··· ·· ——· —· / ··—· ·—· ——— —— / ···· · ·—· ·';
 	@override String saveFailed({required Object error}) => '··· ·— ···— · / ··—· ·— ·· ·—·· · —·· ———··· / ${error}';
 	@override String loginFailed({required Object error}) => '·—·· ——— ——· ·· —· / ··—· ·— ·· ·—·· · —·· ———··· / ${error}';
 	@override String get lookupFailed => '·— —·—· —·—· ——— ··— —· — ··· / ·— ·—· · / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·—· ·· ——· ···· — / —· ——— ·—— / — / — ·—· —·—— / ·— ——· ·— ·· —· / ·· —· / ·— / —— ——— —— · —· —';
@@ -5714,6 +5721,7 @@ extension on TranslationsCw {
 			'extensionsPanel.sourceHam2k' => '— ···· · / ···· ·— —— ··——— —·— / —·—· ·— — ·— ·—·· ——— ——·',
 			'extensionsPanel.sourceFile' => '·— / ··—· ·· ·—·· ·',
 			'extensionsPanel.secretsNotRemoved' => ({required Object name}) => '— ···· · / ··· ·— ···— · —·· / ·—·· ——— ——· ·· —· ··· / ··—· ——— ·—· / ${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / ·— ·—·· ·—·· / —··· · / ·—· · —— ——— ···— · —·· ——··—— / ··· ——— / ·· — / ·—— ·— ··· / —· ——— — / ·· —· ··· — ·— ·—·· ·—·· · —·· ·—·—·— / — ···· · / ···— · ·—· ··· ·· ——— —· / —·—— ——— ··— / ···· ·— ···— · / ·· ··· / ··— —· —·—· ···· ·— —· ——· · —·· ·—·—·—',
+			'extensionsPanel.secretsNotCarried' => ({required Object name}) => '— ···· · / ··· ·— ···— · —·· / ·—·· ——— ——· ·· —· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / ·— ·—·· ·—·· / —··· · / —·—· ——— ·——· ·· · —·· / — ——— / ${name} ——··—— / ··· ——— / ·· — / ·—— ·— ··· / —· ——— — / ·· —· ··· — ·— ·—·· ·—·· · —·· ·—·—·— / — ···· · / · —··— — · —· ··· ·· ——— —· / ·· — / ·—· · ·——· ·—·· ·— —·—· · ··· / ·· ··· / ··— —· —·—· ···· ·— —· ——· · —·· ·—·—·—',
 			'extensionsPanel.installSourceUnknown' => ({required Object name}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / — · ·—·· ·—·· / ·—— ···· · ·—· · / — ···· · / ·· —· ··· — ·— ·—·· ·—·· · —·· / ${name} / —·—· ·— —— · / ··—· ·—· ——— —— ——··—— / ··· ——— / ·· — / ·—— ·— ··· / —· ——— — / ··— ·——· —·· ·— — · —·· ·—·—·—',
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} / ·—· · — ··— ·—· —· · —·· / ${status} / ··—· ——— ·—· / — ···· ·— — / · —··— — · —· ··· ·· ——— —· ·—·—·—',
 			'extensionsPanel.downloadTooLarge' => '— ···· ·— — / —·· ——— ·—— —· ·—·· ——— ·— —·· / ·· ··· / ··—· ·— ·—· / — ——— ——— / ·—·· ·— ·—· ——· · / — ——— / —··· · / ·— —· / · —··— — · —· ··· ·· ——— —· ·—·—·—',
@@ -6103,9 +6111,9 @@ extension on TranslationsCw {
 			'operation.layout.paneShowHeader' => '··· ···· ——— ·—— / ···· · ·— —·· · ·—·',
 			'operation.layout.paneShowHeaderTabset' => '·— ·—·· ·—— ·— —·—— ··· / ··· ···· ——— ·—— —· / ·—— ···· ·· ·—·· · / — ···· ·· ··· / ·——· ·— —· · / ··· ···· ·— ·—· · ··· / ·— / ——· ·—· ——— ··— ·——· / — / — ···· · / ···· · ·— —·· · ·—· / ·· ··· / ···· ——— ·—— / — ···· · / ——— — ···· · ·—· ··· / ·— ·—· · / ·—· · ·— —·—· ···· · —··',
 			'operation.layout.paneInherit' => '··· ·— —— · / ·— ··· / — ···· · / ·— ·——· ·——·',
-			'operation.layout.searchHint' => '··· · ·— ·—· —·—· ···· / ·——· ·— —· · ·—·· ···',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.searchHint' => '··· · ·— ·—· —·—· ···· / ·——· ·— —· · ·—·· ···',
 			'operation.layout.noPanelsMatch' => '—· ——— / ·——· ·— —· · ·—·· / —— ·— — —·—· ···· · ··· / —·—— ——— ··— ·—· / ··· · ·— ·—· —·—· ···· ·—·—·—',
 			'operation.layout.nothingToAdd' => '— ···· ·· ··· / ···— ·· · ·—— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ··· / ·— ·—·· ·—·· / ·——· ——— ··· ··· ·· —··· ·—·· · / ·——· ·— —· · ·—·· ···',
 			'operation.layout.addPanel' => ({required Object panel}) => '·— —·· —·· / ${panel}',
@@ -6617,9 +6625,9 @@ extension on TranslationsCw {
 			'map.postcard.nextPage' => '—· · —··— — / ·——· ·— ——· ·',
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => '·——· ·— ——· · / ${page} / ——— ··—· / ${count}',
 			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·—', other: '${count} / ——·— ···', ), 
-			'map.postcard.options' => '·——· ——— ··· — —·—· ·— ·—· —·· / ——— ·——· — ·· ——— —· ···',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.options' => '·——· ——— ··· — —·—· ·— ·—· —·· / ——— ·——· — ·· ——— —· ···',
 			'map.postcard.bandLegend' => '··· ···· ——— ·—— / —··· ·— —· —·· / ·—·· · ——· · —· —··',
 			'map.postcard.grayline' => '··· ···· ——— ·—— / ——· ·—· ·— —·—— ·—·· ·· —· ·',
 			'map.postcard.sectionsAndOrder' => '··· ··— —— —— ·— ·—· —·—— / ··· · —·—· — ·· ——— —· ··· / ·— —· —·· / ——— ·—· —·· · ·—· ·· —· ——·',
@@ -7131,9 +7139,9 @@ extension on TranslationsCw {
 			'settings.radio.enterSends.sp' => '··· ·—··· ·——·',
 			'settings.radio.enterSends.semantics' => ({required Object state}) => '· —· — · ·—· / ··· · —· —·· ··· / —— · ··· ··· ·— ——· · ··· ———··· / ${state} ·—·—·— / — ·— ·——· / — ——— / —·—· ···· ·— —· ——· · ·—·—·—',
 			'settings.radio.keyerSpeed.title' => '—·— · —·—— · ·—· / ··· ·——· · · —··',
-			'settings.radio.keyerSpeed.unit' => '·—— ·——· ——',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.keyerSpeed.unit' => '·—— ·——· ——',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} / ·—— ·——· ——',
 			'settings.radio.keyerSpeed.pillUnknown' => '– / ·—— ·——· ——',
 			'settings.radio.cwMessages.title' => '—·—· ·—— / —·— · —·—— · ·—· / —— · ··· ··· ·— ——· · ···',
@@ -7548,6 +7556,12 @@ extension on TranslationsCw {
 			'settings.accounts.fileTooLargeBytes' => ({required Object name, required Object size}) => '${name} / ·· ··· / — ——— ——— / ·—·· ·— ·—· ——· · ———··· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· — / — ·— —·— · ··· / ·— / ··—· ·· ·—·· · / ——— ··—· / ··— ·——· / — ——— / ${size} / —··· —·—— — · ···',
 			'settings.accounts.fileUnreadable' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ·—· · ·— —·· / — ···· ·— — / ··—· ·· ·—·· · ———··· / ${error}',
 			'settings.accounts.fileEmpty' => ({required Object name}) => '${name} / ·· ··· / · —— ·——· — —·——',
+			'settings.accounts.certificatePassword' => '·——· ·— ··· ··· ·—— ——— ·—· —·· / ··—· ——— ·—· / — ···· ·· ··· / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ··—· ·· ·—·· ·',
+			'settings.accounts.certificateWrongPassword' => ({required Object name}) => '— ···· · / ·——· ·— ··· ··· ·—— ——— ·—· —·· / —·· ——— · ··· / —· ——— — / ——— ·——· · —· / ${name}',
+			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} / ···· ——— ·—·· —·· ··· / —· ——— / ·——· ·—· ·· ···— ·— — · / —·— · —·—— ——··—— / ··· ——— / ·· — / —·—· ·— —· —· ——— — / ··· ·· ——· —· ·—·—·— / ··· ·— ···— · / — ···· · / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ·— ——· ·— ·· —· ——··—— / ·—— ·· — ···· / ·· — ··· / —·— · —·——',
+			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} / ·· ··· / —· ——— — / ·— / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ··—· ·· ·—·· · / —·——· ·—·—·— ·——· ·———— ··——— —·——·—',
+			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} / ···· ——— ·—·· —·· ··· / ·— / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / — ···· ·· ··· / ·— ·——· ·——· / —·—· ·— —· —· ——— — / ··· ·· ——· —· / ·—— ·· — ····',
+			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ···· ——— ·—·· —·· ··· / —· ——— / —·— · —·—— / ··—· ——— ·—· / ${name} ·—·—·— / —·—· ···· ——— ——— ··· · / — ···· · / ··—· ·· ·—·· · / ·— ——· ·— ·· —· / — ——— / ··· ·· ——· —· / ··—· ·—· ——— —— / ···· · ·—· ·',
 			'settings.accounts.saveFailed' => ({required Object error}) => '··· ·— ···— · / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
 			'settings.accounts.loginFailed' => ({required Object error}) => '·—·· ——— ——· ·· —· / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
 			'settings.accounts.lookupFailed' => '·— —·—· —·—· ——— ··— —· — ··· / ·— ·—· · / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·—· ·· ——· ···· — / —· ——— ·—— / — / — ·—· —·—— / ·— ——· ·— ·· —· / ·· —· / ·— / —— ——— —— · —· —',
@@ -7639,6 +7653,8 @@ extension on TranslationsCw {
 			'settings.station.bleDeviceDescription' => '— ···· · / ··· · ·—· ·· ·— ·—·· / —··· ·—· ·· —·· ——· · / —·—— ——— ··— ·—· / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· / — ···· ·—· ——— ··— ——· ···· ——··—— / ··· ··— —·—· ···· / ·— ··· / ·— / ·—·· ·· —· —·— ····· ————— ————— —— ·——· / ·· —· / —— ——— —·· · / ····— / ——— ·—· / ·— / —··· ·—·· · / ··· · ·—· ·· ·— ·—·· / ·— —·· ·— ·——· — · ·—· ·—·—·—',
 			'settings.station.bleScan' => '··· —·—· ·— —· / ··—· ——— ·—· / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · / —·· · ···— ·· —·—· · ··· …',
 			'settings.station.bleScanNoneFound' => '—· ——— / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · / —·· · ···— ·· —·—· · ··· / ··—· ——— ··— —· —·· ·—·—·— / —·—· ···· · —·—· —·— / — ···· ·— — / — ···· · / —··· ·—· ·· —·· ——· · / ·· ··· / ——— —· ——··—— / —· · ·— ·—· —··· —·—— ——··—— / ·— —· —·· / ·· —· / ·· — ··· / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · / —— ——— —·· · / —·——· —— ——— —·· · / ····— / ——— —· / ·— / ·—·· ·· —· —·— ····· ————— ————— —— ·——· —·——·— ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.bleScanFailed' => ({required Object reason}) => '— ···· · / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · / ··· —·—· ·— —· / —·—· ——— ··— ·—·· —·· / —· ——— — / ·—· ··— —· ———··· / ${reason}',
 			'settings.station.bleOff' => '—··· ·—·· ··— · — ——— ——— — ···· / ·· ··· / — ··— ·—· —· · —·· / ——— ··—· ··—· ·—·—·—',
 			'settings.station.bleDenied' => '—··· ·—·· ··— · — ——— ——— — ···· / ·——· · ·—· —— ·· ··· ··· ·· ——— —· / ·—— ·— ··· / —· ——— — / ——· ·—· ·— —· — · —·· ·—·—·— / ·— ·—·· ·—·· ——— ·—— / ·· — / ·· —· / ··· —·—— ··· — · —— / ··· · — — ·· —· ——· ··· ——··—— / — ···· · —· / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
@@ -7646,8 +7662,6 @@ extension on TranslationsCw {
 			'settings.station.bleStarting' => '—··· ·—·· ··— · — ——— ——— — ···· / ·· ··· / ··· — ·· ·—·· ·—·· / ··· — ·— ·—· — ·· —· ——· / ··— ·——· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ·· —· / ·— / —— ——— —— · —· — ·—·—·—',
 			'settings.station.bleConnectFailed' => '—·—· ·— —· —· ——— — / ·—· · ·— —·—· ···· / — ···· · / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · / —·· · ···— ·· —·—· · ·—·—·— / —·—· ···· · —·—· —·— / — ···· ·— — / ·· — ·————· ··· / ——— —· ——··—— / —· · ·— ·—· —··· —·—— ——··—— / ·— —· —·· / —· ——— — / —·—· ——— —· —· · —·—· — · —·· / — ——— / ·— —· ——— — ···· · ·—· / ·— ·——· ·——· ·—·—·—',
 			'settings.station.bleNoSerialService' => ({required Object services}) => '— ···· ·· ··· / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · / —·· · ···— ·· —·—· · / ···· ·— ··· / —· ——— / ··· · ·—· ·· ·— ·—·· / ··· · ·—· ···— ·· —·—· · / — ···· · / ·— ·——· ·——· / ·—· · —·—· ——— ——· —· ·· ——·· · ··· ·—·—·— / ·——· ·—·· · ·— ··· · / ·—· · ·——· ——— ·—· — / ·· — / ·—— ·· — ···· / ·· — ··· / ··· · ·—· ···— ·· —·—· · ··· ———··· / ${services}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.baudRate' => '··· ·——· · · —·· / —·——· —··· ·— ··— —·· —·——·—',
 			'settings.station.baudRateDescription' => '—— ··— ··· — / —— ·— — —·—· ···· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·— — / —— · —· ··— ·—·—·— / ·—— ·· — ···· / ·— / —— ·· ··· —— ·— — —·—· ···· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / ··· · —· —·· ··· / —··· ·— —·—· —·— / ——· ·— ·—· —··· ·— ——· · / ·— —· —·· / —· ——— / · ·—· ·—· ——— ·—· ·—·—·—',
 			'settings.station.serialRtsHigh' => '···· ——— ·—·· —·· / ·—· — ··· / ···· ·· ——· ····',
@@ -8153,6 +8167,8 @@ extension on TranslationsCw {
 			'settings.station.keyOnDevice' => ({required Object device}) => '—·— · —·—— / ——— —· / ${device}',
 			'settings.station.trackStationInfo' => '— ·—· ·— —·—· —·— / ··· — ·— — ·· ——— —· / ·· —· ··—· ——— / ··—· ——— ·—· / · ·— —·—· ···· / ——·— ··· ———',
 			'settings.station.includeStationInfoInAdif' => '·· —· —·—· ·—·· ··— —·· · / ·· —· / ·— —·· ·· ··—· / · —··— ·——· ——— ·—· — ···',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.whatToTrack' => '·—— ···· ·— — / — ——— / — ·—· ·— —·—· —·— ··——··',
 			'settings.station.trackFieldRig' => '— ·—· ·— —· ··· —·—· · ·· ···— · ·—·',
 			'settings.station.trackFieldPower' => '·——· ——— ·—— · ·—·',
@@ -8160,8 +8176,6 @@ extension on TranslationsCw {
 			'settings.station.trackFieldAntenna' => '·— —· — · —· —· ·—',
 			'settings.station.trackFieldKey' => '—·—· ·—— / —·— · —·——',
 			'settings.station.placeholderConnectDelay' => '—·—· ——— —· —· · —·—· — / —·· · ·—·· ·— —·—— / —·——· —— ··· —·——·—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.placeholderConnectDelayDescription' => '···· ——— ·—— / ·—·· ——— —· ——· / — ···· · / ··· ·· —— ··— ·—·· ·— — · —·· / ···· ·— —· —·· ··· ···· ·— —·— · / — ·— —·— · ··· ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / —·—· ——— —· —· · —·—· — ··· / ·· —· ··· — ·— —· — ·—·· —·—— ·—·—·—',
 			'settings.station.placeholderDropAfter' => '—·· ·—· ——— ·——· / ·— ··—· — · ·—· / —·——· ··· · —·—· ——— —· —·· ··· —·——·—',
 			'settings.station.placeholderDropAfterDescription' => '—·—· ·—·· ——— ··· · / — ···· · / —·—· ——— —· —· · —·—· — ·· ——— —· / ——— —· / ·· — ··· / ——— ·—— —· ——··—— / — ——— / · —··— · ·—· —·—· ·· ··· · / — ···· · / ·—· · —·—· ——— —· —· · —·—· — / ·——· ·— — ···· ·—·—·— / —··· ·—·· ·— —· —·— / ——— ·—· / ————— / —· · ···— · ·—· / —·· ·—· ——— ·——· ··· ·—·—·—',
@@ -8667,6 +8681,8 @@ extension on TranslationsCw {
 			'keyboardShortcuts.editor.addMidi' => '·— —·· —·· / —— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—··',
 			'keyboardShortcuts.editor.listeningMidi' => '·——· ·—· · ··· ··· / ·— / —··· ··— — — ——— —· / ——— —· / —·—— ——— ··— ·—· / —— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—·· ·—·· · ·—· …',
 			'keyboardShortcuts.editor.listeningMidiHint' => '·——· ·—· · ··· ··· / ·— —·· —·· / —— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—·· / ·— ——· ·— ·· —· / — ——— / ··· — ——— ·——·',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.editor.midiNoController' => '—· ——— / —— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—·· ·—·· · ·—· / ·· ··· / —·—· ——— —· —· · —·—· — · —·· ·—·—·— / ·— —·· —·· / ——— —· · / ·· —· / ··· — ·— — ·· ——— —· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· ·—·—·—',
 			'keyboardShortcuts.editor.midiMappedInController' => ({required Object controller}) => '— ···· ·— — / —·—· ——— —· — ·—· ——— ·—·· / ·· ··· / —— ·— ·——· ·——· · —·· / ·· —· / ${controller} ’ ··· / ——— ·—— —· / ··· · — — ·· —· ——· ··· ——··—— / ·—— ···· ·· —·—· ···· / ·—— ·· —· / ——— ···— · ·—· / ·— / ··· ···· ——— ·—· — —·—· ··— — ·—·—·—',
 			'keyboardShortcuts.editor.midiAlready' => '— ···· ·— — / —·—· ——— —· — ·—· ——— ·—·· / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / ···· · ·—· · ·—·—·—',
@@ -8674,8 +8690,6 @@ extension on TranslationsCw {
 			'keyboardShortcuts.editor.midiCap' => ({required Object control}) => '—— ·· —·· ·· / ${control}',
 			'keyboardShortcuts.editor.add' => '·— —·· —··',
 			'keyboardShortcuts.editor.refusedFixed' => ({required Object keys}) => '${keys} / —··· · ·—·· ——— —· ——· ··· / — ——— / — ···· · / ·—·· ——— ——· ——· ·· —· ——· / ··—· ·· · ·—·· —·· ··· / ——— ·—· / ·— / —·· ·· ·— ·—·· ——— ——· ——··—— / ·— —· —·· / —·—· ·— —· ’ — / —··· · / —·—· ···· ·— —· ——· · —·· ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.editor.refusedCallsign' => ({required Object keys}) => '${keys} / ·· ··· / ···· ——— ·—— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· ··· / ·— ·—· · / — —·—— ·——· · —·· ·—·—·— / ···· ——— ·—·· —·· / —·—· —— —·· ——··—— / —·—· — ·—· ·—·· / ——— ·—· / ·— ·—·· — / ·—— ·· — ···· / ·· — ·—·—·—',
 			'keyboardShortcuts.editor.reserved' => ({required Object keys}) => '— ···· · / ··· —·—— ··· — · —— / —— ·— —·—— / — ·— —·— · / ${keys} / —··· · ··—· ——— ·—· · / — ···· · / ·— ·——· ·——· / ··· · · ··· / ·· — ·—·—·—',
 			'keyboardShortcuts.editor.callField' => ({required Object keys}) => '${keys} / ·· ··· / ·— ·—·· ··· ——— / — —·—— ·——· · —·· / ·· —· / — ···· · / —·—· ·— ·—·· ·—·· / ··—· ·· · ·—·· —·· ——··—— / ··—· ——— ·—· / — ···· · / — ·· —— · / —·—· ——— —— —— ·— —· —·· ··· / ·— —· —·· / —··· ·— —· —·· / — ·— ——· ··· ·—·—·— / —··· ——— ··— —· —·· ——··—— / — ···· · / ··· ···· ——— ·—· — —·—· ··— — / ·—— ·· —· ··· / — ···· · ·—· · ·—·—·—',

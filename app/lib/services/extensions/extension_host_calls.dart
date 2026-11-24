@@ -25,6 +25,7 @@ class _ExtensionHostCalls {
     }
     return switch (method) {
       'getAccount' => _getAccount(params),
+      'sign' => _sign(params),
       'setAccountSession' => _setAccountSession(params),
       'getKeychain' => _getKeychain(params),
       'keychainSet' => _keychainSet(params),
@@ -113,6 +114,35 @@ class _ExtensionHostCalls {
   Future<dynamic> _keychainSet(Map<String, dynamic> params) async {
     await _service.keychainValues.write(_ownNamespace('keychainSet', params), params['key'], params['value']);
     return null;
+  }
+
+  /// `host.sign`: the bytes signed with the key of the caller's own account
+  /// field. Only an account in the caller's namespace, so one extension can
+  /// never sign with another's certificate.
+  Future<dynamic> _sign(Map<String, dynamic> params) async {
+    final kvKey = _ownAccountKvKey('sign', params);
+    final field = params['field'];
+    final data = params['data'];
+    final hash = params['hash'];
+    if (field is! String || data is! String || hash is! String || !kAccountSignHashes.contains(hash)) {
+      throw ExtensionHostException('sign takes a certificate field, Base64 data, and SHA-1 or SHA-256');
+    }
+    final List<int> bytes;
+    try {
+      bytes = base64Decode(data);
+    } on FormatException {
+      throw ExtensionHostException('sign: the data is not Base64');
+    }
+    if (bytes.length > kMaxSignBytes) throw ExtensionHostException('sign takes at most $kMaxSignBytes bytes');
+    // Only a certificate the account's credentials still name signs: a
+    // Disconnect whose key delete failed leaves the key, never the account.
+    if (!_service.accountKeys.isTrying(kvKey, field)) {
+      final account = await _getAccount(params) as Map<String, dynamic>;
+      if (account['unavailable'] == true) throw ExtensionHostException('sign: the account could not be read');
+      final credentials = account['credentials'];
+      if (credentials is! Map || (credentials[field] ?? '') == '') throw AccountKeyMissing(field);
+    }
+    return base64Encode(await _service.accountKeys.sign(kvKey, field, Uint8List.fromList(bytes), hash));
   }
 
   Future<dynamic> _getAccount(Map<String, dynamic> params) async {

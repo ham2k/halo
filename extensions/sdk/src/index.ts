@@ -75,7 +75,7 @@ import { adoptExtensionTimers, clearInterval, clearTimeout, setInterval, setTime
  * `^1.<api>.0` range names the oldest API an extension needs and admits every
  * later one.
  */
-export const API_VERSION = 31
+export const API_VERSION = 32
 
 export * from "./types.ts"
 export * from "./hookCategories.ts"
@@ -98,6 +98,7 @@ export * from "./refTransforms.ts"
 export * from "./templates.ts"
 export * from "./templateContext.ts"
 export * from "./testOperation.ts"
+export * from "./certificate.ts"
 export { base64ToBytes }
 
 interface KernelApi {
@@ -185,6 +186,10 @@ export function defineExtension(def: ExtensionDefinition): void {
     },
   })
 }
+
+/// The host's bound on the bytes one `host.sign` call signs (`kMaxSignBytes`
+/// in app/lib/services/extensions/account_keys.dart), checked here too.
+const MAX_SIGN_BYTES = 64 * 1024
 
 /// The host's bound on one `host.randomBytes` call (`kMaxRandomBytes` in
 /// packages/halo_extension_host/lib/src/engine_runtime.dart), checked here
@@ -765,6 +770,21 @@ export const host = {
     const bytes = typeof answer === "string" ? base64ToBytes(answer) : null
     if (bytes?.length !== length) throw new Error(`randomBytes asked for ${length} bytes and the host answered ${bytes?.length ?? "none"}`)
     return bytes
+  },
+
+  /// [data] signed with the private key of this extension's own account
+  /// field [field], a `certificate` field: RSASSA-PKCS1-v1_5 over [hash].
+  /// The key never leaves the host. Rejects when the field holds no
+  /// certificate, and for more than 64 KiB of data. Extension API 32.
+  async sign(field: string, data: Uint8Array, hash: "SHA-1" | "SHA-256"): Promise<Uint8Array> {
+    if (typeof field !== "string" || !field) throw new TypeError("sign names a certificate field")
+    if (!(data instanceof Uint8Array) || data.length > MAX_SIGN_BYTES) {
+      throw new RangeError(`sign takes a Uint8Array of at most ${MAX_SIGN_BYTES} bytes`)
+    }
+    if (hash !== "SHA-1" && hash !== "SHA-256") throw new RangeError("sign hashes with SHA-1 or SHA-256")
+    const answer = await hostCallFn()("sign", { field, data: bytesToBase64(data), hash })
+    if (typeof answer !== "string") throw new Error("sign: the host answered no signature")
+    return base64ToBytes(answer)
   },
 
   async dbLookupSelectOne(category: string, key: string): Promise<LookupRow | null> {

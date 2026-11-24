@@ -50,6 +50,12 @@ String get macKeychainService => MacKeychainMove.pending ? sharedMacKeychainServ
 /// synchronizable item, so macOS secrets stay on the device.
 MacOsOptions get macKeychainOptions => _macOptions(macKeychainService);
 
+/// The options of an account's signing keys (account_keys_io.dart): never
+/// synchronized, whatever the account declares, so a private key stays on
+/// the device it was chosen on.
+({MacOsOptions mOptions, IOSOptions iOptions}) get accountKeyOptions =>
+    (mOptions: macKeychainOptions, iOptions: const IOSOptions(accountName: iosKeychainService, synchronizable: false));
+
 MacOsOptions _macOptions(String service, {bool allowDialog = true}) =>
     MacOsOptions(usesDataProtectionKeychain: false, accountName: service, authenticationUIBehavior: allowDialog ? null : _authenticationUIFail);
 

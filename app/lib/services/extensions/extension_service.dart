@@ -8,6 +8,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:collection/collection.dart' show mergeSort;
 import 'package:crypto/crypto.dart' show sha256;
@@ -29,6 +30,7 @@ import '../fyi_service.dart';
 import 'export_type_registry.dart';
 import 'extension_account_cache.dart';
 import 'extension_info.dart';
+import 'account_keys.dart';
 import 'extension_keychain.dart';
 import 'extension_keychain_values.dart';
 import 'extension_force_disable.dart';
@@ -308,6 +310,12 @@ class ExtensionService
     recordName: (name) async => settings?.recordExtensionSecretName(name),
     forgetName: (name) async => settings?.forgetExtensionSecretNames((recorded) => recorded == name),
   );
+
+  /// The private keys of the accounts' `certificate` fields, which sign for
+  /// `host.sign` and never reach an extension (account_keys.dart). A test
+  /// swaps in its own.
+  @override
+  late AccountKeyStore accountKeys = createAccountKeyStore(_secureStorage);
 
   /// Who may call `getLocation` (manifest.json `requiresLocation`), resolved
   /// once at load time in [_start].

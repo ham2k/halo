@@ -93,8 +93,9 @@ import yazl from "yazl"
 /// scene answer's `openUrl` and a scene event's `modifiers`, the `import`
 /// hook category, `host.protocols` with the manifest's `protocols`, a
 /// `loggingControls` request's `qso.opStyle`, and a radio's `operating` in
-/// `host.listRadios` and `host.readRadio`.
-export const H2KEXT_API_VERSION = 31
+/// `host.listRadios` and `host.readRadio`; 32 the `certificate` account
+/// field, `readAccountCertificate` and `host.sign`.
+export const H2KEXT_API_VERSION = 32
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
 /// under an older one is refused: an older app would install it and fail only
@@ -316,6 +317,7 @@ SHARED_MODULES_BY_API[28] = SHARED_MODULES_BY_API[27]
 SHARED_MODULES_BY_API[29] = SHARED_MODULES_BY_API[28]
 SHARED_MODULES_BY_API[30] = SHARED_MODULES_BY_API[29]
 SHARED_MODULES_BY_API[31] = SHARED_MODULES_BY_API[30]
+SHARED_MODULES_BY_API[32] = SHARED_MODULES_BY_API[31]
 
 /// What a scaffolded extension declares on day one: the eight modules the SDK
 /// barrel itself reaches, so a project that has written no code yet still

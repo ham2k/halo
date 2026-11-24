@@ -18,7 +18,13 @@ import '../error_reporting_service.dart';
 import 'extension_store_settings.dart' show isExtensionPanelIdOf, renamedExtensionPanelId;
 
 /// Every shape a key `<extension>` may own, as a prefix that ends in `_`.
-List<String> _prefixesFor(String key) => ['settingsPanel_secret_${key}_', 'account_creds_${key}_', 'account_session_${key}_', extensionKeychainPrefix(key)];
+List<String> _prefixesFor(String key) => [
+  'settingsPanel_secret_${key}_',
+  'account_creds_${key}_',
+  'account_session_${key}_',
+  'account_keys_${key}_',
+  extensionKeychainPrefix(key),
+];
 
 /// Where `host.keychainSet` keeps [extensionKey]'s values: an extension key
 /// has no `_`, so the first one after it ends it.
@@ -27,7 +33,7 @@ String extensionKeychainPrefix(String extensionKey) => 'extensionKeychain_${exte
 String extensionKeychainItemName(String extensionKey, String key) => '${extensionKeychainPrefix(extensionKey)}$key';
 
 /// The two that are the bare key rather than a prefix of one.
-List<String> _exactFor(String key) => ['account_creds_$key', 'account_session_$key'];
+List<String> _exactFor(String key) => ['account_creds_$key', 'account_session_$key', 'account_keys_$key'];
 
 /// A docked panel's secret is `settingsPanel_secret_<panel id>_<field>`, and
 /// the panel id names the extension (`renamedExtensionPanelId`).
@@ -35,10 +41,11 @@ const _docked = 'settingsPanel_secret_';
 
 bool _isDockedSecretOf(String storedKey, String key) => storedKey.startsWith(_docked) && isExtensionPanelIdOf(storedKey.substring(_docked.length), key);
 
-/// Whether [storedKey] is an account credential or session, which carry
-/// per-account keychain options and so may not be read or written with the
-/// instance defaults.
-bool _isAccountItem(String storedKey) => storedKey.startsWith('account_creds_') || storedKey.startsWith('account_session_');
+/// Whether [storedKey] is an account credential, session or signing key,
+/// which carry options of their own and so may not be read or written with
+/// the instance defaults.
+bool _isAccountItem(String storedKey) =>
+    storedKey.startsWith('account_creds_') || storedKey.startsWith('account_session_') || storedKey.startsWith('account_keys_');
 
 /// Copies every keychain item [from] owned onto [to], leaving [from] alone.
 ///

@@ -362,6 +362,62 @@ void main() {
       expect(settings.extensionOverrides['ki2d-new-clock'], isTrue);
     });
 
+    /// A keychain that lists, and refuses to write [refused]: the copy of an
+    /// account's certificate keys failing, every other item copied.
+    Map<String, String> keychainRefusing(String refused) {
+      final items = <String, String>{};
+      const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final args = call.arguments as Map;
+        switch (call.method) {
+          case 'readAll':
+            return Map<String, String>.of(items);
+          case 'read':
+            return items[args['key']];
+          case 'write':
+            if (args['key'] == refused) throw PlatformException(code: 'keychain', details: -25308);
+            items[args['key'] as String] = args['value'] as String;
+            return null;
+          case 'delete':
+            items.remove(args['key']);
+            return null;
+          default:
+            throw UnsupportedError('test keychain: ${call.method}');
+        }
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      return items;
+    }
+
+    test('keeps the old one, and its keys, when they did not reach the replacement', () async {
+      // Uninstalled anyway, the old extension takes the only copy of the
+      // operator's certificate key with it, and the replacement asks for a
+      // file they may no longer have.
+      final (extensions, _, store) = await setup({});
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      final items = keychainRefusing('account_keys_ki2d-new-clock');
+      items['account_keys_ki2d-my-clock'] = '{"certificate":"AQ=="}';
+      await expectLater(
+        extensions.installBundle(await fromCatalog(store, replacement(), '1.2.3'), replacing: 'ki2d-my-clock'),
+        throwsA(isA<SecretsNotCarried>()),
+      );
+      expect(await store.isInstalled('ki2d-my-clock'), isTrue);
+      expect(await store.isInstalled('ki2d-new-clock'), isFalse);
+      expect(items['account_keys_ki2d-my-clock'], isNotNull);
+    });
+
+    test('onto one already installed, keeps the old one when its keys did not reach it', () async {
+      final (extensions, _, store) = await setup({});
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      await extensions.installBundle(await fromCatalog(store, replacement(), '1.2.3'));
+      final items = keychainRefusing('account_keys_ki2d-new-clock');
+      items['account_keys_ki2d-my-clock'] = '{"certificate":"AQ=="}';
+      await expectLater(extensions.replaceInstalledExtension(from: 'ki2d-my-clock', to: 'ki2d-new-clock'), throwsA(isA<SecretsNotCarried>()));
+      expect(await store.isInstalled('ki2d-my-clock'), isTrue);
+      expect(items['account_keys_ki2d-my-clock'], isNotNull);
+    });
+
     test('onto one already installed, moves the docked panels and settings without an install', () async {
       // The "which you already have" row. A plain uninstall leaves the dock
       // naming panels nothing provides, and every one becomes a placeholder.
@@ -597,7 +653,9 @@ void main() {
         final keychain = awkwardKeychain();
         final (extensions, _, store) = await setup({}, stubs: declares);
         await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
-        keychain.items.addAll({apiKey: '"k"', login: '"n0dev"'});
+        // A certificate's private key among them: the one item no other
+        // record names, which would outlive the logins it was saved with.
+        keychain.items.addAll({apiKey: '"k"', login: '"n0dev"', 'account_keys_ki2d-my-clock_hamqth': '{}'});
         (extensions as ExtensionServiceWithFakeHost).debugLoadedExtensionKeys = {'ki2d-my-clock'};
         await extensions.installBundle(await store.inspect(rebuilt((m) => {...m, 'version': '9.0.0'}), linkPublisher: 'k2abc.example'));
         expect(keychain.items, isEmpty);

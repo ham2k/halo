@@ -8,11 +8,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
 import 'package:file_selector/file_selector.dart' show XFile, XTypeGroup;
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter/foundation.dart' show compute, defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
@@ -27,6 +28,7 @@ import '../../services/halo_services.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/file_pick.dart';
+import '../../services/extensions/pkcs12.dart';
 import '../../services/extensions/oauth_clients.dart';
 import '../../services/extensions/extension_service.dart';
 import '../../services/push_service.dart';
@@ -267,6 +269,25 @@ String accountFileTooLarge(String name, int maxBytes) => maxBytes < 1024
     ? t.settings.accounts.fileTooLargeBytes(name: name, size: NumberFormat('#,##0', ui.PlatformDispatcher.instance.locale.toString()).format(maxBytes))
     : t.settings.accounts.fileTooLarge(name: name, size: accountFileSizeLabel(maxBytes));
 
+/// A `certificate` field's certificate: the one stored (the view the host
+/// wrote, as JSON), or a file just picked, opened with its password on Save
+/// or Test. The file itself is never stored, nor the password.
+typedef _Certificate = ({String name, String? stored, Uint8List? picked});
+
+/// [bytes] opened with [password], off the UI thread where there is one: a
+/// file may ask for 150,000 rounds of password derivation.
+Future<OpenedPkcs12> openAccountCertificate(Uint8List bytes, String password) => compute(_openPkcs12, (bytes, password));
+
+OpenedPkcs12 _openPkcs12((Uint8List, String) args) => openPkcs12(args.$1, args.$2);
+
+/// Why [name] would not open, for the operator.
+String accountCertificateProblem(String name, Pkcs12Problem problem) => switch (problem) {
+  Pkcs12Problem.password => t.settings.accounts.certificateWrongPassword(name: name),
+  Pkcs12Problem.noKey => t.settings.accounts.certificateNoKey(name: name),
+  Pkcs12Problem.notPkcs12 => t.settings.accounts.certificateNotPkcs12(name: name),
+  Pkcs12Problem.unsupported => t.settings.accounts.certificateUnsupported(name: name),
+};
+
 /// A failure the operator is told of in the field, reported once the dialog
 /// knows whether it still shows it.
 typedef _FileFailure = ({Object error, StackTrace stack, String context});
@@ -314,6 +335,11 @@ class _AccountPaneState extends State<AccountPane> {
   /// stored credentials until Save, as the text fields are.
   final Map<String, ({String name, String base64})?> _files = {};
 
+  /// Each `certificate` field's certificate, null when none is chosen, and
+  /// the password of a file just picked.
+  final Map<String, _Certificate?> _certificates = {};
+  final Map<String, TextEditingController> _certificatePasswords = {};
+
   /// Why the last pick for a `file` field was refused, by field key.
   final Map<String, String> _fileErrors = {};
 
@@ -327,6 +353,10 @@ class _AccountPaneState extends State<AccountPane> {
   /// rather than filling the field again.
   int _fileGeneration = 0;
   bool _testing = false;
+
+  /// A Save in flight: opening a certificate takes long enough to click
+  /// again, and a second Save would pop the route under the dialog too.
+  bool _saving = false;
   String? _testResult;
   bool _loggedIn = false;
   bool _secureStorageUnavailable = false;
@@ -438,6 +468,12 @@ class _AccountPaneState extends State<AccountPane> {
       if (field['type'] == 'file') {
         final data = creds[key];
         _files[key] = (data == null || data.isEmpty) ? null : (name: creds[accountFileNameKey(key)] ?? '', base64: data);
+      } else if (field['type'] == 'certificate') {
+        final stored = creds[key];
+        final name = creds[accountFileNameKey(key)] ?? '';
+        _certificates[key] = (stored == null || stored.isEmpty) ? null : (name: name, stored: stored, picked: null);
+        _certificatePasswords[key] = TextEditingController();
+        if (stored != null && stored.isNotEmpty) unawaited(_checkKeyHeld(key, name));
       } else {
         _controllers[key] = TextEditingController(text: creds[key] ?? '');
       }
@@ -447,36 +483,100 @@ class _AccountPaneState extends State<AccountPane> {
     if (creds.isNotEmpty) await _test();
   }
 
+  /// Says under a stored certificate's field when this device has no key
+  /// for it: credentials an account synchronizes reach devices the key
+  /// never does, and there every signature would fail.
+  Future<void> _checkKeyHeld(String key, String name) async {
+    final bool held;
+    try {
+      held = await widget.services.extensions.accountKeys.holds(_kvKey, key);
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'accounts:key-held');
+      return;
+    }
+    if (!held && mounted && _certificates[key]?.stored != null) {
+      setState(() => _fileErrors[key] = t.settings.accounts.certificateNotOnDevice(name: name));
+    }
+  }
+
   @override
   void dispose() {
     // A login still parked on its completer would strand `_doOAuth`'s await
     // for the life of the isolate once this pane is gone.
     _resolveOAuth(_oauthLogin, null);
-    for (final c in _controllers.values) {
+    for (final c in [..._controllers.values, ..._certificatePasswords.values]) {
       c.dispose();
     }
     super.dispose();
   }
 
   Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     try {
       if (_oauth2 == null) {
-        await widget.services.extensions.setAccountCredentials(_kvKey, _enteredCredentials());
+        final entered = await _enteredCredentials();
+        if (entered == null) return;
+        await _saveWithKeys(entered);
       } else if (_pendingCredentials != null) {
         await widget.services.extensions.setAccountCredentials(_kvKey, _pendingCredentials!);
       }
-    } catch (e) {
-      debugPrint('[accounts] save failed for $_kvKey: $e');
-      if (mounted) {
-        widget.services.statusBar.setMessage(
+    } catch (e, stack) {
+      ErrorReportingService.report(
+        e,
+        stack,
+        context: 'accounts:save',
+        notice: ErrorNotice(
+          widget.services.statusBar,
           key: 'accounts:save',
-          text: t.settings.accounts.saveFailed(error: e),
-        );
-      }
+          text: t.settings.accounts.saveFailed(error: ErrorReportingService.messageOf(e)),
+        ),
+      );
       return;
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
     widget.onSaved();
     if (mounted) Navigator.of(context).pop();
+  }
+
+  /// The keys first: credentials naming a certificate whose key is not there
+  /// yet would sign with nothing. Credentials that then fail to save put the
+  /// keys back, or every upload would send the old certificate signed with
+  /// the new key; when even that fails, the account's keys go, so it signs
+  /// nothing rather than signing wrong, and the fields say which certificates
+  /// to choose again. Only an account with a certificate field has keys to
+  /// keep or drop. After its stored credentials failed to load, the fields
+  /// show none, so a Save adds the keys of files picked since and drops
+  /// nothing: a key it never saw is one only the original file can bring back.
+  Future<void> _saveWithKeys(({Map<String, String> credentials, Map<String, Uint8List> keys, Set<String> kept}) entered) async {
+    final extensions = widget.services.extensions;
+    if (_certificates.isEmpty) return extensions.setAccountCredentials(_kvKey, entered.credentials);
+    final keep = _secureStorageUnavailable ? _certificates.keys.toSet() : entered.kept;
+    final undo = await extensions.accountKeys.update(_kvKey, entered.keys, keep: keep);
+    try {
+      await extensions.setAccountCredentials(_kvKey, entered.credentials);
+    } catch (_) {
+      try {
+        await undo();
+      } catch (e, stack) {
+        ErrorReportingService.report(e, stack, context: 'accounts:restore-keys');
+        await _dropKeys();
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _dropKeys() async {
+    try {
+      await widget.services.extensions.accountKeys.remove(_kvKey);
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'accounts:drop-keys');
+      return;
+    }
+    for (final MapEntry(:key, value: certificate) in _certificates.entries) {
+      if (certificate?.stored != null) unawaited(_checkKeyHeld(key, certificate!.name));
+    }
   }
 
   /// Bumped by [_clear] so an in-flight test's result can't repopulate the
@@ -493,23 +593,63 @@ class _AccountPaneState extends State<AccountPane> {
       _testResult = null;
       _pendingCredentials = null;
       _files.updateAll((_, _) => null);
+      _certificates.updateAll((_, _) => null);
       _fileErrors.clear();
       _fileGeneration++;
     });
-    for (final c in _controllers.values) {
+    for (final c in [..._controllers.values, ..._certificatePasswords.values]) {
       c.clear();
     }
     await widget.services.extensions.clearAccount(_kvKey);
     widget.onSaved();
   }
 
-  /// What the fields hold now: each text field trimmed, and each chosen file
-  /// as its Base64 bytes with its name beside them.
-  Map<String, String> _enteredCredentials() => {
-    for (final MapEntry(:key, value: controller) in _controllers.entries) key: controller.text.trim(),
-    for (final MapEntry(:key, value: file) in _files.entries)
-      if (file != null) ...{key: file.base64, accountFileNameKey(key): file.name},
-  };
+  /// What the fields hold now: each text field trimmed, each chosen file as
+  /// its Base64 bytes with its name beside them, and each certificate as the
+  /// host reads it. A certificate just picked is opened here, its key handed
+  /// back in `keys` for Save to keep; `kept` are the fields whose stored key
+  /// stays. Null, with the reason under the field, when one will not open.
+  Future<({Map<String, String> credentials, Map<String, Uint8List> keys, Set<String> kept})?> _enteredCredentials() async {
+    final credentials = {
+      for (final MapEntry(:key, value: controller) in _controllers.entries) key: controller.text.trim(),
+      for (final MapEntry(:key, value: file) in _files.entries)
+        if (file != null) ...{key: file.base64, accountFileNameKey(key): file.name},
+    };
+    final keys = <String, Uint8List>{};
+    final kept = <String>{};
+    var opened = true;
+    for (final MapEntry(:key, value: certificate) in _certificates.entries) {
+      if (certificate == null) continue;
+      final String view;
+      if (certificate.picked case final bytes?) {
+        try {
+          final result = await openAccountCertificate(bytes, _certificatePasswords[key]?.text ?? '');
+          view = jsonEncode(result.certificate.toJson());
+          keys[key] = result.privateKeyPkcs8;
+        } catch (e, stack) {
+          // A wrong password or a file with no key is the operator's to fix,
+          // and says so. A file this reader does not take, or a failure it
+          // never expected, is ours to learn about: which cipher, which shape.
+          final problem = e is Pkcs12Exception ? e.problem : Pkcs12Problem.unsupported;
+          if (problem == Pkcs12Problem.unsupported) {
+            ErrorReportingService.report(e, stack, context: 'accounts:open-certificate', told: mounted);
+          } else {
+            debugPrint('[accounts] $e');
+          }
+          if (mounted) setState(() => _fileErrors[key] = accountCertificateProblem(certificate.name, problem));
+          opened = false;
+          continue;
+        }
+        if (mounted) setState(() => _fileErrors.remove(key));
+      } else {
+        view = certificate.stored!;
+        kept.add(key);
+      }
+      credentials[key] = view;
+      credentials[accountFileNameKey(key)] = certificate.name;
+    }
+    return opened ? (credentials: credentials, keys: keys, kept: kept) : null;
+  }
 
   /// Asks the operator for a file for [field], and holds it until Save. A
   /// cancel changes nothing; a refused file leaves the one already chosen.
@@ -537,7 +677,12 @@ class _AccountPaneState extends State<AccountPane> {
     setState(() {
       _reading.remove(key);
       if (generation != _fileGeneration) return;
-      if (picked != null) _files[key] = picked;
+      if (picked != null && field['type'] == 'certificate') {
+        _certificates[key] = (name: picked.name, stored: null, picked: base64Decode(picked.base64));
+        _certificatePasswords[key]?.clear();
+      } else if (picked != null) {
+        _files[key] = picked;
+      }
       if (error != null) {
         _fileErrors[key] = error;
       } else if (picked != null) {
@@ -576,9 +721,11 @@ class _AccountPaneState extends State<AccountPane> {
   Widget _fileField(BuildContext context, Map<String, dynamic> field) {
     final theme = Theme.of(context);
     final key = field['key'] as String;
-    final file = _files[key];
+    final certificate = _certificates[key];
+    final isCertificate = field['type'] == 'certificate';
+    final String? name = isCertificate ? certificate?.name : _files[key]?.name;
     final reading = _reading.contains(key);
-    return InputDecorator(
+    final chooser = InputDecorator(
       decoration: poloFieldDecoration(context, field['label'] as String).copyWith(errorText: _fileErrors[key], errorMaxLines: 3),
       // Wraps, so on a narrow phone the buttons drop under the name, and
       // under each other, rather than overflow the row.
@@ -587,7 +734,7 @@ class _AccountPaneState extends State<AccountPane> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
-            file == null ? context.t.settings.accounts.noFileChosen : (file.name.isEmpty ? context.t.settings.accounts.fileChosen : file.name),
+            name == null ? context.t.settings.accounts.noFileChosen : (name.isEmpty ? context.t.settings.accounts.fileChosen : name),
             style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -597,10 +744,14 @@ class _AccountPaneState extends State<AccountPane> {
             children: [
               if (reading)
                 const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              else if (file != null)
+              else if (name != null)
                 TextButton(
                   onPressed: () => setState(() {
-                    _files[key] = null;
+                    if (isCertificate) {
+                      _certificates[key] = null;
+                    } else {
+                      _files[key] = null;
+                    }
                     _fileErrors.remove(key);
                   }),
                   child: Text(context.t.settings.accounts.removeFile),
@@ -610,6 +761,23 @@ class _AccountPaneState extends State<AccountPane> {
           ),
         ],
       ),
+    );
+    // A file just picked asks for its password; a stored certificate needs
+    // none, since the host keeps its key opened.
+    final password = _certificatePasswords[key];
+    if (!isCertificate || certificate?.picked == null || password == null) return chooser;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        chooser,
+        const SizedBox(height: Space.md),
+        SecretTextField(
+          controller: password,
+          style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15),
+          decoration: poloFieldDecoration(context, context.t.settings.accounts.certificatePassword),
+          onChanged: (_) => setState(() => _fileErrors.remove(key)),
+        ),
+      ],
     );
   }
 
@@ -621,6 +789,7 @@ class _AccountPaneState extends State<AccountPane> {
     });
 
     final Map<String, String> creds;
+    var keys = const <String, Uint8List>{};
     if (_oauth2 != null) {
       final stored = _pendingCredentials ?? await widget.services.extensions.getAccountCredentials(_kvKey);
       if (stored == null) {
@@ -636,10 +805,23 @@ class _AccountPaneState extends State<AccountPane> {
       }
       creds = stored;
     } else {
-      creds = _enteredCredentials();
+      final entered = await _enteredCredentials();
+      if (entered == null) {
+        // A certificate would not open, and says why under its field.
+        if (mounted && generation == _testGeneration) setState(() => _testing = false);
+        return;
+      }
+      creds = entered.credentials;
+      keys = entered.keys;
     }
 
-    final res = await widget.services.extensions.testCredentials(widget.account['key'] as String, creds);
+    // A certificate just picked signs with its own key, which Save has not
+    // kept yet.
+    final res = await widget.services.extensions.accountKeys.withKeys(
+      _kvKey,
+      keys,
+      () => widget.services.extensions.testCredentials(widget.account['key'] as String, creds),
+    );
 
     if (mounted && generation == _testGeneration) {
       setState(() {
@@ -977,7 +1159,7 @@ class _AccountPaneState extends State<AccountPane> {
             final preface = field['preface'] as String?;
             final postface = field['postface'] as String?;
             final controller = _controllers[key];
-            final isFile = field['type'] == 'file' && _files.containsKey(key);
+            final isFile = (field['type'] == 'file' && _files.containsKey(key)) || (field['type'] == 'certificate' && _certificates.containsKey(key));
 
             if (controller == null && !isFile) return const SizedBox.shrink();
 
@@ -1043,7 +1225,7 @@ class _AccountPaneState extends State<AccountPane> {
                 ),
               ),
               const SizedBox(width: Space.md),
-              TextButton(onPressed: _testing || _reading.isNotEmpty ? null : _test, child: Text(context.t.settings.accounts.test)),
+              TextButton(onPressed: _testing || _saving || _reading.isNotEmpty ? null : _test, child: Text(context.t.settings.accounts.test)),
             ],
           ),
         ],
@@ -1055,7 +1237,12 @@ class _AccountPaneState extends State<AccountPane> {
           // The pane's header close button remains, so this is about telling
           // the two apart, not about trapping the operator in the wait.
           cancel: TextButton(onPressed: oauthLogin == null ? () => Navigator.of(context).pop() : null, child: Text(context.t.common.cancel)),
-          actions: [FilledButton(onPressed: oauthLogin == null && _reading.isEmpty ? _save : null, child: Text(context.t.common.save))],
+          actions: [
+            FilledButton(
+              onPressed: oauthLogin == null && _reading.isEmpty && !_saving ? _save : null,
+              child: _saving ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Text(context.t.common.save),
+            ),
+          ],
         ),
       ],
     );

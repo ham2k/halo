@@ -555,6 +555,7 @@ for (const method of [
   "kvSet",
   "getAccount",
   "setAccountSession",
+  "sign",
   "keychainSet",
   "setSettings",
   "showForm",
@@ -697,7 +698,7 @@ function boundHostCallFor(extensionKey: string) {
     if (typeof method !== "string") return Promise.reject(new Error("a host call names its method as a string"))
     if (IDENTITY_HOST_METHODS[method] !== true) return dispatchHostCall(method, params, extensionKey)
     const duringPanelEvent = method === "suggestQso" ? (panelEventsRunning[extensionKey] ?? 0) > 0 : null
-    const kvKey = method === "getAccount" || method === "setAccountSession" ? kernel.getAccountKvKey(extensionKey) : null
+    const kvKey = method === "getAccount" || method === "setAccountSession" || method === "sign" ? kernel.getAccountKvKey(extensionKey) : null
     if (method === "webSocketOpen" || method === "protocolListen") {
       // Only an id registerSocket handed out and nobody has opened yet — a
       // WebSocket's, or a `host.protocols` listener's, which share them. Ids

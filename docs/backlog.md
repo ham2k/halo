@@ -174,6 +174,16 @@ releases the other's hold. Without it each set claims through
 `LocalSetSerialNumbers`, which keeps them apart. When the experiment
 graduates, its claims want a set key beside the device's.
 
+## On web, every install and uninstall waits on the account-key database
+
+The web key store keeps certificate keys in their own IndexedDB database
+(`halo-account-keys`), and an extension's install, rename or uninstall copies
+or forgets its keys there whether or not it has any. A browser that will not
+open that database fails each of them, for extensions with no certificate
+too. Decided to leave it: no browser that runs the app is known to refuse it.
+Revisit on a web report of `extension-uninstall:keys`, or of a replacement
+refused because its keys did not copy.
+
 ## Deferred from the 2026-07-14 architecture review
 
 All P0/P1 findings from the 2026-07-14 architecture review were fixed in its
