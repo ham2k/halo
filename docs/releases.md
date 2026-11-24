@@ -188,8 +188,9 @@ Dart layer and on screen (§2.3), never in a plist, manifest or `FILEVERSION`.
 The same cut also names the build's **tester notes**, renaming their `upcoming`
 key to the build number it just computed and committing that inside the tagged
 commit — see §2.7. A Next cut closes the open extension API level in that same
-commit, and the SDK and tools that describe it are published to npm after it
-(§6.2).
+commit, and the SDK and tools that describe it are published to npm after it;
+the catalog then takes the level as released, and only from then does it
+accept a `stable` release built for it (§6.2).
 
 > Earlier lines used a date-encoded `YYMM·MMDD·S` id. That overflowed the 16-bit
 > Windows/Linux field (forcing a separate desktop part) and, being large, pinned
