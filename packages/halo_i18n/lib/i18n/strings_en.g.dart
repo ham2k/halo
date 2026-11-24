@@ -2860,6 +2860,15 @@ class Translations$operationLocationScreen$en {
 	/// en: '${grid} now — updated every 5 minutes'
 	String liveGpsNow({required Object grid}) => '${grid} now — updated every 5 minutes';
 
+	/// en: 'Review GPS'
+	String get reviewGps => 'Review GPS';
+
+	/// en: 'Near a boundary'
+	String get nearBoundary => 'Near a boundary';
+
+	/// en: '${county}, ${state}'
+	String boundaryChoice({required Object county, required Object state}) => '${county}, ${state}';
+
 	/// en: 'Locating…'
 	String get locating => 'Locating…';
 
@@ -16111,6 +16120,9 @@ extension on Translations {
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => 'GPS from ${receiver}',
 			'operationLocationScreen.liveGps' => 'Live GPS location',
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} now — updated every 5 minutes',
+			'operationLocationScreen.reviewGps' => 'Review GPS',
+			'operationLocationScreen.nearBoundary' => 'Near a boundary',
+			'operationLocationScreen.boundaryChoice' => ({required Object county, required Object state}) => '${county}, ${state}',
 			'operationLocationScreen.locating' => 'Locating…',
 			'operationLocationScreen.gpsUnavailable' => 'Location unavailable',
 			'operationLocationScreen.permissionDenied' => 'Location permission denied',

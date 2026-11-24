@@ -1268,6 +1268,9 @@ class _Translations$operationLocationScreen$qrp extends Translations$operationLo
 	@override String receiverGps({required Object receiver}) => 'gps from ${receiver}';
 	@override String get liveGps => 'live gps location';
 	@override String liveGpsNow({required Object grid}) => '${grid} now — updated every 5 minutes';
+	@override String get reviewGps => 'review gps';
+	@override String get nearBoundary => 'near a boundary';
+	@override String boundaryChoice({required Object county, required Object state}) => '${county}, ${state}';
 	@override String get locating => 'locating…';
 	@override String get gpsUnavailable => 'location unavailable';
 	@override String get permissionDenied => 'location permission denied';
@@ -9068,6 +9071,9 @@ extension on TranslationsQrp {
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => 'gps from ${receiver}',
 			'operationLocationScreen.liveGps' => 'live gps location',
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} now — updated every 5 minutes',
+			'operationLocationScreen.reviewGps' => 'review gps',
+			'operationLocationScreen.nearBoundary' => 'near a boundary',
+			'operationLocationScreen.boundaryChoice' => ({required Object county, required Object state}) => '${county}, ${state}',
 			'operationLocationScreen.locating' => 'locating…',
 			'operationLocationScreen.gpsUnavailable' => 'location unavailable',
 			'operationLocationScreen.permissionDenied' => 'location permission denied',
