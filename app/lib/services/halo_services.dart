@@ -55,6 +55,7 @@ import 'error_reporting_service.dart';
 import 'extensions/extension_dev_client.dart';
 import 'extensions/extension_force_disable.dart' show applyForceDisabledFlags;
 import 'extensions/extension_installer.dart';
+import 'extensions/capture_host_calls.dart';
 import 'extensions/extension_service.dart';
 import 'opened_files_service.dart';
 import 'geoshape_service.dart';
@@ -91,6 +92,7 @@ import 'operation_lifecycle_commands.dart';
 import 'metrics_service.dart';
 import 'assistant_service.dart';
 import 'integration_service.dart';
+import 'watcher_service.dart';
 import 'panel_service.dart';
 import 'purchase_service.dart';
 import 'push_service.dart';
@@ -383,7 +385,11 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
   /// that can hold one is actually built.
   late final PanelService panels = PanelService(extensions);
   late final AssistantService assistants = AssistantService.forApp(extensions, settings: settings, cat: cat);
-  late final IntegrationService integrations = IntegrationService.forApp(extensions, operations: operations, settings: settings, cat: cat);
+  late final IntegrationService integrations = () {
+    final service = IntegrationService.forApp(extensions, operations: operations, settings: settings, cat: cat);
+    extensions.captureCalls.sink = _ListenerCaptureSink(service, () => inboundQsos);
+    return service;
+  }();
   late final OperationTitleService operationTitles = OperationTitleService(extensions: extensions, operations: operations);
 
   /// Deletes a Test Operation for real, QSOs included — see
@@ -668,7 +674,11 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
   /// open the Integrations panel first. A no-op otherwise: nothing should bind a
   /// UDP port on every boot for a feature nobody turned on.
   void maybeStartInboundQsoListener() {
-    if (settings.listenForOtherAppsEnabled) inboundQsos;
+    if (!settings.listenForOtherAppsEnabled) return;
+    inboundQsos;
+    // The extensions' listeners too, which are told to listen as the
+    // integrations are first asked for.
+    if (settings.listenerIntegrationsOn.isNotEmpty) integrations;
   }
 
   /// The emulated CAT server other programs drive the Main VFO radio
@@ -1825,3 +1835,32 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
 /// either way — so the classification is made where that is known and carried
 /// from there, never guessed from the wording downstream.
 typedef CommandActionOutcome = ({String text, bool failed});
+
+/// Where `host.captures` lands: the listeners the integrations offer, and
+/// the list the app's own listeners fill, reached lazily as the service is.
+class _ListenerCaptureSink implements CaptureSink {
+  final IntegrationService integrations;
+  final InboundQsoListenerService Function() captures;
+
+  _ListenerCaptureSink(this.integrations, this.captures);
+
+  @override
+  Iterable<WatcherDefinition> get listeners => integrations.listeners;
+
+  @override
+  bool listens(WatcherDefinition listener) => integrations.listenerSwitches?.listens(listener.id) ?? false;
+
+  @override
+  Future<String?> capture(WatcherDefinition listener, Map<String, dynamic> qso, {String? dedupeKey, String? sender}) =>
+      captures().captureFromListener(listener.id, qso, dedupeKey: dedupeKey, sender: sender);
+
+  @override
+  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso) => captures().replaceFromListener(listener.id, dedupeKey, qso);
+
+  @override
+  Future<bool> delete(WatcherDefinition listener, String dedupeKey) => captures().deleteFromListener(listener.id, dedupeKey);
+
+  @override
+  void status(WatcherDefinition listener, {required bool heard, required bool setsError, String? error}) =>
+      integrations.setListenerStatus(listener, heard: heard, setsError: setsError, error: error);
+}

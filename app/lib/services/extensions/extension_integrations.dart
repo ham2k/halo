@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The `integration` hooks (docs/extensions/integrations.md): what each one
-// offers, a call about one open operation, and what one says of itself in
-// an operation's Integrations dialog. `IntegrationService` decides when.
+// offers, a call about one open operation, what one says of itself in an
+// operation's Integrations dialog, and whether a listener listens.
+// `IntegrationService` decides when.
 
 part of 'extension_service.dart';
 
@@ -19,6 +20,14 @@ mixin _ExtensionIntegrations implements IntegrationExtensionSource {
     final host = this.host;
     if (host == null) return false;
     await host.invoke(Hooks.integrationObserve, key: hookKey, args: {...args, 'integrationKey': integrationKey}, timeout: const Duration(seconds: 5));
+    return true;
+  }
+
+  @override
+  Future<bool> listenIntegration({required String hookKey, required String integrationKey, required Map<String, dynamic> args}) async {
+    final host = this.host;
+    if (host == null) return false;
+    await host.invoke(Hooks.integrationListen, key: hookKey, args: {...args, 'integrationKey': integrationKey}, timeout: const Duration(seconds: 5));
     return true;
   }
 

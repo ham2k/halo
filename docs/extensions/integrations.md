@@ -23,17 +23,21 @@ open operation it is on in, each time one of its triggers fires, and with
 `open` as such an operation opens, as the operator switches it on, and
 after every runtime restart; `describe`, when you have it, as the
 Integrations dialog of an operation it is on in shows it. Extension API 29.
+A [listener](#listeners) is called with `listen` instead of `observe`,
+extension API 32.
 
 ```ts
 interface IntegrationHook {
   getIntegrations(args: {}, ctx): Promise<IntegrationDescriptor[]>
   observe(args: IntegrationObserveArgs, ctx): Promise<void>
   describe?(args: IntegrationDescribeArgs, ctx): Promise<string | null>
+  listen?(args: IntegrationListenArgs, ctx): Promise<void>
 }
-// IntegrationDescriptor:   { key, title, description?, icon?, on?, form? }
+// IntegrationDescriptor:   { key, title, description?, icon?, on?, form?, listener? }
 // IntegrationObserveArgs:  { integrationKey, operation, qsoCount, config, reasons, clock, changes }
 // IntegrationChanges:      { logged: QSO[], updated: QSO[], deleted: string[] }
 // IntegrationDescribeArgs: { integrationKey, operation, config }
+// IntegrationListenArgs:   { integrationKey, on, config }
 ```
 
 **`getIntegrations`** lists what you offer. The operator finds each one in
@@ -182,3 +186,73 @@ const LogMirror: IntegrationHook = {
 
 `k2hrc-tally` in the SDK's samples is a whole extension: it keeps a tally of
 what `changes` reports on the FYI line.
+
+### Listeners
+
+A listener hears another logging program on the network, N1MM Logger+ or
+WSJT-X, and hands the contacts it logs to the app's captured QSOs, where the
+app's own listeners put theirs. From there they join the operation the
+operator has receiving them, or wait for the operator. A listener is for the
+whole app, not one operation: declare `listener: true` in its descriptor.
+
+- **Its switch is in the Listen for Other Apps dialog**, one row per
+  listener, beside the app's own N1MM and WSJT-X rows, with its `title`, its
+  `description`, a button to its `form` when it has one, and a light that is
+  green for a minute after it last heard the program. It starts off, and it
+  listens only while the operator listens for other apps at all. It is never
+  in an operation's list, and never `observe`d.
+- **`listen`** is called as the runtime starts with `on: true` for each
+  listener switched on, and again whenever its switch, listening itself or
+  its settings change, with its `config`. With `on: true`, open what it
+  listens with, `host.protocols.listen`, closing what an earlier call opened;
+  with `on: false`, close it. A runtime restart closes your protocol listeners
+  and calls `listen` again.
+- **`host.captures.add(integrationKey, qso, { dedupeKey?, sender? })`** hands
+  over one contact, as QSON with `their.call` and `startAtMillis` at least.
+  Give `sender`, the address of the device that sent it, `from.address` of a
+  protocol message: a contact from this device, or from one the operator
+  allowed, joins the receiving operation as it arrives, and another's waits
+  for the operator. A contact handed over twice is one capture: the app keys
+  it by `dedupeKey`, or by its station call, their call, band, mode and start
+  time. The app's own N1MM listener keys a contact `n1mm:` and N1MM's `ID`
+  for it, or the same way when N1MM sends none: key yours alike, and a
+  contact both hear is one capture.
+- **`host.captures.replace` and `host.captures.delete`** follow a contact
+  with the program's edits and deletes, by the `dedupeKey` it was added
+  under, in the log too once it is there.
+- **`host.captures.status(integrationKey, { heard?, error? })`** fills the
+  row: `heard: true` when the program is heard from, at most every few
+  seconds, and `error` with why it cannot be, a port another program holds,
+  or null once it can. Each `listen` call starts the row afresh.
+- Both need the manifest's `requiresCapture`, and take only your own
+  listeners, while they are switched on. The web build has neither: every
+  call rejects there.
+
+```ts
+import type { IntegrationHook, ProtocolListener } from "@ham2k/extension-sdk"
+import { host } from "@ham2k/extension-sdk"
+
+let n1mm: ProtocolListener<any> | null = null
+
+const N1mmListener: IntegrationHook = {
+  async getIntegrations() {
+    return [{ key: "n1mm", title: "N1MM Logger+", listener: true, form: [{ type: "field", fieldType: "number", key: "port", label: "Port", value: 12060 }] }]
+  },
+  async observe() {},
+  async listen({ on, config }) {
+    n1mm?.close()
+    n1mm = null
+    if (!on) return
+    const listener = host.protocols.listen("n1mm", { port: Number(config.port ?? 12060) })
+    listener.onmessage = (message, from) => {
+      void host.captures.status("n1mm", { heard: true })
+      const key = `n1mm:${message.fields?.id}`
+      if (message.type === "contactinfo" && message.qso) void host.captures.add("n1mm", message.qso, { dedupeKey: key, sender: from.address })
+      if (message.type === "contactreplace" && message.qso) void host.captures.replace("n1mm", key, message.qso)
+      if (message.type === "contactdelete") void host.captures.delete("n1mm", key)
+    }
+    listener.onerror = (e) => void host.captures.status("n1mm", { error: e.message })
+    n1mm = listener
+  },
+}
+```

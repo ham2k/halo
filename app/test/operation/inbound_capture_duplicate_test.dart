@@ -71,4 +71,34 @@ void main() {
     final rows = await db.select(db.inboundCaptures).get();
     expect(rows.single.addedToOperation, op.uuid);
   });
+
+  test("a contact an extension's listener hears is one capture with the same contact the app's own N1MM listener heard", () async {
+    const datagram =
+        '<?xml version="1.0" encoding="utf-8"?><contactinfo><call>W1AW</call><mycall>KI2D</mycall><band>14</band><txfreq>1407400</txfreq>'
+        '<mode>CW</mode><timestamp>2026-11-23 15:00:00</timestamp></contactinfo>';
+    final heard = parseN1mmContactInfo(datagram)!;
+    await listener.captureIncoming(source: n1mmSource, dedupeKey: n1mmDedupeKey(heard), qso: heard.qso);
+    // Without a dedupeKey of its own: the one the app makes is N1MM's.
+    expect(await listener.captureFromListener('integration:ham2k-listen:n1mm', heard.qso), isNull);
+    expect(await db.select(db.inboundCaptures).get(), hasLength(1), reason: 'running both while one replaces the other lists each contact once');
+
+    expect(
+      await listener.captureFromListener('integration:ham2k-listen:n1mm', {
+        'their': {'call': 'W1AW'},
+      }),
+      contains('startAtMillis'),
+    );
+    expect(await listener.captureFromListener('integration:ham2k-listen:n1mm', {'startAtMillis': 1}), contains('their.call'));
+  });
+
+  test("a contact N1MM gives an id is keyed by it, so an extension keying it the same shares the capture", () async {
+    const datagram =
+        '<?xml version="1.0" encoding="utf-8"?><contactinfo><call>W1AW</call><mycall>KI2D</mycall><band>14</band><txfreq>1407400</txfreq>'
+        '<mode>CW</mode><timestamp>2026-11-23 15:00:00</timestamp><ID>5d1c0c0e8a1f4bb6</ID></contactinfo>';
+    final heard = parseN1mmContactInfo(datagram)!;
+    expect(n1mmDedupeKey(heard), 'n1mm:5d1c0c0e8a1f4bb6', reason: "N1MM's edits name the contact by that id, whatever else they change");
+    await listener.captureIncoming(source: n1mmSource, dedupeKey: n1mmDedupeKey(heard), qso: heard.qso);
+    expect(await listener.captureFromListener('integration:ham2k-n1mm-integration:n1mm', heard.qso, dedupeKey: 'n1mm:5d1c0c0e8a1f4bb6'), isNull);
+    expect(await db.select(db.inboundCaptures).get(), hasLength(1));
+  });
 }

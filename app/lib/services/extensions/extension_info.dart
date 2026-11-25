@@ -394,6 +394,12 @@ class ExtensionInfo with ExtensionSearchable {
   /// refused.
   final bool requiresLayoutControl;
 
+  /// Whether this extension may hand contacts another program sent to the
+  /// app's list of them, from its listener integrations (the manifest's
+  /// `requiresCapture`): `host.captures`. Off by default; a call from an
+  /// extension without it is refused.
+  final bool requiresCapture;
+
   /// Whether this extension's data files may download from any public https
   /// address, such as one the operator gives it, rather than only from its
   /// [domains] (the manifest's `requiresAnyDataFileUrl`). Never the local
@@ -507,6 +513,7 @@ class ExtensionInfo with ExtensionSearchable {
     this.requiresSettingsWrite = false,
     this.requiresDraftWrite = false,
     this.requiresLayoutControl = false,
+    this.requiresCapture = false,
     this.requiresAnyDataFileUrl = false,
     required this.core,
     this.api,
@@ -553,6 +560,7 @@ class ExtensionInfo with ExtensionSearchable {
     requiresSettingsWrite: json['requiresSettingsWrite'] as bool? ?? false,
     requiresDraftWrite: json['requiresDraftWrite'] as bool? ?? false,
     requiresLayoutControl: json['requiresLayoutControl'] as bool? ?? false,
+    requiresCapture: json['requiresCapture'] as bool? ?? false,
     requiresAnyDataFileUrl: json['requiresAnyDataFileUrl'] as bool? ?? false,
     // A stale index without metadata degrades to "everything core" —
     // the fail-safe: nothing gets silently disabled.

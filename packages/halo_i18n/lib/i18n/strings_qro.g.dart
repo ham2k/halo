@@ -223,6 +223,7 @@ class _Translations$extensionsPanel$qro extends Translations$extensionsPanel$en 
 	@override String get canControlLayouts => 'YOUR LAYOUTS, TO SWITCH BETWEEN THEM, BRING A PANEL TO THE FRONT, AND ADD LAYOUTS OF ITS OWN';
 	@override String get canDownloadAnyUrl => 'DATA FILES FROM ANY WEB ADDRESS, SUCH AS ONE YOU GIVE IT';
 	@override String get canChangeDraft => 'THE CONTACT YOU ARE LOGGING, TO CHANGE ANY OF ITS FIELDS, THE CALL INCLUDED, AS YOU TYPE';
+	@override String get canCapture => 'YOUR CAPTURED QSOS, TO ADD CONTACTS OTHER PROGRAMS LOG, WHICH JOIN THE OPERATION RECEIVING THEM, AND CHANGE OR DELETE THEM AS THOSE PROGRAMS DO';
 	@override String get noCapabilities => 'IT ASKS FOR NOTHING OUTSIDE THE APP.';
 	@override String get sandboxNote => 'EXTENSIONS RUN SANDBOXED: NO ACCESS TO YOUR FILES, AND NO NETWORK BEYOND WHAT IS LISTED HERE.';
 	@override String get installAction => 'INSTALL';
@@ -5695,6 +5696,7 @@ extension on TranslationsQro {
 			'extensionsPanel.canControlLayouts' => 'YOUR LAYOUTS, TO SWITCH BETWEEN THEM, BRING A PANEL TO THE FRONT, AND ADD LAYOUTS OF ITS OWN',
 			'extensionsPanel.canDownloadAnyUrl' => 'DATA FILES FROM ANY WEB ADDRESS, SUCH AS ONE YOU GIVE IT',
 			'extensionsPanel.canChangeDraft' => 'THE CONTACT YOU ARE LOGGING, TO CHANGE ANY OF ITS FIELDS, THE CALL INCLUDED, AS YOU TYPE',
+			'extensionsPanel.canCapture' => 'YOUR CAPTURED QSOS, TO ADD CONTACTS OTHER PROGRAMS LOG, WHICH JOIN THE OPERATION RECEIVING THEM, AND CHANGE OR DELETE THEM AS THOSE PROGRAMS DO',
 			'extensionsPanel.noCapabilities' => 'IT ASKS FOR NOTHING OUTSIDE THE APP.',
 			'extensionsPanel.sandboxNote' => 'EXTENSIONS RUN SANDBOXED: NO ACCESS TO YOUR FILES, AND NO NETWORK BEYOND WHAT IS LISTED HERE.',
 			'extensionsPanel.installAction' => 'INSTALL',
@@ -6110,9 +6112,9 @@ extension on TranslationsQro {
 			'operation.layout.paneTitle' => 'TITLE',
 			'operation.layout.paneShowHeader' => 'SHOW HEADER',
 			'operation.layout.paneShowHeaderTabset' => 'ALWAYS SHOWN WHILE THIS PANE SHARES A GROUP — THE HEADER IS HOW THE OTHERS ARE REACHED',
-			'operation.layout.paneInherit' => 'SAME AS THE APP',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.paneInherit' => 'SAME AS THE APP',
 			'operation.layout.searchHint' => 'SEARCH PANELS',
 			'operation.layout.noPanelsMatch' => 'NO PANEL MATCHES YOUR SEARCH.',
 			'operation.layout.nothingToAdd' => 'THIS VIEW ALREADY HAS ALL POSSIBLE PANELS',
@@ -6624,9 +6626,9 @@ extension on TranslationsQro {
 			'map.postcard.previousPage' => 'PREVIOUS PAGE',
 			'map.postcard.nextPage' => 'NEXT PAGE',
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => 'PAGE ${page} OF ${count}',
-			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} Q', other: '${count} QS', ), 
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} Q', other: '${count} QS', ), 
 			'map.postcard.options' => 'POSTCARD OPTIONS',
 			'map.postcard.bandLegend' => 'SHOW BAND LEGEND',
 			'map.postcard.grayline' => 'SHOW GRAYLINE',
@@ -7138,9 +7140,9 @@ extension on TranslationsQro {
 			'settings.radio.enterSends.run' => 'RUN',
 			'settings.radio.enterSends.sp' => 'S&P',
 			'settings.radio.enterSends.semantics' => ({required Object state}) => 'ENTER SENDS MESSAGES: ${state}. TAP TO CHANGE.',
-			'settings.radio.keyerSpeed.title' => 'KEYER SPEED',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.keyerSpeed.title' => 'KEYER SPEED',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} WPM',
 			'settings.radio.keyerSpeed.pillUnknown' => '– WPM',
@@ -7652,9 +7654,9 @@ extension on TranslationsQro {
 			'settings.station.bleDevice' => 'BLUETOOTH LE DEVICE',
 			'settings.station.bleDeviceDescription' => 'THE SERIAL BRIDGE YOUR RADIO IS CONNECTED THROUGH, SUCH AS A LINK500MP IN MODE 4 OR A BLE SERIAL ADAPTER.',
 			'settings.station.bleScan' => 'SCAN FOR BLUETOOTH LE DEVICES…',
-			'settings.station.bleScanNoneFound' => 'NO BLUETOOTH LE DEVICES FOUND. CHECK THAT THE BRIDGE IS ON, NEARBY, AND IN ITS BLUETOOTH LE MODE (MODE 4 ON A LINK500MP).',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.bleScanNoneFound' => 'NO BLUETOOTH LE DEVICES FOUND. CHECK THAT THE BRIDGE IS ON, NEARBY, AND IN ITS BLUETOOTH LE MODE (MODE 4 ON A LINK500MP).',
 			'settings.station.bleScanFailed' => ({required Object reason}) => 'THE BLUETOOTH LE SCAN COULD NOT RUN: ${reason}',
 			'settings.station.bleOff' => 'BLUETOOTH IS TURNED OFF.',
 			'settings.station.bleDenied' => 'BLUETOOTH PERMISSION WAS NOT GRANTED. ALLOW IT IN SYSTEM SETTINGS, THEN TRY AGAIN.',
@@ -8166,9 +8168,9 @@ extension on TranslationsQro {
 			'settings.station.keyViaRadio' => ({required Object radio}) => 'CAT KEYER IN ${radio}',
 			'settings.station.keyOnDevice' => ({required Object device}) => 'KEY ON ${device}',
 			'settings.station.trackStationInfo' => 'TRACK STATION INFO FOR EACH QSO',
-			'settings.station.includeStationInfoInAdif' => 'INCLUDE IN ADIF EXPORTS',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.includeStationInfoInAdif' => 'INCLUDE IN ADIF EXPORTS',
 			'settings.station.whatToTrack' => 'WHAT TO TRACK?',
 			'settings.station.trackFieldRig' => 'TRANSCEIVER',
 			'settings.station.trackFieldPower' => 'POWER',
@@ -8680,9 +8682,9 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.listeningHint' => 'ESC STOPS LISTENING',
 			'keyboardShortcuts.editor.addMidi' => 'ADD MIDI CONTROL',
 			'keyboardShortcuts.editor.listeningMidi' => 'PRESS A BUTTON ON YOUR MIDI CONTROLLER…',
-			'keyboardShortcuts.editor.listeningMidiHint' => 'PRESS ADD MIDI CONTROL AGAIN TO STOP',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.editor.listeningMidiHint' => 'PRESS ADD MIDI CONTROL AGAIN TO STOP',
 			'keyboardShortcuts.editor.midiNoController' => 'NO MIDI CONTROLLER IS CONNECTED. ADD ONE IN STATION CONFIGURATION.',
 			'keyboardShortcuts.editor.midiMappedInController' => ({required Object controller}) => 'THAT CONTROL IS MAPPED IN ${controller}’S OWN SETTINGS, WHICH WIN OVER A SHORTCUT.',
 			'keyboardShortcuts.editor.midiAlready' => 'THAT CONTROL IS ALREADY HERE.',

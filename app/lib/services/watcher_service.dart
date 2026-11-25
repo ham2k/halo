@@ -38,6 +38,11 @@ class WatcherDefinition {
   final List<Map<String, dynamic>> formFields;
   final bool enabledByDefault;
 
+  /// An integration that listens for another program app-wide, switched on
+  /// in the Listen for Other Apps dialog rather than per operation, and told
+  /// so through its hook's `listen` (docs/extensions/integrations.md).
+  final bool listener;
+
   const WatcherDefinition({
     required this.kind,
     required this.hookKey,
@@ -48,6 +53,7 @@ class WatcherDefinition {
     this.triggers = const [],
     this.formFields = const [],
     this.enabledByDefault = true,
+    this.listener = false,
   });
 
   /// Where its switch and its settings are stored. Renaming the hook key or
@@ -92,6 +98,7 @@ class WatcherDefinition {
             if (field is Map) field.cast<String, dynamic>(),
       ],
       enabledByDefault: entry['enabledByDefault'] != false,
+      listener: entry['listener'] == true,
     );
   }
 }

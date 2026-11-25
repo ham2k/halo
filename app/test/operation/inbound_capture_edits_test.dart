@@ -1,0 +1,111 @@
+// Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
+// SPDX-License-Identifier: MPL-2.0
+//
+// A program's edits and deletes following a contact it sent
+// (`host.captures.replace` / `delete`): into the waiting list, and into the
+// log once the contact is there, without undoing what the operator did to
+// it since.
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:ham2k_logger/services/inbound_qso_listener_service.dart';
+import 'package:ham2k_logger/services/lookup_queue_service.dart';
+import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/status_bar_service.dart';
+
+const _source = 'integration:ham2k-n1mm-integration:n1mm';
+const _key = 'n1mm:a1b2c3';
+
+Map<String, dynamic> _contact(String call, {int startAtMillis = 1000, String band = '20m'}) => {
+  'their': {'call': call},
+  'startAtMillis': startAtMillis,
+  'band': band,
+  'mode': 'CW',
+};
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late HaLoDatabase db;
+  late OperationsRepository operations;
+  late QsosRepository qsos;
+  late InboundQsoListenerService listener;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    db = HaLoDatabase(NativeDatabase.memory());
+    operations = OperationsRepository(db);
+    qsos = QsosRepository(db);
+    final prefs = await SharedPreferences.getInstance();
+    listener = InboundQsoListenerService(
+      settings: SettingsService(prefs),
+      captures: InboundCaptureRepository(db),
+      qsos: qsos,
+      operations: operations,
+      lookupQueue: LookupQueueService(
+        lookup: (call, {required qso, required operation, bool online = true, bool recentContext = false}) async => null,
+        qsos: qsos,
+        operations: operations,
+        statusBar: StatusBarService(prefs),
+      ),
+    );
+  });
+
+  tearDown(() async {
+    listener.dispose();
+    await db.close();
+  });
+
+  Future<List<Qso>> logged(String operationUuid) => qsos.forOperation(operationUuid, includeDeleted: true);
+
+  test('a contact still waiting takes the edit, and a delete drops it', () async {
+    expect(await listener.captureFromListener(_source, _contact('K3TN'), dedupeKey: _key, sender: '10.0.0.5'), isNull);
+    expect(await listener.replaceFromListener(_source, _key, _contact('W1AW')), isTrue);
+    final rows = await db.select(db.inboundCaptures).get();
+    expect((rows.single.qso['their'] as Map)['call'], 'W1AW', reason: 'the operator adds what the program says now, not the typo it fixed');
+
+    expect(await listener.deleteFromListener(_source, _key), isTrue);
+    expect(await db.select(db.inboundCaptures).get(), isEmpty);
+  });
+
+  test('an edit to a logged contact changes what the program changed and keeps what the operator added', () async {
+    final op = await operations.create(stationCall: 'KI2D');
+    listener.setReceivingOperation(op.uuid);
+    await listener.captureFromListener(_source, _contact('K3TN'), dedupeKey: _key);
+    final added = (await logged(op.uuid)).single;
+    await qsos.update(Qso(uuid: added.uuid, operationUuid: op.uuid, data: {...added.data, 'notes': 'nice fist'}));
+
+    expect(await listener.replaceFromListener(_source, _key, _contact('W1AW', band: '40m')), isTrue);
+    final edited = (await logged(op.uuid)).single;
+    expect(edited.uuid, added.uuid, reason: 'the edit reaches the QSO the capture became, not a new one');
+    expect((edited.data['their'] as Map)['call'], 'W1AW');
+    expect(edited.data['band'], '40m');
+    expect(edited.data['notes'], 'nice fist', reason: 'an edit made in the other program must not undo one made here');
+    expect((edited.data['our'] as Map)['call'], 'KI2D', reason: 'it is logged as the operation logs it, as the first copy was');
+  });
+
+  test('a delete of a logged contact deletes it from the log, and a late copy of it is not captured again', () async {
+    final op = await operations.create(stationCall: 'KI2D');
+    listener.setReceivingOperation(op.uuid);
+    await listener.captureFromListener(_source, _contact('K3TN'), dedupeKey: _key);
+
+    expect(await listener.deleteFromListener(_source, _key), isTrue);
+    expect((await logged(op.uuid)).single.deleted, isTrue, reason: 'soft-deleted, so the operator can undo it');
+
+    await listener.captureFromListener(_source, _contact('K3TN'), dedupeKey: _key);
+    expect(await logged(op.uuid), hasLength(1));
+    expect((await logged(op.uuid)).single.deleted, isTrue);
+  });
+
+  test("an edit names only its own listener's contacts", () async {
+    await listener.captureFromListener('integration:k1abc-other:n1mm', _contact('K3TN'), dedupeKey: _key);
+    expect(await listener.replaceFromListener(_source, _key, _contact('W1AW')), isFalse);
+    expect(await listener.deleteFromListener(_source, _key), isFalse);
+    expect(await listener.replaceFromListener(_source, 'n1mm:never-heard', _contact('W1AW')), isFalse);
+    final rows = await db.select(db.inboundCaptures).get();
+    expect((rows.single.qso['their'] as Map)['call'], 'K3TN');
+  });
+}

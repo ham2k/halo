@@ -364,13 +364,14 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     final integrationRows = [
       for (final (_, offered) in watchersByExtension(widget.services.integrations.catalog, widget.services.extensions))
         for (final integration in offered)
-          _IntegrationTile(
-            integration: integration,
-            described: _described[integration.id],
-            on: IntegrationService.isOnIn(integration, _operation),
-            onChanged: (on) => unawaited(widget.setOn?.call(integration, on) ?? widget.services.integrations.setOn(integration, _operation.uuid, on)),
-            onSettings: integration.formFields.isEmpty ? null : () => unawaited(_showIntegrationSettings(integration)),
-          ),
+          if (!integration.listener)
+            _IntegrationTile(
+              integration: integration,
+              described: _described[integration.id],
+              on: IntegrationService.isOnIn(integration, _operation),
+              onChanged: (on) => unawaited(widget.setOn?.call(integration, on) ?? widget.services.integrations.setOn(integration, _operation.uuid, on)),
+              onSettings: integration.formFields.isEmpty ? null : () => unawaited(_showIntegrationSettings(integration)),
+            ),
     ];
 
     if (widget.standIn != null) return integrationRows;
@@ -649,10 +650,17 @@ class _ListenSettingsDialogBodyState extends State<_ListenSettingsDialogBody> {
     _ticker = Timer.periodic(const Duration(seconds: 2), (_) {
       if (mounted) setState(() {});
     });
+    widget.services.integrations.addListener(_onIntegrationsChanged);
+  }
+
+  /// A listener offered, gone, or saying it cannot listen.
+  void _onIntegrationsChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    widget.services.integrations.removeListener(_onIntegrationsChanged);
     _ticker?.cancel();
     _n1mmPortController.dispose();
     _wsjtxPortController.dispose();
@@ -686,6 +694,7 @@ class _ListenSettingsDialogBodyState extends State<_ListenSettingsDialogBody> {
     final theme = Theme.of(context);
     final settings = widget.services.settings;
     final inboundQsos = widget.services.inboundQsos;
+    final integrations = widget.services.integrations;
 
     Color connectedColor() => theme.brightness == Brightness.dark ? Colors.green.shade600 : Colors.green.shade700;
 
@@ -752,6 +761,69 @@ class _ListenSettingsDialogBodyState extends State<_ListenSettingsDialogBody> {
       ),
     );
 
+    // An extension's listener: its switch, what it says of the program it
+    // hears, and its own settings behind the tune button, as an operation's
+    // integrations have them.
+    Widget listenerRow(WatcherDefinition listener) {
+      final on = integrations.isListenerOn(listener);
+      final status = integrations.listenerStatus[listener.id];
+      final error = on ? status?.error : null;
+      final description = listener.description;
+      return Container(
+        margin: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.md),
+        padding: const EdgeInsets.all(Space.md),
+        decoration: BoxDecoration(
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Switch(
+                  value: on,
+                  onChanged: (value) {
+                    unawaited(integrations.setListenerOn(listener, value));
+                    setState(() {});
+                  },
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(child: Text(listener.title, style: theme.textTheme.titleSmall)),
+                if (listener.formFields.isNotEmpty)
+                  IconButton(
+                    icon: Icon(MdiIcons.tune, semanticLabel: t.integrationSettingsButton(title: listener.title)),
+                    onPressed: () => unawaited(
+                      showSettingsForKeys(
+                        context,
+                        services: widget.services,
+                        keys: [
+                          for (final field in listener.formFields)
+                            if (field['key'] case final String key) watcherFieldRowKey(listener, key),
+                        ],
+                        title: listener.title,
+                      ),
+                    ),
+                  ),
+                if (on) statusLight(_recentlyReceived(status?.heardAtMillis)),
+              ],
+            ),
+            if (error != null) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                t.protocolBindError(error: error),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+              ),
+            ],
+            if (description != null) ...[
+              const SizedBox(height: Space.sm),
+              Text(description, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ],
+          ],
+        ),
+      );
+    }
+
     Widget portField(TextEditingController controller, String? errorText) => TextField(
       controller: controller,
       keyboardType: TextInputType.number,
@@ -805,6 +877,8 @@ class _ListenSettingsDialogBodyState extends State<_ListenSettingsDialogBody> {
             portField: portField(_wsjtxPortController, _wsjtxPortError),
             helpText: t.helpWsjtxSetup,
           ),
+          for (final (_, offered) in watchersByExtension(integrations.listeners, widget.services.extensions))
+            for (final listener in offered) listenerRow(listener),
           if (settings.inboundSendersAllowed.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 0),

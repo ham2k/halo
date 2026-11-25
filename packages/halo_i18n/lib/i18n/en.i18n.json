@@ -104,6 +104,7 @@
     "canControlLayouts": "Your layouts, to switch between them, bring a panel to the front, and add layouts of its own",
     "canDownloadAnyUrl": "Data files from any web address, such as one you give it",
     "canChangeDraft": "The contact you are logging, to change any of its fields, the call included, as you type",
+    "canCapture": "Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do",
     "noCapabilities": "It asks for nothing outside the app.",
     "sandboxNote": "Extensions run sandboxed: no access to your files, and no network beyond what is listed here.",
     "installAction": "Install",

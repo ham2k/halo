@@ -223,6 +223,7 @@ class _Translations$extensionsPanel$qrp extends Translations$extensionsPanel$en 
 	@override String get canControlLayouts => 'your layouts, to switch between them, bring a panel to the front, and add layouts of its own';
 	@override String get canDownloadAnyUrl => 'data files from any web address, such as one you give it';
 	@override String get canChangeDraft => 'the contact you are logging, to change any of its fields, the call included, as you type';
+	@override String get canCapture => 'your captured qsos, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do';
 	@override String get noCapabilities => 'it asks for nothing outside the app.';
 	@override String get sandboxNote => 'extensions run sandboxed: no access to your files, and no network beyond what is listed here.';
 	@override String get installAction => 'install';
@@ -5695,6 +5696,7 @@ extension on TranslationsQrp {
 			'extensionsPanel.canControlLayouts' => 'your layouts, to switch between them, bring a panel to the front, and add layouts of its own',
 			'extensionsPanel.canDownloadAnyUrl' => 'data files from any web address, such as one you give it',
 			'extensionsPanel.canChangeDraft' => 'the contact you are logging, to change any of its fields, the call included, as you type',
+			'extensionsPanel.canCapture' => 'your captured qsos, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do',
 			'extensionsPanel.noCapabilities' => 'it asks for nothing outside the app.',
 			'extensionsPanel.sandboxNote' => 'extensions run sandboxed: no access to your files, and no network beyond what is listed here.',
 			'extensionsPanel.installAction' => 'install',
@@ -6110,9 +6112,9 @@ extension on TranslationsQrp {
 			'operation.layout.paneTitle' => 'title',
 			'operation.layout.paneShowHeader' => 'show header',
 			'operation.layout.paneShowHeaderTabset' => 'always shown while this pane shares a group — the header is how the others are reached',
-			'operation.layout.paneInherit' => 'same as the app',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.paneInherit' => 'same as the app',
 			'operation.layout.searchHint' => 'search panels',
 			'operation.layout.noPanelsMatch' => 'no panel matches your search.',
 			'operation.layout.nothingToAdd' => 'this view already has all possible panels',
@@ -6624,9 +6626,9 @@ extension on TranslationsQrp {
 			'map.postcard.previousPage' => 'previous page',
 			'map.postcard.nextPage' => 'next page',
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => 'page ${page} of ${count}',
-			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} q', other: '${count} qs', ), 
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} q', other: '${count} qs', ), 
 			'map.postcard.options' => 'postcard options',
 			'map.postcard.bandLegend' => 'show band legend',
 			'map.postcard.grayline' => 'show grayline',
@@ -7138,9 +7140,9 @@ extension on TranslationsQrp {
 			'settings.radio.enterSends.run' => 'run',
 			'settings.radio.enterSends.sp' => 's&p',
 			'settings.radio.enterSends.semantics' => ({required Object state}) => 'enter sends messages: ${state}. tap to change.',
-			'settings.radio.keyerSpeed.title' => 'keyer speed',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.keyerSpeed.title' => 'keyer speed',
 			'settings.radio.keyerSpeed.unit' => 'wpm',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
 			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
@@ -7652,9 +7654,9 @@ extension on TranslationsQrp {
 			'settings.station.bleDevice' => 'bluetooth le device',
 			'settings.station.bleDeviceDescription' => 'the serial bridge your radio is connected through, such as a link500mp in mode 4 or a ble serial adapter.',
 			'settings.station.bleScan' => 'scan for bluetooth le devices…',
-			'settings.station.bleScanNoneFound' => 'no bluetooth le devices found. check that the bridge is on, nearby, and in its bluetooth le mode (mode 4 on a link500mp).',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.bleScanNoneFound' => 'no bluetooth le devices found. check that the bridge is on, nearby, and in its bluetooth le mode (mode 4 on a link500mp).',
 			'settings.station.bleScanFailed' => ({required Object reason}) => 'the bluetooth le scan could not run: ${reason}',
 			'settings.station.bleOff' => 'bluetooth is turned off.',
 			'settings.station.bleDenied' => 'bluetooth permission was not granted. allow it in system settings, then try again.',
@@ -8166,9 +8168,9 @@ extension on TranslationsQrp {
 			'settings.station.keyViaRadio' => ({required Object radio}) => 'cat keyer in ${radio}',
 			'settings.station.keyOnDevice' => ({required Object device}) => 'key on ${device}',
 			'settings.station.trackStationInfo' => 'track station info for each qso',
-			'settings.station.includeStationInfoInAdif' => 'include in adif exports',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.includeStationInfoInAdif' => 'include in adif exports',
 			'settings.station.whatToTrack' => 'what to track?',
 			'settings.station.trackFieldRig' => 'transceiver',
 			'settings.station.trackFieldPower' => 'power',
@@ -8680,9 +8682,9 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.editor.listeningHint' => 'esc stops listening',
 			'keyboardShortcuts.editor.addMidi' => 'add midi control',
 			'keyboardShortcuts.editor.listeningMidi' => 'press a button on your midi controller…',
-			'keyboardShortcuts.editor.listeningMidiHint' => 'press add midi control again to stop',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.editor.listeningMidiHint' => 'press add midi control again to stop',
 			'keyboardShortcuts.editor.midiNoController' => 'no midi controller is connected. add one in station configuration.',
 			'keyboardShortcuts.editor.midiMappedInController' => ({required Object controller}) => 'that control is mapped in ${controller}’s own settings, which win over a shortcut.',
 			'keyboardShortcuts.editor.midiAlready' => 'that control is already here.',

@@ -34,7 +34,11 @@ class N1mmContactInfo {
   /// import uses).
   final String myCall;
 
-  const N1mmContactInfo({required this.qso, required this.myCall});
+  /// N1MM's own id for the contact (`<ID>`), which its edits and deletes
+  /// name it by; null from a version of N1MM that sends none.
+  final String? id;
+
+  const N1mmContactInfo({required this.qso, required this.myCall, this.id});
 }
 
 /// Parses a UDP datagram's text as N1MM's `<contactinfo>` message. Returns
@@ -109,13 +113,17 @@ N1mmContactInfo? n1mmContactFromFields(Map<String, String> f) {
   final notes = _notesFor(f);
   if (notes != null) qso['notes'] = notes;
 
-  return N1mmContactInfo(qso: qso, myCall: myCall);
+  return N1mmContactInfo(qso: qso, myCall: myCall, id: _present(f['id']));
 }
 
-/// The dedupe key for a capture: same station worked on the same band/mode
-/// at the same second is the same QSO, even if N1MM (or a second listener
-/// sharing the port) broadcasts it twice.
+/// The dedupe key for a capture: N1MM's own id for the contact, which stays
+/// the same through an edit to its call, band or time, so whatever listens
+/// for N1MM's edits finds it by the key its `<contactreplace>` carries.
+/// Without one, the same station worked on the same band/mode at the same
+/// second is the same QSO, even if N1MM (or a second listener sharing the
+/// port) broadcasts it twice.
 String n1mmDedupeKey(N1mmContactInfo info) {
+  if (info.id != null) return 'n1mm:${info.id}';
   final their = info.qso['their'] as Map<String, dynamic>;
   return [info.myCall, their['call'], info.qso['band'], info.qso['mode'], info.qso['startAtMillis']].join('|');
 }

@@ -53,6 +53,7 @@ import '../agent_link/agent_link_model.dart';
 import '../agent_link/agent_link_service.dart';
 import '../panel_service.dart';
 import 'cluster_host_calls.dart';
+import 'capture_host_calls.dart';
 import 'protocol_host_calls.dart';
 import '../../tools/scoring_summaries.dart' show operationSummaryFor, orderedScorerKeys;
 import 'radio_host_calls.dart';
@@ -263,6 +264,11 @@ class ExtensionService
   /// events reach the runtime once it is up, those heard while it booted
   /// first.
   final protocolCalls = ProtocolHostCalls();
+
+  /// `host.captures`, behind the manifest's `requiresCapture`: what the
+  /// listener integrations hear lands in the app's list of contacts other
+  /// programs sent, through the sink the app's services set.
+  final captureCalls = CaptureHostCalls();
 
   /// The host calls that change a setting or a layout, behind their
   /// manifest capabilities.
@@ -598,6 +604,7 @@ class ExtensionService
       radioCalls.allow(loadedInfos);
       clusterCalls.allow(loadedInfos);
       protocolCalls.allow(loadedInfos);
+      captureCalls.allow(loadedInfos);
       // Pessimistic from the moment a host exists until its activations have
       // genuinely settled below, so a consumer reading it the instant `host`
       // goes non-null is not told the hook set is authoritative while

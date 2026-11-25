@@ -262,9 +262,87 @@ class InboundQsoListenerService extends ChangeNotifier {
     unawaited(captureIncoming(source: wsjtxSource, dedupeKey: wsjtxDedupeKey(info), qso: info.qso, sender: datagram.sender));
   }
 
-  void _log(String source, Map<String, dynamic> qso) {
-    final their = qso['their'] as Map<String, dynamic>;
-    debugPrint('[inbound-qso] captured ($source) ${their['call']} on ${qso['band']}/${qso['mode']}');
+  /// Why [qso] cannot be a capture, worded for an extension's author, or
+  /// null when it can.
+  static String? captureRefusal(Map<String, dynamic> qso) {
+    final their = qso['their'];
+    final call = their is Map ? their['call'] : null;
+    if (call is! String || call.trim().isEmpty) return 'a contact needs their.call';
+    if (qso['startAtMillis'] is! int) return 'a contact needs startAtMillis, in milliseconds';
+    return null;
+  }
+
+  /// A contact a listener integration heard (`host.captures.add`), taken as
+  /// the app's own listeners' are, under [source], the integration's id. Null
+  /// when it is taken, otherwise why not. Without a [dedupeKey], the key is
+  /// the one N1MM's contacts get when they carry no id of their own, so a
+  /// contact heard both here and by the app's own listener is one capture.
+  Future<String?> captureFromListener(String source, Map<String, dynamic> qso, {String? dedupeKey, String? sender}) async {
+    final refused = captureRefusal(qso);
+    if (refused != null) return refused;
+    final our = qso['our'];
+    final myCall = our is Map && our['call'] is String ? our['call'] as String : '';
+    _log(source, qso);
+    final call = (qso['their'] as Map)['call'];
+    await captureIncoming(
+      source: source,
+      dedupeKey: dedupeKey ?? [myCall, call, qso['band'], qso['mode'], qso['startAtMillis']].join('|'),
+      qso: qso,
+      sender: sender,
+    );
+    return null;
+  }
+
+  /// The program changed the contact [source] captured under [dedupeKey]
+  /// (`host.captures.replace`): one still waiting becomes [qso], and one in a
+  /// log takes the fields the program changed, keeping what the operator or
+  /// a lookup put there since. False when [source] captured none under that
+  /// key. [qso] must pass [captureRefusal] first.
+  Future<bool> replaceFromListener(String source, String dedupeKey, Map<String, dynamic> qso) async {
+    final row = await captures.byDedupeKey(dedupeKey);
+    if (row == null || row.source != source) return false;
+    final operationUuid = row.addedToOperation;
+    if (operationUuid != null) {
+      final logged = await qsos.get(row.uuid);
+      if (logged != null && !logged.deleted) {
+        final operation = await operations.get(operationUuid);
+        final data = mergeConcurrentEdit(
+          base: _forOperation(row.uuid, row.qso, operation),
+          current: logged.data,
+          edited: _forOperation(row.uuid, qso, operation),
+        );
+        final edited = Qso(uuid: logged.uuid, operationUuid: logged.operationUuid, data: data);
+        await qsos.update(edited, basedOn: logged);
+        lookupQueue.enqueueAll([edited], force: false);
+      }
+    }
+    _log(source, qso, verb: 'replaced');
+    await captures.replaceData(row.uuid, qso);
+    return true;
+  }
+
+  /// The program deleted the contact [source] captured under [dedupeKey]
+  /// (`host.captures.delete`): one still waiting is dropped, and one in a log
+  /// is deleted there, which the operator can undo. False when [source]
+  /// captured none under that key.
+  Future<bool> deleteFromListener(String source, String dedupeKey) async {
+    final row = await captures.byDedupeKey(dedupeKey);
+    if (row == null || row.source != source) return false;
+    debugPrint('[inbound-qso] deleted ($source) ${row.qso['their'] is Map ? (row.qso['their'] as Map)['call'] : '?'}');
+    if (row.addedToOperation == null) {
+      await captures.discard([row.uuid]);
+      return true;
+    }
+    // The row stays, marked added: a late copy of the contact's first
+    // broadcast must not capture it again.
+    final logged = await qsos.get(row.uuid);
+    if (logged != null && !logged.deleted) await qsos.softDelete(logged);
+    return true;
+  }
+
+  void _log(String source, Map<String, dynamic> qso, {String verb = 'captured'}) {
+    final their = qso['their'] as Map;
+    debugPrint('[inbound-qso] $verb ($source) ${their['call']} on ${qso['band']}/${qso['mode']}');
   }
 
   /// Dedupe keys with a capture mid-flight. `capture()`'s unique index makes
@@ -425,18 +503,12 @@ class InboundQsoListenerService extends ChangeNotifier {
     if (pending.isEmpty) return const [];
     _claimed.addAll(pending.map((r) => r.uuid));
     final operation = await operations.get(operationUuid);
-    final stationCall = operation != null && operation.stationCalls.length == 1 ? operation.stationCalls.first : null;
 
     final added = <Qso>[];
     final addedUuids = <String>[];
     try {
       for (final row in pending) {
-        var data = (stationCall == null || stationCall.isEmpty) ? row.qso : qsoForStation(row.qso, stationCall);
-        // Both parsers report an operator only where the datagram named one
-        // DIFFERENT from its own station call — an unconditional one would
-        // block this stamp on every capture, since `qsoWithOperator` reads a
-        // value already present as a fact it must not overwrite.
-        if (operation != null) data = qsoWithOperator(data, operation);
+        final data = _forOperation(row.uuid, row.qso, operation);
         // A travelled clock may not log into a real operation. The capture
         // stays in `inbound_captures` unmarked — dropping it would lose a
         // contact another program already believes it logged — and shows in
@@ -470,6 +542,20 @@ class InboundQsoListenerService extends ChangeNotifier {
       dismissHeldNotice(sender);
     }
     return added;
+  }
+
+  /// Capture [uuid]'s [qso] as it is logged into [operation]: under the
+  /// capture's own uuid, which is how an edit the program sends later finds
+  /// the QSO, with the operation's station call and its operator.
+  Map<String, dynamic> _forOperation(String uuid, Map<String, dynamic> qso, Operation? operation) {
+    final stationCall = operation != null && operation.stationCalls.length == 1 ? operation.stationCalls.first : null;
+    var data = (stationCall == null || stationCall.isEmpty) ? qso : qsoForStation(qso, stationCall);
+    // Both parsers report an operator only where the datagram named one
+    // DIFFERENT from its own station call — an unconditional one would
+    // block this stamp on every capture, since `qsoWithOperator` reads a
+    // value already present as a fact it must not overwrite.
+    if (operation != null) data = qsoWithOperator(data, operation);
+    return {...data, 'uuid': uuid};
   }
 
   /// The app is quitting: lets both ports go, and stops following the

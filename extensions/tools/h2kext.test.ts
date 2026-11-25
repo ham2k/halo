@@ -261,6 +261,12 @@ test("a bundle that controls layouts must declare the api that lets it", () => {
   assert.equal(validateManifest({ ...arranger, api: 23 }).length, 0)
 })
 
+test("a bundle that hands over captured contacts must declare the api that takes them", () => {
+  const listener = { ...validManifest, requiresCapture: true }
+  assert.match(validateManifest({ ...listener, api: 31 }).join(), /'requiresCapture' needs 'api' 32/)
+  assert.equal(validateManifest({ ...listener, api: 32 }).length, 0)
+})
+
 test("a bundle registering an assistant must declare the api that calls it", () => {
   // An older app would install it, show nothing, and never call it: an
   // assistant has no other surface to give itself away.

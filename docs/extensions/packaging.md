@@ -179,13 +179,13 @@ its SDK is not yet on npm.
 | 29 | the `integration` hook category, and an integration's `describe`; `host.randomBytes`, bytes from the platform's secure random source; `host.fetch` with a `Uint8Array` body and `redirect: "error"`; the `file` account field; the `chasing` and `log` push scopes, asked from the Chasing and Logs views |
 | 30 | a spot candidate's `value` in a `scoreCandidates` answer and in `ctx.scoreCandidates`: what logging it would score, so the spot keys can pass over a station worth nothing |
 | 31 | `host.keychainSet` and `ctx.keychain`: values an extension keeps in the platform's secure storage; a scene event answer's `openUrl`, a page opened in the browser, and a scene event's `modifiers`, the keys held; a band scope's `scope`, an SDR to draw its radio through, with `scope` in `host.readRadio` and `host.setRadioSpectrum`, and the `$core.scopes` system list; a form field's description saying the chosen option with `${value}`, an option's `phrase`, and a checkbox's `descriptionOff`; the `import` hook, reading an imported file's fields into the contact, with confirmations read by the core ADIF extension instead of the parser; a `transfer` hook's `pull`; `host.protocols` and the manifest's `protocols`: N1MM, WSJT-X and PstRotator messages heard and sent on the local network; a `loggingControls` request's `qso.opStyle`, the style of the logging set asking; `operating` in `host.listRadios` and `host.readRadio`, the radio of the set the operator is in |
-| 32 | the `certificate` account field: a `.p12` file the app opens with its password, keeping the private key itself; `readAccountCertificate`, its certificate read by OID; `host.sign`, bytes signed with that key |
+| 32 | the `certificate` account field: a `.p12` file the app opens with its password, keeping the private key itself; `readAccountCertificate`, its certificate read by OID; `host.sign`, bytes signed with that key; an integration's `listener` and its hook's `listen`: listening for another program for the whole app, switched on in the Listen for Other Apps dialog, with `host.captures` and its `requiresCapture` grant handing the contacts it hears to the captured QSOs, and following them with the program's edits and deletes |
 
 The packer enforces the levels it can tell from the manifest alone:
 `webSockets` needs 2, `chasing` needs 9, a cluster grant or a `cluster`
 hook needs 10, `requiresRadioRaw` needs 11, an `assistant` hook 21, and
 `requiresDraftWrite` 22, `requiresLayoutControl` 23, an `integration` hook
-29, and an `import` hook and `protocols` 31. The rest is on you: a bundle
+29, an `import` hook and `protocols` 31, and `requiresCapture` 32. The rest is on you: a bundle
 that calls `host.setRadio` under `api: 5` installs on an app that has no
 such call and fails there.
 

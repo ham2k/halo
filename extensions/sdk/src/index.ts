@@ -38,6 +38,8 @@ import type {
   PanelRadioRawResult,
   ExtensionWebSocket,
   WebSocketOptions,
+  CaptureOptions,
+  CaptureStatus,
   ProtocolDestination,
   ProtocolListener,
   ProtocolListenOptions,
@@ -621,6 +623,35 @@ export const host = {
     /// protocol cannot say, or an address off the local network.
     async transmit<P extends keyof ProtocolTransmits>(protocol: P, message: ProtocolTransmits[P], to: ProtocolDestination): Promise<void> {
       await hostCallFn()("protocolTransmit", { protocol, message, address: to.address, port: to.port })
+    },
+  },
+
+  /// The contacts a listener integration hears, for the app's captured
+  /// QSOs, under the manifest's `requiresCapture`; `integrationKey` is one
+  /// of your listener integrations, switched on. Extension API 32.
+  captures: {
+    /// Resolves once the contact is among the captured QSOs; rejects for
+    /// one with no `their.call` or no `startAtMillis`.
+    async add(integrationKey: string, qso: Record<string, JSONValue>, options?: CaptureOptions): Promise<void> {
+      await hostCallFn()("captureAdd", { integrationKey, qso, ...options })
+    },
+    /// The program changed the contact you added under `dedupeKey`: one still
+    /// waiting becomes `qso`, and one in a log takes the fields the program
+    /// changed, keeping what the operator added since. Resolves false when
+    /// you added none under that key.
+    async replace(integrationKey: string, dedupeKey: string, qso: Record<string, JSONValue>): Promise<boolean> {
+      return (await hostCallFn()("captureReplace", { integrationKey, dedupeKey, qso })) === true
+    },
+    /// The program deleted the contact you added under `dedupeKey`: one still
+    /// waiting is dropped, and one in a log is deleted there. Resolves false
+    /// when you added none under that key.
+    async delete(integrationKey: string, dedupeKey: string): Promise<boolean> {
+      return (await hostCallFn()("captureDelete", { integrationKey, dedupeKey })) === true
+    },
+    /// Whether you hear the program, for the integration's row in the Listen
+    /// for Other Apps dialog.
+    async status(integrationKey: string, status: CaptureStatus): Promise<void> {
+      await hostCallFn()("captureStatus", { integrationKey, ...status })
     },
   },
 

@@ -92,6 +92,17 @@ class InboundCaptureRepository {
     onChange?.call();
   }
 
+  /// The capture keyed [dedupeKey], pending or added, or null for none.
+  Future<InboundCaptureRow?> byDedupeKey(String dedupeKey) => (db.select(db.inboundCaptures)..where((c) => c.dedupeKey.equals(dedupeKey))).getSingleOrNull();
+
+  /// Stores [qsoData] as what the program now says capture [uuid] is: the
+  /// contact still waiting, or the base its next edit is measured from once
+  /// it is in a log.
+  Future<void> replaceData(String uuid, Map<String, dynamic> qsoData) async {
+    await (db.update(db.inboundCaptures)..where((c) => c.uuid.equals(uuid))).write(InboundCapturesCompanion(data: Value(jsonEncode(qsoData))));
+    onChange?.call();
+  }
+
   /// Discards [uuids] without adding them — the operator dismissing a bad
   /// capture (wrong station, a garbled datagram).
   Future<void> discard(Iterable<String> uuids) async {

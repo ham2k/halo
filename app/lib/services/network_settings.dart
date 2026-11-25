@@ -28,6 +28,7 @@ mixin NetworkSettings on ChangeNotifier {
   static const _peerDeviceIdKey = 'peerDeviceId';
   static const _peerDeviceNameKey = 'peerDeviceName';
   static const _inboundSendersAllowedKey = 'inboundSendersAllowed';
+  static const _listenerIntegrationsOnKey = 'listenerIntegrationsOn';
   static const _n1mmProtocolEnabledKey = 'n1mmProtocolEnabled';
   static const _n1mmListenPortKey = 'n1mmListenPort';
   static const _wsjtxProtocolEnabledKey = 'wsjtxProtocolEnabled';
@@ -186,6 +187,19 @@ mixin NetworkSettings on ChangeNotifier {
     final current = inboundSendersAllowed;
     if (current.contains(sender) == allowed) return;
     await prefs.setStringList(_inboundSendersAllowedKey, allowed ? [...current, sender] : [...current.where((s) => s != sender)]);
+    notifyListeners();
+  }
+
+  /// The extensions' listener integrations switched on, by id
+  /// (`integration:<hook key>:<key>`). Each listens only while
+  /// [listenForOtherAppsEnabled] is on too. Off until the operator turns one
+  /// on: a port bound on install would be one nobody asked for.
+  List<String> get listenerIntegrationsOn => prefs.getStringList(_listenerIntegrationsOnKey) ?? const [];
+
+  Future<void> setListenerIntegrationOn(String id, bool on) async {
+    final current = listenerIntegrationsOn;
+    if (current.contains(id) == on) return;
+    await prefs.setStringList(_listenerIntegrationsOnKey, on ? [...current, id] : [...current.where((other) => other != id)]);
     notifyListeners();
   }
 

@@ -172,6 +172,40 @@ await host.protocols.transmit("n1mm", { type: "contactinfo", qso, fields: { cont
 - **At most 600 datagrams a minute per bundle.** The web build rejects
   every transmit.
 
+### `host.captures`
+
+Extension API 32, `requiresCapture`. A [listener
+integration](integrations.md#listeners) hands the contacts another program
+logs to the app's captured QSOs, follows them with the program's edits and
+deletes, and says whether it hears the program.
+Each takes the `key` of one of your own listener integrations, switched on;
+any other call rejects, as does every call on the web build.
+
+```ts
+await host.captures.add("n1mm", message.qso, { sender: from.address })
+await host.captures.replace("n1mm", `n1mm:${message.fields.id}`, message.qso)
+await host.captures.delete("n1mm", `n1mm:${message.fields.id}`)
+await host.captures.status("n1mm", { heard: true })
+await host.captures.status("n1mm", { error: "port 12060 is taken" })
+```
+
+- **`add(integrationKey, qso, { dedupeKey?, sender? })`** resolves once
+  the contact is captured, and rejects one without `their.call` or
+  `startAtMillis`. A contact `sender` names, other than this device or one
+  the operator allowed, waits for the operator; without `sender` it joins
+  the receiving operation as it arrives. The same `dedupeKey`, or the same
+  station call, their call, band, mode and start time without one, is the
+  same capture.
+- **`replace(integrationKey, dedupeKey, qso)`** and
+  **`delete(integrationKey, dedupeKey)`** act on the contact you added under
+  that key, and resolve false when there is none. A contact still waiting is changed or dropped;
+  one already in a log takes the fields the program changed, keeping what
+  the operator or a lookup put there since, or is deleted from the log,
+  which the operator can undo.
+- **`status(integrationKey, { heard?, error? })`**: `heard` lights the
+  listener's row for a minute; `error` shows why it cannot hear, and null
+  clears it.
+
 ## Timers
 
 ```ts

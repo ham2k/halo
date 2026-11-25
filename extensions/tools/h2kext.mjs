@@ -94,7 +94,9 @@ import yazl from "yazl"
 /// hook category, `host.protocols` with the manifest's `protocols`, a
 /// `loggingControls` request's `qso.opStyle`, and a radio's `operating` in
 /// `host.listRadios` and `host.readRadio`; 32 the `certificate` account
-/// field, `readAccountCertificate` and `host.sign`.
+/// field, `readAccountCertificate` and `host.sign`, an integration
+/// descriptor's `listener`, the hook's `listen`, and `host.captures` with
+/// its `requiresCapture` grant.
 export const H2KEXT_API_VERSION = 32
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
@@ -133,6 +135,11 @@ export const INTEGRATION_API_VERSION = 29
 /// The first API that calls `import` hooks, refused under an older one for
 /// the same reason.
 export const IMPORT_API_VERSION = 31
+
+/// The first API with `host.captures` and its `requiresCapture` grant,
+/// refused under an older one: the app would install it and refuse every
+/// contact it hands over.
+export const CAPTURE_API_VERSION = 32
 
 /// The first API with `host.updateDraft`. Refused under an older one for the
 /// same reason as `requiresRadioRaw`: the app would install it and refuse
@@ -616,6 +623,9 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
       `'requiresLayoutControl' needs 'api' ${LAYOUT_CONTROL_API_VERSION} or later — an app older than that would install this and refuse every change it makes to a layout`,
     )
   }
+  if (manifest.requiresCapture === true && Number.isInteger(manifest.api) && manifest.api < CAPTURE_API_VERSION) {
+    say(`'requiresCapture' needs 'api' ${CAPTURE_API_VERSION} or later — an app older than that would install this and refuse every contact it hands over`)
+  }
   if (manifest.requiresRadioRaw === true && Number.isInteger(manifest.api) && manifest.api < RADIO_RAW_API_VERSION) {
     say(`'requiresRadioRaw' needs 'api' ${RADIO_RAW_API_VERSION} or later — an app older than that would install this and refuse every raw command it sends`)
   }
@@ -837,6 +847,7 @@ export function indexEntryFor(key, m) {
     ...(m.requiresSettingsWrite ? { requiresSettingsWrite: true } : {}),
     ...(m.requiresDraftWrite ? { requiresDraftWrite: true } : {}),
     ...(m.requiresLayoutControl ? { requiresLayoutControl: true } : {}),
+    ...(m.requiresCapture ? { requiresCapture: true } : {}),
     ...(m.requiresAnyDataFileUrl ? { requiresAnyDataFileUrl: true } : {}),
     ...(m.experiments?.length ? { experiments: m.experiments } : {}),
     ...(m.relevance ? { relevance: m.relevance } : {}),

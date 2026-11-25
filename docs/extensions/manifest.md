@@ -241,6 +241,7 @@ refused at the call where it is missing. Declare the least you need.
 | `requiresSettingsWrite` | A `command` hook's `updateSetting`, `updateSettings`, `toggleExperiment`, `setEnterSends`, `setOpStyle`, `setKeyerSpeed` and `showKeyer` actions; `host.updateSetting()` (API 23): any setting Settings shows, unasked | | |
 | `requiresDraftWrite` | `host.updateDraft()`: any field of the QSO the operator is composing, the call included; `freq`, `band` and `mode` also need `requiresRadioWrite`. `host.draftSuggestions` (API 25): contacts offered for the operator to pick | | 22 |
 | `requiresLayoutControl` | `host.layouts`: switching the layout a view draws, bringing a panel to the front; reading layouts and writing the extension's own | | 23 |
+| `requiresCapture` | `host.captures`: a [listener integration](integrations.md#listeners) handing the contacts another program logs to the captured QSOs, and saying whether it hears the program | | 32 |
 
 A capability belongs to the bundle that declared it and to the
 sub-extensions that bundle defines under its own key. A separately installed

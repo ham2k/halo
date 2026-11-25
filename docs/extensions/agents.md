@@ -191,7 +191,8 @@ spots board. `dist/index.d.ts` has the rest.
   each level added.
   The packer enforces a few of these (`webSockets` 2, `chasing` 9, the
   cluster 10, `requiresRadioRaw` 11, `assistant` 21, `requiresDraftWrite`
-  22, `requiresLayoutControl` 23, `integration` 29); the rest install on an older app and fail there. The scaffold's
+  22, `requiresLayoutControl` 23, `integration` 29, `import` and `protocols` 31,
+  `requiresCapture` 32); the rest install on an older app and fail there. The scaffold's
   `sharedDependencies` ranges are open-ended; replace them with the versions
   the build suggests.
 - **`host.secret()` returns null** for an installed extension. Make public

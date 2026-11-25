@@ -3361,6 +3361,10 @@ export interface ExtensionManifest {
   /// bring a panel to the front, and read layouts and write its own, with
   /// `host.layouts`. Shown to the operator at install. Extension API 23.
   requiresLayoutControl?: boolean
+  /// Declares this extension's listener integrations may hand contacts
+  /// another program logged to the app's captured QSOs, with
+  /// `host.captures`. Shown to the operator at install. Extension API 32.
+  requiresCapture?: boolean
   /// Declares this extension's `dataFile` hooks may download from any https
   /// address, not only its `domains`: a file the operator points it at.
   /// Never the local network. Shown to the operator at install. Extension
@@ -5091,6 +5095,11 @@ export interface IntegrationDescriptor {
   /// Its own settings, in the field schema a settings panel uses, handed back
   /// as `IntegrationObserveArgs.config`. The same values in every operation.
   form?: (SettingsField | FormHeader)[]
+  /// A listener: it hears another program on the network, for the whole app
+  /// rather than one operation. Switched on in the Listen for Other Apps
+  /// dialog, told so through `IntegrationHook.listen`, never `observe`d.
+  /// Extension API 32.
+  listener?: boolean
 }
 
 /// The contacts that changed in an operation since an integration's previous
@@ -5135,6 +5144,41 @@ export interface IntegrationDescribeArgs {
   config: Record<string, JSONValue>
 }
 
+/// What a listener integration is told: whether to listen now, and with what
+/// settings. Extension API 32.
+export interface IntegrationListenArgs {
+  integrationKey: string
+  /// True while it is switched on and the app listens for other programs at
+  /// all; false once either is off, when it closes what it opened.
+  on: boolean
+  /// The integration's own settings, keyed by field.
+  config: Record<string, JSONValue>
+}
+
+/// A contact a listener integration hands to the captured QSOs. Extension
+/// API 32.
+export interface CaptureOptions {
+  /// The same text for the same contact however often it arrives, so a
+  /// program sending one twice makes one capture. Left out, it is made of
+  /// the station call, their call, band, mode and start time.
+  dedupeKey?: string
+  /// The address of the device that sent it. A contact from this device, or
+  /// from one the operator allowed, joins the operation receiving them as it
+  /// arrives; another's waits for the operator. Left out, it joins at once.
+  sender?: string
+}
+
+/// What a listener integration says of the program it hears, for its row in
+/// the Listen for Other Apps dialog. Extension API 32.
+export interface CaptureStatus {
+  /// It heard from the program just now: the row's light is green for a
+  /// minute.
+  heard?: boolean
+  /// Why it cannot hear the program, shown under the row; null once it can.
+  /// Left out, the last one stays.
+  error?: string | null
+}
+
 /// Registered under category 'integration'. Connects one operation, where
 /// the operator switched it on, to a service or program outside the app:
 /// it reads what is logged and sends it on, and answers through the host.
@@ -5148,6 +5192,11 @@ export interface IntegrationHook {
   /// dialog opens and as the operation or the settings change, so keep it to
   /// what the arguments say; the dialog cuts it at two lines. Extension API 29.
   describe?(args: IntegrationDescribeArgs, ctx: HookContext): Promise<string | null>
+  /// A listener integration (`IntegrationDescriptor.listener`) is told to
+  /// listen, with its settings, as the runtime starts, and again whenever its
+  /// switch or its settings change; told `on: false`, it closes what it
+  /// opened. Extension API 32.
+  listen?(args: IntegrationListenArgs, ctx: HookContext): Promise<void>
 }
 
 /// Who an agent link's message came from, and what the operator let it do.

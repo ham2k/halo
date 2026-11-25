@@ -72,6 +72,9 @@ class _FakeIntegrationExtensions implements IntegrationExtensionSource {
   }
 
   @override
+  Future<bool> listenIntegration({required String hookKey, required String integrationKey, required Map<String, dynamic> args}) async => answering;
+
+  @override
   Future<Map<String, dynamic>> readPanelConfig({required String panelKey, required List<Map<String, dynamic>> fields}) async => {'from': panelKey};
 
   @override

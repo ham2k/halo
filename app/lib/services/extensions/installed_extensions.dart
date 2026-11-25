@@ -357,6 +357,7 @@ class InspectedBundle {
   bool get requiresSettingsWrite => manifest['requiresSettingsWrite'] == true;
   bool get requiresDraftWrite => manifest['requiresDraftWrite'] == true;
   bool get requiresLayoutControl => manifest['requiresLayoutControl'] == true;
+  bool get requiresCapture => manifest['requiresCapture'] == true;
   bool get requiresAnyDataFileUrl => manifest['requiresAnyDataFileUrl'] == true;
 
   /// The extension API the manifest declares, 0 for none.
@@ -380,6 +381,7 @@ class InspectedBundle {
       requiresSettingsWrite ||
       requiresDraftWrite ||
       requiresLayoutControl ||
+      requiresCapture ||
       requiresAnyDataFileUrl;
 
   /// Whether this asks for anything [installed] — the version it would
@@ -390,6 +392,7 @@ class InspectedBundle {
           (!installed.requiresSettingsWrite || (_api >= AppControlHostCalls.unaskedSettingsApi && installed._api < AppControlHostCalls.unaskedSettingsApi))) ||
       (requiresDraftWrite && !installed.requiresDraftWrite) ||
       (requiresLayoutControl && !installed.requiresLayoutControl) ||
+      (requiresCapture && !installed.requiresCapture) ||
       (requiresAnyDataFileUrl && !installed.requiresAnyDataFileUrl) ||
       !installed.domains.toSet().containsAll(domains) ||
       !installed.webSockets.toSet().containsAll(webSockets) ||

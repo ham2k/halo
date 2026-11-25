@@ -39,10 +39,47 @@ abstract interface class IntegrationExtensionSource {
   /// false when there was no runtime to ask. Throws when the hook does.
   Future<({bool called, String? line})> describeIntegration({required String hookKey, required String integrationKey, required Map<String, dynamic> args});
 
+  /// Tells a listener integration whether to listen, and with what settings.
+  /// Throws when the hook does; false when there was no runtime to call.
+  Future<bool> listenIntegration({required String hookKey, required String integrationKey, required Map<String, dynamic> args});
+
   Future<Map<String, dynamic>> readPanelConfig({required String panelKey, required List<Map<String, dynamic>> fields});
 
   /// Whether [hookKey]'s extension may read the radio (`requiresRadioRead`).
   bool canReadRadio(String? hookKey);
+}
+
+/// The listener integrations' switches: app-wide, on this device, in the
+/// Listen for Other Apps dialog.
+abstract interface class ListenerSwitches {
+  /// Ticks whenever one might have moved.
+  Listenable get changes;
+
+  /// Whether [id] is switched on in the dialog.
+  bool isOn(String id);
+
+  /// Whether [id] listens now: switched on, with listening itself on, on a
+  /// platform that has sockets.
+  bool listens(String id);
+
+  Future<void> setOn(String id, bool on);
+}
+
+class _SettingsListenerSwitches implements ListenerSwitches {
+  final SettingsService settings;
+  _SettingsListenerSwitches(this.settings);
+
+  @override
+  Listenable get changes => settings;
+
+  @override
+  bool isOn(String id) => settings.listenerIntegrationsOn.contains(id);
+
+  @override
+  bool listens(String id) => !kIsWeb && settings.listenForOtherAppsEnabled && isOn(id);
+
+  @override
+  Future<void> setOn(String id, bool on) => settings.setListenerIntegrationOn(id, on);
 }
 
 /// Writes an operation's device-local state from what it holds at the
@@ -73,12 +110,140 @@ class IntegrationService extends WatcherService {
       extensions,
       writeLocalData: operations.updateLocalDataWith,
       radio: (changes: dial.readingChanges, state: dial.dialState),
+      listenerSwitches: _SettingsListenerSwitches(settings),
     );
     unawaited(service.refresh());
     return service;
   }
 
-  IntegrationService(this.extensions, {required this.writeLocalData, super.radio}) : super(runtimeGeneration: extensions.runtimeGeneration);
+  /// Null where nothing listens: a test of the per-operation integrations.
+  final ListenerSwitches? listenerSwitches;
+
+  IntegrationService(this.extensions, {required this.writeLocalData, super.radio, this.listenerSwitches})
+    : super(runtimeGeneration: extensions.runtimeGeneration) {
+    extensions.runtimeGeneration.addListener(_forgetTold);
+    listenerSwitches?.changes.addListener(_onSwitches);
+  }
+
+  bool _closed = false;
+
+  @override
+  void dispose() {
+    _closed = true;
+    extensions.runtimeGeneration.removeListener(_forgetTold);
+    listenerSwitches?.changes.removeListener(_onSwitches);
+    super.dispose();
+  }
+
+  /// The listener integrations ([WatcherDefinition.listener]): switched on
+  /// app-wide in the Listen for Other Apps dialog, never per operation, so
+  /// [isOnIn] is false for each in every operation.
+  Iterable<WatcherDefinition> get listeners => catalog.where((integration) => integration.listener);
+
+  bool isListenerOn(WatcherDefinition listener) => listenerSwitches?.isOn(listener.id) ?? false;
+
+  /// Switches [listener] on or off on this device. It is told through its
+  /// hook's `listen` once the switch is stored.
+  Future<void> setListenerOn(WatcherDefinition listener, bool on) async => listenerSwitches?.setOn(listener.id, on);
+
+  /// What each listener last said of its program (`host.captures.status`),
+  /// by id: when it last heard it, and why it cannot, for its row in the
+  /// Listen for Other Apps dialog. Forgotten each time it is told to listen
+  /// or stop, which starts it afresh.
+  final Map<String, ({int? heardAtMillis, String? error})> listenerStatus = {};
+
+  /// [listener] heard its program now, when [heard]; and its error is
+  /// [error] from now on, when [setsError]. Only a new error is announced:
+  /// the dialog reads how long ago it heard on a timer of its own, and a
+  /// busy program is heard many times a second.
+  void setListenerStatus(WatcherDefinition listener, {required bool heard, required bool setsError, String? error}) {
+    final was = listenerStatus[listener.id];
+    final next = (heardAtMillis: heard ? nowMillis() : was?.heardAtMillis, error: setsError ? error : was?.error);
+    listenerStatus[listener.id] = next;
+    if (next.error != was?.error) notifyListeners();
+  }
+
+  /// What each listener was last told by this runtime: whether to listen,
+  /// and with what settings. Absent for one this runtime was never told
+  /// about, which listens to nothing.
+  final Map<String, (bool, Map<String, dynamic>)> _told = {};
+
+  /// Which listeners listened when the switches last moved: the settings
+  /// tick for every setting, and only a change here is worth a call.
+  String? _listening;
+
+  /// One telling at a time, in order: a switch flicked off and on again
+  /// reaches the hook as off, then on.
+  Future<void> _telling = Future.value();
+
+  /// A new runtime listens to nothing: every listener is told again, as the
+  /// catalog it offers arrives ([reconciled]).
+  void _forgetTold() => _told.clear();
+
+  void _onSwitches() {
+    final switches = listenerSwitches;
+    if (switches == null) return;
+    final listening = [
+      for (final listener in listeners)
+        if (switches.listens(listener.id)) listener.id,
+    ].join('\n');
+    if (listening == _listening) return;
+    _listening = listening;
+    _tellListeners();
+  }
+
+  @override
+  void reconciled() {
+    _listening = null;
+    _onSwitches();
+  }
+
+  @override
+  void configChanged(WatcherDefinition watcher) {
+    super.configChanged(watcher);
+    if (watcher.listener) _tellListeners();
+  }
+
+  void _tellListeners() => _telling = _telling.then((_) => _tellAll());
+
+  /// Tells each listener whose switch or settings moved since it was last
+  /// told, and none that a runtime has not heard listen and still should
+  /// not.
+  Future<void> _tellAll() async {
+    final switches = listenerSwitches;
+    if (switches == null || _closed) return;
+    final offered = listeners.toList();
+    _told.removeWhere((id, _) => !offered.any((listener) => listener.id == id));
+    for (final listener in offered) {
+      final failureKey = '$kind:${listener.id}:listen';
+      final on = switches.listens(listener.id);
+      final told = _told[listener.id];
+      if (told == null && !on) continue;
+      final Map<String, dynamic> config;
+      try {
+        config = await readConfig(listener);
+      } catch (error, stack) {
+        debugPrint('[${kind}s] ${listener.id}: its settings could not be read: $error');
+        ErrorReportingService.reportIfRepeated(failureKey, error, stack, context: failureKey);
+        continue;
+      }
+      if (_closed) return;
+      if (told != null && told.$1 == on && const DeepCollectionEquality().equals(told.$2, config)) continue;
+      // Before the call: what it says while starting is about this start.
+      if (listenerStatus.remove(listener.id)?.error != null) notifyListeners();
+      try {
+        if (!await extensions.listenIntegration(hookKey: listener.hookKey, integrationKey: listener.key, args: {'on': on, 'config': config})) continue;
+        ErrorReportingService.recordSuccess(failureKey);
+      } catch (error, stack) {
+        debugPrint('[${kind}s] ${listener.id} could not be told to listen: $error');
+        ErrorReportingService.reportIfRepeated(failureKey, error, stack, context: failureKey);
+      }
+      // Told even when it threw: the hook heard the call, and one that
+      // throws on every call would throw on a retry too. Its switch or its
+      // settings moving tells it again.
+      _told[listener.id] = (on, config);
+    }
+  }
 
   @override
   String get kind => 'integration';
@@ -97,8 +262,9 @@ class IntegrationService extends WatcherService {
 
   static List<String> _onIn(Operation? operation) => _idsIn(operation?.localData);
 
-  /// Whether [integration] is on for [operation].
-  static bool isOnIn(WatcherDefinition integration, Operation? operation) => _onIn(operation).contains(integration.id);
+  /// Whether [integration] is on for [operation]. Never a listener, whatever
+  /// the operation holds: it listens for the whole app.
+  static bool isOnIn(WatcherDefinition integration, Operation? operation) => !integration.listener && _onIn(operation).contains(integration.id);
 
   /// On for [feed] only when it is the oldest view open on its operation: a
   /// second view of the same operation (the command bar's, or the Logs

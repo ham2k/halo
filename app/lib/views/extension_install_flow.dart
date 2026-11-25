@@ -634,6 +634,7 @@ class _ConsentDialog extends StatelessWidget {
             if (bundle.requiresSettingsWrite) _Capability(icon: MdiIcons.cogOutline, label: t.canChangeSettings),
             if (bundle.requiresDraftWrite) _Capability(icon: MdiIcons.pencilOutline, label: t.canChangeDraft),
             if (bundle.requiresLayoutControl) _Capability(icon: MdiIcons.viewDashboardOutline, label: t.canControlLayouts),
+            if (bundle.requiresCapture) _Capability(icon: MdiIcons.playlistPlus, label: t.canCapture),
             if (bundle.requiresAnyDataFileUrl) _Capability(icon: MdiIcons.downloadNetworkOutline, label: t.canDownloadAnyUrl),
           ],
           const SizedBox(height: Space.xl),
@@ -879,6 +880,7 @@ class _DetailsDialog extends StatelessWidget {
         info.requiresSettingsWrite ||
         info.requiresDraftWrite ||
         info.requiresLayoutControl ||
+        info.requiresCapture ||
         info.requiresAnyDataFileUrl ||
         info.allowUserAgentOverride;
     final hookLabels = extensionHookLabels(info.hooks, t);
@@ -946,6 +948,7 @@ class _DetailsDialog extends StatelessWidget {
             if (info.requiresSettingsWrite) _Capability(icon: MdiIcons.cogOutline, label: t.canChangeSettings),
             if (info.requiresDraftWrite) _Capability(icon: MdiIcons.pencilOutline, label: t.canChangeDraft),
             if (info.requiresLayoutControl) _Capability(icon: MdiIcons.viewDashboardOutline, label: t.canControlLayouts),
+            if (info.requiresCapture) _Capability(icon: MdiIcons.playlistPlus, label: t.canCapture),
             if (info.requiresAnyDataFileUrl) _Capability(icon: MdiIcons.downloadNetworkOutline, label: t.canDownloadAnyUrl),
           ],
           if (hookLabels.isNotEmpty) ...[
