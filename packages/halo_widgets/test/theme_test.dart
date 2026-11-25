@@ -87,6 +87,37 @@ void main() {
       }
     });
 
+    test('the base typography sets no font features for tabular figures to replace', () {
+      // buildHaLoTheme sets tabular figures with TextTheme.apply, which
+      // REPLACES each style's list. While the base sets none that loses
+      // nothing; a material_ui release that gives a base style a feature of
+      // its own would see it dropped from every style, and the check above
+      // would still pass.
+      for (final brightness in Brightness.values) {
+        final base = ThemeData(brightness: brightness).textTheme;
+        final styles = {
+          'displayLarge': base.displayLarge,
+          'displayMedium': base.displayMedium,
+          'displaySmall': base.displaySmall,
+          'headlineLarge': base.headlineLarge,
+          'headlineMedium': base.headlineMedium,
+          'headlineSmall': base.headlineSmall,
+          'titleLarge': base.titleLarge,
+          'titleMedium': base.titleMedium,
+          'titleSmall': base.titleSmall,
+          'bodyLarge': base.bodyLarge,
+          'bodyMedium': base.bodyMedium,
+          'bodySmall': base.bodySmall,
+          'labelLarge': base.labelLarge,
+          'labelMedium': base.labelMedium,
+          'labelSmall': base.labelSmall,
+        };
+        for (final MapEntry(key: name, value: style) in styles.entries) {
+          expect(style?.fontFeatures ?? const [], isEmpty, reason: '$brightness $name: append to it rather than replace it');
+        }
+      }
+    });
+
     test('every text style falls back to the emoji font, in both brightnesses', () {
       // Roboto has no emoji at all. Without this fallback an emoji anywhere in
       // the app resolves to nothing on web — CanvasKit shapes text itself and

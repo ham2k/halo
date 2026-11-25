@@ -221,8 +221,8 @@ class _ContentColumnWidth extends TableColumnWidth {
 /// in a heading or a table cell goes missing while the paragraph beside it
 /// renders.
 MarkdownStyleSheet _withEmojiFallback(MarkdownStyleSheet base) {
-  // Appends, like _withTabularFigures does with fontFeatures: a style that
-  // already names a fallback keeps it, and the emoji font goes last.
+  // Appends: a style that already names a fallback keeps it, and the emoji
+  // font goes last.
   TextStyle? f(TextStyle? style) => style?.copyWith(fontFamilyFallback: [...?style.fontFamilyFallback, emojiFontFamily]);
   return base.copyWith(
     p: f(base.p),

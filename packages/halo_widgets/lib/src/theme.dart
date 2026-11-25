@@ -801,31 +801,6 @@ InputDecoration haloInvalidDecoration(BuildContext context, InputDecoration base
   );
 }
 
-/// Adds tabular figures to every style in a Roboto [TextTheme] so digit runs
-/// (QSO counts, dates) stay aligned — `TextTheme.apply` has no fontFeatures
-/// parameter, so each style needs it added explicitly.
-TextTheme _withTabularFigures(TextTheme theme) {
-  TextStyle? add(TextStyle? style) => style?.copyWith(fontFeatures: [...?style.fontFeatures, ..._tabularFigures]);
-
-  return theme.copyWith(
-    displayLarge: add(theme.displayLarge),
-    displayMedium: add(theme.displayMedium),
-    displaySmall: add(theme.displaySmall),
-    headlineLarge: add(theme.headlineLarge),
-    headlineMedium: add(theme.headlineMedium),
-    headlineSmall: add(theme.headlineSmall),
-    titleLarge: add(theme.titleLarge),
-    titleMedium: add(theme.titleMedium),
-    titleSmall: add(theme.titleSmall),
-    bodyLarge: add(theme.bodyLarge),
-    bodyMedium: add(theme.bodyMedium),
-    bodySmall: add(theme.bodySmall),
-    labelLarge: add(theme.labelLarge),
-    labelMedium: add(theme.labelMedium),
-    labelSmall: add(theme.labelSmall),
-  );
-}
-
 // One cached instance per brightness. MaterialApp rebuilds on every settings
 // change (font scale, etc.); handing it a freshly built ThemeData each time
 // would start a 200ms AnimatedTheme lerp between two same-valued themes
@@ -932,13 +907,15 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
   // stylesheet from `theme.textTheme` and inherits this, but a call site that
   // overrides a block style with a hand-built TextStyle replaces it outright,
   // so HaloMarkdown adds the fallback back after the call site's style.
-  final textTheme = _withTabularFigures(
-    ThemeData(brightness: brightness).textTheme.apply(
-      fontFamily: 'Roboto',
-      // Replacing rather than appending would silently drop a fallback added
-      // later — a CJK face, say — from every style at once.
-      fontFamilyFallback: const [emojiFontFamily],
-    ),
+  final textTheme = ThemeData(brightness: brightness).textTheme.apply(
+    fontFamily: 'Roboto',
+    // Replacing rather than appending would silently drop a fallback added
+    // later — a CJK face, say — from every style at once.
+    fontFamilyFallback: const [emojiFontFamily],
+    // Tabular figures keep digit runs (QSO counts, dates) aligned. `apply`
+    // replaces each style's list, which the base typography doesn't set
+    // (theme_test.dart pins that).
+    fontFeatures: _tabularFigures,
   );
 
   final haloColors = isDark ? HaLoColors.dark : HaLoColors.light;
