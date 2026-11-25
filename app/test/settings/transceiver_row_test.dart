@@ -4,7 +4,7 @@
 // The inventory's transceiver rows: the connection glyph sits flush right,
 // over the right-aligned address it belongs to.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';

@@ -6,7 +6,7 @@
 // widgets — so the thing worth pinning down is what happens at the edges:
 // an unknown kind, a malformed payload, a render that failed.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/views/operation/panel_content_view.dart';

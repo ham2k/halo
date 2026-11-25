@@ -7,7 +7,7 @@
 // side needs: a patch that misses a removal leaves a deleted contact's line
 // on the map; one that misses a changed marker leaves a stale popup.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/views/map/map_marker_data.dart';

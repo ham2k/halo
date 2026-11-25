@@ -4,7 +4,7 @@
 // Where a drop lands: the region of a pane a pointer is over, and the
 // geometry that decides split versus nest. Pure functions, no widgets.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 
 /// Which side of a target group (or of the dock itself) a drag lands on.
 /// Joining a group as a TAB is not a region: it happens on the tab strip and

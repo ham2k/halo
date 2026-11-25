@@ -8,7 +8,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 
 import 'ble/peer_ble_transport.dart';
 import '../../views/peer_pairing_dialog.dart';

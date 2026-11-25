@@ -9,7 +9,7 @@
 // one of those, and the trap beside the coalescing: a held post that lands
 // after its key was cleared or its extension replaced.
 
-import 'package:flutter/material.dart' show Color; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart' show Color;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
 import 'package:halo_widgets/halo_widgets.dart' show MdiIcons;

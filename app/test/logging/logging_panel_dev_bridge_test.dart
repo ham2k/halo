@@ -8,7 +8,7 @@
 // a panel torn down *after* its replacement mounted from leaving the bridge
 // dead. These tests pin both halves.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 

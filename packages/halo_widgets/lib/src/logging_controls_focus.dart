@@ -7,7 +7,7 @@
 // `LoggingControls` — see the class comment for what "nothing" means and
 // for the mobile clause.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 
 import 'platform_chrome.dart';
 

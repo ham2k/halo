@@ -6,7 +6,7 @@
 // than the equipment form: Learn writes the mapping the moment a control
 // moves, and the form saves back the config it was opened with.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 

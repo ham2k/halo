@@ -3,7 +3,9 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+// ignore: deprecated_member_use -- flutter_markdown reads its selection theme from here
+import 'package:flutter/material.dart' as legacy show TextSelectionTheme, TextSelectionThemeData;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderTable;
 import 'package:flutter_markdown/flutter_markdown.dart';
 
@@ -14,7 +16,8 @@ import 'theme.dart';
 /// house style sheet, with [style] applied on top and the emoji font added
 /// last. Inline, single-line markdown is [InlineMarkdownText]'s job.
 ///
-/// The house sheet is [MarkdownStyleSheet.fromTheme] plus the house table
+/// The house sheet is `MarkdownStyleSheet.fromTheme`'s values (see
+/// [_houseStyleSheet] for where it departs from them) plus the house table
 /// style — columns as wide as their content, the table no wider than they
 /// make it until it reaches the width there is, and then narrowed column by
 /// column with its text wrapping (see [_ContentColumnWidth]); no borders, thin cell padding, cells
@@ -46,8 +49,31 @@ class HaloMarkdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = _houseStyleSheet(Theme.of(context));
+    final theme = Theme.of(context);
+    final base = _houseStyleSheet(theme);
     final images = sizedImageBuilder ?? MarkdownImages.maybeOf(context) ?? markdownAltText;
+    final selection = theme.textSelectionTheme;
+    // flutter_markdown is built on the framework's own Material, whose
+    // `Theme` is a different type from this one. A bridge here, rather than
+    // only the app's at its root, hands it the theme in force where the
+    // markdown is drawn: an overlay that pins the light theme in a dark app
+    // gets light scrollbars and fallback styles under its tables and code.
+    // The bridge carries colours and text styles only, so the house
+    // selection colours go across by hand.
+    // ignore: deprecated_member_use -- until flutter_markdown moves to material_ui
+    return MaterialUiCompatibilityBridge(
+      child: legacy.TextSelectionTheme(
+        data: legacy.TextSelectionThemeData(
+          cursorColor: selection.cursorColor,
+          selectionColor: selection.selectionColor,
+          selectionHandleColor: selection.selectionHandleColor,
+        ),
+        child: _body(base, images),
+      ),
+    );
+  }
+
+  Widget _body(MarkdownStyleSheet base, MarkdownSizedImageBuilder images) {
     // A loose width, whatever the parent hands down: MarkdownBody returns a
     // lone block bare, without the start-aligned Column that loosens it, and a
     // Table under a tight width stretches its columns across all of it.
@@ -91,13 +117,61 @@ Widget markdownAltText(MarkdownImageConfig config) {
   return alt == null || alt.isEmpty ? const SizedBox.shrink() : Text(alt);
 }
 
-MarkdownStyleSheet _houseStyleSheet(ThemeData theme) => MarkdownStyleSheet.fromTheme(theme).copyWith(
-  tableColumnWidth: const _ContentColumnWidth(),
-  tableHeadAlign: TextAlign.left,
-  tableVerticalAlignment: TableCellVerticalAlignment.top,
-  tableBorder: const TableBorder(),
-  tableCellsPadding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: Space.xxs),
-);
+/// Built field by field rather than with `MarkdownStyleSheet.fromTheme`,
+/// which takes the framework's own `ThemeData` — a different type from the
+/// app's `material_ui` one. The values are `fromTheme`'s, read from the app
+/// theme, except the table fields and two that `fromTheme` gets wrong in
+/// dark mode: its checkbox is `primaryColor`, the dark surface itself, and its
+/// blockquote is a fixed light blue under the dark theme's light text.
+MarkdownStyleSheet _houseStyleSheet(ThemeData theme) {
+  final text = theme.textTheme;
+  final body = text.bodyMedium!;
+  final card = theme.cardTheme.color ?? theme.cardColor;
+  return MarkdownStyleSheet(
+    a: const TextStyle(color: Colors.blue),
+    p: body,
+    pPadding: EdgeInsets.zero,
+    code: body.copyWith(backgroundColor: theme.cardTheme.color, fontFamily: 'monospace', fontSize: body.fontSize! * 0.85),
+    h1: text.headlineSmall,
+    h1Padding: EdgeInsets.zero,
+    h2: text.titleLarge,
+    h2Padding: EdgeInsets.zero,
+    h3: text.titleMedium,
+    h3Padding: EdgeInsets.zero,
+    h4: text.bodyLarge,
+    h4Padding: EdgeInsets.zero,
+    h5: text.bodyLarge,
+    h5Padding: EdgeInsets.zero,
+    h6: text.bodyLarge,
+    h6Padding: EdgeInsets.zero,
+    em: const TextStyle(fontStyle: FontStyle.italic),
+    strong: const TextStyle(fontWeight: FontWeight.bold),
+    del: const TextStyle(decoration: TextDecoration.lineThrough),
+    blockquote: body,
+    img: body,
+    checkbox: body.copyWith(color: HaLoColors.fromTheme(theme).onSurfaceAccent),
+    blockSpacing: 8,
+    listIndent: 24,
+    listBullet: body,
+    listBulletPadding: const EdgeInsets.only(right: Space.xs),
+    tableHead: const TextStyle(fontWeight: FontWeight.w600),
+    tableBody: body,
+    tableHeadAlign: TextAlign.left,
+    tablePadding: const EdgeInsets.only(bottom: Space.xs),
+    tableBorder: const TableBorder(),
+    tableColumnWidth: const _ContentColumnWidth(),
+    tableCellsPadding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: Space.xxs),
+    tableCellsDecoration: const BoxDecoration(),
+    tableVerticalAlignment: TableCellVerticalAlignment.top,
+    blockquotePadding: const EdgeInsets.all(Space.md),
+    blockquoteDecoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(2)),
+    codeblockPadding: const EdgeInsets.all(Space.md),
+    codeblockDecoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(2)),
+    horizontalRuleDecoration: BoxDecoration(
+      border: Border(top: BorderSide(width: 5, color: theme.dividerColor)),
+    ),
+  );
+}
 
 /// A column as wide as its widest cell, which a [Table] narrows toward its
 /// longest word when the columns overrun the width there is — and no further

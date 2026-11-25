@@ -5,7 +5,7 @@
 // Provided by the screen, read by any panel — its own file so a panel need
 // not import the screen that builds it.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 
 /// The pane's width, published once per layout for the section bands, whose
 /// pinned extent has to be measured against it.

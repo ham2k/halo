@@ -7,9 +7,8 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:halo_core/halo_core.dart' show DevLog;
 import 'package:halo_widgets/halo_widgets.dart';
 
@@ -354,7 +353,6 @@ class _HaLoAppState extends State<HaLoApp> {
         onNavigationNotification: systemBack.onNavigationNotification,
         locale: TranslationProvider.of(context).locale.formattingLocale,
         supportedLocales: formattingLocales,
-        // ignore: deprecated_member_use -- HALO-952 material_ui migration
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: buildHaLoTheme(Brightness.light),
         darkTheme: buildHaLoTheme(Brightness.dark),
@@ -425,45 +423,59 @@ class _HaLoAppState extends State<HaLoApp> {
           // to turn it off — so the rule is enforced here, for the whole app
           // at once, instead of being re-litigated per widget. Accessible
           // names live on `Icon(semanticLabel:)`, which this does not touch.
-          return TooltipVisibility(
-            visible: false,
-            child: ValueListenableBuilder<bool>(
-              valueListenable: macOSWindowIsFullScreen,
-              builder: (context, isFullScreen, _) => MacOSFullScreenScope(
-                isFullScreen: isFullScreen,
-                child: DisplayRegionInsets(
-                  child: UiScale(
-                    scale: scale,
-                    // INSIDE UiScale, deliberately: the density ladder reads
-                    // the divided height, so a large font scale genuinely
-                    // fits less and reaches for a tighter layout sooner —
-                    // the same bargain ShirtSize makes on width
-                    // (docs/design/ui-scaling.md rule 4). Reading the real
-                    // window height here would leave the operator who zoomed
-                    // in with a sparse layout that no longer fits.
-                    child: _TopSafeAreaTrim(
-                      child: _LayoutDensityFromWindow(
-                        settings: widget.services.settings,
-                        scale: scale,
-                        // Outermost of the startup gates: the tester overlay
-                        // paints above even the onboarding flow — a tester's
-                        // fresh install gets the caution warning before
-                        // anything else.
-                        child: TesterOverlayGate(
-                          services: widget.services,
-                          child: OnboardingGate(
+          //
+          // The bridge is for the packages still built on the framework's
+          // own Material (flutter_map, flutter_markdown, qr_flutter, …): its
+          // `Theme` and `MaterialLocalizations` are different types from
+          // `material_ui`'s, so without it they read a default light theme
+          // and no localizations. It hands them this theme's colours and text
+          // styles only — no component themes; HaloMarkdown bridges again where
+          // it is drawn, to follow a theme pinned below this one. Outermost, so
+          // the overlays beside the navigator get it too. It also puts the
+          // framework's default IconTheme over everything below it, so an
+          // app-wide `iconTheme` in buildHaLoTheme would go unseen.
+          // ignore: deprecated_member_use -- until those packages move to material_ui
+          return MaterialUiCompatibilityBridge(
+            child: TooltipVisibility(
+              visible: false,
+              child: ValueListenableBuilder<bool>(
+                valueListenable: macOSWindowIsFullScreen,
+                builder: (context, isFullScreen, _) => MacOSFullScreenScope(
+                  isFullScreen: isFullScreen,
+                  child: DisplayRegionInsets(
+                    child: UiScale(
+                      scale: scale,
+                      // INSIDE UiScale, deliberately: the density ladder reads
+                      // the divided height, so a large font scale genuinely
+                      // fits less and reaches for a tighter layout sooner —
+                      // the same bargain ShirtSize makes on width
+                      // (docs/design/ui-scaling.md rule 4). Reading the real
+                      // window height here would leave the operator who zoomed
+                      // in with a sparse layout that no longer fits.
+                      child: _TopSafeAreaTrim(
+                        child: _LayoutDensityFromWindow(
+                          settings: widget.services.settings,
+                          scale: scale,
+                          // Outermost of the startup gates: the tester overlay
+                          // paints above even the onboarding flow — a tester's
+                          // fresh install gets the caution warning before
+                          // anything else.
+                          child: TesterOverlayGate(
                             services: widget.services,
-                            child: ReleaseOverlayGate(
+                            child: OnboardingGate(
                               services: widget.services,
-                              // Innermost of the startup gates. Its offer is
-                              // a dialog on the Navigator below, so the release
-                              // notes (an overlay above it) paint over the
-                              // offer on a launch that has both; the offer
-                              // waits underneath and returns next launch if
-                              // it is dismissed unseen.
-                              child: ExtensionUpgradeGate(
+                              child: ReleaseOverlayGate(
                                 services: widget.services,
-                                child: StatusBarOverlay(services: widget.services, child: content),
+                                // Innermost of the startup gates. Its offer is
+                                // a dialog on the Navigator below, so the release
+                                // notes (an overlay above it) paint over the
+                                // offer on a launch that has both; the offer
+                                // waits underneath and returns next launch if
+                                // it is dismissed unseen.
+                                child: ExtensionUpgradeGate(
+                                  services: widget.services,
+                                  child: StatusBarOverlay(services: widget.services, child: content),
+                                ),
                               ),
                             ),
                           ),

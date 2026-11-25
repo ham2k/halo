@@ -15,7 +15,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:halo_widgets/halo_widgets.dart' show fabAccentColor;
 
 import 'clock_math.dart';

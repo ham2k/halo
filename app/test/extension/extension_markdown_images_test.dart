@@ -3,7 +3,7 @@
 
 import 'dart:convert';
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:ham2k_logger/services/error_reporting_service.dart';
 import 'package:ham2k_logger/services/extensions/bundle_storage.dart';
 import 'package:flutter_svg/flutter_svg.dart';

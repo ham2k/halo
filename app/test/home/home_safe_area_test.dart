@@ -15,7 +15,7 @@
 // home_bottom_inset_test.dart). What this pins is the plumbing — that the FAB
 // reads a real inset where there is one to read.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 

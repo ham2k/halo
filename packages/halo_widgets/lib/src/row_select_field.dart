@@ -6,7 +6,7 @@
 // can only take one string per item, so a list of near-identical device names
 // — which is exactly what a serial port picker is — has nothing to scan down.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 
 import 'icon_resolver.dart';
 import 'spacing.dart';

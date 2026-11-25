@@ -17,7 +17,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 
 /// The colours the panel uses for a rating or an index level, in a single
 /// place because three surfaces have to agree: the band grid's cells, the Kp

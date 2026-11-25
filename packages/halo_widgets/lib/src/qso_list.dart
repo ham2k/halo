@@ -8,7 +8,7 @@
 // Mode (only when the operation uses more than one) | Callsign |
 // Emoji(s)/Name | References | RST.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 // `_revealSelected` measures the selected row against its viewport itself,
 // rather than via Scrollable.ensureVisible, whose offsets don't survive this
 // list's pinned headers — see there.

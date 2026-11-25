@@ -8,7 +8,7 @@
 // keyboard where a mistyped API key is otherwise invisible until a lookup
 // silently fails.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'mdi_icons.g.dart';
 import 'spacing.dart';
 

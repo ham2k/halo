@@ -6,7 +6,7 @@
 // tracks live changes (e.g. switching accounts) via its SettingsService
 // listener — and it's actually wired into the home and Settings headers.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

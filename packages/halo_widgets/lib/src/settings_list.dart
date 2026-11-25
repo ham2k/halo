@@ -8,7 +8,7 @@
 // so they take their inset from the same place rather than each naming a
 // spacing rung.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 
 /// What a settings row insets its CONTENTS by, off the row's own edge — the
 /// row itself runs to the surface's. One number, because a pane's title lines

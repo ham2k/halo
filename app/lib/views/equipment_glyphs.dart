@@ -6,7 +6,7 @@
 // equipment tiles and the Add Equipment dialog's catalogue, which draw the
 // same row from different lists.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import '../services/cat/equipment.dart';

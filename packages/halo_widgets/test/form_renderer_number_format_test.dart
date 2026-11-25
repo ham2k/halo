@@ -14,7 +14,7 @@
 // what is typed back; if it displays `1.5` where the operator writes `1,5`,
 // then merely opening a form and saving it re-parses the number differently.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';

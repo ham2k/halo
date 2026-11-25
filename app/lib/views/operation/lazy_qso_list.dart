@@ -6,7 +6,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 
 /// Below this QSO count, [QsoList]'s first build is cheap enough that
 /// [LazyQsoList]'s spinner isn't worth showing at all — see its call site.

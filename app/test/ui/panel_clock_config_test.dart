@@ -8,7 +8,7 @@
 // one clock drawn twice — and would do it silently, since both panes would
 // still render perfectly.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/panel_service.dart';

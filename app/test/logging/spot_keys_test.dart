@@ -5,7 +5,7 @@
 // nearest new multiplier — as the Operation view hears them
 // (docs/design/keyboard-shortcuts.md).
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart' show nowMillis;

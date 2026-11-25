@@ -6,7 +6,7 @@
 // contain and what it must survive: these are written by one build and read
 // by the next, and a layout that will not parse is a view that will not open.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/services/settings_service.dart';

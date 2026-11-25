@@ -4,7 +4,7 @@
 // LoggingInfoFrame and LoggingActionButton on their own: the cross-fade key's
 // contract, the room the frame reserves, and the button's footprint.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/src/logging_controls_info_frame.dart';
 import 'package:halo_widgets/src/spacing.dart';

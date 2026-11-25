@@ -1,7 +1,11 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'dart:math' as math;
+
+// ignore: deprecated_member_use -- what flutter_markdown reads is what is tested
+import 'package:flutter/material.dart' as legacy show Theme, TextSelectionTheme;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
@@ -211,4 +215,62 @@ void main() {
       expect(find.byKey(const Key('scope')), findsNothing);
     });
   });
+
+  group('in the theme where it is drawn', () {
+    Future<void> pumpIn(WidgetTester tester, {required Brightness app, Brightness? pinned, String data = 'hi'}) {
+      final markdown = Scaffold(body: HaloMarkdown(data: data, selectable: true));
+      return tester.pumpWidget(
+        MaterialApp(
+          theme: buildHaLoTheme(app),
+          // At the root, as the app has it.
+          // ignore: deprecated_member_use -- the app's own wiring
+          builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
+          home: pinned == null ? markdown : Theme(data: buildHaLoTheme(pinned), child: markdown),
+        ),
+      );
+    }
+
+    // flutter_markdown reads the framework's own Theme, a different type
+    // from the app's. Bridged only at the app's root, it sees the root theme
+    // everywhere: a light overlay in a dark app draws dark scrollbars and
+    // fallback styles under its markdown.
+    testWidgets('hands flutter_markdown a theme pinned below the app', (tester) async {
+      await pumpIn(tester, app: Brightness.dark, pinned: Brightness.light);
+      expect(legacy.Theme.of(tester.element(find.byType(MarkdownBody))).brightness, Brightness.light);
+    });
+
+    // The bridge carries colours and text styles, not the selection theme:
+    // without it, selectable markdown draws its handles in `primary`, the
+    // dark teal the house accent exists to keep off a dark surface.
+    testWidgets('draws selection handles in the house accent', (tester) async {
+      await pumpIn(tester, app: Brightness.dark);
+      final selection = legacy.TextSelectionTheme.of(tester.element(find.byType(MarkdownBody)));
+      expect(selection.selectionHandleColor, HaLoColors.dark.onSurfaceAccent);
+    });
+
+    for (final brightness in Brightness.values) {
+      // `fromTheme`'s checkbox is `primaryColor`, which in dark mode is the
+      // surface the check mark is drawn on.
+      testWidgets('draws a task-list check that stands out from the surface (${brightness.name})', (tester) async {
+        await pumpIn(tester, app: brightness, data: '- [x] done');
+        final theme = buildHaLoTheme(brightness);
+        expect(_contrast(_sheet(tester).checkbox!.color!, theme.colorScheme.surface), greaterThanOrEqualTo(3));
+      });
+
+      // `fromTheme`'s blockquote is a fixed light blue, under the dark
+      // theme's light text.
+      testWidgets('draws a blockquote its text reads on (${brightness.name})', (tester) async {
+        await pumpIn(tester, app: brightness, data: '> note');
+        final sheet = _sheet(tester);
+        final fill = (sheet.blockquoteDecoration! as BoxDecoration).color!;
+        expect(_contrast(sheet.blockquote!.color!, fill), greaterThanOrEqualTo(4.5));
+      });
+    }
+  });
+}
+
+/// WCAG contrast ratio between two opaque colours.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }

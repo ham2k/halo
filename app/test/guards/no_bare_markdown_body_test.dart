@@ -64,7 +64,7 @@ void main() {
     }
     bare.sort();
     // The patterns still recognise what they exist to catch: HaloMarkdown is
-    // built on exactly one MarkdownBody and one fromTheme.
+    // built on exactly one MarkdownBody and one MarkdownStyleSheet construction.
     expect(atHome, 2, reason: 'expected one MarkdownBody and one MarkdownStyleSheet construction, inside HaloMarkdown in $_home');
     expect(
       bare,

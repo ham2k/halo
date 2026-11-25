@@ -16,7 +16,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:halo_build_tools/halo_build_tools.dart' show Edition, kEdition;
 import 'package:halo_widgets/halo_widgets.dart';

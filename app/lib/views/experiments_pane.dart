@@ -8,7 +8,7 @@
 // (rather than taking it from the opener) so a pane opened before the
 // catalog finished loading still fills in.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import '../config/experiments.dart';

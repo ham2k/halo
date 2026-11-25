@@ -7,7 +7,7 @@
 // description says nothing of the choice: "Follow the VFO of the main configured radio" has to be
 // filled from the value. Filled from the label alone, a set reads "Follow the VFO of Current Radio".
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 

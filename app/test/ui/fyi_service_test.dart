@@ -6,7 +6,7 @@
 // holds back.
 
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart' show MdiIcons;
 import 'package:ham2k_logger/services/fyi_service.dart';

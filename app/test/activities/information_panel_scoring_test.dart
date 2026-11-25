@@ -7,7 +7,7 @@
 // scoring block once when `local_data.scoring` became per-scorer, with no test
 // to catch it; these cover both the core lines and a contest's own section.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:halo_core/halo_core.dart';

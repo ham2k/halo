@@ -10,7 +10,7 @@
 // `scrollable` below is not a default but what this panel needs, and a copy
 // of these arguments at a second call site drifts silently.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';

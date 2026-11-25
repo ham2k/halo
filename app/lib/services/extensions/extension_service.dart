@@ -13,7 +13,7 @@ import 'dart:typed_data';
 import 'package:collection/collection.dart' show mergeSort;
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart' show kDebugMode, setEquals, visibleForTesting;
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';

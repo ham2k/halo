@@ -8,7 +8,7 @@
 // treats as gone. Undelete therefore has to be the one thing on offer, in
 // place of Delete and of every way to write.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 

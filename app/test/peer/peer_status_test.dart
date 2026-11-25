@@ -9,7 +9,7 @@
 // is being checked is the wiring between the two — a status built from a
 // count the test itself supplied would pass with nothing behind it.
 
-import 'package:flutter/material.dart'; // ignore: deprecated_member_use -- HALO-952 material_ui migration
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
