@@ -383,10 +383,11 @@ static void my_application_register_bundled_icon_theme() {
 static void my_application_startup(GApplication* application) {
   // MyApplication* self = MY_APPLICATION(object);
 
-  // Perform any actions required at application startup.
-  my_application_register_bundled_icon_theme();
-
+  // GtkApplication's startup is what runs gtk_init: before it there is no
+  // default screen, so the icon theme lookup fails and the search path is lost.
   G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
+
+  my_application_register_bundled_icon_theme();
 }
 
 // Implements GApplication::shutdown.
