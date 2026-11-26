@@ -509,6 +509,10 @@ class _ExtensionHostCalls {
     if (violations.isNotEmpty) {
       throw FormatException('updateDraft: ${violations.map((v) => '`${v.path}` must be ${_kindName(v.expected)}').join('; ')}');
     }
+    // Where the contact came from is the app's to say (docs/design/data-model.md
+    // § A contact's history): written, it would be stamped as the contact's
+    // origin; cleared, a link's pending origin would go with it.
+    if (patch.containsKey(qsoHistoryKey)) patch = {...patch}..remove(qsoHistoryKey);
     if (patch['refs'] case final List<dynamic> refs) {
       for (final (index, ref) in refs.indexed) {
         if (ref is! Map || ref['type'] is! String || !ref.values.every((v) => v == null || v is String || v is num || v is bool)) {

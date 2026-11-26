@@ -465,11 +465,12 @@ mixin _LogsAdifDrop on State<LogsView> {
     // below catches up whichever operations were actually written to, once,
     // regardless of whether the import completes or throws partway through.
     final touchedOperations = <String>{};
+    final source = pulled == null ? QsoChangeSource.import('adif', file: file.name) : QsoChangeSource.pull(pulled.row.recordKey);
     Future<void> writeChunked(String operationUuid, {List<Map<String, dynamic>> inserts = const [], List<Qso> updates = const []}) async {
       if (operationUuid.isNotEmpty) touchedOperations.add(operationUuid);
       for (var i = 0; i < inserts.length; i += chunkSize) {
         final chunk = inserts.sublist(i, math.min(i + chunkSize, inserts.length));
-        written += await widget.services.qsos.writeBatch(operationUuid: operationUuid, inserts: chunk, refreshCounters: false);
+        written += await widget.services.qsos.writeBatch(operationUuid: operationUuid, inserts: chunk, refreshCounters: false, source: source);
         if (totalPlanned > 0) progress.value = written / totalPlanned;
         detail.value = importT.importingDetail(imported: formatNumber(written), total: formatNumber(totalPlanned));
       }
@@ -479,7 +480,13 @@ mixin _LogsAdifDrop on State<LogsView> {
         // only consults the uuids it is writing, and without them a row
         // that moved while the confirm dialog sat open is clobbered with
         // the stale plan-time fold (see `updateBases`).
-        written += await widget.services.qsos.writeBatch(operationUuid: operationUuid, updates: chunk, updateBases: plan.mergeBases, refreshCounters: false);
+        written += await widget.services.qsos.writeBatch(
+          operationUuid: operationUuid,
+          updates: chunk,
+          updateBases: plan.mergeBases,
+          refreshCounters: false,
+          source: source,
+        );
         if (totalPlanned > 0) progress.value = written / totalPlanned;
         detail.value = importT.importingDetail(imported: formatNumber(written), total: formatNumber(totalPlanned));
       }

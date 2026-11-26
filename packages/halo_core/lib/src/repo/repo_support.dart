@@ -198,6 +198,23 @@ bool inboundRepairsTombstone({
 @internal
 Qso qsoFromRow(QsoRow row, {List<QsonTypeViolation>? violations}) => _qsoFrom(row, jsonDecode(row.data) as Map<String, dynamic>, violations);
 
+/// [qsoFromRow], or null for a stored blob that is not a JSON object — which
+/// a write over it replaces, having nothing to merge with or keep. Reported
+/// as [readQsoLog] reports the rows it leaves out; anything else a read
+/// throws is a bug and propagates.
+Qso? qsoFromRowOrNull(QsoRow row) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(row.data);
+  } on FormatException {
+    onUnreadableQsoRow?.call(UnreadableQsoRowException(row.uuid, UnreadableQsoProblem.notJson));
+    return null;
+  }
+  if (decoded is Map<String, dynamic>) return _qsoFrom(row, decoded, null);
+  onUnreadableQsoRow?.call(UnreadableQsoRowException(row.uuid, UnreadableQsoProblem.notAnObject));
+  return null;
+}
+
 Qso _qsoFrom(QsoRow row, Map<String, dynamic> data, List<QsonTypeViolation>? violations) => Qso(
   uuid: row.uuid,
   operationUuid: row.operation,

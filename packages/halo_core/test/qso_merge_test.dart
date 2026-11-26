@@ -781,6 +781,21 @@ void main() {
   });
 
   group('withImportInterpretation', () {
+    test('an interpreter cannot give a contact a history', () {
+      // Its entry would be stamped as the contact's origin, beside the
+      // import that really brought it.
+      final merged = withImportInterpretation(
+        {'notes': 'x'},
+        {
+          'name': 'John',
+          qsoHistoryKey: [
+            {'source': 'n1mm'},
+          ],
+        },
+      );
+      expect(merged, {'notes': 'x', 'name': 'John'});
+    });
+
     test('a reference the import already holds is not added again, whatever else the interpreter says about it', () {
       // Two copies of one park are scored and exported twice.
       final merged = withImportInterpretation(

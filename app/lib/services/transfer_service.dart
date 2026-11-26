@@ -505,9 +505,11 @@ class TransferService {
     bool unmoved(Qso qso) {
       final written = merged[qso.uuid];
       if (written == null) return added.contains(qso.uuid);
+      // `history` too: the write adds the pull's own entry to what it merged.
       Map<String, dynamic> content(Map<String, dynamic> data) => {...data}
         ..remove('uuid')
-        ..remove('updatedAtMillis');
+        ..remove('updatedAtMillis')
+        ..remove(qsoHistoryKey);
       return const DeepCollectionEquality().equals(content(qso.data), content(written));
     }
 

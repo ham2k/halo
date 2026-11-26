@@ -256,7 +256,9 @@ class QsoDraft extends ChangeNotifier with PanelModel {
         theirNameOverride != null ||
         config.refs.hasRefs ||
         config.exchange.hasTypedValues ||
-        extra.isNotEmpty ||
+        // Not the history a linked contact carries in: where the row came
+        // from is nothing the operator composed.
+        extra.keys.any((key) => key != qsoHistoryKey) ||
         // A VALUE, not merely a key: a draft restored after a field was cleared
         // in the More pane carries that field's null in the snapshot, and
         // counting those would leave a visibly empty row guarding itself

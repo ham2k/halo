@@ -454,7 +454,8 @@ void main() {
         'startAtMillis': 1000000,
         'freq': 7100,
         'mode': 'SSB',
-      }),
+        'createdAtMillis': 5,
+      }, origin: const QsoChangeSource('n1mm')),
     ))!;
     await tester.pumpWidget(host(session: LoggingSession(editingQso: existingQso)));
 
@@ -472,6 +473,13 @@ void main() {
     expect(logged[1].uuid, isNot(existingQso.uuid));
     expect(logged[1].theirCall, 'K1ABC');
     expect(logged[1].startAtMillis, 1005000);
+    // Built from the original's record: copying its history would say N1MM
+    // logged a contact the operator typed.
+    expect(qsoHistoryOf(logged[0].data).first['source'], 'n1mm');
+    expect(logged[1].data.containsKey(qsoHistoryKey), isFalse);
+    // Nor its creation: the lookup quiet window would count from when the
+    // original was logged, and a lookup settling this one would record.
+    expect(logged[1].data['createdAtMillis'], isNot(5));
   });
 
   testWidgets('lookup preview follows the cursor segment within a comma-separated call list', (tester) async {

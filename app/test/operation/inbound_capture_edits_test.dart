@@ -85,6 +85,10 @@ void main() {
     expect(edited.data['band'], '40m');
     expect(edited.data['notes'], 'nice fist', reason: 'an edit made in the other program must not undo one made here');
     expect((edited.data['our'] as Map)['call'], 'KI2D', reason: 'it is logged as the operation logs it, as the first copy was');
+    // Named as the program's change: under the operator's name, the edit
+    // would read as one made here.
+    expect(qsoHistoryOf(edited.data).last, containsPair('source', _source));
+    expect((qsoHistoryOf(edited.data).last['previous'] as Map)['their'], {'call': 'K3TN'});
   });
 
   test('a delete of a logged contact deletes it from the log, and a late copy of it is not captured again', () async {
@@ -94,6 +98,11 @@ void main() {
 
     expect(await listener.deleteFromListener(_source, _key), isTrue);
     expect((await logged(op.uuid)).single.deleted, isTrue, reason: 'soft-deleted, so the operator can undo it');
+    expect(qsoHistoryOf((await logged(op.uuid)).single.data).last, {
+      'atMillis': (await logged(op.uuid)).single.updatedAtMillis,
+      'source': _source,
+      'previous': {'deleted': false},
+    });
 
     await listener.captureFromListener(_source, _contact('K3TN'), dedupeKey: _key);
     expect(await logged(op.uuid), hasLength(1));

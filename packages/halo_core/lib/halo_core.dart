@@ -35,6 +35,7 @@ export 'src/repo/operation_lifecycle_sweep.dart';
 export 'src/models/operation_operator.dart';
 export 'src/models/operation_station_calls.dart';
 export 'src/models/operation_title.dart';
+export 'src/models/qso_change_history.dart';
 export 'src/models/qso_merge.dart';
 export 'src/models/qson_values.dart';
 export 'src/models/segments.dart';

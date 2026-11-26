@@ -312,7 +312,7 @@ class InboundQsoListenerService extends ChangeNotifier {
           edited: _forOperation(row.uuid, qso, operation),
         );
         final edited = Qso(uuid: logged.uuid, operationUuid: logged.operationUuid, data: data);
-        await qsos.update(edited, basedOn: logged);
+        await qsos.update(edited, basedOn: logged, source: QsoChangeSource(row.source));
         lookupQueue.enqueueAll([edited], force: false);
       }
     }
@@ -336,7 +336,7 @@ class InboundQsoListenerService extends ChangeNotifier {
     // The row stays, marked added: a late copy of the contact's first
     // broadcast must not capture it again.
     final logged = await qsos.get(row.uuid);
-    if (logged != null && !logged.deleted) await qsos.softDelete(logged);
+    if (logged != null && !logged.deleted) await qsos.softDelete(logged, source: QsoChangeSource(row.source));
     return true;
   }
 
@@ -521,7 +521,7 @@ class InboundQsoListenerService extends ChangeNotifier {
         // typed a contact, not for a program that sent one.
         final Qso qso;
         try {
-          qso = await qsos.add(operationUuid, data);
+          qso = await qsos.add(operationUuid, data, origin: QsoChangeSource(row.source));
         } on WriteRefused catch (refusal) {
           debugPrint('[inbound-qso] refused into $operationUuid, left pending: $refusal');
           break;

@@ -190,6 +190,13 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
     db,
     onChange: _onLocalWrite,
     sequences: sequences,
+    // The operator of the operation the contact is in, as this device reads
+    // it: in a shared operation, members' edits are told apart by who made
+    // them as well as where.
+    editorSource: (operationUuid) async {
+      final operation = operationUuid.isEmpty ? null : await operations.get(operationUuid);
+      return QsoChangeSource.operator(deviceId: settings.peerDeviceId, operator: operation == null ? '' : operatorCallFor(operation));
+    },
     // The lifecycle follows the log: a new contact reopens a closed
     // operation, an edit to a processed one reverts it.
     //

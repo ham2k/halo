@@ -36,9 +36,10 @@ void main() {
     /// A repository wired for allocation, as the app builds it.
     QsosRepository allocating() => QsosRepository(db, sequences: SequencesRepository(db));
 
-    Widget hostWith(QsosRepository repo) => MaterialApp(
+    Widget hostWith(QsosRepository repo, {LoggingSession session = const LoggingSession()}) => MaterialApp(
       home: Scaffold(
         body: LoggingControls(
+          session: session,
           log: LogHooks(operation: running(['cqwpx']), qsosRepository: repo),
           radio: baseRadio(),
           activities: ActivityHooks(activityControls: controls),
@@ -407,6 +408,37 @@ void main() {
       logged = await waitForQsos(tester, 3, repository: repo);
       expect({for (final q in logged) q.theirCall: serialOf(q)}, {'N1XYZ': 1, 'K1ABC': 2, 'W1AW': 3}, reason: 'three stations worked, three numbers sent');
       expect(field('Their call').controller!.text, isEmpty);
+    });
+
+    testWidgets('a linked call list logged one call at a time keeps the link as every call\'s origin', (tester) async {
+      // The field is wiped between calls and the rest put back: without the
+      // origin carried over, every call after the first would read as one
+      // the operator typed.
+      final repo = allocating();
+      await tester.pumpWidget(
+        hostWith(
+          repo,
+          session: LoggingSession(
+            suggestedQso: {
+              'their': {'call': 'W1AW,K1ABC'},
+              'freq': 14074.0,
+              'mode': 'FT8',
+              qsoHistoryKey: [
+                QsoChangeSource.link(from: 'hunter://').pendingOrigin(forCalls: ['W1AW', 'K1ABC']),
+              ],
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(TextField, 'Their call'));
+      await pumpUntilSerial(tester, 'Our #');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await waitForQsos(tester, 1, repository: repo);
+      await pumpUntilSerial(tester, 'Our #');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      final logged = await waitForQsos(tester, 2, repository: repo);
+      expect({for (final q in logged) q.theirCall: qsoHistoryOf(q.data).single['source']}, {'W1AW': 'link:hunter://', 'K1ABC': 'link:hunter://'});
     });
 
     const descriptor = SequenceDescriptor(refType: 'cqwpx', field: 'ourSerial', key: 'cqwpx/serial');

@@ -76,8 +76,45 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
       return {'error': refusal, 'extensionKey': ?extensionKey};
     }
     final describe = interpretation['describe'];
-    return {...interpretation, 'extensionKey': ?extensionKey, if (describe is String && describe.isNotEmpty) 'describe': _describedBy(describe, info, name)};
+    final commands = interpretation['commands'];
+    return {
+      ...interpretation,
+      'extensionKey': ?extensionKey,
+      if (describe is String && describe.isNotEmpty) 'describe': _describedBy(describe, info, name),
+      if (commands is List) 'commands': _withAddedQsoOrigins(commands, extensionKey),
+    };
   }
+
+  /// [commands] with each contact an `addQso` adds naming [extensionKey] as
+  /// its origin (docs/design/data-model.md § A contact's history), in place
+  /// of any history the action carried, and an `updateQso` carrying none:
+  /// where a contact came from is the app's to say, never the extension's.
+  /// `add` stamps it. Timeline markers keep no history.
+  /// Each action is cleaned on its own: one map may name several.
+  static List<dynamic> _withAddedQsoOrigins(List<dynamic> commands, String? extensionKey) => [
+    for (final command in commands)
+      if (command is Map)
+        {
+          for (final MapEntry(:key, :value) in command.entries)
+            key: switch ((key, value)) {
+              ('addQso', final Map<dynamic, dynamic> qso) => _originated(qso.cast<String, dynamic>(), extensionKey),
+              ('updateQso', final Map<dynamic, dynamic> qso) => _withoutHistory(qso.cast<String, dynamic>()),
+              _ => value,
+            },
+        }
+      else
+        command,
+  ];
+
+  static Map<String, dynamic> _originated(Map<String, dynamic> qso, String? extensionKey) => {
+    ..._withoutHistory(qso),
+    if (qso['band'] != 'event') qsoHistoryKey: [QsoChangeSource.extension(extensionKey).pendingOrigin()],
+  };
+
+  static Map<String, dynamic> _withoutHistory(Map<String, dynamic> qso) => {
+    for (final entry in qso.entries)
+      if (entry.key != qsoHistoryKey) entry.key: entry.value,
+  };
 
   /// [describe] under the name of the extension behind [extensionKey] when
   /// that is not the app's own; the app's own words stay as they are.

@@ -7,6 +7,8 @@
 // contract extensions are held to, and it needs to be exercised against the
 // awkward shapes a hook can return without standing up the JS runtime.
 
+import 'package:halo_core/halo_core.dart' show qsoHistoryKey;
+
 /// [qso] with [patch] merged in, on behalf of an extension that owns the ref
 /// types [owners], as the kernel reports them beside its answer: the types it
 /// alone answers for with a declared, bare `ref:<type>` hook.
@@ -29,7 +31,8 @@
 ///   * no field is ever removed, so the serial the core allocates moments later
 ///     inside `QsosRepository.add`'s transaction cannot be clobbered.
 ///
-/// `uuid` is never patchable.
+/// `uuid` is never patchable, nor is `history`: where a contact came from
+/// and what changed it is the app's record, never an extension's claim.
 ///
 /// Neither input is mutated: the caller's QSO may be the one a call-list batch
 /// is still iterating over, so writing through would leak one call's exchange
@@ -42,7 +45,7 @@ Map<String, dynamic> mergeQsoPatch(Map<String, dynamic> qso, Map<String, dynamic
     final key = entry.key;
     final value = entry.value;
 
-    if (key == 'uuid') continue;
+    if (key == 'uuid' || key == qsoHistoryKey) continue;
 
     if (key == 'refs') {
       final refs = _mergeOwnRefs(merged['refs'], value, owners);

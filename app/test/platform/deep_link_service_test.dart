@@ -71,6 +71,11 @@ void main() {
       expect(qso?.startAtMillis, 1750000000000);
     });
 
+    test('names the calling app by its returnpath, for the contact\'s history', () {
+      expect(DeepLinkService.qsoRequest(Uri.parse('com.ham2k:///qso?their.call=n0call&returnpath=hunter%3A%2F%2Fdone'))?.returnPath, 'hunter://done');
+      expect(DeepLinkService.qsoRequest(Uri.parse('com.ham2k:///qso?their.call=n0call'))?.returnPath, isNull);
+    });
+
     test('reads a multi-operator activation as a list of calls', () {
       // The caller comma-joins these back into the call field, where HaLo
       // logs one QSO per call. Splitting here is what catches a list that is

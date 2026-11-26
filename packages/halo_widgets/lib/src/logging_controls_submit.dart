@@ -608,10 +608,15 @@ extension _Submit on _LoggingControlsState {
         }
         widget.lookups.settleSaved?.call(saved);
         for (var i = 1; i < calls.length; i++) {
-          // The base data carries the edited QSO's own uuid (baseData came
-          // from its record) — strip it so add() generates a fresh one for
-          // this new QSO instead of colliding with the original.
-          final data = dataFor(calls[i], i)..remove('uuid');
+          // The base data carries the edited QSO's own uuid, creation stamp
+          // and history (baseData came from its record) — strip them so
+          // add() generates a fresh uuid for this new QSO instead of
+          // colliding with the original, stamps it as created now, and the
+          // new QSO claims none of the original's origin or changes.
+          final data = dataFor(calls[i], i)
+            ..remove('uuid')
+            ..remove('createdAtMillis')
+            ..remove(qsoHistoryKey);
           final Qso qso;
           try {
             qso = await widget.log.qsosRepository.add(
@@ -671,10 +676,21 @@ extension _Submit on _LoggingControlsState {
         }
         _time.advancePast(baseStartAtMillis);
         _spotLogged(added);
+        // Not yet stamped: a link's origin, which says where the rest of the
+        // calls came from as much as these.
+        final pending = [
+          for (final entry in qsoHistoryOf(_draft.extra))
+            if (!entry.containsKey('atMillis')) entry,
+        ];
         _wipe(focusCall: focusCall);
         // The un-logged rest of the stack goes straight back into the
         // now-empty field — whole, so its pills are not held as being typed.
-        if (stacked != null) _callController.text = _lastCallText = stacked.remainder;
+        // Nothing else carries over, but the origin does: each call keeps
+        // it only if the link named it.
+        if (stacked != null) {
+          _callController.text = _lastCallText = stacked.remainder;
+          if (stacked.remainder.isNotEmpty && pending.isNotEmpty) _draft.extra[qsoHistoryKey] = pending;
+        }
       }
 
       // A single rescoring pass after the whole batch, not a score check per

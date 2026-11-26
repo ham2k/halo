@@ -43,9 +43,9 @@ class _FailingQsos extends QsosRepository {
   bool failing = true;
 
   @override
-  Future<Qso> add(String operationUuid, Map<String, dynamic> qsoData, {List<SequenceDescriptor> serialSequences = const []}) {
+  Future<Qso> add(String operationUuid, Map<String, dynamic> qsoData, {List<SequenceDescriptor> serialSequences = const [], QsoChangeSource? origin}) {
     if (failing) throw StateError('routing failed');
-    return super.add(operationUuid, qsoData, serialSequences: serialSequences);
+    return super.add(operationUuid, qsoData, serialSequences: serialSequences, origin: origin);
   }
 }
 

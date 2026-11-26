@@ -244,7 +244,13 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
       // reporting must not be able to retract a committed fact — a telemetry
       // throw once turned a successful 3,000-contact import into "could not
       // import", whose rational answer is to import again.
-      written = await services.qsos.writeBatch(operationUuid: operation.uuid, inserts: plan.additions, updates: plan.merges, updateBases: plan.mergeBases);
+      written = await services.qsos.writeBatch(
+        operationUuid: operation.uuid,
+        inserts: plan.additions,
+        updates: plan.merges,
+        updateBases: plan.mergeBases,
+        source: QsoChangeSource.import('adif', file: filename),
+      );
     } catch (e, stack) {
       _reportFailure(services, 'adifImport:write', e, stack, t.failed(filename: filename, error: ErrorReportingService.messageOf(e)));
       if (context.mounted) {

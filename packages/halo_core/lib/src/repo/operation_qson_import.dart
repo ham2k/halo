@@ -6,6 +6,7 @@ import 'dart:convert';
 import '../db/database.dart';
 import '../models/location_repair.dart';
 import '../models/models.dart';
+import '../models/qso_change_history.dart';
 import '../models/qson_values.dart';
 import 'operations_repository.dart';
 import 'qsos_repository.dart';
@@ -55,11 +56,15 @@ const _operationColumns = {'startAtMillisMin', 'startAtMillisMax', 'qsoCount', '
 ///
 /// One transaction: an operation without its contacts reads as an empty log,
 /// and nothing would come back to fill it.
+///
+/// Each contact keeps the history it carries and adds an import entry naming
+/// [filename].
 Future<Operation> importQsonOperation({
   required HaLoDatabase db,
   required OperationsRepository operations,
   required QsosRepository qsos,
   required List<int> bytes,
+  String? filename,
 }) async {
   final String text;
   try {
@@ -114,7 +119,12 @@ Future<Operation> importQsonOperation({
     final created = await operations.createFromData(data);
     // The file's own status stands: `createFromData` kept it, and reading
     // these contacts as new would reopen a log its source had finished.
-    await qsos.writeBatch(operationUuid: created.uuid, inserts: inserts, followLifecycle: false);
+    await qsos.writeBatch(
+      operationUuid: created.uuid,
+      inserts: inserts,
+      followLifecycle: false,
+      source: QsoChangeSource.import('qson', file: filename),
+    );
     return (await operations.get(created.uuid))!;
   });
 }

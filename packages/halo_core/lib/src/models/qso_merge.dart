@@ -14,6 +14,7 @@
 // it happens rather than only here.
 
 import '../ham/radio.dart';
+import 'qso_change_history.dart';
 
 /// How far apart two records' start times may be and still be one contact.
 ///
@@ -81,7 +82,7 @@ bool qsosAreSameContact(Map<String, dynamic> a, Map<String, dynamic> b, {String?
 /// a callsign lookup had filled in. Precedence means winning a contest between
 /// two values, not deleting the one value there is.
 ///
-/// Two fields are not a contest and are handled explicitly:
+/// Three fields are not a contest and are handled explicitly:
 ///
 /// - **Times widen** to the outer bounds — earliest start, latest end. Same as
 ///   app-polo. Two records of one contact disagree about its edges because
@@ -89,6 +90,8 @@ bool qsosAreSameContact(Map<String, dynamic> a, Map<String, dynamic> b, {String?
 /// - **Refs merge**, with [multiRefTypes] deciding which types may stack. A
 ///   type not listed keeps ONE reference — the newer record's. See
 ///   [_mergeRefs].
+/// - **History combines** ([mergeQsoHistories]): each record's entries are
+///   its own account of what happened to it.
 ///
 /// The result shares no mutable structure with either input: an import preview
 /// holds the existing log record alongside the merged candidate, and editing
@@ -103,6 +106,9 @@ Map<String, dynamic> mergeQsos(Map<String, dynamic> older, Map<String, dynamic> 
 
   final refs = _mergeRefs(_refsOf(older), _refsOf(newer), multiRefTypes);
   if (refs.isNotEmpty) merged['refs'] = refs;
+
+  final history = mergeQsoHistories(qsoHistoryOf(older), qsoHistoryOf(newer));
+  if (history.isNotEmpty) merged[qsoHistoryKey] = history;
 
   return stationCall == null ? merged : qsoForStation(merged, stationCall);
 }
@@ -125,7 +131,8 @@ Map<String, dynamic> mergeQsos(Map<String, dynamic> older, Map<String, dynamic> 
 ///
 /// The result shares no mutable structure with [partial].
 Map<String, dynamic> withImportInterpretation(Map<String, dynamic> qso, Map<String, dynamic> partial) {
-  final merged = _mergeMaps(partial, qso);
+  // No extension writes history (data-model.md § A contact's history).
+  final merged = _mergeMaps({...partial}..remove(qsoHistoryKey), qso);
 
   final refs = <Map<String, dynamic>>[];
   final seen = <String>{};
@@ -436,12 +443,22 @@ int? _maxOf(int? a, int? b) => a == null ? b : (b == null ? a : (a > b ? a : b))
 /// there, and treating the whole map as one value would make a local edit to
 /// `their.sent` discard a concurrent correction to `their.name`. Every other
 /// key — `refs` included — is one value: a half-merged ref list is worse
-/// than a decided winner.
+/// than a decided winner. `history` is neither: both sides' entries are
+/// kept ([mergeQsoHistories]), or the edit would erase the entry the
+/// concurrent revision brought.
 ///
 /// The result shares no mutable structure with any input, same as
 /// [mergeQsos].
-Map<String, dynamic> mergeConcurrentEdit({required Map<String, dynamic> base, required Map<String, dynamic> current, required Map<String, dynamic> edited}) =>
-    _threeWayLevel(base, current, edited, mergeParties: true);
+Map<String, dynamic> mergeConcurrentEdit({required Map<String, dynamic> base, required Map<String, dynamic> current, required Map<String, dynamic> edited}) {
+  final merged = _threeWayLevel(base, current, edited, mergeParties: true);
+  final history = mergeQsoHistories(qsoHistoryOf(current), qsoHistoryOf(edited));
+  if (history.isEmpty) {
+    merged.remove(qsoHistoryKey);
+  } else {
+    merged[qsoHistoryKey] = history;
+  }
+  return merged;
+}
 
 Map<String, dynamic> _threeWayLevel(Map<String, dynamic> base, Map<String, dynamic> current, Map<String, dynamic> edited, {required bool mergeParties}) {
   final result = <String, dynamic>{};

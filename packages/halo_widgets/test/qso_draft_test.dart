@@ -437,6 +437,20 @@ void main() {
       expect(h.draft.hasComposedValues, isTrue);
     });
 
+    test('the history a linked contact carries in is not something the operator composed', () {
+      // Counted, a row whose linked call the operator deleted would still
+      // ask before a spot replaced it, with nothing on it to keep.
+      final h = _Harness();
+      addTearDown(h.dispose);
+      h.draft.populate(
+        () => h.draft.applyData({
+          qsoHistoryKey: [QsoChangeSource.link().pendingOrigin()],
+        }),
+      );
+      expect(h.draft.extra, contains(qsoHistoryKey));
+      expect(h.draft.hasComposedValues, isFalse);
+    });
+
     test('a manual time, a ref, an exchange value or a typed state each count on their own', () {
       final h = _Harness();
       addTearDown(h.dispose);

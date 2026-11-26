@@ -65,7 +65,13 @@ Future<void> runQsonImport(BuildContext context, HaLoServices services, {XFile? 
       key: 'qsonImport:status',
       text: t.importing(filename: filename),
     );
-    operation = await importQsonOperation(db: services.db, operations: services.operations, qsos: services.qsos, bytes: await chosen.readAsBytes());
+    operation = await importQsonOperation(
+      db: services.db,
+      operations: services.operations,
+      qsos: services.qsos,
+      bytes: await chosen.readAsBytes(),
+      filename: chosen.name,
+    );
   } on QsonImportException catch (e) {
     // The file, not the app: nothing to report.
     final message = switch (e.problem) {

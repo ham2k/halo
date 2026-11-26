@@ -168,7 +168,15 @@ void main() {
     final settled = match.settled(plan, row.recordKey);
     // An edit synced in while the summary is open.
     await services.qsos.update(Qso(uuid: racing.uuid, operationUuid: '', data: {...racing.data, 'notes': 'from another device'}));
-    await services.qsos.writeBatch(operationUuid: '', updates: plan.merges, updateBases: plan.mergeBases, inserts: plan.additions);
+    // As the app writes a pull: named in each merged contact's history,
+    // which the plan's copy never holds.
+    await services.qsos.writeBatch(
+      operationUuid: '',
+      updates: plan.merges,
+      updateBases: plan.mergeBases,
+      inserts: plan.additions,
+      source: QsoChangeSource.pull(row.recordKey),
+    );
     await services.transfers.recordPull(file, added: settled.added, merged: settled.merged, advance: true);
 
     Future<bool> behind(String uuid) async => transferIsBehind((await services.qsos.getMany([uuid])).single.data, row.recordKey);

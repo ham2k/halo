@@ -441,10 +441,10 @@ class FailingQsosRepository extends QsosRepository {
   int _adds = 0;
 
   @override
-  Future<Qso> add(String operationUuid, Map<String, dynamic> qsoData, {List<SequenceDescriptor> serialSequences = const []}) {
+  Future<Qso> add(String operationUuid, Map<String, dynamic> qsoData, {List<SequenceDescriptor> serialSequences = const [], QsoChangeSource? origin}) {
     if (_adds >= addsBeforeFailure) throw StateError('disk full');
     _adds++;
-    return super.add(operationUuid, qsoData, serialSequences: serialSequences);
+    return super.add(operationUuid, qsoData, serialSequences: serialSequences, origin: origin);
   }
 }
 

@@ -64,6 +64,33 @@ behind the `cycle` experiment (`EXP CYCLE`); the status is written either way.
 The shared-operation levels are not: until they are, any device may write the
 state of any operation it holds, last-writer-wins like every other field.*
 
+### A contact's history
+
+A contact keeps in `history` where it came from, when that was not the operator logging it as it happened, and what each later change replaced:
+
+```json
+"history": [
+  { "atMillis": 1764000000000, "source": "n1mm" },
+  { "atMillis": 1764003600000, "source": "halo:ab34f098:KI2D", "previous": { "notes": null, "their": { "name": "John Dee" } } },
+  { "atMillis": 1764090000000, "source": "lookup", "previous": { "their": { "guess": { "grid": "FN20" } } } },
+  { "atMillis": 1764100000000, "source": "pull:qrz:ki2d", "previous": { "their": { "state": null } } }
+]
+```
+
+- **No history means the operator logged it.** A contact entered in a Ham2K app as it happened has no origin entry. One that arrived any other way starts with an entry without `previous`: a contact another program logged, under the source its capture was taken from (`n1mm` and `wsjtx` for the app's own listeners, `integration:<hookKey>:<key>` for an extension's), a file import (`import:adif` or `import:qson`, with the file's name in `file`), a pull (`pull:` and the destination's record key, `pull:qrz:ki2d`), a contact an extension's command added (`extension:<key>`, the extension the kernel says answered, in place of any history the action carried), or a contact another app proposed through a `/qso` link (`link`, or `link:<scheme>://<host>` from the `returnpath` that names the calling app). An entry's `atMillis` is the revision that wrote it, its `updatedAtMillis`. A linked contact is still logged by the operator, from the fields the link filled: its origin rides those fields without a time, naming the calls the link proposed, and the write that logs it stamps it on a contact with one of those calls and drops it from any other.
+- **Each change records what it replaced**, under `previous`, shaped like the contact: `our` and `their` field by field, `their.guess` field by field, and every other key, `refs` included, whole. `null` means the field had no value, which is how an import that only fills gaps can still be undone.
+- **Deleting is a change.** Deleting a contact records `previous: { "deleted": false }` and restoring it `{ "deleted": true }`, named and folded like an edit (below), so a delete taken back within ten minutes leaves nothing. Contacts restored along with their operation, and purged ones, record nothing: that is the operation's doing, not theirs.
+- **The source names who changed it.** The operator's edit is `halo:<device>:<operator>`: the first eight characters of the device's id, and the operator's call, which tells members of a shared operation apart — `halo:<device>` when the operation names no operator apart from its station. A background lookup replacing a guess is `lookup`; a merge from an import or a pull is that import's or pull's source, and another program's edit or delete of a contact it sent is the source the contact was captured under.
+- **Bookkeeping is not a change.** `updatedAtMillis`, `syncedAtMillis` and the other stamps, `their.lookups`, the transfer records and `history` itself never appear in `previous`, and a write that changes only those adds no entry. Nor is a lookup settling the guess a contact was logged with: a lookup records nothing within twelve hours of the contact being logged, nor when it fills a guess that was empty. Logged is when the contact was first written here, its `createdAtMillis` (stamped as PoLo stamps it, unless a copy of a log brings its own), or when it last arrived from elsewhere, its latest origin entry, whichever is later: a paper log typed in today and an old log imported today were both logged today. Otherwise nearly every contact would carry an entry from the moment it was logged; what is worth keeping is a guess that changes days or months later.
+- **Edits close together are one entry.** A change folds into the latest entry when that is a change from the same source (and file) less than ten minutes older, keeping the oldest value of each field and dropping a field that is back where it started; an entry left with nothing goes. Without this, fixing a typo three times leaves three entries. Only the latest entry folds: reaching past another source's entry would put the values out of order, and an origin entry never folds, or it would read as a change.
+- **Entries combine, they do not replace.** An entry is identified by its `atMillis`, `source` and `file`. Merging two copies of a contact, whether an edit saved over a sync that landed meanwhile or an import merging into a stored contact, keeps the entries of both, with `previous` merged field by field. Between devices, sync stays last-writer-wins on the whole record, so a losing edit loses its entry with it.
+- **History stays with the contact.** A QSON copy of a log keeps it and adds its own import entry. ADIF never carries it.
+- **Timeline markers keep none.** A start, break or stop row is not a contact.
+
+No extension writes history: neither a command's `updateQso` nor a `processQsoBeforeSave` patch can touch it. The repository writes it, never the caller: `update` and `writeBatch` compare the stored row with what they are about to write, inside the same transaction, and take the source from the write — `add` and `writeBatch` an origin for what they insert. An operator's edit is named by the app, which knows the device and who is at it; a background write without a source (an operation edit restamping its contacts' calls, a transfer record, a serial-conflict mark) records nothing.
+
+*Status: recording built — `packages/halo_core/lib/src/models/qso_change_history.dart`. Nothing shows it yet, and nothing reverts an entry. PoLo saves a contact as the whole object it read, so it keeps `history` but adds no entries: a change made in PoLo shows only as its `updatedOnDeviceId`, the same eight characters of a device id.*
+
 ## Stations
 
 A station is a collection of equipment (radios, antennas, switches, etc) used by one or more operators to make radio contacts.

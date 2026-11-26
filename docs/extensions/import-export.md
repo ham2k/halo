@@ -338,6 +338,8 @@ merged into what the app made:
 - `refs` accumulate, never the same one twice.
 - Any other field **fills a gap only**. What the app mapped wins, and so does
   a hook called before yours: hooks are called in priority order.
+- `history`, the app's record of where the contact came from, is never
+  taken from a hook.
 
 A confirmation is `qsl.<medium>`: `{ received: true, receivedOn?, sentOn?,
 id? }`, dates as UTC milliseconds, `id` the service's own for the contact.

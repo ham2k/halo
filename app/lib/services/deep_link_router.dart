@@ -139,7 +139,7 @@ void _applyVfoDeepLink(HaLoServices services, ({double? freqKHz, String? band, S
 /// `_updatesVFO`), so the fields and the VFO must agree afterwards.
 Future<void> _presentDeepLinkedQso(
   HaLoServices services,
-  ({List<String> calls, double? freqKHz, String? band, String? mode, int? startAtMillis, List<({String key, String ref})> theirRefs}) link,
+  ({List<String> calls, double? freqKHz, String? band, String? mode, int? startAtMillis, List<({String key, String ref})> theirRefs, String? returnPath}) link,
 ) async {
   final resolved = await _deepLinkRefs(services, link.theirRefs, (types) => types.huntingType);
   if (link.freqKHz != null || link.band != null || link.mode != null) {
@@ -154,6 +154,10 @@ Future<void> _presentDeepLinkedQso(
     if (link.mode != null) 'mode': link.mode,
     if (link.startAtMillis != null) 'startAtMillis': link.startAtMillis,
     'refs': resolved.refs,
+    // Rides the logging fields to the write that logs each contact, which
+    // stamps it: the contact came from another app, the operator's Enter
+    // notwithstanding — unless the operator logs a call the link never named.
+    qsoHistoryKey: [QsoChangeSource.link(from: link.returnPath).pendingOrigin(forCalls: link.calls)],
   });
   // The contact landed, but not everything the link asked for came with it —
   // the operator is about to log a hunt that records fewer programs than the

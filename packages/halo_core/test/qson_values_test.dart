@@ -93,6 +93,18 @@ void main() {
       expect(violations.single.path, 'credits');
     });
 
+    // The next write drops a history that is not a list, and sync spreads
+    // that: without the report, a contact's history is lost unseen.
+    test('drops a history that is not a list, and reports it', () {
+      final violations = <QsonTypeViolation>[];
+      final normalized = normalizeQsoQson({
+        'history': {'1764000000000': 'n1mm'},
+        'band': '20m',
+      }, violations: violations);
+      expect(normalized.containsKey('history'), isFalse);
+      expect(violations.single.path, 'history');
+    });
+
     test('normalizes inside our/their, and inside their.guess', () {
       final normalized = normalizeQsoQson({
         'our': {'call': 'N0DEV', 'rig': 42},

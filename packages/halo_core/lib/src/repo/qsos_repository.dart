@@ -17,6 +17,7 @@ import 'sequences.dart';
 import '../dev_log.dart';
 import '../models/models.dart';
 import '../models/operation_station_calls.dart';
+import '../models/qso_change_history.dart';
 import '../models/qso_merge.dart';
 import '../models/segments.dart';
 import '../models/transfer.dart';
@@ -69,7 +70,11 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// See [LocalContactHook].
   final LocalContactHook? onLocalContact;
 
-  QsosRepository(this.db, {void Function()? onChange, this.sequences, this.onLocalContact}) : onChange = outsideTransaction(onChange);
+  /// Who an operator's edit in the given operation is from, which only the app
+  /// knows (docs/design/data-model.md § A contact's history).
+  final Future<QsoChangeSource?> Function(String operationUuid)? editorSource;
+
+  QsosRepository(this.db, {void Function()? onChange, this.sequences, this.onLocalContact, this.editorSource}) : onChange = outsideTransaction(onChange);
 
   /// See [QsoWriteLedger]: what each write touched, for [watchForOperation].
   final _ledger = QsoWriteLedger();
@@ -216,13 +221,17 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// [serialSequences] are the sequences the operation's contests declared
   /// (docs/design/contests.md §5.8); each fills its field on the QSO's ref
   /// unless the operator typed a number themselves.
-  Future<Qso> add(String operationUuid, Map<String, dynamic> qsoData, {List<SequenceDescriptor> serialSequences = const []}) async {
+  ///
+  /// [origin], for a contact the operator did not log, starts its history,
+  /// and a pending origin the contact carries is stamped.
+  Future<Qso> add(String operationUuid, Map<String, dynamic> qsoData, {List<SequenceDescriptor> serialSequences = const [], QsoChangeSource? origin}) async {
     // Unmarked here, not only where the row is encoded: the contact handed
     // back must be the one stored.
-    final data = Map<String, dynamic>.from(withoutContestMarks(qsoData));
+    var data = Map<String, dynamic>.from(withoutContestMarks(qsoData));
     data['startAtMillis'] ??= nowMillis();
     data['uuid'] ??= uuidGenerator.v4();
     data['updatedAtMillis'] = realNowMillis();
+    data = withQsoOrigin(data, origin, atMillis: data['updatedAtMillis'] as int);
 
     var qso = Qso(uuid: data['uuid'] as String, operationUuid: operationUuid, data: data);
     await _refuseNewQso(operationUuid, ourCall: qso.ourCall);
@@ -353,6 +362,9 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     // QSON import restores a log as its source left it, and the contacts
     // arriving are not news about that log.
     bool followLifecycle = true,
+    // Where the batch came from: each insert's history origin and each
+    // update's change entry. Null for bookkeeping, which records none.
+    QsoChangeSource? source,
   }) async {
     if (inserts.isEmpty && updates.isEmpty) return 0;
     // Judged on the operation alone, unlike [add] — a bulk write names one
@@ -369,19 +381,21 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
       // uuid rather than falling back.
       final supplied = data['uuid'];
       final uuid = supplied is String && supplied.isNotEmpty ? supplied : uuidGenerator.v4();
+      final stamp = realNowMillis();
+      final stamped = {
+        ...data,
+        'uuid': uuid,
+        // Coerced, not passed through: a file can carry "1721736000000" as
+        // a string, and drift's typed column would throw a cast error
+        // partway through the batch rather than rejecting the record.
+        'startAtMillis': _millisOf(data['startAtMillis']) ?? nowMillis(),
+        'updatedAtMillis': stamp,
+      };
       toInsert.add(
         Qso(
           uuid: uuid,
           operationUuid: operationUuid,
-          data: {
-            ...data,
-            'uuid': uuid,
-            // Coerced, not passed through: a file can carry "1721736000000" as
-            // a string, and drift's typed column would throw a cast error
-            // partway through the batch rather than rejecting the record.
-            'startAtMillis': _millisOf(data['startAtMillis']) ?? nowMillis(),
-            'updatedAtMillis': realNowMillis(),
-          },
+          data: withQsoOrigin(stamped, source, atMillis: stamp),
         ),
       );
     }
@@ -460,9 +474,9 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
         final existingUuids = <String>{};
         for (var i = 0; i < updateUuids.length; i += inClauseChunkSize) {
           final chunk = updateUuids.sublist(i, math.min(i + inClauseChunkSize, updateUuids.length));
-          if (updateBases.isEmpty) {
-            // No snapshots to reconcile against: the uuid projection is all
-            // the check needs. Selecting full rows here would jsonDecode
+          if (updateBases.isEmpty && source == null) {
+            // No snapshots to reconcile against, no history to record: the
+            // uuid projection is all the check needs. Selecting full rows here would jsonDecode
             // every target's blob inline, mid-transaction — the same decode
             // [historyForCalls] routes through an isolate above 200 rows —
             // and a single corrupt blob would abort a batch whose UPDATE
@@ -480,34 +494,19 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
             continue;
           }
           // Re-merge any target that moved past its plan-time snapshot —
-          // see [updateBases]. Inside the same transaction as the write, so
-          // the row read here is the row the batch below overwrites.
+          // see [updateBases] — and record its history. Inside the same
+          // transaction as the write, so this is the row the batch overwrites.
           final rows = await (db.select(db.qsos)..where((q) => q.uuid.isIn(chunk))).get();
           for (final row in rows) {
             existingUuids.add(row.uuid);
             leaving.add(row.operation);
-            final base = updateBases[row.uuid];
-            if (base == null) continue;
-            // `edited` is the already-stamped planned update — byte-identical
-            // to the caller's data apart from `updatedAtMillis`, which the
-            // outer restamp below overwrites anyway.
+            final current = qsoFromRowOrNull(row);
+            if (current == null) continue;
             final planned = stampedByUuid[row.uuid]!;
-            final Qso current;
-            try {
-              current = qsoFromRow(row);
-            } catch (_) {
-              // A corrupt stored blob can't be merged with — write the
-              // planned update as-is, which replaces the bad blob.
-              continue;
-            }
-            if (current.data['updatedAtMillis'] == base.data['updatedAtMillis']) continue;
-            stampedByUuid[row.uuid] = _restamped(
-              Qso(
-                uuid: row.uuid,
-                operationUuid: planned.operationUuid,
-                data: mergeConcurrentEdit(base: base.data, current: current.data, edited: planned.data),
-              ),
-            );
+            final base = updateBases[row.uuid];
+            final moved = base != null && current.data['updatedAtMillis'] != base.data['updatedAtMillis'];
+            final merged = moved ? mergeConcurrentEdit(base: base.data, current: current.data, edited: planned.data) : planned.data;
+            stampedByUuid[row.uuid] = qsoWithChange(current, _restamped(Qso(uuid: row.uuid, operationUuid: planned.operationUuid, data: merged)), source);
           }
         }
         await db.batch((batch) {
@@ -550,8 +549,13 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// processed operation back to `completed` would be churn nobody can
   /// account for. Accepted cost: an enrichment landing after an upload does
   /// make the ADIF stale, and only the per-QSO hash catches that.
-  Future<void> update(Qso qso, {Qso? basedOn, bool operatorEdit = true}) async {
+  ///
+  /// [source] names who made the change in the contact's history; without
+  /// it an [operatorEdit] is [editorSource]'s and any other write adds no
+  /// entry. The stored history is kept either way.
+  Future<void> update(Qso qso, {Qso? basedOn, bool operatorEdit = true, QsoChangeSource? source}) async {
     await _refuseStoredQso(qso.uuid);
+    final changeSource = source ?? (operatorEdit ? await editorSource?.call(qso.operationUuid) : null);
     var stamped = _restamped(qso);
     String? leaving;
     var wrote = false;
@@ -561,8 +565,8 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
       // since moved MOVES the row back, and the log it leaves has to hear it.
       final row = await (db.select(db.qsos)..where((q) => q.uuid.equals(qso.uuid))).getSingleOrNull();
       leaving = row?.operation;
-      if (basedOn != null && row != null) {
-        final current = qsoFromRow(row);
+      final current = row == null ? null : (basedOn != null ? qsoFromRow(row) : qsoFromRowOrNull(row));
+      if (basedOn != null && current != null) {
         if (current.data['updatedAtMillis'] != basedOn.data['updatedAtMillis']) {
           stamped = _restamped(
             Qso(
@@ -573,6 +577,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
           );
         }
       }
+      if (current != null) stamped = qsoWithChange(current, stamped, changeSource);
       final rows = await (db.update(db.qsos)..where((q) => q.uuid.equals(stamped.uuid))).write(_companionFor(stamped, 'qsos:update'));
       await refreshOperationCounters(stamped.operationUuid);
       wrote = rows > 0;
@@ -622,14 +627,15 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     }
   }
 
+  /// [source] names who deleted it in its history, the operator ([editorSource]) unless given.
   @override
-  Future<void> softDelete(Qso qso) => _writeDeleted(qso, deleted: true);
+  Future<void> softDelete(Qso qso, {QsoChangeSource? source}) => _writeDeleted(qso, deleted: true, source: source);
 
   /// Restores a soft-deleted QSO. Pushing sends
   /// `deleted` only when true (see `SyncEngine._buildPayload`), so the
   /// restored record's payload simply omits the key.
   @override
-  Future<void> undelete(Qso qso) => _writeDeleted(qso, deleted: false);
+  Future<void> undelete(Qso qso, {QsoChangeSource? source}) => _writeDeleted(qso, deleted: false, source: source);
 
   /// Flips the deleted flag, re-stamping `data.updatedAtMillis` (rewriting
   /// `data`, not just flags): the write must sync as a revision newer than
@@ -639,8 +645,9 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// can sit on screen indefinitely, and sync may have merged a newer
   /// revision since; restamping the snapshot would clobber those edits on
   /// every device.
-  Future<void> _writeDeleted(Qso qso, {required bool deleted}) async {
+  Future<void> _writeDeleted(Qso qso, {required bool deleted, QsoChangeSource? source}) async {
     await _refuseStoredQso(qso.uuid);
+    final changeSource = source ?? await editorSource?.call(qso.operationUuid);
     var changed = false;
     await db.transaction(() async {
       final row = await (db.select(db.qsos)..where((q) => q.uuid.equals(qso.uuid))).getSingleOrNull();
@@ -650,7 +657,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
         QsosCompanion(
           deleted: Value(deleted),
           synced: const Value(false),
-          data: Value(encodeQsoData(stamped.data, 'qsos:writeDeleted')),
+          data: Value(encodeQsoData(qsoDataWithDeletion(stamped, deleted: deleted, source: changeSource), 'qsos:writeDeleted')),
           updatedAtMillis: Value(stamped.updatedAtMillis),
         ),
       );

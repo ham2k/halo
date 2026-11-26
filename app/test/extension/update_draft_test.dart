@@ -159,6 +159,28 @@ void main() {
     expect(delivered.single.patch, {'refs': refs});
   });
 
+  test('a patch neither sets nor clears the history', () async {
+    // Set, it would be stamped as the contact's origin, another program's
+    // name on the operator's contact; cleared, a link's pending origin would
+    // go and the linked contact read as typed.
+    final extensions = harness();
+    await call(extensions, {
+      'patch': {
+        'notes': 'hi',
+        'history': [
+          {'source': 'n1mm'},
+        ],
+      },
+    });
+    await call(extensions, {
+      'patch': {'history': null},
+    });
+    expect(delivered.map((d) => d.patch), [
+      {'notes': 'hi'},
+      <String, dynamic>{},
+    ]);
+  });
+
   // locations.md: a pair already on the contact (the More pane's, an earlier
   // patch's) outranks the grid written beside it, so the contact would be
   // placed, and exported, where it was not.

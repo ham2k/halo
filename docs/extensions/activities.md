@@ -327,8 +327,9 @@ yet. A type is yours when you alone register a bare `ref:<type>` for it and
 your manifest declares that hook; it is matched by the ref **type**, which
 for a catalog contest is not its key (`ham2k-cqww` writes `cqww`). A type two
 extensions answer for belongs to neither, and a qualified claim owns nothing.
-Entries of other types are ignored, no ref is ever removed, and `uuid` is
-never patchable. Return `null` to do nothing.
+Entries of other types are ignored, no ref is ever removed, and neither
+`uuid` nor `history`, the app's record of where the contact came from, is
+patchable. Return `null` to do nothing.
 
 Called on every save path (one QSO, a call list, a call stack, an edit),
 skipped entirely when the operation has no refs, so ordinary logging pays

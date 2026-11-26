@@ -12,6 +12,7 @@
 // kernel's record of who answered, not the answer's own word.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
@@ -66,6 +67,17 @@ String hook() => '''
                 return { describe: 'Swap radios', confirm: 'Swapped', commands: [{ swapRadios: {} }] };
               case 'SENTRY':
                 return { describe: 'Files a report', confirm: 'Filed', commands: [{ devSentry: { message: 'hi' } }] };
+              case 'LOG':
+                return {
+                  describe: 'Logs W1AW',
+                  confirm: 'Logged',
+                  commands: [
+                    { addQso: { their: { call: 'W1AW' }, band: '20m', mode: 'CW', history: [{ atMillis: 1, source: 'n1mm' }] } },
+                    { addQso: { band: 'event', event: { event: 'note' } } },
+                    { updateQso: { notes: 'hi', history: [{ source: 'n1mm' }] } },
+                    { addQso: { their: { call: 'K1ABC' } }, updateQso: { history: [{ atMillis: 1, source: 'n1mm' }] } },
+                  ],
+                };
               case 'HELLO':
                 return { describe: 'Says hello', confirm: 'Hello', commands: [] };
             }
@@ -143,6 +155,28 @@ void main() {
       },
     ]);
   }, timeout: const Timeout(Duration(seconds: 90)));
+
+  test('a contact an extension\'s command adds names that extension as its origin, whatever history it claims', () async {
+    // The answer's extension is the kernel's record of who answered, so the
+    // origin is too: a command that could write its own history could pass
+    // its contacts off as another program's, or as the operator's.
+    await load(bundle('logger', core: false));
+    final commands = (await interpret('LOG', execute: true))?['commands'] as List?;
+    expect((commands?[0] as Map)['addQso'], {
+      'their': {'call': 'W1AW'},
+      'band': '20m',
+      'mode': 'CW',
+      qsoHistoryKey: [
+        {'source': 'extension:logger'},
+      ],
+    });
+    expect(((commands?[1] as Map)['addQso'] as Map).containsKey(qsoHistoryKey), isFalse, reason: 'a timeline marker keeps no history');
+    // Into the entry row, a claimed origin would be stamped onto whatever
+    // the operator logs next.
+    expect((commands?[2] as Map)['updateQso'], {'notes': 'hi'});
+    // One map may name both, and the panel runs the `updateQso`.
+    expect((commands?[3] as Map)['updateQso'], isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('the same extension still answers a command that changes nothing', () async {
     await load(bundle('plain'));

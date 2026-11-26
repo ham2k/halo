@@ -176,11 +176,18 @@ class DeepLinkService {
   /// unlike a spot tap (`suggestedQsoFromSpot`, which deliberately leaves the
   /// VFO alone) this one is authoritative and the caller writes it through.
   ///
-  /// `returnpath` is accepted and ignored, as it is in app-polo: it is
-  /// reserved for telling the calling app we are done, which nothing does yet.
-  static ({List<String> calls, double? freqKHz, String? band, String? mode, int? startAtMillis, List<({String key, String ref})> theirRefs})? qsoRequest(
-    Uri uri,
-  ) {
+  /// `returnpath` is the calling app's origin. Nothing tells that app we are
+  /// done yet, as in app-polo; it names the app in the contact's history.
+  static ({
+    List<String> calls,
+    double? freqKHz,
+    String? band,
+    String? mode,
+    int? startAtMillis,
+    List<({String key, String ref})> theirRefs,
+    String? returnPath,
+  })?
+  qsoRequest(Uri uri) {
     if (!_isCommand(uri, 'qso')) return null;
     final params = uri.queryParameters;
     // A comma-joined list is a multi-operator activation — several operators
@@ -202,6 +209,7 @@ class DeepLinkService {
       mode: radio.mode,
       startAtMillis: int.tryParse(params['startAtMillis'] ?? ''),
       theirRefs: refPairsIn(params['their.refs']),
+      returnPath: params['returnpath'],
     );
   }
 

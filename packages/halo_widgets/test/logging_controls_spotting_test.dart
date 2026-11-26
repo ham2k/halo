@@ -563,6 +563,64 @@ void main() {
     expect(logged.single.startAtMillis, madeAt);
   });
 
+  testWidgets('a linked suggestion logs every call it names with the link as its origin, stamped at the log', (tester) async {
+    // The origin rides the fields with no time of its own, from the link to
+    // the Enter that logs it. Dropped on the way, a contact another app
+    // proposed reads as one the operator typed.
+    await tester.pumpWidget(
+      host(
+        session: LoggingSession(
+          suggestedQso: {
+            'their': {'call': 'W1AW,K1ABC'},
+            'freq': 14074.0,
+            'mode': 'FT8',
+            qsoHistoryKey: [
+              QsoChangeSource.link(from: 'hunter://').pendingOrigin(forCalls: ['W1AW', 'K1ABC']),
+            ],
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextField, 'Their call'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+
+    final logged = await waitForQsos(tester, 2);
+    for (final qso in logged) {
+      expect(qsoHistoryOf(qso.data), [
+        {'atMillis': qso.updatedAtMillis, 'source': 'link:hunter://'},
+      ]);
+    }
+  });
+
+  testWidgets('a call typed over a linked one is logged as the operator\'s, without the link as its origin', (tester) async {
+    // The link's fields stay in the row after its call is gone: stamped
+    // anyway, a contact from the air would read as another app's proposal.
+    await tester.pumpWidget(
+      host(
+        session: LoggingSession(
+          suggestedQso: {
+            'their': {'call': 'W1AW'},
+            'freq': 14074.0,
+            'mode': 'FT8',
+            qsoHistoryKey: [
+              QsoChangeSource.link(from: 'hunter://').pendingOrigin(forCalls: ['W1AW']),
+            ],
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'K1ABC');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+
+    final logged = await waitForQsos(tester, 1);
+    expect(logged.single.theirCall, 'K1ABC');
+    expect(logged.single.data.containsKey(qsoHistoryKey), isFalse);
+  });
+
   testWidgets('a suggestedQso with no startAtMillis does not inherit the last one', (tester) async {
     // A spot says nothing about when a contact happens. Without the explicit
     // clear, a spot tapped after a deep link would log at the LINK's time.

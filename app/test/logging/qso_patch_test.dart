@@ -11,6 +11,7 @@
 // extension must NOT be able to reach.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show qsoHistoryKey;
 import 'package:ham2k_logger/tools/qso_patch.dart';
 
 Map<String, dynamic> _qso() => {
@@ -56,6 +57,17 @@ void main() {
       owners: {'cqww'},
     );
     expect(merged['our'], {'call': 'N0DEV', 'sent': '599', 'exchange': '001'});
+  });
+
+  test('a patch cannot write the contact\'s history', () {
+    // Patchable, any activity could pass a contact off as another program's
+    // or erase what an import replaced.
+    final history = [
+      {'atMillis': 1, 'source': 'n1mm'},
+    ];
+    final merged = mergeQsoPatch({..._qso(), qsoHistoryKey: history}, {qsoHistoryKey: <Object>[], 'notes': 'ok'}, owners: {'cqww'});
+    expect(merged[qsoHistoryKey], history);
+    expect(merged['notes'], 'ok');
   });
 
   test('a patch cannot rewrite the uuid', () {

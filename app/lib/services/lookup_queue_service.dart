@@ -516,6 +516,7 @@ class LookupQueueService {
         // A guess the app went and fetched, not something the operator
         // changed — so it leaves the operation's lifecycle alone.
         operatorEdit: false,
+        source: QsoChangeSource.lookup,
       );
     } on WriteRefused catch (refusal) {
       debugPrint('[lookups] enrichment skipped for ${current.uuid}: $refusal');
