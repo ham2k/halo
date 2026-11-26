@@ -45,10 +45,10 @@ dependencies:
   # present transitively; named here because a transitive dependency cannot
   # be imported. Also the voice set importer's inflate
   # (voice_message_set_category.dart), whose size cap counts what the
-  # inflater writes through the three write methods 4.0.x has. Later 4.x
-  # writes repeats through writeBackReference, which this version cannot
-  # override and the cap would not see — so a bump needs that override first.
-  archive: '>=4.0.9 <4.1.0'
+  # inflater writes by overriding each OutputStream write it goes through. A
+  # release that routes Inflate through a new one slips past the cap, and
+  # set_files_test's oversized-recording test fails.
+  archive: ^4.7.1
   # Checking a .h2kext's declared sharedDependencies against what this build
   # carries (HALO-422). Transitive already; named here to be importable.
   pub_semver: ^2.2.0

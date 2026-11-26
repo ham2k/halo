@@ -45,7 +45,7 @@ Archive? _preloadedArchive(String key) {
   final entries = (jsonDecode(index.readAsStringSync()) as Map)['preloaded'] as List;
   final entry = entries.cast<Map>().where((e) => e['key'] == key).firstOrNull;
   if (entry == null) return null;
-  return ZipDecoder().decodeBytes(File('${_preloaded.path}/${entry['file']}').readAsBytesSync());
+  return ZipDecoder().decodeBytes(File('${_preloaded.path}/${entry['file']}').readAsBytesSync(), verify: true);
 }
 
 /// The `index.js` of the catalog bundle the app pre-loads as [key], or null

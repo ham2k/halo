@@ -154,11 +154,12 @@ class VoiceMessageSetCategory extends SetCategory with SetTreeInSettingsGroup {
   /// else.
   static VoiceSetFile parse(Uint8List bytes) {
     final Archive archive;
-    // What the archive package throws for bytes that are not a zip, or a
-    // zip cut short. Anything else is a fault here, not in the file, and
-    // goes on to be reported as one.
+    // What the archive package throws, with `verify`, for bytes that are not
+    // a zip, or a zip cut short; without it, it returns what it could read.
+    // Anything else is a fault here, not in the file, and goes on to be
+    // reported as one.
     try {
-      archive = ZipDecoder().decodeBytes(bytes);
+      archive = ZipDecoder().decodeBytes(bytes, verify: true);
     } on FormatException catch (e) {
       throw SetFileException(SetFileProblem.unreadable, 'not a zip: ${e.message}');
     } on RangeError catch (e) {
@@ -243,5 +244,13 @@ class _CappedOutput extends OutputMemoryStream {
   void writeStream(InputStream stream) {
     _grow(stream.length);
     super.writeStream(stream);
+  }
+
+  /// How Inflate writes a repeat, which is most of what a run of zeros
+  /// inflates to.
+  @override
+  void writeBackReference(int distance, int count) {
+    _grow(count);
+    super.writeBackReference(distance, count);
   }
 }

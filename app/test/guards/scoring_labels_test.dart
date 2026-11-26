@@ -55,7 +55,7 @@ Set<String> _emittedKeys() {
         entity.readAsStringSync(),
     for (final entity in preloaded.listSync())
       if (entity is File && entity.path.endsWith('.h2kext'))
-        utf8.decode(ZipDecoder().decodeBytes(entity.readAsBytesSync()).findFile('index.js')!.content as List<int>),
+        utf8.decode(ZipDecoder().decodeBytes(entity.readAsBytesSync(), verify: true).findFile('index.js')!.content as List<int>),
   ];
   for (final source in sources) {
     for (final m in listForm.allMatches(source)) {

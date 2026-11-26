@@ -14,6 +14,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,6 +92,62 @@ void main() {
         store().inspect(utf8.encode('<html>not a bundle</html>')),
         throwsA(isA<BundleException>().having((e) => e.reason, 'reason', BundleRejection.notAnArchive)),
       );
+    });
+
+    group('a damaged bundle, before the consent screen rather than after it', () {
+      // The decoder does not throw for damaged data unless asked: without
+      // that, a flipped byte installs a broken index.js and says nothing, and
+      // an entry larger than it claims fails the install after the operator
+      // approved it.
+      Matcher damaged() => throwsA(isA<BundleException>().having((e) => e.reason, 'reason', BundleRejection.malformed));
+
+      /// Where [name]'s header starts: the local one, or the central
+      /// directory's.
+      int header(List<int> zip, String name, {bool central = false}) {
+        final sig = central ? [0x50, 0x4b, 1, 2] : [0x50, 0x4b, 3, 4];
+        final at = central ? 46 : 30;
+        final bytes = utf8.encode(name);
+        for (var i = 0; i + at + bytes.length <= zip.length; i++) {
+          if (List.generate(4, (j) => zip[i + j]).join(',') == sig.join(',') &&
+              List.generate(bytes.length, (j) => zip[i + at + j]).join(',') == bytes.join(',')) {
+            return i;
+          }
+        }
+        fail('no header for $name');
+      }
+
+      test("an entry's data", () async {
+        final zip = List<int>.of(fixture);
+        final local = header(zip, 'index.js');
+        zip[local + 30 + 'index.js'.length + (zip[local + 28] | zip[local + 29] << 8) + 20] ^= 0xff;
+        await expectLater(store().inspect(zip), damaged());
+      });
+
+      test('an entry that unpacks past the size it declares', () async {
+        final zip = List<int>.of(fixture);
+        zip[header(zip, 'assets/note.txt') + 22] = 4;
+        zip[header(zip, 'assets/note.txt', central: true) + 24] = 4;
+        await expectLater(store().inspect(zip), damaged());
+      });
+
+      test('a file cut short', () async {
+        await expectLater(store().inspect(fixture.sublist(0, fixture.length ~/ 2)), damaged());
+      });
+    });
+
+    test('a manifest larger than a whole extension may be is refused before it is unpacked', () async {
+      // The decoder holds an entry only to the size its own header declares,
+      // so a manifest unpacked before the declared sizes are capped can
+      // declare gigabytes and fill memory. Zeros make it unreadable JSON too:
+      // unpacked first, it would be refused as malformed instead.
+      final archive = ZipDecoder().decodeBytes(fixture);
+      final out = Archive();
+      for (final file in archive.files) {
+        if (file.name != 'manifest.json') out.addFile(file);
+      }
+      final zeros = Uint8List(kMaxUnpackedBytes + 1);
+      out.addFile(ArchiveFile('manifest.json', zeros.length, zeros));
+      await expectLater(store().inspect(ZipEncoder().encode(out)), throwsA(isA<BundleException>().having((e) => e.reason, 'reason', BundleRejection.tooLarge)));
     });
 
     test('a key the app already ships', () async {
@@ -327,6 +384,41 @@ void main() {
           reason: name,
         );
       }
+    });
+
+    test('a bundle carrying two manifests installs the one the consent screen showed', () async {
+      // The consent screen reads one manifest.json and the install writes
+      // every entry by name, so with both kept the later one lands on disk
+      // over the one the operator approved — with whatever domains and
+      // capabilities it likes.
+      final archive = ZipDecoder().decodeBytes(fixture);
+      final original = jsonDecode(utf8.decode(archive.findFile('manifest.json')!.content as List<int>)) as Map<String, dynamic>;
+      final impostor = utf8.encode(
+        jsonEncode({
+          ...original,
+          'name': 'Impostor',
+          'domains': ['evil.example.com'],
+        }),
+      );
+      // A second entry of the same name cannot be added through Archive, so
+      // one of the same length is renamed in the encoded bytes.
+      final zip = ZipEncoder().encode(archive..addFile(ArchiveFile('manifest.jsoX', impostor.length, impostor)));
+      final decoy = utf8.encode('manifest.jsoX');
+      var renamed = 0;
+      for (var i = 0; i + decoy.length <= zip.length; i++) {
+        if (zip[i] == decoy[0] && List.generate(decoy.length, (j) => zip[i + j]).join(',') == decoy.join(',')) {
+          zip[i + decoy.length - 1] = 'n'.codeUnitAt(0);
+          renamed++;
+        }
+      }
+      expect(renamed, 2, reason: 'sanity: the local header and the central directory both carry the name');
+
+      final s = store();
+      final inspected = await s.inspect(zip);
+      await s.install(inspected);
+      final onDisk = jsonDecode(File(p.join(root.path, 'ki2d-my-clock', 'manifest.json')).readAsStringSync()) as Map<String, dynamic>;
+      expect(onDisk['name'], inspected.name);
+      expect(onDisk['domains'], inspected.domains);
     });
 
     test('safeJoin refuses every shape of escape, and allows the ordinary ones', () {

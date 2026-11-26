@@ -471,14 +471,17 @@ class InstalledExtensions {
 
     final Archive archive;
     try {
-      archive = ZipDecoder().decodeBytes(bytes);
+      // Without `verify` the decoder gives up quietly: a file cut short reads
+      // as an archive missing its manifest, and damaged entry data inflates to
+      // whatever it inflates to, which would be installed as the extension.
+      archive = ZipDecoder().decodeBytes(bytes, verify: true);
     } catch (e) {
       throw BundleException(BundleRejection.malformed, 'That extension bundle is damaged and cannot be opened.');
     }
 
     // One entry per name is guaranteed by the decoder, not assumed here:
-    // ZipDecoder skips a repeated filename (`archive.find` before `add`) and
-    // `Archive.add` is name-keyed either way. So a bundle carrying two
+    // `Archive.add` is name-keyed, so of entries sharing a filename
+    // ZipDecoder keeps only the last. So a bundle carrying two
     // manifests cannot show one on the consent screen and install the other —
     // `inspect` and `install` are reading the same single entry.
     final manifestFile = archive.files.where((f) => f.isFile && f.name == kManifestEntry).firstOrNull;
@@ -488,6 +491,9 @@ class InstalledExtensions {
     if (!archive.files.any((f) => f.isFile && f.name == kBundleEntry)) {
       throw BundleException(BundleRejection.missingBundle, 'That bundle has no index.js.');
     }
+    // Before the manifest is unpacked: the declared sizes this caps are what
+    // bounds unpacking, the manifest's included.
+    _checkEntries(archive);
 
     final Map<String, dynamic> manifest;
     try {
@@ -498,7 +504,17 @@ class InstalledExtensions {
       throw BundleException(BundleRejection.malformed, "That bundle's manifest.json is not readable.");
     }
 
-    _checkEntries(archive);
+    // Every entry is unpacked here, before the consent screen, so a damaged
+    // one is refused as damage rather than failing an install the operator
+    // already approved. Each stops at the size its header declares, and
+    // _checkEntries has capped those, so this is bounded.
+    try {
+      for (final file in archive.files) {
+        if (file.isFile) file.readBytes();
+      }
+    } on ArchiveException {
+      throw BundleException(BundleRejection.malformed, 'That extension bundle is damaged and cannot be opened.');
+    }
     _checkKey(manifest['key'], reservedAllowed: provenance?.isReservedPrefixAllowed ?? false);
     _checkApi(manifest['api']);
     _checkDisplayFields(manifest);
@@ -534,8 +550,8 @@ class InstalledExtensions {
     for (final file in archive.files) {
       if (!file.isFile) continue;
       // The header's own claim, which the person who built the archive wrote.
-      // Cheap, catches an honestly oversized bundle, and is NOT a bound on a
-      // hostile one — `install` counts the bytes it actually writes.
+      // It bounds what unpacking may produce too: the decoder stops an entry
+      // that inflates past its declared size.
       total += file.size;
       if (total > kMaxUnpackedBytes) {
         throw BundleException(BundleRejection.tooLarge, 'That bundle is far larger unpacked than an extension should be.');
@@ -715,13 +731,10 @@ class InstalledExtensions {
     for (final file in bundle.archive.files) {
       if (!file.isFile) continue;
       final bytes = file.content as List<int>;
-      // The size actually produced, not the size the header claimed. That
-      // number comes from the archive's own central directory and the decoder
-      // treats it as a hint, so a bundle can declare a kilobyte and inflate to
-      // gigabytes. What this does NOT bound is one entry inflating in memory
-      // before its length can be read: the decoder has no bounded read, so the
-      // header cap, the entry count and the download cap are what stand
-      // between a bomb and the heap.
+      // The size actually produced. The decoder holds each entry to the size
+      // its header declares, which _checkEntries caps, so this only fails if
+      // that stops holding; it is the bound that does not depend on the
+      // decoder.
       written += bytes.length;
       if (written > kMaxUnpackedBytes) {
         throw BundleException(BundleRejection.tooLarge, 'That bundle unpacks to far more than an extension should.');

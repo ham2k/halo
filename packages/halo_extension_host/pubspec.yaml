@@ -37,7 +37,7 @@ dependencies:
     path: ../halo_windows_tls
 
 dev_dependencies:
-  archive: ^4.0.0
+  archive: ^4.7.1
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

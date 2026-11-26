@@ -187,7 +187,7 @@ class BundleIndex {
       if (file is! String) throw BundlesNotBuilt('an entry in ${indexFile.path} names no file: $item');
       final path = '${dir.path}/$file';
       try {
-        final archive = ZipDecoder().decodeBytes(File(path).readAsBytesSync());
+        final archive = ZipDecoder().decodeBytes(File(path).readAsBytesSync(), verify: true);
         final manifestEntry = archive.findFile('manifest.json');
         final bundleEntry = archive.findFile('index.js');
         if (manifestEntry == null || bundleEntry == null) throw const FormatException('no manifest.json or index.js inside');

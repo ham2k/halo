@@ -108,19 +108,41 @@ void main() {
     );
   });
 
-  test('a damaged pre-load is named, rather than failing some later command', () {
-    // One unreadable bundle in a checkout otherwise breaks every command —
-    // core-only ones included — with an error that names no file.
-    final root = Directory.systemTemp.createTempSync('halo-ext-preloads');
-    addTearDown(() => root.deleteSync(recursive: true));
-    final built = Directory('${root.path}/extensions')..createSync();
-    File('${built.path}/index.json').writeAsStringSync(File('${index.directory.path}/index.json').readAsStringSync());
-    final preloads = Directory('${root.path}/preloaded-extensions')..createSync();
-    File('${preloads.path}/index.json').writeAsStringSync('{"preloaded": [{"key": "ham2k-x", "file": "ham2k-x-1.0.0.h2kext"}]}');
-    File('${preloads.path}/ham2k-x-1.0.0.h2kext').writeAsStringSync('not a zip');
+  /// A real pre-loaded bundle with one byte of its index.js data flipped.
+  List<int> damagedPreload() {
+    final real = Directory('${index.directory.parent.path}/preloaded-extensions').listSync().whereType<File>().firstWhere((f) => f.path.endsWith('.h2kext'));
+    final zip = real.readAsBytesSync();
+    final name = 'index.js'.codeUnits;
+    for (var i = 0; i + 30 + name.length <= zip.length; i++) {
+      if (zip[i] == 0x50 &&
+          zip[i + 1] == 0x4b &&
+          zip[i + 2] == 3 &&
+          zip[i + 3] == 4 &&
+          List.generate(name.length, (j) => zip[i + 30 + j]).join(',') == name.join(',')) {
+        return zip..[i + 30 + name.length + (zip[i + 28] | zip[i + 29] << 8) + 20] ^= 0xff;
+      }
+    }
+    throw StateError('no index.js in ${real.path}');
+  }
 
-    expect(() => BundleIndex.load(dir: built), throwsA(isA<BundlesNotBuilt>().having((e) => e.message, 'message', contains('ham2k-x-1.0.0.h2kext'))));
-  });
+  // A damaged entry is not refused by the decoder unless asked to verify:
+  // without that it reads as an empty index.js, and the extension loads with
+  // no code and no error.
+  for (final (what, bytes) in [('not a zip', () => 'not a zip'.codeUnits), ('damaged entry data', damagedPreload)]) {
+    test('a damaged pre-load is named, rather than failing some later command: $what', () {
+      // One unreadable bundle in a checkout otherwise breaks every command —
+      // core-only ones included — with an error that names no file.
+      final root = Directory.systemTemp.createTempSync('halo-ext-preloads');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final built = Directory('${root.path}/extensions')..createSync();
+      File('${built.path}/index.json').writeAsStringSync(File('${index.directory.path}/index.json').readAsStringSync());
+      final preloads = Directory('${root.path}/preloaded-extensions')..createSync();
+      File('${preloads.path}/index.json').writeAsStringSync('{"preloaded": [{"key": "ham2k-x", "file": "ham2k-x-1.0.0.h2kext"}]}');
+      File('${preloads.path}/ham2k-x-1.0.0.h2kext').writeAsBytesSync(bytes());
+
+      expect(() => BundleIndex.load(dir: built), throwsA(isA<BundlesNotBuilt>().having((e) => e.message, 'message', contains('ham2k-x-1.0.0.h2kext'))));
+    });
+  }
 
   test('the user agent names halo-ext, not the app', () {
     // Third-party APIs see this traffic. A debugging CLI must be
