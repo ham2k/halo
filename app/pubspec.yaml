@@ -144,7 +144,7 @@ dependencies:
   # PushService is typed against it directly so tests can inject a fake
   # in-memory channel instead of a real socket.
   stream_channel: ^2.1.4
-  universal_ble: ^2.1.1
+  universal_ble: ^3.4.1
   # MIDI controllers (docs/design/cat.md § MIDI controllers): CoreMIDI,
   # android.media.midi, ALSA, WinMM and Web MIDI behind one API. Not its BLE
   # companion package, which starts and stops universal_ble scans itself —
@@ -229,15 +229,19 @@ dependency_overrides:
   # slot is where that implementation would go.
   flutter_inappwebview_linux:
     path: ../packages/flutter_inappwebview_linux_stub
-  # Upstream's Windows UI-thread hop takes no account of its own teardown, and
-  # races on the `hwnd_` that the UI thread writes and every caller reads. The
-  # vendored copy closes both, plus Release PDBs for this plugin's own frames.
-  # The teardown gate is ported from upstream and will arrive on its own; the
-  # atomic `hwnd_` upstream still does not have, so a re-vendor that takes
-  # their newer `ui_thread_handler.hpp` wholesale drops it while looking like
-  # an upgrade. See the package's PATCH.md.
+  # Upstream's Windows plugin writes the peripheral service map from a
+  # thread-pool thread without the lock every other access takes, a path peer
+  # sync reaches, and three pairing coroutines read a string reference after
+  # it is freed. The vendored copy closes both, plus Release PDBs for this
+  # plugin's own frames. See the package's PATCH.md.
   universal_ble:
     path: ../packages/universal_ble_patched
+  # universal_ble 3.1.1+ reaches dbus through bluez 0.9, which wants 0.8;
+  # geolocator_linux 0.2.6 (and the geoclue it uses) still declare ^0.7.3.
+  # 0.8 changed only dbus's code generator and its auth handshake, not the
+  # client API those two call, so they run against it as published. Drop this
+  # once geolocator_linux accepts 0.8.
+  dbus: ^0.8.1
 
 flutter:
   # The built-in MaterialIcons font ships ONLY as a safety net for glyphs

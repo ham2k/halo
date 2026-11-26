@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bluez/bluez.dart';
 import 'package:flutter/services.dart';
 import 'package:universal_ble/src/models/model_exports.dart';
+import 'package:universal_ble/src/utils/device_id.dart';
 import 'package:universal_ble/src/utils/universal_ble_error_parser.dart';
 import 'package:universal_ble/src/utils/universal_ble_filter_util.dart';
 import 'package:universal_ble/src/universal_ble.g.dart';
@@ -93,6 +94,17 @@ class UniversalBleLinux extends UniversalBlePlatform {
     _deviceAdded ??= _client.deviceAdded.listen(_onDeviceAdd);
     _deviceRemoved ??= _client.deviceRemoved.listen(_onDeviceRemoved);
 
+    // BlueZ filters duplicate advertising data by default; set it explicitly so
+    // the de-duplication intent is documented and robust across BlueZ versions.
+    // (Any residual repeats are handled by the Dart layer.)
+    if (skipDuplicatesEnabled) {
+      try {
+        await adapter.setDiscoveryFilter(duplicateData: false);
+      } catch (e) {
+        UniversalLogger.logError("setDiscoveryFilter error: $e");
+      }
+    }
+
     await adapter.startDiscovery();
 
     for (var device in _client.devices) {
@@ -148,7 +160,7 @@ class UniversalBleLinux extends UniversalBlePlatform {
     ConnectionPlatformConfig? platformConfig,
   }) async {
     // Note: autoConnect is not directly supported on Linux platform
-    // Note: platformConfig only carries Apple-specific options
+    // Note: platformConfig carries platform-specific options
     final device = _findDeviceById(deviceId);
     if (device.connected) {
       updateConnection(deviceId, true);
@@ -169,29 +181,25 @@ class UniversalBleLinux extends UniversalBlePlatform {
   @override
   Future<List<BleService>> discoverServices(
     String deviceId,
-    bool withDescriptors,
-  ) async {
+    bool withDescriptors, {
+    DiscoverServicesPlatformConfig? platformConfig,
+  }) async {
+    // platformConfig has no equivalent on this platform
     final device = _findDeviceById(deviceId);
     if (device.gattServices.isEmpty && !device.servicesResolved) {
-      await device.propertiesChanged
-          .firstWhere((element) {
-            if (element.contains(BluezProperty.connected)) {
-              if (!device.connected) {
-                UniversalLogger.logInfo(
-                  "DiscoverServicesFailed: Device disconnected",
-                );
-                return true;
-              }
-            }
-            return element.contains(BluezProperty.servicesResolved);
-          })
-          .timeout(
-            const Duration(seconds: 10),
-            onTimeout: () {
-              UniversalLogger.logInfo("DiscoverServicesFailed: Timeout");
-              return [];
-            },
-          );
+      // No timeout of its own: the command queue bounds the call with the
+      // caller's `timeout`, as on Android, Windows and Web.
+      await device.propertiesChanged.firstWhere((element) {
+        if (element.contains(BluezProperty.connected)) {
+          if (!device.connected) {
+            UniversalLogger.logInfo(
+              "DiscoverServicesFailed: Device disconnected",
+            );
+            return true;
+          }
+        }
+        return element.contains(BluezProperty.servicesResolved);
+      });
     }
 
     // Few ble devices requires delay to perform operations after discovering services
@@ -216,14 +224,14 @@ class UniversalBleLinux extends UniversalBlePlatform {
               .toList(),
         );
         return BleCharacteristic.withMetaData(
-          deviceId: deviceId,
+          deviceId: deviceId.toDeviceId().canonical,
           serviceId: serviceId,
           uuid: e.uuid.toString(),
           properties: properties,
           descriptors: withDescriptors
               ? e.descriptors
-                    .map((e) => BleDescriptor(e.uuid.toString()))
-                    .toList()
+                  .map((e) => BleDescriptor(e.uuid.toString()))
+                  .toList()
               : [],
         );
       }).toList();
@@ -237,15 +245,17 @@ class UniversalBleLinux extends UniversalBlePlatform {
     String service,
     String characteristic,
   ) {
-    final device = _findDeviceById(deviceId);
+    // Every GATT request resolves its characteristic here, so the link check
+    // covers reads, writes, descriptors and subscriptions in one place.
+    final device = _findConnectedDevice(deviceId);
     final s = device.gattServices.cast<BlueZGattService?>().firstWhere(
-      (s) => s?.uuid.toString() == service,
-      orElse: () => null,
-    );
+          (s) => s?.uuid.toString() == service,
+          orElse: () => null,
+        );
     final c = s?.characteristics.cast<BlueZGattCharacteristic?>().firstWhere(
-      (c) => c?.uuid.toString() == characteristic,
-      orElse: () => null,
-    );
+          (c) => c?.uuid.toString() == characteristic,
+          orElse: () => null,
+        );
 
     if (c == null) {
       throw UniversalBleException(
@@ -254,6 +264,28 @@ class UniversalBleLinux extends UniversalBlePlatform {
       );
     }
     return c;
+  }
+
+  BlueZGattDescriptor _getDescriptor(
+    String deviceId,
+    String service,
+    String characteristic,
+    String descriptor,
+  ) {
+    final c = _getCharacteristic(deviceId, service, characteristic);
+    final d = c.descriptors.cast<BlueZGattDescriptor?>().firstWhere(
+          (d) => BleUuidParser.compareStrings(
+              d?.uuid.toString() ?? '', descriptor),
+          orElse: () => null,
+        );
+
+    if (d == null) {
+      throw UniversalBleException(
+        code: UniversalBleErrorCode.characteristicNotFound,
+        message: 'Unknown descriptor:$descriptor',
+      );
+    }
+    return d;
   }
 
   @override
@@ -269,7 +301,8 @@ class UniversalBleLinux extends UniversalBlePlatform {
     );
     final char = _getCharacteristic(deviceId, service, characteristic);
 
-    String characteristicKey = "${deviceId}_${service}_$characteristic";
+    String characteristicKey =
+        "${deviceId.toDeviceId().canonical}_${service}_$characteristic";
 
     if (bleInputProperty != BleInputProperty.disabled) {
       if (char.notifying) {
@@ -283,30 +316,30 @@ class UniversalBleLinux extends UniversalBlePlatform {
         _characteristicPropertiesSubscriptions[characteristicKey]?.cancel();
       }
 
-      _characteristicPropertiesSubscriptions[characteristicKey] = char
-          .propertiesChanged
-          .listen((List<String> properties) {
-            for (String property in properties) {
-              switch (property) {
-                case BluezProperty.value:
-                  UniversalLogger.logVerbose(
-                    "NOTIFY <- $deviceId $service $characteristic len=${char.value.length} data=${char.value}",
-                    withTimestamp: true,
-                  );
-                  updateCharacteristicValue(
-                    deviceId,
-                    characteristic,
-                    Uint8List.fromList(char.value),
-                    DateTime.now().millisecondsSinceEpoch,
-                  );
-                  break;
-                default:
-                  UniversalLogger.logInfo(
-                    "UnhandledCharValuePropertyChange: $property",
-                  );
-              }
-            }
-          });
+      _characteristicPropertiesSubscriptions[characteristicKey] =
+          char.propertiesChanged.listen((List<String> properties) {
+        for (String property in properties) {
+          switch (property) {
+            case BluezProperty.value:
+              UniversalLogger.logVerbose(
+                "NOTIFY <- $deviceId $service $characteristic len=${char.value.length} data=${char.value}",
+                withTimestamp: true,
+              );
+              updateCharacteristicValue(
+                deviceId,
+                characteristic,
+                Uint8List.fromList(char.value),
+                DateTime.now().millisecondsSinceEpoch,
+                serviceId: service,
+              );
+              break;
+            default:
+              UniversalLogger.logInfo(
+                "UnhandledCharValuePropertyChange: $property",
+              );
+          }
+        }
+      });
     } else {
       if (char.notifying) await char.stopNotify();
       _characteristicPropertiesSubscriptions
@@ -378,14 +411,61 @@ class UniversalBleLinux extends UniversalBlePlatform {
   }
 
   @override
-  Future<int> requestMtu(String deviceId, int expectedMtu) async {
-    final device = _findDeviceById(deviceId);
-    if (!device.connected) {
-      throw UniversalBleException(
-        code: UniversalBleErrorCode.deviceDisconnected,
-        message: 'Device not connected',
+  Future<Uint8List> readDescriptorValue(
+    String deviceId,
+    String service,
+    String characteristic,
+    String descriptor, {
+    Duration? timeout,
+  }) async {
+    UniversalLogger.logDebug(
+      "READ_DESCRIPTOR -> $deviceId $service $characteristic $descriptor",
+      withTimestamp: true,
+    );
+    try {
+      final d = _getDescriptor(deviceId, service, characteristic, descriptor);
+      final data = await d.readValue();
+      return Uint8List.fromList(data);
+    } on BlueZFailedException catch (e) {
+      UniversalLogger.logError(
+        "READ_DESCRIPTOR_FAILED <- $deviceId $service $characteristic $descriptor ${e.message}",
+        withTimestamp: true,
+      );
+      throw e.toUniversalBleException(
+        defaultCode: UniversalBleErrorCode.readFailed,
       );
     }
+  }
+
+  @override
+  Future<void> writeDescriptorValue(
+    String deviceId,
+    String service,
+    String characteristic,
+    String descriptor,
+    Uint8List value,
+  ) async {
+    UniversalLogger.logDebug(
+      "WRITE_DESCRIPTOR -> $deviceId $service $characteristic $descriptor len=${value.length}",
+      withTimestamp: true,
+    );
+    try {
+      final d = _getDescriptor(deviceId, service, characteristic, descriptor);
+      await d.writeValue(value);
+    } on BlueZFailedException catch (e) {
+      UniversalLogger.logError(
+        "WRITE_DESCRIPTOR_FAILED <- $deviceId $service $characteristic $descriptor ${e.message}",
+        withTimestamp: true,
+      );
+      throw e.toUniversalBleException(
+        defaultCode: UniversalBleErrorCode.failed,
+      );
+    }
+  }
+
+  @override
+  Future<int> requestMtu(String deviceId, int expectedMtu) async {
+    final device = _findConnectedDevice(deviceId);
     for (BlueZGattService service in device.gattServices) {
       for (BlueZGattCharacteristic characteristic in service.characteristics) {
         int? mtu = characteristic.mtu;
@@ -448,9 +528,8 @@ class UniversalBleLinux extends UniversalBlePlatform {
   @override
   Future<List<BleDevice>> getSystemDevices(List<String>? withServices) async {
     await _ensureInitialized();
-    List<BlueZDevice> devices = _client.devices
-        .where((device) => device.connected)
-        .toList();
+    List<BlueZDevice> devices =
+        _client.devices.where((device) => device.connected).toList();
     if (withServices != null && withServices.isNotEmpty) {
       devices = devices.where((device) {
         if (device.servicesResolved) {
@@ -489,13 +568,33 @@ class UniversalBleLinux extends UniversalBlePlatform {
     return device;
   }
 
+  /// [deviceId]'s device, provided its link is up.
+  ///
+  /// BlueZ drops a device's GATT object tree when the link goes down, so a
+  /// request submitted while disconnected otherwise fails as "characteristic
+  /// not found" — as if the device had changed its services. Name the real
+  /// condition instead, as Android and Apple do.
+  BlueZDevice _findConnectedDevice(String deviceId) {
+    final device = _findDeviceById(deviceId);
+    if (!device.connected) {
+      throw UniversalBleException(
+        code: UniversalBleErrorCode.deviceDisconnected,
+        message: 'Device Disconnected',
+      );
+    }
+    return device;
+  }
+
   /// Get device by id from cache or from client
   BlueZDevice? _getDeviceById(String deviceId) {
+    // Every Linux device resolution funnels through here, so this is where the id becomes the
+    // native form BlueZ addresses use; emitted ids and cache keys keep the canonical form.
+    deviceId = deviceId.toDeviceId().native;
     return _devices[deviceId] ??
         _client.devices.cast<BlueZDevice?>().firstWhere(
-          (device) => device?.address == deviceId,
-          orElse: () => null,
-        );
+              (device) => device?.address == deviceId,
+              orElse: () => null,
+            );
   }
 
   Future<void> _ensureInitialized() async {
@@ -564,38 +663,43 @@ class UniversalBleLinux extends UniversalBlePlatform {
     }
   }
 
-  void _onDeviceAdd(BlueZDevice device) {
-    BleDevice bleDevice = device.toBleDevice();
-    if (!_bleFilter.shouldAcceptDevice(bleDevice)) {
-      return;
-    }
+  /// Emits the device as a scan result when the current filter accepts it.
+  ///
+  /// Runs again on every advertisement rather than trusting the properties seen
+  /// when BlueZ added the device: a peripheral may only start matching once it
+  /// advertises Service Data or UUIDs in a later packet (#57).
+  void _reportIfAccepted(BlueZDevice device, {bool requireRssi = true}) {
+    if (requireRssi && device.rssi == 0) return;
 
-    // Update scan results only if rssi is available
-    if (device.rssi != 0) {
+    final bleDevice = device.toBleDevice();
+    if (_bleFilter.shouldAcceptDevice(bleDevice)) {
       updateScanResult(bleDevice);
     }
+  }
 
-    // Setup Cache
+  void _onDeviceAdd(BlueZDevice device) {
+    _reportIfAccepted(device);
+
+    // Setup Cache. Devices are cached (and their listeners attached) even when
+    // the current filter rejects them: a device that has not advertised any
+    // ServiceData/UUIDs yet may only start matching once BlueZ reports them in a
+    // later advertisement (#57).
     _devices[device.address] = device;
 
     // Setup advertisements Listener
-    _deviceAdvertisementSubscriptions[device.address] ??= device
-        .propertiesChanged
-        .where((e) {
-          return e.contains(BluezProperty.rssi) ||
-              e.contains(BluezProperty.manufacturerData) ||
-              e.contains(BluezProperty.uuids) ||
-              e.contains(BluezProperty.serviceData);
-        })
-        .listen((_) {
-          if (_bleFilter.shouldAcceptDevice(bleDevice)) {
-            updateScanResult(device.toBleDevice());
-          }
-        });
+    _deviceAdvertisementSubscriptions[device.address] ??=
+        device.propertiesChanged.where((e) {
+      return e.contains(BluezProperty.rssi) ||
+          e.contains(BluezProperty.manufacturerData) ||
+          e.contains(BluezProperty.uuids) ||
+          e.contains(BluezProperty.serviceData);
+    }).listen((_) {
+      _reportIfAccepted(device, requireRssi: false);
+    });
 
     // Setup update listener
-    _deviceUpdateStreamSubscriptions[device
-        .address] ??= device.propertiesChanged.listen((properties) {
+    _deviceUpdateStreamSubscriptions[device.address] ??=
+        device.propertiesChanged.listen((properties) {
       for (final property in properties) {
         switch (property) {
           // Connection/Pair updates
@@ -704,20 +808,10 @@ extension on BlueZFailedException {
     );
   }
 
-  /// Extract error code from message and parse into decimal
-  /// example: 'Operation failed with ATT error: 0x90' => 144
-  String? get errorCode {
-    try {
-      RegExp regExp = RegExp(r'0x\w+');
-      Match? match = regExp.firstMatch(message);
-      String? code = match?.group(0);
-      if (code == null) return null;
-      int? decimalValue = int.tryParse(code.replaceFirst('0x', ''), radix: 16);
-      return decimalValue?.toString() ?? code;
-    } catch (e) {
-      return null;
-    }
-  }
+  /// The ATT error code parsed out of the BlueZ failure message as a decimal
+  /// string, e.g. 'Operation failed with ATT error: 0x90' => '144'.
+  String? get errorCode =>
+      UniversalBleErrorParser.extractBlueZAttErrorCode(message);
 }
 
 extension BlueZDeviceExtension on BlueZDevice {
@@ -740,16 +834,20 @@ extension BlueZDeviceExtension on BlueZDevice {
   }
 
   BleDevice toBleDevice({bool? isSystemDevice}) {
+    final timestampMicroseconds = DateTime.now().microsecondsSinceEpoch;
     return BleDevice(
       name: name,
-      deviceId: address,
+      deviceId: address.toDeviceId().canonical,
       paired: paired,
       rssi: rssi,
       isSystemDevice: isSystemDevice,
       services: uuids.map((e) => e.toString()).toList(),
       manufacturerDataList: manufacturerDataList,
       serviceData: serviceDataMap,
-      timestamp: DateTime.now().millisecondsSinceEpoch,
+      timestamp: timestampMicroseconds ~/ Duration.microsecondsPerMillisecond,
+      timestampMicroseconds: timestampMicroseconds,
+      // TODO: Expose `Connectable` on bluez
+      connectable: null,
     );
   }
 }

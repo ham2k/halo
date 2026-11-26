@@ -105,9 +105,28 @@ class BleSerialTransport extends EquipmentTransport {
   static void _remember(Map<String, dynamic> config) {
     final id = config[bleDeviceConfigKey];
     final name = config[bleDeviceNameConfigKey];
-    if (id is! String || id.isEmpty || _known.containsKey(id)) return;
-    _known[id] = BleSerialSighting(deviceId: id, name: name is String && name.isNotEmpty ? name : id, services: _storedServices(config));
+    if (id is! String || id.isEmpty) return;
+    final known = _knownAs(id);
+    if (known == id) return;
+    // A scan already listed this device under another case: the row moves
+    // to the stored ID, which is the value the picker has to find.
+    final seen = known == null ? null : _known.remove(known);
+    _known[id] = seen == null
+        ? BleSerialSighting(deviceId: id, name: name is String && name.isNotEmpty ? name : id, services: _storedServices(config))
+        : _renamed(seen, id);
   }
+
+  /// The key [_known] holds [id] under, ignoring case. The scan reports IDs
+  /// lower-case, and a stored node can hold its platform's own case
+  /// (upper-case Android MACs and Apple UUIDs): one device, one row, under the
+  /// ID that is stored.
+  static String? _knownAs(String id) {
+    final lower = id.toLowerCase();
+    return _known.keys.where((key) => key.toLowerCase() == lower).firstOrNull;
+  }
+
+  static BleSerialSighting _renamed(BleSerialSighting device, String id) =>
+      device.deviceId == id ? device : BleSerialSighting(deviceId: id, name: device.name, rssi: device.rssi, services: device.services);
 
   static List<String> _storedServices(Map<String, dynamic> config) => [
     for (final uuid in config[bleDeviceServicesConfigKey] as List? ?? const []) ?(uuid is String ? uuid : null),
@@ -188,14 +207,15 @@ class BleSerialTransport extends EquipmentTransport {
     for (final device in found) {
       _note('  ${_sightingLine(device)}');
     }
-    for (final device in found) {
+    final listed = [for (final device in found) _renamed(device, _knownAs(device.deviceId) ?? device.deviceId)];
+    for (final device in listed) {
       _known[device.deviceId] = device;
     }
     if (found.isEmpty) return EquipmentActionResult(message: t.settings.station.bleScanNoneFound);
 
     // Picked for the operator only when there is nothing to choose between:
     // one bridge announcing a serial service, and nothing picked yet.
-    final bridges = found.where((d) => advertisesBleSerial(d.services)).toList();
+    final bridges = listed.where((d) => advertisesBleSerial(d.services)).toList();
     final current = state[bleDeviceConfigKey];
     if (bridges.length == 1 && (current is! String || current.isEmpty)) {
       return EquipmentActionResult(fieldUpdates: _pickedFields(bridges.single));

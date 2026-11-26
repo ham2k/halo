@@ -131,7 +131,11 @@ class UniversalBlePeerGateway implements PeerBleGateway {
         await Future<void>.delayed(_settleStep);
         state = await UniversalBlePeripheral.getAvailabilityState();
       }
-      canPeripheral = state == PeripheralReadinessState.ready;
+      // `unauthorized` is Android 12+ before the advertise permission is
+      // granted, and only startAdvertising asks for it: refused here, the
+      // prompt never comes and the device never advertises. Tried instead, a
+      // denial fails startServer, which the transport reports.
+      canPeripheral = state == PeripheralReadinessState.ready || state == PeripheralReadinessState.unauthorized;
       if (!canPeripheral) {
         transient = state == PeripheralReadinessState.unknown;
         problem = 'This device can look for peers but cannot announce itself over Bluetooth (${state.name})';
@@ -171,7 +175,12 @@ class UniversalBlePeerGateway implements PeerBleGateway {
           ],
         ),
       );
-      await UniversalBlePeripheral.startAdvertising(services: [peerBleServiceUuid], localName: localName);
+      // Windows refuses to advertise any local name, failing the whole call.
+      // It advertises the service alone: the name token is only a hint a
+      // scanning peer orders and skips its dials by, and without it that peer
+      // dials as it would any unnamed one.
+      final windows = defaultTargetPlatform == TargetPlatform.windows;
+      await UniversalBlePeripheral.startAdvertising(services: [peerBleServiceUuid], localName: windows ? null : localName);
       _serverStarted = true;
     } catch (e) {
       // A half-start must not strand its plumbing: the caller retries this

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:universal_ble/src/universal_ble.g.dart';
+import 'package:universal_ble/src/utils/device_id.dart';
 import 'package:universal_ble/src/utils/universal_ble_stream_controller.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -11,9 +12,8 @@ abstract class UniversalBlePeripheralPlatform {
       _blePeripheralStreamHandler.advertisingStateStreamController.stream;
 
   Stream<BlePeripheralCharacteristicSubscriptionChanged>
-  get characteristicSubscriptionStream => _blePeripheralStreamHandler
-      .characteristicSubscriptionStreamController
-      .stream;
+      get characteristicSubscriptionStream => _blePeripheralStreamHandler
+          .characteristicSubscriptionStreamController.stream;
 
   Stream<BlePeripheralConnectionStateChanged> get connectionStateStream =>
       _blePeripheralStreamHandler.connectionStateStreamController.stream;
@@ -35,6 +35,25 @@ abstract class UniversalBlePeripheralPlatform {
   void setDescriptorWriteRequestHandler(
     OnPeripheralDescriptorWriteRequest? handler,
   );
+
+  /// Instance-aware handler variants, used when a service exposes several
+  /// characteristics with the same UUID. Default no-op so third-party platform
+  /// implementations keep compiling.
+  void setReadRequestHandlerWithInstance(
+    OnPeripheralReadRequestWithInstance? handler,
+  ) {}
+
+  void setWriteRequestHandlerWithInstance(
+    OnPeripheralWriteRequestWithInstance? handler,
+  ) {}
+
+  void setDescriptorReadRequestHandlerWithInstance(
+    OnPeripheralDescriptorReadRequestWithInstance? handler,
+  ) {}
+
+  void setDescriptorWriteRequestHandlerWithInstance(
+    OnPeripheralDescriptorWriteRequestWithInstance? handler,
+  ) {}
 
   Future<PeripheralReadinessState> getAvailabilityState();
 
@@ -62,14 +81,47 @@ abstract class UniversalBlePeripheralPlatform {
 
   Future<void> updateCharacteristicValue({
     required String characteristicId,
+    String? instanceId,
     required Uint8List value,
     String? deviceId,
   });
 
-  /// Returns GATT client device ids currently subscribed to [characteristicId].
-  Future<List<String>> getSubscribedClients(String characteristicId);
+  /// Returns GATT client device ids currently subscribed to the characteristic
+  /// identified by [characteristicId] (and [instanceId], when supplied).
+  Future<List<String>> getSubscribedClients(
+    String characteristicId, {
+    String? instanceId,
+  });
+
+  /// Configure Apple restoration before first manager use; no-op elsewhere.
+  Future<void> configureRestoration(String restorationIdentifier) async {}
+
+  /// Discard notifications not yet submitted to the OS. Does not retract sent data.
+  Future<void> clearPendingNotifications(String? deviceId) async {}
 
   Future<int?> getMaximumNotifyLength(String deviceId);
+
+  /// Sets whether `BluetoothGattServer.connect(device, autoConnect)` should be
+  /// invoked with autoConnect set to true when a central connects.
+  ///
+  /// This setting only affects future connections; changing it does not alter
+  /// or cancel background reconnection requests already registered with the
+  /// Android Bluetooth stack for previously connected peers.
+  ///
+  /// Supported on Android; no-op elsewhere.
+  Future<void> setAutoConnect(bool autoConnect) async {}
+
+  /// Whether this platform identifies GATT clients by a Bluetooth *address* — a MAC on
+  /// Android/Windows/Linux, a UUID on Apple — which is case-insensitive. Central ids are
+  /// therefore canonicalised on ingestion, so every stream event, request handler and
+  /// per-client key is canonical. Only a platform whose ids are opaque, case-sensitive
+  /// tokens (like client-mode Web Bluetooth) would override this to `false`; peripheral
+  /// mode is not supported on Web today.
+  bool get hasAddressDeviceIds => true;
+
+  /// [deviceId] in the canonical form this platform emits and matches by.
+  DeviceId _deviceId(String deviceId) =>
+      DeviceId.of(deviceId, isAddress: hasAddressDeviceIds);
 
   /// Push advertising state update to stream listeners.
   void updateAdvertisingState(BlePeripheralAdvertisingStateChanged event) {
@@ -81,13 +133,24 @@ abstract class UniversalBlePeripheralPlatform {
     BlePeripheralCharacteristicSubscriptionChanged event,
   ) {
     _blePeripheralStreamHandler.characteristicSubscriptionStreamController.add(
-      event,
+      BlePeripheralCharacteristicSubscriptionChanged(
+        deviceId: _deviceId(event.deviceId).canonical,
+        characteristicId: event.characteristicId,
+        instanceId: event.instanceId,
+        isSubscribed: event.isSubscribed,
+        name: event.name,
+      ),
     );
   }
 
   /// Push connection state update to stream listeners.
   void updateConnectionState(BlePeripheralConnectionStateChanged event) {
-    _blePeripheralStreamHandler.connectionStateStreamController.add(event);
+    _blePeripheralStreamHandler.connectionStateStreamController.add(
+      BlePeripheralConnectionStateChanged(
+        _deviceId(event.deviceId).canonical,
+        event.connected,
+      ),
+    );
   }
 
   /// Push service added update to stream listeners.
@@ -97,7 +160,12 @@ abstract class UniversalBlePeripheralPlatform {
 
   /// Push MTU update to stream listeners.
   void updateMtu(BlePeripheralMtuChanged event) {
-    _blePeripheralStreamHandler.mtuChangedStreamController.add(event);
+    _blePeripheralStreamHandler.mtuChangedStreamController.add(
+      BlePeripheralMtuChanged(
+        _deviceId(event.deviceId).canonical,
+        event.mtu,
+      ),
+    );
   }
 
   /// Called when this platform implementation is being replaced.
@@ -175,6 +243,7 @@ class UniversalBlePeripheralUnsupported extends UniversalBlePeripheralPlatform {
   @override
   Future<void> updateCharacteristicValue({
     required String characteristicId,
+    String? instanceId,
     required Uint8List value,
     String? deviceId,
   }) async {
@@ -182,7 +251,10 @@ class UniversalBlePeripheralUnsupported extends UniversalBlePeripheralPlatform {
   }
 
   @override
-  Future<List<String>> getSubscribedClients(String characteristicId) async {
+  Future<List<String>> getSubscribedClients(
+    String characteristicId, {
+    String? instanceId,
+  }) async {
     throw _notSupported();
   }
 
@@ -216,8 +288,7 @@ class _BlePeripheralStreamHandler {
       UniversalBleStreamController<BlePeripheralAdvertisingStateChanged>();
   final characteristicSubscriptionStreamController =
       UniversalBleStreamController<
-        BlePeripheralCharacteristicSubscriptionChanged
-      >();
+          BlePeripheralCharacteristicSubscriptionChanged>();
   final connectionStateStreamController =
       UniversalBleStreamController<BlePeripheralConnectionStateChanged>();
   final serviceAddedStreamController =

@@ -8,9 +8,9 @@ import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
-import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
@@ -22,14 +22,25 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.PluginRegistry
 import java.util.UUID
+import java.util.WeakHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import androidx.core.content.edit
+
+// Bluetooth Core caps an attribute value at 512 bytes. Android 15+ throws
+// IllegalArgumentException from writeCharacteristic(characteristic, value,
+// writeType) for a longer value; writeDescriptor does not length-check, so the
+// guard there only turns a value that cannot work into a clear error. Reject
+// them with a classified error instead of letting the exception escape with the
+// pending result still registered, which made every later write complete one
+// behind.
+private const val MAX_ATTRIBUTE_VALUE_SIZE = 512
 
 @SuppressLint("MissingPermission")
 class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(), FlutterPlugin,
@@ -60,14 +71,41 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
     // Flutter Futures
     private var bluetoothEnableRequestFuture: ((Result<Boolean>) -> Unit)? = null
     private var bluetoothDisableRequestFuture: ((Result<Boolean>) -> Unit)? = null
-    private val discoverServicesFutureList = mutableListOf<DiscoverServicesFuture>()
-    private val mtuResultFutureList = mutableListOf<MtuResultFuture>()
-    private val readResultFutureList = mutableListOf<ReadResultFuture>()
-    private val writeResultFutureList = mutableListOf<WriteResultFuture>()
-    private val subscriptionResultFutureList = mutableListOf<SubscriptionResultFuture>()
+    private val discoveryOperations = pendingOperations<DiscoverServicesFuture>("Discover services")
+    private val mtuOperations = pendingOperations<MtuResultFuture>("MTU")
+    // Protected by mtuOperations' lock. An observed MTU belongs to this GATT
+    // client, never to a later connection using the same device address.
+    private val negotiatedMtus = WeakHashMap<BluetoothGatt, Int>()
+    private val readOperations = pendingOperations<ReadResultFuture>("Read")
+    private val writeOperations = pendingOperations<WriteResultFuture>("Write")
+    private val descriptorReadOperations =
+        pendingOperations<ReadDescriptorResultFuture>("Read descriptor")
+    private val descriptorWriteOperations =
+        pendingOperations<WriteDescriptorResultFuture>("Write descriptor")
+    private val subscriptionOperations =
+        pendingOperations<SubscriptionResultFuture>("Subscription")
     private val pairResultFutures = mutableMapOf<String, (Result<Boolean>) -> Unit>()
-    private val rssiResultFutureList = mutableListOf<RssiResultFuture>()
-    private val autoConnectDevices = mutableSetOf<String>()
+
+    // Addresses seen go through BOND_BONDING. A return to BOND_NONE while an address is in here is a
+    // failed/declined bond (an event), not a steady BOND_NONE, so onBondStateUpdate() marks it as a failure
+    // instead of letting Dart's pairing-state dedup swallow it (#325).
+    private val bondingAttempts = mutableSetOf<String>()
+    private val rssiOperations = pendingOperations<RssiResultFuture>("RSSI")
+
+    // Per plugin instance (one per FlutterEngine): the GATT clients this engine
+    // owns and the link state of each (see [GattRegistry]). A connect() here
+    // never reuses a client from another engine, and detach releases only this
+    // engine's clients.
+    private val gattRegistry = GattRegistry()
+
+    /**
+     * When enabled, close every known GATT client on engine detach. The
+     * plugin otherwise leaves GATT open, so a killed app keeps the
+     * peripheral occupied until its supervision timeout.
+     */
+    private var closeGattOnDetach = false
+
+    private val gattCloseTimeoutMs = 1500L
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         context = flutterPluginBinding.applicationContext
@@ -98,7 +136,12 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        bluetoothManager.adapter.bluetoothLeScanner?.stopScan(scanCallback)
+        // Release only the clients this engine created. The snapshot avoids mutating
+        // the map while clients are released.
+        if (closeGattOnDetach) gattRegistry.snapshot().forEach { cleanConnection(it.gatt) }
+        // A detached engine may have no adapter; a null one must not abort the
+        // teardown before the receiver and the peripheral plugin are released.
+        bluetoothManager.adapter?.bluetoothLeScanner?.stopScan(scanCallback)
         context.unregisterReceiver(broadcastReceiver)
         peripheralPlugin.dispose()
         UniversalBlePeripheralChannel.setUp(binding.binaryMessenger, null)
@@ -203,6 +246,20 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                 }
                 androidConfig.matchMode?.parse()?.let { builder.setMatchMode(it) }
                 androidConfig.numOfMatches?.parse()?.let { builder.setNumOfMatches(it) }
+
+                // Battery-friendly de-duplication: report only the first match per
+                // device (mirrors iOS's CBCentralManagerScanOptionAllowDuplicatesKey
+                // = false) unless the caller overrode callbackType. First-match
+                // filtering is offloaded to the controller, so only request it when
+                // the adapter supports it; otherwise startScan() fails with
+                // SCAN_FAILED_FEATURE_UNSUPPORTED (and the failure is only logged).
+                // The Dart layer de-duplicates regardless of this native lever.
+                if (config?.skipDuplicates == true &&
+                    androidConfig.callbackType == null &&
+                    supportsFirstMatchScan()
+                ) {
+                    builder.setCallbackType(ScanSettings.CALLBACK_TYPE_FIRST_MATCH)
+                }
             }
         }
         if (Build.VERSION.SDK_INT >= 26) {
@@ -224,10 +281,9 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
             // Set custom scan filter only if required
             if (usesCustomFilters) {
                 UniversalBleLogger.logError("Using Custom Filters")
-                universalBleFilterUtil.scanFilter = filter
-                universalBleFilterUtil.serviceFilterUUIDS = filterServices
+                universalBleFilterUtil.configure(filter)
             } else {
-                universalBleFilterUtil.scanFilter = null
+                universalBleFilterUtil.configure(null)
                 scanFilters = filter?.toScanFilters(filterServices) ?: emptyList()
             }
 
@@ -256,20 +312,40 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         return safeScanner.isScanning()
     }
 
+    override fun requestDevice(
+        options: AppleAccessorySetupOptions,
+        callback: (Result<UniversalDevicePickerResult>) -> Unit,
+    ) {
+        callback(
+            Result.failure(
+                createFlutterError(
+                    UniversalBleErrorCode.NOT_SUPPORTED,
+                    "AccessorySetupKit is only supported on iOS 18+",
+                )
+            )
+        )
+    }
+
     override fun connect(
         deviceId: String,
         autoConnect: Boolean?,
         platformConfig: ConnectionPlatformConfig?,
     ) {
-        // Note: platformConfig only carries Apple-specific options
+        platformConfig?.android?.closeGattOnDetach?.let { closeGattOnDetach = it }
+
+        val shouldAutoConnect = autoConnect ?: false
+
+        // Note: platformConfig carries platform-specific connection options
         // If already connected, send connected message,
         // if connecting, do nothing
-        deviceId.findGatt()?.let {
-            val currentState = bluetoothManager.getConnectionState(it.device, BluetoothProfile.GATT)
+        val replaced = gattRegistry.find(deviceId)
+        replaced?.let { existing ->
+            val currentState =
+                bluetoothManager.getConnectionState(existing.gatt.device, BluetoothProfile.GATT)
             if (currentState == BluetoothGatt.STATE_CONNECTED) {
                 UniversalBleLogger.logError("$deviceId Already connected")
                 mainThreadHandler?.post {
-                    callbackChannel?.onConnectionChanged(deviceId, true, null) {}
+                    callbackChannel?.onConnectionChanged(deviceId, true, null, null, null) {}
                 }
                 return
             } else if (currentState == BluetoothGatt.STATE_CONNECTING) {
@@ -280,12 +356,6 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
             }
         }
 
-        val shouldAutoConnect = autoConnect ?: false
-        if (shouldAutoConnect) {
-            autoConnectDevices.add(deviceId)
-        } else {
-            autoConnectDevices.remove(deviceId)
-        }
         val remoteDevice = bluetoothManager.adapter.getRemoteDevice(deviceId)
         val gatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             remoteDevice.connectGatt(
@@ -297,19 +367,26 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         } else {
             remoteDevice.connectGatt(context, shouldAutoConnect, this)
         }
-        gatt.saveCacheIfNeeded()
+        gattRegistry.put(gatt, shouldAutoConnect)
+        // The client this one replaces cannot report the new link, and its own
+        // link is down (a connected or connecting one returned above), so tear
+        // it down here. Leaving it open would keep a tracked client — and an
+        // autoConnect attempt Android never stops — that nothing would ever
+        // close.
+        if (replaced != null && replaced.gatt !== gatt) cleanConnection(replaced.gatt)
     }
 
     override fun disconnect(deviceId: String) {
-        autoConnectDevices.remove(deviceId)
-        val gatt = deviceId.findGatt()
-        if (gatt == null) {
+        val client = gattRegistry.find(deviceId)
+        if (client == null) {
             cleanUpConnection(deviceId)
             mainThreadHandler?.post {
-                callbackChannel?.onConnectionChanged(deviceId, false, null) {}
+                callbackChannel?.onConnectionChanged(deviceId, false, null, null, null) {}
             }
         } else {
-            cleanConnection(gatt)
+            // cleanConnection() also cancels the client's autoConnect, so an
+            // explicit disconnect is not followed by an automatic reconnect.
+            cleanConnection(client.gatt)
         }
     }
 
@@ -319,7 +396,7 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                 bluetoothManager.adapter.getRemoteDevice(deviceId),
                 BluetoothProfile.GATT
             )
-            return if (deviceId.isKnownGatt() || connectionState == BluetoothGatt.STATE_DISCONNECTED || connectionState == BluetoothGatt.STATE_DISCONNECTING) {
+            return if (gattRegistry.isKnown(deviceId) || connectionState == BluetoothGatt.STATE_DISCONNECTED || connectionState == BluetoothGatt.STATE_DISCONNECTING) {
                 connectionState.toBleConnectionState()
             } else {
                 // Might be connected with device, but not with app
@@ -357,10 +434,25 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
 
     override fun readRssi(deviceId: String, callback: (Result<Long>) -> Unit) {
         try {
-            val gatt = deviceId.toBluetoothGatt()
-            if (gatt.readRemoteRssi()) {
-                rssiResultFutureList.add(RssiResultFuture(deviceId, callback))
-            } else {
+            val gatt = gattRegistry.get(deviceId).gatt
+            // Register before readRemoteRssi, as readValue does: its callback
+            // arrives on a binder thread, so the entry must already be in the
+            // collection the disconnect cleanup sweeps — and only while the link
+            // is up (#394).
+            val future = RssiResultFuture(gatt, deviceId, callback)
+            if (!rssiOperations.addIfLinkedUp(gatt, future, ::isLinkUp)) {
+                callback(Result.failure(deviceDisconnectedError()))
+                return
+            }
+            val started = try {
+                gatt.readRemoteRssi()
+            } catch (e: Exception) {
+                // A callback or disconnect may already own the reply.
+                if (!rssiOperations.remove(future)) return
+                throw e
+            }
+            if (!started) {
+                if (!rssiOperations.remove(future)) return
                 callback(
                     Result.failure(
                         createFlutterError(
@@ -377,12 +469,21 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
 
     override fun onReadRemoteRssi(gatt: BluetoothGatt?, rssi: Int, status: Int) {
         val deviceId = gatt?.device?.address ?: return
-        rssiResultFutureList.removeAll {
-            if (it.deviceId == deviceId) {
+        // Runs on a binder thread: match and remove under the lock, then
+        // complete on the main thread (platform-channel replies must be sent
+        // there). Every readRemoteRssi() has its own response, so this callback
+        // belongs to the oldest pending request only — completing every match
+        // would report one reading to a request still in flight.
+        val future = rssiOperations.takeOldest { it.gatt === gatt }
+        if (future == null) {
+            return
+        }
+        postToMainLooper {
+            try {
                 if (status == BluetoothGatt.GATT_SUCCESS) {
-                    it.result(Result.success(rssi.toLong()))
+                    future.result(Result.success(rssi.toLong()))
                 } else {
-                    it.result(
+                    future.result(
                         Result.failure(
                             createFlutterError(
                                 UniversalBleErrorCode.FAILED,
@@ -391,9 +492,8 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                         )
                     )
                 }
-                true
-            } else {
-                false
+            } catch (e: Exception) {
+                UniversalBleLogger.logError("RSSI completion delivery failed: $e")
             }
         }
     }
@@ -401,19 +501,35 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
     override fun discoverServices(
         deviceId: String,
         withDescriptors: Boolean,
+        platformConfig: DiscoverServicesPlatformConfig?,
         callback: (Result<List<UniversalBleService>>) -> Unit,
     ) {
         try {
-            val gatt = deviceId.toBluetoothGatt()
-            if (gatt.discoverServices()) {
-                discoverServicesFutureList.add(
-                    DiscoverServicesFuture(
-                        deviceId,
-                        withDescriptors,
-                        callback
+            val gatt = gattRegistry.get(deviceId).gatt
+            // Register before discoverServices, as readValue does: the result
+            // arrives on a binder thread, so the entry must already be in the
+            // collection the disconnect cleanup sweeps — and only while the link
+            // is up (#394).
+            val future = DiscoverServicesFuture(gatt, deviceId, withDescriptors, callback)
+            if (!discoveryOperations.addIfLinkedUp(gatt, future, ::isLinkUp)) {
+                callback(Result.failure(deviceDisconnectedError()))
+                return
+            }
+            if (platformConfig?.android?.clearGattCache == true && !gatt.refreshGattCache()) {
+                // A callback or disconnect may already own the reply.
+                if (!discoveryOperations.remove(future)) return
+                callback(
+                    Result.failure(
+                        createFlutterError(
+                            UniversalBleErrorCode.FAILED,
+                            "Failed to clear GATT cache"
+                        )
                     )
                 )
-            } else {
+                return
+            }
+            if (!gatt.discoverServices()) {
+                if (!discoveryOperations.remove(future)) return
                 callback(
                     Result.failure(
                         createFlutterError(
@@ -429,44 +545,71 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
     }
 
     override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-        if (status != BluetoothGatt.GATT_SUCCESS) {
-            discoverServicesFutureList.removeAll {
-                if (it.deviceId == gatt.device.address) {
-                    it.result(
+        val deviceId = gatt.device.address
+        // Runs on a binder thread. Read the services before taking the pending
+        // futures: this throws once the link is gone, and a future removed
+        // without a result would never complete.
+        val services: List<BluetoothGattService>? =
+            if (status == BluetoothGatt.GATT_SUCCESS) gatt.services else null
+        val pending = discoveryOperations.drainMatching { it.gatt === gatt }
+        if (services != null && gattRegistry.find(deviceId)?.gatt === gatt) {
+            try {
+                setCachedServices(deviceId, services.map { it.uuid.toString() })
+            } catch (e: Exception) {
+                // The cache is best-effort: the callers below still need their
+                // result, and a detached plugin has no context to write to.
+                UniversalBleLogger.logError("DISCOVER_CACHE_FAILED <- $deviceId $e")
+            }
+        }
+        // A discovery result belongs to this GATT instance, not a single caller, so
+        // every pending caller gets it. Complete on the main thread (platform
+        // channel replies must be sent there), one callback at a time, so a
+        // throwing handler cannot swallow the rest.
+        for (future in pending) {
+            postToMainLooper {
+                val result: Result<List<UniversalBleService>> = if (services == null) {
+                    Result.failure(
+                        createFlutterError(
+                            UniversalBleErrorCode.FAILED,
+                            "Failed to discover services"
+                        )
+                    )
+                } else {
+                    try {
+                        Result.success(services.map { service ->
+                            UniversalBleService(
+                                uuid = service.uuid.toString(),
+                                characteristics = service.characteristics.map { char ->
+                                    UniversalBleCharacteristic(
+                                        uuid = char.uuid.toString(),
+                                        properties = char.getPropertiesList(),
+                                        descriptors = if (future.withDescriptors) char.descriptors.map { descriptor ->
+                                            UniversalBleDescriptor(descriptor.uuid.toString())
+                                        } else listOf()
+                                    )
+                                }
+                            )
+                        })
+                    } catch (e: Exception) {
+                        UniversalBleLogger.logError(
+                            "DISCOVER_FAILED <- $deviceId $e"
+                        )
                         Result.failure(
                             createFlutterError(
                                 UniversalBleErrorCode.FAILED,
-                                "Failed to discover services"
+                                "Failed to discover services",
+                                e.toString()
                             )
                         )
-                    )
-                    true
-                } else {
-                    false
+                    }
                 }
-            }
-            return
-        }
-        setCachedServices(gatt.device.address, gatt.services.map { it.uuid.toString() })
-        discoverServicesFutureList.removeAll {
-            if (it.deviceId == gatt.device.address) {
-                it.result(Result.success(gatt.services.map { service ->
-                    UniversalBleService(
-                        uuid = service.uuid.toString(),
-                        characteristics = service.characteristics.map { char ->
-                            UniversalBleCharacteristic(
-                                uuid = char.uuid.toString(),
-                                properties = char.getPropertiesList(),
-                                descriptors = if (it.withDescriptors) char.descriptors.map { descriptor ->
-                                    UniversalBleDescriptor(descriptor.uuid.toString())
-                                } else listOf()
-                            )
-                        }
+                try {
+                    future.result(result)
+                } catch (e: Exception) {
+                    UniversalBleLogger.logError(
+                        "Discover services completion delivery failed: $e"
                     )
-                }))
-                true
-            } else {
-                false
+                }
             }
         }
     }
@@ -479,12 +622,19 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         bleInputProperty: BleInputProperty,
         callback: (Result<Unit>) -> Unit,
     ) {
+        // Assigned once the CCCD request is registered. Every failure below
+        // withdraws it before replying, so the Dart call gets exactly one
+        // answer: from here, from the CCCD callback, or from a disconnect.
+        var pending: SubscriptionResultFuture? = null
         try {
             UniversalBleLogger.logDebug("SET_NOTIFY -> $deviceId $service $characteristic input=$bleInputProperty")
-            val gatt = deviceId.toBluetoothGatt()
-            val gattCharacteristic: BluetoothGattCharacteristic? =
-                gatt.getCharacteristic(service, characteristic)
-
+            val gatt = gattRegistry.get(deviceId).gatt
+            // A disconnected device reports that, whatever the cache holds.
+            if (!isLinkUp(gatt)) {
+                callback(Result.failure(deviceDisconnectedError()))
+                return
+            }
+            val gattCharacteristic = gatt.getCharacteristic(service, characteristic)
             if (gattCharacteristic == null) {
                 callback(
                     Result.failure(
@@ -496,87 +646,136 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                 )
                 return
             }
-
-            val descriptor: BluetoothGattDescriptor? =
-                gattCharacteristic.getDescriptor(ccdCharacteristic)
-
+            val descriptor = gattCharacteristic.getDescriptor(ccdCharacteristic)
             val (value, enable) = when (bleInputProperty) {
                 BleInputProperty.NOTIFICATION -> BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE to true
                 BleInputProperty.INDICATION -> BluetoothGattDescriptor.ENABLE_INDICATION_VALUE to true
                 else -> BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE to false
             }
 
+            /** Withdraws the pending request, then answers the Dart call once. */
+            fun fail(error: FlutterError) {
+                val future = pending
+                if (!removeSubscriptionFuture(future)) return
+                if (future == null) callback(Result.failure(error)) else future.fail(error)
+            }
+
             if (descriptor != null) {
-                // Some devices do not need CCCD to update
-                @Suppress("DEPRECATION")
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val status = gatt.writeDescriptor(descriptor, value)
-                    if (status != BluetoothStatusCodes.SUCCESS) {
-                        callback(
-                            Result.failure(
-                                createFlutterError(
-                                    status.parseBluetoothStatusCodeError()
-                                        ?: UniversalBleErrorCode.FAILED,
-                                    "Failed to update descriptor"
-                                )
-                            )
-                        )
-                        return
-                    }
-                } else {
-                    descriptor.value = value
-                    if (!gatt.writeDescriptor(descriptor)) {
-                        callback(
-                            Result.failure(
-                                createFlutterError(
-                                    UniversalBleErrorCode.FAILED,
-                                    "Failed to update descriptor"
-                                )
-                            )
-                        )
-                        return
-                    }
+                pending = SubscriptionResultFuture(
+                    gatt,
+                    descriptor,
+                    gatt.device.address,
+                    callback,
+                )
+                // Register before issuing the CCCD write, as readValue does: the
+                // write's callback arrives on a binder thread and a future added
+                // afterwards is never matched, leaving the Dart call awaiting
+                // forever. The link check shares the lock, so a disconnected
+                // autoConnect client cannot leave an entry the stack drops
+                // without a callback (#394).
+                if (!subscriptionOperations.addIfLinkedUp(gatt, pending, ::isLinkUp)) {
+                    callback(Result.failure(deviceDisconnectedError()))
+                    return
                 }
+                val status = writeCccdDescriptor(gatt, descriptor, value)
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    fail(
+                        createFlutterError(
+                            cccDescriptorErrorCode(status),
+                            "Failed to update descriptor"
+                        )
+                    )
+                    return
+                }
+            } else if (!isLinkUp(gatt)) {
+                // No CCCD to write, so there is no pending result to sweep, but
+                // setCharacteristicNotification() still succeeds locally on a
+                // linkless client and would report a subscription the stack
+                // cannot deliver. Refuse it like any other request (#394).
+                callback(Result.failure(deviceDisconnectedError()))
+                return
             } else {
+                // Some devices do not need CCCD to update.
                 UniversalBleLogger.logDebug("CCCD Descriptor not found")
             }
 
             if (gatt.setCharacteristicNotification(gattCharacteristic, enable)) {
-                if (descriptor != null) {
-                    subscriptionResultFutureList.add(
-                        SubscriptionResultFuture(
-                            gatt.device.address,
-                            gattCharacteristic.uuid.toString(),
-                            gattCharacteristic.service.uuid.toString(),
-                            callback
-                        )
-                    )
-                } else {
-                    callback(Result.success(Unit))
-                }
+                // With a CCCD the pending future is completed by
+                // updateSubscriptionState on a binder thread; without one this
+                // call is the whole request.
+                if (pending == null) callback(Result.success(Unit))
             } else {
-                callback(
-                    Result.failure(
-                        createFlutterError(
-                            UniversalBleErrorCode.FAILED,
-                            "Failed to update subscription state"
-                        )
+                fail(
+                    createFlutterError(
+                        UniversalBleErrorCode.FAILED,
+                        "Failed to update subscription state"
                     )
                 )
             }
-        } catch (e: FlutterError) {
-            callback(Result.failure(e))
         } catch (e: Exception) {
-            callback(
-                Result.failure(
-                    createFlutterError(
-                        UniversalBleErrorCode.FAILED,
-                        "Failed to update subscription state",
-                        e.toString()
-                    )
+            val error = if (e is FlutterError) {
+                e
+            } else {
+                createFlutterError(
+                    UniversalBleErrorCode.FAILED,
+                    "Failed to update subscription state",
+                    e.toString()
                 )
-            )
+            }
+            // A CCCD callback or a disconnect sweep may already have answered;
+            // withdrawing first keeps this path from replying twice.
+            if (pending == null || subscriptionOperations.remove(pending)) {
+                callback(Result.failure(error))
+            }
         }
+    }
+
+    /**
+     * Writes [value] to the CCCD, or to the descriptor that enables indications
+     * or notifications, and returns the status the stack reported. The API 33+
+     * overload reports one; the deprecated one only a boolean, mapped here.
+     * A throwing call propagates to the caller's single error path.
+     *
+     * [value] is nullable because the values come from static arrays in the
+     * platform jar, which JVM tests see as null. The deprecated overload only
+     * stores the array, and the API 33+ overload — unreachable there, because
+     * the test JVM reports SDK_INT 0 — needs the non-null value a device has.
+     */
+    @Suppress("DEPRECATION")
+    private fun writeCccdDescriptor(
+        gatt: BluetoothGatt,
+        descriptor: BluetoothGattDescriptor,
+        value: ByteArray?,
+    ): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        gatt.writeDescriptor(descriptor, checkNotNull(value))
+    } else {
+        descriptor.value = value
+        if (gatt.writeDescriptor(descriptor)) {
+            BluetoothGatt.GATT_SUCCESS
+        } else {
+            BluetoothGatt.GATT_FAILURE
+        }
+    }
+
+    /**
+     * The error a refused CCCD write reports. The pre-33 overload only says
+     * whether the request started, so it keeps the generic code; API 33+
+     * carries a status that names the reason.
+     */
+    private fun cccDescriptorErrorCode(status: Int): UniversalBleErrorCode =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            status.parseBluetoothStatusCodeError() ?: UniversalBleErrorCode.FAILED
+        } else {
+            UniversalBleErrorCode.FAILED
+        }
+
+    /**
+     * Removes [future] while it is still registered. False means a callback (or
+     * a device cleanup) already owns the reply, which must not be sent twice.
+     */
+    private fun removeSubscriptionFuture(future: SubscriptionResultFuture?): Boolean {
+        if (future == null) return true
+        return subscriptionOperations.remove(future)
     }
 
     override fun readValue(
@@ -587,7 +786,12 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
     ) {
         try {
             UniversalBleLogger.logDebug("READ -> $deviceId $service $characteristic")
-            val gatt = deviceId.toBluetoothGatt()
+            val gatt = gattRegistry.get(deviceId).gatt
+            // A disconnected device reports that, whatever the cache holds.
+            if (!isLinkUp(gatt)) {
+                callback(Result.failure(deviceDisconnectedError()))
+                return
+            }
             val gattCharacteristic = gatt.getCharacteristic(service, characteristic)
             if (gattCharacteristic == null) {
                 callback(
@@ -600,26 +804,39 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                 )
                 return
             }
-            if (!gatt.readCharacteristic(gattCharacteristic)) {
-                callback(
-                    Result.failure(
-                        createFlutterError(
-                            UniversalBleErrorCode.CHARACTERISTIC_NOT_FOUND,
-                            "$characteristic not found",
-                        )
-                    )
-                )
-                return
-            }
-
-            readResultFutureList.add(
+            // Register before issuing the read, as writeValue does: the response
+            // arrives on a binder thread and a future added afterwards is never
+            // matched (the callback finds nothing to complete), leaving the Dart
+            // call awaiting forever. Every access to the list holds its lock.
+            // The link check shares the lock, so a disconnected client cannot
+            // leave a read that the stack drops without a callback (#394).
+            submitGattRequest(
+                gatt,
+                readOperations,
                 ReadResultFuture(
+                    gatt,
                     gatt.device.address,
                     gattCharacteristic.uuid.toString(),
                     gattCharacteristic.service.uuid.toString(),
                     callback
-                )
-            )
+                ),
+                issue = {
+                    if (gatt.readCharacteristic(gattCharacteristic)) {
+                        BluetoothGatt.GATT_SUCCESS
+                    } else {
+                        BluetoothGatt.GATT_FAILURE
+                    }
+                },
+                statusError = {
+                    createFlutterError(
+                        UniversalBleErrorCode.CHARACTERISTIC_NOT_FOUND,
+                        "$characteristic not found",
+                    )
+                },
+            )?.let { failure ->
+                callback(Result.failure(failure))
+                return
+            }
         } catch (e: FlutterError) {
             callback(Result.failure(e))
         } catch (e: Exception) {
@@ -641,18 +858,38 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         value: ByteArray,
         status: Int,
     ) {
-        readResultFutureList.removeAll {
-            if (it.deviceId == gatt.device.address &&
-                it.characteristicId == characteristic.uuid.toString() &&
-                it.serviceId == characteristic.service.uuid.toString()
-            ) {
+        // Runs on a binder thread: match and remove under the lock, then
+        // complete on the main thread (platform-channel replies must be sent
+        // there). Every readCharacteristic() has its own response, so this
+        // callback belongs to the oldest pending read of that characteristic —
+        // completing every match would acknowledge reads still in flight.
+        // The service must match exactly, as onCharacteristicWrite requires: a
+        // device+characteristic-only fallback can complete a read issued for
+        // another service that exposes the same characteristic UUID (HID
+        // report characteristics).
+        val deviceId = gatt.device.address
+        val characteristicId = characteristic.uuid.toString()
+        val serviceUuid = characteristic.service?.uuid?.toString()
+        val future = readOperations.takeOldest {
+            it.gatt === gatt &&
+                it.deviceId == deviceId &&
+                it.characteristicId == characteristicId &&
+                it.serviceId == serviceUuid
+        }
+        if (status != BluetoothGatt.GATT_SUCCESS) {
+            UniversalBleLogger.logError(
+                "READ_FAILED <- $deviceId $characteristicId status=$status"
+            )
+        }
+        if (future == null) {
+            return
+        }
+        postToMainLooper {
+            try {
                 if (status == BluetoothGatt.GATT_SUCCESS) {
-                    it.result(Result.success(value))
+                    future.result(Result.success(value))
                 } else {
-                    UniversalBleLogger.logError(
-                        "READ_FAILED <- ${gatt.device.address} ${characteristic.uuid} status=$status"
-                    )
-                    it.result(
+                    future.result(
                         Result.failure(
                             createFlutterError(
                                 gattStatusToUniversalBleErrorCode(status),
@@ -662,9 +899,8 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                         )
                     )
                 }
-                true
-            } else {
-                false
+            } catch (e: Exception) {
+                UniversalBleLogger.logError("Read completion delivery failed: $e")
             }
         }
     }
@@ -679,7 +915,12 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
     ) {
         try {
             UniversalBleLogger.logDebug("WRITE -> $deviceId $service $characteristic len=${value.size} property=$bleOutputProperty")
-            val gatt = deviceId.toBluetoothGatt()
+            val gatt = gattRegistry.get(deviceId).gatt
+            // A disconnected device reports that, whatever the cache holds.
+            if (!isLinkUp(gatt)) {
+                callback(Result.failure(deviceDisconnectedError()))
+                return
+            }
             val gattCharacteristic = gatt.getCharacteristic(service, characteristic)
             if (gattCharacteristic == null) {
                 callback(
@@ -722,49 +963,115 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                 writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
             }
 
-
-            val writeFuture = WriteResultFuture(
-                gatt.device.address,
-                gattCharacteristic.uuid.toString(),
-                gattCharacteristic.service.uuid.toString(),
-                callback
-            )
-
-            // Wait for the result. The list is mutated both here (main thread)
-            // and in onCharacteristicWrite / cleanUpConnection (Bluetooth
-            // binder threads), so every access must hold the lock.
-            synchronized(writeResultFutureList) {
-                writeResultFutureList.add(writeFuture)
-            }
-
-            val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                gatt.writeCharacteristic(gattCharacteristic, value, writeType)
-            } else {
-                @Suppress("DEPRECATION")
-                gattCharacteristic.value = value
-                gattCharacteristic.writeType = writeType
-                @Suppress("DEPRECATION")
-                val status = gatt.writeCharacteristic(gattCharacteristic)
-                if (status) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE
-            }
-
-            if (result != BluetoothGatt.GATT_SUCCESS) {
-                synchronized(writeResultFutureList) {
-                    writeResultFutureList.remove(writeFuture)
-                }
+            // Checked after the link check and the lookups so a wrong device,
+            // attribute or operation outranks a payload that is too long.
+            if (value.size > MAX_ATTRIBUTE_VALUE_SIZE) {
                 callback(
                     Result.failure(
                         createFlutterError(
-                            gattStatusToUniversalBleErrorCode(result),
-                            "Failed to write",
-                            result.toString()
+                            UniversalBleErrorCode.INVALID_ATTRIBUTE_LENGTH,
+                            "Value is ${value.size} bytes, longer than the $MAX_ATTRIBUTE_VALUE_SIZE-byte attribute limit",
                         )
                     )
                 )
+                return
+            }
+
+            submitGattRequest(
+                gatt,
+                writeOperations,
+                WriteResultFuture(
+                    gatt,
+                    gatt.device.address,
+                    gattCharacteristic.uuid.toString(),
+                    gattCharacteristic.service.uuid.toString(),
+                    callback
+                ),
+                issue = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        gatt.writeCharacteristic(gattCharacteristic, value, writeType)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        gattCharacteristic.value = value
+                        gattCharacteristic.writeType = writeType
+                        @Suppress("DEPRECATION")
+                        if (gatt.writeCharacteristic(gattCharacteristic)) {
+                            BluetoothGatt.GATT_SUCCESS
+                        } else {
+                            BluetoothGatt.GATT_FAILURE
+                        }
+                    }
+                },
+                statusError = { status ->
+                    createFlutterError(
+                        gattStatusToUniversalBleErrorCode(status),
+                        "Failed to write",
+                        status.toString()
+                    )
+                },
+            )?.let { failure ->
+                callback(Result.failure(failure))
             }
         } catch (e: FlutterError) {
             callback(Result.failure(e))
+        } catch (e: Exception) {
+            // A write the stack refuses by throwing (a characteristic whose
+            // service is gone, for example) never reaches onCharacteristicWrite.
+            // The submission already unregistered its result, so the next
+            // completion cannot be delivered to the orphaned future.
+            callback(
+                Result.failure(
+                    createFlutterError(
+                        UniversalBleErrorCode.WRITE_FAILED,
+                        "Failed to write: ${e.message}",
+                        e.toString()
+                    )
+                )
+            )
         }
+    }
+
+    private fun <T : PendingOperation> pendingOperations(label: String) =
+        PendingOperations<T>({ action: () -> Unit -> postToMainLooper(action) }, label)
+
+    /**
+     * Registers [pending] for a GATT request and submits it with [issue].
+     *
+     * Returns null when the request is pending, i.e. the platform is expected
+     * to report it through a callback, or the failure to deliver when it was
+     * refused. A request is registered only while its client's link is up, and
+     * under the pending collection's lock, so a disconnect cannot sweep the
+     * list in between and strand it (#394). A stack call that refuses the
+     * request, by returning a non-success [BluetoothGatt] status or by
+     * throwing, has its registration withdrawn here: otherwise the next
+     * completion would be delivered to the orphaned entry and every later
+     * operation would lag by one (#387).
+     *
+     * Callers keep their own error mapping: [statusError] turns a refusal into
+     * the code that operation has always reported.
+     */
+    private fun <T : PendingOperation> submitGattRequest(
+        gatt: BluetoothGatt,
+        operations: PendingOperations<T>,
+        pending: T,
+        issue: () -> Int,
+        statusError: (Int) -> FlutterError,
+    ): FlutterError? {
+        if (!operations.addIfLinkedUp(gatt, pending, ::isLinkUp)) {
+            return deviceDisconnectedError()
+        }
+        val status = try {
+            issue()
+        } catch (e: Exception) {
+            // A callback (or a disconnect sweep) may already own the reply.
+            if (!operations.remove(pending)) return null
+            throw e
+        }
+        if (status == BluetoothGatt.GATT_SUCCESS) return null
+        // A sweep or callback may have claimed the reply while the stack call
+        // was running; in that case it already answered for this request.
+        if (!operations.remove(pending)) return null
+        return statusError(status)
     }
 
     // Deliver on the main looper. Platform-channel replies must be sent there,
@@ -782,26 +1089,26 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         characteristic: BluetoothGattCharacteristic,
         status: Int,
     ) {
-        // Runs on a binder thread: snapshot and remove matches under the lock,
-        // then complete each future on the main thread (platform-channel
-        // replies must be sent there). Completing outside the removal loop,
-        // with each completion individually contained, means one bad callback
-        // can neither corrupt the list nor block later completions.
-        val matches: List<WriteResultFuture>
-        synchronized(writeResultFutureList) {
-            matches = writeResultFutureList.filter {
+        // Runs on a binder thread: remove the matching future under the lock,
+        // then complete it on the main thread (platform-channel replies must
+        // be sent there), individually contained so a bad callback can neither
+        // corrupt the list nor block later completions. Android serializes
+        // GATT operations per device, so this callback always belongs to the
+        // OLDEST pending write on this characteristic — completing every match
+        // would acknowledge later writes that are still in flight (or not yet
+        // accepted natively) with this operation's status.
+        val future = writeOperations.takeOldest {
+            it.gatt === gatt &&
                 it.deviceId == gatt?.device?.address &&
-                    it.characteristicId == characteristic.uuid.toString() &&
-                    it.serviceId == characteristic.service?.uuid?.toString()
-            }
-            writeResultFutureList.removeAll(matches)
+                it.characteristicId == characteristic.uuid.toString() &&
+                it.serviceId == characteristic.service?.uuid?.toString()
         }
         if (status != BluetoothGatt.GATT_SUCCESS) {
             UniversalBleLogger.logError(
                 "WRITE_FAILED <- ${gatt?.device?.address} ${characteristic.uuid} status=$status"
             )
         }
-        for (future in matches) {
+        if (future != null) {
             postToMainLooper {
                 try {
                     if (status == BluetoothGatt.GATT_SUCCESS) {
@@ -824,16 +1131,318 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         }
     }
 
+    override fun readDescriptorValue(
+        deviceId: String,
+        service: String,
+        characteristic: String,
+        descriptor: String,
+        callback: (Result<ByteArray>) -> Unit,
+    ) {
+        try {
+            UniversalBleLogger.logDebug("READ_DESCRIPTOR -> $deviceId $service $characteristic $descriptor")
+            val gatt = gattRegistry.get(deviceId).gatt
+            // A disconnected device reports that, whatever the cache holds.
+            if (!isLinkUp(gatt)) {
+                callback(Result.failure(deviceDisconnectedError()))
+                return
+            }
+            val gattCharacteristic = gatt.getCharacteristic(service, characteristic)
+            if (gattCharacteristic == null) {
+                callback(
+                    Result.failure(
+                        createFlutterError(
+                            UniversalBleErrorCode.CHARACTERISTIC_NOT_FOUND,
+                            "Characteristic not found"
+                        )
+                    )
+                )
+                return
+            }
+            val gattDescriptor = gattCharacteristic.getDescriptor(UUID.fromString(descriptor))
+            if (gattDescriptor == null) {
+                callback(
+                    Result.failure(
+                        createFlutterError(
+                            UniversalBleErrorCode.CHARACTERISTIC_NOT_FOUND,
+                            "Descriptor not found"
+                        )
+                    )
+                )
+                return
+            }
+            // Register before issuing the read, as readValue does: the response
+            // can otherwise arrive before the future is pending (#394).
+            submitGattRequest(
+                gatt,
+                descriptorReadOperations,
+                ReadDescriptorResultFuture(
+                    gatt,
+                    gatt.device.address,
+                    gattDescriptor.uuid.toString(),
+                    gattCharacteristic.uuid.toString(),
+                    gattCharacteristic.service.uuid.toString(),
+                    callback
+                ),
+                issue = {
+                    if (gatt.readDescriptor(gattDescriptor)) {
+                        BluetoothGatt.GATT_SUCCESS
+                    } else {
+                        BluetoothGatt.GATT_FAILURE
+                    }
+                },
+                statusError = {
+                    createFlutterError(
+                        UniversalBleErrorCode.READ_FAILED,
+                        "Failed to read descriptor"
+                    )
+                },
+            )?.let { failure ->
+                callback(Result.failure(failure))
+                return
+            }
+        } catch (e: FlutterError) {
+            callback(Result.failure(e))
+        } catch (e: Exception) {
+            callback(
+                Result.failure(
+                    createFlutterError(
+                        UniversalBleErrorCode.READ_FAILED,
+                        "Failed to read descriptor value",
+                        e.toString()
+                    )
+                )
+            )
+        }
+    }
+
+    override fun onDescriptorRead(
+        gatt: BluetoothGatt,
+        descriptor: BluetoothGattDescriptor,
+        status: Int,
+        value: ByteArray,
+    ) {
+        val future = descriptorReadOperations.takeOldest {
+            it.gatt === gatt &&
+                it.deviceId == gatt.device.address &&
+                it.descriptorId == descriptor.uuid.toString() &&
+                it.characteristicId == descriptor.characteristic.uuid.toString() &&
+                it.serviceId == descriptor.characteristic.service.uuid.toString()
+        }
+        if (future != null) {
+            postToMainLooper {
+                if (status == BluetoothGatt.GATT_SUCCESS) {
+                    future.result(Result.success(value))
+                } else {
+                    future.result(
+                        Result.failure(
+                            createFlutterError(
+                                gattStatusToUniversalBleErrorCode(status),
+                                "Failed to read descriptor",
+                                status.toString()
+                            )
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onDescriptorRead(
+        gatt: BluetoothGatt,
+        descriptor: BluetoothGattDescriptor,
+        status: Int,
+    ) {
+        onDescriptorRead(gatt, descriptor, status, descriptor.value ?: byteArrayOf())
+    }
+
+    override fun writeDescriptorValue(
+        deviceId: String,
+        service: String,
+        characteristic: String,
+        descriptor: String,
+        value: ByteArray,
+        callback: (Result<Unit>) -> Unit,
+    ) {
+        try {
+            UniversalBleLogger.logDebug("WRITE_DESCRIPTOR -> $deviceId $service $characteristic $descriptor len=${value.size}")
+            val gatt = gattRegistry.get(deviceId).gatt
+            // A disconnected device reports that, whatever the cache holds.
+            if (!isLinkUp(gatt)) {
+                callback(Result.failure(deviceDisconnectedError()))
+                return
+            }
+            val gattCharacteristic = gatt.getCharacteristic(service, characteristic)
+            if (gattCharacteristic == null) {
+                callback(
+                    Result.failure(
+                        createFlutterError(
+                            UniversalBleErrorCode.CHARACTERISTIC_NOT_FOUND,
+                            "Characteristic not found"
+                        )
+                    )
+                )
+                return
+            }
+            val gattDescriptor = gattCharacteristic.getDescriptor(UUID.fromString(descriptor))
+            if (gattDescriptor == null) {
+                callback(
+                    Result.failure(
+                        createFlutterError(
+                            UniversalBleErrorCode.CHARACTERISTIC_NOT_FOUND,
+                            "Descriptor not found"
+                        )
+                    )
+                )
+                return
+            }
+
+            // Checked after the link check and the lookups so a wrong device or
+            // attribute outranks a payload that is too long. writeDescriptor does
+            // not throw for a long value, but a value over the attribute cap
+            // cannot work.
+            if (value.size > MAX_ATTRIBUTE_VALUE_SIZE) {
+                callback(
+                    Result.failure(
+                        createFlutterError(
+                            UniversalBleErrorCode.INVALID_ATTRIBUTE_LENGTH,
+                            "Value is ${value.size} bytes, longer than the $MAX_ATTRIBUTE_VALUE_SIZE-byte attribute limit",
+                        )
+                    )
+                )
+                return
+            }
+
+            submitGattRequest(
+                gatt,
+                descriptorWriteOperations,
+                WriteDescriptorResultFuture(
+                    gatt,
+                    gatt.device.address,
+                    gattDescriptor.uuid.toString(),
+                    gattCharacteristic.uuid.toString(),
+                    gattCharacteristic.service.uuid.toString(),
+                    callback
+                ),
+                issue = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        gatt.writeDescriptor(gattDescriptor, value)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        gattDescriptor.value = value
+                        @Suppress("DEPRECATION")
+                        if (gatt.writeDescriptor(gattDescriptor)) {
+                            BluetoothGatt.GATT_SUCCESS
+                        } else {
+                            BluetoothGatt.GATT_FAILURE
+                        }
+                    }
+                },
+                statusError = { status ->
+                    createFlutterError(
+                        gattStatusToUniversalBleErrorCode(status),
+                        "Failed to write descriptor",
+                        status.toString()
+                    )
+                },
+            )?.let { failure ->
+                callback(Result.failure(failure))
+            }
+        } catch (e: FlutterError) {
+            callback(Result.failure(e))
+        } catch (e: Exception) {
+            // The submission unregistered the pending result before rethrowing,
+            // so a refused descriptor write cannot consume the next completion.
+            callback(
+                Result.failure(
+                    createFlutterError(
+                        UniversalBleErrorCode.FAILED,
+                        "Failed to write descriptor value",
+                        e.toString()
+                    )
+                )
+            )
+        }
+    }
 
     override fun requestMtu(deviceId: String, expectedMtu: Long, callback: (Result<Long>) -> Unit) {
         UniversalBleLogger.logDebug("REQUEST_MTU -> $deviceId expected=$expectedMtu")
-        try {
-            val gatt = deviceId.toBluetoothGatt()
-            gatt.requestMtu(expectedMtu.toInt())
-            mtuResultFutureList.add(MtuResultFuture(deviceId, callback))
+        val gatt = try {
+            gattRegistry.get(deviceId).gatt
         } catch (e: FlutterError) {
-            callback(Result.failure(e))
+            postMtuResult(callback, Result.failure(e))
+            return
         }
+        var reusedMtu: Int? = null
+        var shouldRequest = false
+        var linkUp = false
+        mtuOperations.withLock {
+            // Only serve or register while the link is up, under the lock the
+            // disconnect cleanup takes (see writeValue): the stack accepts a
+            // request on a linkless autoConnect client and then drops it
+            // without a callback, and the stranded entry would be completed by
+            // the reconnected link's first MTU change (#394).
+            linkUp = isLinkUp(gatt)
+            if (linkUp) {
+                val cached = negotiatedMtus[gatt]
+                // Android 14+ ignores subsequent negotiations. Earlier versions
+                // can still request an increase when the observed MTU is smaller.
+                if (cached != null && canReuseNegotiatedMtu(cached, expectedMtu.toInt(), Build.VERSION.SDK_INT)) {
+                    reusedMtu = cached
+                } else {
+                    val alreadyPending = mtuOperations.any { it.gatt === gatt }
+                    // Register before requestMtu: its callback can arrive immediately.
+                    mtuOperations.add(MtuResultFuture(deviceId, gatt, callback))
+                    shouldRequest = !alreadyPending
+                }
+            }
+        }
+        if (!linkUp) {
+            postMtuResult(callback, Result.failure(deviceDisconnectedError()))
+            return
+        }
+        reusedMtu?.let {
+            // Deliver outside the lock, like every other completion path.
+            postMtuResult(callback, Result.success(it.toLong()))
+            return
+        }
+        if (!shouldRequest) return
+        try {
+            if (!gatt.requestMtu(expectedMtu.toInt())) {
+                completeMtu(gatt, Result.failure(createFlutterError(
+                    UniversalBleErrorCode.FAILED,
+                    "MTU request was not accepted",
+                )))
+            }
+        } catch (e: Exception) {
+            completeMtu(gatt, Result.failure(
+                if (e is FlutterError) e else createFlutterError(
+                    UniversalBleErrorCode.FAILED,
+                    "Failed to request MTU",
+                    e.toString(),
+                )
+            ))
+        }
+    }
+
+    private fun postMtuResult(callback: (Result<Long>) -> Unit, result: Result<Long>) {
+        postToMainLooper {
+            try {
+                callback(result)
+            } catch (e: Exception) {
+                UniversalBleLogger.logError("MTU completion delivery failed: $e")
+            }
+        }
+    }
+
+    private fun completeMtu(gatt: BluetoothGatt, result: Result<Long>) {
+        val pending = mtuOperations.withLock {
+            result.getOrNull()?.let { negotiatedMtus[gatt] = it.toInt() }
+            mtuOperations.drainMatching { it.gatt === gatt }
+        }
+        // GATT callbacks run on Binder threads. Match the main-looper delivery
+        // used by other BLE completions, after removing requests under the lock.
+        for (future in pending) postMtuResult(future.result, result)
     }
 
     override fun requestConnectionPriority(
@@ -842,7 +1451,7 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         callback: (Result<Unit>) -> Unit,
     ) {
         try {
-            val gatt = deviceId.toBluetoothGatt()
+            val gatt = gattRegistry.get(deviceId).gatt
             val androidPriority = when (priority) {
                 BleConnectionPriority.BALANCED -> BluetoothGatt.CONNECTION_PRIORITY_BALANCED
                 BleConnectionPriority.HIGH_PERFORMANCE -> BluetoothGatt.CONNECTION_PRIORITY_HIGH
@@ -888,13 +1497,13 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val deviceId = gatt?.device?.address ?: return
-        if (!deviceId.isKnownGatt()) return
+        if (!isCurrentClient(gatt)) return
         UniversalBleLogger.logDebug(
             "onConnectionUpdated -> $deviceId interval=$interval latency=$latency timeout=$timeout status=$status"
         )
         mainThreadHandler?.post {
             callbackChannel?.onConnectionParametersUpdated(
-                BleConnectionParametersUpdated(
+                BleConnectionParametersChange(
                     deviceId = deviceId,
                     interval = interval.toLong(),
                     latency = latency.toLong(),
@@ -905,27 +1514,58 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         }
     }
 
+    /**
+     * Whether [gatt] is still the client registered for its device address, i.e.
+     * the connection whose state and values the app should see. A client that a
+     * newer `connect()` replaced is not, and neither is one `disconnect()` has
+     * already removed from the registry.
+     *
+     * An `autoConnect` client deliberately stays registered while Android keeps
+     * it open, so it keeps reporting once the link recovers.
+     */
+    private fun isCurrentClient(gatt: BluetoothGatt?): Boolean =
+        gatt != null && gattRegistry.find(gatt.device.address)?.gatt === gatt
+
+    /**
+     * Whether [gatt] has a link the platform can deliver operations on.
+     *
+     * Client state is updated from `onConnectionStateChange` on a binder
+     * thread, so an operation must read this inside the lock its pending
+     * collection takes (see [PendingOperations.addIfLinkedUp]): either the
+     * check sees the link already gone and refuses the call, or the pending
+     * result is registered in time for the cleanup sweep to fail it. Reading it
+     * outside that lock leaves a window where the check passes, cleanup sweeps,
+     * and the result is added afterwards — stranded until a later callback
+     * completes it one behind (#394).
+     *
+     * Requests check it before the characteristic lookup: an autoConnect client
+     * keeps its cached services across a link loss, so a lookup-first order
+     * would report a missing characteristic for a device that is known and
+     * simply disconnected. The submission gate still re-checks under its lock.
+     */
+    private fun isLinkUp(gatt: BluetoothGatt): Boolean =
+        gattRegistry.find(gatt)?.isLinkUp == true
+
+    private fun deviceDisconnectedError(): FlutterError = createFlutterError(
+        UniversalBleErrorCode.DEVICE_DISCONNECTED,
+        "Device Disconnected",
+    )
+
     override fun onMtuChanged(gatt: BluetoothGatt?, mtu: Int, status: Int) {
         val deviceId = gatt?.device?.address ?: return
-        mtuResultFutureList.removeAll {
-            if (it.deviceId == deviceId) {
-                if (status == BluetoothGatt.GATT_SUCCESS) {
-                    it.result(Result.success(mtu.toLong()))
-                } else {
-                    it.result(
-                        Result.failure(
-                            createFlutterError(
-                                UniversalBleErrorCode.FAILED,
-                                "Failed to change MTU"
-                            )
-                        )
-                    )
-                }
-                true
-            } else {
-                false
-            }
-        }
+        // Only the registered client may report or cache an MTU; a stale client
+        // that was already removed must not populate state for a new connection.
+        if (!isCurrentClient(gatt)) return
+        UniversalBleLogger.logDebug("MTU_CHANGED <- $deviceId mtu=$mtu status=$status")
+        completeMtu(gatt, if (status == BluetoothGatt.GATT_SUCCESS) {
+            Result.success(mtu.toLong())
+        } else {
+            Result.failure(createFlutterError(
+                UniversalBleErrorCode.FAILED,
+                "Failed to change MTU",
+                status.toString(),
+            ))
+        })
     }
 
     override fun isPaired(deviceId: String, callback: (Result<Boolean>) -> Unit) {
@@ -982,11 +1622,14 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
 
     }
 
-    override fun unPair(deviceId: String) {
-        val remoteDevice: BluetoothDevice =
-            bluetoothManager.adapter.getRemoteDevice(deviceId)
-        if (remoteDevice.isBonded()) {
-            remoteDevice.removeBond()
+    override fun unPair(deviceId: String, callback: (Result<Unit>) -> Unit) {
+        try {
+            val remoteDevice: BluetoothDevice =
+                bluetoothManager.adapter.getRemoteDevice(deviceId)
+            if (remoteDevice.isBonded()) remoteDevice.removeBond()
+            callback(Result.success(Unit))
+        } catch (e: Exception) {
+            callback(Result.failure(e))
         }
     }
 
@@ -1002,6 +1645,7 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         callback(
             Result.success(
                 devices.map {
+                    val timestampMicroseconds = System.currentTimeMillis() * 1000
                     UniversalBleScanResult(
                         name = it.name,
                         deviceId = it.address,
@@ -1009,7 +1653,8 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                         manufacturerDataList = null,
                         serviceData = null,
                         rssi = null,
-                        timestamp = System.currentTimeMillis()
+                        timestamp = timestampMicroseconds / 1000,
+                        timestampMicroseconds = timestampMicroseconds
                     )
                 }
             )
@@ -1068,15 +1713,18 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         }
 
         // If its a known gatt, just discover services
-        device.address.findGatt()?.let { gatt ->
+        gattRegistry.find(device.address)?.let { client ->
+            val gatt = client.gatt
             gatt.services?.let { services ->
                 updateCallback(services.map { service -> service.uuid.toString() })
                 return
             }
 
             if (gatt.discoverServices()) {
-                discoverServicesFutureList.add(
+                // Completed by onServicesDiscovered on a binder thread.
+                discoveryOperations.add(
                     DiscoverServicesFuture(
+                        gatt,
                         device.address,
                         false
                     ) { uuids: Result<List<UniversalBleService>> ->
@@ -1097,7 +1745,7 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                 if (status == BluetoothGatt.GATT_SUCCESS && newState == BluetoothGatt.STATE_CONNECTED) {
                     if (gatt?.discoverServices() != true) {
                         updateCallback(null)
-                        if (!device.address.isKnownGatt()) {
+                        if (!gattRegistry.isKnown(device.address)) {
                             gatt?.disconnect()
                         }
                     }
@@ -1114,7 +1762,7 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                     }
                     updateCallback(uuids)
                 }
-                if (!device.address.isKnownGatt()) {
+                if (!gattRegistry.isKnown(device.address)) {
                     gatt?.disconnect()
                 }
             }
@@ -1127,78 +1775,99 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         }
     }
 
-    private fun cleanUpConnection(deviceId: String) {
-        val deviceDisconnectedError: FlutterError = createFlutterError(
-            UniversalBleErrorCode.DEVICE_DISCONNECTED,
-            "Device Disconnected",
-        )
-        readResultFutureList.removeAll {
-            if (it.deviceId == deviceId) {
-                it.result(Result.failure(deviceDisconnectedError))
-                true
+    /**
+     * Fails pending operations for [deviceId]. When [gatt] is provided (a
+     * disconnect of a specific client), that client's requests and MTU state
+     * are cleared, along with those of any client that is no longer registered
+     * for the address. A replacement GATT at the same address is unaffected.
+     *
+     * Superseded clients are swept because their own `STATE_DISCONNECTED` may
+     * never arrive (#277), and this is then the last chance to fail the Dart
+     * calls they still owe a reply.
+     */
+    private fun cleanUpConnection(deviceId: String, gatt: BluetoothGatt? = null) {
+        /** Whether a pending operation belongs to the connection being cleaned up. */
+        fun owns(futureGatt: BluetoothGatt, futureDeviceId: String): Boolean {
+            if (futureDeviceId != deviceId) return false
+            // Device-wide cleanup fails every operation for the address.
+            if (gatt == null) return true
+            if (futureGatt === gatt) return true
+            // Read the registry at match time rather than once up front: a
+            // connect() can publish a replacement while these lists are being
+            // swept, and that client's requests must survive. Reading it under
+            // each list's lock is safe because a future only enters a list
+            // after its own gatt was published to the registry, so an entry
+            // whose gatt is not visible here cannot be in the list being
+            // filtered.
+            return futureGatt !== gattRegistry.find(deviceId)?.gatt
+        }
+
+        failPendingOperations(::owns)
+        // The observed MTU belonged to the link that is gone; the next
+        // connection negotiates its own.
+        mtuOperations.withLock {
+            if (gatt != null) {
+                negotiatedMtus.remove(gatt)
             } else {
-                false
+                negotiatedMtus.keys.removeAll { it.device.address == deviceId }
             }
         }
-        val pendingWrites: List<WriteResultFuture>
-        synchronized(writeResultFutureList) {
-            pendingWrites = writeResultFutureList.filter { it.deviceId == deviceId }
-            writeResultFutureList.removeAll(pendingWrites)
-        }
-        for (future in pendingWrites) {
-            postToMainLooper {
-                try {
-                    future.result(Result.failure(deviceDisconnectedError))
-                } catch (e: Exception) {
-                    UniversalBleLogger.logError("Write completion delivery failed: $e")
-                }
-            }
-        }
-        subscriptionResultFutureList.removeAll {
-            if (it.deviceId == deviceId) {
-                it.result(Result.failure(deviceDisconnectedError))
-                true
-            } else {
-                false
-            }
-        }
-        mtuResultFutureList.removeAll {
-            if (it.deviceId == deviceId) {
-                it.result(Result.failure(deviceDisconnectedError))
-                true
-            } else {
-                false
-            }
-        }
-        discoverServicesFutureList.removeAll {
-            if (it.deviceId == deviceId) {
-                it.result(Result.failure(deviceDisconnectedError))
-                true
-            } else {
-                false
-            }
-        }
-        rssiResultFutureList.removeAll {
-            if (it.deviceId == deviceId) {
-                it.result(Result.failure(deviceDisconnectedError))
-                true
-            } else {
-                false
-            }
-        }
+    }
+
+    /**
+     * Fails every pending operation that [owns] selects with
+     * `deviceDisconnected`, each on the main thread.
+     *
+     * Each list is swept under its own lock, which the request paths share
+     * with their link check: a request submitted concurrently either lands in
+     * time to be swept or is refused because its link is gone (#394).
+     */
+    private fun failPendingOperations(
+        owns: (futureGatt: BluetoothGatt, futureDeviceId: String) -> Boolean,
+    ) {
+        val error: FlutterError = deviceDisconnectedError()
+        val matches = { future: PendingOperation -> owns(future.gatt, future.deviceId) }
+        readOperations.failMatching(error, matches)
+        writeOperations.failMatching(error, matches)
+        descriptorReadOperations.failMatching(error, matches)
+        descriptorWriteOperations.failMatching(error, matches)
+        subscriptionOperations.failMatching(error, matches)
+        mtuOperations.failMatching(error, matches)
+        discoveryOperations.failMatching(error, matches)
+        rssiOperations.failMatching(error, matches)
     }
 
     private fun cleanConnection(gatt: BluetoothGatt) {
-        gatt.removeCache()
+        val deviceId = gatt.device.address
+        // A client the registry no longer tracks was closed already (a late
+        // STATE_DISCONNECTED, after the fallback timer or another path ran). It
+        // still gets a client so the teardown below stays idempotent, but that
+        // client is never published: doing so would evict a newer connection
+        // from the active slot and make a live link look superseded.
+        val client = gattRegistry.find(gatt) ?: GattClient(gatt)
+        client.autoConnect = false
+        gattRegistry.beginClose(client)
+        cleanUpConnection(deviceId, gatt)
         gatt.disconnect()
-        cleanUpConnection(gatt.device.address)
+        // close() runs from onConnectionStateChange once the link is down. A client that never
+        // reached CONNECTED gets no callback at all, so release it anyway after a while (#277).
+        mainThreadHandler?.postDelayed({
+            if (client.state == GattClient.State.CLOSING && gattRegistry.finishClose(client)) {
+                UniversalBleLogger.logDebug("No STATE_DISCONNECTED for $deviceId, closing gatt")
+                gatt.close()
+                // A newer connect() owns this address now; its state is not ours to report.
+                if (!gattRegistry.isKnown(deviceId)) {
+                    callbackChannel?.onConnectionChanged(deviceId, false, null, null, null) {}
+                }
+            }
+        }, gattCloseTimeoutMs)
     }
 
-    private fun onBondStateUpdate(deviceId: String, bonded: Boolean, error: String? = null) {
+    private fun onBondStateUpdate(deviceId: String, bonded: Boolean, isFailure: Boolean = false) {
         val future = pairResultFutures.remove(deviceId)
         future?.let { it(Result.success(bonded)) }
         mainThreadHandler?.post {
-            callbackChannel?.onPairStateChange(deviceId, bonded, error) {}
+            callbackChannel?.onPairStateChange(deviceId, bonded, isFailure) {}
         }
     }
 
@@ -1220,20 +1889,26 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                 // get pairing failed error
                 when (bondStateChange.state) {
                     BluetoothDevice.BOND_BONDING -> {
+                        bondingAttempts.add(bondStateChange.device.address)
                         UniversalBleLogger.logVerbose("${bondStateChange.device.address} BOND_BONDING")
                     }
 
                     BluetoothDevice.BOND_BONDED -> {
+                        bondingAttempts.remove(bondStateChange.device.address)
                         onBondStateUpdate(bondStateChange.device.address, true)
                     }
 
                     BluetoothDevice.ERROR -> {
-                        onBondStateUpdate(bondStateChange.device.address, false, "Failed to Pair")
+                        bondingAttempts.remove(bondStateChange.device.address)
+                        onBondStateUpdate(bondStateChange.device.address, false, isFailure = true)
                     }
 
                     BluetoothDevice.BOND_NONE -> {
                         UniversalBleLogger.logError("${bondStateChange.device.address} BOND_NONE")
-                        onBondStateUpdate(bondStateChange.device.address, false)
+                        // A BOND_NONE that ends a bonding attempt we saw start is a failed/declined bond,
+                        // not a steady BOND_NONE; report it as a failure so it isn't deduped away.
+                        val failed = bondingAttempts.remove(bondStateChange.device.address)
+                        onBondStateUpdate(bondStateChange.device.address, false, isFailure = failed)
                     }
                 }
             }
@@ -1262,11 +1937,17 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
             val name = result.resolvedDeviceName
             val manufacturerDataList = result.manufacturerDataList
             val serviceData = result.serviceData
+            // ScanResult.timestampNanos is captured by Android at packet
+            // reception. Convert that monotonic value to epoch microseconds
+            // before posting to Flutter so main-thread delay is excluded.
+            val timestampMicroseconds = System.currentTimeMillis() * 1000 -
+                (SystemClock.elapsedRealtimeNanos() - result.timestampNanos) / 1000
 
             if (!universalBleFilterUtil.filterDevice(
                     name,
                     manufacturerDataList,
-                    serviceUuids
+                    serviceUuids,
+                    result.serviceDataUuids
                 )
             ) return
 
@@ -1281,7 +1962,9 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                         serviceData = serviceData,
                         rssi = result.rssi.toLong(),
                         services = serviceUuids.map { it.toString() }.toList(),
-                        timestamp = System.currentTimeMillis()
+                        timestamp = timestampMicroseconds / 1000,
+                        timestampMicroseconds = timestampMicroseconds,
+                        connectable = result.connectableOrNull()
                     )
                 ) {}
             }
@@ -1303,33 +1986,102 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         )
 
         if (newState == BluetoothGatt.STATE_CONNECTED) {
+            // A client replaced by a newer connect() must not report a
+            // connection for the address it no longer owns, and neither may one
+            // disconnect() is tearing down.
+            //
+            // A client that is not registered at all is *not* superseded:
+            // connectGatt() is given no Handler, so the stack can deliver this
+            // callback on a binder thread before connect() reaches
+            // gattRegistry.put(gatt). Dropping that event would leave Dart's
+            // connect() waiting for a link that is in fact up, and its timeout
+            // then tears the link down.
+            val owner = gattRegistry.find(gatt.device.address)
+            val tracked = gattRegistry.find(gatt)
+            if ((owner != null && owner.gatt !== gatt) ||
+                tracked?.state == GattClient.State.CLOSING
+            ) {
+                UniversalBleLogger.logDebug(
+                    "CONNECTED ignored from a superseded client <- ${gatt.device.address}"
+                )
+                return
+            }
+            val client = if (owner?.gatt === gatt) owner else gattRegistry.put(gatt)
+            // A client that kept the link loss open for autoConnect is now on a
+            // new link, which inherits nothing from the previous one. An
+            // operation the stack accepted just before that loss can be dropped
+            // without ever calling back; its entry would then complete with the
+            // new link's first callback and every later operation would lag by
+            // one. Fail whatever is still attributed to this client — and only
+            // to it (#394).
+            //
+            // Sweep before the link is marked up: the submission gate reads
+            // the client state, so a request that lands in a pending collection
+            // after this point belongs to the new link and must not be failed
+            // here.
+            val reconnected = client.state == GattClient.State.AWAITING_RECONNECT
+            if (reconnected) {
+                failPendingOperations { futureGatt, _ -> futureGatt === gatt }
+            }
+            client.setState(GattClient.State.CONNECTED)
             mainThreadHandler?.post {
                 callbackChannel?.onConnectionChanged(
-                    gatt.device.address, true, status.parseHciErrorCode()
+                    gatt.device.address, true, status.parseHciErrorCode(), status.toConnectionErrorCode(), status.toGattErrorCode()
                 ) {}
             }
         } else if (newState == BluetoothGatt.STATE_DISCONNECTED) {
             val deviceId = gatt.device.address
-            val shouldAutoConnect = autoConnectDevices.contains(deviceId)
+            val client = gattRegistry.find(gatt)
+            // Android reports a failed connection attempt the same way, so only
+            // a client whose link came up owes a disconnect report. Read before
+            // the state below changes: disconnect() has already moved it to
+            // CLOSING by the time this callback arrives.
+            val wasConnected = client?.takeLinkWasUp() == true
+            val closingByRequest = client?.state == GattClient.State.CLOSING
+            // Only a client that still reads autoConnect keeps its link open for
+            // Android to reconnect it.
+            val keepOpen = !closingByRequest && client?.autoConnect == true
+            // A client the registry no longer holds as active was replaced,
+            // whether by a newer connect() or by disconnect(): its requests and
+            // its connection state are not the current connection's to fail or
+            // report. Same rule as the close fallback timer in cleanConnection().
+            val active = gattRegistry.find(deviceId)
+            val superseded = active != null && active.gatt !== gatt
 
-            // Always clean up internal state (futures, etc.)
-            cleanUpConnection(deviceId)
+            // Take the link down before the sweep, as the old connected-set based
+            // code did: a request submitted while the sweep runs must be refused
+            // with `deviceDisconnected`, not registered in a list that was
+            // already swept and then dropped by the stack without a callback
+            // (#394). The client stays in the active slot until the sweep is
+            // done, so `owns` can still tell its requests apart from a
+            // replacement published meanwhile.
+            client?.setState(
+                if (keepOpen) GattClient.State.AWAITING_RECONNECT else GattClient.State.CLOSING
+            )
 
-            // Send connection changed callback
-            mainThreadHandler?.post {
-                callbackChannel?.onConnectionChanged(
-                    deviceId, false, status.parseHciErrorCode()
-                ) {}
+            if (!superseded) {
+                // Always clean up internal state (futures, etc.)
+                cleanUpConnection(deviceId, gatt)
+
+                // Send connection changed callback
+                mainThreadHandler?.post {
+                    callbackChannel?.onConnectionChanged(
+                        deviceId,
+                        false,
+                        status.parseHciErrorCode(),
+                        status.toConnectionErrorCode(wasConnected),
+                        status.toGattErrorCode(),
+                    ) {}
+                }
             }
 
-            if (!shouldAutoConnect) {
-                // Only close GATT resources when autoConnect is disabled
-                gatt.removeCache()
+            // Only keep the client open when autoConnect should let Android
+            // reconnect it; its next STATE_CONNECTED starts a new link.
+            if (!keepOpen && (client == null || gattRegistry.finishClose(client))) {
                 gatt.disconnect()
-                UniversalBleLogger.logDebug("Closing gatt for ${gatt.device.name}")
+                UniversalBleLogger.logDebug("Closing gatt for $deviceId")
                 gatt.close()
             }
-            // When autoConnect is enabled, keep GATT open for Android to reconnect
         }
     }
 
@@ -1338,6 +2090,14 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         characteristic: BluetoothGattCharacteristic,
         value: ByteArray,
     ) {
+        // A replaced client can keep notifying during its teardown; its values
+        // belong to the connection it used to be, not to the one registered now.
+        if (!isCurrentClient(gatt)) {
+            UniversalBleLogger.logVerbose(
+                "NOTIFY ignored from a superseded client <- ${gatt.device.address} ${characteristic.uuid}"
+            )
+            return
+        }
         UniversalBleLogger.logVerbose(
             "NOTIFY <- ${gatt.device.address} ${characteristic.uuid} len=${value.size}"
         )
@@ -1345,6 +2105,9 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
             callbackChannel?.onValueChanged(
                 deviceIdArg = gatt.device.address,
                 characteristicIdArg = characteristic.uuid.toString(),
+                // The same characteristic UUID may exist in several services;
+                // the owning service tells the two instances apart.
+                serviceIdArg = characteristic.service?.uuid?.toString(),
                 valueArg = value,
                 timestampArg = System.currentTimeMillis()
             ) {}
@@ -1356,30 +2119,71 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         descriptor: BluetoothGattDescriptor?,
         status: Int,
     ) {
-        super.onDescriptorWrite(gatt, descriptor, status)
-        if (descriptor?.uuid.toString() == ccdCharacteristic.toString()) {
-            val char: String? = descriptor?.characteristic?.uuid?.toString()
-            val service: String? = descriptor?.characteristic?.service?.uuid?.toString()
-            val deviceId: String? = gatt?.device?.address
-            if (deviceId != null && char != null && service != null) {
-                updateSubscriptionState(deviceId, char, service, status)
+        // No super call: BluetoothGattCallback's default implementations are
+        // empty, and calling one from a unit test needs
+        // testOptions.unitTests.returnDefaultValues, which would also make
+        // every other unstubbed android.jar call in the suite fail silently.
+        if (descriptor != null) {
+            val future = descriptorWriteOperations.takeOldest {
+                it.gatt === gatt &&
+                    it.deviceId == gatt?.device?.address &&
+                    it.descriptorId == descriptor.uuid.toString() &&
+                    it.characteristicId == descriptor.characteristic?.uuid?.toString() &&
+                    it.serviceId == descriptor.characteristic?.service?.uuid?.toString()
             }
+            if (future != null) {
+                postToMainLooper {
+                    if (status == BluetoothGatt.GATT_SUCCESS) {
+                        future.result(Result.success(Unit))
+                    } else {
+                        future.result(
+                            Result.failure(
+                                createFlutterError(
+                                    gattStatusToUniversalBleErrorCode(status),
+                                    "Failed to write descriptor",
+                                    status.toString()
+                                )
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        if (gatt != null && descriptor != null && descriptor.uuid == ccdCharacteristic) {
+            updateSubscriptionState(gatt, descriptor, status)
         }
     }
 
     private fun updateSubscriptionState(
-        deviceId: String,
-        characteristic: String,
-        service: String,
+        gatt: BluetoothGatt,
+        descriptor: BluetoothGattDescriptor,
         status: Int,
     ) {
-        subscriptionResultFutureList.removeAll {
-            if (it.deviceId == deviceId &&
-                it.characteristicId == characteristic &&
-                it.serviceId == service
-            ) {
-                if (status != BluetoothGatt.GATT_SUCCESS) {
-                    it.result(
+        // Runs on a binder thread (the CCCD write callback): match and remove
+        // under the lock, then complete on the main thread, where
+        // platform-channel replies must be sent.
+        // A replaced connection can report the same address and UUIDs. Only the
+        // exact GATT and descriptor that submitted the request own it.
+        val future = subscriptionOperations.takeOldest {
+            it.gatt === gatt && it.descriptor === descriptor
+        } ?: subscriptionOperations.takeOldest {
+            // A discoverServices() completing between the CCCD write and its
+            // callback rebuilds the service tree, so the framework reports a
+            // fresh descriptor object for the same attribute. Match on that
+            // identity instead; without it the caller would await forever.
+            // The GATT check keeps a replaced connection out.
+            it.gatt === gatt && it.descriptor.sameAttributeAs(descriptor)
+        }
+        if (future == null) {
+            return
+        }
+        postToMainLooper {
+            try {
+                if (status == BluetoothGatt.GATT_SUCCESS) {
+                    future.result(Result.success(Unit))
+                } else {
+                    future.result(
                         Result.failure(
                             createFlutterError(
                                 gattStatusToUniversalBleErrorCode(status),
@@ -1388,18 +2192,28 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
                             )
                         )
                     )
-                } else {
-                    it.result(Result.success(Unit))
                 }
-                true
-            } else {
-                false
+            } catch (e: Exception) {
+                UniversalBleLogger.logError(
+                    "Subscription completion delivery failed: $e"
+                )
             }
         }
     }
 
     private fun isBluetoothAvailable(): Boolean {
         return bluetoothManager.isBluetoothEnabled()
+    }
+
+    /// Whether the controller can perform offloaded first-match (on-found)
+    /// filtering. Android rejects `CALLBACK_TYPE_FIRST_MATCH` with
+    /// `SCAN_FAILED_FEATURE_UNSUPPORTED` unless offloaded filtering is supported
+    /// (`BluetoothLeScanner.isSettingsConfigAllowedForScan`). The framework also
+    /// checks available hardware tracking filters there, but that check uses a
+    /// hidden API, so the Dart layer stays the cross-platform guarantee.
+    private fun supportsFirstMatchScan(): Boolean {
+        val adapter = bluetoothManager.adapter ?: return false
+        return adapter.isOffloadedFilteringSupported
     }
 
     private fun setCachedServices(deviceId: String, services: List<String>) {
@@ -1428,7 +2242,14 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         characteristic: BluetoothGattCharacteristic,
         status: Int,
     ) {
-        onCharacteristicRead(gatt, characteristic, characteristic.value, status)
+        // characteristic.value is null on this legacy callback when the stack
+        // failed to unpack the response; passing it through aborted the read.
+        onCharacteristicRead(
+            gatt,
+            characteristic,
+            characteristic.value ?: byteArrayOf(),
+            status
+        )
     }
 
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
@@ -1436,10 +2257,17 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         gatt: BluetoothGatt,
         characteristic: BluetoothGattCharacteristic,
     ) {
-        onCharacteristicChanged(gatt, characteristic, characteristic.value)
+        onCharacteristicChanged(
+            gatt,
+            characteristic,
+            characteristic.value ?: byteArrayOf()
+        )
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (peripheralPlugin.handleActivityResult(requestCode, resultCode, data)) {
+            return true
+        }
         if (requestCode == bluetoothEnableRequestCode) {
             val future = bluetoothEnableRequestFuture ?: return false
             future(Result.success(resultCode == Activity.RESULT_OK))
@@ -1486,4 +2314,23 @@ class UniversalBlePlugin : UniversalBlePlatformChannel, BluetoothGattCallback(),
         return permissionHandler?.handlePermissionResult(requestCode, permissions, grantResults)
             ?: false
     }
+}
+
+/**
+ * Whether [other] addresses the same attribute as this descriptor. The
+ * framework resolves the descriptor it reports through the GATT client's
+ * current service list, so a `discoverServices()` completing between a CCCD
+ * write and its callback hands back new objects for the same attribute.
+ */
+private fun BluetoothGattDescriptor.sameAttributeAs(
+    other: BluetoothGattDescriptor,
+): Boolean {
+    // A descriptor the framework did not resolve through a characteristic
+    // cannot be identified: matching two of them would treat any CCCD as this
+    // one.
+    val characteristic = characteristic ?: return false
+    val otherCharacteristic = other.characteristic ?: return false
+    return uuid == other.uuid &&
+        characteristic.uuid == otherCharacteristic.uuid &&
+        characteristic.service?.uuid == otherCharacteristic.service?.uuid
 }

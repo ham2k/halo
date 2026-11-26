@@ -19,9 +19,7 @@ class BleCharacteristic {
   String uuid;
   List<CharacteristicProperty> properties;
   List<BleDescriptor> descriptors;
-
-  /// Metadata for this characteristic.
-  ({String deviceId, String serviceId})? metaData;
+  BleCharOperationMetadata? metaData;
 
   BleCharacteristic(String uuid, this.properties, this.descriptors)
     : uuid = BleUuidParser.string(uuid);
@@ -32,11 +30,14 @@ class BleCharacteristic {
     required String uuid,
     required this.properties,
     required this.descriptors,
-  }) : uuid = BleUuidParser.string(uuid),
-       metaData = (
-         deviceId: deviceId,
-         serviceId: BleUuidParser.string(serviceId),
-       );
+  }) : uuid = BleUuidParser.string(uuid) {
+    metaData = BleCharOperationMetadata(
+      deviceId: deviceId,
+      serviceId: BleUuidParser.string(serviceId),
+      characteristicId: uuid,
+    );
+    descriptors = descriptors.map((e) => e.copyWithMetadata(metaData)).toList();
+  }
 
   factory BleCharacteristic.fromJson(Map<String, dynamic> json) {
     final propertiesJson = (json['properties'] as List<dynamic>? ?? <dynamic>[])
@@ -78,16 +79,18 @@ class BleCharacteristic {
   }
 
   @override
-  int get hashCode => Object.hash(
-        uuid,
-        Object.hashAll(properties),
-        metaData,
-      );
+  int get hashCode => Object.hash(uuid, Object.hashAll(properties), metaData);
 }
 
 class BleDescriptor {
   String uuid;
   BleDescriptor(String uuid) : uuid = BleUuidParser.string(uuid);
+  BleCharOperationMetadata? metaData;
+
+  BleDescriptor copyWithMetadata(BleCharOperationMetadata? value) {
+    metaData = value;
+    return this;
+  }
 
   factory BleDescriptor.fromJson(Map<String, dynamic> json) {
     return BleDescriptor(json['uuid'] as String);
@@ -166,6 +169,17 @@ class BlePeripheralCharacteristic extends BleCharacteristic {
   List<PeripheralAttributePermission> permissions;
   Uint8List? value;
 
+  /// Optional stable identity for this characteristic instance.
+  ///
+  /// Services may contain several characteristics with the same [uuid] (HID
+  /// exposes one Report characteristic per report). Set a unique [instanceId]
+  /// to address them independently on Android and Apple platforms. Windows
+  /// rejects instance IDs; leave it `null` for UUID-only behaviour.
+  String? instanceId;
+
+  /// Require encrypted notification subscriptions on Apple. Ignored elsewhere.
+  bool requireEncryptedNotifications;
+
   @override
   List<BlePeripheralDescriptor> get descriptors =>
       super.descriptors.cast<BlePeripheralDescriptor>();
@@ -176,6 +190,8 @@ class BlePeripheralCharacteristic extends BleCharacteristic {
     List<BlePeripheralDescriptor> descriptors = const [],
     required this.permissions,
     this.value,
+    this.instanceId,
+    this.requireEncryptedNotifications = false,
   }) : super(uuid, properties, descriptors);
 
   factory BlePeripheralCharacteristic.fromJson(Map<String, dynamic> json) {
@@ -207,6 +223,9 @@ class BlePeripheralCharacteristic extends BleCharacteristic {
       value: valueList == null || valueList.isEmpty
           ? null
           : Uint8List.fromList(valueList.whereType<int>().toList()),
+      instanceId: json['instanceId'] as String?,
+      requireEncryptedNotifications:
+          json['requireEncryptedNotifications'] as bool? ?? false,
     );
   }
 
@@ -217,6 +236,8 @@ class BlePeripheralCharacteristic extends BleCharacteristic {
     'descriptors': descriptors.map((e) => e.toJson()).toList(),
     'permissions': permissions.map((e) => e.name).toList(),
     'value': value?.toList(),
+    'instanceId': instanceId,
+    'requireEncryptedNotifications': requireEncryptedNotifications,
   };
 
   PeripheralCharacteristic toPeripheralCharacteristic() =>
@@ -228,6 +249,8 @@ class BlePeripheralCharacteristic extends BleCharacteristic {
             .map((e) => e.toPeripheralDescriptor())
             .toList(),
         value: value,
+        instanceId: instanceId,
+        requireEncryptedNotifications: requireEncryptedNotifications,
       );
 }
 
@@ -280,4 +303,18 @@ PeripheralAttributePermission? _permissionFromName(String permissionName) {
   } catch (_) {
     return null;
   }
+}
+
+/// Metadata attached with [BleCharacteristic] or [BleDescriptor] to use with
+/// BLE operations
+class BleCharOperationMetadata {
+  String deviceId;
+  String serviceId;
+  String characteristicId;
+
+  BleCharOperationMetadata({
+    required this.deviceId,
+    required this.serviceId,
+    required this.characteristicId,
+  });
 }

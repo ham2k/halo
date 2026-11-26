@@ -1,6 +1,7 @@
 import CoreBluetooth
 
 #if os(iOS)
+  import AccessorySetupKit
   import Flutter
   import UIKit
 #elseif os(OSX)
@@ -27,6 +28,7 @@ public class UniversalBlePlugin: NSObject, FlutterPlugin {
       // relaunch (see activateStateRestoration).
       api.activateStateRestoration()
     #endif
+    UniversalBleDarwinPeripheralChannelSetup.setUp(binaryMessenger: messenger, api: peripheralApi)
     UniversalBlePeripheralChannelSetup.setUp(
       binaryMessenger: messenger,
       api: peripheralApi
@@ -34,25 +36,48 @@ public class UniversalBlePlugin: NSObject, FlutterPlugin {
   }
 }
 
-private var discoveredPeripherals = [String: CBPeripheral]()
-
-// Cache last advertised local name for peripherals
-// since iOS and MacOS don't do that for system devices
-private var advertisementNameCache = [String: String]()
-
 private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentralManagerDelegate, CBPeripheralDelegate {
   // Identifier CoreBluetooth uses to restore this central across relaunches.
   static let stateRestorationIdentifier = "com.universalble.central.restoration"
 
   #if os(iOS)
     /// True when the host app declares the `bluetooth-central` background mode.
-    /// State restoration and eager manager creation are only enabled in that case.
     private static let hasBluetoothCentralBackgroundMode: Bool = {
       guard let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] else {
         return false
       }
       return modes.contains("bluetooth-central")
     }()
+
+    /// Whether the central manager uses CoreBluetooth state restoration: when
+    /// the host app declares the `bluetooth-central` background mode, unless it
+    /// sets `UniversalBleCentralStateRestoration` to NO in its Info.plist.
+    private static let usesStateRestoration: Bool = {
+      guard hasBluetoothCentralBackgroundMode else { return false }
+      guard let value = Bundle.main.object(forInfoDictionaryKey: "UniversalBleCentralStateRestoration") else {
+        return true
+      }
+      if let boolValue = value as? Bool {
+        return boolValue
+      }
+      if let stringValue = value as? String {
+        return (stringValue as NSString).boolValue
+      }
+      return true
+    }()
+
+    /// Which engine of the process owns [stateRestorationIdentifier]. One
+    /// owner per identifier per process: CoreBluetooth marks a second manager
+    /// created with an identifier already in use as unsupported, so when
+    /// several FlutterEngines run in one process only one of them restores and
+    /// the others get a manager without restoration. The bookkeeping lives in
+    /// `UniversalBleCentralRestorationOwner` so it can be tested without
+    /// CoreBluetooth; ownership is weak, so it ends when the owning engine is
+    /// deallocated. An engine that has already created its manager never
+    /// regains restoration after that: its manager stays without an identifier
+    /// for its lifetime, and only an engine that registers later can pick the
+    /// identifier up.
+    private static let restorationOwners = UniversalBleCentralRestorationOwner()
 
     private static var hasBluetoothPermission: Bool {
       CBCentralManager.authorization == .allowedAlways
@@ -74,17 +99,33 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
   var callbackChannel: UniversalBleCallbackChannel
   private var universalBleFilterUtil = UniversalBleFilterUtil()
   #if os(iOS)
+    /// Whether the manager has been created. `claimRestoration` must run
+    /// before that is the case.
+    private var managerIsCreated = false
     private lazy var manager: CBCentralManager = {
-      if Self.hasBluetoothCentralBackgroundMode {
-        return CBCentralManager(
+      let manager: CBCentralManager
+      if Self.usesStateRestoration, claimRestoration(Self.stateRestorationIdentifier) {
+        manager = CBCentralManager(
           delegate: self,
           queue: nil,
           options: [
-            CBCentralManagerOptionRestoreIdentifierKey: BleCentralDarwin.stateRestorationIdentifier,
+            CBCentralManagerOptionRestoreIdentifierKey: Self.stateRestorationIdentifier,
           ]
         )
+      } else {
+        // The only place a denied claim is logged: `activateStateRestoration`
+        // also claims, but it creates nothing when it loses, and this engine
+        // reaches the denial again here, at the decision that matters.
+        if Self.usesStateRestoration {
+          UniversalBleLogger.shared.logInfo(
+            "central state restoration identifier \(Self.stateRestorationIdentifier) is owned by another live engine; " +
+              "creating a manager without restoration"
+          )
+        }
+        manager = CBCentralManager(delegate: self, queue: nil)
       }
-      return CBCentralManager(delegate: self, queue: nil)
+      managerIsCreated = true
+      return manager
     }()
   #else
     // macOS does not support CoreBluetooth state restoration.
@@ -95,12 +136,28 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
   private var activeServiceDiscoveries: [String: UniversalBleAsyncServiceDiscovery] = [:]
   private var characteristicReadFutures = [CharacteristicReadFuture]()
   private var characteristicWriteFutures = [CharacteristicWriteFuture]()
-  private var characteristicWriteWithoutResponseFutures = [CharacteristicWriteFuture]()
+  private var pendingWriteWithoutResponse = [PendingWriteWithoutResponse]()
   private var characteristicNotifyFutures = [CharacteristicNotifyFuture]()
+  private var descriptorReadFutures = [DescriptorReadFuture]()
+  private var descriptorWriteFutures = [DescriptorWriteFuture]()
   private var discoverServicesFutures = [DiscoverServicesFuture]()
   private var rssiReadFutures = [RssiReadFuture]()
   private var isManageScanning = false
   private var autoConnectDevices = Set<String>()
+  /// The peripheral object this plugin routes a device's callbacks to, keyed by
+  /// the UUID CoreBluetooth reports. Object identity, not `CBPeripheral.state`,
+  /// separates an owner that can still complete its writes from a superseded
+  /// one; see `WriteOwnership.isAbandoned`.
+  private var routedPeripheralByDevice = [String: CBPeripheral]()
+  #if os(iOS)
+    private var accessorySetupManager: AnyObject?
+  #endif
+
+  // Per plugin instance (one per FlutterEngine): the peripheral lookup and the
+  // last advertised names seen by this central. Keeping them here rather than at
+  // file scope means a `connect()` never adopts a `CBPeripheral` created by
+  // another engine, whose delegate is wired to an engine that may already be gone.
+  private let peripheralCache = PeripheralCache()
 
   init(callbackChannel: UniversalBleCallbackChannel) {
     self.callbackChannel = callbackChannel
@@ -113,9 +170,45 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
     /// granted, so CoreBluetooth can deliver `willRestoreState:` when a managed
     /// peripheral relaunches the app. Otherwise creation stays deferred until
     /// a central BLE API (e.g. `startScan`, `connect`) is called.
+    ///
+    /// Restoration belongs to the first engine that registers, not to the first
+    /// one to use BLE. That holds whenever authorization is already granted:
+    /// this runs from `register(with:)` for every engine that has the background
+    /// mode and permission, so a background or headless engine created before
+    /// the UI engine holds the identifier and re-adopts restored peripherals,
+    /// while the UI engine gets a manager without restoration. Only the owning
+    /// engine creates its manager early; the others could not restore anyway.
+    ///
+    /// On a fresh install it is the first engine to *use* BLE instead: while
+    /// authorization is `.notDetermined` no engine claims at registration, and
+    /// the first engine whose manager is created after the grant wins.
     func activateStateRestoration() {
-      guard Self.hasBluetoothCentralBackgroundMode, Self.hasBluetoothPermission else { return }
+      guard Self.usesStateRestoration, Self.hasBluetoothPermission,
+            claimRestoration(Self.stateRestorationIdentifier) else { return }
       _ = manager
+    }
+
+    /// Takes ownership of [identifier] for this engine unless another live
+    /// engine of the process already owns it.
+    ///
+    /// Must run before [manager] is created, which both call sites guarantee:
+    /// one is inside the manager's lazy initialiser, the other runs at
+    /// registration. Claiming after the manager exists would leave the engine
+    /// holding an identifier its live manager does not use, and no other engine
+    /// of the process could restore until this one is torn down.
+    private func claimRestoration(_ identifier: String) -> Bool {
+      // A late claim would take an identifier this engine's live manager does
+      // not use, keeping it from every other engine of the process. That cannot
+      // happen through the two call sites above, but is refused rather than
+      // asserted so a future call site cannot do it silently in release builds.
+      guard !managerIsCreated else {
+        UniversalBleLogger.shared.logError(
+          "claimRestoration(\(identifier)) ran after this engine created its central manager; " +
+            "the identifier was not claimed"
+        )
+        return false
+      }
+      return Self.restorationOwners.claim(identifier, for: self)
     }
   #endif
 
@@ -167,7 +260,7 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
     completion(Result.failure(createFlutterError(code: .notSupported)))
   }
 
-  func startScan(filter: UniversalScanFilter?, config _: UniversalScanConfig?) throws {
+  func startScan(filter: UniversalScanFilter?, config: UniversalScanConfig?) throws {
     // If filter has any other filter other than official one
     let usesCustomFilters = filter?.usesCustomFilters ?? false
 
@@ -176,15 +269,19 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
 
     if usesCustomFilters {
       UniversalBleLogger.shared.logInfo("Using Custom Filters")
-      universalBleFilterUtil.scanFilter = filter
-      universalBleFilterUtil.scanFilterServicesUUID = withServices
+      universalBleFilterUtil.configure(scanFilter: filter)
       withServices = []
     } else {
-      universalBleFilterUtil.scanFilter = nil
-      universalBleFilterUtil.scanFilterServicesUUID = []
+      universalBleFilterUtil.configure(scanFilter: nil)
     }
 
-    let options = [CBCentralManagerScanOptionAllowDuplicatesKey: true]
+    // When the caller opts into de-duplication, omit the allow-duplicates key so
+    // CoreBluetooth coalesces repeated discoveries of a peripheral instead of
+    // reporting every advertisement packet (battery friendly). The Dart layer
+    // enforces the once-per-scan-session guarantee. Defaults to `true` otherwise.
+    let options: [String: Any]? = (config?.skipDuplicates == true)
+      ? nil
+      : [CBCentralManagerScanOptionAllowDuplicatesKey: true]
 
     manager.scanForPeripherals(withServices: withServices, options: options)
     isManageScanning = true
@@ -202,13 +299,31 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
     return isManageScanning
   }
 
+  func requestDevice(options: AppleAccessorySetupOptions, completion: @escaping (Result<UniversalDevicePickerResult, Error>) -> Void) {
+    #if os(iOS)
+      guard #available(iOS 18.0, *) else {
+        completion(.failure(createFlutterError(code: .notSupported, message: "AccessorySetupKit requires iOS 18 or later")))
+        return
+      }
+      getAccessorySetupManager().showPicker(options: options, completion: completion)
+    #else
+      completion(.failure(createFlutterError(code: .notSupported, message: "AccessorySetupKit is only supported on iOS 18+")))
+    #endif
+  }
+
   func setLogLevel(logLevel: BleLogLevel) throws {
     UniversalBleLogger.shared.setLogLevel(logLevel)
   }
 
   func connect(deviceId: String, autoConnect: Bool?, platformConfig: ConnectionPlatformConfig?) throws {
-    let peripheral = try deviceId.getPeripheral(manager: manager)
+    let peripheral = try peripheralCache.get(deviceId, manager: manager)
     peripheral.delegate = self
+    // Route callbacks for this device to this object from now on. A pending
+    // write submitted through a predecessor is settled here rather than left to
+    // the next disconnection: CoreBluetooth will not deliver its completion.
+    let replacedError = createFlutterError(code: .deviceDisconnected, message: "Peripheral replaced")
+    routedPeripheralByDevice[Self.routedKey(peripheral)] = peripheral
+    failWritesOfAbandonedOwners(deviceId: deviceId, with: replacedError)
     let shouldAutoConnect = autoConnect ?? false
 
     var options: [String: Any] = [:]
@@ -257,130 +372,184 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
 
   func disconnect(deviceId: String) throws {
     autoConnectDevices.remove(deviceId)
-    guard let peripheral = deviceId.findPeripheral(manager: manager) else {
-      callbackChannel.onConnectionChanged(deviceId: deviceId, connected: false, error: nil) { _ in }
-      cleanUpConnection(deviceId: deviceId)
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
+      routedPeripheralByDevice.removeValue(forKey: Self.routedKey(deviceId))
+      callbackChannel.onConnectionChanged(deviceId: deviceId, connected: false, error: nil, errorCode: nil, nativeErrorCode: nil) { _ in }
+      cleanUpConnectionForDevice(deviceId: deviceId)
       return
     }
     if peripheral.state != CBPeripheralState.disconnected {
       manager.cancelPeripheralConnection(peripheral)
     }
-    cleanUpConnection(deviceId: deviceId)
+    routedPeripheralByDevice.removeValue(forKey: Self.routedKey(peripheral))
+    cleanUpConnectionForDevice(deviceId: deviceId)
   }
 
   func getConnectionState(deviceId: String) throws -> BleConnectionState {
-    guard let peripheral = deviceId.findPeripheral(manager: manager) else {
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
       return .disconnected
     }
-    switch peripheral.state {
-    case .connecting:
-      return .connecting
-    case .connected:
-      return .connected
-    case .disconnecting:
-      return .disconnecting
-    case .disconnected:
-      return .disconnected
-    @unknown default:
-      return .disconnected
+    return peripheral.state.toBleConnectionState
+  }
+
+  /// Fails the pending work of `deviceId`, including the writes submitted by
+  /// `peripheral`.
+  ///
+  /// `peripheral` is required so that no call site can silently fall back to
+  /// removing writes by device id alone. A caller that holds no peripheral
+  /// object uses `cleanUpConnectionForDevice(deviceId:)` instead.
+  func cleanUpConnection(deviceId: String, peripheral: CBPeripheral) {
+    cleanUpConnection(deviceId: deviceId, writeOwner: peripheral)
+    // A disconnection is reported for one object per UUID. A write submitted
+    // through a predecessor object with the same UUID has no callback left to
+    // settle it, and retirement on the write path only happens if the app
+    // writes to this device again, so settle those writes here.
+    failWritesOfAbandonedOwners(
+      deviceId: deviceId,
+      with: createFlutterError(code: .deviceDisconnected, message: "Device Disconnected")
+    )
+  }
+
+  /// Device-wide variant: fails every pending write for `deviceId`, whichever
+  /// peripheral object submitted it. Only an explicit `disconnect` uses it,
+  /// because the caller has no object to attribute the writes to.
+  func cleanUpConnectionForDevice(deviceId: String) {
+    cleanUpConnection(deviceId: deviceId, writeOwner: nil)
+  }
+
+  /// Marks `peripheral` as the object the plugin routes a device's callbacks to.
+  /// `nil` clears the device after a disconnection.
+  private func setRoutedPeripheral(_ peripheral: CBPeripheral?, for deviceId: String) {
+    let key = Self.routedKey(deviceId)
+    if let peripheral = peripheral {
+      routedPeripheralByDevice[key] = peripheral
+    } else {
+      routedPeripheralByDevice.removeValue(forKey: key)
     }
   }
 
-  func cleanUpConnection(deviceId: String) {
-    characteristicReadFutures.removeAll { future in
-      if future.deviceId == deviceId {
-        future.result(
-          Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected"))
-        )
-        return true
-      }
-      return false
+  /// Clears the routed object only if it is `peripheral`, so a late callback
+  /// from a superseded object cannot forget the current one.
+  private func clearRoutedPeripheral(_ peripheral: CBPeripheral) {
+    let key = Self.routedKey(peripheral)
+    if routedPeripheralByDevice[key] === peripheral {
+      routedPeripheralByDevice.removeValue(forKey: key)
     }
-    characteristicWriteFutures.removeAll { future in
-      if future.deviceId == deviceId {
-        future.result(
-          Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected"))
-        )
-        return true
-      }
-      return false
-    }
-    characteristicNotifyFutures.removeAll { future in
-      if future.deviceId == deviceId {
-        future.result(
-          Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected"))
-        )
-        return true
-      }
-      return false
-    }
-    discoverServicesFutures.removeAll { future in
-      if future.deviceId == deviceId {
-        future.result(
-          Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected"))
-        )
-        return true
-      }
-      return false
-    }
-    rssiReadFutures.removeAll { future in
-      if future.deviceId == deviceId {
-        future.result(
-          Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected"))
-        )
-        return true
-      }
-      return false
-    }
-    activeServiceDiscoveries[deviceId]?.cleanup()
-    activeServiceDiscoveries[deviceId] = nil
   }
 
-  func discoverServices(deviceId: String, withDescriptors: Bool, completion: @escaping (Result<[UniversalBleService], Error>) -> Void) {
-    guard let peripheral = deviceId.findPeripheral(manager: manager) else {
+  /// Device ids reach this file in whichever casing the caller used, while the
+  /// routed map is keyed by the UUID CoreBluetooth reports.
+  private static func routedKey(_ deviceId: String) -> String {
+    UUID(uuidString: deviceId)?.uuidString ?? deviceId
+  }
+
+  private static func routedKey(_ peripheral: CBPeripheral) -> String {
+    peripheral.uuid.uuidString
+  }
+
+  /// Fails the writes for `deviceId` whose owner can no longer complete them:
+  /// the owner is not the object the plugin routes this device's callbacks to,
+  /// or that object is not connected. Unlike `cleanUpConnectionForDevice`, it
+  /// leaves writes with a live owner alone.
+  private func failWritesOfAbandonedOwners(deviceId: String, with error: PigeonError) {
+    let routedOwner = routedPeripheralByDevice[Self.routedKey(deviceId)]
+    let isConnected: (AnyObject) -> Bool = { ($0 as? CBPeripheral)?.state == .connected }
+    let abandoned = characteristicWriteFutures.removeWrites(deviceId: deviceId) { request in
+      WriteOwnership.isAbandoned(owner: request.writeOwner, routedOwner: routedOwner, isConnected: isConnected)
+    }
+    let abandonedQueued = pendingWriteWithoutResponse.removeWrites(deviceId: deviceId) { request in
+      WriteOwnership.isAbandoned(owner: request.writeOwner, routedOwner: routedOwner, isConnected: isConnected)
+    }
+    abandoned.forEach { $0.fail(with: error) }
+    abandonedQueued.forEach { $0.fail(with: error) }
+  }
+
+  private func cleanUpConnection(deviceId: String, writeOwner: CBPeripheral?) {
+    let error = createFlutterError(code: .deviceDisconnected, message: "Device Disconnected")
+
+    characteristicReadFutures.failAndRemoveAll(matching: deviceId, with: error)
+    let writes = writeOwner.map { characteristicWriteFutures.removeWrites(deviceId: deviceId, owner: $0) }
+      ?? characteristicWriteFutures.removeWrites(deviceId: deviceId)
+    let queuedWrites = writeOwner.map { pendingWriteWithoutResponse.removeWrites(deviceId: deviceId, owner: $0) }
+      ?? pendingWriteWithoutResponse.removeWrites(deviceId: deviceId)
+    writes.forEach { $0.fail(with: error) }
+    queuedWrites.forEach { $0.fail(with: error) }
+    characteristicNotifyFutures.failAndRemoveAll(matching: deviceId, with: error)
+    descriptorReadFutures.failAndRemoveAll(matching: deviceId, with: error)
+    descriptorWriteFutures.failAndRemoveAll(matching: deviceId, with: error)
+    rssiReadFutures.failAndRemoveAll(matching: deviceId, with: error)
+
+    // Cancel and fail any active service discovery for this device
+    let matchingKeys = activeServiceDiscoveries.keys.filter { $0.caseInsensitiveCompare(deviceId) == .orderedSame }
+    let discoveriesToCancel = matchingKeys.compactMap { activeServiceDiscoveries.removeValue(forKey: $0) }
+    for discovery in discoveriesToCancel {
+      discovery.cancel(error: error)
+    }
+
+    discoverServicesFutures.failAndRemoveAll(matching: deviceId, with: error)
+  }
+
+  func discoverServices(deviceId: String, withDescriptors: Bool, platformConfig: DiscoverServicesPlatformConfig?, completion: @escaping (Result<[UniversalBleService], Error>) -> Void) {
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
       completion(
         Result.failure(createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(deviceId)"))
       )
       return
     }
 
-    // Check if discovery is already in progress
-    if activeServiceDiscoveries[deviceId] != nil {
-      UniversalBleLogger.shared.logWarning("Services discovery already in progress for :\(deviceId), waiting for completion.")
-      discoverServicesFutures.append(DiscoverServicesFuture(deviceId: deviceId, result: completion))
+    guard peripheral.state == .connected else {
+      completion(
+        Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected"))
+      )
       return
     }
 
-    let wrappedCompletion: (Result<[UniversalBleService], Error>) -> Void = { result in
+    let normalizedDeviceId = peripheral.uuid.uuidString
+
+    // Check if discovery is already in progress
+    if activeServiceDiscoveries[normalizedDeviceId] != nil {
+      UniversalBleLogger.shared.logWarning("Services discovery already in progress for :\(normalizedDeviceId), waiting for completion.")
+      discoverServicesFutures.append(DiscoverServicesFuture(deviceId: normalizedDeviceId, result: completion))
+      return
+    }
+
+    let wrappedCompletion: (Result<[UniversalBleService], Error>) -> Void = { [weak self] result in
+      guard let self = self else { return }
       completion(result)
       self.discoverServicesFutures.removeAll { future in
-        if future.deviceId == deviceId {
+        if future.deviceId.caseInsensitiveCompare(normalizedDeviceId) == .orderedSame {
           future.result(result)
           return true
         }
         return false
       }
-      self.activeServiceDiscoveries[deviceId] = nil
+      self.activeServiceDiscoveries.removeValue(forKey: normalizedDeviceId)
     }
 
     let discovery = UniversalBleAsyncServiceDiscovery(
       peripheral: peripheral,
-      deviceId: deviceId,
+      deviceId: normalizedDeviceId,
       withDescriptors: withDescriptors,
+      timeoutSeconds: UniversalBleAsyncServiceDiscovery.timeoutSeconds(for: platformConfig),
       completion: wrappedCompletion
     )
 
-    activeServiceDiscoveries[deviceId] = discovery
+    activeServiceDiscoveries[normalizedDeviceId] = discovery
     discovery.startDiscovery()
   }
 
   func setNotifiable(deviceId: String, service: String, characteristic: String, bleInputProperty: BleInputProperty, completion: @escaping (Result<Void, any Error>) -> Void) {
     UniversalBleLogger.shared.logDebug("SET_NOTIFY -> \(deviceId) \(service) \(characteristic) input=\(bleInputProperty)")
-    guard let peripheral = deviceId.findPeripheral(manager: manager) else {
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
       completion(Result.failure(createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(deviceId)")))
       return
     }
 
+    // A settled disconnection discards the attribute tree: check the link first.
+    guard peripheral.state == .connected else {
+      completion(Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected")))
+      return
+    }
     guard let gattCharacteristic = peripheral.getCharacteristic(characteristic, of: service) else {
       completion(Result.failure(createFlutterError(code: .characteristicNotFound, message: "Unknown characteristic:\(characteristic)")))
       return
@@ -403,8 +572,13 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
 
   func readValue(deviceId: String, service: String, characteristic: String, completion: @escaping (Result<FlutterStandardTypedData, Error>) -> Void) {
     UniversalBleLogger.shared.logDebug("READ -> \(deviceId) \(service) \(characteristic)")
-    guard let peripheral = deviceId.findPeripheral(manager: manager) else {
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
       completion(Result.failure(createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(self)")))
+      return
+    }
+    // A settled disconnection discards the attribute tree: check the link first.
+    guard peripheral.state == .connected else {
+      completion(Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected")))
       return
     }
     guard let gattCharacteristic = peripheral.getCharacteristic(characteristic, of: service) else {
@@ -421,8 +595,13 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
 
   func writeValue(deviceId: String, service: String, characteristic: String, value: FlutterStandardTypedData, bleOutputProperty: BleOutputProperty, completion: @escaping (Result<Void, Error>) -> Void) {
     UniversalBleLogger.shared.logDebug("WRITE -> \(deviceId) \(service) \(characteristic) len=\(value.data.count) property=\(bleOutputProperty)")
-    guard let peripheral = deviceId.findPeripheral(manager: manager) else {
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
       completion(Result.failure(createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(self)")))
+      return
+    }
+    // A settled disconnection discards the attribute tree: check the link first.
+    guard peripheral.state == .connected else {
+      completion(Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected")))
       return
     }
     guard let gattCharacteristic = peripheral.getCharacteristic(characteristic, of: service) else {
@@ -430,34 +609,134 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
       return
     }
 
-    let type = bleOutputProperty == .withoutResponse ? CBCharacteristicWriteType.withoutResponse : CBCharacteristicWriteType.withResponse
+    // Reject unsupported operations before retiring any previous owner's work.
+    let supportsWrite = bleOutputProperty == .withResponse
+      ? gattCharacteristic.properties.contains(.write)
+      : gattCharacteristic.properties.contains(.writeWithoutResponse)
+    if !supportsWrite {
+      let code: UniversalBleErrorCode = bleOutputProperty == .withResponse
+        ? .characteristicDoesNotSupportWrite : .characteristicDoesNotSupportWriteWithoutResponse
+      // Keep the per-case message Android emits so the two platforms agree.
+      let message = bleOutputProperty == .withResponse
+        ? "Characteristic does not support write withResponse"
+        : "Characteristic does not support write withoutResponse"
+      completion(.failure(createFlutterError(code: code, message: message)))
+      return
+    }
 
-    if type == CBCharacteristicWriteType.withResponse {
-      if !gattCharacteristic.properties.contains(.write) {
-        completion(Result.failure(createFlutterError(code: .characteristicDoesNotSupportWrite, message: "Characteristic does not support write withResponse")))
-        return
-      }
-    } else if type == CBCharacteristicWriteType.withoutResponse {
-      if !gattCharacteristic.properties.contains(.writeWithoutResponse) {
-        completion(Result.failure(createFlutterError(code: .characteristicDoesNotSupportWriteWithoutResponse, message: "Characteristic does not support write withoutResponse")))
-        return
+    // A replacement object has no callback path for its predecessor's writes,
+    // so leaving them pending would only hang until the Dart timeout. Failing
+    // them is a deliberate trade-off: CoreBluetooth may already have accepted a
+    // predecessor's write, in which case that write can still reach the device
+    // even though the caller is told it was disconnected.
+    let staleError = createFlutterError(code: .deviceDisconnected, message: "Peripheral replaced")
+    let staleWrites = characteristicWriteFutures.removeWrites(deviceId: deviceId, excludingOwner: peripheral)
+    let staleQueuedWrites = pendingWriteWithoutResponse.removeWrites(deviceId: deviceId, excludingOwner: peripheral)
+    staleWrites.forEach { $0.fail(with: staleError) }
+    staleQueuedWrites.forEach { $0.fail(with: staleError) }
+
+    switch bleOutputProperty {
+    case .withResponse:
+      characteristicWriteFutures.append(CharacteristicWriteFuture(peripheral: peripheral, deviceId: deviceId, characteristicId: gattCharacteristic.uuid.uuidStr, serviceId: gattCharacteristic.service?.uuid.uuidStr, result: completion))
+      peripheral.writeValue(value.data, for: gattCharacteristic, type: .withResponse)
+    case .withoutResponse:
+
+      if peripheral.canSendWriteWithoutResponse {
+        peripheral.writeValue(value.data, for: gattCharacteristic, type: .withoutResponse)
+        completion(Result.success(()))
+      } else {
+        pendingWriteWithoutResponse.append(
+          PendingWriteWithoutResponse(
+            peripheral: peripheral,
+            deviceId: deviceId,
+            characteristic: gattCharacteristic,
+            data: value.data,
+            result: completion
+          )
+        )
       }
     }
-    peripheral.writeValue(value.data, for: gattCharacteristic, type: type)
+  }
 
-    // Wait for future response
-    let future = CharacteristicWriteFuture(deviceId: deviceId, characteristicId: gattCharacteristic.uuid.uuidStr, serviceId: gattCharacteristic.service?.uuid.uuidStr, result: completion)
-    if type == CBCharacteristicWriteType.withResponse {
-      characteristicWriteFutures.append(future)
-    } else {
-      characteristicWriteWithoutResponseFutures.append(future)
+  func readDescriptorValue(deviceId: String, service: String, characteristic: String, descriptor: String, completion: @escaping (Result<FlutterStandardTypedData, Error>) -> Void) {
+    UniversalBleLogger.shared.logDebug("READ_DESCRIPTOR -> \(deviceId) \(service) \(characteristic) \(descriptor)")
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
+      completion(Result.failure(createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(deviceId)")))
+      return
     }
+    // Same precedence as the characteristic paths.
+    guard peripheral.state == .connected else {
+      completion(Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected")))
+      return
+    }
+    guard let gattDescriptor = peripheral.getDescriptor(descriptor, for: characteristic, of: service) else {
+      completion(Result.failure(createFlutterError(code: .characteristicNotFound, message: "Descriptor not found:\(descriptor)")))
+      return
+    }
+    peripheral.readValue(for: gattDescriptor)
+    descriptorReadFutures.append(DescriptorReadFuture(
+      deviceId: deviceId,
+      descriptorId: gattDescriptor.uuid.uuidStr,
+      characteristicId: gattDescriptor.characteristic?.uuid.uuidStr ?? characteristic,
+      serviceId: gattDescriptor.characteristic?.service?.uuid.uuidStr ?? service,
+      result: completion
+    ))
+  }
+
+  func writeDescriptorValue(deviceId: String, service: String, characteristic: String, descriptor: String, value: FlutterStandardTypedData, completion: @escaping (Result<Void, Error>) -> Void) {
+    UniversalBleLogger.shared.logDebug("WRITE_DESCRIPTOR -> \(deviceId) \(service) \(characteristic) \(descriptor) len=\(value.data.count)")
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
+      completion(Result.failure(createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(deviceId)")))
+      return
+    }
+    // Same precedence as the characteristic paths.
+    guard peripheral.state == .connected else {
+      completion(Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected")))
+      return
+    }
+    guard let gattDescriptor = peripheral.getDescriptor(descriptor, for: characteristic, of: service) else {
+      completion(Result.failure(createFlutterError(code: .characteristicNotFound, message: "Descriptor not found:\(descriptor)")))
+      return
+    }
+
+    // CoreBluetooth throws NSInternalInconsistencyException if writeValue:forDescriptor: is called on CCCD (0x2902).
+    // CoreBluetooth requires using setNotifyValue:forCharacteristic: for CCCD.
+    let cccdUUID = CBUUID(string: CBUUIDClientCharacteristicConfigurationString)
+    let fullCccdUUID = CBUUID(string: "00002902-0000-1000-8000-00805f9b34fb")
+    if gattDescriptor.uuid == cccdUUID || gattDescriptor.uuid == fullCccdUUID {
+      guard let gattCharacteristic = gattDescriptor.characteristic else {
+        completion(Result.failure(createFlutterError(code: .characteristicNotFound, message: "Characteristic not found for descriptor")))
+        return
+      }
+      let enable = value.data.contains { $0 != 0 }
+      peripheral.setNotifyValue(enable, for: gattCharacteristic)
+      characteristicNotifyFutures.append(CharacteristicNotifyFuture(
+        deviceId: deviceId,
+        characteristicId: gattCharacteristic.uuid.uuidStr,
+        serviceId: gattCharacteristic.service?.uuid.uuidStr,
+        result: completion
+      ))
+      return
+    }
+
+    peripheral.writeValue(value.data, for: gattDescriptor)
+    descriptorWriteFutures.append(DescriptorWriteFuture(
+      deviceId: deviceId,
+      descriptorId: gattDescriptor.uuid.uuidStr,
+      characteristicId: gattDescriptor.characteristic?.uuid.uuidStr ?? characteristic,
+      serviceId: gattDescriptor.characteristic?.service?.uuid.uuidStr ?? service,
+      result: completion
+    ))
   }
 
   func requestMtu(deviceId: String, expectedMtu _: Int64, completion: @escaping (Result<Int64, Error>) -> Void) {
     UniversalBleLogger.shared.logDebug("REQUEST_MTU -> \(deviceId)")
-    guard let peripheral = deviceId.findPeripheral(manager: manager) else {
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
       completion(Result.failure(createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(self)")))
+      return
+    }
+    guard peripheral.state == .connected else {
+      completion(Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected")))
       return
     }
     let mtu = peripheral.maximumWriteValueLength(for: CBCharacteristicWriteType.withoutResponse)
@@ -476,8 +755,12 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
 
   func readRssi(deviceId: String, completion: @escaping (Result<Int64, Error>) -> Void) {
     UniversalBleLogger.shared.logDebug("READ_RSSI -> \(deviceId)")
-    guard let peripheral = deviceId.findPeripheral(manager: manager) else {
+    guard let peripheral = peripheralCache.find(deviceId, manager: manager) else {
       completion(Result.failure(createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(deviceId)")))
+      return
+    }
+    guard peripheral.state == .connected else {
+      completion(Result.failure(createFlutterError(code: .deviceDisconnected, message: "Device Disconnected")))
       return
     }
     peripheral.readRSSI()
@@ -492,9 +775,29 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
     completion(Result.failure(createFlutterError(code: .notImplemented)))
   }
 
-  func unPair(deviceId _: String) throws {
-    throw createFlutterError(code: .notSupported)
+  func unPair(deviceId: String, completion: @escaping (Result<Void, Error>) -> Void) {
+    #if os(iOS)
+      guard #available(iOS 18.0, *) else {
+        completion(.failure(createFlutterError(code: .notSupported, message: "AccessorySetupKit requires iOS 18 or later")))
+        return
+      }
+      getAccessorySetupManager().removeAccessory(deviceId: deviceId, completion: completion)
+    #else
+      completion(.failure(createFlutterError(code: .notSupported, message: "AccessorySetupKit is only supported on iOS 18+")))
+    #endif
   }
+
+  #if os(iOS)
+    @available(iOS 18.0, *)
+    private func getAccessorySetupManager() -> AccessorySetupManager {
+      if let manager = accessorySetupManager as? AccessorySetupManager, !manager.isInvalidated {
+        return manager
+      }
+      let manager = AccessorySetupManager()
+      accessorySetupManager = manager
+      return manager
+    }
+  #endif
 
   func getSystemDevices(withServices: [String], completion: @escaping (Result<[UniversalBleScanResult], Error>) -> Void) {
     var servicesFilter = withServices
@@ -506,15 +809,18 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
     }
     let filterCBUUID = servicesFilter.map { CBUUID(string: $0) }
     let bleDevices = manager.retrieveConnectedPeripherals(withServices: filterCBUUID)
-    bleDevices.forEach { $0.saveCache() }
+    bleDevices.forEach { peripheralCache.remember($0) }
     completion(Result.success(bleDevices.map { peripheral in
       let id = peripheral.uuid.uuidString
-      let name = advertisementNameCache[id] ?? discoveredPeripherals[id]?.name ?? peripheral.name ?? ""
+      let name = peripheralCache.advertisedName(for: id)
+        ?? peripheralCache.cached(id)?.name ?? peripheral.name ?? ""
+      let timestampMicroseconds = Int64(Date().timeIntervalSince1970 * 1_000_000)
       return UniversalBleScanResult(
         deviceId: id,
         name: name,
         serviceData: nil,
-        timestamp: Int64(Date().timeIntervalSince1970 * 1000)
+        timestamp: timestampMicroseconds / 1000,
+        timestampMicroseconds: timestampMicroseconds
       )
     }))
   }
@@ -528,12 +834,12 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
       // lookup cache so the existing connection stays usable.
       for peripheral in peripherals {
         peripheral.delegate = self
-        peripheral.saveCache()
+        peripheralCache.remember(peripheral)
         let deviceId = peripheral.uuid.uuidString
         // Notify Dart if already connected; on a cold relaunch the Dart layer
         // re-subscribes on resume using the cached peripheral.
         if peripheral.state == .connected {
-          callbackChannel.onConnectionChanged(deviceId: deviceId, connected: true, error: nil) { _ in }
+          callbackChannel.onConnectionChanged(deviceId: deviceId, connected: true, error: nil, errorCode: nil, nativeErrorCode: nil) { _ in }
         }
       }
     }
@@ -556,12 +862,13 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
 
   public func centralManager(_: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
     // Store the discovered peripheral using its UUID as the key
-    peripheral.saveCache()
+    peripheralCache.remember(peripheral)
 
     // Extract manufacturer data and service UUIDs from the advertisement data
     let manufacturerData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
     let services = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID])
     let serviceDataDict = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data]
+    let connectable = advertisementData[CBAdvertisementDataIsConnectable] as? Bool
 
     var manufacturerDataList: [UniversalManufacturerData] = []
     var universalManufacturerData: UniversalManufacturerData? = nil
@@ -582,13 +889,19 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
 
     let advertisedName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
     let displayName = advertisedName ?? peripheral.name
-    advertisementNameCache[peripheral.uuid.uuidString] = displayName
+    peripheralCache.rememberAdvertisedName(displayName, for: peripheral.uuid.uuidString)
 
     // Apply custom filters and return early if the peripheral doesn't match
-    if !universalBleFilterUtil.filterDevice(name: displayName, manufacturerData: universalManufacturerData, services: services) {
+    if !universalBleFilterUtil.filterDevice(
+      name: displayName,
+      manufacturerData: universalManufacturerData,
+      services: services,
+      serviceData: serviceDataDict.map { Array($0.keys) }
+    ) {
       return
     }
 
+    let timestampMicroseconds = Int64(Date().timeIntervalSince1970 * 1_000_000)
     callbackChannel.onScanResult(result: UniversalBleScanResult(
       deviceId: peripheral.uuid.uuidString,
       name: displayName,
@@ -597,18 +910,25 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
       manufacturerDataList: manufacturerDataList,
       serviceData: serviceData,
       services: services?.map { $0.uuidStr },
-      timestamp: Int64(Date().timeIntervalSince1970 * 1000)
+      timestamp: timestampMicroseconds / 1000,
+      timestampMicroseconds: timestampMicroseconds,
+      connectable: connectable
     )) { _ in }
   }
 
   public func centralManager(_: CBCentralManager, didConnect peripheral: CBPeripheral) {
-    callbackChannel.onConnectionChanged(deviceId: peripheral.uuid.uuidString, connected: true, error: nil) { _ in }
+    setRoutedPeripheral(peripheral, for: peripheral.uuid.uuidString)
+    callbackChannel.onConnectionChanged(deviceId: peripheral.uuid.uuidString, connected: true, error: nil, errorCode: nil, nativeErrorCode: nil) { _ in }
   }
 
-  private func handlePeripheralDisconnection(deviceId: String, error: Error?) {
+  private func handlePeripheralDisconnection(peripheral: CBPeripheral, error: Error?) {
+    let deviceId = peripheral.uuid.uuidString
     autoConnectDevices.remove(deviceId)
-    callbackChannel.onConnectionChanged(deviceId: deviceId, connected: false, error: error?.localizedDescription) { _ in }
-    cleanUpConnection(deviceId: deviceId)
+    clearRoutedPeripheral(peripheral)
+    callbackChannel.onConnectionChanged(
+      deviceId: deviceId, connected: false, error: error?.localizedDescription, errorCode: error?.connectionErrorCode, nativeErrorCode: error?.nativeCode
+    ) { _ in }
+    cleanUpConnection(deviceId: deviceId, peripheral: peripheral)
   }
 
   public func centralManager(
@@ -622,72 +942,153 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
 
     if #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, *) {
       if isReconnecting {
+        cleanUpConnection(deviceId: deviceId, peripheral: peripheral)
         return
       }
     }
 
-    handlePeripheralDisconnection(deviceId: deviceId, error: error)
+    handlePeripheralDisconnection(peripheral: peripheral, error: error)
   }
 
   public func centralManager(_: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-    let deviceId = peripheral.uuid.uuidString
-    handlePeripheralDisconnection(deviceId: deviceId, error: error)
+    handlePeripheralDisconnection(peripheral: peripheral, error: error)
   }
 
   public func centralManager(_: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-    callbackChannel.onConnectionChanged(deviceId: peripheral.uuid.uuidString, connected: false, error: error?.localizedDescription) { _ in }
-    cleanUpConnection(deviceId: peripheral.uuid.uuidString)
+    clearRoutedPeripheral(peripheral)
+    callbackChannel.onConnectionChanged(
+      deviceId: peripheral.uuid.uuidString, connected: false, error: error?.localizedDescription, errorCode: error?.connectionErrorCode, nativeErrorCode: error?.nativeCode
+    ) { _ in }
+    cleanUpConnection(deviceId: peripheral.uuid.uuidString, peripheral: peripheral)
   }
 
   public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-    activeServiceDiscoveries[peripheral.identifier.uuidString]?.handleDidDiscoverServices(peripheral, error: error)
+    let deviceId = peripheral.uuid.uuidString
+    activeServiceDiscoveries[deviceId]?.handleDidDiscoverServices(peripheral, error: error)
   }
 
   public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-    activeServiceDiscoveries[peripheral.identifier.uuidString]?.handleDidDiscoverCharacteristicsFor(peripheral, service: service, error: error)
+    let deviceId = peripheral.uuid.uuidString
+    guard (service as AnyObject) is CBService else {
+      let actual = NSStringFromClass(type(of: service as AnyObject))
+      UniversalBleLogger.shared.logError("didDiscoverCharacteristicsFor received foreign object of type \(actual)")
+      activeServiceDiscoveries[deviceId]?.failForStaleGattCache(
+        location: "didDiscoverCharacteristicsFor (delegate received \(actual))",
+        foreignClassNames: [actual]
+      )
+      return
+    }
+    activeServiceDiscoveries[deviceId]?.handleDidDiscoverCharacteristicsFor(peripheral, service: service, error: error)
   }
 
   public func peripheral(_ peripheral: CBPeripheral, didDiscoverDescriptorsFor characteristic: CBCharacteristic, error: Error?) {
-    activeServiceDiscoveries[peripheral.identifier.uuidString]?.handleDidDiscoverDescriptorsFor(peripheral, characteristic: characteristic, error: error)
+    let deviceId = peripheral.uuid.uuidString
+    guard (characteristic as AnyObject) is CBCharacteristic else {
+      let actual = NSStringFromClass(type(of: characteristic as AnyObject))
+      UniversalBleLogger.shared.logError("didDiscoverDescriptorsFor received foreign object of type \(actual)")
+      activeServiceDiscoveries[deviceId]?.failForStaleGattCache(
+        location: "didDiscoverDescriptorsFor (delegate received \(actual))",
+        foreignClassNames: [actual]
+      )
+      return
+    }
+    activeServiceDiscoveries[deviceId]?.handleDidDiscoverDescriptorsFor(peripheral, characteristic: characteristic, error: error)
   }
 
   public func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
-    characteristicWriteWithoutResponseFutures.removeAll { future in
-      if future.deviceId == peripheral.uuid.uuidString {
-        future.result(Result.success({}()))
-        return true
+    while peripheral.state == .connected && peripheral.canSendWriteWithoutResponse {
+      guard let pending = pendingWriteWithoutResponse.takeFirstWrite(owner: peripheral) else {
+        return
       }
-      return false
+      peripheral.writeValue(pending.data, for: pending.characteristic, type: .withoutResponse)
+      pending.result(Result.success(()))
     }
   }
 
   public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
-    characteristicWriteFutures.removeAll { future in
-      if future.deviceId == peripheral.uuid.uuidString && future.characteristicId == characteristic.uuid.uuidStr && future.serviceId == characteristic.service?.uuid.uuidStr {
-        if let flutterError = error?.toFlutterError() {
-          UniversalBleLogger.shared.logError("WRITE_FAILED <- \(peripheral.uuid.uuidString) \(characteristic.uuid.uuidStr): \(flutterError.message ?? "")")
-          future.result(Result.failure(flutterError))
-        } else {
-          future.result(Result.success({}()))
-        }
-        return true
-      }
-      return false
+    guard let future = characteristicWriteFutures.takeFirstWrite(owner: peripheral, matching: {
+      $0.deviceId == peripheral.uuid.uuidString &&
+        $0.characteristicId == characteristic.uuid.uuidStr &&
+        $0.serviceId == characteristic.service?.uuid.uuidStr
+    }) else {
+      // Routine after a write owner is retired: the callback belongs to a
+      // peripheral object whose pending write was already settled elsewhere, or
+      // it names a characteristic or service the pending write did not.
+      UniversalBleLogger.shared.logDebug(
+        "WRITE_CALLBACK_IGNORED <- \(peripheral.uuid.uuidString) \(characteristic.uuid.uuidStr): no pending write for this owner, characteristic and service"
+      )
+      return
+    }
+
+    if let flutterError = error?.toFlutterError() {
+      UniversalBleLogger.shared.logError("WRITE_FAILED <- \(peripheral.uuid.uuidString) \(characteristic.uuid.uuidStr): \(flutterError.message ?? "")")
+      future.result(Result.failure(flutterError))
+    } else {
+      future.result(Result.success(()))
+    }
+  }
+
+  public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor descriptor: CBDescriptor, error: Error?) {
+    guard let future = descriptorReadFutures.popFirst(where: {
+      $0.deviceId == peripheral.uuid.uuidString &&
+        $0.descriptorId == descriptor.uuid.uuidStr &&
+        $0.characteristicId == descriptor.characteristic?.uuid.uuidStr &&
+        $0.serviceId == descriptor.characteristic?.service?.uuid.uuidStr
+    }) else {
+      return
+    }
+
+    if let flutterError = error?.toFlutterError() {
+      UniversalBleLogger.shared.logError("READ_DESCRIPTOR_FAILED <- \(peripheral.uuid.uuidString) \(descriptor.uuid.uuidStr): \(flutterError.message ?? "")")
+      future.result(Result.failure(flutterError))
+    } else if let valueData = descriptor.value as? Data {
+      future.result(Result.success(FlutterStandardTypedData(bytes: valueData)))
+    } else if let numberVal = descriptor.value as? NSNumber {
+      var val = numberVal.uint16Value
+      let data = Data(bytes: &val, count: MemoryLayout<UInt16>.size)
+      future.result(Result.success(FlutterStandardTypedData(bytes: data)))
+    } else if let stringVal = descriptor.value as? String {
+      let data = Data(stringVal.utf8)
+      future.result(Result.success(FlutterStandardTypedData(bytes: data)))
+    } else if let cbuuid = descriptor.value as? CBUUID {
+      future.result(Result.success(FlutterStandardTypedData(bytes: cbuuid.data)))
+    } else {
+      future.result(Result.success(FlutterStandardTypedData(bytes: Data())))
+    }
+  }
+
+  public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor descriptor: CBDescriptor, error: Error?) {
+    guard let future = descriptorWriteFutures.popFirst(where: {
+      $0.deviceId == peripheral.uuid.uuidString &&
+        $0.descriptorId == descriptor.uuid.uuidStr &&
+        $0.characteristicId == descriptor.characteristic?.uuid.uuidStr &&
+        $0.serviceId == descriptor.characteristic?.service?.uuid.uuidStr
+    }) else {
+      return
+    }
+
+    if let flutterError = error?.toFlutterError() {
+      UniversalBleLogger.shared.logError("WRITE_DESCRIPTOR_FAILED <- \(peripheral.uuid.uuidString) \(descriptor.uuid.uuidStr): \(flutterError.message ?? "")")
+      future.result(Result.failure(flutterError))
+    } else {
+      future.result(Result.success({}()))
     }
   }
 
   public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
-    characteristicNotifyFutures.removeAll { future in
-      if future.deviceId == peripheral.uuid.uuidString && future.characteristicId == characteristic.uuid.uuidStr && future.serviceId == characteristic.service?.uuid.uuidStr {
-        if let flutterError = error?.toFlutterError() {
-          UniversalBleLogger.shared.logError("SET_NOTIFY_FAILED <- \(peripheral.uuid.uuidString) \(characteristic.uuid.uuidStr): \(flutterError.message ?? "")")
-          future.result(Result.failure(flutterError))
-        } else {
-          future.result(Result.success({}()))
-        }
-        return true
-      }
-      return false
+    guard let future = characteristicNotifyFutures.popFirst(where: {
+      $0.deviceId == peripheral.uuid.uuidString &&
+        $0.characteristicId == characteristic.uuid.uuidStr &&
+        $0.serviceId == characteristic.service?.uuid.uuidStr
+    }) else {
+      return
+    }
+
+    if let flutterError = error?.toFlutterError() {
+      UniversalBleLogger.shared.logError("SET_NOTIFY_FAILED <- \(peripheral.uuid.uuidString) \(characteristic.uuid.uuidStr): \(flutterError.message ?? "")")
+      future.result(Result.failure(flutterError))
+    } else {
+      future.result(Result.success({}()))
     }
   }
 
@@ -719,6 +1120,9 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
         callbackChannel.onValueChanged(
           deviceId: peripheral.uuid.uuidString,
           characteristicId: characteristic.uuid.uuidStr,
+          // The same characteristic UUID may exist in several services; the
+          // owning service tells the two instances apart.
+          serviceId: characteristic.service?.uuid.uuidStr,
           value: FlutterStandardTypedData(bytes: characteristicValue),
           timestamp: Int64(Date().timeIntervalSince1970 * 1000)
         ) { _ in }
@@ -729,67 +1133,247 @@ private class BleCentralDarwin: NSObject, UniversalBlePlatformChannel, CBCentral
       return
     }
 
-    // Update futures for readValue
-    characteristicReadFutures.removeAll { future in
-      if future.deviceId == peripheral.uuid.uuidString && future.characteristicId == characteristic.uuid.uuidStr && future.serviceId == characteristic.service?.uuid.uuidStr {
-        if let flutterError = error?.toFlutterError() {
-          UniversalBleLogger.shared.logError("READ_FAILED <- \(peripheral.uuid.uuidString) \(characteristic.uuid.uuidStr): \(flutterError.message ?? "")")
-          future.result(Result.failure(flutterError))
-        } else {
-          if let characteristicValue = characteristic.value {
-            future.result(Result.success(FlutterStandardTypedData(bytes: characteristicValue)))
-          } else {
-            future.result(Result.failure(createFlutterError(code: .readFailed, message: "No value")))
-          }
-        }
-        return true
-      }
-      return false
+    guard let future = characteristicReadFutures.popFirst(where: {
+      $0.deviceId == peripheral.uuid.uuidString &&
+        $0.characteristicId == characteristic.uuid.uuidStr &&
+        $0.serviceId == characteristic.service?.uuid.uuidStr
+    }) else {
+      return
+    }
+
+    if let flutterError = error?.toFlutterError() {
+      UniversalBleLogger.shared.logError("READ_FAILED <- \(peripheral.uuid.uuidString) \(characteristic.uuid.uuidStr): \(flutterError.message ?? "")")
+      future.result(Result.failure(flutterError))
+    } else if let characteristicValue = characteristic.value {
+      future.result(Result.success(FlutterStandardTypedData(bytes: characteristicValue)))
+    } else {
+      future.result(Result.failure(createFlutterError(code: .readFailed, message: "No value")))
     }
   }
 
   public func peripheral(_ peripheral: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?) {
-    rssiReadFutures.removeAll { future in
-      if future.deviceId == peripheral.uuid.uuidString {
-        if let flutterError = error?.toFlutterError() {
-          UniversalBleLogger.shared.logError("READ_RSSI_FAILED <- \(peripheral.uuid.uuidString): \(flutterError.message ?? "")")
-          future.result(Result.failure(flutterError))
-        } else {
-          future.result(Result.success(RSSI.int64Value))
-        }
-        return true
+    guard let future = rssiReadFutures.popFirst(where: {
+      $0.deviceId == peripheral.uuid.uuidString
+    }) else {
+      return
+    }
+
+    if let flutterError = error?.toFlutterError() {
+      UniversalBleLogger.shared.logError("READ_RSSI_FAILED <- \(peripheral.uuid.uuidString): \(flutterError.message ?? "")")
+      future.result(Result.failure(flutterError))
+    } else {
+      future.result(Result.success(RSSI.int64Value))
+    }
+  }
+
+}
+
+#if os(iOS)
+  @available(iOS 18.0, *)
+  private final class AccessorySetupManager {
+    private let session = ASAccessorySession()
+    private var isActivated = false
+    /// `true` once the system invalidates the session. A session cannot be reused
+    /// after that, so the owner drops this manager and builds a fresh one.
+    private(set) var isInvalidated = false
+    private var activationActions: [(run: () -> Void, cancel: () -> Void)] = []
+    private var pickerCompletion: ((Result<UniversalDevicePickerResult, Error>) -> Void)?
+    private var selectedIdentifier: UUID?
+    private var selectedName: String?
+
+    init() {
+      session.activate(on: .main) { [weak self] event in
+        self?.handle(event)
       }
-      return false
+    }
+
+    func showPicker(options: AppleAccessorySetupOptions, completion: @escaping (Result<UniversalDevicePickerResult, Error>) -> Void) {
+      guard pickerCompletion == nil else {
+        completion(.failure(createFlutterError(code: .invalidAction, message: "The accessory picker is already open")))
+        return
+      }
+      var items: [ASPickerDisplayItem] = []
+      for item in options.items {
+        guard let image = UIImage(named: item.imageAsset, in: Bundle.main, compatibleWith: nil) else {
+          completion(.failure(createFlutterError(code: .illegalArgument, message: "Image asset not found: \(item.imageAsset)")))
+          return
+        }
+        let descriptor = ASDiscoveryDescriptor()
+        descriptor.bluetoothServiceUUID = CBUUID(string: item.serviceUuid)
+        descriptor.bluetoothNameSubstring = item.nameSubstring
+        if item.requiresImmediateRange == true {
+          descriptor.bluetoothRange = .immediate
+        }
+        if item.supportsBluetoothPairing == true {
+          descriptor.supportedOptions = .bluetoothPairingLE
+        }
+        items.append(ASPickerDisplayItem(name: item.displayName, productImage: image, descriptor: descriptor))
+      }
+      guard !items.isEmpty else {
+        completion(.failure(createFlutterError(code: .illegalArgument, message: "At least one picker item is required")))
+        return
+      }
+
+      pickerCompletion = completion
+      selectedIdentifier = nil
+      selectedName = nil
+      whenActivated { [weak self] in
+        guard let self else { return }
+        session.showPicker(for: items) { [weak self] error in
+          guard let self, let error else { return }
+          self.completePicker(.failure(self.pickerError(error)))
+        }
+      }
+    }
+
+    func removeAccessory(deviceId: String, completion: @escaping (Result<Void, Error>) -> Void) {
+      guard let identifier = UUID(uuidString: deviceId) else {
+        completion(.failure(createFlutterError(code: .illegalArgument, message: "Invalid deviceId: \(deviceId)")))
+        return
+      }
+      whenActivated({
+        [weak self] in
+        guard let self else { return }
+        guard let accessory = session.accessories.first(where: { $0.bluetoothIdentifier == identifier }) else {
+          completion(.failure(createFlutterError(code: .deviceNotFound, message: "Accessory is not managed by AccessorySetupKit: \(deviceId)")))
+          return
+        }
+        session.removeAccessory(accessory) { error in
+          if let error {
+            completion(.failure(error.toFlutterError()))
+          } else {
+            completion(.success(()))
+          }
+        }
+      }, onCancel: {
+        completion(.failure(createFlutterError(code: .failed, message: "Accessory setup session was invalidated")))
+      })
+    }
+
+    private func whenActivated(_ action: @escaping () -> Void, onCancel: @escaping () -> Void = {}) {
+      if isActivated {
+        action()
+      } else {
+        activationActions.append((run: action, cancel: onCancel))
+      }
+    }
+
+    private func handle(_ event: ASAccessoryEvent) {
+      switch event.eventType {
+      case .activated:
+        isActivated = true
+        let actions = activationActions
+        activationActions.removeAll()
+        actions.forEach { $0.run() }
+      // `.accessoryAdded` is the documented event for a pick. It's the only
+      // event that carries the accessory the person selected, so capture it
+      // there. Events seen outside a picker are ignored: `showPicker` resets the
+      // selection before each session.
+      case .accessoryAdded:
+        guard pickerCompletion != nil,
+          let accessory = event.accessory,
+          let identifier = accessory.bluetoothIdentifier
+        else { break }
+        selectedIdentifier = identifier
+        selectedName = accessory.displayName
+      // A fallback for iOS 18 builds that have been reported to deliver the pick
+      // as `.accessoryChanged` instead. That event is also emitted for unrelated
+      // state changes, so only use it while no selection has been captured, and
+      // never let it clear an existing selection.
+      case .accessoryChanged:
+        guard pickerCompletion != nil, selectedIdentifier == nil,
+          let accessory = event.accessory,
+          let identifier = accessory.bluetoothIdentifier
+        else { break }
+        selectedIdentifier = identifier
+        selectedName = accessory.displayName
+      case .pickerDidDismiss:
+        if let selectedIdentifier {
+          completePicker(.success(UniversalDevicePickerResult(deviceId: selectedIdentifier.uuidString, name: selectedName)))
+        } else {
+          completePicker(.failure(createFlutterError(code: .operationCancelled, message: "Accessory setup was cancelled")))
+        }
+      case .pickerSetupFailed:
+        completePicker(.failure(event.error?.toFlutterError() ?? createFlutterError(code: .failed, message: "Accessory setup failed")))
+      case .invalidated:
+        // The session can't be used again. Fail any action that was still waiting
+        // for activation, then flag this manager so the owner discards it and
+        // creates a new session on the next request.
+        isInvalidated = true
+        isActivated = false
+        let pending = activationActions
+        activationActions.removeAll()
+        pending.forEach { $0.cancel() }
+        completePicker(.failure(event.error?.toFlutterError() ?? createFlutterError(code: .failed, message: "Accessory setup session was invalidated")))
+      default:
+        break
+      }
+    }
+
+    /// AccessorySetupKit reports the person dismissing the picker as `NSError`
+    /// code 700, which has no mapping in `mapErrorCodeToEnum`. Translate it to a
+    /// cancellation so callers don't see a generic `unknownError`.
+    private func pickerError(_ error: Error) -> Error {
+      if (error as NSError).code == 700 {
+        return createFlutterError(code: .operationCancelled, message: "Accessory setup was cancelled")
+      }
+      return error.toFlutterError()
+    }
+
+    private func completePicker(_ result: Result<UniversalDevicePickerResult, Error>) {
+      guard let completion = pickerCompletion else { return }
+      pickerCompletion = nil
+      selectedIdentifier = nil
+      selectedName = nil
+      completion(result)
     }
   }
-}
+#endif
 
-extension CBPeripheral {
-  func saveCache() {
-    discoveredPeripherals[uuid.uuidString] = self
-  }
-}
+/// Lookup of the `CBPeripheral`s this central has seen, plus the last advertised
+/// local name for each (iOS/macOS don't expose advertised names on system
+/// devices). One instance per `BleCentralDarwin`, i.e. per FlutterEngine.
+private final class PeripheralCache {
+  private var discovered = [String: CBPeripheral]()
+  private var advertisedNames = [String: String]()
 
-extension String {
-  func getPeripheral(manager: CBCentralManager) throws -> CBPeripheral {
-    guard let peripheral = findPeripheral(manager: manager) else {
-      throw createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(self)")
-    }
-    return peripheral
+  func remember(_ peripheral: CBPeripheral) {
+    discovered[peripheral.uuid.uuidString] = peripheral
   }
 
-  func findPeripheral(manager: CBCentralManager) -> CBPeripheral? {
-    if let peripheral = discoveredPeripherals[self] {
+  func rememberAdvertisedName(_ name: String?, for deviceId: String) {
+    // A nil name removes any previous entry, like the dictionary assignment did.
+    advertisedNames[deviceId] = name
+  }
+
+  func advertisedName(for deviceId: String) -> String? {
+    advertisedNames[deviceId]
+  }
+
+  /// Only the peripherals this cache already holds, without asking the system.
+  func cached(_ deviceId: String) -> CBPeripheral? {
+    discovered[deviceId]
+  }
+
+  func find(_ deviceId: String, manager: CBCentralManager) -> CBPeripheral? {
+    if let peripheral = discovered[deviceId] {
       return peripheral
     }
-    if let uuid = UUID(uuidString: self) {
+    if let uuid = UUID(uuidString: deviceId) {
       let peripherals = manager.retrievePeripherals(withIdentifiers: [uuid])
       if let peripheral = peripherals.first {
-        discoveredPeripherals[self] = peripheral
+        discovered[deviceId] = peripheral
         return peripheral
       }
     }
     return nil
+  }
+
+  func get(_ deviceId: String, manager: CBCentralManager) throws -> CBPeripheral {
+    guard let peripheral = find(deviceId, manager: manager) else {
+      throw createFlutterError(code: .deviceNotFound, message: "Unknown deviceId:\(deviceId)")
+    }
+    return peripheral
   }
 }
 

@@ -3,8 +3,8 @@
 //
 // Guards the vendored `universal_ble` copy: that Windows resolves to it rather
 // than to the published package, and that the hunks inside it survive — the
-// UI-thread hop's teardown gate, its atomic `hwnd_`, the Release PDB flags, and
-// the asynchronous code's ownership of what it reads after it suspends.
+// lock around the peripheral service map's insert, the coroutines' by-value
+// strings, and the Release PDB flags. See the package's PATCH.md.
 //
 // All of it is invisible to every other signal, for the same reason the
 // webview override tests exist (see webview_plugin_overrides_test.dart):
@@ -77,93 +77,24 @@ void main() {
     expect(_posixPath(plugin!['path']), contains('packages/universal_ble_patched'));
   });
 
-  test('the UI-thread hop refuses work once teardown has begun', () {
+  test('a new peripheral service is added to the map under its lock', () {
     // Resolving to the vendored directory is not the same as the patch being
     // in it: PATCH.md's re-vendor procedure is "copy the new package over this
     // directory, then re-apply", and a copy that stops after the first half
     // leaves the assertion above true.
     //
-    // Post() and the queue drain both check `accepting_` under the mutex, so a
-    // callback queued during teardown is dropped rather than run against
-    // members already reset.
-    final source = _vendored('windows/src/ui_thread_handler.hpp');
-    expect(source, contains('accepting_'));
-    final post = source.substring(source.indexOf('void Post('));
+    // The insert runs on a thread-pool thread after the coroutine's awaits,
+    // while the provider's status and subscription handlers walk the same map
+    // on WinRT's threads under `peripheral_mutex_`. Peer sync adds its service
+    // every time it starts advertising.
+    final body = _body(_vendored('windows/src/universal_ble_plugin.cpp'), 'UniversalBlePlugin::PeripheralAddServiceAsync(');
+    final insert = body.indexOf('peripheral_service_provider_map_.insert_or_assign(');
+    expect(insert, greaterThanOrEqualTo(0), reason: 'the insert moved; check it still holds the lock');
+    final scope = body.substring(0, insert);
     expect(
-      post.substring(0, post.indexOf('\n    }')),
-      contains('if (!accepting_)'),
-      reason:
-          'work queued after Shutdown() would run against a half-destroyed '
-          'plugin',
-    );
-    final handle = source.substring(source.indexOf('HandleWindowMessage(\n'));
-    expect(
-      handle,
-      contains('if (!accepting_)'),
-      reason:
-          'a window message already posted before Shutdown() still arrives '
-          'afterwards; the drain has to refuse it too',
-    );
-  });
-
-  test('Shutdown() is idempotent, because teardown calls it twice', () {
-    // ~UniversalBlePlugin calls Shutdown() explicitly, and then the member's
-    // own destructor calls it again. Without the early return the second call
-    // hands the engine a window-proc id it has already retired. `accepting_`
-    // is the only thing standing between those two calls, and it must be
-    // cleared BEFORE the unregister: it is what makes a message already in
-    // the queue harmless, so it has to be false before the delegate can stop
-    // being called, not after.
-    final source = _vendored('windows/src/ui_thread_handler.hpp');
-    final shutdown = source.substring(source.indexOf('void Shutdown()'));
-    final body = shutdown.substring(0, shutdown.indexOf('\n    }'));
-    expect(
-      body,
-      contains('if (!accepting_)'),
-      reason:
-          'without the early return, teardown double-unregisters the '
-          'delegate on every single shutdown',
-    );
-    expect(
-      body.indexOf('accepting_ = false'),
-      lessThan(body.indexOf('UnregisterTopLevelWindowProcDelegate')),
-      reason:
-          'clearing the flag after the unregister leaves a window where '
-          'the delegate is gone but the queue still accepts work',
-    );
-  });
-
-  test('the plugin shuts the UI-thread hop down before tearing itself down', () {
-    // Members are destroyed AFTER the destructor body, so without this call
-    // the delegate is still hooked and still draining while ClearServices()
-    // and the channel resets run — and several queued callbacks capture
-    // `this`. Ordering is the whole content of the fix: a Shutdown() placed
-    // after those lines closes nothing.
-    final source = _vendored('windows/src/universal_ble_plugin.cpp');
-    final dtor = source.substring(source.indexOf('UniversalBlePlugin::~UniversalBlePlugin'));
-    final body = dtor.substring(0, dtor.indexOf('\n}'));
-    expect(body, contains('ui_thread_handler_.Shutdown()'));
-    expect(
-      body.indexOf('ui_thread_handler_.Shutdown()'),
-      lessThan(body.indexOf('ClearServices()')),
-      reason:
-          'shutting the hop down after the services are cleared leaves '
-          'exactly the window the crash arrives through',
-    );
-  });
-
-  test('hwnd_ is atomic, which upstream has not fixed', () {
-    // Written by the UI thread on the first window message, read by whichever
-    // thread calls Post(). Upstream races on it on every launch, so unlike the
-    // teardown gate this hunk cannot be recovered by taking their newer file:
-    // a re-vendor would drop it while looking like an upgrade.
-    final source = _vendored('windows/src/ui_thread_handler.hpp');
-    expect(
-      source,
-      contains('std::atomic<HWND> hwnd_'),
-      reason:
-          'a plain HWND here is a data race between the UI thread and '
-          'every Post() caller',
+      scope.substring(scope.lastIndexOf('{')),
+      contains('std::lock_guard<std::mutex> lock(peripheral_mutex_);'),
+      reason: 'the insert must hold peripheral_mutex_ in its own block',
     );
   });
 
@@ -174,8 +105,8 @@ void main() {
       contains(r'target_compile_options(${PLUGIN_NAME} PRIVATE $<$<CONFIG:Release>:/Zi>)'),
       reason:
           'without a PDB a crash inside this plugin resolves in Sentry to '
-          'the nearest exported symbol only — which is how HALO-290 spent '
-          'three rounds attributing these frames to MSVCP140',
+          'the nearest exported symbol only, with no line and no '
+          'non-exported frames',
     );
     expect(
       source,
@@ -192,56 +123,14 @@ void main() {
     // A platform-channel handler that starts a coroutine returns at the
     // coroutine's first suspension, and the message its strings live in is
     // freed then: a reference parameter read after that reads freed memory,
-    // as an error path's log line does whenever the device makes it fail.
+    // as upstream's pairing calls do in their error messages and reports.
     final header = _vendored('windows/src/universal_ble_plugin.h');
     final source = _vendored('windows/src/universal_ble_plugin.cpp');
     final declarations = RegExp(r'fire_and_forget\s+(?:UniversalBlePlugin::)?\w+\(([^)]*)\)');
-    for (final match in [...declarations.allMatches(header), ...declarations.allMatches(source)]) {
+    final all = [...declarations.allMatches(header), ...declarations.allMatches(source)];
+    expect(all, isNotEmpty, reason: 'no coroutines found; the pattern no longer matches the plugin');
+    for (final match in all) {
       expect(match.group(1), isNot(contains(RegExp(r'std::string\s*&'))), reason: match.group(0));
     }
-  });
-
-  test('no completion handler captures by reference', () {
-    // A .Completed handler runs on a thread-pool thread after the call that
-    // set it up has returned, and with it the strings `[&` would refer to.
-    final source = _vendored('windows/src/universal_ble_plugin.cpp');
-    expect(source, isNot(contains('.Completed([&')));
-  });
-
-  test('a disconnect seen on an event thread is cleaned up on the UI thread', () {
-    // The device map and its agents are the UI thread's alone. Cleaned up
-    // straight from a WinRT event, an agent is destroyed while the UI thread
-    // is in the middle of a write or a disconnect that is using it.
-    final source = _vendored('windows/src/universal_ble_plugin.cpp');
-    for (final handler in ['void UniversalBlePlugin::BluetoothLeDeviceConnectionStatusChanged(', 'void UniversalBlePlugin::NotifyConnectionException(']) {
-      final body = _body(source, handler);
-      expect(body, contains('CleanConnection('), reason: handler);
-      expect(
-        body.indexOf('ui_thread_handler_.Post('),
-        allOf(greaterThanOrEqualTo(0), lessThan(body.indexOf('CleanConnection('))),
-        reason: '$handler must post its cleanup to the UI thread',
-      );
-    }
-  });
-
-  test('a notification subscription finds its device again after the descriptor write', () {
-    // The device can disconnect while the write is out, and its agent be
-    // destroyed with it: a reference into the agent held across the await
-    // writes the new subscription into freed memory.
-    final body = _body(_vendored('windows/src/universal_ble_plugin.cpp'), 'UniversalBlePlugin::SetNotifiableAsync(');
-    final firstAwait = body.indexOf('co_await');
-    expect(body.substring(0, firstAwait), isNot(contains('auto &gatt_char')));
-    final after = body.substring(body.indexOf('co_await ui_thread;'));
-    expect(after, contains('connected_devices_.find('));
-  });
-
-  test('service discovery reads no agent once it has suspended', () {
-    // The rest of the loop runs in the background, by when the agent and its
-    // map may be gone: the services are copied out before the first await.
-    final body = _body(_vendored('windows/src/universal_ble_plugin.cpp'), 'UniversalBlePlugin::DiscoverServicesAsync(');
-    // The outermost loop the first await sits in, from its `for` line on.
-    final beforeAwait = body.substring(0, body.indexOf('co_await'));
-    final loop = RegExp(r'^    for \(', multiLine: true).allMatches(beforeAwait).last.start;
-    expect(body.substring(loop), isNot(contains('it->second')));
   });
 }

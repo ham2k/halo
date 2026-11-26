@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <iostream>
 #include <string>
 
@@ -21,8 +22,8 @@ public:
   static void LogVerboseWithTimestamp(const std::string &message);
 
 private:
-  static BleLogLevel current_level_;
+  static std::atomic<BleLogLevel> current_level_;
   static bool Allows(BleLogLevel level);
 };
 
-} // namespace universal_ble
+}  // namespace universal_ble

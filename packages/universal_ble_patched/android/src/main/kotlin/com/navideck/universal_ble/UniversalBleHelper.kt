@@ -1,9 +1,11 @@
 package com.navideck.universal_ble
 
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.ScanCallback.SCAN_FAILED_ALREADY_STARTED
@@ -26,12 +28,10 @@ import android.util.SparseArray
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import androidx.core.util.size
 
 private const val TAG = "UniversalBlePlugin"
 
-private val knownGatts = ConcurrentHashMap<String, BluetoothGatt>()
 val ccdCharacteristic: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
 data class BondStateChange(
@@ -54,22 +54,6 @@ fun List<String>.toUUIDList(): List<UUID> {
     return this.map { UUID.fromString(it) }
 }
 
-
-fun String.toBluetoothGatt(): BluetoothGatt {
-    return this.findGatt()
-        ?: throw createFlutterError(
-            UniversalBleErrorCode.DEVICE_NOT_FOUND,
-            "Unknown deviceId: $this",
-        )
-}
-
-fun String.isKnownGatt(): Boolean {
-    return this.findGatt() != null
-}
-
-fun String.findGatt(): BluetoothGatt? {
-    return knownGatts[this]
-}
 
 fun BluetoothManager.isBluetoothEnabled(): Boolean {
     return adapter?.isEnabled == true
@@ -106,15 +90,6 @@ fun Context.registerReceiverCompat(
         registerReceiver(receiver, filter)
     }
 }
-
-fun BluetoothGatt.saveCacheIfNeeded() {
-    knownGatts[this.device.address] = this
-}
-
-fun BluetoothGatt.removeCache() {
-    knownGatts.remove(this.device.address)
-}
-
 
 fun Int.toAvailabilityState(): AvailabilityState {
     return when (this) {
@@ -182,6 +157,23 @@ val ScanResult.serviceData: Map<String, ByteArray>
     get() {
         return scanRecord?.serviceData?.mapKeys { it.key.uuid.toString() } ?: emptyMap()
     }
+
+/// Service UUIDs the packet carries in its advertising Service Data
+/// (`0x16`/`0x20`/`0x21` data types), as opposed to [serviceUuids] which are the
+/// advertised service UUID lists.
+val ScanResult.serviceDataUuids: List<UUID>
+    get() {
+        return scanRecord?.serviceData?.keys?.map { it.uuid } ?: emptyList()
+    }
+
+/// Whether the advertisement asks for a connectable peripheral.
+/// [ScanResult.isConnectable] is API 26+, so older releases report `null`
+/// (unknown) instead of throwing `NoSuchMethodError` on the first scan result.
+/// The SDK level is a parameter so both branches are reachable from JVM tests;
+/// lint cannot follow the `Int` comparison to prove the API call is guarded.
+@SuppressLint("NewApi")
+internal fun ScanResult.connectableOrNull(sdkInt: Int = Build.VERSION.SDK_INT): Boolean? =
+    if (sdkInt >= Build.VERSION_CODES.O) isConnectable else null
 
 fun <T> SparseArray<T>.toList(): List<Pair<Int, T>> {
     return (0 until size).map { index ->
@@ -350,6 +342,66 @@ fun Int.parseBluetoothStatusCodeError(): UniversalBleErrorCode? {
     }
 }
 
+/// Raw GATT status of a connection state change, `null` for GATT_SUCCESS.
+/// Unlike [parseHciErrorCode] it keeps values that have no HCI mapping
+/// (e.g. GATT_FAILURE 257, GATT_CONNECTION_TIMEOUT 147) so callers can act on them.
+fun Int.toGattErrorCode(): Long? {
+    return if (this == BluetoothGatt.GATT_SUCCESS) null else this.toLong()
+}
+
+/// Classification of the GATT status of a connection state change.
+/// `null` for GATT_SUCCESS. Values are HCI reason codes (0x01-0x3F) or
+/// `BluetoothGatt` constants, depending on the stack.
+fun Int.toConnectionErrorCode(): UniversalBleErrorCode? {
+    return when (this) {
+        BluetoothGatt.GATT_SUCCESS -> null
+        0x08, // HCI Connection Timeout
+        0x93 -> UniversalBleErrorCode.CONNECTION_TIMEOUT // GATT_CONNECTION_TIMEOUT (147), constant is API 36+
+        0x09 -> UniversalBleErrorCode.CONNECTION_LIMIT_EXCEEDED // HCI Connection Limit Exceeded
+        0x0B -> UniversalBleErrorCode.CONNECTION_ALREADY_EXISTS // HCI Connection Already Exists
+        0x0D, // HCI Connection Rejected due to Limited Resources
+        0x0E, // HCI Connection Rejected due to Security Reasons
+        0x0F -> UniversalBleErrorCode.CONNECTION_REJECTED // HCI Connection Rejected due to Unacceptable BD_ADDR
+        0x13, // HCI Remote User Terminated Connection
+        // GATT_FAILURE is generic in AOSP, but on Pixel 9a / Android 17 it is what a
+        // peer-initiated disconnect reports (measured against a BlueZ peripheral).
+        BluetoothGatt.GATT_FAILURE -> UniversalBleErrorCode.DEVICE_DISCONNECTED
+        0x16 -> UniversalBleErrorCode.CONNECTION_TERMINATED // HCI Terminated By Local Host
+        0x3E, // HCI Connection Failed to be Established
+        0x85, // GATT_ERROR
+        BluetoothGatt.GATT_CONNECTION_CONGESTED -> UniversalBleErrorCode.CONNECTION_FAILED
+        else -> UniversalBleErrorCode.UNKNOWN_ERROR
+    }
+}
+
+/// Clears the OS-level GATT cache of this connection through the hidden
+/// `BluetoothGatt.refresh()`. Returns `false` when the method is unavailable,
+/// throws, or reports failure.
+@SuppressLint("DiscouragedPrivateApi")
+fun BluetoothGatt.refreshGattCache(): Boolean {
+    return try {
+        val refresh = javaClass.getMethod("refresh")
+        val cleared = refresh.invoke(this) as? Boolean ?: false
+        UniversalBleLogger.logDebug("BluetoothGatt.refresh() -> $cleared")
+        cleared
+    } catch (e: Exception) {
+        UniversalBleLogger.logError("BluetoothGatt.refresh() failed: $e")
+        false
+    }
+}
+
+/// Android has no separate failed-attempt callback: a connection that never
+/// reached STATE_CONNECTED also ends in onConnectionStateChange(STATE_DISCONNECTED).
+/// Report it as CONNECTION_FAILED, like Apple's didFailToConnect, instead of
+/// classifying the (often generic) status as a disconnect.
+fun Int.toConnectionErrorCode(wasConnected: Boolean): UniversalBleErrorCode? {
+    return if (wasConnected || this == BluetoothGatt.GATT_SUCCESS) {
+        toConnectionErrorCode()
+    } else {
+        UniversalBleErrorCode.CONNECTION_FAILED
+    }
+}
+
 fun Int.parseHciErrorCode(): String? {
     return when (this) {
         BluetoothGatt.GATT_SUCCESS -> null
@@ -426,40 +478,91 @@ fun Int.parseHciErrorCode(): String? {
     }
 }
 
-// Future result classes
+// Future result classes. Each implements [PendingOperation], so one collection
+// can register, match, sweep and fail them.
+
 class DiscoverServicesFuture(
-    val deviceId: String,
+    override val gatt: BluetoothGatt,
+    override val deviceId: String,
     val withDescriptors: Boolean,
     val result: (Result<List<UniversalBleService>>) -> Unit,
-)
+) : PendingOperation {
+    override fun fail(error: FlutterError) = result(Result.failure(error))
+}
 
 class MtuResultFuture(
-    val deviceId: String,
+    override val deviceId: String,
+    override val gatt: BluetoothGatt,
     val result: (Result<Long>) -> Unit,
-)
+) : PendingOperation {
+    override fun fail(error: FlutterError) = result(Result.failure(error))
+}
 
 class ReadResultFuture(
-    val deviceId: String,
+    override val gatt: BluetoothGatt,
+    override val deviceId: String,
     val characteristicId: String,
     val serviceId: String,
     val result: (Result<ByteArray>) -> Unit,
-)
+) : PendingOperation {
+    override fun fail(error: FlutterError) = result(Result.failure(error))
+}
 
 class WriteResultFuture(
-    val deviceId: String,
+    override val gatt: BluetoothGatt,
+    override val deviceId: String,
     val characteristicId: String,
     val serviceId: String,
     val result: (Result<Unit>) -> Unit,
-)
+) : PendingOperation {
+    override fun fail(error: FlutterError) = result(Result.failure(error))
+}
 
+/**
+ * A CCCD write awaiting its callback. [gatt] and [descriptor] identify the
+ * request; the attribute UUIDs are read from [descriptor] when matching, so
+ * they are not duplicated here.
+ */
 class SubscriptionResultFuture(
-    val deviceId: String,
-    val characteristicId: String,
-    val serviceId: String,
+    override val gatt: BluetoothGatt,
+    val descriptor: BluetoothGattDescriptor,
+    override val deviceId: String,
     val result: (Result<Unit>) -> Unit,
-)
+) : PendingOperation {
+    override fun fail(error: FlutterError) = result(Result.failure(error))
+}
 
 class RssiResultFuture(
-    val deviceId: String,
+    override val gatt: BluetoothGatt,
+    override val deviceId: String,
     val result: (Result<Long>) -> Unit,
-)
+) : PendingOperation {
+    override fun fail(error: FlutterError) = result(Result.failure(error))
+}
+
+class ReadDescriptorResultFuture(
+    override val gatt: BluetoothGatt,
+    override val deviceId: String,
+    val descriptorId: String,
+    val characteristicId: String,
+    val serviceId: String,
+    val result: (Result<ByteArray>) -> Unit,
+) : PendingOperation {
+    override fun fail(error: FlutterError) = result(Result.failure(error))
+}
+
+class WriteDescriptorResultFuture(
+    override val gatt: BluetoothGatt,
+    override val deviceId: String,
+    val descriptorId: String,
+    val characteristicId: String,
+    val serviceId: String,
+    val result: (Result<Unit>) -> Unit,
+) : PendingOperation {
+    override fun fail(error: FlutterError) = result(Result.failure(error))
+}
+
+// Android 14+ negotiates once per connection. Older releases can request an
+// increase, but an MTU already meeting the requested size needs no new exchange.
+internal fun canReuseNegotiatedMtu(mtu: Int, requested: Int, sdkInt: Int): Boolean =
+    sdkInt >= 34 || mtu >= requested

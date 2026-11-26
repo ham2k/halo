@@ -388,6 +388,44 @@ void main() {
       expect((options.first as Map)['value'], 'AA:BB');
     });
 
+    test('a stored device the scan reports in another case stays one row, under the stored ID', () async {
+      // The plugin reports IDs lower-case; a node saved with Android's
+      // upper-case MAC would otherwise be listed twice, the picked row
+      // showing the stale advertisement and the fresh one looking unpicked.
+      transport.describeTarget(_target);
+      gateway.sightings = const [
+        BleSerialSighting(deviceId: 'aa:bb', name: 'LiNK500', rssi: -40, services: [_vendorService]),
+      ];
+      await transport.runAction('scanBleDevices', 'scan', _target);
+      final devices = (transport.configElements().single['options'] as List).cast<Map>().where((o) => o['isAction'] != true).toList();
+      expect(devices.map((o) => o['value']), ['AA:BB']);
+      expect(devices.single['trailing'], '-40 dBm');
+      expect(transport.fieldChanged(bleDeviceConfigKey, 'AA:BB'), {
+        bleDeviceNameConfigKey: 'LiNK500',
+        bleDeviceServicesConfigKey: [_vendorService],
+      });
+    });
+
+    test('a bridge picked for the operator is picked under the ID its row has', () async {
+      // Another node stores the bridge upper-case, and this one has nothing
+      // picked yet: the scan's own lower-case ID would match no row.
+      transport.describeTarget(_target);
+      gateway.sightings = [
+        BleSerialSighting(deviceId: 'aa:bb', name: 'LiNK500', services: [nordicUartProfile.service]),
+      ];
+      final result = await transport.runAction('scanBleDevices', 'scan', const {});
+      expect(result!.fieldUpdates![bleDeviceConfigKey], 'AA:BB');
+    });
+
+    test('a stored device described after a scan takes over its row, under the stored ID', () async {
+      gateway.sightings = const [BleSerialSighting(deviceId: 'aa:bb', name: 'LiNK500', rssi: -40), BleSerialSighting(deviceId: 'cc:dd', name: 'Other')];
+      await transport.runAction('scanBleDevices', 'scan', const {bleDeviceConfigKey: 'other'});
+      transport.describeTarget(_target);
+      final devices = (transport.configElements().single['options'] as List).cast<Map>().where((o) => o['isAction'] != true).toList();
+      expect(devices.map((o) => o['value']), unorderedEquals(['AA:BB', 'cc:dd']));
+      expect(devices.firstWhere((o) => o['value'] == 'AA:BB')['trailing'], '-40 dBm');
+    });
+
     group('what DEVLOGCAT records', () {
       // A bridge nobody here has met is debugged from a field recording and
       // nothing else, and every BLE step's own words otherwise go only to a

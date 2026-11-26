@@ -13,48 +13,102 @@ class UniversalBleAsyncServiceDiscovery: NSObject {
     private let peripheral: CBPeripheral
     private let deviceId: String
     private let completion: (Result<[UniversalBleService], Error>) -> Void
-    private var discoveredServicesProgressMap: [UniversalBleService] = []
-    private var discoveredDescriptorsSet: Set<String> = []
-    private var expectedCharacteristicsCountMap: [String: Int] = [:]
+    /// The services in the peripheral's order, held so that their identities
+    /// stay unique while `progress` keys on them. Progress kept by UUID string
+    /// never completed for a peripheral with two services of one UUID.
+    private var discoveredServices: [CBService] = []
+    private var progress: UniversalBleDiscoveryProgress<ObjectIdentifier, ObjectIdentifier>?
     private var isDiscoveryInProgress = false
+    private var hasCompleted = false
     private var withDescriptors: Bool
+    private var timeoutWorkItem: DispatchWorkItem?
+    private let timeoutSeconds: TimeInterval
 
-    init(peripheral: CBPeripheral, deviceId: String, withDescriptors: Bool, completion: @escaping (Result<[UniversalBleService], Error>) -> Void) {
+    /// Discovery that has not completed after the timeout fails, so that it cannot hold back
+    /// later calls for the same device.
+    static let defaultTimeoutSeconds: TimeInterval = 10.0
+
+    /// The discovery timeout for these options: `AppleDiscoverServicesOptions.timeoutMillis`,
+    /// else `defaultTimeoutSeconds`.
+    static func timeoutSeconds(for platformConfig: DiscoverServicesPlatformConfig?) -> TimeInterval {
+        guard let millis = platformConfig?.apple?.timeoutMillis, millis > 0 else {
+            return defaultTimeoutSeconds
+        }
+        return TimeInterval(millis) / 1000
+    }
+
+    init(peripheral: CBPeripheral, deviceId: String, withDescriptors: Bool, timeoutSeconds: TimeInterval = UniversalBleAsyncServiceDiscovery.defaultTimeoutSeconds, completion: @escaping (Result<[UniversalBleService], Error>) -> Void) {
         self.peripheral = peripheral
         self.deviceId = deviceId
         self.completion = completion
         self.withDescriptors = withDescriptors
+        self.timeoutSeconds = timeoutSeconds
         super.init()
     }
 
     /// Starts the service discovery process
     func startDiscovery() {
-        guard !isDiscoveryInProgress else {
+        guard !isDiscoveryInProgress, !hasCompleted else {
             UniversalBleLogger.shared.logWarning("Service discovery already in progress for device: \(deviceId)")
             return
         }
         isDiscoveryInProgress = true
 
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self = self, !self.hasCompleted else { return }
+            UniversalBleLogger.shared.logError("Service discovery timed out for device: \(self.deviceId)")
+            self.completeWith(result: .failure(createFlutterError(code: .failed, message: "Service discovery timed out for device: \(self.deviceId)")))
+        }
+        self.timeoutWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + timeoutSeconds, execute: workItem)
+
         // Check if services are already cached
-        if let cachedServices = peripheral.services, !cachedServices.isEmpty {
+        let safeServices = peripheral.safeServices
+        if safeServices.hasForeign {
+            failForStaleGattCache(location: "cached services", foreignClassNames: safeServices.foreignClassNames)
+            return
+        }
+        if let cachedServices = safeServices.attributes, !cachedServices.isEmpty {
             handleServicesDiscovered(cachedServices)
         } else {
             peripheral.discoverServices(nil)
         }
     }
 
+    /// Cancels the service discovery and fails completion
+    func cancel(error: Error) {
+        completeWith(result: .failure(error))
+    }
+
+    /// Fails discovery due to stale CoreBluetooth GATT cache holding foreign classes in attribute arrays
+    func failForStaleGattCache(location: String, foreignClassNames: [String]) {
+        let message = "Stale GATT cache: \(foreignClassNames.count) attribute(s) of unexpected type [\(foreignClassNames.joined(separator: ", "))] in \(location) of peripheral \(deviceId); iOS reads the device's attribute table again after Bluetooth is turned off and on or device is forgotten in Settings"
+        UniversalBleLogger.shared.logError(message)
+        completeWith(result: .failure(createFlutterError(code: .failed, message: message)))
+    }
+
     /// Cleans up discovery state
     func cleanup() {
         isDiscoveryInProgress = false
-        discoveredServicesProgressMap.removeAll()
-        discoveredDescriptorsSet.removeAll()
-        expectedCharacteristicsCountMap.removeAll()
+        timeoutWorkItem?.cancel()
+        timeoutWorkItem = nil
+        discoveredServices.removeAll()
+        progress = nil
+    }
+
+    private func completeWith(result: Result<[UniversalBleService], Error>) {
+        guard !hasCompleted else { return }
+        hasCompleted = true
+        cleanup()
+        completion(result)
     }
 
     private func handleServicesDiscovered(_ services: [CBService]) {
-        discoveredServicesProgressMap = services.map { UniversalBleService(uuid: $0.uuid.uuidString, characteristics: nil) }
-        discoveredDescriptorsSet = Set<String>()
-        expectedCharacteristicsCountMap = [:]
+        discoveredServices = services
+        progress = UniversalBleDiscoveryProgress<ObjectIdentifier, ObjectIdentifier>(
+            services: services.map { ObjectIdentifier($0) },
+            withDescriptors: withDescriptors
+        )
 
         // If no services, complete discovery immediately
         guard !services.isEmpty else {
@@ -64,7 +118,15 @@ class UniversalBleAsyncServiceDiscovery: NSObject {
 
         // Discover characteristics for each service
         for service in services {
-            if let cachedChar = service.characteristics, !cachedChar.isEmpty {
+            let safeChars = service.safeCharacteristics
+            if safeChars.hasForeign {
+                failForStaleGattCache(
+                    location: "cached characteristics of service \(service.uuid.uuidString)",
+                    foreignClassNames: safeChars.foreignClassNames
+                )
+                return
+            }
+            if let cachedChar = safeChars.attributes, !cachedChar.isEmpty {
                 // Characteristics already cached, process them
                 processCharacteristicsForService(service)
             } else {
@@ -75,109 +137,96 @@ class UniversalBleAsyncServiceDiscovery: NSObject {
     }
 
     private func processCharacteristicsForService(_ service: CBService) {
-        let serviceUuid = service.uuid.uuidString
-        guard let characteristics = service.characteristics else {
-            // Service has no characteristics, mark as complete
-            expectedCharacteristicsCountMap[serviceUuid] = 0
-            if let index = discoveredServicesProgressMap.firstIndex(where: { $0.uuid == serviceUuid }) {
-                discoveredServicesProgressMap[index] = UniversalBleService(uuid: serviceUuid, characteristics: [])
-            }
-            checkForDiscoveryCompletion()
+        let safeChars = service.safeCharacteristics
+        if safeChars.hasForeign {
+            failForStaleGattCache(
+                location: "characteristics of service \(service.uuid.uuidString)",
+                foreignClassNames: safeChars.foreignClassNames
+            )
             return
         }
+        // A service with no characteristics (nil or empty) is complete as it is.
+        let characteristics = safeChars.attributes ?? []
 
-        // Store expected characteristic count for this service
-        expectedCharacteristicsCountMap[serviceUuid] = characteristics.count
-
-        // If no characteristics, mark service as complete
-        if characteristics.isEmpty {
-            if let index = discoveredServicesProgressMap.firstIndex(where: { $0.uuid == serviceUuid }) {
-                discoveredServicesProgressMap[index] = UniversalBleService(uuid: serviceUuid, characteristics: [])
-            }
-            checkForDiscoveryCompletion()
+        // The service is found by its identity, never by its UUID, so a
+        // second service with the same UUID is its own entry.
+        // A service this discovery was not started with is ignored.
+        guard progress?.characteristicsDiscovered(
+            for: ObjectIdentifier(service),
+            characteristics.map { ObjectIdentifier($0) }
+        ) == true else {
             return
         }
 
         if withDescriptors {
             for characteristic in characteristics {
-                if let cachedDescriptors = characteristic.descriptors, !cachedDescriptors.isEmpty {
+                let safeDescs = characteristic.safeDescriptors
+                if safeDescs.hasForeign {
+                    failForStaleGattCache(
+                        location: "cached descriptors of characteristic \(characteristic.uuid.uuidString)",
+                        foreignClassNames: safeDescs.foreignClassNames
+                    )
+                    return
+                }
+                if let cachedDescriptors = safeDescs.attributes, !cachedDescriptors.isEmpty {
                     handleDescriptorsDiscovered(for: characteristic)
                 } else {
                     peripheral.discoverDescriptors(for: characteristic)
                 }
             }
-        } else {
-            if let index = discoveredServicesProgressMap.firstIndex(where: { $0.uuid == serviceUuid }) {
-                discoveredServicesProgressMap[index] = UniversalBleService(
-                    uuid: serviceUuid,
-                    characteristics: characteristics.map {
-                        UniversalBleCharacteristic(
-                            uuid: $0.uuid.uuidString,
-                            properties: $0.properties.toCharacteristicProperty,
-                            descriptors: []
-                        )
-                    }
-                )
-            }
-            checkForDiscoveryCompletion()
         }
+        checkForDiscoveryCompletion()
     }
 
     private func handleDescriptorsDiscovered(for characteristic: CBCharacteristic) {
-        guard let service = characteristic.service else {
-            return
-        }
-
-        let serviceUuid = service.uuid.uuidString
-        let characteristicUuid = characteristic.uuid.uuidString
-        let characteristicKey = "\(serviceUuid):\(characteristicUuid)"
-
-        // Mark this characteristic's descriptors as discovered
-        discoveredDescriptorsSet.insert(characteristicKey)
-
-        // Get expected characteristic count for this service
-        guard let expectedCount = expectedCharacteristicsCountMap[serviceUuid] else {
-            return
-        }
-
-        // Check if all characteristics for this service have had their descriptors discovered
-        guard let allCharacteristics = service.characteristics else {
-            return
-        }
-
-        let discoveredCount = allCharacteristics.filter { char in
-            let key = "\(serviceUuid):\(char.uuid.uuidString)"
-            return discoveredDescriptorsSet.contains(key)
-        }.count
-
-        // Only update the service when all characteristics have descriptors discovered
-        if discoveredCount == expectedCount {
-            var universalBleCharacteristicsList: [UniversalBleCharacteristic] = []
-            for characteristic in allCharacteristics {
-                universalBleCharacteristicsList.append(
-                    UniversalBleCharacteristic(
-                        uuid: characteristic.uuid.uuidString,
-                        properties: characteristic.properties.toCharacteristicProperty,
-                        descriptors: (characteristic.descriptors ?? []).map { UniversalBleDescriptor(uuid: $0.uuid.uuidString) }
-                    )
-                )
-            }
-
-            if let index = discoveredServicesProgressMap.firstIndex(where: { $0.uuid == serviceUuid }) {
-                discoveredServicesProgressMap[index] = UniversalBleService(uuid: serviceUuid, characteristics: universalBleCharacteristicsList)
-            }
-
-            checkForDiscoveryCompletion()
-        }
+        // By the characteristic's identity, never by
+        // "service UUID:characteristic UUID".
+        progress?.descriptorsDiscovered(for: ObjectIdentifier(characteristic))
+        checkForDiscoveryCompletion()
     }
 
     private func checkForDiscoveryCompletion() {
         // Check if all services have been fully discovered (all characteristics with all descriptors)
-        guard discoveredServicesProgressMap.allSatisfy({ $0.characteristics != nil }) else {
+        guard let progress = progress, progress.isComplete else {
             return
         }
-        completion(.success(discoveredServicesProgressMap))
-        cleanup()
+        // The result is built through the safe accessors too, so a stale
+        // GATT cache still fails discovery here rather than trapping.
+        var services: [UniversalBleService] = []
+        for service in discoveredServices {
+            let safeChars = service.safeCharacteristics
+            if safeChars.hasForeign {
+                failForStaleGattCache(
+                    location: "characteristics of service \(service.uuid.uuidString)",
+                    foreignClassNames: safeChars.foreignClassNames
+                )
+                return
+            }
+            var characteristics: [UniversalBleCharacteristic] = []
+            for characteristic in safeChars.attributes ?? [] {
+                var descriptors: [UniversalBleDescriptor] = []
+                if withDescriptors {
+                    let safeDescs = characteristic.safeDescriptors
+                    if safeDescs.hasForeign {
+                        failForStaleGattCache(
+                            location: "descriptors of characteristic \(characteristic.uuid.uuidString)",
+                            foreignClassNames: safeDescs.foreignClassNames
+                        )
+                        return
+                    }
+                    descriptors = (safeDescs.attributes ?? []).map { UniversalBleDescriptor(uuid: $0.uuid.uuidString) }
+                }
+                characteristics.append(
+                    UniversalBleCharacteristic(
+                        uuid: characteristic.uuid.uuidString,
+                        properties: characteristic.properties.toCharacteristicProperty,
+                        descriptors: descriptors
+                    )
+                )
+            }
+            services.append(UniversalBleService(uuid: service.uuid.uuidString, characteristics: characteristics))
+        }
+        completeWith(result: .success(services))
     }
 }
 
@@ -185,31 +234,48 @@ class UniversalBleAsyncServiceDiscovery: NSObject {
 extension UniversalBleAsyncServiceDiscovery {
     func handleDidDiscoverServices(_ peripheral: CBPeripheral, error: Error?) {
         guard error == nil else {
-            completion(.failure(error!))
-            cleanup()
+            completeWith(result: .failure(error!))
             return
         }
-        guard let services = peripheral.services else {
-            completion(.success([]))
-            cleanup()
+        let safeServices = peripheral.safeServices
+        if safeServices.hasForeign {
+            failForStaleGattCache(location: "services", foreignClassNames: safeServices.foreignClassNames)
+            return
+        }
+        guard let services = safeServices.attributes else {
+            completeWith(result: .success([]))
             return
         }
         handleServicesDiscovered(services)
     }
 
     func handleDidDiscoverCharacteristicsFor(_: CBPeripheral, service: CBService, error: Error?) {
+        guard (service as AnyObject) is CBService else {
+            let actual = NSStringFromClass(type(of: service as AnyObject))
+            failForStaleGattCache(
+                location: "didDiscoverCharacteristicsFor (delegate received \(actual))",
+                foreignClassNames: [actual]
+            )
+            return
+        }
         guard error == nil else {
-            completion(.failure(error!))
-            cleanup()
+            completeWith(result: .failure(error!))
             return
         }
         processCharacteristicsForService(service)
     }
 
     func handleDidDiscoverDescriptorsFor(_: CBPeripheral, characteristic: CBCharacteristic, error: Error?) {
+        guard (characteristic as AnyObject) is CBCharacteristic else {
+            let actual = NSStringFromClass(type(of: characteristic as AnyObject))
+            failForStaleGattCache(
+                location: "didDiscoverDescriptorsFor (delegate received \(actual))",
+                foreignClassNames: [actual]
+            )
+            return
+        }
         guard error == nil else {
-            completion(.failure(error!))
-            cleanup()
+            completeWith(result: .failure(error!))
             return
         }
         handleDescriptorsDiscovered(for: characteristic)

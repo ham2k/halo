@@ -39,9 +39,19 @@ list(APPEND PLUGIN_SOURCES
   "src/helper/utils.cpp"
   "src/helper/utils.h"
   "src/ui_thread_handler.hpp"
+  "src/async_operation_tracker.h"
+  "src/callback_drain.h"
+  "src/notification_failure_log.h"
   "src/generated/universal_ble.g.cpp"
   "src/generated/universal_ble.g.h"
   "src/pin_entry.h"
+  "src/scan_result_merge.h"
+  "src/scan_filter_matcher.cpp"
+  "src/scan_filter_matcher.h"
+  "src/advertisement_uuid.cpp"
+  "src/advertisement_uuid.h"
+  "src/att_error_mapper.cpp"
+  "src/att_error_mapper.h"
   "src/universal_ble_filter_util.cpp"
   "src/universal_ble_filter_util.h"
   "src/universal_ble_thread_safe.h"
@@ -58,6 +68,14 @@ add_library(${PLUGIN_NAME} SHARED
 
 apply_standard_settings(${PLUGIN_NAME})
 
+# Pigeon-generated sources contain UTF-8 characters in doc comments. Without
+# this, MSVC decodes them using the system ANSI code page (e.g. CP936) and
+# C4819 is promoted to an error by the /WX from apply_standard_settings,
+# failing the plugin build on non-UTF-8 locales (#354).
+if(MSVC)
+  target_compile_options(${PLUGIN_NAME} PRIVATE /utf-8)
+endif()
+
 # ############### NuGet import begin ################
 set_target_properties(${PLUGIN_NAME} PROPERTIES VS_PROJECT_IMPORT
   ${CMAKE_BINARY_DIR}/packages/Microsoft.Windows.CppWinRT.${CPPWINRT_VERSION}/build/native/Microsoft.Windows.CppWinRT.props
@@ -73,20 +91,17 @@ set_target_properties(${PLUGIN_NAME} PROPERTIES
 target_compile_features(${PLUGIN_NAME} PRIVATE cxx_std_20)
 target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
 
-# A Release PDB for this plugin's own code. Without it a crash whose real
-# site is in here resolves in Sentry to the nearest exported symbol with no
-# line and no non-exported frames -- which is exactly how HALO-290 spent
-# several rounds attributing this plugin's frames to MSVCP140's `mtx_do_lock`.
-# MSVC emits the linked PDB only when the LINKER gets /DEBUG; /Zi alone
-# produces compiler-side PDBs the release pipeline's symbol upload never
-# finds, so both lines are load-bearing. Debug info only -- this changes no
-# generated code.
-target_compile_options(${PLUGIN_NAME} PRIVATE $<$<CONFIG:Release>:/Zi>)
-target_link_options(${PLUGIN_NAME} PRIVATE $<$<CONFIG:Release>:/DEBUG>)
-
 target_include_directories(${PLUGIN_NAME} INTERFACE
   "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter flutter_wrapper_plugin)
+# A Release PDB for this plugin's own code. Without it a crash whose real
+# site is in here resolves in Sentry to the nearest exported symbol with no
+# line and no non-exported frames. MSVC emits the linked PDB only when the
+# LINKER gets /DEBUG; /Zi alone produces compiler-side PDBs the release
+# pipeline's symbol upload never finds, so both lines are load-bearing.
+# It changes no compiled code; a /DEBUG link keeps unreferenced functions.
+target_compile_options(${PLUGIN_NAME} PRIVATE $<$<CONFIG:Release>:/Zi>)
+target_link_options(${PLUGIN_NAME} PRIVATE $<$<CONFIG:Release>:/DEBUG>)
 
 set(universal_ble_bundled_libraries
   ""

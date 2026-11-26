@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:universal_ble/src/universal_ble.g.dart';
+import 'package:universal_ble/src/utils/device_id.dart';
 import 'package:universal_ble/universal_ble.dart';
 
 class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
@@ -19,13 +20,19 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
 
   UniversalBleAndroidChannel? get _androidChannel =>
       (kIsWeb || defaultTargetPlatform != TargetPlatform.android)
-      ? null
-      : _androidChannelRef ??= UniversalBleAndroidChannel();
+          ? null
+          : _androidChannelRef ??= UniversalBleAndroidChannel();
 
   OnPeripheralReadRequest? _readRequestHandler;
   OnPeripheralWriteRequest? _writeRequestHandler;
   OnPeripheralDescriptorReadRequest? _descriptorReadRequestHandler;
   OnPeripheralDescriptorWriteRequest? _descriptorWriteRequestHandler;
+  OnPeripheralReadRequestWithInstance? _readRequestHandlerWithInstance;
+  OnPeripheralWriteRequestWithInstance? _writeRequestHandlerWithInstance;
+  OnPeripheralDescriptorReadRequestWithInstance?
+      _descriptorReadRequestHandlerWithInstance;
+  OnPeripheralDescriptorWriteRequestWithInstance?
+      _descriptorWriteRequestHandlerWithInstance;
 
   @override
   Future<PeripheralReadinessState> getAvailabilityState() =>
@@ -45,7 +52,9 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
         defaultTargetPlatform == TargetPlatform.android;
     return BlePeripheralCapabilities(
       supportsPeripheralMode: supported,
-      supportsManufacturerDataInAdvertisement: supported,
+      supportsManufacturerDataInAdvertisement: supported &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.windows),
       supportsManufacturerDataInScanResponse:
           supported && supportsManufacturerDataInScanResponse,
       supportsServiceDataInAdvertisement: false,
@@ -61,28 +70,27 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
     Duration? timeout,
   }) async {
     final String serviceId = BleUuidParser.string(service.uuid);
-    final Completer<void> completer = Completer<void>();
-    serviceAddedStream
-        .where((e) => BleUuidParser.compareStrings(e.serviceId, serviceId))
-        .first
-        .timeout(
-          timeout ?? const Duration(seconds: 5),
-          onTimeout: () =>
-              BlePeripheralServiceAdded(serviceId, 'Service add timed out'),
-        )
-        .then((e) {
-          if (completer.isCompleted) return;
-          if (e.error != null) {
-            completer.completeError(
-              PlatformException(code: 'service-add-failed', message: e.error),
-            );
-          } else {
-            completer.complete();
-          }
-        });
-
-    await _channel.addService(service);
-    await completer.future;
+    final completer = Completer<void>();
+    final subscription = serviceAddedStream
+        .where(
+            (event) => BleUuidParser.compareStrings(event.serviceId, serviceId))
+        .listen((event) {
+      if (completer.isCompleted) return;
+      if (event.error == null) {
+        completer.complete();
+      } else {
+        completer.completeError(PlatformException(
+            code: 'service-add-failed', message: event.error));
+      }
+    });
+    try {
+      await Future.wait<void>([
+        completer.future.timeout(timeout ?? const Duration(seconds: 5)),
+        _channel.addService(service),
+      ], eagerError: true);
+    } finally {
+      await subscription.cancel();
+    }
   }
 
   @override
@@ -119,23 +127,62 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
   @override
   Future<void> updateCharacteristicValue({
     required String characteristicId,
+    String? instanceId,
     required Uint8List value,
     String? deviceId,
   }) {
     return _channel.updateCharacteristic(
       BleUuidParser.string(characteristicId),
+      instanceId,
       value,
-      deviceId,
+      deviceId?.toDeviceId(isAddress: hasAddressDeviceIds).native,
     );
   }
 
   @override
-  Future<List<String>> getSubscribedClients(String characteristicId) =>
-      _channel.getSubscribedClients(characteristicId);
+  Future<List<String>> getSubscribedClients(
+    String characteristicId, {
+    String? instanceId,
+  }) async {
+    final clients = await _channel.getSubscribedClients(
+      BleUuidParser.string(characteristicId),
+      instanceId,
+    );
+    // Emitted ids are canonical (see UniversalBlePeripheralPlatform).
+    return clients
+        .map((e) => e.toDeviceId(isAddress: hasAddressDeviceIds).canonical)
+        .toList();
+  }
+
+  @override
+  Future<void> configureRestoration(String restorationIdentifier) async {
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS)) {
+      if (restorationIdentifier.trim().isEmpty) {
+        throw ArgumentError.value(
+            restorationIdentifier, 'restorationIdentifier');
+      }
+      await UniversalBleDarwinPeripheralChannel()
+          .configureRestoration(restorationIdentifier);
+    }
+  }
+
+  @override
+  Future<void> clearPendingNotifications(String? deviceId) =>
+      _channel.clearPendingNotifications(
+        deviceId?.toDeviceId(isAddress: hasAddressDeviceIds).native,
+      );
 
   @override
   Future<int?> getMaximumNotifyLength(String deviceId) =>
-      _channel.getMaximumNotifyLength(deviceId);
+      _channel.getMaximumNotifyLength(
+        deviceId.toDeviceId(isAddress: hasAddressDeviceIds).native,
+      );
+
+  @override
+  Future<void> setAutoConnect(bool autoConnect) =>
+      _channel.setAutoConnect(autoConnect);
 
   @override
   void setReadRequestHandler(OnPeripheralReadRequest? handler) =>
@@ -148,32 +195,60 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
   @override
   void setDescriptorReadRequestHandler(
     OnPeripheralDescriptorReadRequest? handler,
-  ) => _descriptorReadRequestHandler = handler;
+  ) =>
+      _descriptorReadRequestHandler = handler;
 
   @override
   void setDescriptorWriteRequestHandler(
     OnPeripheralDescriptorWriteRequest? handler,
-  ) => _descriptorWriteRequestHandler = handler;
+  ) =>
+      _descriptorWriteRequestHandler = handler;
 
   @override
-  void onAdvertisingStateChange(
+  void setReadRequestHandlerWithInstance(
+    OnPeripheralReadRequestWithInstance? handler,
+  ) =>
+      _readRequestHandlerWithInstance = handler;
+
+  @override
+  void setWriteRequestHandlerWithInstance(
+    OnPeripheralWriteRequestWithInstance? handler,
+  ) =>
+      _writeRequestHandlerWithInstance = handler;
+
+  @override
+  void setDescriptorReadRequestHandlerWithInstance(
+    OnPeripheralDescriptorReadRequestWithInstance? handler,
+  ) =>
+      _descriptorReadRequestHandlerWithInstance = handler;
+
+  @override
+  void setDescriptorWriteRequestHandlerWithInstance(
+    OnPeripheralDescriptorWriteRequestWithInstance? handler,
+  ) =>
+      _descriptorWriteRequestHandlerWithInstance = handler;
+
+  @override
+  Future<void> onAdvertisingStateChange(
     PeripheralAdvertisingState state,
     String? error,
-  ) {
+  ) async {
     updateAdvertisingState(BlePeripheralAdvertisingStateChanged(state, error));
   }
 
   @override
-  void onCharacteristicSubscriptionChange(
+  Future<void> onCharacteristicSubscriptionChange(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     bool isSubscribed,
     String? name,
-  ) {
+  ) async {
     updateCharacteristicSubscription(
       BlePeripheralCharacteristicSubscriptionChanged(
         deviceId: deviceId,
         characteristicId: BleUuidParser.string(characteristicId),
+        instanceId: characteristicInstanceId,
         isSubscribed: isSubscribed,
         name: name,
       ),
@@ -181,30 +256,42 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
   }
 
   @override
-  void onConnectionStateChange(String deviceId, bool connected) {
+  Future<void> onConnectionStateChange(String deviceId, bool connected) async {
     updateConnectionState(
       BlePeripheralConnectionStateChanged(deviceId, connected),
     );
   }
 
   @override
-  void onMtuChange(String deviceId, int mtu) {
+  Future<void> onMtuChange(String deviceId, int mtu) async {
     updateMtu(BlePeripheralMtuChanged(deviceId, mtu));
   }
 
   @override
-  PeripheralReadRequestResult? onReadRequest(
+  Future<PeripheralReadRequestResult?> onReadRequest(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     int offset,
     Uint8List? value,
-  ) {
-    final result = _readRequestHandler?.call(
-      deviceId,
-      BleUuidParser.string(characteristicId),
-      offset,
-      value,
-    );
+  ) async {
+    final canonicalId = deviceId
+        .toDeviceId(isAddress: hasAddressDeviceIds)
+        .canonical;
+    final parsedCharacteristicId = BleUuidParser.string(characteristicId);
+    final result = _readRequestHandlerWithInstance?.call(
+          canonicalId,
+          parsedCharacteristicId,
+          characteristicInstanceId,
+          offset,
+          value,
+        ) ??
+        _readRequestHandler?.call(
+          canonicalId,
+          parsedCharacteristicId,
+          offset,
+          value,
+        );
     if (result == null) return null;
     return PeripheralReadRequestResult(
       value: result.value,
@@ -214,25 +301,37 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
   }
 
   @override
-  void onServiceAdded(String serviceId, String? error) {
+  Future<void> onServiceAdded(String serviceId, String? error) async {
     updateServiceAdded(
       BlePeripheralServiceAdded(BleUuidParser.string(serviceId), error),
     );
   }
 
   @override
-  PeripheralWriteRequestResult? onWriteRequest(
+  Future<PeripheralWriteRequestResult?> onWriteRequest(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     int offset,
     Uint8List? value,
-  ) {
-    final result = _writeRequestHandler?.call(
-      deviceId,
-      BleUuidParser.string(characteristicId),
-      offset,
-      value,
-    );
+  ) async {
+    final canonicalId = deviceId
+        .toDeviceId(isAddress: hasAddressDeviceIds)
+        .canonical;
+    final parsedCharacteristicId = BleUuidParser.string(characteristicId);
+    final result = _writeRequestHandlerWithInstance?.call(
+          canonicalId,
+          parsedCharacteristicId,
+          characteristicInstanceId,
+          offset,
+          value,
+        ) ??
+        _writeRequestHandler?.call(
+          canonicalId,
+          parsedCharacteristicId,
+          offset,
+          value,
+        );
     if (result == null) return null;
     return PeripheralWriteRequestResult(
       value: result.value,
@@ -242,20 +341,34 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
   }
 
   @override
-  PeripheralReadRequestResult? onDescriptorReadRequest(
+  Future<PeripheralReadRequestResult?> onDescriptorReadRequest(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     String descriptorId,
     int offset,
     Uint8List? value,
-  ) {
-    final result = _descriptorReadRequestHandler?.call(
-      deviceId,
-      BleUuidParser.string(characteristicId),
-      BleUuidParser.string(descriptorId),
-      offset,
-      value,
-    );
+  ) async {
+    final canonicalId = deviceId
+        .toDeviceId(isAddress: hasAddressDeviceIds)
+        .canonical;
+    final parsedCharacteristicId = BleUuidParser.string(characteristicId);
+    final parsedDescriptorId = BleUuidParser.string(descriptorId);
+    final result = _descriptorReadRequestHandlerWithInstance?.call(
+          canonicalId,
+          parsedCharacteristicId,
+          characteristicInstanceId,
+          parsedDescriptorId,
+          offset,
+          value,
+        ) ??
+        _descriptorReadRequestHandler?.call(
+          canonicalId,
+          parsedCharacteristicId,
+          parsedDescriptorId,
+          offset,
+          value,
+        );
     if (result == null) return null;
     return PeripheralReadRequestResult(
       value: result.value,
@@ -265,20 +378,34 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
   }
 
   @override
-  PeripheralWriteRequestResult? onDescriptorWriteRequest(
+  Future<PeripheralWriteRequestResult?> onDescriptorWriteRequest(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     String descriptorId,
     int offset,
     Uint8List? value,
-  ) {
-    final result = _descriptorWriteRequestHandler?.call(
-      deviceId,
-      BleUuidParser.string(characteristicId),
-      BleUuidParser.string(descriptorId),
-      offset,
-      value,
-    );
+  ) async {
+    final canonicalId = deviceId
+        .toDeviceId(isAddress: hasAddressDeviceIds)
+        .canonical;
+    final parsedCharacteristicId = BleUuidParser.string(characteristicId);
+    final parsedDescriptorId = BleUuidParser.string(descriptorId);
+    final result = _descriptorWriteRequestHandlerWithInstance?.call(
+          canonicalId,
+          parsedCharacteristicId,
+          characteristicInstanceId,
+          parsedDescriptorId,
+          offset,
+          value,
+        ) ??
+        _descriptorWriteRequestHandler?.call(
+          canonicalId,
+          parsedCharacteristicId,
+          parsedDescriptorId,
+          offset,
+          value,
+        );
     if (result == null) return null;
     return PeripheralWriteRequestResult(
       value: result.value,
@@ -314,6 +441,10 @@ class UniversalBlePeripheralPigeon extends UniversalBlePeripheralPlatform
     _writeRequestHandler = null;
     _descriptorReadRequestHandler = null;
     _descriptorWriteRequestHandler = null;
+    _readRequestHandlerWithInstance = null;
+    _writeRequestHandlerWithInstance = null;
+    _descriptorReadRequestHandlerWithInstance = null;
+    _descriptorWriteRequestHandlerWithInstance = null;
     super.dispose();
     if (identical(_instance, this)) {
       _instance = null;

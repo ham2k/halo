@@ -26,6 +26,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../views/settings_view.dart';
 import 'app_storage.dart';
 import 'auto_update_service.dart';
+import 'ble/ble_queues.dart';
 import 'database_snapshot_service.dart';
 import 'edition_keychain.dart';
 
@@ -104,6 +105,7 @@ Future<void> _preloadEmojiFont() async {
 /// the distribution-only services instead of the OSS no-op defaults.
 Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purchases, UpdateService? updates, UpdateCheckService? updateCheck}) async {
   WidgetsFlutterBinding.ensureInitialized();
+  configureBleQueues();
   // Before everything else: settles where the app's files live and moves any
   // left in an older location, which SettingsService.load() below depends on
   // — once shared_preferences has read its file, it caches it.

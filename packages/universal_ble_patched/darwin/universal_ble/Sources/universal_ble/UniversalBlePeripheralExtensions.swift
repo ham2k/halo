@@ -10,14 +10,7 @@ import Foundation
 
 enum UniversalBlePeripheralError: Error {
   case notFound(String)
-}
-
-var peripheralCharacteristicsList = [CBMutableCharacteristic]()
-var peripheralServicesList = [CBMutableService]()
-
-func clearPeripheralCaches() {
-  peripheralCharacteristicsList.removeAll()
-  peripheralServicesList.removeAll()
+  case failed(String)
 }
 
 extension PeripheralService {
@@ -27,17 +20,18 @@ extension PeripheralService {
     if !chars.isEmpty {
       service.characteristics = chars
     }
-    peripheralServicesList.removeAll {
-      $0.uuid.uuidString.lowercased() == service.uuid.uuidString.lowercased()
-    }
-    peripheralServicesList.append(service)
     return service
   }
 }
 
 extension PeripheralDescriptor {
   func toCBMutableDescriptor() -> CBMutableDescriptor {
-    return CBMutableDescriptor(type: CBUUID(string: uuid), value: value?.toData())
+    let descriptorUuid = CBUUID(string: uuid)
+    // CoreBluetooth restores Report Reference values as nil. That is accepted
+    // for the SIG descriptor, but asserts if its UUID was encoded as 128 bits.
+    let type = descriptorUuid.uuid128Str == "00002908-0000-1000-8000-00805f9b34fb"
+      ? CBUUID(string: "2908") : descriptorUuid
+    return CBMutableDescriptor(type: type, value: value?.toData())
   }
 }
 
@@ -45,36 +39,25 @@ extension PeripheralCharacteristic {
   func toCBCharacteristic() -> CBMutableCharacteristic {
     let properties = self.properties.compactMap { $0.toCBCharacteristicProperties() }
     let permissions = self.permissions.compactMap { $0.toCBAttributePermissions() }
-    let combinedProperties = properties.reduce(CBCharacteristicProperties()) { $0.union($1) }
+    var combinedProperties = properties.reduce(CBCharacteristicProperties()) { $0.union($1) }
+    if requireEncryptedNotifications == true && combinedProperties.contains(.notify) {
+      combinedProperties.remove(.notify)
+      combinedProperties.insert(.notifyEncryptionRequired)
+    }
+    let dynamicProperties: CBCharacteristicProperties = [
+      .write, .writeWithoutResponse, .notify, .indicate,
+      .notifyEncryptionRequired, .indicateEncryptionRequired,
+    ]
+    let isDynamic = !combinedProperties.intersection(dynamicProperties).isEmpty
     let combinedPermissions = permissions.reduce(CBAttributePermissions()) { $0.union($1) }
     let characteristic = CBMutableCharacteristic(
       type: CBUUID(string: uuid),
       properties: combinedProperties,
-      value: value?.toData(),
+      value: isDynamic ? nil : value?.toData(),
       permissions: combinedPermissions
     )
     characteristic.descriptors = descriptors?.compactMap { $0.toCBMutableDescriptor() }
-    peripheralCharacteristicsList.removeAll {
-      $0.uuid.uuidString.lowercased() == characteristic.uuid.uuidString.lowercased()
-    }
-    peripheralCharacteristicsList.append(characteristic)
     return characteristic
-  }
-}
-
-extension String {
-  func findPeripheralCharacteristic() -> CBMutableCharacteristic? {
-    let target = lowercased()
-    return peripheralCharacteristicsList.first {
-      $0.uuid.uuidString.lowercased() == target
-    }
-  }
-
-  func findPeripheralService() -> CBMutableService? {
-    let target = lowercased()
-    return peripheralServicesList.first {
-      $0.uuid.uuidString.lowercased() == target
-    }
   }
 }
 
@@ -125,7 +108,9 @@ extension Int64 {
     case 15: return .insufficientEncryption
     case 16: return .unsupportedGroupType
     case 17: return .insufficientResources
-    default: return .success
+    // CoreBluetooth does not expose every ATT status (for example 0x13).
+    // Unsupported errors must never silently become successful writes.
+    default: return .unlikelyError
     }
   }
 }

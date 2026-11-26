@@ -17,6 +17,7 @@ import 'package:pigeon/pigeon.dart';
     debugGenerators: true,
   ),
 )
+
 /// Shared models & enums
 /// ------------------------------------------------------------
 class UniversalBleScanResult {
@@ -28,6 +29,8 @@ class UniversalBleScanResult {
   final Map<String, Uint8List>? serviceData;
   final List<String>? services;
   final int? timestamp;
+  final int? timestampMicroseconds;
+  final bool? connectable;
 
   UniversalBleScanResult({
     required this.name,
@@ -38,7 +41,20 @@ class UniversalBleScanResult {
     required this.serviceData,
     required this.services,
     required this.timestamp,
+    required this.timestampMicroseconds,
+    required this.connectable,
   });
+}
+
+/// The device a platform's native picker returned.
+class UniversalDevicePickerResult {
+  /// Identifier to pass to `connect`.
+  String deviceId;
+
+  /// Name the platform reported for the selected device, if any.
+  String? name;
+
+  UniversalDevicePickerResult({required this.deviceId, this.name});
 }
 
 enum BleLogLevel { none, error, warning, info, debug, verbose }
@@ -150,14 +166,14 @@ class UniversalBleDescriptor {
 ///
 /// [interval] and [supervisionTimeout] use BLE connection parameter units
 /// (multiply interval by 1.25 for ms; supervisionTimeout by 10 for ms).
-class BleConnectionParametersUpdated {
+class BleConnectionParametersChange {
   final String deviceId;
   final int interval;
   final int latency;
   final int supervisionTimeout;
   final int status;
 
-  BleConnectionParametersUpdated({
+  BleConnectionParametersChange({
     required this.deviceId,
     required this.interval,
     required this.latency,
@@ -214,7 +230,14 @@ class AndroidOptions {
 
 class UniversalScanConfig {
   AndroidOptions? android;
-  UniversalScanConfig(this.android);
+
+  /// When `true`, each device is reported only once per scan session: repeated
+  /// scan results for a device are suppressed. Platforms with a native lever
+  /// apply it; the Dart layer de-duplicates as a cross-platform guarantee.
+  /// Wired from `UniversalBle.startScan`'s `skipDuplicates`.
+  bool? skipDuplicates;
+
+  UniversalScanConfig(this.android, this.skipDuplicates);
 }
 
 class UniversalScanFilter {
@@ -222,10 +245,16 @@ class UniversalScanFilter {
   final List<String> withNamePrefix;
   final List<ManufacturerDataFilter> withManufacturerData;
 
+  /// Service data UUIDs to match. Appended last on purpose: pigeon encodes
+  /// fields positionally, so inserting this anywhere else would shift the
+  /// indices of the fields above and break against a stale native binary.
+  final List<String> withServiceData;
+
   UniversalScanFilter(
     this.withServices,
     this.withNamePrefix,
     this.withManufacturerData,
+    this.withServiceData,
   );
 }
 
@@ -292,9 +321,97 @@ class AppleConnectionOptions {
   });
 }
 
+/// One accessory the AccessorySetupKit picker can offer. Each item is shown as
+/// a separate entry in the system picker.
+class AppleAccessoryPickerItem {
+  /// Name shown in the system accessory picker.
+  String displayName;
+
+  /// Name of the product image in the iOS app's asset catalog.
+  String imageAsset;
+
+  /// Advertised Bluetooth service UUID used to discover the accessory.
+  String serviceUuid;
+
+  /// Optional substring of the accessory's advertised Bluetooth name.
+  String? nameSubstring;
+
+  /// Limit discovery to accessories in the immediate vicinity.
+  bool? requiresImmediateRange;
+
+  /// Allow AccessorySetupKit to perform Bluetooth LE pairing when needed.
+  bool? supportsBluetoothPairing;
+
+  AppleAccessoryPickerItem({
+    required this.displayName,
+    required this.imageAsset,
+    required this.serviceUuid,
+    this.nameSubstring,
+    this.requiresImmediateRange,
+    this.supportsBluetoothPairing,
+  });
+}
+
+/// iOS 18+ options for discovering and authorizing Bluetooth accessories with
+/// AccessorySetupKit before connecting to them.
+class AppleAccessorySetupOptions {
+  /// Accessories the picker offers. At least one item is required.
+  List<AppleAccessoryPickerItem> items;
+
+  AppleAccessorySetupOptions({required this.items});
+}
+
+class AndroidConnectionOptions {
+  /// Close the GATT client when the FlutterEngine is detached (for
+  /// example, when the app is "killed"). The plugin otherwise leaves the
+  /// GATT open, keeping the peripheral occupied until its supervision
+  /// timeout; with `autoConnect` it also stays open for reconnection.
+  ///
+  /// When `null`, the value set by a previous `connect()` on this engine
+  /// is kept.
+  bool? closeGattOnDetach;
+
+  AndroidConnectionOptions({this.closeGattOnDetach});
+}
+
 class ConnectionPlatformConfig {
   AppleConnectionOptions? apple;
-  ConnectionPlatformConfig({this.apple});
+  AndroidConnectionOptions? android;
+  ConnectionPlatformConfig({this.apple, this.android});
+}
+
+class AndroidDiscoverServicesOptions {
+  /// Clear the OS-level GATT cache of the connection (`BluetoothGatt.refresh()`)
+  /// before discovering, so a peripheral whose GATT layout changed while it
+  /// was disconnected is read again instead of served from the cache.
+  ///
+  /// `refresh()` is a hidden API invoked by reflection; discovery fails when
+  /// it is unavailable or returns `false`.
+  bool? clearGattCache;
+
+  AndroidDiscoverServicesOptions({this.clearGattCache});
+}
+
+class AppleDiscoverServicesOptions {
+  /// How long, in milliseconds, the native discovery may take before it fails.
+  /// iOS and macOS bound discovery themselves, so that a discovery that never
+  /// completes cannot hold back later calls; 10 seconds when not set. Other
+  /// platforms are bounded by the `timeout` of `discoverServices` alone.
+  ///
+  /// `discoverServices` fills this in from its `timeout` (by default the global
+  /// `UniversalBle.timeout`) when only that is given, and takes this as its
+  /// `timeout` when only this is. A value that is not positive counts as unset.
+  int? timeoutMillis;
+
+  AppleDiscoverServicesOptions({this.timeoutMillis});
+}
+
+/// Platform-specific options for `discoverServices`. Ignored on platforms
+/// that have no equivalent.
+class DiscoverServicesPlatformConfig {
+  AndroidDiscoverServicesOptions? android;
+  AppleDiscoverServicesOptions? apple;
+  DiscoverServicesPlatformConfig({this.android, this.apple});
 }
 
 class PeripheralAndroidOptions {
@@ -333,12 +450,27 @@ class PeripheralCharacteristic {
   List<PeripheralDescriptor>? descriptors;
   Uint8List? value;
 
+  /// Optional stable identity for this characteristic *instance*.
+  ///
+  /// A GATT service may legally contain several characteristics with the same
+  /// [uuid]. Callers that need to address one of them individually set a unique
+  /// [instanceId] per characteristic; UUID-only callers leave it `null` and keep
+  /// the historical first-match behaviour. Request, subscription and
+  /// notification callbacks echo the identity back, so a caller can tell which
+  /// instance an event belongs to.
+  String? instanceId;
+
+  /// Requires encryption for notifications on Apple platforms; ignored elsewhere.
+  bool? requireEncryptedNotifications;
+
   PeripheralCharacteristic(
     this.uuid,
     this.properties,
     this.permissions,
     this.descriptors,
     this.value,
+    this.instanceId,
+    this.requireEncryptedNotifications,
   );
 }
 
@@ -365,22 +497,27 @@ class PeripheralWriteRequestResult {
 
 /// APIs (Flutter -> Native / Native -> Flutter)
 /// ------------------------------------------------------------
+///
+/// Async methods use [asyncCallback] instead of the Pigeon >= 28 default
+/// (`async` / `suspend`): the native implementations are callback-based
+/// (Swift completion handlers, Kotlin callbacks), and [asyncCallback] keeps
+/// those signatures rather than forcing a rewrite to native async/await.
 
 /// Flutter -> Native (central)
 @HostApi()
 abstract class UniversalBlePlatformChannel {
-  @async
+  @asyncCallback
   AvailabilityState getBluetoothAvailabilityState();
 
   bool hasPermissions(bool withAndroidFineLocation);
 
-  @async
+  @asyncCallback
   void requestPermissions(bool withAndroidFineLocation);
 
-  @async
+  @asyncCallback
   bool enableBluetooth();
 
-  @async
+  @asyncCallback
   bool disableBluetooth();
 
   void startScan(UniversalScanFilter? filter, UniversalScanConfig? config);
@@ -388,6 +525,11 @@ abstract class UniversalBlePlatformChannel {
   void stopScan();
 
   bool isScanning();
+
+  /// Shows the platform's native device picker (iOS 18+ AccessorySetupKit) and
+  /// returns the selected device.
+  @asyncCallback
+  UniversalDevicePickerResult requestDevice(AppleAccessorySetupOptions options);
 
   void connect(
     String deviceId, {
@@ -397,7 +539,7 @@ abstract class UniversalBlePlatformChannel {
 
   void disconnect(String deviceId);
 
-  @async
+  @asyncCallback
   void setNotifiable(
     String deviceId,
     String service,
@@ -405,19 +547,28 @@ abstract class UniversalBlePlatformChannel {
     BleInputProperty bleInputProperty,
   );
 
-  @async
+  @asyncCallback
   List<UniversalBleService> discoverServices(
     String deviceId,
     bool withDescriptors,
+    DiscoverServicesPlatformConfig? platformConfig,
   );
 
-  @async
+  @asyncCallback
   Uint8List readValue(String deviceId, String service, String characteristic);
 
-  @async
+  @asyncCallback
+  Uint8List readDescriptorValue(
+    String deviceId,
+    String service,
+    String characteristic,
+    String descriptor,
+  );
+
+  @asyncCallback
   int requestMtu(String deviceId, int expectedMtu);
 
-  @async
+  @asyncCallback
   void writeValue(
     String deviceId,
     String service,
@@ -426,23 +577,33 @@ abstract class UniversalBlePlatformChannel {
     BleOutputProperty bleOutputProperty,
   );
 
-  @async
+  @asyncCallback
+  void writeDescriptorValue(
+    String deviceId,
+    String service,
+    String characteristic,
+    String descriptor,
+    Uint8List value,
+  );
+
+  @asyncCallback
   bool isPaired(String deviceId);
 
-  @async
+  @asyncCallback
   bool pair(String deviceId);
 
+  @asyncCallback
   void unPair(String deviceId);
 
-  @async
+  @asyncCallback
   List<UniversalBleScanResult> getSystemDevices(List<String> withServices);
 
   BleConnectionState getConnectionState(String deviceId);
 
-  @async
+  @asyncCallback
   int readRssi(String deviceId);
 
-  @async
+  @asyncCallback
   void requestConnectionPriority(
     String deviceId,
     BleConnectionPriority priority,
@@ -454,22 +615,49 @@ abstract class UniversalBlePlatformChannel {
 /// Native -> Flutter (central)
 @FlutterApi()
 abstract class UniversalBleCallbackChannel {
+  @asyncCallback
   void onAvailabilityChanged(AvailabilityState state);
 
-  void onPairStateChange(String deviceId, bool isPaired, String? error);
+  /// [isFailure] marks a failed bond attempt — an event rather than a steady
+  /// pairing state — so the Dart side can bypass its state de-duplication
+  /// instead of swallowing every failure after the first (#325).
+  @asyncCallback
+  void onPairStateChange(String deviceId, bool isPaired, bool isFailure);
 
+  @asyncCallback
   void onScanResult(UniversalBleScanResult result);
 
+  /// [characteristicId] alone does not identify a characteristic: the GATT
+  /// database may hold several characteristics with the same UUID in different
+  /// services. [serviceId] is the UUID of the service that owns the
+  /// characteristic, so a notification from service A cannot be delivered as if
+  /// it came from service B. It is `null` on a platform that cannot report the
+  /// owning service.
+  @asyncCallback
   void onValueChanged(
     String deviceId,
     String characteristicId,
+    String? serviceId,
     Uint8List value,
     int? timestamp,
   );
 
-  void onConnectionChanged(String deviceId, bool connected, String? error);
+  /// [errorCode] classifies a failed connection or an unexpected disconnect
+  /// (`deviceDisconnected`, `connectionTimeout`, `connectionFailed`, ...),
+  /// mapped on the native side from `CBError.Code` (Apple) or the GATT
+  /// `status` (Android). [nativeErrorCode] is that raw platform value.
+  /// Both are `null` when there is no error or the platform has no code.
+  @asyncCallback
+  void onConnectionChanged(
+    String deviceId,
+    bool connected,
+    String? error,
+    UniversalBleErrorCode? errorCode,
+    int? nativeErrorCode,
+  );
 
-  void onConnectionParametersUpdated(BleConnectionParametersUpdated update);
+  @asyncCallback
+  void onConnectionParametersUpdated(BleConnectionParametersChange update);
 }
 
 /// Flutter -> Native (peripheral)
@@ -499,16 +687,38 @@ abstract class UniversalBlePeripheralChannel {
 
   void updateCharacteristic(
     String characteristicId,
+    String? characteristicInstanceId,
     Uint8List value,
     String? deviceId,
   );
 
-  /// Returns peripheral-client device ids currently subscribed to [characteristicId]
-  /// (e.g. HID report characteristic). Used to restore app state after restart.
-  List<String> getSubscribedClients(String characteristicId);
+  /// Returns peripheral-client device ids currently subscribed to the
+  /// characteristic identified by [characteristicId] (and, when supplied,
+  /// [characteristicInstanceId]).
+  List<String> getSubscribedClients(
+    String characteristicId,
+    String? characteristicInstanceId,
+  );
+
+  /// Discards native notifications that have not yet been submitted.
+  void clearPendingNotifications(String? deviceId);
 
   /// Returns max characteristic notify payload length for a connected client.
   int? getMaximumNotifyLength(String deviceId);
+
+  /// Sets whether `BluetoothGattServer.connect(device, autoConnect)` should be
+  /// invoked with autoConnect set to true when a central connects (Android only).
+  ///
+  /// This setting only affects future connections; changing it does not alter
+  /// or cancel background reconnection requests already registered with the
+  /// Android Bluetooth stack for previously connected peers.
+  void setAutoConnect(bool autoConnect);
+}
+
+/// Flutter -> Native (Apple peripheral restoration only).
+@HostApi()
+abstract class UniversalBleDarwinPeripheralChannel {
+  void configureRestoration(String restorationIdentifier);
 }
 
 /// Flutter -> Native (Android only)
@@ -516,59 +726,73 @@ abstract class UniversalBlePeripheralChannel {
 abstract class UniversalBleAndroidChannel {
   bool hasBluetoothAdvertisePermission();
 
-  @async
+  @asyncCallback
   bool requestBluetoothAdvertisePermission();
 }
 
 /// Native -> Flutter (peripheral)
 @FlutterApi()
 abstract class UniversalBlePeripheralCallback {
+  @asyncCallback
   PeripheralReadRequestResult? onReadRequest(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     int offset,
     Uint8List? value,
   );
 
+  @asyncCallback
   PeripheralWriteRequestResult? onWriteRequest(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     int offset,
     Uint8List? value,
   );
 
+  @asyncCallback
   PeripheralReadRequestResult? onDescriptorReadRequest(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     String descriptorId,
     int offset,
     Uint8List? value,
   );
 
+  @asyncCallback
   PeripheralWriteRequestResult? onDescriptorWriteRequest(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     String descriptorId,
     int offset,
     Uint8List? value,
   );
 
+  @asyncCallback
   void onCharacteristicSubscriptionChange(
     String deviceId,
     String characteristicId,
+    String? characteristicInstanceId,
     bool isSubscribed,
     String? name,
   );
 
+  @asyncCallback
   void onAdvertisingStateChange(
     PeripheralAdvertisingState state,
     String? error,
   );
 
+  @asyncCallback
   void onServiceAdded(String serviceId, String? error);
 
+  @asyncCallback
   void onMtuChange(String deviceId, int mtu);
 
+  @asyncCallback
   void onConnectionStateChange(String deviceId, bool connected);
 }
 

@@ -1,7 +1,7 @@
 # Universal BLE
 
 <div align="center">
-  <img src="assets/universal_ble_icon.png" alt="Universal BLE Icon" width="128" height="128">
+  <img src="assets/universal_ble_banner.jpg" alt="Universal BLE — Cross-platform Bluetooth Low Energy for Flutter" width="100%">
 </div>
 
 [![pub package](https://img.shields.io/pub/v/universal_ble?label=universal_ble&color=blue)](https://pub.dev/packages/universal_ble)
@@ -10,13 +10,15 @@
 [![GitHub stars](https://img.shields.io/github/stars/Navideck/universal_ble?style=social)](https://github.com/Navideck/universal_ble)
 [![pub points](https://img.shields.io/pub/points/universal_ble?color=2E7D32)](https://pub.dev/packages/universal_ble/score)
 [![Flutter](https://img.shields.io/badge/Flutter-%3E%3D3.3.0-blue.svg?logo=flutter)](https://flutter.dev)
-[![Dart](https://img.shields.io/badge/Dart-%3E%3D3.1.3-blue.svg?logo=dart)](https://dart.dev)
+[![Dart](https://img.shields.io/badge/Dart-%3E%3D3.3.0-blue.svg?logo=dart)](https://dart.dev)
 
 A cross-platform (Android/iOS/macOS/Windows/Linux/Web) Bluetooth Low Energy (BLE) plugin for Flutter.
 
+Looking for Bluetooth Classic? Check [universal_bluetooth_classic](https://pub.dev/packages/universal_bluetooth_classic).
+
 > **Free**: This package is free for commercial or personal use as long as you adhere to the [BSD 3-Clause License](LICENSE).
 
-[Try it online](https://navideck.github.io/universal-ble), provided your browser supports [Web Bluetooth](https://caniuse.com/web-bluetooth).
+[Try it online](https://navideck.github.io/universal_ble), provided your browser supports [Web Bluetooth](https://caniuse.com/web-bluetooth).
 
 ## Features
 
@@ -31,11 +33,14 @@ A cross-platform (Android/iOS/macOS/Windows/Linux/Web) Bluetooth Low Energy (BLE
 - [Command Queue](#command-queue)
 - [Timeout](#timeout)
 - [Error Handling](#error-handling)
-- [UUID Format Agnostic](#uuid-format-agnostic)
+- [Device ID & UUID Formats](#device-id--uuid-formats)
 - [Platform-specific setup](#platform-specific-setup)
 - [Peripheral Mode](#peripheral-mode)
+- [AI agent skills](#ai-agent-skills)
 
 ## API Support
+
+**Legend:** ✔️ supported, — not supported, ⏺ partial support (see notes), 🚧 work in progress.
 
 ### Client Mode (`UniversalBle`)
 
@@ -43,46 +48,55 @@ A cross-platform (Android/iOS/macOS/Windows/Linux/Web) Bluetooth Low Energy (BLE
 | :---------------------------- | :-----: | :-: | :---: | :-----: | :---: | :-: |
 | startScan/stopScan            |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ✔️  |
 | connect/disconnect            |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ✔️  |
-| autoConnect                   |   ✔️    | ✔️  |  ✔️   |   ❌    |  ❌   | ❌  |
-| getSystemDevices              |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ❌  |
+| autoConnect                   |   ✔️    | ✔️  |  ✔️   |   —    |  —   | —  |
+| getSystemDevices              |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | —  |
 | discoverServices              |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ✔️  |
 | read                          |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ✔️  |
 | write                         |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ✔️  |
 | subscriptions                 |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ✔️  |
-| pair                          |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   |  ⏺  |
-| unpair                        |   ✔️    | ❌  |  ❌   |   ✔️    |  ✔️   | ❌  |
+| pair                          |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   |  ⏺¹ |
+| unpair                        |   ✔️    |  ⏺² |  —   |   ✔️    |  ✔️   | —  |
 | isPaired                      |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ✔️  |
-| onPairingStateChange          |   ✔️    |  ⏺  |   ⏺   |   ✔️    |  ✔️   |  ⏺  |
-| getBluetoothAvailabilityState |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ❌  |
-| enable/disable Bluetooth      |   ✔️    | ❌  |  ❌   |   ✔️    |  ✔️   | ❌  |
+| onPairingStateChange          |   ✔️    |  ⏺³ |  ⏺³  |   ✔️    |  ✔️   |  ⏺³ |
+| getBluetoothAvailabilityState |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | —  |
+| enable/disable Bluetooth      |   ✔️    | —  |  —   |   ✔️    |  ✔️   | —  |
 | onAvailabilityChange          |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ✔️  |
-| requestMtu                    |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ❌  |
-| requestConnectionPriority     |   ✔️    | ❌  |  ❌   |   ❌    |  ❌   | ❌  |
-| onConnectionParametersChange  |   ✔️    | ❌  |  ❌   |   ❌    |  ❌   | ❌  |
-| readRssi                      |   ✔️    | ✔️  |  ✔️   |   ❌    |  🚧   | ❌  |
+| requestMtu                    |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | —  |
+| requestConnectionPriority     |   ✔️    | —  |  —   |   —    |  —   | —  |
+| onConnectionParametersChange  |   ✔️    | —  |  —   |   —    |  —   | —  |
+| readRssi                      |   ✔️    | ✔️  |  ✔️   |   —    |  🚧   | —  |
 | requestPermissions            |   ✔️    | ✔️  |  ✔️   |   ✔️    |  ✔️   | ✔️  |
+
+¹ On Web, `pair()` depends on the browser's host OS: ConfirmOnly ("Just Works") pairing can be triggered when the browser runs on macOS or Android, but not on Windows or Linux.
+
+² On iOS, `unpair` only works for accessories authorized through AccessorySetupKit; other devices fail with `deviceNotFound`.
+
+³ On iOS, macOS, and Web, events are driven by `pair()`: `true` when the encrypted-characteristic probe succeeds and `false` on failure. There is no system-initiated event and `unpair` does not report, so read the current state with `isPaired(pairingCommand:)`.
 
 ### Peripheral Mode (`UniversalBlePeripheral`)
 
 | API                           | Android | iOS | macOS | Windows | Linux | Web |
 | :---------------------------- | :-----: | :-: | :---: | :-----: | :---: | :-: |
-| getCapabilities               |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| getAvailabilityState\*        |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| getAdvertisingState           |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| addService                    |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| removeService                 |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| clearServices                 |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| getServices                   |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| startAdvertising              |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| stopAdvertising               |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| updateCharacteristicValue\*\* |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| getSubscribedClients          |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| getMaximumNotifyLength        |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
-| event streams\*\*\*           |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | ❌  |
+| getCapabilities               |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| getAvailabilityState\*        |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| getAdvertisingState           |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| addService                    |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| removeService                 |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| clearServices                 |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| getServices                   |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| startAdvertising              |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| stopAdvertising               |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| updateCharacteristicValue\*\* |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| getSubscribedClients          |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| getMaximumNotifyLength        |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
+| setAutoConnect                |   ✔️    | —  |  —   |   —    |  —   | —  |
+| event streams\*\*\*           |   ✔️    | ✔️  |  ✔️   |   ✔️    |  🚧   | —  |
 
 \* `getAvailabilityState` returns a snapshot. Listen to `advertisingStateStream`, `connectionStateStream`, and related streams for runtime updates.
+
 \*\* Pass `deviceId` to notify one client; omit it to notify all subscribed clients (when supported — see `getCapabilities().supportsTargetedCharacteristicUpdate`).
-\*\*\* `advertisingStateStream`, `characteristicSubscriptionStream`, `connectionStateStream`, `serviceAddedStream`, `mtuChangedStream`.
+
+\*\*\* `advertisingStateStream`, `characteristicSubscriptionStream`, `connectionStateStream`, `serviceAddedStream`, `mtuChangedStream`, `subscribedCentralsStream`.
 
 ## Getting Started
 
@@ -122,6 +136,7 @@ UniversalBle.startScan();
 UniversalBle.startScan(
   scanFilter: ScanFilter(
     withServices: ["SERVICE_UUID"],
+    withServiceData: ["SERVICE_DATA_UUID"],
     withManufacturerData: [ManufacturerDataFilter(companyIdentifier: 0x004c)],
     withNamePrefix: ["NAME_PREFIX"],
   )
@@ -133,6 +148,20 @@ UniversalBle.stopScan();
 // Check if scanning
 UniversalBle.isScanning();
 ```
+
+Each scan result is a `BleDevice`. Besides `deviceId`, `name` and `rssi` it carries `services` (the advertised service UUIDs, normalised to full 128-bit lower-case UUIDs on every platform), `manufacturerDataList`, `serviceData` (the advertising Service Data payloads, keyed by service UUID), `connectable` and the reception timestamps.
+
+#### Skipping duplicate scan results
+
+By default every advertisement packet is reported, so the same device can show up many times per second — each one waking your app and drawing battery. Pass `skipDuplicates: true` to report each device only once per scan session: later sightings are suppressed until the scan is stopped (`UniversalBle.stopScan`) or the next `startScan`, including sightings whose advertisement payload changed.
+
+```dart
+UniversalBle.startScan(skipDuplicates: true);
+```
+
+Where a platform has a native lever it is applied so de-duplication happens before callbacks cross the platform channel, saving battery — iOS/macOS stop passing CoreBluetooth's allow-duplicates key, Android applies `CALLBACK_TYPE_FIRST_MATCH` on controllers that support offloaded first-match filtering when you supply an `AndroidOptions` (unless you set `callbackType` yourself), and Linux sets BlueZ' `DuplicateData` filter. On every platform the Dart layer de-duplicates as well, so the behavior is consistent everywhere. Defaults to `false` (every advertisement is reported, unchanged behavior); users who need live RSSI should keep it `false`.
+
+On Web the browser's device chooser result is reported before advertisement packets arrive, so with `skipDuplicates: true` it is the only result for that device; advertisement-only fields such as RSSI and manufacturer data are not reported.
 
 Before initiating a scan, ensure that Bluetooth is available:
 
@@ -173,7 +202,7 @@ You still need to explicitly [connect](#connecting) to them before being able to
 
 #### Scan Filter
 
-You can optionally set a filter when scanning. A filter can have multiple conditions (services, manufacturerData, namePrefix) and all conditions are in `OR` relation, returning results that match any of the given conditions.
+You can optionally set a filter when scanning. A filter can have multiple conditions (services, serviceData, manufacturerData, namePrefix) and all conditions are in `OR` relation, returning results that match any of the given conditions.
 
 ##### With Services
 
@@ -184,6 +213,35 @@ List<String> withServices;
 ```
 
 Note: On web **you have to** specify services before you are able to use them. See the [web](#web) section for more details.
+
+##### With ServiceData
+
+When setting this parameter, the scan results will only include devices that advertise **Service Data** for any of the specified services.
+
+Service Data is the advertising data type that pairs a service UUID with a payload (`0x16`, `0x20` and `0x21` in the Bluetooth specification). It is a *different* field from the advertised service UUID list matched by `withServices`, and beacons commonly carry their UUID only there — Eddystone (`0xFEAA`), the ATC_MiThermometer (`0x181A`), BLE Mesh provisioning (`0x1827`) — which makes them invisible to a `withServices` filter.
+
+```dart
+List<String> withServiceData;
+```
+
+```dart
+UniversalBle.startScan(
+  scanFilter: ScanFilter(withServiceData: ['181A']),
+);
+
+UniversalBle.onScanResult = (device) {
+  // The payload of the device's 181A Service Data field.
+  final payload = device.serviceData['0000181a-0000-1000-8000-00805f9b34fb'];
+};
+```
+
+UUIDs are accepted in any case and in short (`181A`), `0x`-prefixed, or full 128-bit form. Like the other conditions, an empty list is ignored and the conditions are in `OR` relation, so combining `withServiceData` with `withServices` returns devices matching either.
+
+Platform notes:
+
+- On `Android` and `Apple` this moves the scan to the software filter path: the platform cannot filter on Service Data (a controller-level scan filter, or `scanForPeripherals(withServices:)`, would discard the device before the plugin is notified), so more advertisements reach the app process at a battery cost. Set it only when you need it.
+- On `Web` it is not supported and `startScan` / `requestDevice` throw `notSupported`: the browser's device chooser cannot filter on Service Data. Scan without it and read `BleDevice.serviceData` from the advertisement events instead.
+- On `Android`, a peripheral using legacy BLE 4.x advertisements additionally needs `AndroidOptions(legacy: true)`.
 
 ##### With ManufacturerData
 
@@ -205,6 +263,14 @@ Use the `withNamePrefix` parameter to filter devices by names (case sensitive). 
 
 ```dart
 List<String> withNamePrefix;
+```
+
+##### Connectable Only
+
+Use the `connectableOnly` parameter to filter out non-connectable devices (such as beacons). When set to `true`, only connectable devices are included. Devices with unknown (`null`) connectability also pass this filter, so this option is a no-op on platforms that cannot answer the question: Linux and Web (which always report `null`), Android below API 26 (where the platform API does not exist), and Windows hosts that do not expose `IBluetoothLEAdvertisementReceivedEventArgs2`.
+
+```dart
+bool? connectableOnly;
 ```
 
 ##### Exclusion Filter
@@ -247,6 +313,20 @@ bleDevice.connectionStream.listen((isConnected) {
 });
 ```
 
+To react to *why* a device disconnected, use `connectionChangeStream`. Each event carries the platform's error message, a unified `errorCode` (`UniversalBleErrorCode.deviceDisconnected` when the peripheral closed the link, `connectionTimeout` when the link was lost, `connectionFailed`, ...) and the raw `nativeErrorCode` (`CBError.Code` on Apple, the GATT status on Android; the numeric ranges overlap across platforms, so branch on `errorCode` and keep `nativeErrorCode` for logs). All three are usually `null` when the app requested the disconnect. Windows reports only the message; Linux and Web report `null` for all three.
+
+```dart
+bleDevice.connectionChangeStream.listen((change) {
+  if (change.isConnected) return;
+  switch (change.errorCode) {
+    case UniversalBleErrorCode.deviceDisconnected: // peripheral closed the link
+    case UniversalBleErrorCode.connectionTimeout:  // out of range / powered off
+    default:
+      debugPrint('Disconnected: ${change.errorCode} (native ${change.nativeErrorCode}) ${change.error}');
+  }
+});
+```
+
 #### IsConnected
 
 ```dart
@@ -268,6 +348,8 @@ You can enable automatic reconnection by setting the `autoConnect` parameter to 
 await bleDevice.connect(autoConnect: true);
 ```
 
+While the link is down — after the plugin reports a disconnection and before the system reconnects the client — a read, write, descriptor access, subscription, MTU request, service discovery or RSSI read for that device fails right away instead of waiting for the request timeout (see [Disconnected device](#disconnected-device)).
+
 #### Background connection events (iOS/macOS)
 
 By default, a suspended app does not get woken for connection events. Set `AppleConnectionOptions` to have the system alert the user and relaunch your app into the background when a connection event occurs while the app is suspended — e.g. to keep reacting to a previously paired peripheral (auto-reconnect) during a workout while the phone is locked. Requires the `bluetooth-central` background mode on iOS.
@@ -287,6 +369,85 @@ await bleDevice.connect(
 );
 ```
 
+#### Close GATT on app teardown (Android)
+
+When the Android app is killed by the user (typically swiped away from recents), the OS tears down the FlutterEngine without ever delivering a "disconnect" — the peripheral keeps the link open until its connection supervision timeout (often 10–20 s), leaving the device occupied.
+
+Pass `AndroidConnectionOptions(closeGattOnDetach: true)` to have the plugin close every GATT client this engine owns as soon as the engine detaches, releasing the peripheral immediately. Without the option, whatever the `autoConnect` value, the link persists until the peripheral's supervision timeout.
+
+```dart
+await bleDevice.connect(
+  autoConnect: true,
+  platformConfig: ConnectionPlatformConfig(
+    android: AndroidConnectionOptions(closeGattOnDetach: true),
+  ),
+);
+```
+
+Notes:
+- The option is scoped to the engine that sets it: on teardown, that engine releases the clients it created, leaving clients owned by other engines (for example a background engine's live link) untouched. To have a background engine release the peripherals it connected, that engine must connect with `closeGattOnDetach: true` as well — setting the option on the UI engine does not cover the background engine's clients. It can be disabled at runtime by connecting with `closeGattOnDetach: false`; connecting without the option leaves the engine's current value unchanged (a fresh app launch resets it).
+- Android-only. Explicit `disconnect()` calls and rotation are unaffected.
+
+#### Native device picker (Web, iOS 18+)
+
+`requestDevice` presents the platform's native device picker and returns the
+device the user selected. Connect it through the normal path:
+
+- **Web:** opens the browser's Bluetooth device chooser, honoring the scan
+  filter. Call `requestDevice` from a user gesture (for example a button tap);
+  browsers reject the chooser otherwise.
+- **iOS 18+:** shows Apple's AccessorySetupKit picker to select and authorize a
+  nearby accessory. The scan filter is ignored here; discovery is described by
+  the Apple options below.
+
+```dart
+final device = await UniversalBle.requestDevice(
+  // Web: the browser chooser honors the scan filter.
+  scanFilter: ScanFilter(withServices: ['180D']),
+  platformConfig: PickerPlatformConfig(
+    // iOS 18+.
+    apple: AppleAccessorySetupOptions(
+      items: [
+        AppleAccessoryPickerItem(
+          displayName: 'My Device',
+          imageAsset: 'my_device', // Image in Runner/Assets.xcassets
+          serviceUuid: '12345678-1234-1234-1234-1234567890AB',
+          nameSubstring: 'MyDevice', // Optional
+        ),
+      ],
+    ),
+  ),
+);
+
+await UniversalBle.connect(device.deviceId);
+
+// iOS: removes an accessory authorized through AccessorySetupKit.
+await UniversalBle.unpair(device.deviceId);
+```
+
+The AccessorySetupKit picker must be initiated while the app is in the
+foreground. Add matching values to the iOS app's `Info.plist`; Apple terminates
+apps that show the picker with undeclared discovery identifiers:
+
+```xml
+<key>NSAccessorySetupKitSupports</key>
+<array>
+  <string>Bluetooth</string>
+</array>
+<key>NSAccessorySetupBluetoothServices</key>
+<array>
+  <string>12345678-1234-1234-1234-1234567890AB</string>
+</array>
+<key>NSAccessorySetupBluetoothNames</key>
+<array>
+  <string>MyDevice</string>
+</array>
+```
+
+When the app uses AccessorySetupKit exclusively, it does not need
+`NSBluetoothAlwaysUsageDescription`. Keep that key if the app also uses regular
+BLE scanning or accesses devices outside AccessorySetupKit.
+
 ### Discovering Services
 
 After establishing a connection, services need to be discovered. This method will discover all services and their characteristics.
@@ -302,6 +463,24 @@ List<BleService> services = await bleDevice.discoverServices();
 for (var service in services) {
   debugPrint('Service UUID: ${service.uuid}');
 }
+```
+
+Android keeps its own GATT cache across connections. If the peripheral's GATT layout changed while it was disconnected (typical during firmware development) and it does not send a Service Changed indication, discovery keeps returning the old layout. Pass `AndroidDiscoverServicesOptions(clearGattCache: true)` to drop that cache (`BluetoothGatt.refresh()`) right before discovering. The option is ignored on other platforms, where the OS cache is only invalidated by Service Changed.
+
+```dart
+List<BleService> services = await bleDevice.discoverServices(
+  platformConfig: DiscoverServicesPlatformConfig(
+    android: AndroidDiscoverServicesOptions(clearGattCache: true),
+  ),
+);
+```
+
+On iOS and macOS a discovery that has not completed after 10 seconds fails, so that it cannot hold back later calls for the same device. A `timeout` passed to `discoverServices`, or a global `UniversalBle.timeout` above 10 seconds, extends that, for a peripheral that is slow to answer; on the other platforms it is the only limit. `AppleDiscoverServicesOptions(timeoutMillis: ...)` sets the iOS and macOS limit directly, and without a `timeout` it bounds the whole call too.
+
+```dart
+List<BleService> services = await bleDevice.discoverServices(
+  timeout: const Duration(seconds: 30),
+);
 ```
 
 #### GetService
@@ -337,14 +516,57 @@ BleCharacteristic characteristic = await service.getCharacteristic('2a56');
 
 You need to first [discover services](#discovering-services) before you are able to read and write to characteristics.
 
+### Reading data
+
 ```dart
 Uint8List value = await characteristic.read();
 ```
+
+To make it more convenient, you can use built-in extensions on `Future<Uint8List>` or `Uint8List` to parse numbers, strings, and hex directly:
+
+```dart
+// Numbers (8, 16, 32-bit signed/unsigned, floats), little-endian by default
+int batteryLevel = await characteristic.read().toUint8();
+int heartRate    = await characteristic.read().toUint16(); 
+int counter      = await characteristic.read().toInt32();
+double temp      = await characteristic.read().toFloat32();
+
+// Custom endianness and byte offset for multi-field packets
+int sensorValue  = await characteristic.read().toUint16(offset: 2, endian: Endian.big);
+
+// Strings (Device Name, Serial Number, etc.)
+String deviceName = await characteristic.read().toUtf8();
+
+// Hex string for debugging (e.g. "01:0a:ff" or "010AFF")
+String hexDump = await characteristic.read().toHexString(separator: ':');
+```
+
+The same extensions work on any `Uint8List` (e.g., from `characteristic.onValueReceived` notifications):
+
+```dart
+characteristic.onValueReceived.listen((bytes) {
+  int flags = bytes.toUint8();
+  int sensorReading = bytes.toUint16(offset: 1);
+  print('Hex payload: ${bytes.toHexString()}');
+});
+```
+
+### Writing data
 
 ```dart
 await characteristic.write([0x01, 0x02, 0x03]);
 
 await characteristic.write([0x01, 0x02, 0x03], withResponse: false);
+```
+
+To read or write a descriptor of this characteristic
+
+```dart
+Uint8List value = await characteristic.descriptor('2901').read();
+```
+
+```dart
+await characteristic.descriptor('2901').write([0x01, 0x02, 0x03]);
 ```
 
 ## Subscriptions
@@ -360,6 +582,8 @@ characteristic.onValueReceived.listen((value) {
   debugPrint('Received value: ${value.toString()}');
 });
 ```
+
+Values are matched by device, characteristic UUID and service, so a peripheral that exposes the same characteristic UUID in more than one service reports each service's values only on that service's characteristic, where the platform reports the owning service. A platform that cannot report it still emits every value with that UUID, since a value of unknown owner is not known to come from another service.
 
 ### Notifications
 
@@ -384,6 +608,33 @@ Unsubscribe from notifications and indications of this characteristic.
 ```dart
 await characteristic.unsubscribe();
 ```
+
+### Check Subscription Status
+
+Check if a characteristic is currently subscribed to:
+
+```dart
+// Via BleCharacteristic or CharacteristicSubscription
+bool isSubscribed = characteristic.isSubscribed;
+// or
+bool isSubscribed = characteristic.notifications.isSubscribed;
+
+// Or globally via UniversalBle
+bool isSubscribed = UniversalBle.isSubscribed(deviceId, characteristicId);
+
+// Ask about one characteristic instance when several services expose the same UUID
+bool isSubscribedInService =
+    UniversalBle.isSubscribed(deviceId, characteristicId, serviceId: serviceId);
+
+// Get all subscribed characteristic UUIDs for a device
+List<String> subscribedChars = UniversalBle.getSubscribedCharacteristics(deviceId);
+
+// Or only those subscribed in one service
+List<String> subscribedInService =
+    UniversalBle.getSubscribedCharacteristics(deviceId, serviceId: serviceId);
+```
+
+Without `serviceId`, the answer covers any service that exposes the characteristic, so a device with the same UUID in two services reports subscribed when either instance is. Pass `serviceId` to ask about one instance; `BleCharacteristic.isSubscribed` does that automatically.
 
 ### Pairing
 
@@ -439,6 +690,8 @@ bleDevice.pairingStateStream.listen((bool paired) {
 });
 ```
 
+On `Apple` and `Web`, see note ³ in [API Support](#api-support).
+
 #### Unpair
 
 ```dart
@@ -471,6 +724,12 @@ int mtu = await bleDevice.requestMtu(256);
 
 > ⚠️ Note: Requesting an MTU is a _best-effort_ operation.
 > On many platforms the final MTU is fully controlled by the OS and remote device.
+
+> 📋 On iOS/macOS and Linux the device's services are discovered on demand
+> first, because the reported MTU is only meaningful once they are known (on
+> iOS/macOS CoreBluetooth otherwise reports the default ATT MTU, 23, as if it
+> were the negotiated value). Calling `discoverServices()` yourself first is
+> optional — it is skipped when the services are already discovered.
 
 #### Platform Limitations
 
@@ -567,13 +826,19 @@ int rssi = await bleDevice.readRssi();
 
 ## Command Queue
 
-By default, all commands are executed in a global queue (`QueueType.global`), with each command waiting for the previous one to finish. While this method is slower it is the safest to avoid command exceptions and therefore is the default.
+By default, commands use `QueueType.auto`, which automatically picks the best strategy for the current platform with zero configuration. Android, Web, and Linux use a per-device queue (their BLE stacks reject or misbehave on overlapping operations), while all other platforms run commands in parallel (they pipeline natively).
 
-If you want to parallelize commands between multiple devices, you can set:
+If you want explicit control over how commands are serialized, you can set `queueType`:
 
 ```dart
+// Run all commands in a single global queue (safest, but slower).
+UniversalBle.queueType = QueueType.global;
+
 // Create a separate queue for each device.
 UniversalBle.queueType = QueueType.perDevice;
+
+// Auto-decide per platform (default): Android, Web and Linux queue per device, others run in parallel.
+UniversalBle.queueType = QueueType.auto;
 ```
 
 You can have separate queues by passing an optional `queueId`. Commands with the same `queueId` are serialized together, but run in parallel with both `QueueType.perDevice` and `QueueType.global`:
@@ -582,6 +847,33 @@ You can have separate queues by passing an optional `queueId`. Commands with the
 UniversalBle.write(deviceId, service, char, value1, queueId: '1');
 UniversalBle.write(deviceId, service, char, value2, queueId: '2');
 ```
+
+`disconnect` does not take part in queueing: it always runs as soon as it is called, never waits behind commands queued for the device (including commands in custom queues), and cancels the ones that have not been submitted to the platform yet. A command that is already running is not interrupted — it runs to completion, so only waiting commands are cancelled. Cancelled commands fail with a `UniversalBleException` whose `code` is `UniversalBleErrorCode.operationCancelled`, and whose `details` hold the canonical (lower-case) device id. `disconnect`'s own `queueId` argument is therefore deprecated and ignored — queued work for other devices, or under other `queueId`s, is untouched:
+
+```dart
+// The first write is submitted and starts; the second one waits behind it.
+final running = UniversalBle.write(deviceId, service, char, value1);
+final queued = UniversalBle.write(deviceId, service, char, value2);
+await UniversalBle.disconnect(deviceId); // starts immediately
+
+// `queued` fails with `operationCancelled`; `running` was already submitted.
+```
+
+Because a cancelled command completes its future with an error, a command you start without awaiting it reports an unhandled async error whenever a `disconnect` cancels it. Await the command or attach an error handler:
+
+```dart
+unawaited(
+  UniversalBle.write(deviceId, service, char, value).catchError((Object e) {
+    if (e is UniversalBleException &&
+        e.code == UniversalBleErrorCode.operationCancelled) {
+      return; // Expected when a disconnect wins the race.
+    }
+    throw e;
+  }),
+);
+```
+
+Concurrent `disconnect` calls for one device are not coalesced: each dispatches its own platform disconnect, so the platform (and `onConnectionChange`) sees one event per call.
 
 You can also completely disable the queue and batch all commands, even for the same device, by using:
 
@@ -604,8 +896,8 @@ UniversalBle.onQueueUpdate = (String id, int remainingItems) {
 To clear a queue:
 
 ```dart
-// Clear global queue
-UniversalBle.clearQueue(BleCommandQueue.globalQueueId);
+// Clear the global queue (its id is 'global')
+UniversalBle.clearQueue('global');
 
 // Clear a per-device queue (when queueType is perDevice)
 UniversalBle.clearQueue(deviceId);
@@ -615,6 +907,26 @@ UniversalBle.clearQueue('customQueueId');
 
 // Clear all queues
 UniversalBle.clearQueue();
+```
+
+### Peripheral Command Queue
+
+`UniversalBlePeripheral` supports the same queueing configuration (`queueType`, `timeout`, `clearQueue`, and `onQueueUpdate`) for peripheral commands (e.g. `addService`, `startAdvertising`, `updateCharacteristicValue`):
+
+```dart
+// Configure peripheral command queue (defaults to QueueType.auto)
+UniversalBlePeripheral.queueType = QueueType.perDevice;
+
+// Clear peripheral queue
+UniversalBlePeripheral.clearQueue(deviceId);
+
+// Send peripheral updates with a specific queueId
+UniversalBlePeripheral.updateCharacteristicValue(
+  characteristicId: charUuid,
+  value: data,
+  deviceId: deviceId,
+  queueId: 'customQueueId',
+);
 ```
 
 ## Timeout
@@ -682,6 +994,14 @@ try {
 
 The error parser automatically converts platform-specific error formats (strings, numeric codes, PlatformExceptions) into the unified `UniversalBleErrorCode` enum, ensuring consistent error handling across all platforms.
 
+When a peripheral refuses a characteristic or descriptor read/write, or a subscription, Android, Apple and Windows report the ATT error as the matching `UniversalBleErrorCode` (`insufficientEncryption`, `insufficientAuthentication`, `readNotPermitted`, ...) instead of a generic `failed`/`unknownError`. The raw native code is available in `UniversalBleException.details`. Service/characteristic discovery at connect time, and the Linux and Web backends, may still report a generic code.
+
+### Disconnected device
+
+A read, write, descriptor access or subscription to a device whose link is down fails right away with `UniversalBleErrorCode.deviceDisconnected`, instead of waiting for the request timeout or reaching the stack. On Android and Apple the same applies to MTU requests, service discovery and RSSI reads. This holds whether or not the connection was made with `autoConnect`, and it relies on the system reporting the disconnection: if it never does, the plugin cannot tell the link is down. Wait for the next connected event on `connectionStream` before issuing requests again; requests are not queued across the gap.
+
+Every platform runs this check before the characteristic or descriptor lookup, so a known device whose link is down reports `deviceDisconnected` even when its cached attribute tree no longer holds the characteristic. On a live link an unknown characteristic or descriptor still reports `characteristicNotFound`. That code is not a reliable "services changed, re-discover" signal on Android: a read the stack refuses to start — because another operation is in flight on the same link (callers can run parallel queues with `queueId`), or because the link dropped between the check and the call — is reported as `characteristicNotFound` too. A device the plugin has already forgotten reports `deviceNotFound`: Android closes a client that `autoConnect` does not keep open, and Windows removes its device agent when the connection-status callback reports the drop.
+
 ## Peripheral Mode
 
 `universal_ble` provides peripheral mode through `UniversalBlePeripheral`, so your app can advertise as a peripheral "server" in addition to client mode.
@@ -733,6 +1053,30 @@ await UniversalBlePeripheral.addService(
   ),
 );
 
+// Android and Apple support characteristic instance IDs. Windows rejects
+// service definitions and operations that specify an instance ID.
+// A characteristic that appears more than once in a service: give each
+// instance a stable identity and address it by that identity.
+await UniversalBlePeripheral.addService(
+  BlePeripheralService(
+    uuid: '00001812-0000-1000-8000-00805f9b34fb',
+    characteristics: [
+      BlePeripheralCharacteristic(
+        uuid: '00002a4d-0000-1000-8000-00805f9b34fb',
+        instanceId: 'consumerInput',
+        properties: [CharacteristicProperty.notify],
+        permissions: [PeripheralAttributePermission.readable],
+      ),
+    ],
+  ),
+);
+
+await UniversalBlePeripheral.updateCharacteristicValue(
+  characteristicId: '00002a4d-0000-1000-8000-00805f9b34fb',
+  instanceId: 'consumerInput',
+  value: Uint8List.fromList([0xE9, 0x00]),
+);
+
 await UniversalBlePeripheral.addService(
   BlePeripheralService(
     uuid: heartRateService,
@@ -762,7 +1106,9 @@ await UniversalBlePeripheral.clearServices();
 
 On **Android**, passing `localName` may temporarily change the system Bluetooth device name (so it can appear in the advertisement). The plugin restores the previous name when advertising stops, if starting advertising fails, or when the plugin is disposed.
 
-On **Windows**, `GattServiceProvider`-based advertising does not support `localName`, manufacturer data, or a scan-response flag; pass `null` for those parameters or the call returns a not-supported error. Use `getCapabilities()` to check feature support before calling.
+On **Windows**, pass `services: []` and `manufacturerData` for connectionless advertising via `BluetoothLEAdvertisementPublisher`. No GATT service registration is needed. The company ID must fit 16 bits and the payload must be at most 27 bytes (legacy advertising). Stop advertising before changing the payload. Registered-service advertising still uses `GattServiceProvider`; combining service UUIDs with manufacturer data is not supported. Windows does not allow a custom `localName` in either mode. Unsupported combinations return `not-supported`. Advertising is best effort; listen to `advertisingStateStream` for asynchronous failures. See [Microsoft's publisher restrictions](https://learn.microsoft.com/en-us/uwp/api/windows.devices.bluetooth.advertisement.bluetoothleadvertisementpublisher).
+
+On **iOS/macOS**, CoreBluetooth supports local names and service UUIDs, not manufacturer data. `getCapabilities()` reflects this restriction. Use a local-name carrier when your protocol must also broadcast on Apple platforms.
 
 ```dart
 import 'dart:typed_data';
@@ -799,7 +1145,13 @@ await UniversalBlePeripheral.stopAdvertising();
 
 ### Request Handlers
 
-Register read/write handlers separately. Return `null` to let the stack use the characteristic's current value.
+Register read/write handlers separately. Return `null` to let the stack use the characteristic's configured or per-client value (including a CCCD, which is tracked per client and defaults to disabled).
+
+Read handlers return the **complete** characteristic value: the platform applies the client's read offset exactly once, on every platform.
+
+On Apple platforms, a multi-request write batch is rejected with `requestNotSupported` before invoking any write handler. CoreBluetooth requires atomic batch handling, but these individual-write callbacks cannot validate or roll back a whole batch. Single-request writes retain their normal handler behavior.
+
+When a service contains several characteristics with the same UUID (HID Report characteristics), set `instanceId` on each and use the `...WithInstance` variants. They receive the instance identity; the UUID-only handlers above keep receiving the first matching characteristic.
 
 ```dart
 import 'dart:typed_data';
@@ -832,6 +1184,13 @@ UniversalBlePeripheral.setDescriptorWriteRequestHandlers(
     return PeripheralWriteRequestResult();
   },
 );
+
+// Instance-aware variant, for services with duplicate characteristic UUIDs.
+UniversalBlePeripheral.setReadRequestHandlersWithInstance(
+  (deviceId, characteristicId, instanceId, offset, value) {
+    return null;
+  },
+);
 ```
 
 ### Characteristic Updates
@@ -852,6 +1211,8 @@ await UniversalBlePeripheral.updateCharacteristicValue(
   deviceId: deviceId,
 );
 ```
+
+On Windows, the returned future completes after submitting the notification. Awaiting it or selecting `QueueType.perDevice` or `QueueType.global` serializes submission only: notification operations can still overlap, and delivery order is not guaranteed. Transport failures and truncated values are logged when `UniversalBle.setLogLevel(BleLogLevel.error)` (or a more verbose level) is enabled. Repeated failures for a characteristic are suppressed until a successful update.
 
 ### Subscribed Clients and Notify Length
 
@@ -907,17 +1268,136 @@ UniversalBlePeripheral.mtuChangedStream.listen(
 );
 ```
 
+### Tracking Subscribed Centrals
+
+To track connected BLE central devices currently subscribed to characteristics on your peripheral:
+
+```dart
+import 'package:universal_ble/universal_ble.dart';
+
+// Stream of active centrals (emits current list upon listen, and updates on subscribe/unsubscribe/disconnect)
+UniversalBlePeripheral.subscribedCentralsStream.listen((List<BleCentral> centrals) {
+  for (final central in centrals) {
+    print('Central ID: ${central.id}, Name: ${central.name}');
+    print('Subscribed characteristics: ${central.subscribedCharacteristics}');
+  }
+});
+
+// Synchronous snapshot
+final List<BleCentral> activeCentrals = UniversalBlePeripheral.subscribedCentrals;
+```
+
 ### Platform notes
 
 - Linux/Web currently return unsupported for peripheral mode.
 - Windows peripheral advertising does not expose all advertising payload customization options from Android/Apple stacks.
+- **Central tracking on iOS / Apple platforms**: CoreBluetooth's `CBPeripheralManager` does not expose generic link-layer connection/disconnection callbacks for peripherals. Centrals are tracked as active when they subscribe to at least one GATT characteristic (`didSubscribeTo`), and are removed only when unsubscribed from all characteristics via `didUnsubscribeFrom`. Because CoreBluetooth does not guarantee unsubscription callbacks on abrupt link-layer disconnects, an entry may linger until the next unsubscription or until services are cleared. Other platforms (such as Android) additionally prune tracked centrals immediately on link-layer disconnection.
 - iOS/macOS setup (including required `Info.plist` keys for peripheral usage) is documented in [Permissions → iOS / macOS](#ios--macos).
 
-## UUID Format Agnostic
+### Apple peripheral reliability and restoration
 
-Universal BLE is agnostic to the UUID format of services and characteristics regardless of the platform the app runs on. When passing a UUID, you can pass it in any format (long/short) or character case (upper/lower case) you want. Universal BLE will take care of necessary conversions, across all platforms, so that you don't need to worry about underlying platform differences.
+For dynamic characteristics (write, notify, or indicate), CoreBluetooth requires
+`value: nil` at native construction. The plugin retains configured initial values
+for fallback reads; an installed read handler supplies current values.
+Set `BlePeripheralCharacteristic(requireEncryptedNotifications: true, ...)` to
+require encrypted notification subscriptions on Apple. The setting defaults to
+false and is ignored on other platforms.
 
-For consistency, all characteristic and service UUIDs will be returned in **lowercase 128-bit format**, across all platforms, e.g. `0000180a-0000-1000-8000-00805f9b34fb`.
+Install request handlers and subscription/connection listeners before calling:
+
+```dart
+await UniversalBlePeripheral.configureRestoration('com.example.app.peripheral');
+```
+
+For early manager recreation after an OS relaunch, configure the same identifier
+in the host application's Info.plist and add the iOS background mode:
+
+```xml
+<key>UniversalBlePeripheralRestorationIdentifier</key>
+<string>com.example.app.peripheral</string>
+<key>UIBackgroundModes</key>
+<array><string>bluetooth-peripheral</string></array>
+```
+
+Early recreation requires existing Bluetooth permission, so adding this key does
+not introduce a launch-time permission prompt. Each engine must use a distinct
+restoration identifier; the Info.plist key belongs to the first engine that claims
+it. Other engines may configure their own identifier before manager creation.
+Restored native services and characteristics are reused. Re-add their matching
+Dart service definitions to bind instance IDs and initial fallback values and
+retain definitions for later adapter recovery. A changed layout must be removed
+before replacement. Install listeners before configuration, then query
+`getSubscribedClients` to reconcile readiness. Explicit force-quit recovery and
+background discoverability are governed by CoreBluetooth and are not guaranteed.
+
+Apple notifications remain FIFO while CoreBluetooth applies backpressure. Use
+`await UniversalBlePeripheral.clearPendingNotifications(deviceId)` at an explicit
+session boundary or suspension to discard unsent updates, then publish neutral
+state before new input. Native unsubscription, service removal, and adapter loss
+also invalidate pending Apple updates. Packets already accepted by the OS cannot
+be recalled. Completion of `updateCharacteristicValue` means accepted by the
+plugin, not acknowledged by the remote device.
+
+Run `./darwin/test/run_peripheral_reliability_tests.sh` on macOS for native
+characteristic, restored-identity, and notification-FIFO regression checks.
+`./darwin/universal_ble/Tests/run_write_ownership_test.sh` and
+`./darwin/universal_ble/Tests/run_discovery_progress_test.sh` compile their
+helpers standalone with `swiftc` for the Apple write-ownership and
+discovery-progress bookkeeping.
+
+### Android GATT Server Auto-Reconnection
+
+On Android, the `GattServer` automatically attempts to connect to centrals that connect to it, keeping an internal OS whitelist entry to reconnect in the background if the peer disconnects. To disable this behavior:
+
+```dart
+await UniversalBlePeripheral.setAutoConnect(false);
+```
+
+> [!NOTE]
+> `setAutoConnect` only affects **future** connections. It does not cancel or unregister background reconnection requests already registered with Android's Bluetooth stack for previously connected peers. Call this before clients connect if auto-reconnection should be disabled. No-op on other platforms.
+
+## Device ID & UUID Formats
+
+Universal BLE normalises identifiers across platforms so you don't need to worry about underlying platform differences:
+
+### Device IDs
+
+- **Android, iOS, macOS, Windows, Linux:** Device IDs (MAC addresses or Apple UUIDs) are normalised to **lower-case**, so IDs can be compared with plain string equality, and a `deviceId` can be passed in upper, lower, or mixed case to any `UniversalBle` or `UniversalBlePeripheral` method.
+- **Web (exception):** Device IDs are opaque, case-sensitive browser tokens, preserved verbatim and must be matched with exact case.
+
+```dart
+// Native IDs are normalised to lower-case, so IDs compare with plain string equality:
+UniversalBle.onScanResult = (BleDevice device) {
+  print(device.deviceId); // e.g. "aa:bb:cc:dd:ee:ff" or "e621e1f8-c36c-495a-93fc-0c247a3e6e5f"
+};
+
+// Any case is accepted when calling APIs:
+await UniversalBle.connect("AA:BB:CC:DD:EE:FF");
+await UniversalBle.connect("aa:bb:cc:dd:ee:ff");
+await UniversalBle.connect("Aa:Bb:Cc:Dd:Ee:Ff");
+```
+
+```dart
+// Web (exception) — opaque, case-sensitive tokens, matched exactly as emitted:
+UniversalBle.onScanResult = (BleDevice device) {
+  print(device.deviceId); // e.g. "rNvoULy2kW0atVQmwH8WYg==" (not a MAC or UUID)
+};
+
+await UniversalBle.connect(webDeviceId); // must match exactly — never re-cased
+```
+
+IDs that Universal BLE returns are already in this form, so plain string equality works for them. If you compare a device ID that came from elsewhere (for example one you stored yourself) or use IDs as map keys across sources, `UniversalBle.canonicalDeviceId(deviceId)` returns the comparable form for the current platform (lower-case on native, verbatim on Web):
+
+```dart
+// An id from your own storage may be in a different case than the emitted one.
+final key = UniversalBle.canonicalDeviceId(storedDeviceId);
+```
+
+### UUIDs
+
+Universal BLE is agnostic to the UUID format of services and characteristics:
+- You can pass UUIDs in any format (16-bit, 32-bit, 128-bit) and any character case.
+- All characteristic and service UUIDs are returned in **lowercase 128-bit format** across all platforms, e.g. `0000180a-0000-1000-8000-00805f9b34fb`.
 
 ### Utility Methods
 
@@ -1026,6 +1506,9 @@ await UniversalBle.startScan();
 
 For Bluetooth usage (including peripheral mode), add both keys to your app's `Info.plist`:
 
+> Apps using only the iOS 18+ AccessorySetupKit flow can omit these Bluetooth
+> usage descriptions; see [Native device picker (Web, iOS 18+)](#native-device-picker-web-ios-18).
+
 - `NSBluetoothAlwaysUsageDescription`: message shown when the app requests Bluetooth access.
 - `NSBluetoothPeripheralUsageDescription`: message used for peripheral role access on Apple platforms.
 
@@ -1073,6 +1556,8 @@ To opt in, declare the `Uses Bluetooth LE accessories` background mode. After en
 Notes:
 
 - Without the `bluetooth-central` background mode, `CBCentralManager` is created lazily on the first central BLE API call and state restoration is disabled.
+- When the app runs several `FlutterEngine`s in one process, the restoration identifier belongs to the first engine that registers, not to the first engine that uses Bluetooth: a background or headless engine created before the UI engine holds it and re-adopts restored peripherals, while the other engines create managers without restoration. On a fresh install, where authorization is still `.notDetermined` when the engines register, nobody claims at registration and the first engine to use Bluetooth after the grant wins instead. CoreBluetooth allows one restoring central manager per identifier per process (a later one is reported as unsupported), so this is deliberate. A denied claim is logged at info level when that engine creates its manager without restoration, which needs info logging enabled: `UniversalBleLogger` starts at `BleLogLevel.none`, so call `UniversalBle.setLogLevel(BleLogLevel.info)` to see it. Ownership ends when the owning engine is deallocated, but an engine that has already created its manager never regains restoration — its manager keeps running without an identifier — so only an engine that registers later can pick the identifier up. Whether CoreBluetooth also frees the identifier when its owning engine is deallocated, if it still holds the manager for in-flight connections, can only be verified on a device.
+- To keep the `bluetooth-central` background mode without state restoration, set `UniversalBleCentralStateRestoration` to `NO` in `Info.plist`. Consider it if your app does not use restoration and also advertises with `UniversalBlePeripheral`: after a restored launch iOS may not give a peripheral manager created later the app's foreground state, so its first `startAdvertising` is reported as started while nothing is on the air, until the app's state changes (seen on iOS 17.4 and iOS 27).
 - macOS does not support CoreBluetooth state restoration; this behavior is iOS-only.
 - On relaunch, the plugin re-adopts the restored peripherals and emits `onConnectionChanged` for any that are still connected, so your Dart code can resume where it left off.
 
@@ -1248,7 +1733,21 @@ This repo includes an [example app](example/) with two tabs:
 - `Client`: scanning and device communication workflows.
 - `Peripheral`: peripheral server and advertising workflows.
 
-For a full-blown app, check [Universal-BLE](https://github.com/Navideck/Universal-BLE).
+For a full-blown app, check [UniversalBLE-Explorer](https://github.com/Navideck/UniversalBLE-Explorer).
+
+## AI agent skills
+
+Universal BLE ships [package skills](https://dart.dev/ai/package-skills) that give AI coding agents authoritative, version-matched guidance for this package. Install them into your project with:
+
+```sh
+dart run skills@ get -p universal_ble
+```
+
+- `universal-ble-setup` — add `universal_ble` to an app from scratch: scanning, connecting, service discovery, read/write, subscriptions, and platform permissions.
+- `universal-ble-migrate-2-to-3` — upgrade an app from `universal_ble` 2.x to 3.0, covering the breaking changes.
+- `universal-ble-migrate-from-flutter-blue-plus` — migrate an existing app from `flutter_blue_plus` to `universal_ble`.
+
+Select the skills you want when prompted.
 
 ## Low level API
 

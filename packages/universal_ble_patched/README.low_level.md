@@ -15,10 +15,16 @@ UniversalBle.connectionStream(deviceId).listen((bool isConnected) {
   debugPrint('Is device $deviceId connected?: $isConnected');
 });
 
-// Or set a handler to get updates of all devices
-UniversalBle.onConnectionChange = (String deviceId, bool isConnected, String? error) {
-  debugPrint('Is device $deviceId connected?: $isConnected. Error: $error');
-}
+// Or set a handler to get updates of all devices, with the error message,
+// a unified error code (UniversalBleErrorCode) and the raw platform code
+UniversalBle.onConnectionChange = (BleConnectionChange change) {
+  debugPrint('${change.deviceId} connected: ${change.isConnected}, error: ${change.error}, code: ${change.errorCode}, native: ${change.nativeErrorCode}');
+};
+
+// Or per device, as a stream
+UniversalBle.connectionChangeStream(deviceId).listen((BleConnectionChange change) {
+  debugPrint('Connected: ${change.isConnected}, code: ${change.errorCode}');
+});
 ```
 
 ### Discovering Services
@@ -47,14 +53,16 @@ UniversalBle.subscribeNotifications(deviceId, serviceId, characteristicId);
 // Subscribe to a characteristic indications
 UniversalBle.subscribeIndications(deviceId, serviceId, characteristicId);
 
-// Get characteristic notifications/indications updates using stream
-UniversalBle.characteristicValueStream(deviceId, characteristicId).listen((Uint8List value) {
-  debugPrint('OnValueChange $deviceId, $characteristicId, ${hex.encode(value)}');
+// Get characteristic notifications/indications updates using stream.
+// Pass serviceId when several services expose the same characteristic UUID;
+// without it every characteristic with that UUID on the device is reported.
+UniversalBle.characteristicValueStream(deviceId, characteristicId, serviceId: serviceId).listen((Uint8List value) {
+  debugPrint('OnValueChange $deviceId, $serviceId, $characteristicId, ${hex.encode(value)}');
 });
 
 // Or set a handler to get updates of all characteristics
-UniversalBle.onValueChange = (String deviceId, String characteristicId, Uint8List value) {
-  debugPrint('onValueChange $deviceId, $characteristicId, ${hex.encode(value)}');
+UniversalBle.onValueChange = (BleCharacteristicValue update) {
+  debugPrint('onValueChange ${update.deviceId}, ${update.serviceId}, ${update.characteristicId}, ${hex.encode(update.value)}');
 }
 
 // Unsubscribe from notifications/indications
@@ -127,6 +135,8 @@ UniversalBle.unpair(deviceId);
 ### Request MTU
 
 This method will **attempt** to set the MTU (Maximum Transmission Unit) but it is not guaranteed to succeed due to platform limitations. It will always return the current MTU.
+
+On iOS/macOS and Linux the device's services are discovered on demand first, because the reported MTU is only meaningful once they are known (on iOS/macOS CoreBluetooth otherwise reports the default ATT MTU, 23). Calling `discoverServices(deviceId)` yourself first is optional; it is skipped when the services are already discovered.
 
 ```dart
 int mtu = await UniversalBle.requestMtu(widget.deviceId, 247);
