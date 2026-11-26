@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$nl extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$nl suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$nl._(_root);
 	@override late final _Translations$settings$logging$showBearing$nl showBearing = _Translations$settings$logging$showBearing$nl._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$nl showReverseBearing = _Translations$settings$logging$showReverseBearing$nl._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$nl switchSentRcvd = _Translations$settings$logging$switchSentRcvd$nl._(_root);
 	@override late final _Translations$settings$logging$defaultReport$nl defaultReport = _Translations$settings$logging$defaultReport$nl._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$nl defaultReportCW = _Translations$settings$logging$defaultReportCW$nl._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$nl defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$nl._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$nl extends Translations$
 	@override String get title => 'Ook tegenpeiling tonen';
 	@override String get descriptionOn => 'Peiling vanaf het station ook tonen, zoals "45° / 225°"';
 	@override String get descriptionOff => 'Alleen peiling naar station tonen';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$nl extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$nl._(TranslationsNl root) : this._root = root, super.internal(root);
-
-	final TranslationsNl _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => 'Wijzig volgorde signaalrapport';
-	@override String get sentFirst => 'Verzonden eerst, ontvangen daarna';
-	@override String get rcvdFirst => 'Ontvangen eerst, verzonden daarna';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsNl {
 			'settings.logging.showReverseBearing.title' => 'Ook tegenpeiling tonen',
 			'settings.logging.showReverseBearing.descriptionOn' => 'Peiling vanaf het station ook tonen, zoals "45° / 225°"',
 			'settings.logging.showReverseBearing.descriptionOff' => 'Alleen peiling naar station tonen',
-			'settings.logging.switchSentRcvd.title' => 'Wijzig volgorde signaalrapport',
-			'settings.logging.switchSentRcvd.sentFirst' => 'Verzonden eerst, ontvangen daarna',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'Ontvangen eerst, verzonden daarna',
 			'settings.logging.defaultReport.title' => 'Standaardrapport — SSB',
 			'settings.logging.defaultReport.description' => 'Gebruikt als Verzonden of Ontvangen leeg blijft bij SSB, FM of AM',
 			'settings.logging.defaultReportCW.title' => 'Standaardrapport — CW en data',
@@ -5978,11 +5962,11 @@ extension on TranslationsNl {
 			'settings.peers.syncing' => 'Synchroniseren…',
 			'settings.peers.waitingForThem' => 'Wachten op het andere apparaat',
 			'settings.peers.notConnected' => 'Niet verbonden',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => 'wil deze activatie delen',
 			'settings.peers.allow' => 'Toestaan',
 			'settings.peers.link' => 'Koppelen',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => 'Weigeren',
 			'settings.peers.forget' => 'Vergeten',
 			'settings.peers.forgetTitle' => ({required Object name}) => '${name} vergeten?',
@@ -6492,11 +6476,11 @@ extension on TranslationsNl {
 			'settings.station.placeholderSwrInvalid' => 'Een getal, 1 of meer',
 			'settings.station.keyerNone' => 'Geen',
 			'settings.station.cwDialect' => 'CW-keyingdialect',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => 'Welke vorm van het KY-commando deze radio gebruikt. Geen betekent geen CW-keying via CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, aangevuld tot 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY-tekst)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Spraakkeyerdialect',
 			'settings.station.voiceDialectDescription' => 'Hoe deze radio zijn spraakgeheugens via CAT afspeelt. Geen betekent geen spraakgeheugens via CAT. Met een dialect en zonder aantal geldt het standaardaantal van het dialect.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, TS-590-stijl)',
@@ -7006,11 +6990,11 @@ extension on TranslationsNl {
 			'adifImport.addActivation' => 'Toevoegen aan deze activatie',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Slechts ${written} van ${planned} konden worden toegepast — het logboek veranderde terwijl je besliste.',
 			'adifImport.busy' => 'Er loopt al een import. Wacht tot die klaar is voordat je een nieuwe start.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} heeft meer dan ${limit} QSO\'s, het maximum dat een activatie in één keer kan importeren.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} heeft meer dan ${limit} QSO\'s. Een ADIF in een activatie importeren is bedoeld om een paar QSO\'s toe te voegen, niet om een groot logboek binnen te halen — gebruik daarvoor de weergave Logboeken. In ontwikkelaarsmodus kun je het toch importeren, als je het zeker weet.',
 			'adifImport.importAnyway' => 'Toch importeren',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: verbonden',
 			'offline.noRoute' => 'Helemaal geen netwerkverbinding.',

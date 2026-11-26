@@ -1420,11 +1420,6 @@
         "descriptionOn": "무선국 기준 방위각도 \"45° / 225°\"처럼 표시",
         "descriptionOff": "무선국까지의 방위각만 표시"
       },
-      "switchSentRcvd": {
-        "title": "시그널 리포트 순서 변경",
-        "sentFirst": "보낸 RST -> 받은 RST",
-        "rcvdFirst": "받은 RST -> 보낸 RST"
-      },
       "defaultReport": {
         "title": "기본 리포트 — 보이스",
         "description": "SSB, FM 또는 AM에서 보냄 또는 받음이 비어 있을 때 사용"

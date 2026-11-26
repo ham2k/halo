@@ -1420,11 +1420,6 @@
         "descriptionOn": "Zobrazuje se také azimut od protistanice, jako \"45° / 225°\"",
         "descriptionOff": "Zobrazuje se pouze azimut k protistanici"
       },
-      "switchSentRcvd": {
-        "title": "Přepnout pořadí reportu",
-        "sentFirst": "Odeslaný první, přijatý druhý",
-        "rcvdFirst": "Přijatý první, odeslaný druhý"
-      },
       "defaultReport": {
         "title": "Výchozí report — fónie",
         "description": "Použije se, když je Odesl. nebo Přij. prázdné u SSB, FM nebo AM"

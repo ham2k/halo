@@ -2527,7 +2527,8 @@ class _Translations$settings$logging$qro extends Translations$settings$logging$e
 	@override late final _Translations$settings$logging$suggestDefaultOperator$qro suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$qro._(_root);
 	@override late final _Translations$settings$logging$showBearing$qro showBearing = _Translations$settings$logging$showBearing$qro._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$qro showReverseBearing = _Translations$settings$logging$showReverseBearing$qro._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$qro switchSentRcvd = _Translations$settings$logging$switchSentRcvd$qro._(_root);
+	@override late final _Translations$settings$logging$swapLoggingFields$qro swapLoggingFields = _Translations$settings$logging$swapLoggingFields$qro._(_root);
+	@override late final _Translations$settings$logging$swapLoggingFieldsDescription$qro swapLoggingFieldsDescription = _Translations$settings$logging$swapLoggingFieldsDescription$qro._(_root);
 	@override late final _Translations$settings$logging$trackOpStyle$qro trackOpStyle = _Translations$settings$logging$trackOpStyle$qro._(_root);
 	@override late final _Translations$settings$logging$trackOpStyleDescription$qro trackOpStyleDescription = _Translations$settings$logging$trackOpStyleDescription$qro._(_root);
 	@override late final _Translations$settings$logging$alwaysShowStyle$qro alwaysShowStyle = _Translations$settings$logging$alwaysShowStyle$qro._(_root);
@@ -4666,16 +4667,29 @@ class _Translations$settings$logging$showReverseBearing$qro extends Translations
 	@override String get descriptionOff => 'ONLY SHOWING THE BEARING TO THE STATION';
 }
 
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$qro extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+// Path: settings.logging.swapLoggingFields
+class _Translations$settings$logging$swapLoggingFields$qro extends Translations$settings$logging$swapLoggingFields$en {
+	_Translations$settings$logging$swapLoggingFields$qro._(TranslationsQro root) : this._root = root, super.internal(root);
 
 	final TranslationsQro _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'SWITCH SIGNAL REPORT ORDER';
-	@override String get sentFirst => 'SENT FIRST, RCVD SECOND';
-	@override String get rcvdFirst => 'RCVD FIRST, SENT SECOND';
+	@override String get title => 'SWAP LOGGING FIELDS';
+	@override String get oursFirst => 'OURS FIRST';
+	@override String get theirsFirst => 'THEIRS FIRST';
+	@override String get byStyle => 'BY RUN / S&P';
+}
+
+// Path: settings.logging.swapLoggingFieldsDescription
+class _Translations$settings$logging$swapLoggingFieldsDescription$qro extends Translations$settings$logging$swapLoggingFieldsDescription$en {
+	_Translations$settings$logging$swapLoggingFieldsDescription$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get oursFirst => 'ALWAYS SHOWING OUR FIELDS FIRST';
+	@override String get theirsFirst => 'ALWAYS SHOWING THEIR FIELDS FIRST';
+	@override String get byStyle => 'THEIR FIELDS FIRST WHILE SEARCHING AND POUNCING';
 }
 
 // Path: settings.logging.trackOpStyle
@@ -7034,9 +7048,13 @@ extension on TranslationsQro {
 			'settings.logging.showReverseBearing.title' => 'ALSO SHOW REVERSE BEARING',
 			'settings.logging.showReverseBearing.descriptionOn' => 'SHOWING THE BEARING FROM THE STATION TOO, AS "45° / 225°"',
 			'settings.logging.showReverseBearing.descriptionOff' => 'ONLY SHOWING THE BEARING TO THE STATION',
-			'settings.logging.switchSentRcvd.title' => 'SWITCH SIGNAL REPORT ORDER',
-			'settings.logging.switchSentRcvd.sentFirst' => 'SENT FIRST, RCVD SECOND',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'RCVD FIRST, SENT SECOND',
+			'settings.logging.swapLoggingFields.title' => 'SWAP LOGGING FIELDS',
+			'settings.logging.swapLoggingFields.oursFirst' => 'OURS FIRST',
+			'settings.logging.swapLoggingFields.theirsFirst' => 'THEIRS FIRST',
+			'settings.logging.swapLoggingFields.byStyle' => 'BY RUN / S&P',
+			'settings.logging.swapLoggingFieldsDescription.oursFirst' => 'ALWAYS SHOWING OUR FIELDS FIRST',
+			'settings.logging.swapLoggingFieldsDescription.theirsFirst' => 'ALWAYS SHOWING THEIR FIELDS FIRST',
+			'settings.logging.swapLoggingFieldsDescription.byStyle' => 'THEIR FIELDS FIRST WHILE SEARCHING AND POUNCING',
 			'settings.logging.trackOpStyle.title' => 'TRACK RUN / S&P OPERATING STYLES',
 			'settings.logging.trackOpStyle.never' => 'NEVER',
 			'settings.logging.trackOpStyle.keyer' => 'WHEN USING A KEYER',
@@ -7164,12 +7182,12 @@ extension on TranslationsQro {
 			'settings.radio.pttKey.key' => 'PTT KEY',
 			'settings.radio.pttKey.pill' => 'TX',
 			'settings.radio.pttKey.transmitting' => 'TRANSMITTING',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.smartVfoSnap.title' => 'SMART VFO SNAP',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'AFTER YOU STOP TURNING THE DIAL, ROUNDING THE FREQUENCY TO A SENSIBLE STEP. VOICE MODES ONLY.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'STAYING EXACTLY WHERE YOU TUNED IT.',
 			'settings.radio.snapDebounce.title' => 'SMART SNAP: SETTLE DELAY',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.snapDebounce.description' => 'HOW LONG THE DIAL HAS TO STOP BEFORE THE FREQUENCY IS ROUNDED. SHORTER FEELS IMMEDIATE; LONGER LEAVES ROOM FOR A SLOW MOVE.',
 			'settings.radio.snapLongMove.title' => 'SMART SNAP: LONG MOVE',
 			'settings.radio.snapLongMove.description' => 'MOVE AT LEAST THIS FAR AND THE FREQUENCY ROUNDS TO A WHOLE KHZ, HOWEVER SLOWLY YOU FINISHED.',
@@ -7678,12 +7696,12 @@ extension on TranslationsQro {
 			'settings.station.reportHints' => 'TROUBLESHOOTING HINTS',
 			'settings.station.reportHintsPlaceholder' => 'WANT TO SUGGEST SOME TROUBLESHOOTING HINTS FOR OTHER USERS?',
 			'settings.station.reportSend' => 'SEND REPORT',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportSending' => 'SENDING YOUR REPORT…',
 			'settings.station.reportSent' => ({required Object ref}) => 'THANKS — YOUR REPORT WAS FILED AS ${ref}.',
 			'settings.station.reportSentNoRef' => 'THANKS — YOUR REPORT WAS SENT.',
 			'settings.station.reportFailed' => ({required Object error}) => 'THE REPORT WASN\'T SENT: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.troubleshootingNotes' => 'TROUBLESHOOTING NOTES',
 			'settings.station.mainVfo' => 'MAIN VFO',
 			'settings.station.useAsMainVfo' => 'USE AS MAIN VFO',
@@ -8192,12 +8210,12 @@ extension on TranslationsQro {
 			'settings.station.midi.targets.bandUp' => 'BAND UP',
 			'settings.station.midi.targets.bandDown' => 'BAND DOWN',
 			'settings.station.midi.targets.modeNext' => 'NEXT MODE',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.passbandLow' => 'PASSBAND LOW EDGE',
 			'settings.station.midi.targets.passbandHigh' => 'PASSBAND HIGH EDGE',
 			'settings.station.midi.targets.afGain' => 'AF GAIN',
 			'settings.station.midi.targets.rfGain' => 'RF GAIN',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.mute' => 'MUTE',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'MESSAGE ${n}',
 			'settings.station.midi.targets.stop' => 'STOP TRANSMITTING',
@@ -8706,12 +8724,12 @@ extension on TranslationsQro {
 			'keyboardShortcuts.command.previousSuggestion' => 'PREVIOUS SUGGESTED CALL',
 			'keyboardShortcuts.command.vfoFineUp' => 'VFO UP ONE FINE STEP',
 			'keyboardShortcuts.command.vfoFineDown' => 'VFO DOWN ONE FINE STEP',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.command.vfoCoarseUp' => 'VFO UP ONE COARSE STEP',
 			'keyboardShortcuts.command.vfoCoarseDown' => 'VFO DOWN ONE COARSE STEP',
 			'keyboardShortcuts.command.spotsNext' => 'NEXT SPOT UP THE BAND',
 			'keyboardShortcuts.command.spotsPrevious' => 'NEXT SPOT DOWN THE BAND',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.command.spotsNextMult' => 'NEXT NEW MULTIPLIER UP THE BAND',
 			'keyboardShortcuts.command.spotsPreviousMult' => 'NEXT NEW MULTIPLIER DOWN THE BAND',
 			'keyboardShortcuts.fixed.callsign' => 'TYPING CALLSIGNS',

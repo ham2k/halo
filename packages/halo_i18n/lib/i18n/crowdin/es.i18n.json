@@ -1420,11 +1420,6 @@
         "descriptionOn": "Mostrando también el rumbo desde la estación, como \"45° / 225°\"",
         "descriptionOff": "Mostrando solo el rumbo hacia la estación"
       },
-      "switchSentRcvd": {
-        "title": "Intercambiar el orden de los reportes de señal",
-        "sentFirst": "Primero el reporte enviado, luego el recibido",
-        "rcvdFirst": "Primero el reporte recibido, luego el enviado"
-      },
       "defaultReport": {
         "title": "Reporte por defecto — Fonía",
         "description": "Se usa cuando Enviado o Recibido quedan vacíos en SSB, FM o AM"

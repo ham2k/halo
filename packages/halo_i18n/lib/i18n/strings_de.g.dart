@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$de extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$de suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$de._(_root);
 	@override late final _Translations$settings$logging$showBearing$de showBearing = _Translations$settings$logging$showBearing$de._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$de showReverseBearing = _Translations$settings$logging$showReverseBearing$de._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$de switchSentRcvd = _Translations$settings$logging$switchSentRcvd$de._(_root);
 	@override late final _Translations$settings$logging$defaultReport$de defaultReport = _Translations$settings$logging$defaultReport$de._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$de defaultReportCW = _Translations$settings$logging$defaultReportCW$de._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$de defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$de._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$de extends Translations$
 	@override String get title => 'Auch Gegenpeilung anzeigen';
 	@override String get descriptionOn => 'Peilung von der Station wird ebenfalls angezeigt, z. B. „45° / 225°“';
 	@override String get descriptionOff => 'Nur die Peilung zur Station wird angezeigt';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$de extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$de._(TranslationsDe root) : this._root = root, super.internal(root);
-
-	final TranslationsDe _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => 'Rapport-Reihenfolge wechseln';
-	@override String get sentFirst => 'Gesendet zuerst, Empfangen als zweites';
-	@override String get rcvdFirst => 'Empfangen zuerst, Gesendet als zweites';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsDe {
 			'settings.logging.showReverseBearing.title' => 'Auch Gegenpeilung anzeigen',
 			'settings.logging.showReverseBearing.descriptionOn' => 'Peilung von der Station wird ebenfalls angezeigt, z. B. „45° / 225°“',
 			'settings.logging.showReverseBearing.descriptionOff' => 'Nur die Peilung zur Station wird angezeigt',
-			'settings.logging.switchSentRcvd.title' => 'Rapport-Reihenfolge wechseln',
-			'settings.logging.switchSentRcvd.sentFirst' => 'Gesendet zuerst, Empfangen als zweites',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'Empfangen zuerst, Gesendet als zweites',
 			'settings.logging.defaultReport.title' => 'Standard-Rapport — Phone',
 			'settings.logging.defaultReport.description' => 'Wird verwendet, wenn Gesendet oder Empfangen bei SSB, FM oder AM leer bleibt',
 			'settings.logging.defaultReportCW.title' => 'Standard-Rapport — CW und Digital',
@@ -5978,11 +5962,11 @@ extension on TranslationsDe {
 			'settings.peers.syncing' => 'Synchronisiere…',
 			'settings.peers.waitingForThem' => 'Warte auf das andere Gerät',
 			'settings.peers.notConnected' => 'Nicht verbunden',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => 'möchte diesen Betrieb teilen',
 			'settings.peers.allow' => 'Erlauben',
 			'settings.peers.link' => 'Verknüpfen',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => 'Ablehnen',
 			'settings.peers.forget' => 'Vergessen',
 			'settings.peers.forgetTitle' => ({required Object name}) => '${name} vergessen?',
@@ -6492,11 +6476,11 @@ extension on TranslationsDe {
 			'settings.station.placeholderSwrInvalid' => 'Eine Zahl, 1 oder mehr',
 			'settings.station.keyerNone' => 'Keiner',
 			'settings.station.cwDialect' => 'CW-Tastungsdialekt',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => 'Welche Form des KY-Befehls dieses Funkgerät erwartet. Keiner bedeutet keine CW-Tastung über CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, auf 24 aufgefüllt)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY-Text)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Sprach-Keyer-Dialekt',
 			'settings.station.voiceDialectDescription' => 'Wie dieses Funkgerät seine Sprachspeicher über CAT abspielt. Keiner bedeutet keine Sprachspeicher über CAT. Mit Dialekt und ohne Anzahl gilt die Standardanzahl des Dialekts.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, wie TS-590)',
@@ -7006,11 +6990,11 @@ extension on TranslationsDe {
 			'adifImport.addActivation' => 'Zu diesem Betrieb hinzufügen',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Nur ${written} von ${planned} konnten übernommen werden — das Log hat sich geändert, während du entschieden hast.',
 			'adifImport.busy' => 'Ein Import läuft bereits. Warte, bis er fertig ist, bevor du einen weiteren startest.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} hat mehr als ${limit} QSOs, das Maximum, das ein Betrieb auf einmal importieren kann.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} hat mehr als ${limit} QSOs. Der ADIF-Import in einen Betrieb ist dafür gedacht, ein paar QSOs hinzuzufügen, nicht ein großes Log einzulesen — nutze dafür die Logs-Ansicht. Im Entwicklermodus kannst du es trotzdem importieren, wenn du sicher bist.',
 			'adifImport.importAnyway' => 'Trotzdem importieren',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: verbunden',
 			'offline.noRoute' => 'Überhaupt keine Netzwerkverbindung.',

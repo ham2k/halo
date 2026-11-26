@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$ro extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$ro suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$ro._(_root);
 	@override late final _Translations$settings$logging$showBearing$ro showBearing = _Translations$settings$logging$showBearing$ro._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$ro showReverseBearing = _Translations$settings$logging$showReverseBearing$ro._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$ro switchSentRcvd = _Translations$settings$logging$switchSentRcvd$ro._(_root);
 	@override late final _Translations$settings$logging$defaultReport$ro defaultReport = _Translations$settings$logging$defaultReport$ro._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$ro defaultReportCW = _Translations$settings$logging$defaultReportCW$ro._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$ro defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$ro._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$ro extends Translations$
 	@override String get title => 'Afișează și azimutul invers';
 	@override String get descriptionOn => 'Se afișează și azimutul de la stație, ca „45° / 225°”';
 	@override String get descriptionOff => 'Se afișează doar azimutul către stație';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$ro extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$ro._(TranslationsRo root) : this._root = root, super.internal(root);
-
-	final TranslationsRo _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => 'Schimbă ordinea rapoartelor de semnal';
-	@override String get sentFirst => 'Întâi Trimis, apoi Primit';
-	@override String get rcvdFirst => 'Întâi Primit, apoi Trimis';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsRo {
 			'settings.logging.showReverseBearing.title' => 'Afișează și azimutul invers',
 			'settings.logging.showReverseBearing.descriptionOn' => 'Se afișează și azimutul de la stație, ca „45° / 225°”',
 			'settings.logging.showReverseBearing.descriptionOff' => 'Se afișează doar azimutul către stație',
-			'settings.logging.switchSentRcvd.title' => 'Schimbă ordinea rapoartelor de semnal',
-			'settings.logging.switchSentRcvd.sentFirst' => 'Întâi Trimis, apoi Primit',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'Întâi Primit, apoi Trimis',
 			'settings.logging.defaultReport.title' => 'Raport implicit — Fonie',
 			'settings.logging.defaultReport.description' => 'Folosit când Trimis sau Primit rămâne gol în SSB, FM sau AM',
 			'settings.logging.defaultReportCW.title' => 'Raport implicit — CW și date',
@@ -5978,11 +5962,11 @@ extension on TranslationsRo {
 			'settings.peers.syncing' => 'Se sincronizează…',
 			'settings.peers.waitingForThem' => 'Se așteaptă celălalt dispozitiv',
 			'settings.peers.notConnected' => 'Neconectat',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => 'vrea să partajeze această operațiune',
 			'settings.peers.allow' => 'Permite',
 			'settings.peers.link' => 'Asociază',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => 'Respinge',
 			'settings.peers.forget' => 'Uită',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Uitați ${name}?',
@@ -6492,11 +6476,11 @@ extension on TranslationsRo {
 			'settings.station.placeholderSwrInvalid' => 'Un număr, 1 sau mai mare',
 			'settings.station.keyerNone' => 'Niciunul',
 			'settings.station.cwDialect' => 'Dialect de manipulare CW',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => 'Ce formă a comenzii KY acceptă această stație. Niciunul înseamnă fără manipulare CW prin CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, completat la 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (text KY)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialect de keyer vocal',
 			'settings.station.voiceDialectDescription' => 'Cum redă această stație memoriile vocale prin CAT. Niciunul înseamnă fără memorii vocale prin CAT. Cu un dialect și fără număr, se aplică numărul implicit al dialectului.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, stil TS-590)',
@@ -7006,11 +6990,11 @@ extension on TranslationsRo {
 			'adifImport.addActivation' => 'Adaugă la această operațiune',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Doar ${written} din ${planned} au putut fi aplicate — jurnalul s-a schimbat cât timp decideați.',
 			'adifImport.busy' => 'Un import rulează deja. Așteptați să se termine înainte de a porni altul.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} are mai mult de ${limit} QSO-uri, maximul pe care o operațiune îl poate importa deodată.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} are mai mult de ${limit} QSO-uri. Importul unui ADIF într-o operațiune este menit să adauge câteva QSO-uri, nu să aducă un jurnal mare — folosiți pentru asta vizualizarea Jurnale. Modul dezvoltator vă permite totuși să îl importați, dacă sunteți sigur.',
 			'adifImport.importAnyway' => 'Importă oricum',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: conectat',
 			'offline.noRoute' => 'Nicio conexiune la rețea.',

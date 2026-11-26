@@ -40,9 +40,12 @@ the local spot the entry makes (`logging_controls_draft_spot.dart`).
 ## The three parts
 
 **Main controls.** Always start with the callsign input (also used for
-commands), followed by the exchange inputs (unless disabled), then controls
-defined by active extensions and operation references, and finally
-user-enabled ones like state or grid. This list is deliberately short,
+commands), followed by two groups, each kept together: ours — the Sent report
+and our serial — and theirs — the Rcvd report, the user-enabled State and
+Grid, and the rest of the exchange the active extensions and operation
+references define. Ours come first unless *Swap logging fields*
+([Moving between the main fields](#moving-between-the-main-fields)) puts
+theirs there. This list is deliberately short,
 focused on information exchanged over the air on every contact; most other
 details belong in the secondary controls.
 
@@ -664,17 +667,37 @@ you want one. Nowhere else in the app is affected, because every other field
 consumes the first space before it can reach the text. This is recognized on
 iOS only; no other platform's smart punctuation has been traced.
 
-**Two settings bend this order, and both bend it everywhere at once.**
+**Two settings bend this order, on every surface that shows the fields as the operator types them.**
 
-*Switch signal report order* draws Rcvd before Sent, for an operator who takes
-the report before giving one. The row's order and the keyboard's path through
-it are the same list — reversing one without the other leaves Space walking
-backwards through fields the operator reads forwards — so one place resolves
-the order (`_rstPair`) and the row, the Space/Tab/arrow cycle, the QSO list's
-report cell and the More pane all read it. The list cell in particular carries
-no labels, so a fixed order there would have the operator reading every logged
-contact backwards. Which controller is Sent and which is Rcvd never changes;
-only where each is drawn does.
+*Swap logging fields* puts the other station's fields before ours: always,
+never, or by style — theirs first while a set searches and pounces, when the
+operator copies what they hear before sending their own, and ours first while
+it runs or its style is untracked ([Operating style](#operating-style)). With
+tracking off there is no style to follow, so the setting offers by style only
+alongside it, and a stored by style reads as ours first until tracking is back
+on. Ours
+are Sent and an activity's `serial` control — the one field of ours an
+activity puts in the row, so a contest gets the swap without asking for it.
+Everything else is theirs: Rcvd, State, Grid, then their exchange in the order
+the activity gave it. Each side stays together, so the setting moves whole
+groups, never a field into the other side's. It is stored as
+`swapLoggingFields`; an operator who never set it gets *Theirs first* if
+they had turned on `switchSentRcvd`, the reports-only setting it
+replaced, which keeps its own key because a build reading it as a bool must
+not meet a string there.
+
+The row's order and the keyboard's path through it are the same list —
+reordering one without the other leaves Space walking through fields in an
+order the operator is not reading them — so both build the same two groups,
+split by one test (`isOurLoggingControl`), and put them in the order the
+setting gives (`_primaryFields` for the keyboard, `_trailingMainFields` for the
+row). Each SO2R set resolves its own, by its own style. The More pane shows
+the reports as a pair and swaps the pair. The QSO list's report
+cell carries no labels, so it follows the setting too, but by style it keeps
+ours first: its rows mix contacts made running and pouncing, and a cell that
+swapped row by row, or all at once with the style, could not be read down the
+column. Which controller is Sent and which is Rcvd never changes; only where
+each is drawn does.
 
 *Auto-advance Fields* advances focus the moment a value is complete, so a
 full exchange costs no Spaces. It covers the reports and every exchange field

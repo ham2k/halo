@@ -231,7 +231,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
   /// the draft they belong to is cleared, restored or logged.
   late final _exchange = ExchangeFieldsModel(
     config: () => (
-      textControls: () => _textControls,
+      textControls: () => _textControlsInRowOrder,
       editingQso: widget.session.editingQso,
       operationUuid: widget.log.operation.uuid,
       serialNumbers: widget.log.serialNumbers,
@@ -1361,17 +1361,16 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
                               children: [
                                 LoggingEntryRow(
                                   call: (controller: _callController, focus: _callFocus),
-                                  rstFields: _showsRSTFields ? _rstPair : const [],
+                                  sent: _showsRSTFields ? _sentSlot : null,
+                                  rcvd: _showsRSTFields ? _rcvdSlot : null,
                                   rstPlaceholder: _rstPlaceholder,
                                   rstAdvanceWhen: _rstAdvanceWhen,
                                   onRstComplete: _ladder.advancePrimaryFocus,
                                   numericKeyboardType: _numbersAndPunctuationOnIOS,
                                   exchange: _exchange,
-                                  textControls: [
-                                    for (final control in _textControls)
-                                      if (widget.prefs.showOptionalFields || !isOptionalLoggingControl(control))
-                                        withOurExchange(control, include: widget.prefs.includeOurExchange),
-                                  ],
+                                  textControls: _drawnControls(ours: false),
+                                  ourControls: _drawnControls(ours: true),
+                                  theirsFirst: widget.prefs.switchSentRcvd,
                                   state: _showsStateField ? (controller: _stateController, focus: _stateFocus) : null,
                                   stateHint: _guessStateHint,
                                   onStateChanged: (_) {

@@ -130,7 +130,7 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
   late String _defaultReport = widget.services.settings.defaultReport;
   late String _defaultReportCW = widget.services.settings.defaultReportCW;
   late String _defaultReportFT8 = widget.services.settings.defaultReportFT8;
-  late bool _switchSentRcvd = widget.services.settings.switchSentRcvd;
+  late LoggingFieldOrder _fieldOrder = widget.services.settings.loggingFieldOrder;
   late bool _autoAdvanceFields = widget.services.settings.autoAdvanceFields;
   late DxFlags _dxFlags = widget.services.settings.dxFlags;
 
@@ -412,7 +412,7 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
         s.defaultReport != _defaultReport ||
         s.defaultReportCW != _defaultReportCW ||
         s.defaultReportFT8 != _defaultReportFT8 ||
-        s.switchSentRcvd != _switchSentRcvd ||
+        s.loggingFieldOrder != _fieldOrder ||
         s.autoAdvanceFields != _autoAdvanceFields ||
         s.dxFlags != _dxFlags;
     if (changed && mounted) {
@@ -427,7 +427,7 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
         _defaultReport = s.defaultReport;
         _defaultReportCW = s.defaultReportCW;
         _defaultReportFT8 = s.defaultReportFT8;
-        _switchSentRcvd = s.switchSentRcvd;
+        _fieldOrder = s.loggingFieldOrder;
         _autoAdvanceFields = s.autoAdvanceFields;
         _dxFlags = s.dxFlags;
       });
@@ -1043,7 +1043,7 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
                 defaultReport: _defaultReport,
                 defaultReportCW: _defaultReportCW,
                 defaultReportFT8: _defaultReportFT8,
-                switchSentRcvd: _switchSentRcvd,
+                fieldOrder: _fieldOrder,
                 autoAdvanceFields: _autoAdvanceFields,
                 dxFlags: _dxFlags,
                 ourEntityPrefix: _runtime.ourEntityPrefix,

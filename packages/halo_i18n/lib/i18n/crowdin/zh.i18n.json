@@ -1420,11 +1420,6 @@
         "descriptionOn": "同时显示从台站出发的方位，如“45° / 225°”",
         "descriptionOff": "仅显示到台站的方位"
       },
-      "switchSentRcvd": {
-        "title": "切换信号报告顺序",
-        "sentFirst": "先发送，后接收",
-        "rcvdFirst": "先接收，后发送"
-      },
       "defaultReport": {
         "title": "默认报告——话音",
         "description": "在 SSB、FM 或 AM 下，发送或接收留空时使用"

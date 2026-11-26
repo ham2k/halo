@@ -1719,10 +1719,16 @@
         "descriptionOn": "SHOWING THE BEARING FROM THE STATION TOO, AS \"45° / 225°\"",
         "descriptionOff": "ONLY SHOWING THE BEARING TO THE STATION"
       },
-      "switchSentRcvd": {
-        "title": "SWITCH SIGNAL REPORT ORDER",
-        "sentFirst": "SENT FIRST, RCVD SECOND",
-        "rcvdFirst": "RCVD FIRST, SENT SECOND"
+      "swapLoggingFields": {
+        "title": "SWAP LOGGING FIELDS",
+        "oursFirst": "OURS FIRST",
+        "theirsFirst": "THEIRS FIRST",
+        "byStyle": "BY RUN / S&P"
+      },
+      "swapLoggingFieldsDescription": {
+        "oursFirst": "ALWAYS SHOWING OUR FIELDS FIRST",
+        "theirsFirst": "ALWAYS SHOWING THEIR FIELDS FIRST",
+        "byStyle": "THEIR FIELDS FIRST WHILE SEARCHING AND POUNCING"
       },
       "trackOpStyle": {
         "title": "TRACK RUN / S&P OPERATING STYLES",

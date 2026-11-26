@@ -1420,11 +1420,6 @@
         "descriptionOn": "Affichage aussi de l'azimut depuis la station, comme « 45° / 225° »",
         "descriptionOff": "Affichage uniquement de l'azimut vers la station"
       },
-      "switchSentRcvd": {
-        "title": "Changer l'ordre des rapports de signal",
-        "sentFirst": "Envoyé en premier, Reçu en second",
-        "rcvdFirst": "Reçu en premier, Envoyé en second"
-      },
       "defaultReport": {
         "title": "Report par défaut — Phonie",
         "description": "Utilisé quand Envoyé ou Reçu est laissé vide en SSB, FM ou AM"

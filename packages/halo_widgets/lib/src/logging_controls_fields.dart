@@ -161,23 +161,15 @@ extension _EntryFields on _LoggingControlsState {
   /// that never left focus, and a bare `5` would otherwise reach the record.
   String _rstOrDefault(String text) => text.isEmpty ? (_rstPlaceholder ?? '') : expandRST(text, _radio.mode);
 
-  /// The two report fields in display order, which `switchSentRcvd` reverses.
-  ///
-  /// Every surface that shows both reads the order from here — the main row,
-  /// the keyboard's path through it, and the More pane — so the row can never
-  /// disagree with the order Space and Tab actually walk. Which controller is
-  /// Sent and which is Rcvd never changes; only where each is drawn does.
-  List<RstFieldSlot> get _rstPair {
-    final pair = [
-      (focus: _sentFocus, controller: _sentController, label: t.loggingControls.sent),
-      (focus: _rcvdFocus, controller: _rcvdController, label: t.loggingControls.rcvd),
-    ];
-    return widget.prefs.switchSentRcvd ? pair.reversed.toList() : pair;
-  }
+  /// The report fields, each drawn with its side's group (see [_primaryFields]).
+  /// Which controller is Sent and which is Rcvd never changes; only where each
+  /// is drawn does.
+  RstFieldSlot get _sentSlot => (focus: _sentFocus, controller: _sentController, label: t.loggingControls.sent);
+  RstFieldSlot get _rcvdSlot => (focus: _rcvdFocus, controller: _rcvdController, label: t.loggingControls.rcvd);
 
   /// The More pane's own report fields, keyed by the form's field names rather
   /// than by controller — the pane round-trips values through a `Map`, not
-  /// through [_rstPair]'s controllers, so it needs the order in its own terms.
+  /// through the row's controllers, so it needs the order in its own terms.
   List<String> get _rstPaneKeyOrder => widget.prefs.switchSentRcvd ? const ['rcvd', 'sent'] : const ['sent', 'rcvd'];
 
   /// An exchange field's focus node fired: the ladder notes it, and a gain of
@@ -193,8 +185,11 @@ extension _EntryFields on _LoggingControlsState {
   }
 
   /// The primary fields currently on screen, in the left-to-right order
-  /// they're laid out in — Call, Sent/Rcvd (when RST is on), the contest
-  /// exchanges, then State/Grid (when their "..." menu toggles are on).
+  /// they're laid out in — Call, then two groups, each kept together: ours,
+  /// Sent (when RST is on) and our serial ([isOurLoggingControl]), and theirs,
+  /// Rcvd, State and Grid (when their "..." menu toggles are on) and the rest
+  /// of the contest exchange. Ours come first unless
+  /// [LoggingPreferences.switchSentRcvd] puts theirs there.
   ///
   /// The single source of truth for what "a primary field" means to the
   /// keyboard: [LoggingFocusLadder.advancePrimaryFocus] walks it, `_handleSpace`
@@ -210,38 +205,67 @@ extension _EntryFields on _LoggingControlsState {
   ///
   /// Rebuilt on every call: [_showsRSTFields], [_showsStateField] and
   /// [_showsGridField] change at runtime, and so does the set of contest controls.
-  List<PrimaryField> get _primaryFields => [
-    (key: 'call', label: t.loggingControls.theirCall, focus: _callFocus, controller: _callController, hint: null, skipFocus: false),
-    // Display order, not Sent-then-Rcvd: the keyboard walks the row the
-    // operator is looking at (see [_rstPair]).
-    if (_showsRSTFields)
-      for (final field in _rstPair)
-        (
-          key: identical(field.controller, _sentController) ? 'sent' : 'rcvd',
-          label: field.label,
-          focus: field.focus,
-          controller: field.controller,
-          hint: _rstPlaceholder,
-          skipFocus: false,
-        ),
-    // Only nodes already attached to a built field: creating one here for a
-    // control whose widget hasn't been built leaves an orphan with no
-    // context, which Flutter's focus traversal null-checks while sorting —
-    // taking down the whole frame rather than just misordering focus.
+  List<PrimaryField> get _primaryFields {
+    final ours = [
+      if (_showsRSTFields) _rstPrimaryField('sent', _sentSlot),
+      for (final control in _textControls)
+        if (isOurLoggingControl(control)) ?_exchangePrimaryField(control),
+    ];
+    final theirs = [
+      if (_showsRSTFields) _rstPrimaryField('rcvd', _rcvdSlot),
+      if (_showsStateField)
+        (key: 'state', label: t.qsoEditForm.theirState, focus: _stateFocus, controller: _stateController, hint: _guessStateHint, skipFocus: false),
+      if (_showsGridField)
+        (key: 'grid', label: t.qsoEditForm.theirGrid, focus: _gridFocus, controller: _gridController, hint: _guessGridHint, skipFocus: false),
+      for (final control in _textControls)
+        if (!isOurLoggingControl(control)) ?_exchangePrimaryField(control),
+    ];
+    return [
+      (key: 'call', label: t.loggingControls.theirCall, focus: _callFocus, controller: _callController, hint: null, skipFocus: false),
+      // The row's order, not Sent-then-Rcvd: the keyboard walks the row the
+      // operator is looking at.
+      ...widget.prefs.switchSentRcvd ? [...theirs, ...ours] : [...ours, ...theirs],
+    ];
+  }
+
+  PrimaryField _rstPrimaryField(String key, RstFieldSlot slot) =>
+      (key: key, label: slot.label, focus: slot.focus, controller: slot.controller, hint: _rstPlaceholder, skipFocus: false);
+
+  /// [_textControls] as the row draws them: whichever side the operator puts
+  /// first ([LoggingPreferences.switchSentRcvd]), each in the activity's order.
+  /// The exchange model reads this, so text typed across fields flows the
+  /// way the row reads.
+  List<Map<String, dynamic>> get _textControlsInRowOrder {
+    final controls = _textControls.toList();
+    return [
+      for (final ours in widget.prefs.switchSentRcvd ? [false, true] : [true, false]) ...controls.where((control) => isOurLoggingControl(control) == ours),
+    ];
+  }
+
+  /// The exchange controls the row draws in [ours]'s group or in theirs: all
+  /// of them, or those the operator has not hidden as optional.
+  List<Map<String, dynamic>> _drawnControls({required bool ours}) => [
     for (final control in _textControls)
-      if (_exchange.attachedFocusFor(control['key'] as String) case final focus?)
-        (
-          key: control['key'] as String,
-          label: (control['label'] as String?) ?? control['key'] as String,
-          focus: focus,
-          controller: _exchange.controllerFor(control['key'] as String),
-          hint: (control['input'] as Map?)?['placeholder'] as String?,
-          skipFocus: control['skipFocus'] == true,
-        ),
-    if (_showsStateField)
-      (key: 'state', label: t.qsoEditForm.theirState, focus: _stateFocus, controller: _stateController, hint: _guessStateHint, skipFocus: false),
-    if (_showsGridField) (key: 'grid', label: t.qsoEditForm.theirGrid, focus: _gridFocus, controller: _gridController, hint: _guessGridHint, skipFocus: false),
+      if ((widget.prefs.showOptionalFields || !isOptionalLoggingControl(control)) && isOurLoggingControl(control) == ours)
+        withOurExchange(control, include: widget.prefs.includeOurExchange),
   ];
+
+  /// [control]'s field, once one is built for it. Only nodes already attached
+  /// to a built field: creating one here for a control whose widget hasn't
+  /// been built leaves an orphan with no context, which Flutter's focus
+  /// traversal null-checks while sorting — taking down the whole frame rather
+  /// than just misordering focus.
+  PrimaryField? _exchangePrimaryField(Map<String, dynamic> control) => switch (_exchange.attachedFocusFor(control['key'] as String)) {
+    final focus? => (
+      key: control['key'] as String,
+      label: (control['label'] as String?) ?? control['key'] as String,
+      focus: focus,
+      controller: _exchange.controllerFor(control['key'] as String),
+      hint: (control['input'] as Map?)?['placeholder'] as String?,
+      skipFocus: control['skipFocus'] == true,
+    ),
+    null => null,
+  };
 
   /// The reports, State and Grid are the operator's to hide, until a scorer
   /// names one as a field the contact still needs: a field Enter waits on and

@@ -1420,11 +1420,6 @@
         "descriptionOn": "Zobrazuje sa aj azimut od stanice, napríklad „45° / 225°“",
         "descriptionOff": "Zobrazuje sa iba azimut k stanici"
       },
-      "switchSentRcvd": {
-        "title": "Prepnúť poradie reportov signálu",
-        "sentFirst": "Odoslaný ako prvý, prijatý ako druhý",
-        "rcvdFirst": "Prijatý ako prvý, odoslaný ako druhý"
-      },
       "defaultReport": {
         "title": "Predvolený report — fónia",
         "description": "Použije sa, keď Odoslané alebo Prijaté zostane prázdne pri SSB, FM alebo AM"

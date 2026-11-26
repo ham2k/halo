@@ -5493,7 +5493,8 @@ class Translations$settings$logging$en {
 	late final Translations$settings$logging$suggestDefaultOperator$en suggestDefaultOperator = Translations$settings$logging$suggestDefaultOperator$en.internal(_root);
 	late final Translations$settings$logging$showBearing$en showBearing = Translations$settings$logging$showBearing$en.internal(_root);
 	late final Translations$settings$logging$showReverseBearing$en showReverseBearing = Translations$settings$logging$showReverseBearing$en.internal(_root);
-	late final Translations$settings$logging$switchSentRcvd$en switchSentRcvd = Translations$settings$logging$switchSentRcvd$en.internal(_root);
+	late final Translations$settings$logging$swapLoggingFields$en swapLoggingFields = Translations$settings$logging$swapLoggingFields$en.internal(_root);
+	late final Translations$settings$logging$swapLoggingFieldsDescription$en swapLoggingFieldsDescription = Translations$settings$logging$swapLoggingFieldsDescription$en.internal(_root);
 	late final Translations$settings$logging$trackOpStyle$en trackOpStyle = Translations$settings$logging$trackOpStyle$en.internal(_root);
 	late final Translations$settings$logging$trackOpStyleDescription$en trackOpStyleDescription = Translations$settings$logging$trackOpStyleDescription$en.internal(_root);
 	late final Translations$settings$logging$alwaysShowStyle$en alwaysShowStyle = Translations$settings$logging$alwaysShowStyle$en.internal(_root);
@@ -10563,22 +10564,43 @@ class Translations$settings$logging$showReverseBearing$en {
 	String get descriptionOff => 'Only showing the bearing to the station';
 }
 
-// Path: settings.logging.switchSentRcvd
-class Translations$settings$logging$switchSentRcvd$en {
-	Translations$settings$logging$switchSentRcvd$en.internal(this._root);
+// Path: settings.logging.swapLoggingFields
+class Translations$settings$logging$swapLoggingFields$en {
+	Translations$settings$logging$swapLoggingFields$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
 	// Translations
 
-	/// en: 'Switch signal report order'
-	String get title => 'Switch signal report order';
+	/// en: 'Swap logging fields'
+	String get title => 'Swap logging fields';
 
-	/// en: 'Sent first, Rcvd second'
-	String get sentFirst => 'Sent first, Rcvd second';
+	/// en: 'Ours first'
+	String get oursFirst => 'Ours first';
 
-	/// en: 'Rcvd first, Sent second'
-	String get rcvdFirst => 'Rcvd first, Sent second';
+	/// en: 'Theirs first'
+	String get theirsFirst => 'Theirs first';
+
+	/// en: 'By Run / S&P'
+	String get byStyle => 'By Run / S&P';
+}
+
+// Path: settings.logging.swapLoggingFieldsDescription
+class Translations$settings$logging$swapLoggingFieldsDescription$en {
+	Translations$settings$logging$swapLoggingFieldsDescription$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Always showing our fields first'
+	String get oursFirst => 'Always showing our fields first';
+
+	/// en: 'Always showing their fields first'
+	String get theirsFirst => 'Always showing their fields first';
+
+	/// en: 'Their fields first while searching and pouncing'
+	String get byStyle => 'Their fields first while searching and pouncing';
 }
 
 // Path: settings.logging.trackOpStyle
@@ -13948,9 +13970,13 @@ extension on Translations {
 			'settings.logging.showReverseBearing.title' => 'Also show reverse bearing',
 			'settings.logging.showReverseBearing.descriptionOn' => 'Showing the bearing from the station too, as "45° / 225°"',
 			'settings.logging.showReverseBearing.descriptionOff' => 'Only showing the bearing to the station',
-			'settings.logging.switchSentRcvd.title' => 'Switch signal report order',
-			'settings.logging.switchSentRcvd.sentFirst' => 'Sent first, Rcvd second',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'Rcvd first, Sent second',
+			'settings.logging.swapLoggingFields.title' => 'Swap logging fields',
+			'settings.logging.swapLoggingFields.oursFirst' => 'Ours first',
+			'settings.logging.swapLoggingFields.theirsFirst' => 'Theirs first',
+			'settings.logging.swapLoggingFields.byStyle' => 'By Run / S&P',
+			'settings.logging.swapLoggingFieldsDescription.oursFirst' => 'Always showing our fields first',
+			'settings.logging.swapLoggingFieldsDescription.theirsFirst' => 'Always showing their fields first',
+			'settings.logging.swapLoggingFieldsDescription.byStyle' => 'Their fields first while searching and pouncing',
 			'settings.logging.trackOpStyle.title' => 'Track run / S&P operating styles',
 			'settings.logging.trackOpStyle.never' => 'Never',
 			'settings.logging.trackOpStyle.keyer' => 'When using a Keyer',
@@ -14078,12 +14104,12 @@ extension on Translations {
 			'settings.radio.pttKey.key' => 'PTT Key',
 			'settings.radio.pttKey.pill' => 'TX',
 			'settings.radio.pttKey.transmitting' => 'Transmitting',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.smartVfoSnap.title' => 'Smart VFO Snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'Staying exactly where you tuned it.',
 			'settings.radio.snapDebounce.title' => 'Smart Snap: Settle delay',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.snapDebounce.description' => 'How long the dial has to stop before the frequency is rounded. Shorter feels immediate; longer leaves room for a slow move.',
 			'settings.radio.snapLongMove.title' => 'Smart Snap: Long move',
 			'settings.radio.snapLongMove.description' => 'Move at least this far and the frequency rounds to a whole kHz, however slowly you finished.',
@@ -14592,12 +14618,12 @@ extension on Translations {
 			'settings.station.reportHints' => 'Troubleshooting hints',
 			'settings.station.reportHintsPlaceholder' => 'Want to suggest some troubleshooting hints for other users?',
 			'settings.station.reportSend' => 'Send report',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportSending' => 'Sending your report…',
 			'settings.station.reportSent' => ({required Object ref}) => 'Thanks — your report was filed as ${ref}.',
 			'settings.station.reportSentNoRef' => 'Thanks — your report was sent.',
 			'settings.station.reportFailed' => ({required Object error}) => 'The report wasn\'t sent: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.troubleshootingNotes' => 'Troubleshooting Notes',
 			'settings.station.mainVfo' => 'Main VFO',
 			'settings.station.useAsMainVfo' => 'Use as Main VFO',
@@ -15106,12 +15132,12 @@ extension on Translations {
 			'settings.station.midi.targets.bandUp' => 'Band Up',
 			'settings.station.midi.targets.bandDown' => 'Band Down',
 			'settings.station.midi.targets.modeNext' => 'Next Mode',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.passbandLow' => 'Passband Low Edge',
 			'settings.station.midi.targets.passbandHigh' => 'Passband High Edge',
 			'settings.station.midi.targets.afGain' => 'AF Gain',
 			'settings.station.midi.targets.rfGain' => 'RF Gain',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.mute' => 'Mute',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'Message ${n}',
 			'settings.station.midi.targets.stop' => 'Stop Transmitting',
@@ -15620,12 +15646,12 @@ extension on Translations {
 			'keyboardShortcuts.command.previousSuggestion' => 'Previous suggested call',
 			'keyboardShortcuts.command.vfoFineUp' => 'VFO up one fine step',
 			'keyboardShortcuts.command.vfoFineDown' => 'VFO down one fine step',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.command.vfoCoarseUp' => 'VFO up one coarse step',
 			'keyboardShortcuts.command.vfoCoarseDown' => 'VFO down one coarse step',
 			'keyboardShortcuts.command.spotsNext' => 'Next spot up the band',
 			'keyboardShortcuts.command.spotsPrevious' => 'Next spot down the band',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.command.spotsNextMult' => 'Next new multiplier up the band',
 			'keyboardShortcuts.command.spotsPreviousMult' => 'Next new multiplier down the band',
 			'keyboardShortcuts.fixed.callsign' => 'Typing callsigns',

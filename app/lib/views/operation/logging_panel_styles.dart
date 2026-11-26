@@ -18,13 +18,20 @@ mixin _LoggingPanelStyles on State<LoggingPanel> {
   int _stylesRound = 0;
 
   void _startStyles() {
-    widget.services.cat.styleChanges.addListener(_checkStyles);
+    widget.services.cat.styleChanges.addListener(_styleChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _checkStyles();
     });
   }
 
-  void _stopStyles() => widget.services.cat.styleChanges.removeListener(_checkStyles);
+  void _stopStyles() => widget.services.cat.styleChanges.removeListener(_styleChanged);
+
+  /// A set's style moved: by style, its fields swap sides at once, before any activity
+  /// answers for the new style, and whether or not one ever does.
+  void _styleChanged() {
+    if (widget.fieldOrder == LoggingFieldOrder.byStyle) setState(() {});
+    _checkStyles();
+  }
 
   /// [radio]'s activity controls: those asked for in the style its set works now, or the
   /// operation's own while the style is untracked or its answer has not come back.
@@ -33,6 +40,15 @@ mixin _LoggingPanelStyles on State<LoggingPanel> {
     final held = _styledControls[radio];
     return style != null && held != null && held.style == style ? held.controls : widget.loggingControls;
   }
+
+  /// Whether [radio]'s set shows their fields before ours: always, or by style while it
+  /// searches and pounces. An untracked style is a run's layout, ours first. The row
+  /// itself moves the fields (`LoggingPreferences.switchSentRcvd`).
+  bool _theirsFirst(String radio) => switch (widget.fieldOrder) {
+    LoggingFieldOrder.oursFirst => false,
+    LoggingFieldOrder.theirsFirst => true,
+    LoggingFieldOrder.byStyle => widget.services.cat.trackedStyleOf(radio) == OperatingStyle.normal,
+  };
 
   /// The operation's controls changed under the panel: each set's were asked for against the old.
   void _stylesStale() {

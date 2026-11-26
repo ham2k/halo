@@ -1420,11 +1420,6 @@
         "descriptionOn": "Mostrando também o azimute a partir da estação, como \"45° / 225°\"",
         "descriptionOff": "Mostrando apenas o azimute para a estação"
       },
-      "switchSentRcvd": {
-        "title": "Inverter ordem do reporte de sinal",
-        "sentFirst": "Enviado primeiro, Recebido depois",
-        "rcvdFirst": "Recebido primeiro, Enviado depois"
-      },
       "defaultReport": {
         "title": "Reporte padrão — Fonia",
         "description": "Usado quando Enviado ou Recebido fica vazio em SSB, FM ou AM"

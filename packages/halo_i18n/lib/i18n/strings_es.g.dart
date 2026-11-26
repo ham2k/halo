@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$es extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$es suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$es._(_root);
 	@override late final _Translations$settings$logging$showBearing$es showBearing = _Translations$settings$logging$showBearing$es._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$es showReverseBearing = _Translations$settings$logging$showReverseBearing$es._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$es switchSentRcvd = _Translations$settings$logging$switchSentRcvd$es._(_root);
 	@override late final _Translations$settings$logging$defaultReport$es defaultReport = _Translations$settings$logging$defaultReport$es._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$es defaultReportCW = _Translations$settings$logging$defaultReportCW$es._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$es defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$es._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$es extends Translations$
 	@override String get title => 'Mostrar también el rumbo inverso';
 	@override String get descriptionOn => 'Mostrando también el rumbo desde la estación, como "45° / 225°"';
 	@override String get descriptionOff => 'Mostrando solo el rumbo hacia la estación';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$es extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$es._(TranslationsEs root) : this._root = root, super.internal(root);
-
-	final TranslationsEs _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => 'Intercambiar el orden de los reportes de señal';
-	@override String get sentFirst => 'Primero el reporte enviado, luego el recibido';
-	@override String get rcvdFirst => 'Primero el reporte recibido, luego el enviado';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsEs {
 			'settings.logging.showReverseBearing.title' => 'Mostrar también el rumbo inverso',
 			'settings.logging.showReverseBearing.descriptionOn' => 'Mostrando también el rumbo desde la estación, como "45° / 225°"',
 			'settings.logging.showReverseBearing.descriptionOff' => 'Mostrando solo el rumbo hacia la estación',
-			'settings.logging.switchSentRcvd.title' => 'Intercambiar el orden de los reportes de señal',
-			'settings.logging.switchSentRcvd.sentFirst' => 'Primero el reporte enviado, luego el recibido',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'Primero el reporte recibido, luego el enviado',
 			'settings.logging.defaultReport.title' => 'Reporte por defecto — Fonía',
 			'settings.logging.defaultReport.description' => 'Se usa cuando Enviado o Recibido quedan vacíos en SSB, FM o AM',
 			'settings.logging.defaultReportCW.title' => 'Reporte por defecto — CW y datos',
@@ -5978,11 +5962,11 @@ extension on TranslationsEs {
 			'settings.peers.syncing' => 'Sincronizando…',
 			'settings.peers.waitingForThem' => 'Esperando al otro dispositivo',
 			'settings.peers.notConnected' => 'No conectado',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => 'quiere compartir esta operación',
 			'settings.peers.allow' => 'Permitir',
 			'settings.peers.link' => 'Vincular',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => 'Rechazar',
 			'settings.peers.forget' => 'Olvidar',
 			'settings.peers.forgetTitle' => ({required Object name}) => '¿Olvidar ${name}?',
@@ -6492,11 +6476,11 @@ extension on TranslationsEs {
 			'settings.station.placeholderSwrInvalid' => 'Un número, 1 o más',
 			'settings.station.keyerNone' => 'Ninguno',
 			'settings.station.cwDialect' => 'Dialecto de manipulación de CW',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => 'Qué forma del comando KY acepta esta radio. Ninguno significa sin manipulación CW por CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, rellenado a 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY texto)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialecto del manipulador de voz',
 			'settings.station.voiceDialectDescription' => 'Cómo reproduce esta radio sus memorias de voz por CAT. Ninguno significa sin memorias de voz por CAT. Con dialecto y sin cantidad, se aplica la cantidad por defecto del dialecto.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, estilo TS-590)',
@@ -7006,11 +6990,11 @@ extension on TranslationsEs {
 			'adifImport.addActivation' => 'Agregarla a esta operación',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Solo se aplicaron ${written} de ${planned} — el log cambió mientras decidías.',
 			'adifImport.busy' => 'Ya hay una importación en curso. Espera a que termine antes de empezar otra.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} tiene más de ${limit} QSOs, el máximo que una operación puede importar a la vez.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} tiene más de ${limit} QSOs. Importar un ADIF en una operación está pensado para agregar unos pocos QSOs, no para traer un log grande — usa la vista de Logs para eso. El modo desarrollador te permite importarlo de todos modos, si estás seguro.',
 			'adifImport.importAnyway' => 'Importar de todos modos',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: SIN CONEXIÓN',
 			'offline.statusOnline' => 'Internet: conectado',
 			'offline.noRoute' => 'No hay ninguna conexión de red.',

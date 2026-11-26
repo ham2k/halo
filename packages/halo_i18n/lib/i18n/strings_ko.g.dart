@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$ko extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$ko suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$ko._(_root);
 	@override late final _Translations$settings$logging$showBearing$ko showBearing = _Translations$settings$logging$showBearing$ko._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$ko showReverseBearing = _Translations$settings$logging$showReverseBearing$ko._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$ko switchSentRcvd = _Translations$settings$logging$switchSentRcvd$ko._(_root);
 	@override late final _Translations$settings$logging$defaultReport$ko defaultReport = _Translations$settings$logging$defaultReport$ko._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$ko defaultReportCW = _Translations$settings$logging$defaultReportCW$ko._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$ko defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$ko._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$ko extends Translations$
 	@override String get title => '역방위각도 표시';
 	@override String get descriptionOn => '무선국 기준 방위각도 "45° / 225°"처럼 표시';
 	@override String get descriptionOff => '무선국까지의 방위각만 표시';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$ko extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => '시그널 리포트 순서 변경';
-	@override String get sentFirst => '보낸 RST -> 받은 RST';
-	@override String get rcvdFirst => '받은 RST -> 보낸 RST';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsKo {
 			'settings.logging.showReverseBearing.title' => '역방위각도 표시',
 			'settings.logging.showReverseBearing.descriptionOn' => '무선국 기준 방위각도 "45° / 225°"처럼 표시',
 			'settings.logging.showReverseBearing.descriptionOff' => '무선국까지의 방위각만 표시',
-			'settings.logging.switchSentRcvd.title' => '시그널 리포트 순서 변경',
-			'settings.logging.switchSentRcvd.sentFirst' => '보낸 RST -> 받은 RST',
-			'settings.logging.switchSentRcvd.rcvdFirst' => '받은 RST -> 보낸 RST',
 			'settings.logging.defaultReport.title' => '기본 리포트 — 보이스',
 			'settings.logging.defaultReport.description' => 'SSB, FM 또는 AM에서 보냄 또는 받음이 비어 있을 때 사용',
 			'settings.logging.defaultReportCW.title' => '기본 리포트 — CW 및 데이터',
@@ -5978,11 +5962,11 @@ extension on TranslationsKo {
 			'settings.peers.syncing' => '동기화 중…',
 			'settings.peers.waitingForThem' => '상대 기기 대기 중',
 			'settings.peers.notConnected' => '연결 안 됨',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => '이 운용을 공유하려고 합니다',
 			'settings.peers.allow' => '허용',
 			'settings.peers.link' => '연결',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => '거부',
 			'settings.peers.forget' => '지우기',
 			'settings.peers.forgetTitle' => ({required Object name}) => '${name}을(를) 지울까요?',
@@ -6492,11 +6476,11 @@ extension on TranslationsKo {
 			'settings.station.placeholderSwrInvalid' => '1 이상의 숫자',
 			'settings.station.keyerNone' => '없음',
 			'settings.station.cwDialect' => 'CW 키잉 방식',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => '이 무전기가 받는 KY 명령의 형태. 없음은 CAT을 통한 CW 키잉이 없음을 뜻합니다.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, 24자로 채움)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY 텍스트)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => '보이스 키어 방식',
 			'settings.station.voiceDialectDescription' => '이 무전기가 CAT으로 보이스 메모리를 재생하는 방식. 없음은 CAT을 통한 보이스 메모리가 없음을 뜻합니다. 방식을 선택하고 개수를 비워 두면 해당 방식의 기본 개수가 적용됩니다.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, TS-590 방식)',
@@ -7006,11 +6990,11 @@ extension on TranslationsKo {
 			'adifImport.addActivation' => '이 운용에 추가',
 			'adifImport.shortfall' => ({required Object planned, required Object written}) => '${planned}개 중 ${written}개만 적용할 수 있었습니다. 결정하는 동안 로그가 변경되었습니다.',
 			'adifImport.busy' => '이미 가져오기가 진행 중입니다. 완료될 때까지 기다린 후 시작하세요.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename}에 QSO가 ${limit}개를 넘게 있습니다. 운용 하나에 한 번에 가져올 수 있는 최대치입니다.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename}에 QSO가 ${limit}개를 넘게 있습니다. 운용에 ADIF를 가져오는 기능은 QSO 몇 개를 추가하기 위한 것이지 큰 로그를 들여오기 위한 것이 아닙니다. 큰 로그는 로그 화면에서 가져오세요. 확실하다면 개발자 모드에서는 그래도 가져올 수 있습니다.',
 			'adifImport.importAnyway' => '어쨌든 가져오기',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => '인터넷: 오프라인',
 			'offline.statusOnline' => '인터넷: 연결됨',
 			'offline.noRoute' => '네트워크 연결이 전혀 없습니다.',

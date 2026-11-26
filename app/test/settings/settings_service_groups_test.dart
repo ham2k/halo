@@ -58,7 +58,7 @@ void main() {
       expect(settings.leftieMode, isFalse);
       expect(settings.dxFlags, DxFlags.dx);
       expect(settings.showBearing, isFalse);
-      expect(settings.switchSentRcvd, isFalse);
+      expect(settings.loggingFieldOrder, LoggingFieldOrder.oursFirst);
       expect(settings.autoAdvanceFields, isFalse);
       expect(settings.enabledBands, SettingsService.defaultBands);
       expect(settings.enabledModes, SettingsService.defaultModes);
@@ -79,6 +79,21 @@ void main() {
 
       await settings.setSettingValue(SettingsService.loggingGroup, 'autoAdvanceFields', false);
       expect(settings.autoAdvanceFields, isFalse);
+    });
+
+    test('Swap Logging Fields starts from the report order it replaced', () async {
+      // An operator who had Rcvd first would otherwise find Sent first again
+      // after an update. Its own key: a build still reading `switchSentRcvd`
+      // as a bool would throw on a string written there.
+      SharedPreferences.setMockInitialValues({
+        'settings.logging': jsonEncode({'switchSentRcvd': true}),
+      });
+      final settings = SettingsService(await SharedPreferences.getInstance());
+      expect(settings.loggingFieldOrder, LoggingFieldOrder.theirsFirst);
+
+      await settings.setSettingValue(SettingsService.loggingGroup, 'swapLoggingFields', 'byStyle');
+      expect(settings.loggingFieldOrder, LoggingFieldOrder.byStyle);
+      expect(settings.settingValue(SettingsService.loggingGroup, 'switchSentRcvd'), isTrue, reason: 'the old key is left for older builds');
     });
 
     test('updateSettingsGroup batches writes and extension groups enumerate', () async {

@@ -1420,11 +1420,6 @@
         "descriptionOn": "Mostra anche la direzione dalla stazione, come \"45° / 225°\"",
         "descriptionOff": "Mostra solo la direzione verso la stazione"
       },
-      "switchSentRcvd": {
-        "title": "Inverti ordine del rapporto (RST)",
-        "sentFirst": "Inviato prima, Ricevuto dopo",
-        "rcvdFirst": "Ricevuto prima, Inviato dopo"
-      },
       "defaultReport": {
         "title": "Rapporto predefinito — Fonia",
         "description": "Usato quando Inviato o Ricevuto è vuoto in SSB, FM o AM"

@@ -185,6 +185,14 @@ bool isOptionalLoggingControl(Map<dynamic, dynamic> control) {
   return exchangeFieldChars(input, key: control['key'] as String?).min == 0;
 }
 
+/// A control holding our side of the exchange rather than theirs: the serial
+/// the app numbers for us. The row and the keyboard keep it with Sent, apart
+/// from their fields.
+bool isOurLoggingControl(Map<dynamic, dynamic> control) {
+  final input = control['input'];
+  return input is Map && input['kind'] == 'serial';
+}
+
 /// A character count from extension JSON, which arrives as `int` or `double`;
 /// anything else, or under [least], is not a count.
 int? _chars(Object? value, {int least = 1}) => value is num && value >= least ? value.floor() : null;
@@ -199,9 +207,9 @@ void _reportChars(String? key, Object? declared, FieldChars used) {
 
 final Set<String> _reportedChars = {};
 
-/// The gap that precedes a main field: [mainFieldGap] between two of a kind
-/// (the two RSTs, consecutive exchanges), [mainFieldGroupGap] where a new
-/// kind starts, and [logButtonGap] before the log button itself.
+/// The gap that precedes a main field: [mainFieldGap] between two fields of
+/// one side (ours, or theirs), [mainFieldGroupGap] where a side starts, and
+/// [logButtonGap] before the log button itself.
 const mainFieldGap = 8.0;
 const mainFieldGroupGap = 10.0;
 const logButtonGap = 12.0;

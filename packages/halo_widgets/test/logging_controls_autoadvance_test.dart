@@ -144,6 +144,28 @@ void main() {
       expect(_field(tester, 'Ours').controller!.text, '');
     });
 
+    testWidgets('text placed across fields flows the way the row reads, ours after theirs when theirs come first', (tester) async {
+      // The activity declares our serial first; the row draws it after their
+      // fields. Walked in declaration order, what follows their section would
+      // have nowhere to go, and our number would never be reached.
+      await tester.pumpWidget(
+        host(
+          log: LogHooks(operation: running(['ss']), qsosRepository: qsos),
+          activities: ActivityHooks(
+            activityControls: [
+              _control('ours', 'Ours', {'kind': 'serial'}),
+              ..._sweepstakes(),
+            ],
+          ),
+          prefs: const LoggingPreferences(autoAdvanceFields: true, switchSentRcvd: true),
+        ),
+      );
+      await tester.enterText(_finder('Nr'), '12 B 33 CT 7');
+      await tester.pump();
+      expect(_values(tester), ['12', 'B', '33', 'CT']);
+      expect(_field(tester, 'Ours').controller!.text, '7');
+    });
+
     testWidgets('a paste without spaces goes through the rules, and the last field keeps only what it can hold', (tester) async {
       // There is no field after the last one: the rest is not wrapped round
       // into the serial, nor anywhere else.

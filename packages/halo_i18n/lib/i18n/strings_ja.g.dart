@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$ja extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$ja suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$ja._(_root);
 	@override late final _Translations$settings$logging$showBearing$ja showBearing = _Translations$settings$logging$showBearing$ja._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$ja showReverseBearing = _Translations$settings$logging$showReverseBearing$ja._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$ja switchSentRcvd = _Translations$settings$logging$switchSentRcvd$ja._(_root);
 	@override late final _Translations$settings$logging$defaultReport$ja defaultReport = _Translations$settings$logging$defaultReport$ja._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$ja defaultReportCW = _Translations$settings$logging$defaultReportCW$ja._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$ja defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$ja._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$ja extends Translations$
 	@override String get title => '逆方位も表示';
 	@override String get descriptionOn => '局からの方位も「45° / 225°」のように表示しています';
 	@override String get descriptionOff => '局への方位のみを表示しています';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$ja extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$ja._(TranslationsJa root) : this._root = root, super.internal(root);
-
-	final TranslationsJa _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => 'シグナルレポートの順序を切り替える';
-	@override String get sentFirst => '送信が先、受信が後';
-	@override String get rcvdFirst => '受信が先、送信が後';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsJa {
 			'settings.logging.showReverseBearing.title' => '逆方位も表示',
 			'settings.logging.showReverseBearing.descriptionOn' => '局からの方位も「45° / 225°」のように表示しています',
 			'settings.logging.showReverseBearing.descriptionOff' => '局への方位のみを表示しています',
-			'settings.logging.switchSentRcvd.title' => 'シグナルレポートの順序を切り替える',
-			'settings.logging.switchSentRcvd.sentFirst' => '送信が先、受信が後',
-			'settings.logging.switchSentRcvd.rcvdFirst' => '受信が先、送信が後',
 			'settings.logging.defaultReport.title' => 'デフォルトレポート — 電話',
 			'settings.logging.defaultReport.description' => 'SSB、FM、AMで送信または受信が空欄の場合に使用',
 			'settings.logging.defaultReportCW.title' => 'デフォルトレポート — CWとデータ',
@@ -5978,11 +5962,11 @@ extension on TranslationsJa {
 			'settings.peers.syncing' => '同期中…',
 			'settings.peers.waitingForThem' => '相手のデバイスを待っています',
 			'settings.peers.notConnected' => '未接続',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => 'がこのオペレーションの共有を求めています',
 			'settings.peers.allow' => '許可',
 			'settings.peers.link' => 'リンク',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => '拒否',
 			'settings.peers.forget' => '登録解除',
 			'settings.peers.forgetTitle' => ({required Object name}) => '${name}の登録を解除しますか？',
@@ -6492,11 +6476,11 @@ extension on TranslationsJa {
 			'settings.station.placeholderSwrInvalid' => '1以上の数値',
 			'settings.station.keyerNone' => 'なし',
 			'settings.station.cwDialect' => 'CWキーイングの方式',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => 'この無線機が受け付けるKYコマンドの形式。なしの場合、CAT経由のCWキーイングは行いません。',
 			'settings.station.cwDialectKenwood' => 'Kenwood（KY、24文字にパディング）',
 			'settings.station.cwDialectElecraft' => 'Elecraft（KYテキスト）',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'ボイスキーヤーの方式',
 			'settings.station.voiceDialectDescription' => 'この無線機がCAT経由でボイスメモリーを再生する方式。なしの場合、CAT経由のボイスメモリーは使用しません。方式を選んで数を指定しない場合は、その方式のデフォルトの数が適用されます。',
 			'settings.station.voiceDialectPb' => 'Kenwood（PB、TS-590方式）',
@@ -7006,11 +6990,11 @@ extension on TranslationsJa {
 			'adifImport.addActivation' => 'このオペレーションに追加',
 			'adifImport.shortfall' => ({required Object planned, required Object written}) => '${planned}件中${written}件しか適用できませんでした。判断している間にログが変更されました。',
 			'adifImport.busy' => 'すでにインポートを実行中です。完了してから次のインポートを開始してください。',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename}のQSOは${limit}件を超えています。これは1つのオペレーションで一度にインポートできる上限です。',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename}のQSOは${limit}件を超えています。オペレーションへのADIFインポートは少数のQSOを追加するためのもので、大きなログを取り込むためのものではありません。それにはログビューを使ってください。確信がある場合は、開発者モードでそのままインポートできます。',
 			'adifImport.importAnyway' => 'それでもインポート',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => 'インターネット：オフライン',
 			'offline.statusOnline' => 'インターネット：接続済み',
 			'offline.noRoute' => 'ネットワーク接続がまったくありません。',

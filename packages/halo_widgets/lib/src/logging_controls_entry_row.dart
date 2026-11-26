@@ -30,9 +30,7 @@ import 'text_formatters.dart';
 /// controller is which never changes; only whether and where it is drawn.
 typedef MainFieldSlot = ({TextEditingController controller, FocusNode focus});
 
-/// A report field, with the label the panel resolved for it — the panel
-/// keeps the Sent/Rcvd order (`switchSentRcvd`) so every surface that shows
-/// the pair reads it from the one place.
+/// A report field, with the label the panel resolved for it.
 typedef RstFieldSlot = ({FocusNode focus, TextEditingController controller, String label});
 
 /// The entry row. See the file comment.
@@ -40,13 +38,16 @@ class LoggingEntryRow extends StatefulWidget {
   const LoggingEntryRow({
     super.key,
     required this.call,
-    required this.rstFields,
+    required this.sent,
+    required this.rcvd,
     required this.rstPlaceholder,
     required this.rstAdvanceWhen,
     required this.onRstComplete,
     required this.numericKeyboardType,
     required this.exchange,
     required this.textControls,
+    this.ourControls = const [],
+    this.theirsFirst = false,
     required this.state,
     required this.stateHint,
     required this.onStateChanged,
@@ -71,8 +72,9 @@ class LoggingEntryRow extends StatefulWidget {
   /// never squeezed.
   final MainFieldSlot call;
 
-  /// The report fields in display order, or empty when the panel shows none.
-  final List<RstFieldSlot> rstFields;
+  /// The report fields, each null when the panel shows none.
+  final RstFieldSlot? sent;
+  final RstFieldSlot? rcvd;
 
   /// The hint a blank report field shows, or null while editing a saved
   /// record (there a blank field is stored data, not a stand-in).
@@ -89,11 +91,20 @@ class LoggingEntryRow extends StatefulWidget {
   /// default. See the panel's `_numbersAndPunctuationOnIOS`.
   final TextInputType? numericKeyboardType;
 
-  /// The contest exchange fields, inline right after the reports, and the
-  /// controls that declare them — see the panel's `_textControls` for why
-  /// they are primary fields.
+  /// The contest exchange fields, and the controls of theirs that declare
+  /// them, drawn with Rcvd, State and Grid — see the panel's `_textControls`
+  /// for why they are primary fields.
   final ExchangeFieldsModel exchange;
   final Iterable<Map<String, dynamic>> textControls;
+
+  /// The exchange controls that are ours rather than theirs — our serial
+  /// ([isOurLoggingControl]) — drawn with Sent.
+  final Iterable<Map<String, dynamic>> ourControls;
+
+  /// Their fields — Rcvd, State, Grid and [textControls] — before ours —
+  /// Sent and [ourControls] — rather than after
+  /// ([LoggingPreferences.switchSentRcvd]).
+  final bool theirsFirst;
 
   /// The State and Grid fields, null when the panel doesn't show them, with
   /// the guessed value (from a callsign lookup) each shows as a faint
@@ -277,43 +288,88 @@ class _LoggingEntryRowState extends State<LoggingEntryRow> with RebuildsBetweenF
     );
   }
 
-  /// Sent and Rcvd, in the order the operator reads them.
-  ///
-  /// The gaps belong to the POSITION, not to the field: whichever report comes
-  /// first opens the group after the callsign, and the second sits a plain
-  /// field gap along from it. Reversing the pair alone would carry the wide
-  /// gap into the middle of it.
-  List<MainField> _rstMainFields(BuildContext context) => [
-    for (final (index, field) in widget.rstFields.indexed)
+  /// A report field, Sent or Rcvd.
+  MainField _rstMainField(BuildContext context, RstFieldSlot field) => (
+    gapBefore: mainFieldGap,
+    chars: rstFieldChars,
+    focusNode: field.focus,
+    build: (width, padding, duration) => _fixedField(
+      context,
+      controller: field.controller,
+      focusNode: field.focus,
+      label: autoAdvanceLabel(field.label, advances: widget.rstAdvanceWhen != null),
+      width: width,
+      padding: padding,
+      duration: duration,
+      advance: switch (widget.rstAdvanceWhen) {
+        final complete? => AdvanceWhenFormatter(complete, widget.onRstComplete),
+        null => null,
+      },
+      // Letters are legitimate in RSTs (CW's "5NN" shorthand, aurora
+      // "59A") and the Edit QSO pane accepts them — a digits-only
+      // filter here would silently strip a pane-saved letter on the
+      // next keystroke, since filtering formatters re-run over the
+      // whole text.
+      keyboardType: widget.numericKeyboardType,
+      filter: FilteringTextInputFormatter.allow(RegExp(r'[0-9a-zA-Z+\-]')),
+      hintText: widget.rstPlaceholder,
+    ),
+  );
+
+  /// [controls] as main fields. Consecutive controls sharing a `group` make
+  /// one pill: a hairline between them — the panel showing through — and
+  /// corners only at its ends.
+  List<MainField> _exchangeMainFields(List<Map<String, dynamic>> controls) => [
+    for (final (index, control) in controls.indexed)
       (
-        gapBefore: index == 0 ? mainFieldGroupGap : mainFieldGap,
-        chars: rstFieldChars,
-        focusNode: field.focus,
-        build: (width, padding, duration) => _fixedField(
-          context,
-          controller: field.controller,
-          focusNode: field.focus,
-          label: autoAdvanceLabel(field.label, advances: widget.rstAdvanceWhen != null),
+        gapBefore: index > 0 && joinsGroup(controls[index - 1], control) ? segmentDividerWidth : mainFieldGap,
+        chars: exchangeFieldChars(control['input'] as Map?, key: control['key'] as String?),
+        focusNode: widget.exchange.focusFor(control['key'] as String),
+        build: (width, padding, duration) => ExchangeField(
+          model: widget.exchange,
+          control: control,
+          joinsPrevious: index > 0 && joinsGroup(controls[index - 1], control),
+          joinsNext: index + 1 < controls.length && joinsGroup(control, controls[index + 1]),
+          enabled: widget.enabled,
           width: width,
           padding: padding,
           duration: duration,
-          advance: switch (widget.rstAdvanceWhen) {
-            final complete? => AdvanceWhenFormatter(complete, widget.onRstComplete),
-            null => null,
-          },
-          // Letters are legitimate in RSTs (CW's "5NN" shorthand, aurora
-          // "59A") and the Edit QSO pane accepts them — a digits-only
-          // filter here would silently strip a pane-saved letter on the
-          // next keystroke, since filtering formatters re-run over the
-          // whole text.
-          keyboardType: widget.numericKeyboardType,
-          filter: FilteringTextInputFormatter.allow(RegExp(r'[0-9a-zA-Z+\-]')),
-          hintText: widget.rstPlaceholder,
+          virtualSpace: widget.virtualSpace,
+          numericKeyboardType: widget.numericKeyboardType,
+          onSubmitted: widget.onExchangeSubmitted,
         ),
       ),
   ];
 
-  /// The main logging fields that follow the callsign, in row order.
+  /// State or Grid.
+  MainField _theirFixedField(
+    BuildContext context,
+    MainFieldSlot slot, {
+    required FieldChars chars,
+    required String label,
+    required String? hint,
+    required ValueChanged<String> onChanged,
+  }) => (
+    gapBefore: mainFieldGap,
+    chars: chars,
+    focusNode: slot.focus,
+    build: (width, padding, duration) => _fixedField(
+      context,
+      controller: slot.controller,
+      focusNode: slot.focus,
+      label: label,
+      width: width,
+      padding: padding,
+      duration: duration,
+      textCapitalization: TextCapitalization.characters,
+      hintText: hint,
+      onChanged: onChanged,
+    ),
+  );
+
+  /// The main logging fields that follow the callsign, in row order: ours —
+  /// Sent and our serial — and theirs — Rcvd, State, Grid and their
+  /// exchange — each kept together, in the order [theirsFirst] says.
   ///
   /// The single source of truth for both [resolveMainFieldLayout] and the row
   /// that renders them in [build], so a field can never be in the layout
@@ -321,70 +377,27 @@ class _LoggingEntryRowState extends State<LoggingEntryRow> with RebuildsBetweenF
   /// the panel's `_primaryFields` exists to prevent for the keyboard, and the
   /// same order.
   ///
+  /// The gaps belong to the POSITION, not to the field: whichever field opens
+  /// a group sits a group gap along from what precedes it, and the rest a
+  /// plain field gap — swapping the groups alone would carry the wide gap
+  /// into the middle of one.
+  ///
   /// The callsign is deliberately not here: it is `Expanded` over whatever
   /// these leave it, and it is never squeezed.
   List<MainField> _trailingMainFields(BuildContext context) {
-    final exchangeControls = widget.textControls.toList();
-    return [
-      ..._rstMainFields(context),
-      // Contest exchanges, inline right after the RSTs. Consecutive controls
-      // sharing a `group` make one pill: a hairline between them — the panel
-      // showing through — and corners only at its ends.
-      for (final (index, control) in exchangeControls.indexed)
-        (
-          gapBefore: index > 0 && joinsGroup(exchangeControls[index - 1], control) ? segmentDividerWidth : mainFieldGap,
-          chars: exchangeFieldChars(control['input'] as Map?, key: control['key'] as String?),
-          focusNode: widget.exchange.focusFor(control['key'] as String),
-          build: (width, padding, duration) => ExchangeField(
-            model: widget.exchange,
-            control: control,
-            joinsPrevious: index > 0 && joinsGroup(exchangeControls[index - 1], control),
-            joinsNext: index + 1 < exchangeControls.length && joinsGroup(control, exchangeControls[index + 1]),
-            enabled: widget.enabled,
-            width: width,
-            padding: padding,
-            duration: duration,
-            virtualSpace: widget.virtualSpace,
-            numericKeyboardType: widget.numericKeyboardType,
-            onSubmitted: widget.onExchangeSubmitted,
-          ),
-        ),
+    final ours = [if (widget.sent case final sent?) _rstMainField(context, sent), ..._exchangeMainFields(widget.ourControls.toList())];
+    final theirs = [
+      if (widget.rcvd case final rcvd?) _rstMainField(context, rcvd),
       if (widget.state case final state?)
-        (
-          gapBefore: mainFieldGroupGap,
-          chars: stateFieldChars,
-          focusNode: state.focus,
-          build: (width, padding, duration) => _fixedField(
-            context,
-            controller: state.controller,
-            focusNode: state.focus,
-            label: t.qsoEditForm.theirState,
-            width: width,
-            padding: padding,
-            duration: duration,
-            textCapitalization: TextCapitalization.characters,
-            hintText: widget.stateHint,
-            onChanged: widget.onStateChanged,
-          ),
-        ),
+        _theirFixedField(context, state, chars: stateFieldChars, label: t.qsoEditForm.theirState, hint: widget.stateHint, onChanged: widget.onStateChanged),
       if (widget.grid case final grid?)
-        (
-          gapBefore: mainFieldGroupGap,
-          chars: gridFieldChars,
-          focusNode: grid.focus,
-          build: (width, padding, duration) => _fixedField(
-            context,
-            controller: grid.controller,
-            focusNode: grid.focus,
-            label: t.qsoEditForm.theirGrid,
-            width: width,
-            padding: padding,
-            duration: duration,
-            textCapitalization: TextCapitalization.characters,
-            hintText: widget.gridHint,
-            onChanged: widget.onGridChanged,
-          ),
-        ),
+        _theirFixedField(context, grid, chars: gridFieldChars, label: t.qsoEditForm.theirGrid, hint: widget.gridHint, onChanged: widget.onGridChanged),
+      ..._exchangeMainFields(widget.textControls.toList()),
+    ];
+    return [
+      for (final group in widget.theirsFirst ? [theirs, ours] : [ours, theirs])
+        for (final (index, field) in group.indexed)
+          index == 0 ? (gapBefore: mainFieldGroupGap, chars: field.chars, focusNode: field.focusNode, build: field.build) : field,
     ];
   }
 

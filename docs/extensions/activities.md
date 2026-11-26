@@ -121,9 +121,13 @@ worked.
 Each logging set asks with the operating style it works in, `qso.opStyle`,
 `run` or `normal` (search and pounce), while the operator tracks styles, and
 asks again when the style changes, before any call is typed: `qso` is then
-the style alone (extension API 31). Fields can follow it, a contest's own
-exchange first while running and theirs first while pouncing, by their
-`order`. With no `opStyle`, lay them out as for a run.
+the style alone (extension API 31). Fields can follow it by their `order`.
+With no `opStyle`, lay them out as for a run.
+
+Don't reorder for whose fields come first: the operator's *Swap logging
+fields* setting decides that, always or by style. The app keeps a `serial`
+control with Sent and the rest with Rcvd, State and Grid, and puts the side
+the operator chose first. Give their fields the `order` they are sent in.
 
 A descriptor names the control and says what it edits through `input`, one
 of a closed catalog. A new kind is earned by a different widget, never by

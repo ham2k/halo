@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$zh extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$zh suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$zh._(_root);
 	@override late final _Translations$settings$logging$showBearing$zh showBearing = _Translations$settings$logging$showBearing$zh._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$zh showReverseBearing = _Translations$settings$logging$showReverseBearing$zh._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$zh switchSentRcvd = _Translations$settings$logging$switchSentRcvd$zh._(_root);
 	@override late final _Translations$settings$logging$defaultReport$zh defaultReport = _Translations$settings$logging$defaultReport$zh._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$zh defaultReportCW = _Translations$settings$logging$defaultReportCW$zh._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$zh defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$zh._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$zh extends Translations$
 	@override String get title => '同时显示反向方位';
 	@override String get descriptionOn => '同时显示从台站出发的方位，如“45° / 225°”';
 	@override String get descriptionOff => '仅显示到台站的方位';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$zh extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$zh._(TranslationsZh root) : this._root = root, super.internal(root);
-
-	final TranslationsZh _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => '切换信号报告顺序';
-	@override String get sentFirst => '先发送，后接收';
-	@override String get rcvdFirst => '先接收，后发送';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsZh {
 			'settings.logging.showReverseBearing.title' => '同时显示反向方位',
 			'settings.logging.showReverseBearing.descriptionOn' => '同时显示从台站出发的方位，如“45° / 225°”',
 			'settings.logging.showReverseBearing.descriptionOff' => '仅显示到台站的方位',
-			'settings.logging.switchSentRcvd.title' => '切换信号报告顺序',
-			'settings.logging.switchSentRcvd.sentFirst' => '先发送，后接收',
-			'settings.logging.switchSentRcvd.rcvdFirst' => '先接收，后发送',
 			'settings.logging.defaultReport.title' => '默认报告——话音',
 			'settings.logging.defaultReport.description' => '在 SSB、FM 或 AM 下，发送或接收留空时使用',
 			'settings.logging.defaultReportCW.title' => '默认报告——CW 和数据',
@@ -5978,11 +5962,11 @@ extension on TranslationsZh {
 			'settings.peers.syncing' => '同步中…',
 			'settings.peers.waitingForThem' => '等待另一台设备',
 			'settings.peers.notConnected' => '未连接',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => '想要共享此操作',
 			'settings.peers.allow' => '允许',
 			'settings.peers.link' => '链接',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => '拒绝',
 			'settings.peers.forget' => '忘记',
 			'settings.peers.forgetTitle' => ({required Object name}) => '忘记 ${name}？',
@@ -6492,11 +6476,11 @@ extension on TranslationsZh {
 			'settings.station.placeholderSwrInvalid' => '数字，1 或更大',
 			'settings.station.keyerNone' => '无',
 			'settings.station.cwDialect' => 'CW 键控方言',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => '此电台接受哪种格式的 KY 命令。“无”表示不通过 CAT 进行 CW 键控。',
 			'settings.station.cwDialectKenwood' => 'Kenwood（KY，补齐到 24）',
 			'settings.station.cwDialectElecraft' => 'Elecraft（KY 文本）',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => '语音键控器方言',
 			'settings.station.voiceDialectDescription' => '此电台如何通过 CAT 播放语音存储。“无”表示不通过 CAT 播放语音存储。选择了方言但未设数量时，使用该方言的默认数量。',
 			'settings.station.voiceDialectPb' => 'Kenwood（PB，TS-590 风格）',
@@ -7006,11 +6990,11 @@ extension on TranslationsZh {
 			'adifImport.addActivation' => '将其添加到此操作',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => '只有 ${written} / ${planned} 个得以应用——在您决定期间日志发生了变化。',
 			'adifImport.busy' => '已有导入正在进行。请等待其完成后再开始新的导入。',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} 中的 QSO 超过 ${limit} 个，这是一个操作一次能导入的上限。',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} 中的 QSO 超过 ${limit} 个。向操作中导入 ADIF 是为了添加少量 QSO，而不是导入大型日志——后者请使用日志视图。如果您确定，开发者模式允许您仍然导入。',
 			'adifImport.importAnyway' => '仍然导入',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => '互联网：离线',
 			'offline.statusOnline' => '互联网：已连接',
 			'offline.noRoute' => '完全没有网络连接。',

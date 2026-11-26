@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$tr extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$tr suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$tr._(_root);
 	@override late final _Translations$settings$logging$showBearing$tr showBearing = _Translations$settings$logging$showBearing$tr._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$tr showReverseBearing = _Translations$settings$logging$showReverseBearing$tr._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$tr switchSentRcvd = _Translations$settings$logging$switchSentRcvd$tr._(_root);
 	@override late final _Translations$settings$logging$defaultReport$tr defaultReport = _Translations$settings$logging$defaultReport$tr._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$tr defaultReportCW = _Translations$settings$logging$defaultReportCW$tr._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$tr defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$tr._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$tr extends Translations$
 	@override String get title => 'Ters yönü de göster';
 	@override String get descriptionOn => 'İstasyondan yön de "45° / 225°" şeklinde gösteriliyor';
 	@override String get descriptionOff => 'Yalnızca istasyona yön gösteriliyor';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$tr extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => 'Sinyal rapor sırasını değiştir';
-	@override String get sentFirst => 'Önce Gönd., sonra Alın.';
-	@override String get rcvdFirst => 'Önce Alın., sonra Gönd.';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsTr {
 			'settings.logging.showReverseBearing.title' => 'Ters yönü de göster',
 			'settings.logging.showReverseBearing.descriptionOn' => 'İstasyondan yön de "45° / 225°" şeklinde gösteriliyor',
 			'settings.logging.showReverseBearing.descriptionOff' => 'Yalnızca istasyona yön gösteriliyor',
-			'settings.logging.switchSentRcvd.title' => 'Sinyal rapor sırasını değiştir',
-			'settings.logging.switchSentRcvd.sentFirst' => 'Önce Gönd., sonra Alın.',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'Önce Alın., sonra Gönd.',
 			'settings.logging.defaultReport.title' => 'Varsayılan rapor — Telefon',
 			'settings.logging.defaultReport.description' => 'SSB, FM veya AM\'de Gönd. veya Alın. boş bırakıldığında kullanılır',
 			'settings.logging.defaultReportCW.title' => 'Varsayılan rapor — CW ve veri',
@@ -5978,11 +5962,11 @@ extension on TranslationsTr {
 			'settings.peers.syncing' => 'Senkronize ediliyor…',
 			'settings.peers.waitingForThem' => 'Diğer cihaz bekleniyor',
 			'settings.peers.notConnected' => 'Bağlı değil',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => 'bu operasyonu paylaşmak istiyor',
 			'settings.peers.allow' => 'İzin ver',
 			'settings.peers.link' => 'Eşleştir',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => 'Reddet',
 			'settings.peers.forget' => 'Unut',
 			'settings.peers.forgetTitle' => ({required Object name}) => '${name} unutulsun mu?',
@@ -6492,11 +6476,11 @@ extension on TranslationsTr {
 			'settings.station.placeholderSwrInvalid' => '1 veya daha büyük bir sayı',
 			'settings.station.keyerNone' => 'Yok',
 			'settings.station.cwDialect' => 'CW manipülasyon lehçesi',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => 'Bu radyonun KY komutunun hangi biçimini aldığı. Yok, CAT üzerinden CW manipülasyonu olmadığı anlamına gelir.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, 24\'e tamamlanmış)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY metni)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Ses keyer lehçesi',
 			'settings.station.voiceDialectDescription' => 'Bu radyonun ses hafızalarını CAT üzerinden nasıl oynattığı. Yok, CAT üzerinden ses hafızası olmadığı anlamına gelir. Lehçe seçili ve sayı yoksa lehçenin varsayılan sayısı geçerlidir.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, TS-590 tarzı)',
@@ -7006,11 +6990,11 @@ extension on TranslationsTr {
 			'adifImport.addActivation' => 'Bu operasyona ekle',
 			'adifImport.shortfall' => ({required Object planned, required Object written}) => '${planned} kayıttan yalnızca ${written} tanesi uygulanabildi — siz karar verirken günlük değişti.',
 			'adifImport.busy' => 'Zaten bir içe aktarma çalışıyor. Başka birini başlatmadan önce bitmesini bekleyin.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} dosyasında ${limit} QSO\'dan fazla var; bir operasyon tek seferde en fazla bu kadarını içe aktarabilir.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} dosyasında ${limit} QSO\'dan fazla var. Bir operasyona ADIF içe aktarmak, büyük bir günlüğü getirmek için değil, birkaç QSO eklemek içindir — bunun için Günlükler görünümünü kullanın. Eminseniz, geliştirici modu yine de içe aktarmanıza izin verir.',
 			'adifImport.importAnyway' => 'Yine de içe aktar',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => 'İnternet: ÇEVRİMDIŞI',
 			'offline.statusOnline' => 'İnternet: bağlı',
 			'offline.noRoute' => 'Hiç ağ bağlantısı yok.',

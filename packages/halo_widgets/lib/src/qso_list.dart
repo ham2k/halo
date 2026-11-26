@@ -249,10 +249,10 @@ class QsoList extends StatefulWidget {
   /// menu) — the underlying data always exists, this only hides the column.
   final bool showRSTFields;
 
-  /// Rcvd before Sent, matching the logging row's own order (`switchSentRcvd`).
+  /// Rcvd before Sent, as the operator's Swap logging fields setting asks.
   /// The cell has no labels, so the two are indistinguishable once swapped —
-  /// which is precisely why it must follow the entry row rather than keep a
-  /// fixed order the operator would read the wrong way round.
+  /// which is why it follows the setting rather than a fixed order. By Run /
+  /// S&P it stays Sent first: its rows mix both styles (logging-fields.md).
   final bool switchSentRcvd;
 
   /// Whether to show the Number column (ham2k/halo-dist#2's logging-view

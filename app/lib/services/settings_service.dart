@@ -35,6 +35,7 @@ export 'onboarding_flows.dart';
 export 'cw_message_set.dart';
 export 'voice_message_set.dart';
 export 'keyer_repeat_settings.dart';
+export 'logging_field_order_settings.dart';
 
 /// The theme mode the light/dark toggle (⌘⇧D) switches to: always the opposite
 /// of what's currently on screen, resolving [ThemeMode.system] against the
@@ -1328,10 +1329,6 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   /// us, which is not simply +180° on a long path. Read only while
   /// [showBearing] is on; the registry offers it only then.
   bool get showReverseBearing => _loggingBool('showReverseBearing', false);
-
-  /// Both reach the logging row, its keyboard order, the QSO list and the More
-  /// pane — see `docs/design/logging-fields.md`, whose focus rules they bend.
-  bool get switchSentRcvd => _loggingBool('switchSentRcvd', false);
 
   /// Move focus on once a field's value is complete — the reports, and any
   /// exchange field declaring `autoadvanceWhen` or `autoadvanceBefore`.

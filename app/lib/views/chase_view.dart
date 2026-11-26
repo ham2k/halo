@@ -606,7 +606,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
       // Joined: a record compares a List by identity, and every read is a new one.
       display: [for (final key in loggingScopedKeys) _loggingDisplay(key)].join(','),
       reports: (s.defaultReport, s.defaultReportCW, s.defaultReportFT8),
-      switchSentRcvd: s.switchSentRcvd,
+      fieldOrder: s.loggingFieldOrder,
       autoAdvanceFields: s.autoAdvanceFields,
       dxFlags: s.dxFlags,
     );
@@ -720,7 +720,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
       defaultReport: widget.services.settings.defaultReport,
       defaultReportCW: widget.services.settings.defaultReportCW,
       defaultReportFT8: widget.services.settings.defaultReportFT8,
-      switchSentRcvd: widget.services.settings.switchSentRcvd,
+      fieldOrder: widget.services.settings.loggingFieldOrder,
       autoAdvanceFields: widget.services.settings.autoAdvanceFields,
       dxFlags: widget.services.settings.dxFlags,
       ourEntityPrefix: _runtime.ourEntityPrefix,

@@ -4,6 +4,10 @@
 #
 # How to write one, and what never goes in: docs/releases.md §2.7.
 
+upcoming:
+  changes:
+    - "New Swap logging fields setting: their exchange first while chasing (Settings → Logging)"
+
 "196":
   changes:
     - "New Credits list in Settings → About"

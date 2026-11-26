@@ -1420,11 +1420,6 @@
         "descriptionOn": "İstasyondan yön de \"45° / 225°\" şeklinde gösteriliyor",
         "descriptionOff": "Yalnızca istasyona yön gösteriliyor"
       },
-      "switchSentRcvd": {
-        "title": "Sinyal rapor sırasını değiştir",
-        "sentFirst": "Önce Gönd., sonra Alın.",
-        "rcvdFirst": "Önce Alın., sonra Gönd."
-      },
       "defaultReport": {
         "title": "Varsayılan rapor — Telefon",
         "description": "SSB, FM veya AM'de Gönd. veya Alın. boş bırakıldığında kullanılır"

@@ -118,6 +118,49 @@ void main() {
       expect(settings.leftieMode, isTrue);
     });
 
+    // commit() drops any value it has no case for, so a select added to the
+    // group without one shows its pick for a moment and snaps back to the
+    // stored value.
+    test('every select the group offers keeps each of its options once picked', () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = SettingsService(await SharedPreferences.getInstance());
+      final group = LoggingSettingsGroup(settings);
+
+      final selects = [
+        for (final el in await group.buildElements())
+          if (el['fieldType'] == 'select') el,
+      ];
+      expect(selects.map((el) => el['key']), containsAll(['trackOpStyle', 'swapLoggingFields']));
+      for (final select in selects) {
+        final key = select['key'] as String;
+        for (final option in select['options'] as List) {
+          final value = option['value'];
+          await group.commit(key, value);
+          final shown = (await group.buildElements()).firstWhere((el) => el['key'] == key)['value'];
+          expect(shown, value, reason: '$key picked as $value');
+        }
+      }
+    });
+
+    test('By Run / S&P is offered only while a style is tracked, and is kept for when it is again', () async {
+      // Untracked, no set has a Run or S&P to follow, so the choice would sit
+      // in the dialog reading "their fields first while searching and
+      // pouncing" while the row never moved.
+      SharedPreferences.setMockInitialValues({});
+      final settings = SettingsService(await SharedPreferences.getInstance());
+      final group = LoggingSettingsGroup(settings);
+      Future<Map<String, dynamic>> swap() async => (await group.buildElements()).firstWhere((el) => el['key'] == 'swapLoggingFields');
+
+      await group.commit('swapLoggingFields', 'byStyle');
+      await group.commit('trackOpStyle', 'never');
+      expect([for (final option in (await swap())['options'] as List) option['value']], isNot(contains('byStyle')));
+      expect((await swap())['value'], 'oursFirst', reason: 'the dialog shows what the row does');
+      expect(settings.loggingFieldOrder, LoggingFieldOrder.oursFirst);
+
+      await group.commit('trackOpStyle', 'always');
+      expect(settings.loggingFieldOrder, LoggingFieldOrder.byStyle);
+    });
+
     test('HALO-83: a default-report field commits uppercased and trimmed', () async {
       // The logging fields are uppercase throughout, so a CW operator typing
       // "5nn" must not end up with a report that reads differently from every

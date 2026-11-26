@@ -1420,11 +1420,6 @@
         "descriptionOn": "Peilung von der Station wird ebenfalls angezeigt, z. B. „45° / 225°“",
         "descriptionOff": "Nur die Peilung zur Station wird angezeigt"
       },
-      "switchSentRcvd": {
-        "title": "Rapport-Reihenfolge wechseln",
-        "sentFirst": "Gesendet zuerst, Empfangen als zweites",
-        "rcvdFirst": "Empfangen zuerst, Gesendet als zweites"
-      },
       "defaultReport": {
         "title": "Standard-Rapport — Phone",
         "description": "Wird verwendet, wenn Gesendet oder Empfangen bei SSB, FM oder AM leer bleibt"

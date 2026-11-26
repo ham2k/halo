@@ -1420,11 +1420,6 @@
         "descriptionOn": "Viser også retningen fra stasjonen, som \"45° / 225°\"",
         "descriptionOff": "Viser bare retningen til stasjonen"
       },
-      "switchSentRcvd": {
-        "title": "Bytt rekkefølge for signalrapport",
-        "sentFirst": "Sendt først, mottatt andre",
-        "rcvdFirst": "Mottatt først, sendt andre"
-      },
       "defaultReport": {
         "title": "Standardrapport — telefoni",
         "description": "Brukes når Sendt eller Mottatt står tomt på SSB, FM eller AM"

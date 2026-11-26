@@ -2168,7 +2168,6 @@ class _Translations$settings$logging$pt_BR extends Translations$settings$logging
 	@override late final _Translations$settings$logging$suggestDefaultOperator$pt_BR suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$pt_BR._(_root);
 	@override late final _Translations$settings$logging$showBearing$pt_BR showBearing = _Translations$settings$logging$showBearing$pt_BR._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$pt_BR showReverseBearing = _Translations$settings$logging$showReverseBearing$pt_BR._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$pt_BR switchSentRcvd = _Translations$settings$logging$switchSentRcvd$pt_BR._(_root);
 	@override late final _Translations$settings$logging$defaultReport$pt_BR defaultReport = _Translations$settings$logging$defaultReport$pt_BR._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$pt_BR defaultReportCW = _Translations$settings$logging$defaultReportCW$pt_BR._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$pt_BR defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$pt_BR._(_root);
@@ -3738,18 +3737,6 @@ class _Translations$settings$logging$showReverseBearing$pt_BR extends Translatio
 	@override String get title => 'Mostrar também azimute reverso';
 	@override String get descriptionOn => 'Mostrando também o azimute a partir da estação, como "45° / 225°"';
 	@override String get descriptionOff => 'Mostrando apenas o azimute para a estação';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$pt_BR extends Translations$settings$logging$switchSentRcvd$pt {
-	_Translations$settings$logging$switchSentRcvd$pt_BR._(TranslationsPtBr root) : this._root = root, super.internal(root);
-
-	final TranslationsPtBr _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => 'Inverter ordem do reporte de sinal';
-	@override String get sentFirst => 'Enviado primeiro, Recebido depois';
-	@override String get rcvdFirst => 'Recebido primeiro, Enviado depois';
 }
 
 // Path: settings.logging.defaultReport
@@ -5629,9 +5616,6 @@ extension on TranslationsPtBr {
 			'settings.logging.showReverseBearing.title' => 'Mostrar também azimute reverso',
 			'settings.logging.showReverseBearing.descriptionOn' => 'Mostrando também o azimute a partir da estação, como "45° / 225°"',
 			'settings.logging.showReverseBearing.descriptionOff' => 'Mostrando apenas o azimute para a estação',
-			'settings.logging.switchSentRcvd.title' => 'Inverter ordem do reporte de sinal',
-			'settings.logging.switchSentRcvd.sentFirst' => 'Enviado primeiro, Recebido depois',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'Recebido primeiro, Enviado depois',
 			'settings.logging.defaultReport.title' => 'Reporte padrão — Fonia',
 			'settings.logging.defaultReport.description' => 'Usado quando Enviado ou Recebido fica vazio em SSB, FM ou AM',
 			'settings.logging.defaultReportCW.title' => 'Reporte padrão — CW e dados',
@@ -5979,11 +5963,11 @@ extension on TranslationsPtBr {
 			'settings.peers.syncing' => 'Sincronizando…',
 			'settings.peers.waitingForThem' => 'Aguardando o outro dispositivo',
 			'settings.peers.notConnected' => 'Não conectado',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => 'quer compartilhar esta operação',
 			'settings.peers.allow' => 'Permitir',
 			'settings.peers.link' => 'Vincular',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => 'Rejeitar',
 			'settings.peers.forget' => 'Esquecer',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Esquecer ${name}?',
@@ -6493,11 +6477,11 @@ extension on TranslationsPtBr {
 			'settings.station.placeholderSwrInvalid' => 'Um número, 1 ou mais',
 			'settings.station.keyerNone' => 'Nenhum',
 			'settings.station.cwDialect' => 'Dialeto de manipulação CW',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => 'Qual formato do comando KY este rádio aceita. Nenhum significa sem manipulação CW via CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, completado até 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (texto KY)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialeto das memórias de voz',
 			'settings.station.voiceDialectDescription' => 'Como este rádio reproduz suas memórias de voz via CAT. Nenhum significa sem memórias de voz via CAT. Com um dialeto e sem quantidade, vale a quantidade padrão do dialeto.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, estilo TS-590)',
@@ -7007,11 +6991,11 @@ extension on TranslationsPtBr {
 			'adifImport.addActivation' => 'Adicioná-la a esta operação',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Apenas ${written} de ${planned} puderam ser aplicados — o log mudou enquanto você decidia.',
 			'adifImport.busy' => 'Uma importação já está em andamento. Aguarde terminar antes de iniciar outra.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} tem mais de ${limit} QSOs, o máximo que uma operação pode importar de uma vez.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} tem mais de ${limit} QSOs. Importar um ADIF para uma operação serve para acrescentar alguns QSOs, não para trazer um log grande — use a visualização Logs para isso. O modo desenvolvedor permite importar mesmo assim, se você tiver certeza.',
 			'adifImport.importAnyway' => 'Importar mesmo assim',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: conectada',
 			'offline.noRoute' => 'Nenhuma conexão de rede.',

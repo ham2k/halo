@@ -1142,11 +1142,15 @@ class LoggingPreferences {
   final String defaultReportCW;
   final String defaultReportFT8;
 
-  /// Rcvd before Sent, for an operator who takes the report before giving one.
+  /// Their fields before ours, for an operator who copies what they hear
+  /// before sending their own. The main row and the keyboard's order through
+  /// it, which are one list, keep each side together — ours, Sent and our
+  /// serial ([isOurLoggingControl]); theirs, Rcvd, State, Grid and their
+  /// exchange — and this puts theirs first.
   ///
-  /// Swaps the pair everywhere it appears — the main row, the keyboard's own
-  /// order through it, the QSO list and the More pane — so no surface disagrees
-  /// with the one the operator is typing into.
+  /// The QSO list and the More pane, which show the reports as a pair, swap
+  /// the pair, so no surface disagrees with the one the operator is typing
+  /// into.
   final bool switchSentRcvd;
 
   /// Move focus on once a report is complete, so a full exchange takes no

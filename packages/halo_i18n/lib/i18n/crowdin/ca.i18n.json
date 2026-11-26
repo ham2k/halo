@@ -1420,11 +1420,6 @@
         "descriptionOn": "Es mostra també el rumb des de l'estació, com ara \"45° / 225°\"",
         "descriptionOff": "Es mostra només el rumb cap a l'estació"
       },
-      "switchSentRcvd": {
-        "title": "Canvia l'ordre dels informes de senyal",
-        "sentFirst": "Enviat primer, Rebut segon",
-        "rcvdFirst": "Rebut primer, Enviat segon"
-      },
       "defaultReport": {
         "title": "Informe per defecte — Fonia",
         "description": "S'utilitza quan Enviat o Rebut es deixen buits en SSB, FM o AM"

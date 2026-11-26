@@ -70,9 +70,11 @@ class LoggingPanel extends StatefulWidget {
   final String defaultReportCW;
   final String defaultReportFT8;
 
-  /// Rcvd before Sent, and focus advancing on a complete report — both reach
-  /// the QSO list as well as the entry row, so the two never disagree.
-  final bool switchSentRcvd;
+  /// Whose fields come first — the reports, and an activity's serials — and
+  /// focus advancing on a complete report. Both reach the QSO list as well
+  /// as the entry row; by style, the list keeps ours first, since its rows
+  /// mix contacts made running and pouncing.
+  final LoggingFieldOrder fieldOrder;
   final bool autoAdvanceFields;
 
   /// Which contacts get a country flag in the QSO list (Logging settings).
@@ -213,7 +215,7 @@ class LoggingPanel extends StatefulWidget {
     this.defaultReport = '',
     this.defaultReportCW = '',
     this.defaultReportFT8 = '',
-    this.switchSentRcvd = false,
+    this.fieldOrder = LoggingFieldOrder.oursFirst,
     this.autoAdvanceFields = false,
     this.dxFlags = DxFlags.dx,
     this.ourEntityPrefix,
@@ -1280,7 +1282,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         defaultReport: widget.defaultReport,
         defaultReportCW: widget.defaultReportCW,
         defaultReportFT8: widget.defaultReportFT8,
-        switchSentRcvd: widget.switchSentRcvd,
+        switchSentRcvd: _theirsFirst(radio),
         autoAdvanceFields: widget.autoAdvanceFields,
         keyboardAccessory: widget.services.keyboardAccessory,
         showNumbersRow: _showNumbersRow,
@@ -1350,7 +1352,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
       onSelect: _handleSelectQso,
       onTapDayHeader: widget.onOperationInfoTap,
       showRSTFields: widget.showRSTFields,
-      switchSentRcvd: widget.switchSentRcvd,
+      switchSentRcvd: widget.fieldOrder == LoggingFieldOrder.theirsFirst,
       showQsoNumbers: widget.showQsoNumbers,
       activityControls: widget.loggingControls,
       ourEntityPrefix: widget.ourEntityPrefix,

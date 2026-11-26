@@ -86,47 +86,51 @@ class _Harness {
 
   late final virtualSpace = VirtualSpaceFormatter(() {});
 
-  List<RstFieldSlot> get rstPair => [
-    (focus: sent.focus, controller: sent.controller, label: 'Sent'),
-    (focus: rcvd.focus, controller: rcvd.controller, label: 'Rcvd'),
-  ];
-
-  Widget host({double width = 780, bool leftieMode = false, List<RstFieldSlot>? rst, bool showState = true, bool showGrid = true, Widget? eventFields}) =>
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: width,
-              child: LoggingEntryRow(
-                call: call,
-                rstFields: rst ?? rstPair,
-                rstPlaceholder: '59',
-                rstAdvanceWhen: null,
-                onRstComplete: () {},
-                numericKeyboardType: null,
-                exchange: exchange,
-                textControls: _controls(),
-                state: showState ? state : null,
-                stateHint: null,
-                onStateChanged: (_) {},
-                grid: showGrid ? grid : null,
-                gridHint: null,
-                onGridChanged: (_) {},
-                command: command,
-                virtualSpace: virtualSpace,
-                commandVirtualSpace: virtualSpace,
-                enabled: true,
-                leftieMode: leftieMode,
-                buttonWidth: 44,
-                submitButton: const SizedBox(key: _submitKey, width: 44),
-                eventFields: eventFields,
-                onSubmitted: () => submitted++,
-                onExchangeSubmitted: () => exchangeSubmitted++,
-              ),
-            ),
+  Widget host({
+    double width = 780,
+    bool leftieMode = false,
+    bool showRst = true,
+    bool theirsFirst = false,
+    bool showState = true,
+    bool showGrid = true,
+    Widget? eventFields,
+  }) => MaterialApp(
+    home: Scaffold(
+      body: Center(
+        child: SizedBox(
+          width: width,
+          child: LoggingEntryRow(
+            call: call,
+            sent: showRst ? (focus: sent.focus, controller: sent.controller, label: 'Sent') : null,
+            rcvd: showRst ? (focus: rcvd.focus, controller: rcvd.controller, label: 'Rcvd') : null,
+            theirsFirst: theirsFirst,
+            rstPlaceholder: '59',
+            rstAdvanceWhen: null,
+            onRstComplete: () {},
+            numericKeyboardType: null,
+            exchange: exchange,
+            textControls: _controls(),
+            state: showState ? state : null,
+            stateHint: null,
+            onStateChanged: (_) {},
+            grid: showGrid ? grid : null,
+            gridHint: null,
+            onGridChanged: (_) {},
+            command: command,
+            virtualSpace: virtualSpace,
+            commandVirtualSpace: virtualSpace,
+            enabled: true,
+            leftieMode: leftieMode,
+            buttonWidth: 44,
+            submitButton: const SizedBox(key: _submitKey, width: 44),
+            eventFields: eventFields,
+            onSubmitted: () => submitted++,
+            onExchangeSubmitted: () => exchangeSubmitted++,
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   void dispose() {
     command.dispose();
@@ -158,15 +162,20 @@ void main() {
     );
   });
 
-  testWidgets('the fields follow the callsign in the order the panel hands them', (tester) async {
+  // The trap: the panel's choice of which side comes first is the one rule
+  // the row and the keyboard both read; a row that put Sent first on its own
+  // would disagree with the path Space and Tab walk.
+  testWidgets('their fields lead, together, when the panel says theirs come first', (tester) async {
     final h = _Harness();
-    await tester.pumpWidget(h.host(rst: h.rstPair.reversed.toList()));
-    final xs = [h.call, h.rcvd, h.sent, h.state, h.grid].map((f) => tester.getTopLeft(_fieldFor(f.controller)).dx);
-    expect(xs, orderedEquals(xs.toList()..sort()), reason: 'the row never re-sorts what it is given');
-    // The trap: the panel's Sent/Rcvd order is the one rule every surface
-    // reads; a row that put Sent first on its own would disagree with the
-    // path Space and Tab walk.
-    expect(tester.getTopLeft(_fieldFor(h.rcvd.controller)).dx, lessThan(tester.getTopLeft(_fieldFor(h.sent.controller)).dx));
+    double x(({TextEditingController controller, FocusNode focus}) f) => tester.getTopLeft(_fieldFor(f.controller)).dx;
+
+    await tester.pumpWidget(h.host());
+    final ours = [h.call, h.sent, h.rcvd, h.state, h.grid].map(x);
+    expect(ours, orderedEquals(ours.toList()..sort()));
+
+    await tester.pumpWidget(h.host(theirsFirst: true));
+    final theirs = [h.call, h.rcvd, h.state, h.grid, h.sent].map(x);
+    expect(theirs, orderedEquals(theirs.toList()..sort()));
   });
 
   testWidgets('a squeezed row hands the focused field its ideal back on its own; a roomy one stays put', (tester) async {
@@ -250,7 +259,9 @@ void main() {
       final count = h.exchangeControls!.length;
       return 44 +
           logButtonGap +
-          count * mainFieldGap +
+          // The first opens their group, a group gap along from the callsign.
+          mainFieldGroupGap +
+          (count - 1) * mainFieldGap +
           (count + 1) * metrics.fullPadding +
           px(callFieldChars.min) +
           px(typed['min']!) * (count - 1) +
@@ -261,11 +272,11 @@ void main() {
 
     testWidgets('keeps its ideal while every field has its min, and leaves altogether once they do not', (tester) async {
       final h = _Harness()..exchangeControls = [text('a', typed), text('opt', optional)];
-      await tester.pumpWidget(h.host(rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(showRst: false, showState: false, showGrid: false));
       final fits = keepsOptional(tester, h);
       final metrics = mainFieldMetrics(tester.element(find.byType(LoggingEntryRow)));
 
-      await tester.pumpWidget(h.host(width: fits + 1, rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(width: fits + 1, showRst: false, showState: false, showGrid: false));
       await tester.pumpAndSettle();
       expect(byLabel('OPT'), findsOneWidget);
       // The trap: a min of 0 taken as written, so the optional field is the
@@ -275,7 +286,7 @@ void main() {
         greaterThanOrEqualTo(mainFieldValueWidth(metrics, optional['ideal']!)),
       );
 
-      await tester.pumpWidget(h.host(width: fits - 1, rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(width: fits - 1, showRst: false, showState: false, showGrid: false));
       await tester.pumpAndSettle();
       // The trap: kept, it takes the gaps and padding from the fields the
       // operator types into, for a field they never type into.
@@ -288,9 +299,9 @@ void main() {
       // others like any concession, and the row reflowing under the
       // operator's next keystroke would be worse than the squeeze.
       final h = _Harness()..exchangeControls = [text('a', typed), text('opt', optional)];
-      await tester.pumpWidget(h.host(rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(showRst: false, showState: false, showGrid: false));
       final fits = keepsOptional(tester, h);
-      await tester.pumpWidget(h.host(width: fits + 1, rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(width: fits + 1, showRst: false, showState: false, showGrid: false));
       await tester.pumpAndSettle();
 
       h.exchange.focusFor('a').requestFocus();
@@ -303,14 +314,14 @@ void main() {
       // field, the one after the optional field inherits its slot's element,
       // and the text field the operator is in is torn down under them.
       final h = _Harness()..exchangeControls = [text('opt', optional), text('b', typed)];
-      await tester.pumpWidget(h.host(rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(showRst: false, showState: false, showGrid: false));
       final fits = keepsOptional(tester, h);
-      await tester.pumpWidget(h.host(width: fits + 1, rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(width: fits + 1, showRst: false, showState: false, showGrid: false));
       await tester.pumpAndSettle();
       await tester.showKeyboard(byLabel('B'));
       expect(h.exchange.focusFor('b').hasFocus, isTrue);
 
-      await tester.pumpWidget(h.host(width: fits - 1, rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(width: fits - 1, showRst: false, showState: false, showGrid: false));
       await tester.pumpAndSettle();
       expect(byLabel('OPT'), findsNothing, reason: 'the fixture has to have dropped it');
       expect(h.exchange.focusFor('b').hasFocus, isTrue);
@@ -330,12 +341,12 @@ void main() {
           text('opt', optional),
           text('b', typed),
         ];
-      await tester.pumpWidget(h.host(rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(showRst: false, showState: false, showGrid: false));
       final fits = keepsOptional(tester, h);
-      await tester.pumpWidget(h.host(width: fits + 1, rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(width: fits + 1, showRst: false, showState: false, showGrid: false));
       await tester.pumpAndSettle();
       expect(byLabel('OPT'), findsOneWidget, reason: 'attached first, so its node has had a context');
-      await tester.pumpWidget(h.host(width: fits - 1, rst: const [], showState: false, showGrid: false));
+      await tester.pumpWidget(h.host(width: fits - 1, showRst: false, showState: false, showGrid: false));
       await tester.pumpAndSettle();
       expect(byLabel('OPT'), findsNothing);
 
@@ -358,7 +369,7 @@ void main() {
       'input': {'kind': 'text'},
     };
     final h = _Harness()..exchangeControls = [segment('nr', 'their'), segment('prec', 'their'), segment('zone', null)];
-    await tester.pumpWidget(h.host(rst: const [], showState: false, showGrid: false));
+    await tester.pumpWidget(h.host(showRst: false, showState: false, showGrid: false));
     await tester.pumpAndSettle();
     final fields = find.byType(ExchangeField);
     Rect rect(int i) => tester.getRect(fields.at(i));

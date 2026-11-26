@@ -259,7 +259,7 @@ class _ExtensionHostCalls {
       'leftieMode': _service.settings?.leftieMode ?? false,
       'dxFlags': _service.settings?.dxFlags.name ?? 'dx',
       'showBearing': _service.settings?.showBearing ?? false,
-      'switchSentRcvd': _service.settings?.switchSentRcvd ?? false,
+      'switchSentRcvd': _service.settings?.loggingFieldOrder == LoggingFieldOrder.theirsFirst,
       'autoAdvanceFields': _service.settings?.autoAdvanceFields ?? false,
       'defaultReport': _service.settings?.defaultReport ?? '',
       'defaultReportCW': _service.settings?.defaultReportCW ?? '',

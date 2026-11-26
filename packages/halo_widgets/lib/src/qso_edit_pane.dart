@@ -247,12 +247,11 @@ Map<String, dynamic> buildQsoEditFormDefinition({
       if (powerShown) {'type': 'field', 'key': 'power', 'fieldType': 'number', 'label': t.loggingControls.power},
       // Both reports, together, in this section — app-polo splits them
       // between its Their and Our sections, and here they cannot be split:
-      // one place resolves which is drawn first (LoggingControls'
-      // `_rstPaneKeyOrder`) and the row, the key cycle and the QSO list cell
-      // all read it, so a pane that put them under two headings would be
-      // contradicting the row that opened it. Same blank-means-the-default
-      // rule as the Sent/Rcvd row, so the pane never shows a report the row
-      // is only standing in for.
+      // which is drawn first follows the setting that orders the row
+      // (LoggingControls' `_rstPaneKeyOrder`), so a pane that put them under
+      // two headings would be contradicting the row that opened it. Same
+      // blank-means-the-default rule as the Sent/Rcvd row, so the pane never
+      // shows a report the row is only standing in for.
       for (final key in rstPaneKeyOrder)
         {
           'type': 'field',

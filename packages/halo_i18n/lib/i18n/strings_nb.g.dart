@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$nb extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$nb suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$nb._(_root);
 	@override late final _Translations$settings$logging$showBearing$nb showBearing = _Translations$settings$logging$showBearing$nb._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$nb showReverseBearing = _Translations$settings$logging$showReverseBearing$nb._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$nb switchSentRcvd = _Translations$settings$logging$switchSentRcvd$nb._(_root);
 	@override late final _Translations$settings$logging$defaultReport$nb defaultReport = _Translations$settings$logging$defaultReport$nb._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$nb defaultReportCW = _Translations$settings$logging$defaultReportCW$nb._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$nb defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$nb._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$nb extends Translations$
 	@override String get title => 'Vis også motsatt retning';
 	@override String get descriptionOn => 'Viser også retningen fra stasjonen, som "45° / 225°"';
 	@override String get descriptionOff => 'Viser bare retningen til stasjonen';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$nb extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$nb._(TranslationsNb root) : this._root = root, super.internal(root);
-
-	final TranslationsNb _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => 'Bytt rekkefølge for signalrapport';
-	@override String get sentFirst => 'Sendt først, mottatt andre';
-	@override String get rcvdFirst => 'Mottatt først, sendt andre';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsNb {
 			'settings.logging.showReverseBearing.title' => 'Vis også motsatt retning',
 			'settings.logging.showReverseBearing.descriptionOn' => 'Viser også retningen fra stasjonen, som "45° / 225°"',
 			'settings.logging.showReverseBearing.descriptionOff' => 'Viser bare retningen til stasjonen',
-			'settings.logging.switchSentRcvd.title' => 'Bytt rekkefølge for signalrapport',
-			'settings.logging.switchSentRcvd.sentFirst' => 'Sendt først, mottatt andre',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'Mottatt først, sendt andre',
 			'settings.logging.defaultReport.title' => 'Standardrapport — telefoni',
 			'settings.logging.defaultReport.description' => 'Brukes når Sendt eller Mottatt står tomt på SSB, FM eller AM',
 			'settings.logging.defaultReportCW.title' => 'Standardrapport — CW og data',
@@ -5978,11 +5962,11 @@ extension on TranslationsNb {
 			'settings.peers.syncing' => 'Synkroniserer…',
 			'settings.peers.waitingForThem' => 'Venter på den andre enheten',
 			'settings.peers.notConnected' => 'Ikke tilkoblet',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => 'vil dele denne operasjonen',
 			'settings.peers.allow' => 'Tillat',
 			'settings.peers.link' => 'Koble',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => 'Avvis',
 			'settings.peers.forget' => 'Glem',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Glemme ${name}?',
@@ -6492,11 +6476,11 @@ extension on TranslationsNb {
 			'settings.station.placeholderSwrInvalid' => 'Et tall, 1 eller mer',
 			'settings.station.keyerNone' => 'Ingen',
 			'settings.station.cwDialect' => 'Dialekt for CW-nøkling',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => 'Hvilken form av KY-kommandoen denne radioen tar. Ingen betyr ingen CW-nøkling over CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, fylt ut til 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY-tekst)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialekt for talekeyer',
 			'settings.station.voiceDialectDescription' => 'Hvordan denne radioen spiller av taleminnene over CAT. Ingen betyr ingen taleminner over CAT. Med en dialekt og uten antall gjelder dialektens standardantall.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, TS-590-stil)',
@@ -7006,11 +6990,11 @@ extension on TranslationsNb {
 			'adifImport.addActivation' => 'Legg den til i denne operasjonen',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Bare ${written} av ${planned} kunne tas i bruk — loggen ble endret mens du bestemte deg.',
 			'adifImport.busy' => 'En import pågår allerede. Vent til den er ferdig før du starter en ny.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} har mer enn ${limit} QSOer, som er det meste en operasjon kan importere om gangen.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} har mer enn ${limit} QSOer. Import av en ADIF til en operasjon er ment for å legge til noen få QSOer, ikke for å hente inn en stor logg — bruk Logger-visningen til det. Utviklermodus lar deg importere den likevel, hvis du er sikker.',
 			'adifImport.importAnyway' => 'Importer likevel',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => 'Internett: FRAKOBLET',
 			'offline.statusOnline' => 'Internett: tilkoblet',
 			'offline.noRoute' => 'Ingen nettverkstilkobling i det hele tatt.',

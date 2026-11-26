@@ -1420,11 +1420,6 @@
         "descriptionOn": "Peiling vanaf het station ook tonen, zoals \"45° / 225°\"",
         "descriptionOff": "Alleen peiling naar station tonen"
       },
-      "switchSentRcvd": {
-        "title": "Wijzig volgorde signaalrapport",
-        "sentFirst": "Verzonden eerst, ontvangen daarna",
-        "rcvdFirst": "Ontvangen eerst, verzonden daarna"
-      },
       "defaultReport": {
         "title": "Standaardrapport — SSB",
         "description": "Gebruikt als Verzonden of Ontvangen leeg blijft bij SSB, FM of AM"

@@ -419,12 +419,21 @@ class LoggingSettingsGroup extends SettingsGroup {
           value: settings.showReverseBearing,
           target: 'logging-extended',
         ),
-      _toggle(
-        key: 'switchSentRcvd',
-        label: s.switchSentRcvd.title,
+      _select(
+        key: 'swapLoggingFields',
+        label: s.swapLoggingFields.title,
+        // An operator searching for the reports-only setting's key still
+        // finds this one.
+        aliases: const ['switchSentRcvd'],
         icon: 'arrow-left-right',
-        description: settings.switchSentRcvd ? s.switchSentRcvd.rcvdFirst : s.switchSentRcvd.sentFirst,
-        value: settings.switchSentRcvd,
+        description: t['settings.logging.swapLoggingFieldsDescription.${settings.loggingFieldOrder.name}'] as String,
+        value: settings.loggingFieldOrder.name,
+        options: [
+          for (final option in LoggingFieldOrder.values)
+            // By style follows the tracked style, so it has nothing to follow untracked.
+            if (option != LoggingFieldOrder.byStyle || settings.opStyleTracking != OpStyleTracking.never)
+              (label: t['settings.logging.swapLoggingFields.${option.name}'] as String, value: option.name),
+        ],
         target: 'logging-extended',
       ),
       _toggle(
@@ -610,6 +619,14 @@ class LoggingSettingsGroup extends SettingsGroup {
     switch (fieldKey) {
       case 'dxFlags':
         if (value is String && _enumByNameOrNull(DxFlags.values, value) != null) {
+          await settings.setSettingValue(SettingsService.loggingGroup, fieldKey, value);
+        }
+      case 'trackOpStyle':
+        if (value is String && _enumByNameOrNull(OpStyleTracking.values, value) != null) {
+          await settings.setSettingValue(SettingsService.loggingGroup, fieldKey, value);
+        }
+      case 'swapLoggingFields':
+        if (value is String && _enumByNameOrNull(LoggingFieldOrder.values, value) != null) {
           await settings.setSettingValue(SettingsService.loggingGroup, fieldKey, value);
         }
       case 'bands' || 'modes':

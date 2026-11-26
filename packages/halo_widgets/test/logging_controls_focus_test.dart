@@ -646,21 +646,12 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
     await tester.pump();
 
-    // Call → Sent → Rcvd, as before.
-    for (final label in ['Sent', 'Rcvd']) {
+    // Ours, then theirs, each with its exchange — a serial is not skipped.
+    for (final label in ['Sent', 'Our #', 'Rcvd', 'Their #']) {
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pump();
       expect(field(label).focusNode!.hasFocus, isTrue, reason: 'space should reach $label');
     }
-
-    // …then the exchanges, in declared order, before wrapping to Call.
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump();
-    expect(field('Our #').focusNode!.hasFocus, isTrue, reason: 'space advances Rcvd → Our #');
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump();
-    expect(field('Their #').focusNode!.hasFocus, isTrue, reason: 'space advances Our # → Their # — a serial is not skipped');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump();
@@ -711,27 +702,28 @@ void main() {
 
     TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label));
 
-    field('Rcvd').focusNode!.requestFocus();
+    // Our # sits between Sent and Rcvd: ours, then theirs.
+    field('Sent').focusNode!.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump();
-    expect(field('Their #').focusNode!.hasFocus, isTrue, reason: 'Space passes over Our #');
+    expect(field('Rcvd').focusNode!.hasFocus, isTrue, reason: 'Space passes over Our #');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
-    expect(field('Their call').focusNode!.hasFocus, isTrue);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    expect(field('Their #').focusNode!.hasFocus, isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pump();
-    expect(field('Their #').focusNode!.hasFocus, isTrue, reason: 'Shift-Tab from Call wraps to the last field');
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.pump();
-    expect(field('Rcvd').focusNode!.hasFocus, isTrue, reason: 'Shift-Tab passes over Our #');
+    expect(field('Their call').focusNode!.hasFocus, isTrue, reason: 'Tab from the last field wraps to Call');
+    for (final label in ['Their #', 'Rcvd', 'Sent']) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(field(label).focusNode!.hasFocus, isTrue, reason: 'Shift-Tab back to $label, passing over Our #');
+    }
 
-    field('Rcvd').controller!.selection = TextSelection.collapsed(offset: field('Rcvd').controller!.text.length);
+    field('Sent').controller!.selection = TextSelection.collapsed(offset: field('Sent').controller!.text.length);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(field('Our #').focusNode!.hasFocus, isTrue, reason: 'the arrows still stop on a skipped field');
@@ -995,7 +987,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Our #'), '7 ');
     await tester.pump(); // let the interceptor's deferred handler run
     expect(field('Our #').controller!.text, '7', reason: 'the space is consumed, not inserted');
-    expect(field('Their #').focusNode!.hasFocus, isTrue, reason: 'and it advances to the next primary field');
+    expect(field('Rcvd').focusNode!.hasFocus, isTrue, reason: 'and it advances to the next primary field: Rcvd, which opens theirs');
 
     await tester.enterText(find.widgetWithText(TextField, 'Their #'), '12');
     await tester.pump();

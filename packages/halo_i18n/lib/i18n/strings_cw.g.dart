@@ -2527,7 +2527,8 @@ class _Translations$settings$logging$cw extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$cw suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$cw._(_root);
 	@override late final _Translations$settings$logging$showBearing$cw showBearing = _Translations$settings$logging$showBearing$cw._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$cw showReverseBearing = _Translations$settings$logging$showReverseBearing$cw._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$cw switchSentRcvd = _Translations$settings$logging$switchSentRcvd$cw._(_root);
+	@override late final _Translations$settings$logging$swapLoggingFields$cw swapLoggingFields = _Translations$settings$logging$swapLoggingFields$cw._(_root);
+	@override late final _Translations$settings$logging$swapLoggingFieldsDescription$cw swapLoggingFieldsDescription = _Translations$settings$logging$swapLoggingFieldsDescription$cw._(_root);
 	@override late final _Translations$settings$logging$trackOpStyle$cw trackOpStyle = _Translations$settings$logging$trackOpStyle$cw._(_root);
 	@override late final _Translations$settings$logging$trackOpStyleDescription$cw trackOpStyleDescription = _Translations$settings$logging$trackOpStyleDescription$cw._(_root);
 	@override late final _Translations$settings$logging$alwaysShowStyle$cw alwaysShowStyle = _Translations$settings$logging$alwaysShowStyle$cw._(_root);
@@ -4666,16 +4667,29 @@ class _Translations$settings$logging$showReverseBearing$cw extends Translations$
 	@override String get descriptionOff => '——— —· ·—·· —·—— / ··· ···· ——— ·—— ·· —· ——· / — ···· · / —··· · ·— ·—· ·· —· ——· / — ——— / — ···· · / ··· — ·— — ·· ——— —·';
 }
 
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$cw extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+// Path: settings.logging.swapLoggingFields
+class _Translations$settings$logging$swapLoggingFields$cw extends Translations$settings$logging$swapLoggingFields$en {
+	_Translations$settings$logging$swapLoggingFields$cw._(TranslationsCw root) : this._root = root, super.internal(root);
 
 	final TranslationsCw _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '··· ·—— ·· — —·—· ···· / ··· ·· ——· —· ·— ·—·· / ·—· · ·——· ——— ·—· — / ——— ·—· —·· · ·—·';
-	@override String get sentFirst => '··· · —· — / ··—· ·· ·—· ··· — ——··—— / ·—· —·—· ···— —·· / ··· · —·—· ——— —· —··';
-	@override String get rcvdFirst => '·—· —·—· ···— —·· / ··—· ·· ·—· ··· — ——··—— / ··· · —· — / ··· · —·—· ——— —· —··';
+	@override String get title => '··· ·—— ·— ·——· / ·—·· ——— ——· ——· ·· —· ——· / ··—· ·· · ·—·· —·· ···';
+	@override String get oursFirst => '——— ··— ·—· ··· / ··—· ·· ·—· ··· —';
+	@override String get theirsFirst => '— ···· · ·· ·—· ··· / ··—· ·· ·—· ··· —';
+	@override String get byStyle => '—··· —·—— / ·—· ··— —· / —··—· / ··· ·—··· ·——·';
+}
+
+// Path: settings.logging.swapLoggingFieldsDescription
+class _Translations$settings$logging$swapLoggingFieldsDescription$cw extends Translations$settings$logging$swapLoggingFieldsDescription$en {
+	_Translations$settings$logging$swapLoggingFieldsDescription$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get oursFirst => '·— ·—·· ·—— ·— —·—— ··· / ··· ···· ——— ·—— ·· —· ——· / ——— ··— ·—· / ··—· ·· · ·—·· —·· ··· / ··—· ·· ·—· ··· —';
+	@override String get theirsFirst => '·— ·—·· ·—— ·— —·—— ··· / ··· ···· ——— ·—— ·· —· ——· / — ···· · ·· ·—· / ··—· ·· · ·—·· —·· ··· / ··—· ·· ·—· ··· —';
+	@override String get byStyle => '— ···· · ·· ·—· / ··—· ·· · ·—·· —·· ··· / ··—· ·· ·—· ··· — / ·—— ···· ·· ·—·· · / ··· · ·— ·—· —·—· ···· ·· —· ——· / ·— —· —·· / ·——· ——— ··— —· —·—· ·· —· ——·';
 }
 
 // Path: settings.logging.trackOpStyle
@@ -7034,9 +7048,13 @@ extension on TranslationsCw {
 			'settings.logging.showReverseBearing.title' => '·— ·—·· ··· ——— / ··· ···· ——— ·—— / ·—· · ···— · ·—· ··· · / —··· · ·— ·—· ·· —· ——·',
 			'settings.logging.showReverseBearing.descriptionOn' => '··· ···· ——— ·—— ·· —· ——· / — ···· · / —··· · ·— ·—· ·· —· ——· / ··—· ·—· ——— —— / — ···· · / ··· — ·— — ·· ——— —· / — ——— ——— ——··—— / ·— ··· / ·—··—· ····— ····· ° / —··—· / ··——— ··——— ····· ° ·—··—·',
 			'settings.logging.showReverseBearing.descriptionOff' => '——— —· ·—·· —·—— / ··· ···· ——— ·—— ·· —· ——· / — ···· · / —··· · ·— ·—· ·· —· ——· / — ——— / — ···· · / ··· — ·— — ·· ——— —·',
-			'settings.logging.switchSentRcvd.title' => '··· ·—— ·· — —·—· ···· / ··· ·· ——· —· ·— ·—·· / ·—· · ·——· ——— ·—· — / ——— ·—· —·· · ·—·',
-			'settings.logging.switchSentRcvd.sentFirst' => '··· · —· — / ··—· ·· ·—· ··· — ——··—— / ·—· —·—· ···— —·· / ··· · —·—· ——— —· —··',
-			'settings.logging.switchSentRcvd.rcvdFirst' => '·—· —·—· ···— —·· / ··—· ·· ·—· ··· — ——··—— / ··· · —· — / ··· · —·—· ——— —· —··',
+			'settings.logging.swapLoggingFields.title' => '··· ·—— ·— ·——· / ·—·· ——— ——· ——· ·· —· ——· / ··—· ·· · ·—·· —·· ···',
+			'settings.logging.swapLoggingFields.oursFirst' => '——— ··— ·—· ··· / ··—· ·· ·—· ··· —',
+			'settings.logging.swapLoggingFields.theirsFirst' => '— ···· · ·· ·—· ··· / ··—· ·· ·—· ··· —',
+			'settings.logging.swapLoggingFields.byStyle' => '—··· —·—— / ·—· ··— —· / —··—· / ··· ·—··· ·——·',
+			'settings.logging.swapLoggingFieldsDescription.oursFirst' => '·— ·—·· ·—— ·— —·—— ··· / ··· ···· ——— ·—— ·· —· ——· / ——— ··— ·—· / ··—· ·· · ·—·· —·· ··· / ··—· ·· ·—· ··· —',
+			'settings.logging.swapLoggingFieldsDescription.theirsFirst' => '·— ·—·· ·—— ·— —·—— ··· / ··· ···· ——— ·—— ·· —· ——· / — ···· · ·· ·—· / ··—· ·· · ·—·· —·· ··· / ··—· ·· ·—· ··· —',
+			'settings.logging.swapLoggingFieldsDescription.byStyle' => '— ···· · ·· ·—· / ··—· ·· · ·—·· —·· ··· / ··—· ·· ·—· ··· — / ·—— ···· ·· ·—·· · / ··· · ·— ·—· —·—· ···· ·· —· ——· / ·— —· —·· / ·——· ——— ··— —· —·—· ·· —· ——·',
 			'settings.logging.trackOpStyle.title' => '— ·—· ·— —·—· —·— / ·—· ··— —· / —··—· / ··· ·—··· ·——· / ——— ·——· · ·—· ·— — ·· —· ——· / ··· — —·—— ·—·· · ···',
 			'settings.logging.trackOpStyle.never' => '—· · ···— · ·—·',
 			'settings.logging.trackOpStyle.keyer' => '·—— ···· · —· / ··— ··· ·· —· ——· / ·— / —·— · —·—— · ·—·',
@@ -7164,12 +7182,12 @@ extension on TranslationsCw {
 			'settings.radio.pttKey.key' => '·——· — — / —·— · —·——',
 			'settings.radio.pttKey.pill' => '— —··—',
 			'settings.radio.pttKey.transmitting' => '— ·—· ·— —· ··· —— ·· — — ·· —· ——·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.smartVfoSnap.title' => '··· —— ·— ·—· — / ···— ··—· ——— / ··· —· ·— ·——·',
 			'settings.radio.smartVfoSnap.descriptionOn' => '·— ··—· — · ·—· / —·—— ——— ··— / ··· — ——— ·——· / — ··— ·—· —· ·· —· ——· / — ···· · / —·· ·· ·— ·—·· ——··—— / ·—· ——— ··— —· —·· ·· —· ——· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / — ——— / ·— / ··· · —· ··· ·· —··· ·—·· · / ··· — · ·——· ·—·—·— / ···— ——— ·· —·—· · / —— ——— —·· · ··· / ——— —· ·—·· —·—— ·—·—·—',
 			'settings.radio.smartVfoSnap.descriptionOff' => '··· — ·— —·—— ·· —· ——· / · —··— ·— —·—· — ·—·· —·—— / ·—— ···· · ·—· · / —·—— ——— ··— / — ··— —· · —·· / ·· — ·—·—·—',
 			'settings.radio.snapDebounce.title' => '··· —— ·— ·—· — / ··· —· ·— ·——· ———··· / ··· · — — ·—·· · / —·· · ·—·· ·— —·——',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.snapDebounce.description' => '···· ——— ·—— / ·—·· ——— —· ——· / — ···· · / —·· ·· ·— ·—·· / ···· ·— ··· / — ——— / ··· — ——— ·——· / —··· · ··—· ——— ·—· · / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ·· ··· / ·—· ——— ··— —· —·· · —·· ·—·—·— / ··· ···· ——— ·—· — · ·—· / ··—· · · ·—·· ··· / ·· —— —— · —·· ·· ·— — · —·—·—· / ·—·· ——— —· ——· · ·—· / ·—·· · ·— ···— · ··· / ·—· ——— ——— —— / ··—· ——— ·—· / ·— / ··· ·—·· ——— ·—— / —— ——— ···— · ·—·—·—',
 			'settings.radio.snapLongMove.title' => '··· —— ·— ·—· — / ··· —· ·— ·——· ———··· / ·—·· ——— —· ——· / —— ——— ···— ·',
 			'settings.radio.snapLongMove.description' => '—— ——— ···— · / ·— — / ·—·· · ·— ··· — / — ···· ·· ··· / ··—· ·— ·—· / ·— —· —·· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ·—· ——— ··— —· —·· ··· / — ——— / ·— / ·—— ···· ——— ·—·· · / —·— ···· ——·· ——··—— / ···· ——— ·—— · ···— · ·—· / ··· ·—·· ——— ·—— ·—·· —·—— / —·—— ——— ··— / ··—· ·· —· ·· ··· ···· · —·· ·—·—·—',
@@ -7678,12 +7696,12 @@ extension on TranslationsCw {
 			'settings.station.reportHints' => '— ·—· ——— ··— —··· ·—·· · ··· ···· ——— ——— — ·· —· ——· / ···· ·· —· — ···',
 			'settings.station.reportHintsPlaceholder' => '·—— ·— —· — / — ——— / ··· ··— ——· ——· · ··· — / ··· ——— —— · / — ·—· ——— ··— —··· ·—·· · ··· ···· ——— ——— — ·· —· ——· / ···· ·· —· — ··· / ··—· ——— ·—· / ——— — ···· · ·—· / ··— ··· · ·—· ··· ··——··',
 			'settings.station.reportSend' => '··· · —· —·· / ·—· · ·——· ——— ·—· —',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportSending' => '··· · —· —·· ·· —· ——· / —·—— ——— ··— ·—· / ·—· · ·——· ——— ·—· — …',
 			'settings.station.reportSent' => ({required Object ref}) => '— ···· ·— —· —·— ··· / — / —·—— ——— ··— ·—· / ·—· · ·——· ——— ·—· — / ·—— ·— ··· / ··—· ·· ·—·· · —·· / ·— ··· / ${ref} ·—·—·—',
 			'settings.station.reportSentNoRef' => '— ···· ·— —· —·— ··· / — / —·—— ——— ··— ·—· / ·—· · ·——· ——— ·—· — / ·—— ·— ··· / ··· · —· — ·—·—·—',
 			'settings.station.reportFailed' => ({required Object error}) => '— ···· · / ·—· · ·——· ——— ·—· — / ·—— ·— ··· —· ·————· — / ··· · —· — ———··· / ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.troubleshootingNotes' => '— ·—· ——— ··— —··· ·—·· · ··· ···· ——— ——— — ·· —· ——· / —· ——— — · ···',
 			'settings.station.mainVfo' => '—— ·— ·· —· / ···— ··—· ———',
 			'settings.station.useAsMainVfo' => '··— ··· · / ·— ··· / —— ·— ·· —· / ···— ··—· ———',
@@ -8192,12 +8210,12 @@ extension on TranslationsCw {
 			'settings.station.midi.targets.bandUp' => '—··· ·— —· —·· / ··— ·——·',
 			'settings.station.midi.targets.bandDown' => '—··· ·— —· —·· / —·· ——— ·—— —·',
 			'settings.station.midi.targets.modeNext' => '—· · —··— — / —— ——— —·· ·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.passbandLow' => '·——· ·— ··· ··· —··· ·— —· —·· / ·—·· ——— ·—— / · —·· ——· ·',
 			'settings.station.midi.targets.passbandHigh' => '·——· ·— ··· ··· —··· ·— —· —·· / ···· ·· ——· ···· / · —·· ——· ·',
 			'settings.station.midi.targets.afGain' => '·— ··—· / ——· ·— ·· —·',
 			'settings.station.midi.targets.rfGain' => '·—· ··—· / ——· ·— ·· —·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.mute' => '—— ··— — ·',
 			'settings.station.midi.targets.message' => ({required Object n}) => '—— · ··· ··· ·— ——· · / ${n}',
 			'settings.station.midi.targets.stop' => '··· — ——— ·——· / — ·—· ·— —· ··· —— ·· — — ·· —· ——·',
@@ -8706,12 +8724,12 @@ extension on TranslationsCw {
 			'keyboardShortcuts.command.previousSuggestion' => '·——· ·—· · ···— ·· ——— ··— ··· / ··· ··— ——· ——· · ··· — · —·· / —·—· ·— ·—·· ·—··',
 			'keyboardShortcuts.command.vfoFineUp' => '···— ··—· ——— / ··— ·——· / ——— —· · / ··—· ·· —· · / ··· — · ·——·',
 			'keyboardShortcuts.command.vfoFineDown' => '···— ··—· ——— / —·· ——— ·—— —· / ——— —· · / ··—· ·· —· · / ··· — · ·——·',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.command.vfoCoarseUp' => '···— ··—· ——— / ··— ·——· / ——— —· · / —·—· ——— ·— ·—· ··· · / ··· — · ·——·',
 			'keyboardShortcuts.command.vfoCoarseDown' => '···— ··—· ——— / —·· ——— ·—— —· / ——— —· · / —·—· ——— ·— ·—· ··· · / ··· — · ·——·',
 			'keyboardShortcuts.command.spotsNext' => '—· · —··— — / ··· ·——· ——— — / ··— ·——· / — ···· · / —··· ·— —· —··',
 			'keyboardShortcuts.command.spotsPrevious' => '—· · —··— — / ··· ·——· ——— — / —·· ——— ·—— —· / — ···· · / —··· ·— —· —··',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.command.spotsNextMult' => '—· · —··— — / —· · ·—— / —— ··— ·—·· — ·· ·——· ·—·· ·· · ·—· / ··— ·——· / — ···· · / —··· ·— —· —··',
 			'keyboardShortcuts.command.spotsPreviousMult' => '—· · —··— — / —· · ·—— / —— ··— ·—·· — ·· ·——· ·—·· ·· · ·—· / —·· ——— ·—— —· / — ···· · / —··· ·— —· —··',
 			'keyboardShortcuts.fixed.callsign' => '— —·—— ·——· ·· —· ——· / —·—· ·— ·—·· ·—·· ··· ·· ——· —· ···',

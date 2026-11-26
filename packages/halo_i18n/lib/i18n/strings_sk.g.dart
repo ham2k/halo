@@ -2167,7 +2167,6 @@ class _Translations$settings$logging$sk extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$suggestDefaultOperator$sk suggestDefaultOperator = _Translations$settings$logging$suggestDefaultOperator$sk._(_root);
 	@override late final _Translations$settings$logging$showBearing$sk showBearing = _Translations$settings$logging$showBearing$sk._(_root);
 	@override late final _Translations$settings$logging$showReverseBearing$sk showReverseBearing = _Translations$settings$logging$showReverseBearing$sk._(_root);
-	@override late final _Translations$settings$logging$switchSentRcvd$sk switchSentRcvd = _Translations$settings$logging$switchSentRcvd$sk._(_root);
 	@override late final _Translations$settings$logging$defaultReport$sk defaultReport = _Translations$settings$logging$defaultReport$sk._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$sk defaultReportCW = _Translations$settings$logging$defaultReportCW$sk._(_root);
 	@override late final _Translations$settings$logging$defaultReportFT8$sk defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$sk._(_root);
@@ -3737,18 +3736,6 @@ class _Translations$settings$logging$showReverseBearing$sk extends Translations$
 	@override String get title => 'Zobraziť aj spätný azimut';
 	@override String get descriptionOn => 'Zobrazuje sa aj azimut od stanice, napríklad „45° / 225°“';
 	@override String get descriptionOff => 'Zobrazuje sa iba azimut k stanici';
-}
-
-// Path: settings.logging.switchSentRcvd
-class _Translations$settings$logging$switchSentRcvd$sk extends Translations$settings$logging$switchSentRcvd$en {
-	_Translations$settings$logging$switchSentRcvd$sk._(TranslationsSk root) : this._root = root, super.internal(root);
-
-	final TranslationsSk _root; // ignore: unused_field
-
-	// Translations
-	@override String get title => 'Prepnúť poradie reportov signálu';
-	@override String get sentFirst => 'Odoslaný ako prvý, prijatý ako druhý';
-	@override String get rcvdFirst => 'Prijatý ako prvý, odoslaný ako druhý';
 }
 
 // Path: settings.logging.defaultReport
@@ -5628,9 +5615,6 @@ extension on TranslationsSk {
 			'settings.logging.showReverseBearing.title' => 'Zobraziť aj spätný azimut',
 			'settings.logging.showReverseBearing.descriptionOn' => 'Zobrazuje sa aj azimut od stanice, napríklad „45° / 225°“',
 			'settings.logging.showReverseBearing.descriptionOff' => 'Zobrazuje sa iba azimut k stanici',
-			'settings.logging.switchSentRcvd.title' => 'Prepnúť poradie reportov signálu',
-			'settings.logging.switchSentRcvd.sentFirst' => 'Odoslaný ako prvý, prijatý ako druhý',
-			'settings.logging.switchSentRcvd.rcvdFirst' => 'Prijatý ako prvý, odoslaný ako druhý',
 			'settings.logging.defaultReport.title' => 'Predvolený report — fónia',
 			'settings.logging.defaultReport.description' => 'Použije sa, keď Odoslané alebo Prijaté zostane prázdne pri SSB, FM alebo AM',
 			'settings.logging.defaultReportCW.title' => 'Predvolený report — CW a dáta',
@@ -5978,11 +5962,11 @@ extension on TranslationsSk {
 			'settings.peers.syncing' => 'Synchronizuje sa…',
 			'settings.peers.waitingForThem' => 'Čaká sa na druhé zariadenie',
 			'settings.peers.notConnected' => 'Nepripojené',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.wantsToPair' => 'chce zdieľať túto prevádzku',
 			'settings.peers.allow' => 'Povoliť',
 			'settings.peers.link' => 'Prepojiť',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.reject' => 'Odmietnuť',
 			'settings.peers.forget' => 'Zabudnúť',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Zabudnúť ${name}?',
@@ -6492,11 +6476,11 @@ extension on TranslationsSk {
 			'settings.station.placeholderSwrInvalid' => 'Číslo, 1 alebo viac',
 			'settings.station.keyerNone' => 'Žiadny',
 			'settings.station.cwDialect' => 'Dialekt kľúčovania CW',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.cwDialectDescription' => 'Akú podobu príkazu KY táto rádiostanica prijíma. Žiadny znamená bez kľúčovania CW cez CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, doplnené na 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY text)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialekt hlasového kľúčovača',
 			'settings.station.voiceDialectDescription' => 'Ako táto rádiostanica prehráva hlasové pamäte cez CAT. Žiadny znamená bez hlasových pamätí cez CAT. S dialektom a bez počtu platí predvolený počet dialektu.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, štýl TS-590)',
@@ -7006,11 +6990,11 @@ extension on TranslationsSk {
 			'adifImport.addActivation' => 'Pridať ju do tejto prevádzky',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Uplatniť sa dalo iba ${written} z ${planned} — denník sa zmenil, kým ste sa rozhodovali.',
 			'adifImport.busy' => 'Import už prebieha. Pred spustením ďalšieho počkajte, kým sa dokončí.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} má viac ako ${limit} QSO, čo je maximum, ktoré prevádzka dokáže naraz importovať.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} má viac ako ${limit} QSO. Import ADIF do prevádzky má pridať pár QSO, nie priniesť veľký denník — na to použite zobrazenie Denníky. Ak ste si istí, Režim vývojára vám ho dovolí importovať aj tak.',
 			'adifImport.importAnyway' => 'Napriek tomu importovať',
+			_ => null,
+		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: pripojené',
 			'offline.noRoute' => 'Žiadne sieťové pripojenie.',

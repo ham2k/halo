@@ -1420,11 +1420,6 @@
         "descriptionOn": "A mostrar também a direção a partir da estação, como \"45° / 225°\"",
         "descriptionOff": "A mostrar apenas a direção para a estação"
       },
-      "switchSentRcvd": {
-        "title": "Trocar a ordem dos relatórios de sinal",
-        "sentFirst": "Enviado primeiro, Recebido em segundo",
-        "rcvdFirst": "Recebido primeiro, Enviado em segundo"
-      },
       "defaultReport": {
         "title": "Relatório predefinido — Fonia",
         "description": "Usado quando Enviado ou Recebido fica vazio em SSB, FM ou AM"
