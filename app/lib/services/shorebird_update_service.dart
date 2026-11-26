@@ -11,9 +11,15 @@
 // exactly like [NoopUpdateService]. The `shorebird_code_push` import therefore
 // stays confined to this file; the rest of the app sees only [UpdateService].
 //
+// The updater finds out for itself whether the engine is there, so no list of
+// platforms decides it: a platform that starts shipping from `shorebird
+// release` takes code pushes with no change here.
+//
 // We drive updates ourselves (shorebird.yaml is generated with
 // `auto_update: false`) so the built-in updater — which only ever checks the
 // `stable` track — can't fight a device that has opted into another track.
+
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
@@ -22,7 +28,13 @@ import 'settings_service.dart';
 import 'update_service.dart';
 
 class ShorebirdUpdateService implements UpdateService {
-  ShorebirdUpdateService(this._settings, {ShorebirdUpdater? updater}) : _updater = updater ?? ShorebirdUpdater();
+  ShorebirdUpdateService(this._settings, {ShorebirdUpdater? updater}) : _updater = updater ?? _quietUpdater();
+
+  /// A [ShorebirdUpdater] that doesn't print. Finding no engine, the package
+  /// prints a multi-line "Updater is unavailable" notice, which every build
+  /// not from `shorebird release` — every Windows and Linux one — would show
+  /// on each boot; [isAvailable] already tells the code that needs to know.
+  static ShorebirdUpdater _quietUpdater() => runZoned(ShorebirdUpdater.new, zoneSpecification: ZoneSpecification(print: (_, _, _, _) {}));
 
   final SettingsService _settings;
   final ShorebirdUpdater _updater;

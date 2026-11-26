@@ -194,11 +194,9 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
     purchases: purchases,
     // The running app checks Shorebird for a Dart patch on the selected track
     // (§4.3); no-ops in any build without the engine. Overridable for tests.
-    // Web, debug and Linux builds never have the engine (Linux ships from
-    // `flutter build`, not `shorebird release`), and constructing
-    // ShorebirdUpdater() there prints the package's "Updater is unavailable"
-    // notice on every boot — skip it and go straight to the no-op.
-    updates: updates ?? (kIsWeb || kDebugMode || defaultTargetPlatform == TargetPlatform.linux ? const NoopUpdateService() : ShorebirdUpdateService(settings)),
+    // Web and debug builds never have the engine; they go straight to the
+    // no-op.
+    updates: updates ?? (kIsWeb || kDebugMode ? const NoopUpdateService() : ShorebirdUpdateService(settings)),
     updateCheck: updateCheck,
   );
   // Claims are passed on only once the extension runtime is up (below), but

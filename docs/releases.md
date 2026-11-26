@@ -1050,10 +1050,8 @@ logging app: a user mid-activation with no signal must always reach the log.
 
 ## 5. Linux distribution
 
-Shorebird code pushes work on Linux, but Linux builds come from `flutter build`,
-not `shorebird release`, so they carry no updater and `bootstrap.dart` skips it
-on Linux; releasing Linux through Shorebird means lifting that skip. The effort
-is in **binary distribution and auto-update**, which has no single standard.
+Shorebird code pushes work on Linux; the effort is in **binary distribution and
+auto-update**, which has no single standard.
 
 | Format | Role | Notes / trade-offs |
 |--------|------|--------------------|
