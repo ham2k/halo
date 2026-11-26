@@ -206,3 +206,10 @@ experiments:
     description: Push your contacts to services such as QRZ.com through extensions, and keep track of what was sent.
     aliases: [transfer]
     private: true
+  # Review Sets (HALO-956): the contacts a push could not send, each with
+  # what the service said, kept for a week and opened in the Logs view.
+  # Needs `logs` too, which is where a set opens.
+  - key: review
+    name: Review Sets
+    description: Keep the contacts a push could not send, with what was wrong with each, to review and fix from Logs.
+    private: true

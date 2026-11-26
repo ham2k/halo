@@ -1678,6 +1678,7 @@ class _Translations$home$logs$qrp extends Translations$home$logs$en {
 	@override late final _Translations$home$logs$qsl$qrp qsl = _Translations$home$logs$qsl$qrp._(_root);
 	@override late final _Translations$home$logs$panels$qrp panels = _Translations$home$logs$panels$qrp._(_root);
 	@override late final _Translations$home$logs$import$qrp import = _Translations$home$logs$import$qrp._(_root);
+	@override late final _Translations$home$logs$review$qrp review = _Translations$home$logs$review$qrp._(_root);
 }
 
 // Path: chase.station
@@ -4195,6 +4196,31 @@ class _Translations$home$logs$import$qrp extends Translations$home$logs$import$e
 	@override String importingDetail({required Object imported, required Object total}) => '${imported} imported, out of ${total}';
 }
 
+// Path: home.logs.review
+class _Translations$home$logs$review$qrp extends Translations$home$logs$review$en {
+	_Translations$home$logs$review$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String get sheet => 'review sets';
+	@override String get title => 'review';
+	@override String get column => 'problem';
+	@override String count({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: '${n} qso to review',
+		other: '${n} qsos to review',
+	);
+	@override String get pin => 'keep for later';
+	@override String get unpin => 'stop keeping';
+	@override String get dismissAll => 'dismiss all';
+	@override String get close => 'back to the log';
+	@override String get dismiss => 'dismiss';
+	@override String get restore => 'restore';
+	@override String get edited => 'edited since';
+	@override String get empty => 'nothing left to review here';
+	@override String get gone => 'that review set is gone';
+}
+
 // Path: operation.layout.layouts
 class _Translations$operation$layout$layouts$qrp extends Translations$operation$layout$layouts$en {
 	_Translations$operation$layout$layouts$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
@@ -4508,6 +4534,8 @@ class _Translations$operation$export$push$qrp extends Translations$operation$exp
 	@override String get timedOut => 'the service took too long to answer, so the push stopped. push again to finish.';
 	@override String loadFailed({required Object error}) => 'couldn\'t check the services: ${error}';
 	@override String get checkFailed => 'couldn\'t check';
+	@override String get review => 'review';
+	@override String reviewFor({required Object name}) => 'review the qsos ${name} did not take';
 }
 
 // Path: operation.spots.continents
@@ -5923,6 +5951,19 @@ extension on TranslationsQrp {
 			'home.logs.import.readingDetail' => ({required Object kb}) => '${kb} kb',
 			'home.logs.import.checkingDetail' => ({required Object done, required Object total}) => '${done} of ${total} checked',
 			'home.logs.import.importingDetail' => ({required Object imported, required Object total}) => '${imported} imported, out of ${total}',
+			'home.logs.review.sheet' => 'review sets',
+			'home.logs.review.title' => 'review',
+			'home.logs.review.column' => 'problem',
+			'home.logs.review.count' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${n} qso to review', other: '${n} qsos to review', ), 
+			'home.logs.review.pin' => 'keep for later',
+			'home.logs.review.unpin' => 'stop keeping',
+			'home.logs.review.dismissAll' => 'dismiss all',
+			'home.logs.review.close' => 'back to the log',
+			'home.logs.review.dismiss' => 'dismiss',
+			'home.logs.review.restore' => 'restore',
+			'home.logs.review.edited' => 'edited since',
+			'home.logs.review.empty' => 'nothing left to review here',
+			'home.logs.review.gone' => 'that review set is gone',
 			'chase.operatorPrefix' => 'op',
 			'chase.chasing' => 'chasing',
 			'chase.goalsTwo' => ({required Object first, required Object second}) => '${first} & ${second}',
@@ -6099,6 +6140,8 @@ extension on TranslationsQrp {
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} could not take that file',
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} could not do ${entry}',
 			'operation.layout.panelSettingsFailed' => ({required Object panel}) => '${panel} could not keep its settings',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.viewName' => 'operation view',
 			'operation.layout.viewOptions' => 'view layout options',
 			'operation.layout.viewTitleBuiltIn' => 'this view is built into the app, and so is its name',
@@ -6112,8 +6155,6 @@ extension on TranslationsQrp {
 			'operation.layout.paneTitle' => 'title',
 			'operation.layout.paneShowHeader' => 'show header',
 			'operation.layout.paneShowHeaderTabset' => 'always shown while this pane shares a group — the header is how the others are reached',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.paneInherit' => 'same as the app',
 			'operation.layout.searchHint' => 'search panels',
 			'operation.layout.noPanelsMatch' => 'no panel matches your search.',
@@ -6464,6 +6505,8 @@ extension on TranslationsQrp {
 			'operation.export.push.timedOut' => 'the service took too long to answer, so the push stopped. push again to finish.',
 			'operation.export.push.loadFailed' => ({required Object error}) => 'couldn\'t check the services: ${error}',
 			'operation.export.push.checkFailed' => 'couldn\'t check',
+			'operation.export.push.review' => 'review',
+			'operation.export.push.reviewFor' => ({required Object name}) => 'review the qsos ${name} did not take',
 			'operation.spots.empty' => 'no spots match your filters',
 			'operation.spots.disabledNoLocal' => 'spots disabled for this operation, no manual entries',
 			'operation.spots.disabledLocalOff' => 'spots disabled for this operation, enable local spots in settings › spotting',
@@ -6611,6 +6654,8 @@ extension on TranslationsQrp {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'save to photos',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.saveToGallery' => 'save to gallery',
 			'map.postcard.saveToFiles' => 'save to files…',
 			'map.postcard.savedToPhotos' => 'saved to photos',
@@ -6626,8 +6671,6 @@ extension on TranslationsQrp {
 			'map.postcard.previousPage' => 'previous page',
 			'map.postcard.nextPage' => 'next page',
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => 'page ${page} of ${count}',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} q', other: '${count} qs', ), 
 			'map.postcard.options' => 'postcard options',
 			'map.postcard.bandLegend' => 'show band legend',
@@ -7125,6 +7168,8 @@ extension on TranslationsQrp {
 			'settings.radio.smartVfoSnap.descriptionOn' => 'after you stop turning the dial, rounding the frequency to a sensible step. voice modes only.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'staying exactly where you tuned it.',
 			'settings.radio.snapDebounce.title' => 'smart snap: settle delay',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.snapDebounce.description' => 'how long the dial has to stop before the frequency is rounded. shorter feels immediate; longer leaves room for a slow move.',
 			'settings.radio.snapLongMove.title' => 'smart snap: long move',
 			'settings.radio.snapLongMove.description' => 'move at least this far and the frequency rounds to a whole khz, however slowly you finished.',
@@ -7140,8 +7185,6 @@ extension on TranslationsQrp {
 			'settings.radio.enterSends.run' => 'run',
 			'settings.radio.enterSends.sp' => 's&p',
 			'settings.radio.enterSends.semantics' => ({required Object state}) => 'enter sends messages: ${state}. tap to change.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.keyerSpeed.title' => 'keyer speed',
 			'settings.radio.keyerSpeed.unit' => 'wpm',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
@@ -7639,6 +7682,8 @@ extension on TranslationsQrp {
 			'settings.station.reportSent' => ({required Object ref}) => 'thanks — your report was filed as ${ref}.',
 			'settings.station.reportSentNoRef' => 'thanks — your report was sent.',
 			'settings.station.reportFailed' => ({required Object error}) => 'the report wasn\'t sent: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.troubleshootingNotes' => 'troubleshooting notes',
 			'settings.station.mainVfo' => 'main vfo',
 			'settings.station.useAsMainVfo' => 'use as main vfo',
@@ -7654,8 +7699,6 @@ extension on TranslationsQrp {
 			'settings.station.bleDevice' => 'bluetooth le device',
 			'settings.station.bleDeviceDescription' => 'the serial bridge your radio is connected through, such as a link500mp in mode 4 or a ble serial adapter.',
 			'settings.station.bleScan' => 'scan for bluetooth le devices…',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.bleScanNoneFound' => 'no bluetooth le devices found. check that the bridge is on, nearby, and in its bluetooth le mode (mode 4 on a link500mp).',
 			'settings.station.bleScanFailed' => ({required Object reason}) => 'the bluetooth le scan could not run: ${reason}',
 			'settings.station.bleOff' => 'bluetooth is turned off.',
@@ -8153,6 +8196,8 @@ extension on TranslationsQrp {
 			'settings.station.midi.targets.passbandHigh' => 'passband high edge',
 			'settings.station.midi.targets.afGain' => 'af gain',
 			'settings.station.midi.targets.rfGain' => 'rf gain',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.mute' => 'mute',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'message ${n}',
 			'settings.station.midi.targets.stop' => 'stop transmitting',
@@ -8168,8 +8213,6 @@ extension on TranslationsQrp {
 			'settings.station.keyViaRadio' => ({required Object radio}) => 'cat keyer in ${radio}',
 			'settings.station.keyOnDevice' => ({required Object device}) => 'key on ${device}',
 			'settings.station.trackStationInfo' => 'track station info for each qso',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.includeStationInfoInAdif' => 'include in adif exports',
 			'settings.station.whatToTrack' => 'what to track?',
 			'settings.station.trackFieldRig' => 'transceiver',
@@ -8667,6 +8710,8 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.command.vfoCoarseDown' => 'vfo down one coarse step',
 			'keyboardShortcuts.command.spotsNext' => 'next spot up the band',
 			'keyboardShortcuts.command.spotsPrevious' => 'next spot down the band',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.command.spotsNextMult' => 'next new multiplier up the band',
 			'keyboardShortcuts.command.spotsPreviousMult' => 'next new multiplier down the band',
 			'keyboardShortcuts.fixed.callsign' => 'typing callsigns',
@@ -8682,8 +8727,6 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.editor.listeningHint' => 'esc stops listening',
 			'keyboardShortcuts.editor.addMidi' => 'add midi control',
 			'keyboardShortcuts.editor.listeningMidi' => 'press a button on your midi controller…',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.editor.listeningMidiHint' => 'press add midi control again to stop',
 			'keyboardShortcuts.editor.midiNoController' => 'no midi controller is connected. add one in station configuration.',
 			'keyboardShortcuts.editor.midiMappedInController' => ({required Object controller}) => 'that control is mapped in ${controller}’s own settings, which win over a shortcut.',

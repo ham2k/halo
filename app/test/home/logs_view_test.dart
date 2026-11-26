@@ -23,6 +23,7 @@ import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/views/home_navigation_rail.dart';
 import 'package:ham2k_logger/views/home_view.dart';
 import 'package:ham2k_logger/views/logs_view.dart';
+import 'package:ham2k_logger/views/review_set_request.dart';
 import 'package:ham2k_logger/views/file_open/file_destinations.dart' show logsAdifDestinationId;
 import 'package:ham2k_logger/views/file_open/file_router.dart';
 import 'package:ham2k_logger/views/dock_host.dart';
@@ -537,6 +538,40 @@ void main() {
       // fixed width with the pane's slack piled up in the Grid column.
       expect(tester.getTopLeft(find.text('Grid')).dx, lessThan(tester.getTopLeft(find.text('Name')).dx));
       expect(tester.getTopLeft(find.text('Call')).dx, lessThan(tester.getTopLeft(find.text('Grid')).dx));
+      await _unmount(tester);
+    });
+  });
+
+  // A set is the contacts the operator was asked to look at, wherever they
+  // were logged. Under the log's own picks — the one callsign it settles on,
+  // the period — they would vanish or be joined by the rest of the log, and
+  // the note saying what is wrong with each would go with them.
+  group('review sets', () {
+    testWidgets('a set shows its contacts with their notes, and closing it goes back to the log', (tester) async {
+      final h = await _harness();
+      final (_, qsos) = await _seed(h.services);
+      final set = await h.services.reviewSets.report(
+        source: 'transfer:echo:k1abc',
+        title: 'Echo K1ABC',
+        failed: {qsos['K2AA']!.uuid: 'Bad grid', qsos['N3BB']!.uuid: 'No band'},
+      );
+      reviewSetRequest.value = set!.uuid;
+      addTearDown(() => reviewSetRequest.value = null);
+      await _pumpLogs(tester, h);
+
+      expect(_order(tester, ['K2AA', 'W1AW', 'N3BB']), unorderedEquals(['K2AA', 'N3BB']));
+      expect(find.text('Bad grid'), findsOneWidget);
+      expect(find.text('No band'), findsOneWidget);
+
+      await tester.tap(find.text('Dismiss').first);
+      await settleFrames(tester);
+      expect(find.text('Restore'), findsOneWidget, reason: 'a dismissed note stays in sight, to be brought back');
+      expect(find.text('Dismiss'), findsOneWidget);
+
+      await tester.tap(find.text('Back to the log'));
+      await settleFrames(tester);
+      expect(_order(tester, ['K2AA', 'W1AW', 'N3BB']), hasLength(3));
+      expect(find.text('Bad grid'), findsNothing);
       await _unmount(tester);
     });
   });

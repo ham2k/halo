@@ -366,6 +366,24 @@
         "readingDetail": "${kb} KB",
         "checkingDetail": "${done} OF ${total} CHECKED",
         "importingDetail": "${imported} IMPORTED, OUT OF ${total}"
+      },
+      "review": {
+        "sheet": "REVIEW SETS",
+        "title": "REVIEW",
+        "column": "PROBLEM",
+        "count": {
+          "one": "${n} QSO TO REVIEW",
+          "other": "${n} QSOS TO REVIEW"
+        },
+        "pin": "KEEP FOR LATER",
+        "unpin": "STOP KEEPING",
+        "dismissAll": "DISMISS ALL",
+        "close": "BACK TO THE LOG",
+        "dismiss": "DISMISS",
+        "restore": "RESTORE",
+        "edited": "EDITED SINCE",
+        "empty": "NOTHING LEFT TO REVIEW HERE",
+        "gone": "THAT REVIEW SET IS GONE"
       }
     }
   },
@@ -1077,7 +1095,9 @@
         "pushFailed": "PUSH FAILED: ${error}",
         "timedOut": "THE SERVICE TOOK TOO LONG TO ANSWER, SO THE PUSH STOPPED. PUSH AGAIN TO FINISH.",
         "loadFailed": "COULDN'T CHECK THE SERVICES: ${error}",
-        "checkFailed": "COULDN'T CHECK"
+        "checkFailed": "COULDN'T CHECK",
+        "review": "REVIEW",
+        "reviewFor": "REVIEW THE QSOS ${name} DID NOT TAKE"
       }
     },
     "spots": {

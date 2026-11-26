@@ -15,6 +15,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:intl/intl.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
+import '../config/experiments.dart';
 import '../services/file_pick.dart';
 import '../services/halo_services.dart';
 import 'app_shell/home_rail_state.dart';
@@ -40,6 +41,7 @@ import 'header_action_button.dart';
 import 'map/map_pane_config.dart';
 import 'operation/operation_export_panel.dart' show showOperationExportPanel;
 import 'operation_view.dart';
+import 'review_set_request.dart';
 import 'sheet_header_dots.dart';
 import 'tester_overlay.dart' show testerOverlayCovering;
 import 'version_label.dart' show versionDetailsText;
@@ -52,6 +54,8 @@ part 'logs/logs_adif_drop.dart';
 part 'logs/logs_sheet.dart';
 part 'logs/logs_groups.dart';
 part 'logs/logs_read_problems.dart';
+part 'logs/logs_review.dart';
+part 'logs/logs_header.dart';
 
 /// The Logs destination's active filter (docs card HALO-273) — one station
 /// callsign, or all of them at once, with room to grow into other filter
@@ -63,13 +67,18 @@ class LogFilter {
   /// Every station callsign together; [stationCall] is null then.
   final bool allCalls;
 
-  const LogFilter({this.stationCall}) : allCalls = false;
+  /// A Review Set's uuid: its contacts, whatever their callsign or date.
+  final String? reviewSet;
 
-  const LogFilter.all() : stationCall = null, allCalls = true;
+  const LogFilter({this.stationCall}) : allCalls = false, reviewSet = null;
 
-  bool get isEmpty => stationCall == null && !allCalls;
+  const LogFilter.all() : stationCall = null, allCalls = true, reviewSet = null;
 
-  bool sameAs(LogFilter other) => stationCall == other.stationCall && allCalls == other.allCalls;
+  const LogFilter.review(String this.reviewSet) : stationCall = null, allCalls = false;
+
+  bool get isEmpty => stationCall == null && !allCalls && reviewSet == null;
+
+  bool sameAs(LogFilter other) => stationCall == other.stationCall && allCalls == other.allCalls && reviewSet == other.reviewSet;
 }
 
 /// The Logs destination (gated behind the `logs` experiment, see
@@ -98,7 +107,7 @@ class LogsView extends StatefulWidget {
   State<LogsView> createState() => _LogsViewState();
 }
 
-class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifDrop, _LogsReadProblems {
+class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifDrop, _LogsReadProblems, _LogsReviewSets {
   @override
   HaLoServices get dockServices => widget.services;
 
@@ -271,6 +280,7 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
   /// Cached from the callsigns stream (see [_subscribeCallsigns]), call ->
   /// its QSO count — the picker menu needs a synchronous map to build its
   /// items from (the count becomes a pill next to each entry).
+  @override
   Map<String, int> _callsigns = const {};
 
   /// `false` until the callsigns stream delivers its first snapshot — the
@@ -282,6 +292,7 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
 
   /// Empty until a filter is picked — the query needs one, so there is
   /// nothing to watch before then.
+  @override
   Stream<QsoLogRead>? _qsosStream;
 
   LogsGrouping _grouping = LogsGrouping.date;
@@ -316,6 +327,7 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
   /// route is not under this view, so this view's own rebuilds never reach
   /// it, and changes the view makes on its own (a callsign falling back to
   /// All) write nothing a settings listener would hear.
+  @override
   final _sheetRevision = ValueNotifier(0);
 
   /// The sheet's slide while it is up or going away — what the header's dots
@@ -496,6 +508,7 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
     if (_period == LogsPeriod.custom && _customRange == null) _period = LogsPeriod.allTime;
     homeRail.setLeaveGuard(HomeDestination.logs, _settleAndClose);
     _subscribeCallsigns();
+    _startReviewSets();
   }
 
   /// Self-healing rather than all-or-nothing: an id this build no longer
@@ -518,6 +531,7 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
   void dispose() {
     homeRail.clearLeaveGuard(HomeDestination.logs, _settleAndClose);
     unawaited(_callsignsSubscription?.cancel());
+    _stopReviewSets();
     _listFocus.dispose();
     _listScroll.dispose();
     _searchTimer?.cancel();
@@ -543,7 +557,9 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
           _callsigns = calls;
         });
         _sheetRevision.value++;
-        if (calls.isEmpty) return;
+        // A set's contacts are not any callsign's: the picks below are for
+        // the log, and wait until the set is closed.
+        if (calls.isEmpty || _filter.reviewSet != null) return;
         if (calls.length == 1) {
           // One station callsign is all there is to show, so the view is its
           // — and says so in the title, with no picker (see [_buildTitle]).
@@ -590,7 +606,9 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
     setState(() => _qsosStream = _streamFor(filter));
   }
 
+  @override
   Stream<QsoLogRead>? _streamFor(LogFilter filter) {
+    if (filter.reviewSet != null) return _reporting(_reviewSetContacts());
     final call = filter.stationCall;
     return _reporting(filter.allCalls ? widget.services.qsos.watchForAnyOurCall() : (call == null ? null : widget.services.qsos.watchForOurCalls([call])));
   }
@@ -599,10 +617,14 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
   /// through [_pickFilter], which settles the editor first. [keepSelection]
   /// is for a switch the log made on its own, which must not close an editor
   /// the operator never asked to leave.
+  @override
   void _applyFilter(LogFilter filter, {bool remember = true, bool keepSelection = false}) {
     if (filter.sameAs(_filter)) return;
+    final review = filter.reviewSet;
+    _followReviewSet(filter);
     setState(() {
       _filter = filter;
+      if (review == null || review != _reviewSet?.uuid) _reviewSet = null;
       _qsosStream = _streamFor(filter);
       if (!keepSelection) {
         // The old selection and search belonged to the previous list.
@@ -615,7 +637,8 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
       }
     });
     _sheetRevision.value++;
-    if (remember) _rememberFilter(call: true);
+    // A set is opened for a while, never as the log's place to open on.
+    if (remember && review == null) _rememberFilter(call: true);
   }
 
   /// The grouping and the period, and with [call] the callsign as the
@@ -713,6 +736,7 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
   /// One answer for every caller that asks while it is still out: two
   /// triggers landing before the first dialog has focus — a held ↓ — would
   /// otherwise stack two dialogs about one edit.
+  @override
   Future<bool> _settleEditor() => _settling ??= _settle().whenComplete(() {
     _settling = null;
   });
@@ -1050,6 +1074,7 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
         listenable: _sheetRevision,
         builder: (context, _) => _LogsSheet(
           callsigns: _callsigns,
+          reviewSets: widget.services.settings.experimentEnabled(kReviewExperiment) ? _reviewSets : const [],
           filter: _filter,
           grouping: _grouping,
           period: _period,
@@ -1083,7 +1108,9 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
   }
 
   Widget _buildScaffold(BuildContext context, QsoLogRead? read, {required bool failed}) {
-    final qsos = read == null ? null : _inPeriod(read.qsos);
+    final reviewSet = _filter.reviewSet == null ? null : _reviewSet;
+    // A set holds what its source found, whenever it was logged.
+    final qsos = read == null ? null : (_filter.reviewSet != null ? read.qsos : _inPeriod(read.qsos));
     final rows = qsos == null ? null : _tableRowsFor(qsos);
     final filtered = rows?.all;
     Qso? selected;
@@ -1105,7 +1132,11 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
       key: _qsoListPaneKey,
       child: _QsoListPanel(
         services: widget.services,
-        callLabel: _filter.allCalls ? context.t.home.logs.allCallsigns : _filter.stationCall,
+        callLabel: _filter.reviewSet != null ? reviewSet?.title : (_filter.allCalls ? context.t.home.logs.allCallsigns : _filter.stationCall),
+        emptyText: _filter.reviewSet != null ? context.t.home.logs.review.empty : null,
+        review: reviewSet == null ? null : {for (final item in reviewSet.items) item.qso: item},
+        onDismissReview: reviewSet == null ? null : _dismissReviewItem,
+        reviewBar: reviewSet == null ? null : _reviewSetBar(reviewSet, shown: qsos),
         rows: rows,
         selectedUuid: _selectedUuid,
         selected: selected,
@@ -1122,9 +1153,9 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
         onResizeColumn: _resizeColumn,
         onResizeColumnEnd: _persistColumnWidths,
         onAutoFitColumn: _autoFitColumn,
-        visibleColumns: _visibleColumns,
+        visibleColumns: reviewSet == null ? _visibleColumns : {..._visibleColumns, _reviewColumn},
         onShowColumnMenu: _openColumnMenu,
-        columnOrder: _columnOrder,
+        columnOrder: reviewSet == null ? _columnOrder : [..._columnOrder, _reviewColumn],
         onReorderColumn: _moveColumn,
         sort: _sort,
         onSort: _sortBy,
@@ -1167,7 +1198,8 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
                 icon: MdiIcons.export,
                 label: context.t.activitiesView.exports,
                 labeled: isTwoPane,
-                onPressed: filtered == null || filtered.isEmpty
+                // A push from here goes by callsign, and a set has none.
+                onPressed: filtered == null || filtered.isEmpty || _filter.reviewSet != null
                     ? null
                     : () => unawaited(
                         _export(
@@ -1210,25 +1242,6 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
               extraChildren: sharedDashboardPanes,
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  /// The search field's own row, shown only below the two-pane boundary —
-  /// the title row (see [_buildTitle]) drops it there rather than shrinking
-  /// it away, since a search box too narrow to read from isn't worth the
-  /// horizontal space it would still take.
-  PreferredSizeWidget _narrowSearchRow(BuildContext context) {
-    const height = 48.0;
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(height),
-      // Below the header's own line, where the rail starts — so held
-      // clear of it like the body.
-      child: BesideRail(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.lg, Space.sm),
-          child: SizedBox(height: 36, child: _searchField(context)),
         ),
       ),
     );
@@ -1286,196 +1299,6 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
       // from each operation's own Exports.
       fullAdifOnly: true,
     );
-  }
-
-  /// The title that opens the sheet, then the search field, all in the
-  /// view's own AppBar rather than the QSO table pane's header — the pane
-  /// stays genuinely headerless (see [defaultHeaderlessModules]) so it reads
-  /// as one continuous list. Two lines, like an operation's: what is shown,
-  /// then how many QSOs and over what span. "Logs" carries the AppBar's usual
-  /// Roboto Slab, but at regular weight rather than the app-wide Black — the
-  /// callsign next to it is what's meant to read as the emphasized part, in
-  /// mono to match every other callsign display in the app.
-  Widget _buildTitle(BuildContext context, List<Qso>? filtered, {required bool includeSearch}) {
-    final theme = Theme.of(context);
-    final t = context.t;
-    final baseStyle = (theme.appBarTheme.titleTextStyle ?? const TextStyle()).copyWith(fontWeight: FontWeight.w400);
-    final foreground = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
-    final call = _filter.stationCall;
-    final lead = call != null
-        ? '${t.home.logs.titleFor} '
-        : _filter.allCalls
-        ? t.home.logs.titleAll
-        : t.home.logs.title;
-    // Blank while the callsign list is still loading — the list pane itself
-    // carries the loading spinner (see [_QsoListPanel]), so this stays quiet
-    // rather than doubling it up in the header.
-    final periodTitle = _period.titleLabel(context, nowUtc());
-    final inPeriod = periodTitle == null ? null : t.home.logs.periodTitle.inSpan(span: periodTitle);
-    final subtitle = (_callsignsLoaded && !_filter.isEmpty && filtered != null) ? _countAndSpan(context, filtered) : '';
-    final titleControl = InkWell(
-      key: _headerTitleKey,
-      onTap: _sheetProgress > 0 ? null : () => _openSheet(context),
-      mouseCursor: SystemMouseCursors.click,
-      borderRadius: BorderRadius.circular(8),
-      // The operation header's own bump: M3's default overlays barely
-      // show on the teal bar.
-      overlayColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.pressed) || states.contains(WidgetState.focused)) return foreground.withValues(alpha: 0.20);
-        if (states.contains(WidgetState.hovered)) return foreground.withValues(alpha: 0.16);
-        return null;
-      }),
-      // The visible title alone names the button: Flutter web lays the
-      // name out as DOM text inside this box with its overflow showing,
-      // and a name long enough to wrap spills below the AppBar, where
-      // its lines take the clicks meant for the table header underneath.
-      child: Semantics(
-        label: [
-          [if (call != null) '$lead$call' else lead, ?inPeriod].join(' '),
-          if (subtitle.isNotEmpty) subtitle,
-        ].join(', '),
-        excludeSemantics: true,
-        child: Padding(
-          padding: const EdgeInsets.only(left: Space.xs, right: Space.lg, top: Space.xxs, bottom: Space.xxs),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: sheetLeadingGapWidth(_sheetProgress, _sheetOkButtonWidth),
-                height: 32,
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: SheetHeaderDots(progress: _sheetProgress),
-                ),
-              ),
-              const SizedBox(width: Space.xs),
-              // The operation header's two lines. The first ellipsizes rather
-              // than going through shrinkToFitText, which paints plain text
-              // and would drop the callsign's own style.
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: lead),
-                          if (call != null)
-                            TextSpan(
-                              text: call,
-                              style: const TextStyle(fontFamily: 'RobotoMono', fontWeight: FontWeight.w800),
-                            ),
-                          if (inPeriod != null) TextSpan(text: ' $inPeriod'),
-                        ],
-                      ),
-                      style: baseStyle.copyWith(color: foreground),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (subtitle.isNotEmpty)
-                      shrinkToFitText(Text(subtitle, style: theme.textTheme.labelMedium?.copyWith(color: foreground.withValues(alpha: 0.85))), condensed: true),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!includeSearch) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [Flexible(child: titleControl)],
-      );
-    }
-    // The search field at the middle of the title slot, between two equal
-    // sides: the title takes the left one and ellipsizes there rather than
-    // pushing the field off center.
-    return LayoutBuilder(
-      builder: (context, constraints) => Row(
-        children: [
-          Expanded(
-            child: Align(alignment: AlignmentDirectional.centerStart, child: titleControl),
-          ),
-          const SizedBox(width: Space.xxl),
-          SizedBox(width: math.min(_searchFieldWidth, constraints.maxWidth / 3), height: 36, child: _searchField(context)),
-          const SizedBox(width: Space.xxl),
-          const Spacer(),
-        ],
-      ),
-    );
-  }
-
-  /// The search field itself, shared between the title row (two-pane) and
-  /// [_narrowSearchRow]'s own row (narrow) — one controller, one set of
-  /// formatting/decoration rules, wherever it's drawn.
-  ///
-  /// A Material search bar in the header's height: a filled pill with no
-  /// outline, the magnifier leading and a clear button trailing once there
-  /// is something to clear — the same shape as Home's Quick Lookup.
-  Widget _searchField(BuildContext context) {
-    final theme = Theme.of(context);
-    final t = context.t;
-    // Rebuilt with the text, not with the search: the clear button follows
-    // what is typed, which runs ahead of [_searchQuery] by the debounce.
-    return ListenableBuilder(
-      listenable: _searchController,
-      // Escape clears a search, and the keyboard goes on to the list; with
-      // nothing to clear it keeps whatever meaning it has further up.
-      builder: (context, _) => Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onKeyEvent: (node, event) {
-          if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape || _searchController.text.isEmpty) return KeyEventResult.ignored;
-          _searchController.clear();
-          _searchNow('');
-          _listFocus.requestFocus();
-          return KeyEventResult.handled;
-        },
-        child: TextField(
-          controller: _searchController,
-          focusNode: _searchFocus,
-          onChanged: _searchTyped,
-          onSubmitted: _searchNow,
-          enabled: !_filter.isEmpty,
-          inputFormatters: const [UpperCaseTextFormatter()],
-          decoration: InputDecoration(
-            isDense: true,
-            filled: true,
-            fillColor: theme.colorScheme.surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: Space.lg),
-            prefixIcon: const Icon(MdiIcons.magnify),
-            suffixIcon: _searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    icon: Icon(MdiIcons.close, semanticLabel: t.common.clear),
-                    onPressed: () {
-                      _searchController.clear();
-                      _searchNow('');
-                    },
-                  ),
-            hintText: t.home.logs.searchHint,
-            // Dimmed by hand: nothing themed does it for a hand-built
-            // decoration, and at full strength the hint reads as a search
-            // already typed.
-            hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.38)),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// The count and the exact days of the period the title names in months
-  /// or years: "1,234 QSOs · 2026-08-01 – 2026-10-13". Over all time, which
-  /// has no days of its own, the span the QSOs themselves cover.
-  String _countAndSpan(BuildContext context, List<Qso> list) {
-    final info = context.t.loggingControls.info;
-    final count = list.length == 1 ? info.qsoCountOne : info.qsoCountOther(count: formatNumber(list.length));
-    if (_period.dateSpan(nowUtc(), range: _customRange) case final span?) return '$count · $span';
-    final range = _cachedMillisRange(list);
-    return range == null ? count : '$count · ${_dateRangeLabel(range.$1, range.$2)}';
   }
 }
 

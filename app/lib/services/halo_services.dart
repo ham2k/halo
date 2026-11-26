@@ -371,8 +371,20 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
   late final InboundCaptureRepository inboundCaptures = InboundCaptureRepository(db);
   final ExportService? _exportsOverride;
   late final ExportService exports = _exportsOverride ?? ExportService(extensions: extensions, qsos: qsos, settings: settings);
-  late final TransferService transfers = TransferService(extensions: extensions, qsos: qsos, operations: operations, exports: exports, settings: settings);
+  late final TransferService transfers = TransferService(
+    extensions: extensions,
+    qsos: qsos,
+    operations: operations,
+    exports: exports,
+    settings: settings,
+    reviewSets: reviewSets,
+  );
   late final ScoringService scoring = ScoringService(extensions: extensions, qsos: qsos, operations: operations);
+
+  /// Review Sets: contacts to look at, each with a note (`EXP REVIEW`).
+  /// Kept on this device only: nothing syncs them yet, so a write nudges
+  /// nothing.
+  late final ReviewSetsRepository reviewSets = ReviewSetsRepository(db);
 
   /// The claims each chasing program makes on the log (docs/design/claims.md).
   /// Synced through LoFi and never over peer links, so a write nudges only

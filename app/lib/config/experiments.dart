@@ -22,6 +22,10 @@ const kAgentLinkExperiment = 'mcp';
 /// Data Transfer & Interchange (docs/design/transfer.md).
 const kPushExperiment = 'push';
 
+/// Review Sets: contacts a push could not send, with what was wrong with
+/// each, opened in the Logs view.
+const kReviewExperiment = 'review';
+
 class ExperimentDefinition {
   final String key;
   final String name;

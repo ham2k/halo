@@ -297,6 +297,14 @@ void _mainBody({
         // after each flags refresh once the server-driven signals have arrived.
         services.staleness.start();
         services.lifecycleSweeper.start();
+        // Reads already leave expired sets out; the tombstone is what tells
+        // other devices, once sets sync.
+        unawaited(
+          services.reviewSets.sweepExpired().then(
+            (_) {},
+            onError: (Object e, StackTrace stack) => ErrorReportingService.report(e, stack, context: 'review sets sweep'),
+          ),
+        );
         // Check for an over-the-air Dart patch on the device's selected track
         // (docs/releases.md §4). Fire-and-forget on purpose: this makes a network
         // call the Shorebird package warns can be slow, so it must NOT gate startup

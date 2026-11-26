@@ -44,6 +44,7 @@ String _logsColumnLabel(BuildContext context, String id) {
     'refs' => t.refs,
     'qsl' => t.qsl,
     'name' => t.name,
+    _reviewColumn => context.t.home.logs.review.column,
     _ => id,
   };
 }
@@ -367,6 +368,16 @@ class _QsoListPanel extends StatelessWidget {
   final FocusNode listFocusNode;
   final FocusOnKeyEventCallback onListKey;
 
+  /// Said instead of "no QSOs for …" when the table has none.
+  final String? emptyText;
+
+  /// While a Review Set is shown: each of its contacts' notes, by uuid.
+  final Map<String, ReviewItem>? review;
+  final void Function(String qso, bool dismissed)? onDismissReview;
+
+  /// The set's own bar, over the table.
+  final Widget? reviewBar;
+
   const _QsoListPanel({
     required this.services,
     required this.callLabel,
@@ -395,6 +406,10 @@ class _QsoListPanel extends StatelessWidget {
     required this.scrollController,
     required this.listFocusNode,
     required this.onListKey,
+    this.emptyText,
+    this.review,
+    this.onDismissReview,
+    this.reviewBar,
   });
 
   @override
@@ -404,6 +419,7 @@ class _QsoListPanel extends StatelessWidget {
     // out of it would remount it, scrolling to the top and dropping focus.
     return Column(
       children: [
+        ?reviewBar,
         if (unreadable.isNotEmpty || stale) _LogsReadProblemsBanner(services: services, unreadable: unreadable, stale: stale),
         Expanded(child: _buildBody(context)),
       ],
@@ -424,7 +440,7 @@ class _QsoListPanel extends StatelessWidget {
     // hides the selected row too, and the editor above has to outlive it —
     // replaced with the pane, it would take an edit in progress with it.
     final empty = tableRows.all.isEmpty
-        ? Center(child: Text(searching ? context.t.home.logs.noSearchMatches : context.t.home.logs.emptyQsos(call: label)))
+        ? Center(child: Text(searching ? context.t.home.logs.noSearchMatches : emptyText ?? context.t.home.logs.emptyQsos(call: label)))
         : null;
     final rowExtent = LayoutDensity.metricsOf(context).qsoRowHeight;
     // Same boundary the view's own single-pane fallback uses (see
@@ -545,6 +561,8 @@ class _QsoListPanel extends StatelessWidget {
           columnOrder: columnOrder,
           freqMhzDigits: freqMhzDigits,
           tableWidth: tableWidth,
+          reviewItem: review?[qso.uuid],
+          onDismissReview: onDismissReview,
           onTap: () => onTapRow(qso.uuid),
         ),
         _ => const SizedBox.shrink(),
@@ -785,7 +803,9 @@ class _QsoListHeaderRowState extends State<_QsoListHeaderRow> {
         // A tap sorts; the Draggable only claims the pointer once it moves
         // past the drag slop, so the two never compete for one gesture.
         child: GestureDetector(
-          onTap: () => widget.onSort(id),
+          // The note column has no order of its own, and a sort stored
+          // on it would outlive the set.
+          onTap: id == _reviewColumn ? null : () => widget.onSort(id),
           child: MouseRegion(cursor: SystemMouseCursors.grab, child: box),
         ),
       );
@@ -1245,6 +1265,10 @@ class _LogQsoSummaryRow extends StatelessWidget {
 
   final VoidCallback onTap;
 
+  /// The contact's note in the Review Set shown, for [_reviewColumn].
+  final ReviewItem? reviewItem;
+  final void Function(String qso, bool dismissed)? onDismissReview;
+
   const _LogQsoSummaryRow({
     required this.qso,
     required this.selected,
@@ -1256,6 +1280,8 @@ class _LogQsoSummaryRow extends StatelessWidget {
     required this.tableWidth,
     required this.columnOrder,
     required this.onTap,
+    this.reviewItem,
+    this.onDismissReview,
   });
 
   @override
@@ -1333,6 +1359,10 @@ class _LogQsoSummaryRow extends StatelessWidget {
           ],
         ],
       ),
+      _reviewColumn => switch (reviewItem) {
+        final item? => _ReviewCell(qso: qso, item: item, onDismiss: onDismissReview, color: textColor),
+        null => const SizedBox.shrink(),
+      },
       _ => const SizedBox.shrink(),
     };
     final rowChildren = <Widget>[];
@@ -1343,7 +1373,7 @@ class _LogQsoSummaryRow extends StatelessWidget {
       // itself was ever hidden, since nothing else would step up to fill it.
       final compactVisible = [
         for (final id in columnOrder)
-          if (_compactLogsColumns.contains(id) && visibleColumns.contains(id)) id,
+          if ((_compactLogsColumns.contains(id) || id == _reviewColumn) && visibleColumns.contains(id)) id,
       ];
       final compactFlexId = compactVisible.isEmpty ? null : compactVisible.last;
       // Gap only BETWEEN what's left after hiding — there's no header here

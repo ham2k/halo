@@ -12,12 +12,14 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:halo_core/halo_core.dart' show asQsonString;
+import 'package:halo_core/halo_core.dart' show Qso, ReviewItem, asQsonNum, asQsonString, reviewSetUuid;
 
+import '../config/experiments.dart';
 import '../config/navigation.dart';
 import '../settings/cluster_console.dart';
 import '../views/app_shell/home_rail_state.dart';
 import '../views/operation_dialogs.dart';
+import '../views/review_set_request.dart';
 
 import 'error_reporting_service.dart';
 import 'update_check_service.dart';
@@ -81,6 +83,8 @@ Future<bool> runCommandAction(HaLoServices services, String action, [Map<String,
     case 'devSuggest':
       services.extensions.draftSuggestions.devStandIn.value = params?['on'] != false;
       outcome = null;
+    case 'devReview':
+      outcome = await _runDevReview(services, asQsonNum(params?['count'])?.toInt() ?? 5);
     default:
       outcome = await services.handleCommandAction(action, params);
   }
@@ -88,6 +92,38 @@ Future<bool> runCommandAction(HaLoServices services, String action, [Map<String,
   services.reportCommandOutcome(outcome);
   return true;
 }
+
+/// DEVREVIEW: the latest [count] contacts in a Review Set, each with a
+/// sample note, written the way a push a service refused writes one, then
+/// opened in Logs. Contacts the set held beyond those leave it, as contacts
+/// a later push sent would.
+Future<CommandActionOutcome?> _runDevReview(HaLoServices services, int count) async {
+  services.track('command_executed', {'command': 'devReview'});
+  if (!services.settings.experimentEnabled(kReviewExperiment) || !services.settings.experimentEnabled('logs')) {
+    return (text: 'DEVREVIEW needs EXP REVIEW and EXP LOGS', failed: true);
+  }
+  const source = 'dev:review';
+  final held = await services.reviewSets.get(reviewSetUuid(source));
+  final contacts = [...(await services.qsos.watchForAnyOurCall().first).qsos]..sort((a, b) => (b.startAtMillis ?? 0).compareTo(a.startAtMillis ?? 0));
+  final set = await services.reviewSets.report(
+    source: source,
+    title: 'DEVREVIEW',
+    failed: {for (final (index, qso) in contacts.take(count).indexed) qso.uuid: _devReviewNote(qso, index)},
+    settled: [for (final ReviewItem item in held?.items ?? const []) item.qso],
+  );
+  if (set == null) return (text: 'The DEVREVIEW set is empty', failed: false);
+  await openReviewSet(set.uuid);
+  return (text: 'DEVREVIEW holds ${set.items.length} contacts', failed: false);
+}
+
+/// A note like the ones a logbook service gives, chosen by position so the
+/// same contact gets the same note each run and a dismissal holds.
+String _devReviewNote(Qso qso, int index) => switch (index % 4) {
+  0 => 'Grid ${qso.theirGrid ?? '(none)'} is not a valid grid square',
+  1 => 'The ${qso.band ?? '(no band)'} band is not accepted for ${qso.mode ?? '(no mode)'}',
+  2 => '${qso.theirCall} is not a valid callsign',
+  _ => 'Contact time is in the future',
+};
 
 /// PURGETESTS: lists every Test Operation this device holds, asks once for
 /// all of them (`confirmPurgeTestOperations`), then purges each — see

@@ -7,13 +7,19 @@
 // what is due there. Behind EXP PUSH: the panel builds it only with that on, so
 // with it off no hook is asked anything.
 
+import 'dart:async';
+
+import 'package:halo_core/halo_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import '../../services/error_reporting_service.dart';
 import '../../services/halo_services.dart';
+import '../../config/experiments.dart';
+import '../../services/status_bar_service.dart';
 import '../../services/transfer_service.dart';
+import '../review_set_request.dart';
 
 /// The services a scope pushes to, and the push running, if any. The
 /// panel owns it, not the section: the section's header counts what is
@@ -118,7 +124,12 @@ class PushServicesModel extends ChangeNotifier {
         // Refusals are the service's answers, not errors to upload; the row
         // tells them, or a notice when the row is out of sight.
         if (!_onScreen) {
-          services.statusBar.showNotice(key: 'transfer:push:${row.key}', title: row.label, text: pushFailureText(t.operation.export.push, failure));
+          services.statusBar.showNotice(
+            key: 'transfer:push:${row.key}',
+            title: row.label,
+            text: pushFailureText(t.operation.export.push, failure),
+            actions: _reviewActions(row),
+          );
         }
       }
     } catch (e, stack) {
@@ -152,6 +163,21 @@ class PushServicesModel extends ChangeNotifier {
   }
 
   bool get _onScreen => !_disposed && (shown?.call() ?? true);
+
+  /// The Review Set holding the contacts [row]'s last push could not send,
+  /// when it left some and the set opens anywhere: in Logs, under both
+  /// experiments.
+  String? reviewSetFor(PushServiceStatus row) {
+    final destination = row.destination;
+    final settings = services.settings;
+    if (destination == null || (failures[row.key]?.outcome.failures.isEmpty ?? true)) return null;
+    if (!settings.experimentEnabled(kReviewExperiment) || !settings.experimentEnabled('logs') /* stored key, see experiments.yaml */ ) return null;
+    return reviewSetUuid(TransferService.reviewSource(transferKey(row.service, destination.id)));
+  }
+
+  List<StatusBarAction> _reviewActions(PushServiceStatus row) => [
+    if (reviewSetFor(row) case final uuid?) StatusBarAction(label: t.operation.export.push.review, onTap: () => unawaited(openReviewSet(uuid)), primary: true),
+  ];
 
   @override
   void dispose() {
@@ -204,7 +230,18 @@ class OperationPushSection extends StatelessWidget {
                 LinearProgressIndicator(value: progress.total == 0 ? null : progress.done / progress.total),
               ],
             )
-          : Text([_status(context, row), ?failureText].join('\n')),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text([_status(context, row), ?failureText].join('\n')),
+                if (model.reviewSetFor(row) case final uuid?)
+                  TextButton.icon(
+                    icon: const Icon(MdiIcons.clipboardCheckOutline),
+                    label: Text(t.review, semanticsLabel: t.reviewFor(name: row.label)),
+                    onPressed: () => unawaited(openReviewSet(uuid)),
+                  ),
+              ],
+            ),
       trailing: row.problem != null
           ? null
           : row.completed

@@ -384,6 +384,44 @@ void main() {
     expect((await stored()).status, isNot(OperationStatus.processed), reason: 'a contact the service refused is not sent, so neither is the log');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  // The service's reason for each refusal is the operator's only way to know
+  // what to fix. A push that keeps only "1 failed" loses it, and a set that
+  // keeps a contact after it went through sends the operator to fix what is
+  // already fixed.
+  group('Review Sets', () {
+    final setUuid = reviewSetUuid(TransferService.reviewSource('echo:n0dev'));
+
+    test('the contacts a push could not send are kept with what the service said, until a push sends them', () async {
+      await services.settings.setExperimentEnabled(kReviewExperiment, true);
+      final failing = await log('FAIL1');
+      await log('K1ABC');
+
+      await push((await suggestion('new'))!);
+      final set = (await services.reviewSets.get(setUuid))!;
+      expect(set.items.map((i) => (i.qso, i.message)), [(failing.uuid, 'refused')]);
+      expect(set.title, contains('Echo N0DEV'), reason: 'the set names where the contacts did not go');
+
+      await services.qsos.update(
+        Qso(
+          uuid: failing.uuid,
+          operationUuid: operation.uuid,
+          data: {
+            ...failing.data,
+            'their': {'call': 'K2XYZ'},
+          },
+        ),
+      );
+      await push((await suggestion('new'))!);
+      expect((await services.reviewSets.get(setUuid))!.deleted, isTrue, reason: 'nothing is left to review once the contact went');
+    }, timeout: const Timeout(Duration(seconds: 90)));
+
+    test('with EXP REVIEW off, a push keeps no set', () async {
+      await log('FAIL1');
+      await push((await suggestion('new'))!);
+      expect(await services.reviewSets.get(setUuid), isNull);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+  });
+
   // A push the host gave up on may still be running in the hook, and the
   // service may already hold what it sent with no id saved here: going on,
   // or counting the chunk as refused and retrying it, makes copies.

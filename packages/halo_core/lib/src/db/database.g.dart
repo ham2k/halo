@@ -5979,6 +5979,485 @@ class ClaimsCompanion extends UpdateCompanion<ClaimRow> {
   }
 }
 
+class $ReviewSetsTable extends ReviewSets
+    with TableInfo<$ReviewSetsTable, ReviewSetRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReviewSetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _expiresAtMillisMeta = const VerificationMeta(
+    'expiresAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> expiresAtMillis = GeneratedColumn<int>(
+    'expires_at_millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
+  @override
+  late final GeneratedColumn<bool> synced = GeneratedColumn<bool>(
+    'synced',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
+    'updated_at_millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    source,
+    data,
+    expiresAtMillis,
+    deleted,
+    synced,
+    updatedAtMillis,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'review_sets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReviewSetRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    }
+    if (data.containsKey('expires_at_millis')) {
+      context.handle(
+        _expiresAtMillisMeta,
+        expiresAtMillis.isAcceptableOrUnknown(
+          data['expires_at_millis']!,
+          _expiresAtMillisMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('synced')) {
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
+    }
+    if (data.containsKey('updated_at_millis')) {
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  ReviewSetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReviewSetRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      expiresAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expires_at_millis'],
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
+    );
+  }
+
+  @override
+  $ReviewSetsTable createAlias(String alias) {
+    return $ReviewSetsTable(attachedDatabase, alias);
+  }
+}
+
+class ReviewSetRow extends DataClass implements Insertable<ReviewSetRow> {
+  final String uuid;
+  final String source;
+
+  /// `title`, `createdAtMillis` and `items`.
+  final String data;
+  final int? expiresAtMillis;
+  final bool deleted;
+  final bool synced;
+  final int? updatedAtMillis;
+  const ReviewSetRow({
+    required this.uuid,
+    required this.source,
+    required this.data,
+    this.expiresAtMillis,
+    required this.deleted,
+    required this.synced,
+    this.updatedAtMillis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    map['source'] = Variable<String>(source);
+    map['data'] = Variable<String>(data);
+    if (!nullToAbsent || expiresAtMillis != null) {
+      map['expires_at_millis'] = Variable<int>(expiresAtMillis);
+    }
+    map['deleted'] = Variable<bool>(deleted);
+    map['synced'] = Variable<bool>(synced);
+    if (!nullToAbsent || updatedAtMillis != null) {
+      map['updated_at_millis'] = Variable<int>(updatedAtMillis);
+    }
+    return map;
+  }
+
+  ReviewSetsCompanion toCompanion(bool nullToAbsent) {
+    return ReviewSetsCompanion(
+      uuid: Value(uuid),
+      source: Value(source),
+      data: Value(data),
+      expiresAtMillis: expiresAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiresAtMillis),
+      deleted: Value(deleted),
+      synced: Value(synced),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
+    );
+  }
+
+  factory ReviewSetRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReviewSetRow(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      source: serializer.fromJson<String>(json['source']),
+      data: serializer.fromJson<String>(json['data']),
+      expiresAtMillis: serializer.fromJson<int?>(json['expiresAtMillis']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      synced: serializer.fromJson<bool>(json['synced']),
+      updatedAtMillis: serializer.fromJson<int?>(json['updatedAtMillis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'source': serializer.toJson<String>(source),
+      'data': serializer.toJson<String>(data),
+      'expiresAtMillis': serializer.toJson<int?>(expiresAtMillis),
+      'deleted': serializer.toJson<bool>(deleted),
+      'synced': serializer.toJson<bool>(synced),
+      'updatedAtMillis': serializer.toJson<int?>(updatedAtMillis),
+    };
+  }
+
+  ReviewSetRow copyWith({
+    String? uuid,
+    String? source,
+    String? data,
+    Value<int?> expiresAtMillis = const Value.absent(),
+    bool? deleted,
+    bool? synced,
+    Value<int?> updatedAtMillis = const Value.absent(),
+  }) => ReviewSetRow(
+    uuid: uuid ?? this.uuid,
+    source: source ?? this.source,
+    data: data ?? this.data,
+    expiresAtMillis: expiresAtMillis.present
+        ? expiresAtMillis.value
+        : this.expiresAtMillis,
+    deleted: deleted ?? this.deleted,
+    synced: synced ?? this.synced,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
+  );
+  ReviewSetRow copyWithCompanion(ReviewSetsCompanion data) {
+    return ReviewSetRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      source: data.source.present ? data.source.value : this.source,
+      data: data.data.present ? data.data.value : this.data,
+      expiresAtMillis: data.expiresAtMillis.present
+          ? data.expiresAtMillis.value
+          : this.expiresAtMillis,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      synced: data.synced.present ? data.synced.value : this.synced,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReviewSetRow(')
+          ..write('uuid: $uuid, ')
+          ..write('source: $source, ')
+          ..write('data: $data, ')
+          ..write('expiresAtMillis: $expiresAtMillis, ')
+          ..write('deleted: $deleted, ')
+          ..write('synced: $synced, ')
+          ..write('updatedAtMillis: $updatedAtMillis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    uuid,
+    source,
+    data,
+    expiresAtMillis,
+    deleted,
+    synced,
+    updatedAtMillis,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReviewSetRow &&
+          other.uuid == this.uuid &&
+          other.source == this.source &&
+          other.data == this.data &&
+          other.expiresAtMillis == this.expiresAtMillis &&
+          other.deleted == this.deleted &&
+          other.synced == this.synced &&
+          other.updatedAtMillis == this.updatedAtMillis);
+}
+
+class ReviewSetsCompanion extends UpdateCompanion<ReviewSetRow> {
+  final Value<String> uuid;
+  final Value<String> source;
+  final Value<String> data;
+  final Value<int?> expiresAtMillis;
+  final Value<bool> deleted;
+  final Value<bool> synced;
+  final Value<int?> updatedAtMillis;
+  final Value<int> rowid;
+  const ReviewSetsCompanion({
+    this.uuid = const Value.absent(),
+    this.source = const Value.absent(),
+    this.data = const Value.absent(),
+    this.expiresAtMillis = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.synced = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReviewSetsCompanion.insert({
+    required String uuid,
+    required String source,
+    this.data = const Value.absent(),
+    this.expiresAtMillis = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.synced = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : uuid = Value(uuid),
+       source = Value(source);
+  static Insertable<ReviewSetRow> custom({
+    Expression<String>? uuid,
+    Expression<String>? source,
+    Expression<String>? data,
+    Expression<int>? expiresAtMillis,
+    Expression<bool>? deleted,
+    Expression<bool>? synced,
+    Expression<int>? updatedAtMillis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (source != null) 'source': source,
+      if (data != null) 'data': data,
+      if (expiresAtMillis != null) 'expires_at_millis': expiresAtMillis,
+      if (deleted != null) 'deleted': deleted,
+      if (synced != null) 'synced': synced,
+      if (updatedAtMillis != null) 'updated_at_millis': updatedAtMillis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReviewSetsCompanion copyWith({
+    Value<String>? uuid,
+    Value<String>? source,
+    Value<String>? data,
+    Value<int?>? expiresAtMillis,
+    Value<bool>? deleted,
+    Value<bool>? synced,
+    Value<int?>? updatedAtMillis,
+    Value<int>? rowid,
+  }) {
+    return ReviewSetsCompanion(
+      uuid: uuid ?? this.uuid,
+      source: source ?? this.source,
+      data: data ?? this.data,
+      expiresAtMillis: expiresAtMillis ?? this.expiresAtMillis,
+      deleted: deleted ?? this.deleted,
+      synced: synced ?? this.synced,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (expiresAtMillis.present) {
+      map['expires_at_millis'] = Variable<int>(expiresAtMillis.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (synced.present) {
+      map['synced'] = Variable<bool>(synced.value);
+    }
+    if (updatedAtMillis.present) {
+      map['updated_at_millis'] = Variable<int>(updatedAtMillis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReviewSetsCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('source: $source, ')
+          ..write('data: $data, ')
+          ..write('expiresAtMillis: $expiresAtMillis, ')
+          ..write('deleted: $deleted, ')
+          ..write('synced: $synced, ')
+          ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$HaLoDatabase extends GeneratedDatabase {
   _$HaLoDatabase(QueryExecutor e) : super(e);
   $HaLoDatabaseManager get managers => $HaLoDatabaseManager(this);
@@ -5997,6 +6476,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   late final $PeerCursorsTable peerCursors = $PeerCursorsTable(this);
   late final $PeerTrustTable peerTrust = $PeerTrustTable(this);
   late final $ClaimsTable claims = $ClaimsTable(this);
+  late final $ReviewSetsTable reviewSets = $ReviewSetsTable(this);
   late final Index qsosOperationStart = Index(
     'qsos_operation_start',
     'CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)',
@@ -6049,6 +6529,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     peerCursors,
     peerTrust,
     claims,
+    reviewSets,
     qsosOperationStart,
     qsosTheirCallStart,
     qsosOperationCounters,
@@ -9099,6 +9580,257 @@ typedef $$ClaimsTableProcessedTableManager =
       ClaimRow,
       PrefetchHooks Function()
     >;
+typedef $$ReviewSetsTableCreateCompanionBuilder =
+    ReviewSetsCompanion Function({
+      required String uuid,
+      required String source,
+      Value<String> data,
+      Value<int?> expiresAtMillis,
+      Value<bool> deleted,
+      Value<bool> synced,
+      Value<int?> updatedAtMillis,
+      Value<int> rowid,
+    });
+typedef $$ReviewSetsTableUpdateCompanionBuilder =
+    ReviewSetsCompanion Function({
+      Value<String> uuid,
+      Value<String> source,
+      Value<String> data,
+      Value<int?> expiresAtMillis,
+      Value<bool> deleted,
+      Value<bool> synced,
+      Value<int?> updatedAtMillis,
+      Value<int> rowid,
+    });
+
+class $$ReviewSetsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $ReviewSetsTable> {
+  $$ReviewSetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expiresAtMillis => $composableBuilder(
+    column: $table.expiresAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReviewSetsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $ReviewSetsTable> {
+  $$ReviewSetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expiresAtMillis => $composableBuilder(
+    column: $table.expiresAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReviewSetsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $ReviewSetsTable> {
+  $$ReviewSetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<int> get expiresAtMillis => $composableBuilder(
+    column: $table.expiresAtMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
+}
+
+class $$ReviewSetsTableTableManager
+    extends
+        RootTableManager<
+          _$HaLoDatabase,
+          $ReviewSetsTable,
+          ReviewSetRow,
+          $$ReviewSetsTableFilterComposer,
+          $$ReviewSetsTableOrderingComposer,
+          $$ReviewSetsTableAnnotationComposer,
+          $$ReviewSetsTableCreateCompanionBuilder,
+          $$ReviewSetsTableUpdateCompanionBuilder,
+          (
+            ReviewSetRow,
+            BaseReferences<_$HaLoDatabase, $ReviewSetsTable, ReviewSetRow>,
+          ),
+          ReviewSetRow,
+          PrefetchHooks Function()
+        > {
+  $$ReviewSetsTableTableManager(_$HaLoDatabase db, $ReviewSetsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReviewSetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReviewSetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReviewSetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uuid = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int?> expiresAtMillis = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
+                Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReviewSetsCompanion(
+                uuid: uuid,
+                source: source,
+                data: data,
+                expiresAtMillis: expiresAtMillis,
+                deleted: deleted,
+                synced: synced,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uuid,
+                required String source,
+                Value<String> data = const Value.absent(),
+                Value<int?> expiresAtMillis = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
+                Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReviewSetsCompanion.insert(
+                uuid: uuid,
+                source: source,
+                data: data,
+                expiresAtMillis: expiresAtMillis,
+                deleted: deleted,
+                synced: synced,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReviewSetsTable, ReviewSetRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $ReviewSetsTable,
+                    ReviewSetRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReviewSetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$HaLoDatabase,
+      $ReviewSetsTable,
+      ReviewSetRow,
+      $$ReviewSetsTableFilterComposer,
+      $$ReviewSetsTableOrderingComposer,
+      $$ReviewSetsTableAnnotationComposer,
+      $$ReviewSetsTableCreateCompanionBuilder,
+      $$ReviewSetsTableUpdateCompanionBuilder,
+      (
+        ReviewSetRow,
+        BaseReferences<_$HaLoDatabase, $ReviewSetsTable, ReviewSetRow>,
+      ),
+      ReviewSetRow,
+      PrefetchHooks Function()
+    >;
 
 class $HaLoDatabaseManager {
   final _$HaLoDatabase _db;
@@ -9124,4 +9856,6 @@ class $HaLoDatabaseManager {
       $$PeerTrustTableTableManager(_db, _db.peerTrust);
   $$ClaimsTableTableManager get claims =>
       $$ClaimsTableTableManager(_db, _db.claims);
+  $$ReviewSetsTableTableManager get reviewSets =>
+      $$ReviewSetsTableTableManager(_db, _db.reviewSets);
 }

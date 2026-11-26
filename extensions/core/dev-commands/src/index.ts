@@ -19,7 +19,8 @@
 // mapping logic and anyone troubleshooting stale/missing lookup data.
 // DEVMAPINFO shows the maps' zoom and the size of what they show, for tuning
 // the zoom thresholds the maps act on. DEVIDLE shows how idle the extension
-// engine has been, the headroom a keystroke's hooks have. DEVTT moves the app clock, for testing anything that turns on the date or on
+// engine has been, the headroom a keystroke's hooks have. DEVREVIEW puts the
+// latest contacts in a Review Set, as a push a service refused would. DEVTT moves the app clock, for testing anything that turns on the date or on
 // elapsed time (see timetravel.ts and docs/design/time.md).
 // SEED fills the current log with generated QSOs for exercising list/
 // scoring/map UI against realistic data (ported from app-polo's
@@ -411,6 +412,25 @@ const DevIdleCommand = {
   catalog: devCatalog("DEVIDLE", "Enable or disable idle metrics in the status bar", { keywords: ["IDLE", "METRICS"] }),
 }
 
+// "DEVREVIEW" -> the latest five contacts; "DEVREVIEW 2" -> the latest two,
+// the rest leaving the set as a push that sent them would; "DEVREVIEW 0"
+// empties it.
+const DEV_REVIEW_MATCH = /^DEVREVIEW(?:\s+(\d+))?$/i
+
+const DevReviewCommand = {
+  async interpret({ input }: { input: string }, _ctx: HookContext): Promise<CommandInterpretation | null> {
+    const match = DEV_REVIEW_MATCH.exec(input.trim())
+    if (!match) return null
+    const count = match[1] ? Math.min(50, parseInt(match[1], 10)) : 5
+    return {
+      describe: count === 0 ? "Empty the developer Review Set?" : `Put the latest ${count} contacts in a Review Set, as a refused push would?`,
+      commands: [{ devReview: { count } }],
+    }
+  },
+
+  catalog: devCatalog("DEVREVIEW", "Put the latest contacts in a Review Set, as a refused push would", { params: "[count]", keywords: ["REVIEW SETS"] }),
+}
+
 // "RELOAD POTA" / "RELOAD SOTA" -> reload data files whose category matches
 // that word; "RELOAD ALL", "RELOADALL", or bare "RELOAD!" -> reload every
 // data file. Bare "RELOAD" (no target, no ALL/!) isn't executable by itself,
@@ -731,5 +751,6 @@ defineExtension({
     registerHook("command", { key: "dev-commands-devlogcat", hook: DevLogCatCommand, priority: 100 })
     registerHook("command", { key: "dev-commands-devmapinfo", hook: DevMapInfoCommand, priority: 100 })
     registerHook("command", { key: "dev-commands-devidle", hook: DevIdleCommand, priority: 100 })
+    registerHook("command", { key: "dev-commands-devreview", hook: DevReviewCommand, priority: 100 })
   },
 })

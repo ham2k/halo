@@ -366,6 +366,24 @@
         "readingDetail": "${kb} Kb",
         "checkingDetail": "${done} of ${total} checked",
         "importingDetail": "${imported} imported, out of ${total}"
+      },
+      "review": {
+        "sheet": "Review Sets",
+        "title": "Review",
+        "column": "Problem",
+        "count": {
+          "one": "${n} QSO to review",
+          "other": "${n} QSOs to review"
+        },
+        "pin": "Keep for later",
+        "unpin": "Stop keeping",
+        "dismissAll": "Dismiss all",
+        "close": "Back to the log",
+        "dismiss": "Dismiss",
+        "restore": "Restore",
+        "edited": "Edited since",
+        "empty": "Nothing left to review here",
+        "gone": "That review set is gone"
       }
     }
   },
@@ -1077,7 +1095,9 @@
         "pushFailed": "Push failed: ${error}",
         "timedOut": "The service took too long to answer, so the push stopped. Push again to finish.",
         "loadFailed": "Couldn't check the services: ${error}",
-        "checkFailed": "Couldn't check"
+        "checkFailed": "Couldn't check",
+        "review": "Review",
+        "reviewFor": "Review the QSOs ${name} did not take"
       }
     },
     "spots": {

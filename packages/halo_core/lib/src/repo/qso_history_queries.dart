@@ -1,6 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
@@ -279,6 +280,17 @@ mixin QsoHistoryQueries {
   /// limit on a large enough log. A callsign logged for the first time is
   /// simply in the next emission.
   Stream<QsoLogRead> watchForAnyOurCall() => _watchOurContacts(db.qsos.ourCall.isNotNull() & db.qsos.ourCall.equals('').not());
+
+  /// [watchForOurCalls] for the contacts [uuids] name, whatever their
+  /// station callsign: a Review Set's contacts. The list goes into the query
+  /// as one JSON literal, so a set of any size stays under SQLite's
+  /// bound-variable limit.
+  Stream<QsoLogRead> watchForUuids(Iterable<String> uuids) {
+    final list = uuids.toSet().toList();
+    if (list.isEmpty) return Stream.value(const QsoLogRead([], []));
+    final literal = jsonEncode(list).replaceAll("'", "''");
+    return _watchOurContacts(CustomExpression<bool>("qsos.uuid IN (SELECT value FROM json_each('$literal'))"));
+  }
 
   /// The contacts whose transfer record under [key]
   /// (docs/design/transfer.md §2) holds one of [ids], among those the Logs

@@ -20,4 +20,5 @@ CREATE INDEX qsos_operation_counters ON qsos (operation, deleted, band, start_at
 CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)
 CREATE INDEX qsos_synced_start ON qsos (synced, start_at_millis)
 CREATE INDEX qsos_their_call_start ON qsos (their_call, start_at_millis)
+CREATE TABLE "review_sets" ("uuid" TEXT NOT NULL, "source" TEXT NOT NULL, "data" TEXT NOT NULL DEFAULT '{}', "expires_at_millis" INTEGER NULL, "deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("deleted" IN (0, 1)), "synced" INTEGER NOT NULL DEFAULT 0 CHECK ("synced" IN (0, 1)), "updated_at_millis" INTEGER NULL, PRIMARY KEY ("uuid"))
 CREATE TABLE "sequences" ("operation" TEXT NOT NULL, "label" TEXT NOT NULL, "next_value" INTEGER NOT NULL, "start_value" INTEGER NOT NULL DEFAULT 1, "updated_at_millis" INTEGER NULL, PRIMARY KEY ("operation", "label"))

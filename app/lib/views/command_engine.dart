@@ -897,6 +897,8 @@ Future<void> dispatchCommandActions(
       await runAction('devMapInfo', null);
     } else if (map['devIdle'] is Map) {
       await runAction('devIdle', null);
+    } else if (map['devReview'] is Map) {
+      await runAction('devReview', (map['devReview'] as Map).cast<String, dynamic>());
     } else if (map['reloadDataFiles'] is Map) {
       await runAction('reloadDataFiles', (map['reloadDataFiles'] as Map).cast<String, dynamic>());
     } else if (map['updateDataFiles'] is Map) {

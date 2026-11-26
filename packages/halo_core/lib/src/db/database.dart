@@ -382,12 +382,37 @@ class Claims extends Table {
   Set<Column> get primaryKey => {uuid};
 }
 
-@DriftDatabase(tables: [Operations, Qsos, OperationsBackup, QsosBackup, Lookups, Sequences, InboundCaptures, PeerEvents, PeerCursors, PeerTrust, Claims])
+/// Review Sets (`models/review_set.dart`): contacts to look at, each with a
+/// note. One row per set, its items inside [data]; a set holds the contacts
+/// one push or import could not take, which stays far below what a row of
+/// its own per contact would pay for.
+///
+/// [expiresAtMillis] is a column so the sweep that tombstones expired sets
+/// selects them without decoding every blob. Null for a pinned set.
+@DataClassName('ReviewSetRow')
+class ReviewSets extends Table {
+  TextColumn get uuid => text()();
+  TextColumn get source => text()();
+
+  /// `title`, `createdAtMillis` and `items`.
+  TextColumn get data => text().withDefault(const Constant('{}'))();
+  IntColumn get expiresAtMillis => integer().nullable()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get synced => boolean().withDefault(const Constant(false))();
+  IntColumn get updatedAtMillis => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {uuid};
+}
+
+@DriftDatabase(
+  tables: [Operations, Qsos, OperationsBackup, QsosBackup, Lookups, Sequences, InboundCaptures, PeerEvents, PeerCursors, PeerTrust, Claims, ReviewSets],
+)
 class HaLoDatabase extends _$HaLoDatabase {
   HaLoDatabase(super.executor);
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -492,6 +517,9 @@ class HaLoDatabase extends _$HaLoDatabase {
         // shape, `sender` included: adding it again would throw.
         if (from >= 9 && from < 19) {
           await m.addColumn(inboundCaptures, inboundCaptures.sender);
+        }
+        if (from < 20) {
+          await m.createTable(reviewSets);
         }
       });
     },

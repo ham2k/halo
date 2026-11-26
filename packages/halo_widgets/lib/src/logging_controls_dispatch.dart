@@ -133,6 +133,8 @@ extension _ActionDispatch on _LoggingControlsState {
         await widget.commands.onCommandAction?.call('devMapInfo');
       } else if (map['devIdle'] is Map) {
         await widget.commands.onCommandAction?.call('devIdle');
+      } else if (map['devReview'] is Map) {
+        await widget.commands.onCommandAction?.call('devReview', (map['devReview'] as Map).cast<String, dynamic>());
       } else if (map['reloadDataFiles'] is Map) {
         await widget.commands.onCommandAction?.call('reloadDataFiles', (map['reloadDataFiles'] as Map).cast<String, dynamic>());
       } else if (map['updateDataFiles'] is Map) {

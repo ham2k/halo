@@ -1678,6 +1678,7 @@ class _Translations$home$logs$qro extends Translations$home$logs$en {
 	@override late final _Translations$home$logs$qsl$qro qsl = _Translations$home$logs$qsl$qro._(_root);
 	@override late final _Translations$home$logs$panels$qro panels = _Translations$home$logs$panels$qro._(_root);
 	@override late final _Translations$home$logs$import$qro import = _Translations$home$logs$import$qro._(_root);
+	@override late final _Translations$home$logs$review$qro review = _Translations$home$logs$review$qro._(_root);
 }
 
 // Path: chase.station
@@ -4195,6 +4196,31 @@ class _Translations$home$logs$import$qro extends Translations$home$logs$import$e
 	@override String importingDetail({required Object imported, required Object total}) => '${imported} IMPORTED, OUT OF ${total}';
 }
 
+// Path: home.logs.review
+class _Translations$home$logs$review$qro extends Translations$home$logs$review$en {
+	_Translations$home$logs$review$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get sheet => 'REVIEW SETS';
+	@override String get title => 'REVIEW';
+	@override String get column => 'PROBLEM';
+	@override String count({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${n} QSO TO REVIEW',
+		other: '${n} QSOS TO REVIEW',
+	);
+	@override String get pin => 'KEEP FOR LATER';
+	@override String get unpin => 'STOP KEEPING';
+	@override String get dismissAll => 'DISMISS ALL';
+	@override String get close => 'BACK TO THE LOG';
+	@override String get dismiss => 'DISMISS';
+	@override String get restore => 'RESTORE';
+	@override String get edited => 'EDITED SINCE';
+	@override String get empty => 'NOTHING LEFT TO REVIEW HERE';
+	@override String get gone => 'THAT REVIEW SET IS GONE';
+}
+
 // Path: operation.layout.layouts
 class _Translations$operation$layout$layouts$qro extends Translations$operation$layout$layouts$en {
 	_Translations$operation$layout$layouts$qro._(TranslationsQro root) : this._root = root, super.internal(root);
@@ -4508,6 +4534,8 @@ class _Translations$operation$export$push$qro extends Translations$operation$exp
 	@override String get timedOut => 'THE SERVICE TOOK TOO LONG TO ANSWER, SO THE PUSH STOPPED. PUSH AGAIN TO FINISH.';
 	@override String loadFailed({required Object error}) => 'COULDN\'T CHECK THE SERVICES: ${error}';
 	@override String get checkFailed => 'COULDN\'T CHECK';
+	@override String get review => 'REVIEW';
+	@override String reviewFor({required Object name}) => 'REVIEW THE QSOS ${name} DID NOT TAKE';
 }
 
 // Path: operation.spots.continents
@@ -5923,6 +5951,19 @@ extension on TranslationsQro {
 			'home.logs.import.readingDetail' => ({required Object kb}) => '${kb} KB',
 			'home.logs.import.checkingDetail' => ({required Object done, required Object total}) => '${done} OF ${total} CHECKED',
 			'home.logs.import.importingDetail' => ({required Object imported, required Object total}) => '${imported} IMPORTED, OUT OF ${total}',
+			'home.logs.review.sheet' => 'REVIEW SETS',
+			'home.logs.review.title' => 'REVIEW',
+			'home.logs.review.column' => 'PROBLEM',
+			'home.logs.review.count' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${n} QSO TO REVIEW', other: '${n} QSOS TO REVIEW', ), 
+			'home.logs.review.pin' => 'KEEP FOR LATER',
+			'home.logs.review.unpin' => 'STOP KEEPING',
+			'home.logs.review.dismissAll' => 'DISMISS ALL',
+			'home.logs.review.close' => 'BACK TO THE LOG',
+			'home.logs.review.dismiss' => 'DISMISS',
+			'home.logs.review.restore' => 'RESTORE',
+			'home.logs.review.edited' => 'EDITED SINCE',
+			'home.logs.review.empty' => 'NOTHING LEFT TO REVIEW HERE',
+			'home.logs.review.gone' => 'THAT REVIEW SET IS GONE',
 			'chase.operatorPrefix' => 'OP',
 			'chase.chasing' => 'CHASING',
 			'chase.goalsTwo' => ({required Object first, required Object second}) => '${first} & ${second}',
@@ -6099,6 +6140,8 @@ extension on TranslationsQro {
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} COULD NOT TAKE THAT FILE',
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} COULD NOT DO ${entry}',
 			'operation.layout.panelSettingsFailed' => ({required Object panel}) => '${panel} COULD NOT KEEP ITS SETTINGS',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.viewName' => 'OPERATION VIEW',
 			'operation.layout.viewOptions' => 'VIEW LAYOUT OPTIONS',
 			'operation.layout.viewTitleBuiltIn' => 'THIS VIEW IS BUILT INTO THE APP, AND SO IS ITS NAME',
@@ -6112,8 +6155,6 @@ extension on TranslationsQro {
 			'operation.layout.paneTitle' => 'TITLE',
 			'operation.layout.paneShowHeader' => 'SHOW HEADER',
 			'operation.layout.paneShowHeaderTabset' => 'ALWAYS SHOWN WHILE THIS PANE SHARES A GROUP — THE HEADER IS HOW THE OTHERS ARE REACHED',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.paneInherit' => 'SAME AS THE APP',
 			'operation.layout.searchHint' => 'SEARCH PANELS',
 			'operation.layout.noPanelsMatch' => 'NO PANEL MATCHES YOUR SEARCH.',
@@ -6464,6 +6505,8 @@ extension on TranslationsQro {
 			'operation.export.push.timedOut' => 'THE SERVICE TOOK TOO LONG TO ANSWER, SO THE PUSH STOPPED. PUSH AGAIN TO FINISH.',
 			'operation.export.push.loadFailed' => ({required Object error}) => 'COULDN\'T CHECK THE SERVICES: ${error}',
 			'operation.export.push.checkFailed' => 'COULDN\'T CHECK',
+			'operation.export.push.review' => 'REVIEW',
+			'operation.export.push.reviewFor' => ({required Object name}) => 'REVIEW THE QSOS ${name} DID NOT TAKE',
 			'operation.spots.empty' => 'NO SPOTS MATCH YOUR FILTERS',
 			'operation.spots.disabledNoLocal' => 'SPOTS DISABLED FOR THIS OPERATION, NO MANUAL ENTRIES',
 			'operation.spots.disabledLocalOff' => 'SPOTS DISABLED FOR THIS OPERATION, ENABLE LOCAL SPOTS IN SETTINGS › SPOTTING',
@@ -6611,6 +6654,8 @@ extension on TranslationsQro {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} HAD ALREADY BEEN SAVED',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${error} — THE FIRST PAGE HAD ALREADY BEEN SAVED', other: '${error} — THE FIRST ${count} PAGES HAD ALREADY BEEN SAVED', ), 
 			'map.postcard.saveToPhotos' => 'SAVE TO PHOTOS',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.saveToGallery' => 'SAVE TO GALLERY',
 			'map.postcard.saveToFiles' => 'SAVE TO FILES…',
 			'map.postcard.savedToPhotos' => 'SAVED TO PHOTOS',
@@ -6626,8 +6671,6 @@ extension on TranslationsQro {
 			'map.postcard.previousPage' => 'PREVIOUS PAGE',
 			'map.postcard.nextPage' => 'NEXT PAGE',
 			'map.postcard.pageOf' => ({required Object page, required Object count}) => 'PAGE ${page} OF ${count}',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.bandQsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} Q', other: '${count} QS', ), 
 			'map.postcard.options' => 'POSTCARD OPTIONS',
 			'map.postcard.bandLegend' => 'SHOW BAND LEGEND',
@@ -7125,6 +7168,8 @@ extension on TranslationsQro {
 			'settings.radio.smartVfoSnap.descriptionOn' => 'AFTER YOU STOP TURNING THE DIAL, ROUNDING THE FREQUENCY TO A SENSIBLE STEP. VOICE MODES ONLY.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'STAYING EXACTLY WHERE YOU TUNED IT.',
 			'settings.radio.snapDebounce.title' => 'SMART SNAP: SETTLE DELAY',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.snapDebounce.description' => 'HOW LONG THE DIAL HAS TO STOP BEFORE THE FREQUENCY IS ROUNDED. SHORTER FEELS IMMEDIATE; LONGER LEAVES ROOM FOR A SLOW MOVE.',
 			'settings.radio.snapLongMove.title' => 'SMART SNAP: LONG MOVE',
 			'settings.radio.snapLongMove.description' => 'MOVE AT LEAST THIS FAR AND THE FREQUENCY ROUNDS TO A WHOLE KHZ, HOWEVER SLOWLY YOU FINISHED.',
@@ -7140,8 +7185,6 @@ extension on TranslationsQro {
 			'settings.radio.enterSends.run' => 'RUN',
 			'settings.radio.enterSends.sp' => 'S&P',
 			'settings.radio.enterSends.semantics' => ({required Object state}) => 'ENTER SENDS MESSAGES: ${state}. TAP TO CHANGE.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.keyerSpeed.title' => 'KEYER SPEED',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} WPM',
@@ -7639,6 +7682,8 @@ extension on TranslationsQro {
 			'settings.station.reportSent' => ({required Object ref}) => 'THANKS — YOUR REPORT WAS FILED AS ${ref}.',
 			'settings.station.reportSentNoRef' => 'THANKS — YOUR REPORT WAS SENT.',
 			'settings.station.reportFailed' => ({required Object error}) => 'THE REPORT WASN\'T SENT: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.troubleshootingNotes' => 'TROUBLESHOOTING NOTES',
 			'settings.station.mainVfo' => 'MAIN VFO',
 			'settings.station.useAsMainVfo' => 'USE AS MAIN VFO',
@@ -7654,8 +7699,6 @@ extension on TranslationsQro {
 			'settings.station.bleDevice' => 'BLUETOOTH LE DEVICE',
 			'settings.station.bleDeviceDescription' => 'THE SERIAL BRIDGE YOUR RADIO IS CONNECTED THROUGH, SUCH AS A LINK500MP IN MODE 4 OR A BLE SERIAL ADAPTER.',
 			'settings.station.bleScan' => 'SCAN FOR BLUETOOTH LE DEVICES…',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.bleScanNoneFound' => 'NO BLUETOOTH LE DEVICES FOUND. CHECK THAT THE BRIDGE IS ON, NEARBY, AND IN ITS BLUETOOTH LE MODE (MODE 4 ON A LINK500MP).',
 			'settings.station.bleScanFailed' => ({required Object reason}) => 'THE BLUETOOTH LE SCAN COULD NOT RUN: ${reason}',
 			'settings.station.bleOff' => 'BLUETOOTH IS TURNED OFF.',
@@ -8153,6 +8196,8 @@ extension on TranslationsQro {
 			'settings.station.midi.targets.passbandHigh' => 'PASSBAND HIGH EDGE',
 			'settings.station.midi.targets.afGain' => 'AF GAIN',
 			'settings.station.midi.targets.rfGain' => 'RF GAIN',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.mute' => 'MUTE',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'MESSAGE ${n}',
 			'settings.station.midi.targets.stop' => 'STOP TRANSMITTING',
@@ -8168,8 +8213,6 @@ extension on TranslationsQro {
 			'settings.station.keyViaRadio' => ({required Object radio}) => 'CAT KEYER IN ${radio}',
 			'settings.station.keyOnDevice' => ({required Object device}) => 'KEY ON ${device}',
 			'settings.station.trackStationInfo' => 'TRACK STATION INFO FOR EACH QSO',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.includeStationInfoInAdif' => 'INCLUDE IN ADIF EXPORTS',
 			'settings.station.whatToTrack' => 'WHAT TO TRACK?',
 			'settings.station.trackFieldRig' => 'TRANSCEIVER',
@@ -8667,6 +8710,8 @@ extension on TranslationsQro {
 			'keyboardShortcuts.command.vfoCoarseDown' => 'VFO DOWN ONE COARSE STEP',
 			'keyboardShortcuts.command.spotsNext' => 'NEXT SPOT UP THE BAND',
 			'keyboardShortcuts.command.spotsPrevious' => 'NEXT SPOT DOWN THE BAND',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.command.spotsNextMult' => 'NEXT NEW MULTIPLIER UP THE BAND',
 			'keyboardShortcuts.command.spotsPreviousMult' => 'NEXT NEW MULTIPLIER DOWN THE BAND',
 			'keyboardShortcuts.fixed.callsign' => 'TYPING CALLSIGNS',
@@ -8682,8 +8727,6 @@ extension on TranslationsQro {
 			'keyboardShortcuts.editor.listeningHint' => 'ESC STOPS LISTENING',
 			'keyboardShortcuts.editor.addMidi' => 'ADD MIDI CONTROL',
 			'keyboardShortcuts.editor.listeningMidi' => 'PRESS A BUTTON ON YOUR MIDI CONTROLLER…',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.editor.listeningMidiHint' => 'PRESS ADD MIDI CONTROL AGAIN TO STOP',
 			'keyboardShortcuts.editor.midiNoController' => 'NO MIDI CONTROLLER IS CONNECTED. ADD ONE IN STATION CONFIGURATION.',
 			'keyboardShortcuts.editor.midiMappedInController' => ({required Object controller}) => 'THAT CONTROL IS MAPPED IN ${controller}’S OWN SETTINGS, WHICH WIN OVER A SHORTCUT.',

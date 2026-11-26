@@ -44,6 +44,7 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
     'devLogCat',
     'devMapInfo',
     'devIdle',
+    'devReview',
   };
 
   /// [interpretation] as the app runs it: stamped with the extension the

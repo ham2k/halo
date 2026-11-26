@@ -272,16 +272,27 @@ class PushOutcome {
   int deleted = 0;
   int unchanged = 0;
   final failures = <String, String>{};
+
+  /// The contacts the destination now holds as they are, or no longer
+  /// holds once deleted: sent, deleted, or found unchanged.
+  final settled = <String>{};
 }
 
 class TransferService {
-  TransferService({required this.extensions, required this.qsos, required this.operations, required this.exports, required this.settings});
+  TransferService({required this.extensions, required this.qsos, required this.operations, required this.exports, required this.settings, this.reviewSets});
 
   final ExtensionService extensions;
   final QsosRepository qsos;
   final OperationsRepository operations;
   final ExportService exports;
   final SettingsService settings;
+
+  /// Where a push's refused contacts are kept for the operator to review,
+  /// under `EXP REVIEW` ([kReviewExperiment]).
+  final ReviewSetsRepository? reviewSets;
+
+  /// The Review Set a push to [recordKey] reports into.
+  static String reviewSource(String recordKey) => 'transfer:$recordKey';
 
   /// Contacts per call to a hook's `push`: one bounded crossing each, so an
   /// interrupted push keeps what already landed.
@@ -711,11 +722,37 @@ class TransferService {
       }
     } catch (_) {
       await recordSummaries().catchError((Object e, StackTrace stack) => ErrorReportingService.report(e, stack, context: 'transfer summary'));
+      await _reportForReview(recordKey, '${service.label} · ${destination.label}', result);
       rethrow;
     }
     await recordSummaries();
+    await _reportForReview(recordKey, '${service.label} · ${destination.label}', result);
     if (scope is OperationPushScope && result.failures.isEmpty) await operations.markExported(scope.operation.uuid);
     return result;
+  }
+
+  /// Keeps what [outcome] says about the contacts it reached in the Review
+  /// Set for [recordKey]: those refused join it with the service's reason,
+  /// and those that went leave it. A refused delete leaves it too: a deleted
+  /// contact is not in the log to review. Never throws: what the push did
+  /// is done whether or not the set is written.
+  Future<void> _reportForReview(String recordKey, String title, PushOutcome outcome) async {
+    final reviewSets = this.reviewSets;
+    if (reviewSets == null || !settings.experimentEnabled(kReviewExperiment)) return;
+    try {
+      final failed = <String, String>{};
+      final gone = <String>{};
+      for (final MapEntry(key: uuid, value: message) in outcome.failures.entries) {
+        if ((await qsos.get(uuid))?.deleted ?? true) {
+          gone.add(uuid);
+        } else {
+          failed[uuid] = message;
+        }
+      }
+      await reviewSets.report(source: reviewSource(recordKey), title: title, failed: failed, settled: {...outcome.settled, ...gone});
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'transfer review set');
+    }
   }
 
   /// Sends [contacts] of [suggestion] to [destination] in chunks, one station
@@ -787,6 +824,7 @@ class TransferService {
         final sent = transferRecordOf(qso.data, recordKey);
         if (sent == null) {
           outcome.unchanged++;
+          outcome.settled.add(qso.uuid);
           continue;
         }
         records.add({'uuid': qso.uuid, 'adif': const <String>[], 'deleted': true, 'id': ?sent['id'], '_operation': qso.operationUuid});
@@ -821,6 +859,7 @@ class TransferService {
             current[qso.uuid] = {...sent, 'operationHash': ?log.hash};
           }
           outcome.unchanged++;
+          outcome.settled.add(qso.uuid);
           continue;
         }
         records.add({'uuid': qso.uuid, 'adif': lines, 'id': ?sent?['id'], '_hash': hash, '_operation': qso.operationUuid, '_operationHash': log.hash});
@@ -893,6 +932,7 @@ class TransferService {
         };
         outcome.sent++;
       }
+      outcome.settled.add(uuid);
       touched.add(record['_operation'] as String);
     }
     await qsos.writeTransfers(recordKey, writes, sentFrom: sentFrom);

@@ -45,6 +45,7 @@ import 'package:test/test.dart';
 /// `createTable` is `CREATE TABLE IF NOT EXISTS`, so that step would silently
 /// no-op instead of being exercised.
 const _undoToGetPreviousVersion = <int, List<String>>{
+  20: ['DROP TABLE review_sets'],
   19: ['ALTER TABLE inbound_captures DROP COLUMN sender'],
   18: ['ALTER TABLE operations DROP COLUMN status'],
   17: ['DROP INDEX qsos_operation_counters', 'DROP INDEX qsos_synced_start'],
@@ -83,7 +84,7 @@ const _undoToGetPreviousVersion = <int, List<String>>{
 /// builds its tests while the file is being declared — before `setUpAll` has
 /// read `schemaVersion` into `currentVersion`. `the upgrade-path loop reaches
 /// the newest version` is what keeps the two in step.
-const _highestUpgradeFrom = 18;
+const _highestUpgradeFrom = 19;
 
 /// The schema every fresh install must produce. Regenerate with
 /// `dart run tool/dump_schema.dart` after a deliberate schema change — and ask

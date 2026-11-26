@@ -2511,6 +2511,11 @@ export interface CommandAction {
   /// Shows or hides the extension engine's idle share in the status bar
   /// (DEVIDLE). The app owns the setting and reports which way it went.
   devIdle?: Record<string, never>
+  /// Developer-only: puts the latest `count` contacts in a Review Set with a
+  /// sample note each, as a push a service refused would, and opens it
+  /// (DEVREVIEW). Contacts the set held beyond those leave it; `count: 0`
+  /// empties it.
+  devReview?: { count: number }
   /// Toggles an experimental feature (EXP command). The app resolves
   /// `token` against `app/experiments.yaml`'s keys and aliases and flips
   /// that experiment's persisted state; an unknown token reports an error
