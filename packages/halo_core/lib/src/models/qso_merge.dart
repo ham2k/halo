@@ -184,6 +184,9 @@ Map<String, dynamic> qsoForStation(Map<String, dynamic> qso, String stationCall)
 /// anything, and would be written with a fabricated timestamp instead.
 int? qsoStartMillis(Map<String, dynamic> qso) => _millis(qso['startAtMillis']);
 
+/// A record's end time, read as [qsoStartMillis] reads the start.
+int? qsoEndMillis(Map<String, dynamic> qso) => _millis(qso['endAtMillis']);
+
 /// Refs that belong to the operation, and the contacts without them.
 typedef HoistedRefs = ({List<Map<String, dynamic>> operationRefs, List<Map<String, dynamic>> qsos});
 

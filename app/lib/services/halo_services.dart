@@ -390,6 +390,9 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
   /// Synced through LoFi and never over peer links, so a write nudges only
   /// the sync engine.
   late final ClaimsRepository claims = ClaimsRepository(db, onChange: () => syncEngine.notifyChanged());
+
+  /// Import files and their rows (docs/design/imports.md). Not synced yet.
+  late final ImportsRepository imports = ImportsRepository(db);
   late final ClaimsService claimsService = ClaimsService.forApp(
     extensions: extensions,
     qsos: qsos,

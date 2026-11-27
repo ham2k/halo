@@ -311,16 +311,19 @@ _DecodedQsos _decodeQsos(List<QsoRow> rows, {bool skipUnreadable = false}) {
 @internal
 const qsoRowDecodeIsolateThreshold = 200;
 
-/// SQLite's default bound-variable limit is 999. `historyForCalls`'s query
-/// binds a few more params alongside the `IN` clause itself (the `deleted`/
+/// SQLite's default bound-variable limit is 999. A chunked query binds a
+/// few more params alongside the `IN` clause itself (the `deleted`/
 /// `uuid.isNull()` checks), so this stays under that with room to spare
 /// rather than pushing all the way to 999. As large as it safely can,
 /// though, not just "safe": each chunk is a full query+decode round trip,
 /// and a re-import whose `theirCall`s mostly already exist pays for a much
 /// bigger result set per chunk than a fresh one does, so fewer, larger
 /// chunks matter more here than for a fresh import's near-empty results.
+///
+/// A prime, so the counts an import's progress shows chunk by chunk do not
+/// read as round numbers.
 @internal
-const inClauseChunkSize = 900;
+const inClauseChunkSize = 887;
 
 /// Reports on THIS isolate whatever the decode healed or skipped, wherever
 /// it ran — see [_DecodedQsos] for why they travel as data.

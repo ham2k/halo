@@ -22,6 +22,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import '../../services/adif_import_plan.dart';
+import '../../services/adif_import_records.dart';
 import '../../services/adif_import_service.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/file_pick.dart';
@@ -30,6 +31,11 @@ import '../../services/hook_payloads.dart';
 import '../../services/status_bar_service.dart';
 import '../../tools/operation_title.dart';
 import '../../services/halo_services.dart';
+import '../operation_dialogs.dart' show editOneFieldDialog;
+
+// The Logs view's import shares the vault's steps through this file, as it
+// shares the station-call question.
+export '../../services/adif_import_records.dart';
 
 /// Extensions ADIF files are written with. `.adi` is the format this parses;
 /// `.adif` appears in the wild for the same thing.
@@ -144,6 +150,7 @@ Future<void> pickAndImportAdif(BuildContext context, {required HaLoServices serv
 /// were already correct, which is materially harder to undo than an append.
 Future<void> importAdifFile(BuildContext context, {required HaLoServices services, required Operation operation, required XFile file}) async {
   final t = context.t.adifImport;
+  final progressT = context.t.home.logs.import;
   final statusBar = services.statusBar;
   final filename = file.name;
 
@@ -218,9 +225,71 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
       );
     }
 
+    final AdifLog log;
+    final ImportTriage triage;
+    try {
+      // A full bar reads as finished to the status bar, which dismisses it
+      // after a delay: a phase ending is not the import ending.
+      void phase(String text, int done, int total) {
+        if (done < total) statusBar.setProgress(key: 'adifImport:status', text: text, value: done / total);
+      }
+
+      log = await parseAdifLogBytesPaced(bytes, onProgress: (done, total) => phase(t.reading(filename: filename), done, total));
+      triage = await triageAdifFile(
+        services,
+        bytes: bytes,
+        log: log,
+        filename: filename,
+        onProgress: (done, total) => phase(t.comparing(filename: filename), done, total),
+      );
+      // The hooks and the plan report no progress of their own.
+      statusBar.setMessage(
+        key: 'adifImport:status',
+        text: t.reading(filename: filename),
+      );
+    } catch (e, stack) {
+      _reportFailure(services, 'adifImport:plan', e, stack, t.failed(filename: filename, error: ErrorReportingService.messageOf(e)));
+      if (context.mounted) {
+        await _showNotice(context, t.failed(filename: filename, error: e.toString()));
+      }
+      return;
+    }
+
+    // Contacts imported into an operation belong to the station that operation
+    // runs as, whatever the file recorded — otherwise the operation's own
+    // export would claim a station it never was. An operation with no station
+    // call yet leaves the file's own calls alone.
+    //
+    // `stationCall` is ONE comma-separated field; `stationCalls` is what splits
+    // it. Passing it raw would write "N0DEV, W1AW" as a callsign onto every
+    // imported contact, and flag every record in the file as foreign because
+    // no real call equals the joined string. A multi-operator operation has no
+    // single answer to "whose contact is this", so impose nothing.
+    final stationCall = operation.stationCalls.length == 1 && operation.stationCalls.first.isNotEmpty ? operation.stationCalls.first : null;
+    var records = triage.toPlan;
+    final accountWide = importKeepsRecords(services);
+    if (stationCall == null && accountWide) {
+      final missing = recordsWithoutStationCall(records);
+      if (missing.isNotEmpty) {
+        statusBar.clear('adifImport:status');
+        if (!context.mounted) return;
+        final call = await askAdifStationCall(
+          context,
+          count: missing.length,
+          proposal: operation.stationCalls.firstWhere((call) => call.isNotEmpty, orElse: () => services.settings.operatorCall),
+        );
+        if (call == null) return;
+        records = withStationCallWhereMissing(records, call);
+        statusBar.setMessage(
+          key: 'adifImport:status',
+          text: t.reading(filename: filename),
+        );
+      }
+    }
+
     final AdifImportPlan plan;
     try {
-      plan = await _planFor(services, operation, bytes, filename);
+      plan = await _planFor(services, operation, filename, log.headers, records, triage, stationCall, accountWide: accountWide);
     } catch (e, stack) {
       _reportFailure(services, 'adifImport:plan', e, stack, t.failed(filename: filename, error: ErrorReportingService.messageOf(e)));
       if (context.mounted) {
@@ -231,33 +300,91 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
     statusBar.clear('adifImport:status');
     if (!context.mounted) return;
 
-    final decision = await _showSummary(context, plan, failedProgramNames(services.extensions.availableExtensions, plan.failedHooks));
-    if (decision == null) return;
+    final decision = await _showSummary(
+      context,
+      plan,
+      triage,
+      failedProgramNames(services.extensions.availableExtensions, plan.failedHooks),
+      keepCopy: services.settings.importKeepsCopy,
+    );
+    final keepCopy = decision?.keepCopy ?? services.settings.importKeepsCopy;
+    await rememberImportKeepsCopy(services, keepCopy);
+    // Writes the file and its rows, each naming the contact it became.
+    Future<void> recordFile({required int imported, Set<String> unwritten = const {}}) => recordAdifOutcome(
+      services,
+      triage,
+      plan,
+      imported: imported,
+      unwritten: unwritten,
+      keepCopy: keepCopy,
+      onProgress: (done, total) {
+        // A full bar reads as finished to the status bar: the import ends
+        // with the message below, not with this.
+        if (done < total) {
+          statusBar.setProgress(
+            key: 'adifImport:status',
+            text: keepCopy ? t.saving(filename: filename) : t.recording(filename: filename),
+            value: done / total,
+          );
+        }
+      },
+    );
+
+    // Closing a summary with nothing to write is going through with it: the
+    // rows still name the contacts they matched.
+    if (plan.isEmpty && decision?.import != true) await recordFile(imported: 0);
+    if (decision == null || !decision.import) {
+      statusBar.clear('adifImport:status');
+      return;
+    }
 
     statusBar.setProgress(
       key: 'adifImport:status',
       text: t.importing(filename: filename),
     );
-    final int written;
+    var written = 0;
+    // What a write that fails partway has not reached: its rows must not
+    // name contacts that were never written.
+    final unwritten = {for (final data in plan.additions) data['uuid'] as String, for (final qso in plan.merges) qso.uuid};
     try {
       // ONLY the write is guarded. Everything after it is reporting, and
       // reporting must not be able to retract a committed fact — a telemetry
       // throw once turned a successful 3,000-contact import into "could not
       // import", whose rational answer is to import again.
-      written = await services.qsos.writeBatch(
+      //
+      // A merge lands in its contact's own operation (imports.md §6), and
+      // `writeBatch` writes one operation at a time.
+      final source = QsoChangeSource.import('adif', file: filename);
+      final mergesByOperation = <String, List<Qso>>{};
+      for (final qso in plan.merges) {
+        mergesByOperation.putIfAbsent(qso.operationUuid, () => []).add(qso);
+      }
+      final here = mergesByOperation.remove(operation.uuid) ?? const <Qso>[];
+      written += await services.qsos.writeBatch(
         operationUuid: operation.uuid,
         inserts: plan.additions,
-        updates: plan.merges,
+        updates: here,
         updateBases: plan.mergeBases,
-        source: QsoChangeSource.import('adif', file: filename),
+        source: source,
       );
-    } catch (e, stack) {
-      _reportFailure(services, 'adifImport:write', e, stack, t.failed(filename: filename, error: ErrorReportingService.messageOf(e)));
-      if (context.mounted) {
-        await _showNotice(context, t.failed(filename: filename, error: e.toString()));
+      unwritten.removeAll([for (final data in plan.additions) data['uuid'], for (final qso in here) qso.uuid]);
+      for (final MapEntry(key: operationUuid, value: merges) in mergesByOperation.entries) {
+        written += await services.qsos.writeBatch(operationUuid: operationUuid, updates: merges, updateBases: plan.mergeBases, source: source);
+        unwritten.removeAll([for (final qso in merges) qso.uuid]);
       }
+    } catch (e, stack) {
+      // Each operation is its own transaction, so an earlier one may have
+      // landed: say how much, as the Logs view's import does, rather than
+      // reading as a clean failure the operator would retry whole.
+      await recordFile(imported: written, unwritten: unwritten);
+      String withProgress(String failed) =>
+          written > 0 ? '$failed\n\n${progressT.importingDetail(imported: formatNumber(written), total: formatNumber(plan.importCount))}' : failed;
+      _reportFailure(services, 'adifImport:write', e, stack, withProgress(t.failed(filename: filename, error: ErrorReportingService.messageOf(e))));
+      if (context.mounted) await _showNotice(context, withProgress(t.failed(filename: filename, error: e.toString())));
       return;
     }
+
+    await recordFile(imported: written);
 
     // Guarded for the same reason the write is, from the other direction: the
     // contacts are committed, so a throw here must not look like a failed
@@ -400,6 +527,17 @@ Future<bool?> _confirmTooMany(BuildContext context, String message) => showHaloD
   ),
 );
 
+/// What an earlier import of the file's rows means for this one: rows not
+/// imported again, and why. Shared with the Logs view's import summary.
+List<String> adifTriageLines(BuildContext context, ImportTriage triage) {
+  final t = context.t.adifImport;
+  return [
+    if (triage.unchanged > 0) t.alreadyImported(count: triage.unchanged, formatted: formatNumber(triage.unchanged)),
+    if (triage.deleted > 0) t.deletedSkipped(count: triage.deleted, formatted: formatNumber(triage.deleted)),
+    if (triage.refusedBefore > 0) t.refusedBefore(count: triage.refusedBefore, formatted: formatNumber(triage.refusedBefore)),
+  ];
+}
+
 /// The failed hooks as the operator names them — 'POTA', not 'pota'.
 ///
 /// The `'*'` sentinel is dropped rather than translated: it means no hook ran
@@ -422,35 +560,58 @@ List<String> failedProgramNames(Iterable<ExtensionInfo> available, Set<String> f
   ]..sort();
 }
 
-Future<AdifImportPlan> _planFor(HaLoServices services, Operation operation, Uint8List bytes, String filename) async {
+Future<AdifImportPlan> _planFor(
+  HaLoServices services,
+  Operation operation,
+  String filename,
+  Map<String, String> headers,
+  List<AdifRecord> records,
+  ImportTriage triage,
+  String? stationCall, {
+  required bool accountWide,
+}) async {
   final stacking = await _stackingRefTypes(services, operation);
-  final log = parseAdifLogBytes(bytes);
-  final outcome = await AdifImportService(services.extensions.host).applyHooks(log.qsos, headers: log.headers, filename: filename);
+  final outcome = await AdifImportService(services.extensions.host).applyHooks(records, headers: headers, filename: filename);
+  // Live contacts only: a merge into a soft-deleted row would count as
+  // written and stay invisible. [accountWide] (the `vault` experiment) looks
+  // across the whole account, since one contact is one QSO whichever
+  // operation holds it (imports.md §6); otherwise only this operation's.
+  final existing = accountWide
+      ? await services.qsos.contactsNear(contactLookups(outcome.records), window: qsoMergeWindow)
+      : await services.qsos.forOperation(operation.uuid);
 
   return planAdifImport(
     filename: filename,
     records: outcome.records,
-    // Live contacts only. A merge into a soft-deleted row would count as
-    // written and stay invisible.
-    existing: await services.qsos.forOperation(operation.uuid),
+    existing: existing,
     multiRefTypes: stacking.types,
     stackingTypesUnknown: stacking.unknown,
-    unusable: log.errors,
+    unusable: triage.unusable,
     failedHooks: outcome.failedHooks,
     recordsUnreachable: outcome.recordsUnreachable,
     recordsWithFailedHooks: outcome.recordsWithFailedHooks,
-    // Contacts imported into an operation belong to the station that operation
-    // runs as, whatever the file recorded — otherwise the operation's own
-    // export would claim a station it never was. An operation with no station
-    // call yet leaves the file's own calls alone.
-    //
-    // `stationCall` is ONE comma-separated field; `stationCalls` is what splits
-    // it. Passing it raw would write "N0DEV, W1AW" as a callsign onto every
-    // imported contact, and flag every record in the file as foreign because
-    // no real call equals the joined string. A multi-operator operation has no
-    // single answer to "whose contact is this", so impose nothing.
-    stationCall: operation.stationCalls.length == 1 && operation.stationCalls.first.isNotEmpty ? operation.stationCalls.first : null,
+    recordsShort: outcome.recordsShort,
+    stationCall: stationCall,
+    operationUuid: operation.uuid,
+    pinned: loggerKeyPins(triage, outcome.records, stationCall: stationCall, operationUuid: operation.uuid),
   );
+}
+
+/// Which call [count] contacts with no station call were made as — every
+/// imported contact carries one (imports.md §6). Null when the operator
+/// cancels, which cancels the import. Shared with the Logs view's import.
+Future<String?> askAdifStationCall(BuildContext context, {required int count, required String proposal}) async {
+  final t = context.t.adifImport;
+  final call = await editOneFieldDialog(
+    context,
+    title: t.stationCallTitle(count: count, formatted: formatNumber(count)),
+    fieldLabel: t.stationCallLabel,
+    fieldInitial: proposal,
+    callsign: true,
+    saveLabel: t.stationCallConfirm,
+  );
+  final trimmed = call?.trim().toUpperCase();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
 /// The ref types the extensions declare as stacking.
@@ -478,33 +639,42 @@ Future<({Set<String> types, bool unknown})> _stackingRefTypes(HaLoServices servi
   );
 }
 
-/// What the operator agreed to. Null when they cancelled.
+/// What the operator agreed to. Null when they cancelled, or dismissed the
+/// summary.
 class _ImportDecision {
+  /// False when they closed a summary with nothing to import.
+  final bool import;
   final bool addActivation;
-  const _ImportDecision({required this.addActivation});
+  final bool keepCopy;
+  const _ImportDecision({required this.import, required this.addActivation, required this.keepCopy});
 }
 
-Future<_ImportDecision?> _showSummary(BuildContext context, AdifImportPlan plan, List<String> failedPrograms) {
+Future<_ImportDecision?> _showSummary(BuildContext context, AdifImportPlan plan, ImportTriage triage, List<String> failedPrograms, {required bool keepCopy}) {
   return showHaloDialog<_ImportDecision>(
     context: context,
-    builder: (dialogContext) => _SummaryContent(plan: plan, failedPrograms: failedPrograms),
+    builder: (dialogContext) => _SummaryContent(plan: plan, triage: triage, failedPrograms: failedPrograms, keepCopy: keepCopy),
   );
 }
 
 class _SummaryContent extends StatefulWidget {
   final AdifImportPlan plan;
+  final ImportTriage triage;
 
   /// Resolved outside, because the registry that names them lives on the
   /// services and this dialog is handed only the plan.
   final List<String> failedPrograms;
 
-  const _SummaryContent({required this.plan, required this.failedPrograms});
+  /// The checkbox's first value.
+  final bool keepCopy;
+
+  const _SummaryContent({required this.plan, required this.triage, required this.failedPrograms, required this.keepCopy});
   @override
   State<_SummaryContent> createState() => _SummaryContentState();
 }
 
 class _SummaryContentState extends State<_SummaryContent> {
   bool _addActivation = false;
+  late bool _keepCopy = widget.keepCopy;
 
   @override
   Widget build(BuildContext dialogContext) {
@@ -532,10 +702,11 @@ class _SummaryContentState extends State<_SummaryContent> {
           if (plan.additions.isNotEmpty) stat(t.newContacts(count: plan.additions.length, formatted: formatNumber(plan.additions.length))),
           if (plan.merges.isNotEmpty) stat(t.merging(count: plan.merges.length, formatted: formatNumber(plan.merges.length))),
           // Counts every match, including ones `merges` leaves out because
-          // folding the file's data in changed nothing — a re-import of an
-          // unchanged file otherwise shows neither line above and reads as
+          // folding the file's data in changed nothing — a file whose contacts
+          // are already logged otherwise shows neither line above and reads as
           // though nothing in it was recognized, rather than as already logged.
           if (plan.alreadyLoggedCount > 0) stat(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount)), muted: true),
+          ...adifTriageLines(context, widget.triage).map((line) => stat(line, muted: true)),
           if (plan.unusable.isNotEmpty) stat(t.unusable(count: plan.unusable.length, formatted: formatNumber(plan.unusable.length)), muted: true),
           if (plan.undated.isNotEmpty) stat(t.noDate(count: plan.undated.length, formatted: formatNumber(plan.undated.length)), muted: true),
           if (plan.hoistedOperationRefs.isNotEmpty && !plan.isEmpty) ...[
@@ -580,19 +751,28 @@ class _SummaryContentState extends State<_SummaryContent> {
           // lost — unknown types AND a fold that will run. Re-deriving that
           // here is how the addition-fold path got missed.
           if (plan.mayDropReferences) stat(t.stackingTypesUnknown, muted: true),
-          if (plan.isEmpty && plan.refusedCount == 0) stat(t.nothingToImport),
+          if (plan.isEmpty && plan.refusedCount == 0 && widget.triage.skipped == 0) stat(t.nothingToImport),
           if (plan.foreignStations.isNotEmpty && plan.stationCall != null) _StationWarning(calls: plan.foreignStations, station: plan.stationCall!),
+          if (widget.triage.draft != null)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              dense: true,
+              value: _keepCopy,
+              onChanged: (value) => setState(() => _keepCopy = value ?? true),
+              title: Text(t.keepCopy),
+            ),
         ],
       ),
       actions: [
         if (!plan.isEmpty)
           FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(_ImportDecision(addActivation: _addActivation)),
+            onPressed: () => Navigator.of(dialogContext).pop(_ImportDecision(import: true, addActivation: _addActivation, keepCopy: _keepCopy)),
             child: Text(t.confirm),
           ),
       ],
       cancel: TextButton(
-        onPressed: () => Navigator.of(dialogContext).pop(),
+        onPressed: () => Navigator.of(dialogContext).pop(plan.isEmpty ? _ImportDecision(import: false, addActivation: false, keepCopy: _keepCopy) : null),
         // Done when there is nothing to import and so nothing to abandon,
         // Cancel when the plan would otherwise be applied.
         child: Text(plan.isEmpty ? context.t.common.done : context.t.common.cancel),

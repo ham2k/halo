@@ -72,6 +72,18 @@ class Operations extends Table {
   Set<Column> get primaryKey => {uuid};
 }
 
+/// The characters Dart's `String.trim` strips, as SQLite `char()` arguments:
+/// SQLite's own `trim` strips only spaces, and a call it leaves padded with a
+/// tab or a `\r` never equals the one the matcher compares.
+const _dartWhitespaceSql =
+    'char(9, 10, 11, 12, 13, 32, 133, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279)';
+
+/// `their_call` normalized as `qsosAreSameContact` normalizes a call (for
+/// ASCII calls), as `qsos_their_call_matched_start` indexes it. A query
+/// using that index states it in exactly these words, or SQLite does not
+/// match the two.
+const kTheirCallMatchedSql = 'upper(trim(their_call, $_dartWhitespaceSql))';
+
 @DataClassName('QsoRow')
 @TableIndex(name: 'qsos_operation_start', columns: {#operation, #startAtMillis})
 @TableIndex(name: 'qsos_their_call_start', columns: {#theirCall, #startAtMillis})
@@ -83,6 +95,10 @@ class Operations extends Table {
 // Not a partial index: drift binds `synced = ?` as a variable, which SQLite
 // cannot match to an index's own WHERE at plan time.
 @TableIndex(name: 'qsos_synced_start', columns: {#synced, #startAtMillis})
+// An import's candidates (`contactsNear`), by the other station's call as the
+// matcher reads it: `their_call` is stored as the contact carried it, so
+// `qsos_their_call_start` misses a contact logged as `k1abc` or `K1ABC `.
+@TableIndex.sql('CREATE INDEX qsos_their_call_matched_start ON qsos ($kTheirCallMatchedSql, start_at_millis)')
 class Qsos extends Table {
   TextColumn get uuid => text()();
   TextColumn get operation => text()();
@@ -405,14 +421,117 @@ class ReviewSets extends Table {
   Set<Column> get primaryKey => {uuid};
 }
 
+/// One file an import read (docs/design/imports.md §1). Written once the
+/// operator goes through with the import; a cancelled one leaves nothing.
+///
+/// Sync-ready like `Claims`, but nothing syncs it yet.
+@DataClassName('ImportFileRow')
+class ImportFiles extends Table {
+  /// Random: the same file imported twice is two imports.
+  TextColumn get uuid => text()();
+
+  /// As the platform reported it — a label, never evidence of the format
+  /// (imports.md §8).
+  TextColumn get filename => text()();
+
+  /// `adif`.
+  TextColumn get format => text()();
+
+  /// Of the whole file.
+  TextColumn get sha256 => text()();
+  IntColumn get byteSize => integer()();
+
+  /// The file's bytes up to its first row (through `<EOH>`), and those after
+  /// its last `<EOR>`. With the rows this file first carried, in position
+  /// order, they make the file again (imports.md §4). Null when the operator
+  /// chose not to keep a copy of the file.
+  BlobColumn get headerRaw => blob().nullable()();
+  BlobColumn get trailerRaw => blob().nullable()();
+
+  /// JSON: the header fields, names lowercased.
+  TextColumn get headers => text().withDefault(const Constant('{}'))();
+
+  /// The importing device's `peerDeviceId`.
+  TextColumn get device => text().nullable()();
+
+  /// App clock — a date the operator reads (time.md §1).
+  IntColumn get importedAtMillis => integer()();
+
+  /// JSON: how the file's rows were sorted, and how many were imported once
+  /// the operator confirmed.
+  TextColumn get counts => text().withDefault(const Constant('{}'))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get synced => boolean().withDefault(const Constant(false))();
+  IntColumn get updatedAtMillis => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {uuid};
+}
+
+/// One row of an imported file, as bytes (imports.md §1–§3). Immutable apart
+/// from [qso], [refused] and `deleted`: a changed row is a new record.
+///
+/// `import_records_logger_key` finds the earlier versions of a changed row;
+/// `import_records_qso` answers which rows a contact came from.
+@DataClassName('ImportRecordRow')
+@TableIndex(name: 'import_records_logger_key', columns: {#loggerKey})
+@TableIndex(name: 'import_records_qso', columns: {#qso})
+class ImportRecords extends Table {
+  /// `importRecordUuid` of [sha256], so every device names one row the same
+  /// way; a row's second and later copies in one file take
+  /// `importRecordUuid` of `repeatSha256` instead.
+  TextColumn get uuid => text()();
+  TextColumn get sha256 => text()();
+
+  /// The row's exact bytes. Not text: a Latin-1 row decoded as UTF-8 is a
+  /// lossy copy. Null when the operator chose not to keep a copy of the file.
+  BlobColumn get raw => blob().nullable()();
+
+  /// The import file that first carried this row, and where in it (1-based).
+  TextColumn get file => text()();
+  IntColumn get position => integer()();
+
+  /// The writing logger's own id for the contact, `qrz:629033963`.
+  TextColumn get loggerKey => text().nullable()();
+
+  /// The contact this row became. Null when it was refused, or when a
+  /// reference hook failed and the next import is to read it again.
+  TextColumn get qso => text().nullable()();
+
+  /// Why the row is not a contact (an `AdifRecordProblem` name). A refused
+  /// row is not retried on a later import.
+  TextColumn get refused => text().nullable()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get synced => boolean().withDefault(const Constant(false))();
+  IntColumn get updatedAtMillis => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {uuid};
+}
+
 @DriftDatabase(
-  tables: [Operations, Qsos, OperationsBackup, QsosBackup, Lookups, Sequences, InboundCaptures, PeerEvents, PeerCursors, PeerTrust, Claims, ReviewSets],
+  tables: [
+    Operations,
+    Qsos,
+    OperationsBackup,
+    QsosBackup,
+    Lookups,
+    Sequences,
+    InboundCaptures,
+    PeerEvents,
+    PeerCursors,
+    PeerTrust,
+    Claims,
+    ReviewSets,
+    ImportFiles,
+    ImportRecords,
+  ],
 )
 class HaLoDatabase extends _$HaLoDatabase {
   HaLoDatabase(super.executor);
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -520,6 +639,13 @@ class HaLoDatabase extends _$HaLoDatabase {
         }
         if (from < 20) {
           await m.createTable(reviewSets);
+        }
+        if (from < 21) {
+          await m.createTable(importFiles);
+          await m.createTable(importRecords);
+          await m.createIndex(importRecordsLoggerKey);
+          await m.createIndex(importRecordsQso);
+          await m.createIndex(qsosTheirCallMatchedStart);
         }
       });
     },

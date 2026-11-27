@@ -45,6 +45,13 @@ import 'package:test/test.dart';
 /// `createTable` is `CREATE TABLE IF NOT EXISTS`, so that step would silently
 /// no-op instead of being exercised.
 const _undoToGetPreviousVersion = <int, List<String>>{
+  21: [
+    'DROP INDEX qsos_their_call_matched_start',
+    'DROP INDEX import_records_qso',
+    'DROP INDEX import_records_logger_key',
+    'DROP TABLE import_records',
+    'DROP TABLE import_files',
+  ],
   20: ['DROP TABLE review_sets'],
   19: ['ALTER TABLE inbound_captures DROP COLUMN sender'],
   18: ['ALTER TABLE operations DROP COLUMN status'],
@@ -84,7 +91,7 @@ const _undoToGetPreviousVersion = <int, List<String>>{
 /// builds its tests while the file is being declared — before `setUpAll` has
 /// read `schemaVersion` into `currentVersion`. `the upgrade-path loop reaches
 /// the newest version` is what keeps the two in step.
-const _highestUpgradeFrom = 19;
+const _highestUpgradeFrom = 20;
 
 /// The schema every fresh install must produce. Regenerate with
 /// `dart run tool/dump_schema.dart` after a deliberate schema change — and ask
@@ -732,6 +739,7 @@ void main() {
       expect(upgradedIndexes, contains('qsos_their_call_start'));
       expect(upgradedIndexes, contains('qsos_operation_counters'));
       expect(upgradedIndexes, contains('qsos_synced_start'));
+      expect(upgradedIndexes, contains('import_records_logger_key'));
       expect(upgradedIndexes, freshIndexes);
     });
   });

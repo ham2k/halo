@@ -213,3 +213,10 @@ experiments:
     name: Review Sets
     description: Keep the contacts a push could not send, with what was wrong with each, to review and fix from Logs.
     private: true
+  # The import vault (docs/design/imports.md): every ADIF import keeps the
+  # file it read and a record of each row, and a re-import skips the rows an
+  # earlier one brought in. Gated while what it stores, and how it will sync,
+  # settle.
+  - key: vault
+    name: Import Vault
+    description: Keep each imported ADIF file, and bring in only what changed when it is imported again.

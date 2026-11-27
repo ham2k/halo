@@ -3257,10 +3257,25 @@ class Translations$adifImport$en {
 	/// en: 'Reading ${filename}…'
 	String reading({required Object filename}) => 'Reading ${filename}…';
 
+	/// en: 'Comparing ${filename} with earlier imports…'
+	String comparing({required Object filename}) => 'Comparing ${filename} with earlier imports…';
+
+	/// en: 'Keeping a copy of ${filename}…'
+	String saving({required Object filename}) => 'Keeping a copy of ${filename}…';
+
+	/// en: 'Noting what was imported from ${filename}…'
+	String recording({required Object filename}) => 'Noting what was imported from ${filename}…';
+
 	/// en: '(one) {${count} QSO in this file} (other) {${formatted} QSOs in this file}'
 	String totalInFile({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
 		one: '${count} QSO in this file',
 		other: '${formatted} QSOs in this file',
+	);
+
+	/// en: '(one) {${count} QSO in this file, ${unique} unique} (other) {${formatted} QSOs in this file, ${unique} unique}'
+	String totalInFileUnique({required num count, required Object unique, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${count} QSO in this file, ${unique} unique',
+		other: '${formatted} QSOs in this file, ${unique} unique',
 	);
 
 	/// en: '(one) {${count} already in your log} (other) {${formatted} already in your log}'
@@ -3274,6 +3289,36 @@ class Translations$adifImport$en {
 		one: '${count} you deleted stays deleted',
 		other: '${formatted} you deleted stay deleted',
 	);
+
+	/// en: '(one) {${count} already imported from an earlier file} (other) {${formatted} already imported from an earlier file}'
+	String alreadyImported({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${count} already imported from an earlier file',
+		other: '${formatted} already imported from an earlier file',
+	);
+
+	/// en: '(one) {${count} refused by an earlier import} (other) {${formatted} refused by an earlier import}'
+	String refusedBefore({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${count} refused by an earlier import',
+		other: '${formatted} refused by an earlier import',
+	);
+
+	/// en: '(one) {${count} deleted from your log, so not imported again} (other) {${formatted} deleted from your log, so not imported again}'
+	String deletedSkipped({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${count} deleted from your log, so not imported again',
+		other: '${formatted} deleted from your log, so not imported again',
+	);
+
+	/// en: '(one) {${count} QSO does not say which call it was made with} (other) {${formatted} QSOs do not say which call they were made with}'
+	String stationCallTitle({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${count} QSO does not say which call it was made with',
+		other: '${formatted} QSOs do not say which call they were made with',
+	);
+
+	/// en: 'Import them as'
+	String get stationCallLabel => 'Import them as';
+
+	/// en: 'Continue'
+	String get stationCallConfirm => 'Continue';
 
 	/// en: '(one) {${count} will be imported} (other) {${formatted} will be imported}'
 	String willImport({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
@@ -3358,6 +3403,12 @@ class Translations$adifImport$en {
 
 	/// en: 'Add it to this operation'
 	String get addActivation => 'Add it to this operation';
+
+	/// en: 'Keep a copy of the original ADIF records'
+	String get keepCopy => 'Keep a copy of the original ADIF records';
+
+	/// en: 'The record of importing ${filename} could not be saved. Importing the file again will check its QSOs again.'
+	String recordFailed({required Object filename}) => 'The record of importing ${filename} could not be saved. Importing the file again will check its QSOs again.';
 
 	/// en: 'Only ${written} of ${planned} could be applied — the log changed while you were deciding.'
 	String shortfall({required Object written, required Object planned}) => 'Only ${written} of ${planned} could be applied — the log changed while you were deciding.';
@@ -9595,6 +9646,18 @@ class Translations$home$logs$import$en {
 	/// en: 'Reading ADIF file…'
 	String get readingTitle => 'Reading ADIF file…';
 
+	/// en: 'Reading contacts…'
+	String get parsingTitle => 'Reading contacts…';
+
+	/// en: 'Comparing with earlier imports…'
+	String get comparingTitle => 'Comparing with earlier imports…';
+
+	/// en: 'Keeping a copy of the file…'
+	String get savingTitle => 'Keeping a copy of the file…';
+
+	/// en: 'Noting what was imported…'
+	String get recordingTitle => 'Noting what was imported…';
+
 	/// en: 'Checking for duplicates…'
 	String get checkingTitle => 'Checking for duplicates…';
 
@@ -9606,6 +9669,15 @@ class Translations$home$logs$import$en {
 
 	/// en: '${done} of ${total} checked'
 	String checkingDetail({required Object done, required Object total}) => '${done} of ${total} checked';
+
+	/// en: '${done} of ${total} Kb'
+	String parsingDetail({required Object done, required Object total}) => '${done} of ${total} Kb';
+
+	/// en: '${done} of ${total} compared'
+	String comparingDetail({required Object done, required Object total}) => '${done} of ${total} compared';
+
+	/// en: '${done} of ${total} saved'
+	String savingDetail({required Object done, required Object total}) => '${done} of ${total} saved';
 
 	/// en: '${imported} imported, out of ${total}'
 	String importingDetail({required Object imported, required Object total}) => '${imported} imported, out of ${total}';
@@ -13062,10 +13134,17 @@ extension on Translations {
 			'home.logs.import.skippedOne' => '1 record could not be read',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} records could not be read',
 			'home.logs.import.readingTitle' => 'Reading ADIF file…',
+			'home.logs.import.parsingTitle' => 'Reading contacts…',
+			'home.logs.import.comparingTitle' => 'Comparing with earlier imports…',
+			'home.logs.import.savingTitle' => 'Keeping a copy of the file…',
+			'home.logs.import.recordingTitle' => 'Noting what was imported…',
 			'home.logs.import.checkingTitle' => 'Checking for duplicates…',
 			'home.logs.import.importingTitle' => 'Importing QSOs…',
 			'home.logs.import.readingDetail' => ({required Object kb}) => '${kb} Kb',
 			'home.logs.import.checkingDetail' => ({required Object done, required Object total}) => '${done} of ${total} checked',
+			'home.logs.import.parsingDetail' => ({required Object done, required Object total}) => '${done} of ${total} Kb',
+			'home.logs.import.comparingDetail' => ({required Object done, required Object total}) => '${done} of ${total} compared',
+			'home.logs.import.savingDetail' => ({required Object done, required Object total}) => '${done} of ${total} saved',
 			'home.logs.import.importingDetail' => ({required Object imported, required Object total}) => '${imported} imported, out of ${total}',
 			'home.logs.review.sheet' => 'Review Sets',
 			'home.logs.review.title' => 'Review',
@@ -13249,6 +13328,8 @@ extension on Translations {
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
 			'operation.layout.panelSettingsAction' => 'Panel Settings',
 			'operation.layout.panelImportFile' => 'Import from File…',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panelExportFile' => 'Export to File…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'Saved to ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'Couldn\'t save the file: ${error}',
@@ -13256,8 +13337,6 @@ extension on Translations {
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} could not take that file',
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} could not do ${entry}',
 			'operation.layout.panelSettingsFailed' => ({required Object panel}) => '${panel} could not keep its settings',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.viewName' => 'Operation View',
 			'operation.layout.viewOptions' => 'View layout options',
 			'operation.layout.viewTitleBuiltIn' => 'This view is built into the app, and so is its name',
@@ -13763,6 +13842,8 @@ extension on Translations {
 			'map.postcard.share' => 'Share',
 			'map.postcard.copy' => 'Copy',
 			'map.postcard.copied' => 'Copied to the clipboard',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.saved' => ({required Object path}) => 'Saved to ${path}',
 			'map.postcard.downloaded' => ({required Object name}) => 'Downloaded ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'Saved ${count} images to ${path}',
@@ -13770,8 +13851,6 @@ extension on Translations {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'Save to Photos',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.saveToGallery' => 'Save to Gallery',
 			'map.postcard.saveToFiles' => 'Save to Files…',
 			'map.postcard.savedToPhotos' => 'Saved to Photos',
@@ -14277,6 +14356,8 @@ extension on Translations {
 			'settings.radio.pttKey.title' => 'Control PTT with Keyboard',
 			'settings.radio.pttKey.modes.off' => 'No',
 			'settings.radio.pttKey.modes.toggle' => 'Toggle',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.modes.hold' => 'Hold',
 			'settings.radio.pttKey.descriptions.off' => 'The keyboard does not key the radio.',
 			'settings.radio.pttKey.descriptions.toggle' => 'In Phone modes, the PTT key keys the radio and pressing it again unkeys it. It unkeys by itself after a minute.',
@@ -14284,8 +14365,6 @@ extension on Translations {
 			'settings.radio.pttKey.key' => 'PTT Key',
 			'settings.radio.pttKey.pill' => 'TX',
 			'settings.radio.pttKey.transmitting' => 'Transmitting',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.smartVfoSnap.title' => 'Smart VFO Snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'Staying exactly where you tuned it.',
@@ -14791,6 +14870,8 @@ extension on Translations {
 			'settings.station.reportModelRequired' => 'A model is required',
 			'settings.station.reportOutcome' => 'How did it go?',
 			'settings.station.reportOutcomeWorks' => 'Worked well',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportOutcomeIssues' => 'Worked, with issues',
 			'settings.station.reportOutcomeFails' => 'Didn\'t work at all',
 			'settings.station.reportOutcomeRequired' => 'Please tell us how it went',
@@ -14798,8 +14879,6 @@ extension on Translations {
 			'settings.station.reportCommentsPlaceholder' => 'What worked, what didn\'t, anything that surprised you.',
 			'settings.station.reportHints' => 'Troubleshooting hints',
 			'settings.station.reportHintsPlaceholder' => 'Want to suggest some troubleshooting hints for other users?',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportSend' => 'Send report',
 			'settings.station.reportSending' => 'Sending your report…',
 			'settings.station.reportSent' => ({required Object ref}) => 'Thanks — your report was filed as ${ref}.',
@@ -15305,6 +15384,8 @@ extension on Translations {
 			'settings.station.midi.stepCw' => 'CW step',
 			'settings.station.midi.pttHold' => 'Hold',
 			'settings.station.midi.pttToggle' => 'Toggle',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.pttMode' => 'PTT mode',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} settings',
 			'settings.station.midi.control.cc' => ({required Object number, required Object channel}) => 'CC ${number} · ch ${channel}',
@@ -15312,8 +15393,6 @@ extension on Translations {
 			'settings.station.midi.control.pb' => ({required Object channel}) => 'Pitch bend · ch ${channel}',
 			'settings.station.midi.targets.vfoCoarse' => 'VFO Coarse',
 			'settings.station.midi.targets.vfoFine' => 'VFO Fine',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.ptt' => 'PTT',
 			'settings.station.midi.targets.power' => 'Power',
 			'settings.station.midi.targets.wpm' => 'Keyer Speed',
@@ -15819,6 +15898,8 @@ extension on Translations {
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'Imported ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
 			'sets.problemUnreadable' => 'it is not a set file',
 			'sets.problemWrongKind' => 'it holds a different kind of set',
@@ -15826,8 +15907,6 @@ extension on Translations {
 			'sets.problemMalformed' => 'parts of it are damaged',
 			'sets.extensionsFolder' => 'Extensions',
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} comes from the ${extension} extension.\nTo make changes, duplicate it in ${manage} and use the copy.',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.title' => 'Keyboard Shortcuts',
 			'keyboardShortcuts.description' => 'Customize key mappings',
 			'keyboardShortcuts.search' => 'Search commands and keys',
@@ -16149,9 +16228,19 @@ extension on Translations {
 			'qsonImport.busy' => 'An import is already running. Wait for it to finish before starting another.',
 			'adifImport.title' => 'Import QSOs from ADIF',
 			'adifImport.reading' => ({required Object filename}) => 'Reading ${filename}…',
+			'adifImport.comparing' => ({required Object filename}) => 'Comparing ${filename} with earlier imports…',
+			'adifImport.saving' => ({required Object filename}) => 'Keeping a copy of ${filename}…',
+			'adifImport.recording' => ({required Object filename}) => 'Noting what was imported from ${filename}…',
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO in this file', other: '${formatted} QSOs in this file', ), 
+			'adifImport.totalInFileUnique' => ({required num count, required Object unique, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO in this file, ${unique} unique', other: '${formatted} QSOs in this file, ${unique} unique', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 
 			'adifImport.keptDeleted' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} you deleted stays deleted', other: '${formatted} you deleted stay deleted', ), 
+			'adifImport.alreadyImported' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} already imported from an earlier file', other: '${formatted} already imported from an earlier file', ), 
+			'adifImport.refusedBefore' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} refused by an earlier import', other: '${formatted} refused by an earlier import', ), 
+			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} deleted from your log, so not imported again', other: '${formatted} deleted from your log, so not imported again', ), 
+			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO does not say which call it was made with', other: '${formatted} QSOs do not say which call they were made with', ), 
+			'adifImport.stationCallLabel' => 'Import them as',
+			'adifImport.stationCallConfirm' => 'Continue',
 			'adifImport.willImport' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} will be imported', other: '${formatted} will be imported', ), 
 			'adifImport.newContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} new contact', other: '${formatted} new contacts', ), 
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} will merge with an existing contact', other: '${formatted} will merge with existing contacts', ), 
@@ -16171,6 +16260,8 @@ extension on Translations {
 			'adifImport.noDate' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} has no date and cannot be imported', other: '${formatted} have no date and cannot be imported', ), 
 			'adifImport.activationFound' => ({required Object refs}) => 'This file records an activation of ${refs}.',
 			'adifImport.addActivation' => 'Add it to this operation',
+			'adifImport.keepCopy' => 'Keep a copy of the original ADIF records',
+			'adifImport.recordFailed' => ({required Object filename}) => 'The record of importing ${filename} could not be saved. Importing the file again will check its QSOs again.',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Only ${written} of ${planned} could be applied — the log changed while you were deciding.',
 			'adifImport.busy' => 'An import is already running. Wait for it to finish before starting another.',
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} has more than ${limit} QSOs, the most an operation can import at a time.',

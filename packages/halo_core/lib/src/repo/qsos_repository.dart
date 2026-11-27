@@ -464,7 +464,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
         // complete while a record deleted since the plan was built silently
         // didn't land.
         //
-        // Chunked at [inClauseChunkSize], the same as [historyForCalls] — a
+        // Chunked at [inClauseChunkSize] — a
         // caller that hands a large re-import's merges straight through
         // (`adif_import_flow.dart` does not chunk its own `writeBatch` call)
         // would otherwise build one `IN` clause with one bound variable per
@@ -478,7 +478,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
             // No snapshots to reconcile against, no history to record: the
             // uuid projection is all the check needs. Selecting full rows here would jsonDecode
             // every target's blob inline, mid-transaction — the same decode
-            // [historyForCalls] routes through an isolate above 200 rows —
+            // [qsosFromRows] routes through an isolate above 200 rows —
             // and a single corrupt blob would abort a batch whose UPDATE
             // would have overwritten it anyway.
             final rows =

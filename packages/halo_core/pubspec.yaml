@@ -10,6 +10,8 @@ dependencies:
   # The app clock's one real read goes through `clock.now()` — DateTime.now()
   # in production, the fake clock inside `fakeAsync` (docs/design/time.md §7).
   clock: ^1.1.1
+  # Import rows and files are named by their sha256 (docs/design/imports.md).
+  crypto: ^3.0.7
   drift: ^2.35.4
   meta: ^1.15.0
   path: ^1.9.0

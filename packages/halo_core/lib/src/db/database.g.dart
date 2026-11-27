@@ -6458,6 +6458,1512 @@ class ReviewSetsCompanion extends UpdateCompanion<ReviewSetRow> {
   }
 }
 
+class $ImportFilesTable extends ImportFiles
+    with TableInfo<$ImportFilesTable, ImportFileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _filenameMeta = const VerificationMeta(
+    'filename',
+  );
+  @override
+  late final GeneratedColumn<String> filename = GeneratedColumn<String>(
+    'filename',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _formatMeta = const VerificationMeta('format');
+  @override
+  late final GeneratedColumn<String> format = GeneratedColumn<String>(
+    'format',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _byteSizeMeta = const VerificationMeta(
+    'byteSize',
+  );
+  @override
+  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>(
+    'byte_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _headerRawMeta = const VerificationMeta(
+    'headerRaw',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> headerRaw = GeneratedColumn<Uint8List>(
+    'header_raw',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _trailerRawMeta = const VerificationMeta(
+    'trailerRaw',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> trailerRaw = GeneratedColumn<Uint8List>(
+    'trailer_raw',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _headersMeta = const VerificationMeta(
+    'headers',
+  );
+  @override
+  late final GeneratedColumn<String> headers = GeneratedColumn<String>(
+    'headers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _deviceMeta = const VerificationMeta('device');
+  @override
+  late final GeneratedColumn<String> device = GeneratedColumn<String>(
+    'device',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _importedAtMillisMeta = const VerificationMeta(
+    'importedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> importedAtMillis = GeneratedColumn<int>(
+    'imported_at_millis',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _countsMeta = const VerificationMeta('counts');
+  @override
+  late final GeneratedColumn<String> counts = GeneratedColumn<String>(
+    'counts',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
+  @override
+  late final GeneratedColumn<bool> synced = GeneratedColumn<bool>(
+    'synced',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
+    'updated_at_millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    filename,
+    format,
+    sha256,
+    byteSize,
+    headerRaw,
+    trailerRaw,
+    headers,
+    device,
+    importedAtMillis,
+    counts,
+    deleted,
+    synced,
+    updatedAtMillis,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'import_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportFileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('filename')) {
+      context.handle(
+        _filenameMeta,
+        filename.isAcceptableOrUnknown(data['filename']!, _filenameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_filenameMeta);
+    }
+    if (data.containsKey('format')) {
+      context.handle(
+        _formatMeta,
+        format.isAcceptableOrUnknown(data['format']!, _formatMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_formatMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('byte_size')) {
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_byteSizeMeta);
+    }
+    if (data.containsKey('header_raw')) {
+      context.handle(
+        _headerRawMeta,
+        headerRaw.isAcceptableOrUnknown(data['header_raw']!, _headerRawMeta),
+      );
+    }
+    if (data.containsKey('trailer_raw')) {
+      context.handle(
+        _trailerRawMeta,
+        trailerRaw.isAcceptableOrUnknown(data['trailer_raw']!, _trailerRawMeta),
+      );
+    }
+    if (data.containsKey('headers')) {
+      context.handle(
+        _headersMeta,
+        headers.isAcceptableOrUnknown(data['headers']!, _headersMeta),
+      );
+    }
+    if (data.containsKey('device')) {
+      context.handle(
+        _deviceMeta,
+        device.isAcceptableOrUnknown(data['device']!, _deviceMeta),
+      );
+    }
+    if (data.containsKey('imported_at_millis')) {
+      context.handle(
+        _importedAtMillisMeta,
+        importedAtMillis.isAcceptableOrUnknown(
+          data['imported_at_millis']!,
+          _importedAtMillisMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_importedAtMillisMeta);
+    }
+    if (data.containsKey('counts')) {
+      context.handle(
+        _countsMeta,
+        counts.isAcceptableOrUnknown(data['counts']!, _countsMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('synced')) {
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
+    }
+    if (data.containsKey('updated_at_millis')) {
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  ImportFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportFileRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      filename: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}filename'],
+      )!,
+      format: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}format'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      )!,
+      headerRaw: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}header_raw'],
+      ),
+      trailerRaw: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}trailer_raw'],
+      ),
+      headers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}headers'],
+      )!,
+      device: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device'],
+      ),
+      importedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}imported_at_millis'],
+      )!,
+      counts: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}counts'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
+    );
+  }
+
+  @override
+  $ImportFilesTable createAlias(String alias) {
+    return $ImportFilesTable(attachedDatabase, alias);
+  }
+}
+
+class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
+  /// Random: the same file imported twice is two imports.
+  final String uuid;
+
+  /// As the platform reported it — a label, never evidence of the format
+  /// (imports.md §8).
+  final String filename;
+
+  /// `adif`.
+  final String format;
+
+  /// Of the whole file.
+  final String sha256;
+  final int byteSize;
+
+  /// The file's bytes up to its first row (through `<EOH>`), and those after
+  /// its last `<EOR>`. With the rows this file first carried, in position
+  /// order, they make the file again (imports.md §4). Null when the operator
+  /// chose not to keep a copy of the file.
+  final Uint8List? headerRaw;
+  final Uint8List? trailerRaw;
+
+  /// JSON: the header fields, names lowercased.
+  final String headers;
+
+  /// The importing device's `peerDeviceId`.
+  final String? device;
+
+  /// App clock — a date the operator reads (time.md §1).
+  final int importedAtMillis;
+
+  /// JSON: how the file's rows were sorted, and how many were imported once
+  /// the operator confirmed.
+  final String counts;
+  final bool deleted;
+  final bool synced;
+  final int? updatedAtMillis;
+  const ImportFileRow({
+    required this.uuid,
+    required this.filename,
+    required this.format,
+    required this.sha256,
+    required this.byteSize,
+    this.headerRaw,
+    this.trailerRaw,
+    required this.headers,
+    this.device,
+    required this.importedAtMillis,
+    required this.counts,
+    required this.deleted,
+    required this.synced,
+    this.updatedAtMillis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    map['filename'] = Variable<String>(filename);
+    map['format'] = Variable<String>(format);
+    map['sha256'] = Variable<String>(sha256);
+    map['byte_size'] = Variable<int>(byteSize);
+    if (!nullToAbsent || headerRaw != null) {
+      map['header_raw'] = Variable<Uint8List>(headerRaw);
+    }
+    if (!nullToAbsent || trailerRaw != null) {
+      map['trailer_raw'] = Variable<Uint8List>(trailerRaw);
+    }
+    map['headers'] = Variable<String>(headers);
+    if (!nullToAbsent || device != null) {
+      map['device'] = Variable<String>(device);
+    }
+    map['imported_at_millis'] = Variable<int>(importedAtMillis);
+    map['counts'] = Variable<String>(counts);
+    map['deleted'] = Variable<bool>(deleted);
+    map['synced'] = Variable<bool>(synced);
+    if (!nullToAbsent || updatedAtMillis != null) {
+      map['updated_at_millis'] = Variable<int>(updatedAtMillis);
+    }
+    return map;
+  }
+
+  ImportFilesCompanion toCompanion(bool nullToAbsent) {
+    return ImportFilesCompanion(
+      uuid: Value(uuid),
+      filename: Value(filename),
+      format: Value(format),
+      sha256: Value(sha256),
+      byteSize: Value(byteSize),
+      headerRaw: headerRaw == null && nullToAbsent
+          ? const Value.absent()
+          : Value(headerRaw),
+      trailerRaw: trailerRaw == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trailerRaw),
+      headers: Value(headers),
+      device: device == null && nullToAbsent
+          ? const Value.absent()
+          : Value(device),
+      importedAtMillis: Value(importedAtMillis),
+      counts: Value(counts),
+      deleted: Value(deleted),
+      synced: Value(synced),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
+    );
+  }
+
+  factory ImportFileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportFileRow(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      filename: serializer.fromJson<String>(json['filename']),
+      format: serializer.fromJson<String>(json['format']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      byteSize: serializer.fromJson<int>(json['byteSize']),
+      headerRaw: serializer.fromJson<Uint8List?>(json['headerRaw']),
+      trailerRaw: serializer.fromJson<Uint8List?>(json['trailerRaw']),
+      headers: serializer.fromJson<String>(json['headers']),
+      device: serializer.fromJson<String?>(json['device']),
+      importedAtMillis: serializer.fromJson<int>(json['importedAtMillis']),
+      counts: serializer.fromJson<String>(json['counts']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      synced: serializer.fromJson<bool>(json['synced']),
+      updatedAtMillis: serializer.fromJson<int?>(json['updatedAtMillis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'filename': serializer.toJson<String>(filename),
+      'format': serializer.toJson<String>(format),
+      'sha256': serializer.toJson<String>(sha256),
+      'byteSize': serializer.toJson<int>(byteSize),
+      'headerRaw': serializer.toJson<Uint8List?>(headerRaw),
+      'trailerRaw': serializer.toJson<Uint8List?>(trailerRaw),
+      'headers': serializer.toJson<String>(headers),
+      'device': serializer.toJson<String?>(device),
+      'importedAtMillis': serializer.toJson<int>(importedAtMillis),
+      'counts': serializer.toJson<String>(counts),
+      'deleted': serializer.toJson<bool>(deleted),
+      'synced': serializer.toJson<bool>(synced),
+      'updatedAtMillis': serializer.toJson<int?>(updatedAtMillis),
+    };
+  }
+
+  ImportFileRow copyWith({
+    String? uuid,
+    String? filename,
+    String? format,
+    String? sha256,
+    int? byteSize,
+    Value<Uint8List?> headerRaw = const Value.absent(),
+    Value<Uint8List?> trailerRaw = const Value.absent(),
+    String? headers,
+    Value<String?> device = const Value.absent(),
+    int? importedAtMillis,
+    String? counts,
+    bool? deleted,
+    bool? synced,
+    Value<int?> updatedAtMillis = const Value.absent(),
+  }) => ImportFileRow(
+    uuid: uuid ?? this.uuid,
+    filename: filename ?? this.filename,
+    format: format ?? this.format,
+    sha256: sha256 ?? this.sha256,
+    byteSize: byteSize ?? this.byteSize,
+    headerRaw: headerRaw.present ? headerRaw.value : this.headerRaw,
+    trailerRaw: trailerRaw.present ? trailerRaw.value : this.trailerRaw,
+    headers: headers ?? this.headers,
+    device: device.present ? device.value : this.device,
+    importedAtMillis: importedAtMillis ?? this.importedAtMillis,
+    counts: counts ?? this.counts,
+    deleted: deleted ?? this.deleted,
+    synced: synced ?? this.synced,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
+  );
+  ImportFileRow copyWithCompanion(ImportFilesCompanion data) {
+    return ImportFileRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      filename: data.filename.present ? data.filename.value : this.filename,
+      format: data.format.present ? data.format.value : this.format,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
+      headerRaw: data.headerRaw.present ? data.headerRaw.value : this.headerRaw,
+      trailerRaw: data.trailerRaw.present
+          ? data.trailerRaw.value
+          : this.trailerRaw,
+      headers: data.headers.present ? data.headers.value : this.headers,
+      device: data.device.present ? data.device.value : this.device,
+      importedAtMillis: data.importedAtMillis.present
+          ? data.importedAtMillis.value
+          : this.importedAtMillis,
+      counts: data.counts.present ? data.counts.value : this.counts,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      synced: data.synced.present ? data.synced.value : this.synced,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportFileRow(')
+          ..write('uuid: $uuid, ')
+          ..write('filename: $filename, ')
+          ..write('format: $format, ')
+          ..write('sha256: $sha256, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('headerRaw: $headerRaw, ')
+          ..write('trailerRaw: $trailerRaw, ')
+          ..write('headers: $headers, ')
+          ..write('device: $device, ')
+          ..write('importedAtMillis: $importedAtMillis, ')
+          ..write('counts: $counts, ')
+          ..write('deleted: $deleted, ')
+          ..write('synced: $synced, ')
+          ..write('updatedAtMillis: $updatedAtMillis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    uuid,
+    filename,
+    format,
+    sha256,
+    byteSize,
+    $driftBlobEquality.hash(headerRaw),
+    $driftBlobEquality.hash(trailerRaw),
+    headers,
+    device,
+    importedAtMillis,
+    counts,
+    deleted,
+    synced,
+    updatedAtMillis,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportFileRow &&
+          other.uuid == this.uuid &&
+          other.filename == this.filename &&
+          other.format == this.format &&
+          other.sha256 == this.sha256 &&
+          other.byteSize == this.byteSize &&
+          $driftBlobEquality.equals(other.headerRaw, this.headerRaw) &&
+          $driftBlobEquality.equals(other.trailerRaw, this.trailerRaw) &&
+          other.headers == this.headers &&
+          other.device == this.device &&
+          other.importedAtMillis == this.importedAtMillis &&
+          other.counts == this.counts &&
+          other.deleted == this.deleted &&
+          other.synced == this.synced &&
+          other.updatedAtMillis == this.updatedAtMillis);
+}
+
+class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
+  final Value<String> uuid;
+  final Value<String> filename;
+  final Value<String> format;
+  final Value<String> sha256;
+  final Value<int> byteSize;
+  final Value<Uint8List?> headerRaw;
+  final Value<Uint8List?> trailerRaw;
+  final Value<String> headers;
+  final Value<String?> device;
+  final Value<int> importedAtMillis;
+  final Value<String> counts;
+  final Value<bool> deleted;
+  final Value<bool> synced;
+  final Value<int?> updatedAtMillis;
+  final Value<int> rowid;
+  const ImportFilesCompanion({
+    this.uuid = const Value.absent(),
+    this.filename = const Value.absent(),
+    this.format = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.byteSize = const Value.absent(),
+    this.headerRaw = const Value.absent(),
+    this.trailerRaw = const Value.absent(),
+    this.headers = const Value.absent(),
+    this.device = const Value.absent(),
+    this.importedAtMillis = const Value.absent(),
+    this.counts = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.synced = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImportFilesCompanion.insert({
+    required String uuid,
+    required String filename,
+    required String format,
+    required String sha256,
+    required int byteSize,
+    this.headerRaw = const Value.absent(),
+    this.trailerRaw = const Value.absent(),
+    this.headers = const Value.absent(),
+    this.device = const Value.absent(),
+    required int importedAtMillis,
+    this.counts = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.synced = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : uuid = Value(uuid),
+       filename = Value(filename),
+       format = Value(format),
+       sha256 = Value(sha256),
+       byteSize = Value(byteSize),
+       importedAtMillis = Value(importedAtMillis);
+  static Insertable<ImportFileRow> custom({
+    Expression<String>? uuid,
+    Expression<String>? filename,
+    Expression<String>? format,
+    Expression<String>? sha256,
+    Expression<int>? byteSize,
+    Expression<Uint8List>? headerRaw,
+    Expression<Uint8List>? trailerRaw,
+    Expression<String>? headers,
+    Expression<String>? device,
+    Expression<int>? importedAtMillis,
+    Expression<String>? counts,
+    Expression<bool>? deleted,
+    Expression<bool>? synced,
+    Expression<int>? updatedAtMillis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (filename != null) 'filename': filename,
+      if (format != null) 'format': format,
+      if (sha256 != null) 'sha256': sha256,
+      if (byteSize != null) 'byte_size': byteSize,
+      if (headerRaw != null) 'header_raw': headerRaw,
+      if (trailerRaw != null) 'trailer_raw': trailerRaw,
+      if (headers != null) 'headers': headers,
+      if (device != null) 'device': device,
+      if (importedAtMillis != null) 'imported_at_millis': importedAtMillis,
+      if (counts != null) 'counts': counts,
+      if (deleted != null) 'deleted': deleted,
+      if (synced != null) 'synced': synced,
+      if (updatedAtMillis != null) 'updated_at_millis': updatedAtMillis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImportFilesCompanion copyWith({
+    Value<String>? uuid,
+    Value<String>? filename,
+    Value<String>? format,
+    Value<String>? sha256,
+    Value<int>? byteSize,
+    Value<Uint8List?>? headerRaw,
+    Value<Uint8List?>? trailerRaw,
+    Value<String>? headers,
+    Value<String?>? device,
+    Value<int>? importedAtMillis,
+    Value<String>? counts,
+    Value<bool>? deleted,
+    Value<bool>? synced,
+    Value<int?>? updatedAtMillis,
+    Value<int>? rowid,
+  }) {
+    return ImportFilesCompanion(
+      uuid: uuid ?? this.uuid,
+      filename: filename ?? this.filename,
+      format: format ?? this.format,
+      sha256: sha256 ?? this.sha256,
+      byteSize: byteSize ?? this.byteSize,
+      headerRaw: headerRaw ?? this.headerRaw,
+      trailerRaw: trailerRaw ?? this.trailerRaw,
+      headers: headers ?? this.headers,
+      device: device ?? this.device,
+      importedAtMillis: importedAtMillis ?? this.importedAtMillis,
+      counts: counts ?? this.counts,
+      deleted: deleted ?? this.deleted,
+      synced: synced ?? this.synced,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (filename.present) {
+      map['filename'] = Variable<String>(filename.value);
+    }
+    if (format.present) {
+      map['format'] = Variable<String>(format.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (byteSize.present) {
+      map['byte_size'] = Variable<int>(byteSize.value);
+    }
+    if (headerRaw.present) {
+      map['header_raw'] = Variable<Uint8List>(headerRaw.value);
+    }
+    if (trailerRaw.present) {
+      map['trailer_raw'] = Variable<Uint8List>(trailerRaw.value);
+    }
+    if (headers.present) {
+      map['headers'] = Variable<String>(headers.value);
+    }
+    if (device.present) {
+      map['device'] = Variable<String>(device.value);
+    }
+    if (importedAtMillis.present) {
+      map['imported_at_millis'] = Variable<int>(importedAtMillis.value);
+    }
+    if (counts.present) {
+      map['counts'] = Variable<String>(counts.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (synced.present) {
+      map['synced'] = Variable<bool>(synced.value);
+    }
+    if (updatedAtMillis.present) {
+      map['updated_at_millis'] = Variable<int>(updatedAtMillis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportFilesCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('filename: $filename, ')
+          ..write('format: $format, ')
+          ..write('sha256: $sha256, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('headerRaw: $headerRaw, ')
+          ..write('trailerRaw: $trailerRaw, ')
+          ..write('headers: $headers, ')
+          ..write('device: $device, ')
+          ..write('importedAtMillis: $importedAtMillis, ')
+          ..write('counts: $counts, ')
+          ..write('deleted: $deleted, ')
+          ..write('synced: $synced, ')
+          ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ImportRecordsTable extends ImportRecords
+    with TableInfo<$ImportRecordsTable, ImportRecordRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rawMeta = const VerificationMeta('raw');
+  @override
+  late final GeneratedColumn<Uint8List> raw = GeneratedColumn<Uint8List>(
+    'raw',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fileMeta = const VerificationMeta('file');
+  @override
+  late final GeneratedColumn<String> file = GeneratedColumn<String>(
+    'file',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _loggerKeyMeta = const VerificationMeta(
+    'loggerKey',
+  );
+  @override
+  late final GeneratedColumn<String> loggerKey = GeneratedColumn<String>(
+    'logger_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _qsoMeta = const VerificationMeta('qso');
+  @override
+  late final GeneratedColumn<String> qso = GeneratedColumn<String>(
+    'qso',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _refusedMeta = const VerificationMeta(
+    'refused',
+  );
+  @override
+  late final GeneratedColumn<String> refused = GeneratedColumn<String>(
+    'refused',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
+  @override
+  late final GeneratedColumn<bool> synced = GeneratedColumn<bool>(
+    'synced',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
+    'updated_at_millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    sha256,
+    raw,
+    file,
+    position,
+    loggerKey,
+    qso,
+    refused,
+    deleted,
+    synced,
+    updatedAtMillis,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'import_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportRecordRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('raw')) {
+      context.handle(
+        _rawMeta,
+        raw.isAcceptableOrUnknown(data['raw']!, _rawMeta),
+      );
+    }
+    if (data.containsKey('file')) {
+      context.handle(
+        _fileMeta,
+        file.isAcceptableOrUnknown(data['file']!, _fileMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('logger_key')) {
+      context.handle(
+        _loggerKeyMeta,
+        loggerKey.isAcceptableOrUnknown(data['logger_key']!, _loggerKeyMeta),
+      );
+    }
+    if (data.containsKey('qso')) {
+      context.handle(
+        _qsoMeta,
+        qso.isAcceptableOrUnknown(data['qso']!, _qsoMeta),
+      );
+    }
+    if (data.containsKey('refused')) {
+      context.handle(
+        _refusedMeta,
+        refused.isAcceptableOrUnknown(data['refused']!, _refusedMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('synced')) {
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
+    }
+    if (data.containsKey('updated_at_millis')) {
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  ImportRecordRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportRecordRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      raw: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}raw'],
+      ),
+      file: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      loggerKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}logger_key'],
+      ),
+      qso: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}qso'],
+      ),
+      refused: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}refused'],
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
+    );
+  }
+
+  @override
+  $ImportRecordsTable createAlias(String alias) {
+    return $ImportRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class ImportRecordRow extends DataClass implements Insertable<ImportRecordRow> {
+  /// `importRecordUuid` of [sha256], so every device names one row the same
+  /// way; a row's second and later copies in one file take
+  /// `importRecordUuid` of `repeatSha256` instead.
+  final String uuid;
+  final String sha256;
+
+  /// The row's exact bytes. Not text: a Latin-1 row decoded as UTF-8 is a
+  /// lossy copy. Null when the operator chose not to keep a copy of the file.
+  final Uint8List? raw;
+
+  /// The import file that first carried this row, and where in it (1-based).
+  final String file;
+  final int position;
+
+  /// The writing logger's own id for the contact, `qrz:629033963`.
+  final String? loggerKey;
+
+  /// The contact this row became. Null when it was refused, or when a
+  /// reference hook failed and the next import is to read it again.
+  final String? qso;
+
+  /// Why the row is not a contact (an `AdifRecordProblem` name). A refused
+  /// row is not retried on a later import.
+  final String? refused;
+  final bool deleted;
+  final bool synced;
+  final int? updatedAtMillis;
+  const ImportRecordRow({
+    required this.uuid,
+    required this.sha256,
+    this.raw,
+    required this.file,
+    required this.position,
+    this.loggerKey,
+    this.qso,
+    this.refused,
+    required this.deleted,
+    required this.synced,
+    this.updatedAtMillis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    map['sha256'] = Variable<String>(sha256);
+    if (!nullToAbsent || raw != null) {
+      map['raw'] = Variable<Uint8List>(raw);
+    }
+    map['file'] = Variable<String>(file);
+    map['position'] = Variable<int>(position);
+    if (!nullToAbsent || loggerKey != null) {
+      map['logger_key'] = Variable<String>(loggerKey);
+    }
+    if (!nullToAbsent || qso != null) {
+      map['qso'] = Variable<String>(qso);
+    }
+    if (!nullToAbsent || refused != null) {
+      map['refused'] = Variable<String>(refused);
+    }
+    map['deleted'] = Variable<bool>(deleted);
+    map['synced'] = Variable<bool>(synced);
+    if (!nullToAbsent || updatedAtMillis != null) {
+      map['updated_at_millis'] = Variable<int>(updatedAtMillis);
+    }
+    return map;
+  }
+
+  ImportRecordsCompanion toCompanion(bool nullToAbsent) {
+    return ImportRecordsCompanion(
+      uuid: Value(uuid),
+      sha256: Value(sha256),
+      raw: raw == null && nullToAbsent ? const Value.absent() : Value(raw),
+      file: Value(file),
+      position: Value(position),
+      loggerKey: loggerKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loggerKey),
+      qso: qso == null && nullToAbsent ? const Value.absent() : Value(qso),
+      refused: refused == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refused),
+      deleted: Value(deleted),
+      synced: Value(synced),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
+    );
+  }
+
+  factory ImportRecordRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportRecordRow(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      raw: serializer.fromJson<Uint8List?>(json['raw']),
+      file: serializer.fromJson<String>(json['file']),
+      position: serializer.fromJson<int>(json['position']),
+      loggerKey: serializer.fromJson<String?>(json['loggerKey']),
+      qso: serializer.fromJson<String?>(json['qso']),
+      refused: serializer.fromJson<String?>(json['refused']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      synced: serializer.fromJson<bool>(json['synced']),
+      updatedAtMillis: serializer.fromJson<int?>(json['updatedAtMillis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'sha256': serializer.toJson<String>(sha256),
+      'raw': serializer.toJson<Uint8List?>(raw),
+      'file': serializer.toJson<String>(file),
+      'position': serializer.toJson<int>(position),
+      'loggerKey': serializer.toJson<String?>(loggerKey),
+      'qso': serializer.toJson<String?>(qso),
+      'refused': serializer.toJson<String?>(refused),
+      'deleted': serializer.toJson<bool>(deleted),
+      'synced': serializer.toJson<bool>(synced),
+      'updatedAtMillis': serializer.toJson<int?>(updatedAtMillis),
+    };
+  }
+
+  ImportRecordRow copyWith({
+    String? uuid,
+    String? sha256,
+    Value<Uint8List?> raw = const Value.absent(),
+    String? file,
+    int? position,
+    Value<String?> loggerKey = const Value.absent(),
+    Value<String?> qso = const Value.absent(),
+    Value<String?> refused = const Value.absent(),
+    bool? deleted,
+    bool? synced,
+    Value<int?> updatedAtMillis = const Value.absent(),
+  }) => ImportRecordRow(
+    uuid: uuid ?? this.uuid,
+    sha256: sha256 ?? this.sha256,
+    raw: raw.present ? raw.value : this.raw,
+    file: file ?? this.file,
+    position: position ?? this.position,
+    loggerKey: loggerKey.present ? loggerKey.value : this.loggerKey,
+    qso: qso.present ? qso.value : this.qso,
+    refused: refused.present ? refused.value : this.refused,
+    deleted: deleted ?? this.deleted,
+    synced: synced ?? this.synced,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
+  );
+  ImportRecordRow copyWithCompanion(ImportRecordsCompanion data) {
+    return ImportRecordRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      raw: data.raw.present ? data.raw.value : this.raw,
+      file: data.file.present ? data.file.value : this.file,
+      position: data.position.present ? data.position.value : this.position,
+      loggerKey: data.loggerKey.present ? data.loggerKey.value : this.loggerKey,
+      qso: data.qso.present ? data.qso.value : this.qso,
+      refused: data.refused.present ? data.refused.value : this.refused,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      synced: data.synced.present ? data.synced.value : this.synced,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportRecordRow(')
+          ..write('uuid: $uuid, ')
+          ..write('sha256: $sha256, ')
+          ..write('raw: $raw, ')
+          ..write('file: $file, ')
+          ..write('position: $position, ')
+          ..write('loggerKey: $loggerKey, ')
+          ..write('qso: $qso, ')
+          ..write('refused: $refused, ')
+          ..write('deleted: $deleted, ')
+          ..write('synced: $synced, ')
+          ..write('updatedAtMillis: $updatedAtMillis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    uuid,
+    sha256,
+    $driftBlobEquality.hash(raw),
+    file,
+    position,
+    loggerKey,
+    qso,
+    refused,
+    deleted,
+    synced,
+    updatedAtMillis,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportRecordRow &&
+          other.uuid == this.uuid &&
+          other.sha256 == this.sha256 &&
+          $driftBlobEquality.equals(other.raw, this.raw) &&
+          other.file == this.file &&
+          other.position == this.position &&
+          other.loggerKey == this.loggerKey &&
+          other.qso == this.qso &&
+          other.refused == this.refused &&
+          other.deleted == this.deleted &&
+          other.synced == this.synced &&
+          other.updatedAtMillis == this.updatedAtMillis);
+}
+
+class ImportRecordsCompanion extends UpdateCompanion<ImportRecordRow> {
+  final Value<String> uuid;
+  final Value<String> sha256;
+  final Value<Uint8List?> raw;
+  final Value<String> file;
+  final Value<int> position;
+  final Value<String?> loggerKey;
+  final Value<String?> qso;
+  final Value<String?> refused;
+  final Value<bool> deleted;
+  final Value<bool> synced;
+  final Value<int?> updatedAtMillis;
+  final Value<int> rowid;
+  const ImportRecordsCompanion({
+    this.uuid = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.raw = const Value.absent(),
+    this.file = const Value.absent(),
+    this.position = const Value.absent(),
+    this.loggerKey = const Value.absent(),
+    this.qso = const Value.absent(),
+    this.refused = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.synced = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImportRecordsCompanion.insert({
+    required String uuid,
+    required String sha256,
+    this.raw = const Value.absent(),
+    required String file,
+    required int position,
+    this.loggerKey = const Value.absent(),
+    this.qso = const Value.absent(),
+    this.refused = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.synced = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : uuid = Value(uuid),
+       sha256 = Value(sha256),
+       file = Value(file),
+       position = Value(position);
+  static Insertable<ImportRecordRow> custom({
+    Expression<String>? uuid,
+    Expression<String>? sha256,
+    Expression<Uint8List>? raw,
+    Expression<String>? file,
+    Expression<int>? position,
+    Expression<String>? loggerKey,
+    Expression<String>? qso,
+    Expression<String>? refused,
+    Expression<bool>? deleted,
+    Expression<bool>? synced,
+    Expression<int>? updatedAtMillis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (sha256 != null) 'sha256': sha256,
+      if (raw != null) 'raw': raw,
+      if (file != null) 'file': file,
+      if (position != null) 'position': position,
+      if (loggerKey != null) 'logger_key': loggerKey,
+      if (qso != null) 'qso': qso,
+      if (refused != null) 'refused': refused,
+      if (deleted != null) 'deleted': deleted,
+      if (synced != null) 'synced': synced,
+      if (updatedAtMillis != null) 'updated_at_millis': updatedAtMillis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImportRecordsCompanion copyWith({
+    Value<String>? uuid,
+    Value<String>? sha256,
+    Value<Uint8List?>? raw,
+    Value<String>? file,
+    Value<int>? position,
+    Value<String?>? loggerKey,
+    Value<String?>? qso,
+    Value<String?>? refused,
+    Value<bool>? deleted,
+    Value<bool>? synced,
+    Value<int?>? updatedAtMillis,
+    Value<int>? rowid,
+  }) {
+    return ImportRecordsCompanion(
+      uuid: uuid ?? this.uuid,
+      sha256: sha256 ?? this.sha256,
+      raw: raw ?? this.raw,
+      file: file ?? this.file,
+      position: position ?? this.position,
+      loggerKey: loggerKey ?? this.loggerKey,
+      qso: qso ?? this.qso,
+      refused: refused ?? this.refused,
+      deleted: deleted ?? this.deleted,
+      synced: synced ?? this.synced,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (raw.present) {
+      map['raw'] = Variable<Uint8List>(raw.value);
+    }
+    if (file.present) {
+      map['file'] = Variable<String>(file.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (loggerKey.present) {
+      map['logger_key'] = Variable<String>(loggerKey.value);
+    }
+    if (qso.present) {
+      map['qso'] = Variable<String>(qso.value);
+    }
+    if (refused.present) {
+      map['refused'] = Variable<String>(refused.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (synced.present) {
+      map['synced'] = Variable<bool>(synced.value);
+    }
+    if (updatedAtMillis.present) {
+      map['updated_at_millis'] = Variable<int>(updatedAtMillis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportRecordsCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('sha256: $sha256, ')
+          ..write('raw: $raw, ')
+          ..write('file: $file, ')
+          ..write('position: $position, ')
+          ..write('loggerKey: $loggerKey, ')
+          ..write('qso: $qso, ')
+          ..write('refused: $refused, ')
+          ..write('deleted: $deleted, ')
+          ..write('synced: $synced, ')
+          ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$HaLoDatabase extends GeneratedDatabase {
   _$HaLoDatabase(QueryExecutor e) : super(e);
   $HaLoDatabaseManager get managers => $HaLoDatabaseManager(this);
@@ -6477,6 +7983,8 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   late final $PeerTrustTable peerTrust = $PeerTrustTable(this);
   late final $ClaimsTable claims = $ClaimsTable(this);
   late final $ReviewSetsTable reviewSets = $ReviewSetsTable(this);
+  late final $ImportFilesTable importFiles = $ImportFilesTable(this);
+  late final $ImportRecordsTable importRecords = $ImportRecordsTable(this);
   late final Index qsosOperationStart = Index(
     'qsos_operation_start',
     'CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)',
@@ -6492,6 +8000,10 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   late final Index qsosSyncedStart = Index(
     'qsos_synced_start',
     'CREATE INDEX qsos_synced_start ON qsos (synced, start_at_millis)',
+  );
+  late final Index qsosTheirCallMatchedStart = Index(
+    'qsos_their_call_matched_start',
+    'CREATE INDEX qsos_their_call_matched_start ON qsos (upper(trim(their_call, char(9, 10, 11, 12, 13, 32, 133, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279))), start_at_millis)',
   );
   late final Index inboundCapturesDedupeKey = Index(
     'inbound_captures_dedupe_key',
@@ -6513,6 +8025,14 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     'claims_checklist',
     'CREATE INDEX claims_checklist ON claims (program, holder, edition)',
   );
+  late final Index importRecordsLoggerKey = Index(
+    'import_records_logger_key',
+    'CREATE INDEX import_records_logger_key ON import_records (logger_key)',
+  );
+  late final Index importRecordsQso = Index(
+    'import_records_qso',
+    'CREATE INDEX import_records_qso ON import_records (qso)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6530,15 +8050,20 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     peerTrust,
     claims,
     reviewSets,
+    importFiles,
+    importRecords,
     qsosOperationStart,
     qsosTheirCallStart,
     qsosOperationCounters,
     qsosSyncedStart,
+    qsosTheirCallMatchedStart,
     inboundCapturesDedupeKey,
     peerEventsOperationSeq,
     peerEventsOperationRecord,
     claimsQso,
     claimsChecklist,
+    importRecordsLoggerKey,
+    importRecordsQso,
   ];
 }
 
@@ -9831,6 +11356,721 @@ typedef $$ReviewSetsTableProcessedTableManager =
       ReviewSetRow,
       PrefetchHooks Function()
     >;
+typedef $$ImportFilesTableCreateCompanionBuilder =
+    ImportFilesCompanion Function({
+      required String uuid,
+      required String filename,
+      required String format,
+      required String sha256,
+      required int byteSize,
+      Value<Uint8List?> headerRaw,
+      Value<Uint8List?> trailerRaw,
+      Value<String> headers,
+      Value<String?> device,
+      required int importedAtMillis,
+      Value<String> counts,
+      Value<bool> deleted,
+      Value<bool> synced,
+      Value<int?> updatedAtMillis,
+      Value<int> rowid,
+    });
+typedef $$ImportFilesTableUpdateCompanionBuilder =
+    ImportFilesCompanion Function({
+      Value<String> uuid,
+      Value<String> filename,
+      Value<String> format,
+      Value<String> sha256,
+      Value<int> byteSize,
+      Value<Uint8List?> headerRaw,
+      Value<Uint8List?> trailerRaw,
+      Value<String> headers,
+      Value<String?> device,
+      Value<int> importedAtMillis,
+      Value<String> counts,
+      Value<bool> deleted,
+      Value<bool> synced,
+      Value<int?> updatedAtMillis,
+      Value<int> rowid,
+    });
+
+class $$ImportFilesTableFilterComposer
+    extends Composer<_$HaLoDatabase, $ImportFilesTable> {
+  $$ImportFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get filename => $composableBuilder(
+    column: $table.filename,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get headerRaw => $composableBuilder(
+    column: $table.headerRaw,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get trailerRaw => $composableBuilder(
+    column: $table.trailerRaw,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get headers => $composableBuilder(
+    column: $table.headers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get device => $composableBuilder(
+    column: $table.device,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get importedAtMillis => $composableBuilder(
+    column: $table.importedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get counts => $composableBuilder(
+    column: $table.counts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ImportFilesTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $ImportFilesTable> {
+  $$ImportFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get filename => $composableBuilder(
+    column: $table.filename,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get headerRaw => $composableBuilder(
+    column: $table.headerRaw,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get trailerRaw => $composableBuilder(
+    column: $table.trailerRaw,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get headers => $composableBuilder(
+    column: $table.headers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get device => $composableBuilder(
+    column: $table.device,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get importedAtMillis => $composableBuilder(
+    column: $table.importedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get counts => $composableBuilder(
+    column: $table.counts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ImportFilesTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $ImportFilesTable> {
+  $$ImportFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get filename =>
+      $composableBuilder(column: $table.filename, builder: (column) => column);
+
+  GeneratedColumn<String> get format =>
+      $composableBuilder(column: $table.format, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<int> get byteSize =>
+      $composableBuilder(column: $table.byteSize, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get headerRaw =>
+      $composableBuilder(column: $table.headerRaw, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get trailerRaw => $composableBuilder(
+    column: $table.trailerRaw,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get headers =>
+      $composableBuilder(column: $table.headers, builder: (column) => column);
+
+  GeneratedColumn<String> get device =>
+      $composableBuilder(column: $table.device, builder: (column) => column);
+
+  GeneratedColumn<int> get importedAtMillis => $composableBuilder(
+    column: $table.importedAtMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get counts =>
+      $composableBuilder(column: $table.counts, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
+}
+
+class $$ImportFilesTableTableManager
+    extends
+        RootTableManager<
+          _$HaLoDatabase,
+          $ImportFilesTable,
+          ImportFileRow,
+          $$ImportFilesTableFilterComposer,
+          $$ImportFilesTableOrderingComposer,
+          $$ImportFilesTableAnnotationComposer,
+          $$ImportFilesTableCreateCompanionBuilder,
+          $$ImportFilesTableUpdateCompanionBuilder,
+          (
+            ImportFileRow,
+            BaseReferences<_$HaLoDatabase, $ImportFilesTable, ImportFileRow>,
+          ),
+          ImportFileRow,
+          PrefetchHooks Function()
+        > {
+  $$ImportFilesTableTableManager(_$HaLoDatabase db, $ImportFilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ImportFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ImportFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ImportFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uuid = const Value.absent(),
+                Value<String> filename = const Value.absent(),
+                Value<String> format = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<int> byteSize = const Value.absent(),
+                Value<Uint8List?> headerRaw = const Value.absent(),
+                Value<Uint8List?> trailerRaw = const Value.absent(),
+                Value<String> headers = const Value.absent(),
+                Value<String?> device = const Value.absent(),
+                Value<int> importedAtMillis = const Value.absent(),
+                Value<String> counts = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
+                Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ImportFilesCompanion(
+                uuid: uuid,
+                filename: filename,
+                format: format,
+                sha256: sha256,
+                byteSize: byteSize,
+                headerRaw: headerRaw,
+                trailerRaw: trailerRaw,
+                headers: headers,
+                device: device,
+                importedAtMillis: importedAtMillis,
+                counts: counts,
+                deleted: deleted,
+                synced: synced,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uuid,
+                required String filename,
+                required String format,
+                required String sha256,
+                required int byteSize,
+                Value<Uint8List?> headerRaw = const Value.absent(),
+                Value<Uint8List?> trailerRaw = const Value.absent(),
+                Value<String> headers = const Value.absent(),
+                Value<String?> device = const Value.absent(),
+                required int importedAtMillis,
+                Value<String> counts = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
+                Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ImportFilesCompanion.insert(
+                uuid: uuid,
+                filename: filename,
+                format: format,
+                sha256: sha256,
+                byteSize: byteSize,
+                headerRaw: headerRaw,
+                trailerRaw: trailerRaw,
+                headers: headers,
+                device: device,
+                importedAtMillis: importedAtMillis,
+                counts: counts,
+                deleted: deleted,
+                synced: synced,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ImportFilesTable, ImportFileRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $ImportFilesTable,
+                    ImportFileRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ImportFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$HaLoDatabase,
+      $ImportFilesTable,
+      ImportFileRow,
+      $$ImportFilesTableFilterComposer,
+      $$ImportFilesTableOrderingComposer,
+      $$ImportFilesTableAnnotationComposer,
+      $$ImportFilesTableCreateCompanionBuilder,
+      $$ImportFilesTableUpdateCompanionBuilder,
+      (
+        ImportFileRow,
+        BaseReferences<_$HaLoDatabase, $ImportFilesTable, ImportFileRow>,
+      ),
+      ImportFileRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ImportRecordsTableCreateCompanionBuilder =
+    ImportRecordsCompanion Function({
+      required String uuid,
+      required String sha256,
+      Value<Uint8List?> raw,
+      required String file,
+      required int position,
+      Value<String?> loggerKey,
+      Value<String?> qso,
+      Value<String?> refused,
+      Value<bool> deleted,
+      Value<bool> synced,
+      Value<int?> updatedAtMillis,
+      Value<int> rowid,
+    });
+typedef $$ImportRecordsTableUpdateCompanionBuilder =
+    ImportRecordsCompanion Function({
+      Value<String> uuid,
+      Value<String> sha256,
+      Value<Uint8List?> raw,
+      Value<String> file,
+      Value<int> position,
+      Value<String?> loggerKey,
+      Value<String?> qso,
+      Value<String?> refused,
+      Value<bool> deleted,
+      Value<bool> synced,
+      Value<int?> updatedAtMillis,
+      Value<int> rowid,
+    });
+
+class $$ImportRecordsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $ImportRecordsTable> {
+  $$ImportRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get raw => $composableBuilder(
+    column: $table.raw,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get file => $composableBuilder(
+    column: $table.file,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get loggerKey => $composableBuilder(
+    column: $table.loggerKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get qso => $composableBuilder(
+    column: $table.qso,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get refused => $composableBuilder(
+    column: $table.refused,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ImportRecordsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $ImportRecordsTable> {
+  $$ImportRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get raw => $composableBuilder(
+    column: $table.raw,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get file => $composableBuilder(
+    column: $table.file,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get loggerKey => $composableBuilder(
+    column: $table.loggerKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get qso => $composableBuilder(
+    column: $table.qso,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get refused => $composableBuilder(
+    column: $table.refused,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ImportRecordsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $ImportRecordsTable> {
+  $$ImportRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get raw =>
+      $composableBuilder(column: $table.raw, builder: (column) => column);
+
+  GeneratedColumn<String> get file =>
+      $composableBuilder(column: $table.file, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get loggerKey =>
+      $composableBuilder(column: $table.loggerKey, builder: (column) => column);
+
+  GeneratedColumn<String> get qso =>
+      $composableBuilder(column: $table.qso, builder: (column) => column);
+
+  GeneratedColumn<String> get refused =>
+      $composableBuilder(column: $table.refused, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
+}
+
+class $$ImportRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$HaLoDatabase,
+          $ImportRecordsTable,
+          ImportRecordRow,
+          $$ImportRecordsTableFilterComposer,
+          $$ImportRecordsTableOrderingComposer,
+          $$ImportRecordsTableAnnotationComposer,
+          $$ImportRecordsTableCreateCompanionBuilder,
+          $$ImportRecordsTableUpdateCompanionBuilder,
+          (
+            ImportRecordRow,
+            BaseReferences<
+              _$HaLoDatabase,
+              $ImportRecordsTable,
+              ImportRecordRow
+            >,
+          ),
+          ImportRecordRow,
+          PrefetchHooks Function()
+        > {
+  $$ImportRecordsTableTableManager(_$HaLoDatabase db, $ImportRecordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ImportRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ImportRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ImportRecordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uuid = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<Uint8List?> raw = const Value.absent(),
+                Value<String> file = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String?> loggerKey = const Value.absent(),
+                Value<String?> qso = const Value.absent(),
+                Value<String?> refused = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
+                Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ImportRecordsCompanion(
+                uuid: uuid,
+                sha256: sha256,
+                raw: raw,
+                file: file,
+                position: position,
+                loggerKey: loggerKey,
+                qso: qso,
+                refused: refused,
+                deleted: deleted,
+                synced: synced,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uuid,
+                required String sha256,
+                Value<Uint8List?> raw = const Value.absent(),
+                required String file,
+                required int position,
+                Value<String?> loggerKey = const Value.absent(),
+                Value<String?> qso = const Value.absent(),
+                Value<String?> refused = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
+                Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ImportRecordsCompanion.insert(
+                uuid: uuid,
+                sha256: sha256,
+                raw: raw,
+                file: file,
+                position: position,
+                loggerKey: loggerKey,
+                qso: qso,
+                refused: refused,
+                deleted: deleted,
+                synced: synced,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ImportRecordsTable, ImportRecordRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $ImportRecordsTable,
+                    ImportRecordRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ImportRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$HaLoDatabase,
+      $ImportRecordsTable,
+      ImportRecordRow,
+      $$ImportRecordsTableFilterComposer,
+      $$ImportRecordsTableOrderingComposer,
+      $$ImportRecordsTableAnnotationComposer,
+      $$ImportRecordsTableCreateCompanionBuilder,
+      $$ImportRecordsTableUpdateCompanionBuilder,
+      (
+        ImportRecordRow,
+        BaseReferences<_$HaLoDatabase, $ImportRecordsTable, ImportRecordRow>,
+      ),
+      ImportRecordRow,
+      PrefetchHooks Function()
+    >;
 
 class $HaLoDatabaseManager {
   final _$HaLoDatabase _db;
@@ -9858,4 +12098,8 @@ class $HaLoDatabaseManager {
       $$ClaimsTableTableManager(_db, _db.claims);
   $$ReviewSetsTableTableManager get reviewSets =>
       $$ReviewSetsTableTableManager(_db, _db.reviewSets);
+  $$ImportFilesTableTableManager get importFiles =>
+      $$ImportFilesTableTableManager(_db, _db.importFiles);
+  $$ImportRecordsTableTableManager get importRecords =>
+      $$ImportRecordsTableTableManager(_db, _db.importRecords);
 }

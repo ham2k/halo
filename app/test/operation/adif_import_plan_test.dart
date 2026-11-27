@@ -6,6 +6,8 @@
 // several file records for one log entry, several for each other, and the
 // order-dependence that pairwise folding would introduce.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 
@@ -17,19 +19,20 @@ Map<String, dynamic> _data({
   String their = 'W1AW',
   String at = '2024-07-23T12:00:00Z',
   String mode = 'SSB',
+  String band = '20m',
   Map<String, dynamic>? theirExtra,
   Map<String, dynamic>? extra,
 }) => {
   'our': {'call': 'N0DEV'},
   'their': {'call': their, ...?theirExtra},
-  'band': '20m',
+  'band': band,
   'mode': mode,
   'startAtMillis': _at(at),
   ...?extra,
 };
 
 AdifRecord _record(Map<String, dynamic> data, {int number = 1, List<AdifRecordProblem> problems = const []}) =>
-    AdifRecord(number: number, fields: const {}, qso: data, problems: problems);
+    AdifRecord(number: number, fields: const {}, qso: data, start: 0, end: 0, problems: problems);
 
 Qso _logged(Map<String, dynamic> data, {String uuid = 'existing-1'}) => Qso(uuid: uuid, operationUuid: 'op', data: {...data, 'uuid': uuid});
 
@@ -415,10 +418,11 @@ void main() {
       expect(plan.foreignStations, isEmpty);
     });
 
-    test('an existing contact whose call gets rewritten is warned about too', () {
-      // Merging applies the imposed call to the MERGED record, which includes
-      // what was already logged. A warning naming only the file's calls would
-      // promise less than the code does.
+    test('a contact logged under another station is a different contact', () {
+      // One contact is station call, their call, band, mode and time
+      // (imports.md §6). Ignoring the call once the match spans the account
+      // would fold this row into another station's contact and rewrite it
+      // to this operation's call.
       final plan = planAdifImport(
         filename: 'f.adi',
         records: [_record(from('KI2D', name: 'Hiram'))],
@@ -426,7 +430,50 @@ void main() {
         stationCall: 'KI2D',
       );
 
-      expect(plan.foreignStations, contains('W1AW/P'));
+      expect(plan.merges, isEmpty);
+      expect(plan.additions, hasLength(1));
+      expect(plan.foreignStations, isEmpty);
+    });
+
+    test('a logged contact with no station call still matches, and takes the imposed one', () {
+      final logged = {..._data(), 'our': <String, dynamic>{}};
+      final plan = planAdifImport(
+        filename: 'f.adi',
+        records: [_record(from('W1AW/P', name: 'Hiram'))],
+        existing: [_logged(logged)],
+        stationCall: 'KI2D',
+      );
+
+      expect(plan.merges, hasLength(1));
+      expect((plan.merges.single.data['our'] as Map)['call'], 'KI2D');
+    });
+
+    test("a contact in the target operation matches whatever call it was logged under", () {
+      // The operation runs as N0DEV/P but holds a contact logged as N0DEV.
+      // Comparing the imposed call against it would add the operation's own
+      // contact to it a second time; a contact elsewhere under N0DEV is
+      // another station's, and stays apart.
+      List<Qso> loggedIn(String operationUuid) => [
+        Qso(uuid: 'existing-1', operationUuid: operationUuid, data: {...from('N0DEV'), 'uuid': 'existing-1'}),
+      ];
+      AdifImportPlan importInto(String target, List<Qso> existing) => planAdifImport(
+        filename: 'f.adi',
+        records: [_record(from('N0DEV/P', name: 'Hiram'))],
+        existing: existing,
+        stationCall: 'N0DEV/P',
+        operationUuid: target,
+      );
+
+      final here = importInto('op', loggedIn('op'));
+      expect(here.merges, hasLength(1));
+      expect(here.additions, isEmpty);
+      expect((here.merges.single.data['our'] as Map)['call'], 'N0DEV/P');
+      // Its call is rewritten, which the summary has to say.
+      expect(here.foreignStations, ['N0DEV']);
+
+      final elsewhere = importInto('op', loggedIn('another-op'));
+      expect(elsewhere.merges, isEmpty);
+      expect(elsewhere.additions, hasLength(1));
     });
 
     test('a file already under the operation station warns about nothing', () {
@@ -551,5 +598,193 @@ void main() {
     );
 
     expect(plan.merges.single.refs, hasLength(2));
+  });
+
+  group('which contact each record became', () {
+    // An import's records name their contacts from this (imports.md §1); a
+    // record naming the wrong one, or none, is re-imported or skipped wrongly
+    // on every later import of the file.
+    test('a merge, a no-op match, a fold and an addition each name theirs', () {
+      final plan = planAdifImport(
+        filename: 'f.adi',
+        records: [
+          _record(_data(their: 'W1AW', theirExtra: {'name': 'Hiram'}), number: 1),
+          _record(_data(their: 'K1AB'), number: 2),
+          _record(_data(their: 'N0NEW'), number: 3),
+          _record(_data(their: 'N0NEW', at: '2024-07-23T12:02:00Z', theirExtra: {'name': 'Ann'}), number: 4),
+        ],
+        existing: [
+          _logged(_data(their: 'W1AW'), uuid: 'w1aw'),
+          _logged(_data(their: 'K1AB'), uuid: 'k1ab'),
+        ],
+      );
+
+      final added = plan.additions.single['uuid'] as String;
+      expect(plan.qsoForRecord, {1: 'w1aw', 2: 'k1ab', 3: added, 4: added});
+    });
+
+    test('a refused record names none', () {
+      final undated = Map<String, dynamic>.from(_data())..remove('startAtMillis');
+      final plan = planAdifImport(filename: 'f.adi', records: [_record(undated)], existing: const []);
+
+      expect(plan.qsoForRecord, isEmpty);
+    });
+  });
+
+  test('a pinned record merges into its contact even when the matcher would not', () {
+    // A changed row found by its logger key (imports.md §3): its band was
+    // corrected, so call-band-mode-time matching no longer finds it.
+    final plan = planAdifImport(
+      filename: 'f.adi',
+      records: [_record(_data(their: 'W1AW', band: '40m'), number: 7)],
+      existing: const [],
+      pinned: {7: _logged(_data(their: 'W1AW'), uuid: 'w1aw')},
+    );
+
+    expect(plan.additions, isEmpty);
+    expect(plan.merges.single.data['band'], '40m');
+    expect(plan.qsoForRecord, {7: 'w1aw'});
+  });
+
+  test("a pinned record's times replace its contact's", () {
+    // The row's start was corrected in the logger. Merging widens times to
+    // cover both records, which would leave one contact spanning the old
+    // time and the new.
+    final plan = planAdifImport(
+      filename: 'f.adi',
+      records: [
+        _record(_data(at: '2024-07-23T13:00:00Z', extra: {'endAtMillis': _at('2024-07-23T13:02:00Z')}), number: 7),
+      ],
+      existing: const [],
+      pinned: {
+        7: _logged(_data(extra: {'endAtMillis': _at('2024-07-23T12:05:00Z')}), uuid: 'w1aw'),
+      },
+    );
+
+    expect(plan.merges.single.data['startAtMillis'], _at('2024-07-23T13:00:00Z'));
+    expect(plan.merges.single.data['endAtMillis'], _at('2024-07-23T13:02:00Z'));
+  });
+
+  test('a pinned record with no end drops the end that went with the old time', () {
+    // Corrected two hours earlier, with no end of its own: kept, the old end
+    // would stretch the contact from 12:00 to 14:02.
+    final plan = planAdifImport(
+      filename: 'f.adi',
+      records: [_record(_data(at: '2024-07-23T12:00:00Z'), number: 7)],
+      existing: const [],
+      pinned: {
+        7: _logged(
+          _data(at: '2024-07-23T14:00:00Z', extra: {'endAtMillis': _at('2024-07-23T14:02:00Z')}),
+          uuid: 'w1aw',
+        ),
+      },
+    );
+
+    expect(plan.merges.single.data['startAtMillis'], _at('2024-07-23T12:00:00Z'));
+    expect(plan.merges.single.data.containsKey('endAtMillis'), isFalse);
+  });
+
+  test('a pinned record with no end, at the same start, keeps the end', () {
+    // A pull's ADIF often carries no TIME_OFF. Dropped, the end would go
+    // on every pull, and the merge would re-sync a contact nothing changed.
+    final logged = _logged(
+      _data(at: '2024-07-23T14:00:00Z', extra: {'endAtMillis': _at('2024-07-23T14:02:00Z')}),
+      uuid: 'w1aw',
+    );
+    final plan = planAdifImport(
+      filename: 'f.adi',
+      records: [_record(_data(at: '2024-07-23T14:00:00Z'), number: 7)],
+      existing: const [],
+      pinned: {7: logged},
+    );
+
+    expect(plan.merges, isEmpty, reason: 'nothing about the contact changed');
+    expect(plan.qsoForRecord, {7: 'w1aw'});
+  });
+
+  group('logger-key pins', () {
+    // The logger key names a contact logged as W1AW/P; imported into an
+    // operation running as N0DEV, the merge would stamp N0DEV on it.
+    final theirs = Qso(
+      uuid: 'other',
+      operationUuid: 'elsewhere',
+      data: {
+        ..._data(their: 'K1AB'),
+        'our': {'call': 'W1AW/P'},
+        'uuid': 'other',
+      },
+    );
+    final record = _record(_data(their: 'K1AB', band: '40m'), number: 7);
+    ImportTriage pinning(Qso qso) => ImportTriage(
+      draft: null,
+      toPlan: [record],
+      unusable: const [],
+      pinned: {7: qso.uuid},
+      pinnedQsos: [qso],
+      recordByNumber: const {},
+      heldContacts: const {},
+      unchanged: 0,
+      deleted: 0,
+      refusedBefore: 0,
+    );
+
+    test("never take over another station's contact", () {
+      expect(loggerKeyPins(pinning(theirs), [record], stationCall: 'N0DEV', operationUuid: 'op'), isEmpty);
+    });
+
+    test('take a contact of the operation imported into, whatever call it was logged under', () {
+      final here = Qso(uuid: 'other', operationUuid: 'op', data: theirs.data);
+      expect(loggerKeyPins(pinning(here), [record], stationCall: 'N0DEV', operationUuid: 'op'), {7: here});
+    });
+
+    test("take a contact of the record's own station", () {
+      final ours = Qso(
+        uuid: 'mine',
+        operationUuid: 'elsewhere',
+        data: {
+          ..._data(their: 'K1AB'),
+          'uuid': 'mine',
+        },
+      );
+      expect(loggerKeyPins(pinning(ours), [record]), {7: ours});
+    });
+  });
+
+  group('paced', () {
+    // A whole-log file the log already holds is a merge per row, run on the
+    // UI isolate: planned in one task, it freezes the window with the import
+    // dialog's bars stuck on their last values. The rows must take several
+    // pause budgets to plan even on a fast machine, or there is no pause to
+    // see.
+    const rows = 60000;
+    Map<String, dynamic> row(int i) => _data(
+      their: 'K${i}X',
+      at: DateTime.utc(2024).add(Duration(minutes: i)).toIso8601String(),
+    );
+    final records = [
+      for (var i = 0; i < rows; i++) _record({...row(i), 'notes': 'from the file'}, number: i + 1),
+    ];
+    final existing = [for (var i = 0; i < rows; i++) _logged(row(i), uuid: 'u$i')];
+
+    test('gives the event loop turns while it plans, and reports how far it got', () async {
+      var turns = 0;
+      final timer = Timer.periodic(Duration.zero, (_) => turns++);
+      final shares = <double>[];
+      await planAdifImportPaced(filename: 'f.adi', records: records, existing: existing, onProgress: shares.add);
+      timer.cancel();
+
+      expect(turns, greaterThan(0));
+      expect(shares.length, greaterThan(2));
+      expect(shares, orderedEquals([...shares]..sort()), reason: 'the bar never goes back');
+      expect(shares.last, 1);
+    });
+
+    test('plans what the plain call plans', () async {
+      final plain = planAdifImport(filename: 'f.adi', records: records, existing: existing);
+      final paced = await planAdifImportPaced(filename: 'f.adi', records: records, existing: existing);
+      expect([for (final q in paced.merges) q.data], [for (final q in plain.merges) q.data]);
+      expect(paced.merges, hasLength(rows));
+      expect(paced.qsoForRecord, plain.qsoForRecord);
+    });
   });
 }

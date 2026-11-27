@@ -26,6 +26,10 @@ const kPushExperiment = 'push';
 /// each, opened in the Logs view.
 const kReviewExperiment = 'review';
 
+/// Imports that keep the files they read, and re-imports that skip what
+/// those files already brought in (docs/design/imports.md).
+const kImportVaultExperiment = 'vault';
+
 class ExperimentDefinition {
   final String key;
   final String name;

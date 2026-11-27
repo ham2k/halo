@@ -121,7 +121,7 @@ void main() {
         if (!match.gone.contains(record.number)) record,
     ];
     file.tag(records);
-    final existing = await services.qsos.historyForCalls({for (final record in records) (record.qso['their'] as Map)['call'] as String});
+    final existing = await services.qsos.contactsNear(contactLookups(records), window: qsoMergeWindow);
     return (file, records, match, planAdifImport(filename: file.filename, records: records, existing: existing, pinned: match.pinned, unsent: match.unsent));
   }
 

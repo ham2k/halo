@@ -99,11 +99,17 @@ const _coreReaderOnly = [
 /// `import` interpreters and nothing else: [reads] is each hook's declaration,
 /// [answer] its reply to one call, given the field maps it was handed.
 class _InterpreterHost implements ExtensionHost {
-  _InterpreterHost(this.reads, this.answer, {this.withCoreReader = true, this.listingFails = false});
+  _InterpreterHost(this.reads, this.answer, {this.withCoreReader = true, this.listingFails = false, this.failingReads = const {}, this.failingRefs = const {}});
 
   final Map<String, Object?> reads;
   final bool withCoreReader;
   final bool listingFails;
+
+  /// Readers whose declaration call itself fails (`ok: false`).
+  final Set<String> failingReads;
+
+  /// Extensions whose `adifImport` refs call fails (`ok: false`).
+  final Set<String> failingRefs;
   final Object? Function(String key, List<Map<String, String>> fields) answer;
   final asked = <String, List<Map<String, String>>>{};
 
@@ -115,11 +121,17 @@ class _InterpreterHost implements ExtensionHost {
     Duration timeout = const Duration(seconds: 10),
     bool partialOnTimeout = false,
   }) async {
+    if (category == HookCategories.adifImport) {
+      return [
+        for (final key in failingRefs) {'key': key, 'ok': false, 'error': 'timed out'},
+      ];
+    }
     if (category != HookCategories.import) return const [];
     if (listingFails) throw ExtensionHostException('runtime is dead');
     return [
       ...?(reads.containsKey('adif') || !withCoreReader ? null : _coreReaderOnly),
       for (final entry in reads.entries) {'key': entry.key, 'ok': true, 'value': entry.value},
+      for (final key in failingReads) {'key': key, 'ok': false, 'error': 'threw'},
     ];
   }
 
@@ -135,7 +147,7 @@ class _InterpreterHost implements ExtensionHost {
 }
 
 List<AdifRecord> _records(int count) => [
-  for (var i = 0; i < count; i++) AdifRecord(number: i + 1, fields: {'call': 'W$i'}, qso: <String, dynamic>{'their': {}}),
+  for (var i = 0; i < count; i++) AdifRecord(number: i + 1, fields: {'call': 'W$i'}, qso: <String, dynamic>{'their': {}}, start: 0, end: 0),
 ];
 
 List<Map<String, dynamic>> _refs(AdifRecord record) => ((record.qso['refs'] as List?) ?? const []).cast<Map<String, dynamic>>();
@@ -251,7 +263,7 @@ void main() {
 
     await AdifImportService(host).applyHooks(_records(1200));
 
-    expect(host.batchSizes, [500, 500, 200]);
+    expect(host.batchSizes, [487, 487, 226]);
   });
 
   test('imports ref-less rather than failing when there is no host', () async {
@@ -264,6 +276,10 @@ void main() {
     expect(outcome.degraded, isTrue);
     expect(outcome.recordsUnreachable, 2);
     expect(outcome.recordsWithFailedHooks, isZero);
+    // The runtime is absent while it restarts and after a failed start:
+    // linked, the rows would be skipped by the very re-import the summary
+    // invites, and their references never read.
+    expect(outcome.recordsShort, {1, 2});
   });
 
   test('a crossing that throws loses the batch, and says so', () async {
@@ -278,6 +294,8 @@ void main() {
     // The crossing, not one hook: nothing ran, so nothing could be recovered.
     expect(outcome.recordsUnreachable, 2);
     expect(outcome.recordsWithFailedHooks, isZero);
+    // A failed call may not fail again: the next import reads these again.
+    expect(outcome.recordsShort, {1, 2});
   });
 
   test('a hook reporting ok:false is recorded, not discarded in silence', () async {
@@ -322,7 +340,7 @@ void main() {
 
   test('a hook broken for the whole file counts every record it cost', () async {
     // The failure set spans the import, so asking whether it GREW is only ever
-    // true on the first batch — reporting 500 lost records out of 1,200. The
+    // true on the first batch — reporting 487 lost records out of 1,200. The
     // number this class exists to report would be the one it understates.
     final host = _FailingHookHost();
     final records = _records(1200);
@@ -335,17 +353,17 @@ void main() {
 
   test('the two kinds of failure are counted apart, not pooled', () async {
     // The defect this split exists to prevent. 1200 records: batch 1's
-    // crossing dies (500 unreachable), batch 2's pota hook reports ok:false
-    // (500 incomplete), batch 3 is clean (200).
+    // crossing dies (487 unreachable), batch 2's pota hook reports ok:false
+    // (487 incomplete), batch 3 is clean (226).
     //
     // Pooled into one total, the summary says "references could not be
-    // recovered for 1000 contacts" — flatly false for batch 2's 500, whose
+    // recovered for 974 contacts" — flatly false for batch 2's 487, whose
     // every OTHER hook answered in full. Each number has to answer for its own
     // sentence.
     final outcome = await AdifImportService(_MixedFailureHost()).applyHooks(_records(1200));
 
-    expect(outcome.recordsUnreachable, 500);
-    expect(outcome.recordsWithFailedHooks, 500);
+    expect(outcome.recordsUnreachable, 487);
+    expect(outcome.recordsWithFailedHooks, 487);
     expect(outcome.failedHooks, containsAll(<String>['*', 'pota']));
   });
 
@@ -371,7 +389,8 @@ void main() {
     expect(outcome.recordsWithFailedHooks, isZero);
   });
   group('import interpreters', () {
-    AdifRecord record(int number, Map<String, String> fields) => AdifRecord(number: number, fields: fields, qso: <String, dynamic>{'their': {}});
+    AdifRecord record(int number, Map<String, String> fields) =>
+        AdifRecord(number: number, fields: fields, qso: <String, dynamic>{'their': {}}, start: 0, end: 0);
 
     test('an interpreter is asked only about records carrying a field it reads, and sees only those fields', () async {
       final host = _InterpreterHost({
@@ -452,6 +471,7 @@ void main() {
       expect(outcome.records.map((r) => r.qso['qsl']), [null, null]);
       expect(outcome.failedHooks, {'broken'});
       expect(outcome.recordsWithFailedHooks, 2);
+      expect(outcome.recordsShort, {1, 2}, reason: 'a failed call may answer next time');
     });
 
     test('an interpreter whose declaration cannot be read is reported against every record it may have cost', () async {
@@ -464,21 +484,50 @@ void main() {
       // with no `reads` at all declares nothing, and is not a failure.
       expect(outcome.failedHooks, {'vague'});
       expect(outcome.recordsWithFailedHooks, 2);
+      // A declaration fails the same way on every import: held back from the
+      // vault, every row would be read again each time.
+      expect(outcome.recordsShort, isEmpty);
+    });
+
+    test('a refs call that fails is read again, even from an extension whose declaration cannot be read', () async {
+      // One key for both faults: told apart only after they share a set, the
+      // declaration's pardon covers the call too, and the refs it missed
+      // never arrive.
+      final host = _InterpreterHost({'vague': 'everything'}, (key, fields) => fail('never asked'), failingRefs: {'vague'});
+      final outcome = await AdifImportService(host).applyHooks([
+        record(1, {'call': 'W1'}),
+      ]);
+      expect(outcome.failedHooks, {'vague'});
+      expect(outcome.recordsShort, {1});
+    });
+
+    test('an interpreter whose declaration call fails leaves its records to be read again', () async {
+      // A failed call is not a declaration: counted as one, the rows are
+      // linked and the next import skips them, whatever the reader says then.
+      final host = _InterpreterHost({}, (key, fields) => fail('never asked'), failingReads: {'down'});
+      final outcome = await AdifImportService(host).applyHooks([
+        record(1, {'call': 'W1'}),
+      ]);
+      expect(outcome.failedHooks, {'down'});
+      expect(outcome.recordsShort, {1});
     });
 
     test('with the core reader missing, or the readers not answering, the confirmations lost are reported', () async {
       // Before the readers, the parser read confirmations whatever happened;
       // now an import that loses every one would otherwise report itself
       // clean.
-      for (final host in [
-        _InterpreterHost({}, (key, fields) => fail('never asked'), withCoreReader: false),
-        _InterpreterHost({}, (key, fields) => fail('never asked'), listingFails: true),
+      for (final (host, short) in [
+        // Missing (its extension off, say) or not answering, it may be back
+        // for the next import.
+        (_InterpreterHost({}, (key, fields) => fail('never asked'), withCoreReader: false), {1}),
+        (_InterpreterHost({}, (key, fields) => fail('never asked'), listingFails: true), {1}),
       ]) {
         final outcome = await AdifImportService(host).applyHooks([
           record(1, {'call': 'W1', 'lotw_qsl_rcvd': 'Y'}),
         ]);
         expect(outcome.failedHooks, {'adif'});
         expect(outcome.recordsWithFailedHooks, 1);
+        expect(outcome.recordsShort, short);
       }
     });
   });

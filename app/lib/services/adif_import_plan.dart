@@ -11,18 +11,18 @@
 import 'package:collection/collection.dart';
 import 'package:halo_core/halo_core.dart';
 
-/// What importing a file would do to one operation.
+/// What importing a file would do to the log.
 class AdifImportPlan {
   final String filename;
 
-  /// QSON for contacts not already in the operation, in the order the parser
+  /// QSON for contacts not already in the log, in the order the parser
   /// handed them over — which is by time, not by position in the file
   /// (`AdifLog.qsos` is sorted).
   final List<Map<String, dynamic>> additions;
 
   /// Existing contacts with the file's data merged in, ready for
-  /// `QsosRepository.writeBatch`. At most one entry per existing record — see
-  /// [planAdifImport] on why that matters.
+  /// `QsosRepository.writeBatch`, each in its own operation. At most one entry
+  /// per existing record — see [planAdifImport] on why that matters.
   final List<Qso> merges;
 
   /// The plan-time snapshot each merge was folded from, by uuid — handed to
@@ -77,6 +77,10 @@ class AdifImportPlan {
   /// the damage, and the summary has to word it as one.
   final int recordsWithFailedHooks;
 
+  /// The [AdifRecord.number]s of the records whose references may be short,
+  /// all of a batch where a hook failed (`AdifImportOutcome.recordsShort`).
+  final Set<int> recordsShort;
+
   /// Whether this plan can lose a reference: the stacking ref types could not
   /// be read from the extensions, AND something actually folds.
   ///
@@ -114,6 +118,12 @@ class AdifImportPlan {
   /// use these.
   final List<Map<String, dynamic>> hoistedOperationRefs;
 
+  /// The contact each imported record becomes or matched, by
+  /// [AdifRecord.number] — an addition's uuid is assigned here, so a record
+  /// can name its contact before it is written (docs/design/imports.md §1).
+  /// Refused records are absent.
+  final Map<int, String> qsoForRecord;
+
   const AdifImportPlan({
     required this.filename,
     this.additions = const [],
@@ -126,10 +136,12 @@ class AdifImportPlan {
     this.failedHooks = const {},
     this.recordsUnreachable = 0,
     this.recordsWithFailedHooks = 0,
+    this.recordsShort = const {},
     this.mayDropReferences = false,
     this.foreignStations = const [],
     this.stationCall,
     this.hoistedOperationRefs = const [],
+    this.qsoForRecord = const {},
   });
 
   int get importCount => additions.length + merges.length;
@@ -144,20 +156,23 @@ class AdifImportPlan {
 
 /// Works out what [records] would do to [existing], without writing anything.
 ///
-/// [existing] must be the operation's LIVE contacts —
-/// `QsosRepository.watchForOperation` excludes soft-deleted rows, which is
-/// what keeps a merge from landing inside a tombstone where the operator would
-/// never see it.
+/// [existing] must be LIVE contacts, from anywhere in the account, and must
+/// hold every contact within [qsoMergeWindow] of a record:
+/// `QsosRepository.contactsNear` of [contactLookups]. One contact is one QSO
+/// whichever operation it is in (imports.md §6), and excluding soft-deleted
+/// rows is what keeps a merge from landing inside a tombstone where the
+/// operator would never see it. A merge keeps its contact's operation.
 ///
 /// [multiRefTypes] are the ref types the extensions declare as stacking; it is
 /// passed straight to [mergeQsos].
 ///
 /// [pinned] holds, by record number, the live contact a record already
-/// belongs to (a pull's record whose service id a contact holds): it merges
-/// there without being matched, as the source's newer copy of that contact,
-/// times included rather than widened. A pinned contact in [unsent] holds
-/// edits the source lacks: what it holds wins, and the record only fills
-/// gaps.
+/// belongs to — a pull's record whose service id a contact holds, or a
+/// changed row whose logger key names the contact an earlier version became
+/// ([loggerKeyPins], imports.md §3): it merges there without being matched,
+/// as the source's newer copy of that contact, times included rather than
+/// widened. A pinned contact in [unsent] holds edits the source lacks: what
+/// it holds wins, and the record only fills gaps.
 ///
 /// A matched record never replaces a transfer record its contact already
 /// holds, nor a fold the first record's: one already naming an id there is
@@ -169,6 +184,14 @@ class AdifImportPlan {
 /// result depend on the order records happen to be visited: A@12:00 merged
 /// with B@12:04 anchors at 12:00, and C@12:08 — which B would have matched —
 /// no longer does.
+///
+/// The station call is compared, imposed or not: [existing] may span the
+/// whole account, and a contact another station made is not this one
+/// (imports.md §6). A contact with no station call still matches any. The
+/// exception is a contact already in [operationUuid], the operation the file
+/// is imported into, when [stationCall] is imposed: it belongs to that
+/// operation's station whatever call it was logged under, as every record
+/// does once restationed, so its call cannot tell them apart.
 ///
 /// At most one merge is produced per existing contact. Two records of one
 /// contact in the same file both match the same log entry, and
@@ -182,12 +205,103 @@ AdifImportPlan planAdifImport({
   Set<String> failedHooks = const {},
   int recordsUnreachable = 0,
   int recordsWithFailedHooks = 0,
+  Set<int> recordsShort = const {},
   bool stackingTypesUnknown = false,
   List<AdifRecord> unusable = const [],
   String? stationCall,
+  String? operationUuid,
   Map<int, Qso> pinned = const {},
   Set<String> unsent = const {},
 }) {
+  late AdifImportPlan plan;
+  for (final _ in _planning(
+    filename: filename,
+    records: records,
+    existing: existing,
+    multiRefTypes: multiRefTypes,
+    failedHooks: failedHooks,
+    recordsUnreachable: recordsUnreachable,
+    recordsWithFailedHooks: recordsWithFailedHooks,
+    recordsShort: recordsShort,
+    stackingTypesUnknown: stackingTypesUnknown,
+    unusable: unusable,
+    stationCall: stationCall,
+    operationUuid: operationUuid,
+    pinned: pinned,
+    unsent: unsent,
+    into: (made) => plan = made,
+  )) {}
+  return plan;
+}
+
+/// [planAdifImport], pausing for frames as it goes and reporting how far
+/// along it is, from 0 to 1. A whole-log file matched against a log that
+/// already holds it is a merge per row: seconds of a frozen window in a web
+/// build, where there is no isolate to move it to.
+Future<AdifImportPlan> planAdifImportPaced({
+  required String filename,
+  required List<AdifRecord> records,
+  required List<Qso> existing,
+  Set<String> multiRefTypes = const {},
+  Set<String> failedHooks = const {},
+  int recordsUnreachable = 0,
+  int recordsWithFailedHooks = 0,
+  Set<int> recordsShort = const {},
+  bool stackingTypesUnknown = false,
+  List<AdifRecord> unusable = const [],
+  String? stationCall,
+  String? operationUuid,
+  Map<int, Qso> pinned = const {},
+  Set<String> unsent = const {},
+  void Function(double share)? onProgress,
+}) async {
+  late AdifImportPlan plan;
+  final pace = FrameYield();
+  for (final share in _planning(
+    filename: filename,
+    records: records,
+    existing: existing,
+    multiRefTypes: multiRefTypes,
+    failedHooks: failedHooks,
+    recordsUnreachable: recordsUnreachable,
+    recordsWithFailedHooks: recordsWithFailedHooks,
+    recordsShort: recordsShort,
+    stackingTypesUnknown: stackingTypesUnknown,
+    unusable: unusable,
+    stationCall: stationCall,
+    operationUuid: operationUuid,
+    pinned: pinned,
+    unsent: unsent,
+    into: (made) => plan = made,
+  )) {
+    if (pace.due) {
+      onProgress?.call(share);
+      await pace.pause();
+    }
+  }
+  onProgress?.call(1);
+  return plan;
+}
+
+/// The work of [planAdifImport], yielding how far along it is, from 0 to 1,
+/// and handing the plan to [into] once done.
+Iterable<double> _planning({
+  required String filename,
+  required List<AdifRecord> records,
+  required List<Qso> existing,
+  Set<String> multiRefTypes = const {},
+  Set<String> failedHooks = const {},
+  int recordsUnreachable = 0,
+  int recordsWithFailedHooks = 0,
+  Set<int> recordsShort = const {},
+  bool stackingTypesUnknown = false,
+  List<AdifRecord> unusable = const [],
+  String? stationCall,
+  String? operationUuid,
+  Map<int, Qso> pinned = const {},
+  Set<String> unsent = const {},
+  required void Function(AdifImportPlan plan) into,
+}) sync* {
   // Split before anything else: a dateless record is not importable, and
   // `writeBatch` would otherwise stamp it with the time of import.
   final datable = <AdifRecord>[];
@@ -212,20 +326,12 @@ AdifImportPlan planAdifImport({
 
   // Rewritten up front rather than at each merge, so matching, folding and the
   // records finally written all see the same station.
-  final restationed = stationCall == null
-      ? records
-      : [
-          for (final record in records)
-            AdifRecord(number: record.number, fields: record.fields, qso: qsoForStation(record.qso, stationCall), problems: record.problems),
-        ];
+  final restationed = stationCall == null ? records : [for (final record in records) record.withQso(qsoForStation(record.qso, stationCall))];
 
   // Before matching, so an operation-level reference is never carried onto an
   // existing contact by a merge.
   final hoisted = hoistOperationRefs([for (final r in restationed) r.qso]);
-  final incoming = [
-    for (var i = 0; i < restationed.length; i++)
-      AdifRecord(number: restationed[i].number, fields: restationed[i].fields, qso: hoisted.qsos[i], problems: restationed[i].problems),
-  ];
+  final incoming = [for (var i = 0; i < restationed.length; i++) restationed[i].withQso(hoisted.qsos[i])];
 
   // Bucketed by callsign, which is the first and most selective thing a match
   // tests. A linear scan per record is O(records x existing) with six string
@@ -240,10 +346,12 @@ AdifImportPlan planAdifImport({
   final byUuid = {
     for (final qso in [...existing, ...pinned.values]) qso.uuid: qso,
   };
+  bool stationedHere(Qso qso) => stationCall != null && qso.operationUuid == operationUuid;
 
   // Existing contact uuid -> the file's records that belong to it, each
   // with whether it was pinned there.
   final byExisting = <String, List<(Map<String, dynamic>, bool)>>{};
+  final qsoForRecord = <int, String>{};
   // Records matching nothing in the log, each with the file records folded
   // into it. Keyed by the FIRST record of the group, which is what stops the
   // anchor from drifting as a group grows.
@@ -254,12 +362,17 @@ AdifImportPlan planAdifImport({
   // stacking types are unknown, so `merges` is the wrong thing to warn on.
   var foldedAny = false;
 
-  for (final record in incoming) {
-    // A record the service names by an id one contact already holds is that
+  // Matching and folding each take half the share: a file the log already
+  // holds spends its time folding, one the log has none of in matching.
+  for (var i = 0; i < incoming.length; i++) {
+    yield i / incoming.length / 2;
+    final record = incoming[i];
+    // A record the source names by an id one contact already holds is that
     // contact, whatever its call or time says now: either side may have
     // corrected them, and matching on them would add a second copy.
     if (pinned[record.number] case final target?) {
       byExisting.putIfAbsent(target.uuid, () => []).add((record.qso, true));
+      qsoForRecord[record.number] = target.uuid;
       continue;
     }
     final call = _callKey(record.qso);
@@ -272,34 +385,35 @@ AdifImportPlan planAdifImport({
     // Claimed rows deliberately stay in the running: two file records CAN
     // belong to one logged contact, and excluding a claimed row would send the
     // second off to become a spurious addition.
-    final match = _nearest(existingByCall[call] ?? const <Qso>[], record.qso, (qso) => qso.data, stationCall);
+    final match = _nearest(existingByCall[call] ?? const <Qso>[], record.qso, (qso) => qso.data, imposedCall: (qso) => stationedHere(qso) ? stationCall : null);
     if (match != null) {
       byExisting.putIfAbsent(match.uuid, () => []).add((record.qso, false));
+      qsoForRecord[record.number] = match.uuid;
       continue;
     }
     final candidates = call == null ? const <_FreshGroup>[] : (freshByCall[call] ?? const <_FreshGroup>[]);
-    final group = _nearest(candidates, record.qso, (g) => g.anchor, stationCall);
+    final group = _nearest(candidates, record.qso, (g) => g.anchor);
     if (group != null) {
       // A fold between two FILE records, which becomes an addition rather
       // than a merge — and drops a ref just as readily, so it counts.
       foldedAny = true;
       group.folded = _keepingTransfers(mergeQsos(group.folded, record.qso, multiRefTypes: multiRefTypes, stationCall: stationCall), group.folded);
+      qsoForRecord[record.number] = group.uuid;
     } else {
       final created = _FreshGroup(record.qso);
       fresh.add(created);
+      qsoForRecord[record.number] = created.uuid;
       if (call != null) freshByCall.putIfAbsent(call, () => []).add(created);
     }
   }
 
   final merges = <Qso>[];
   final mergeBases = <String, Qso>{};
-  // The targets as they are TODAY. The merged records already carry the
-  // imposed station call, so they cannot answer "whose call is about to
-  // change".
-  final targetsBefore = <Map<String, dynamic>>[];
+  var folded = 0;
   for (final entry in byExisting.entries) {
+    yield 0.5 + folded / byExisting.length / 2;
+    folded++;
     final target = byUuid[entry.key]!;
-    targetsBefore.add(target.data);
     var data = target.data;
     // In the order the parser handed them over — by time — each later record
     // taking precedence over what came before, the same rule that governs the
@@ -312,10 +426,15 @@ AdifImportPlan planAdifImport({
         final kept = withImportInterpretation(data, record);
         data = stationCall == null ? kept : qsoForStation(kept, stationCall);
       } else {
-        // Widening would hand a time the operator corrected at the source
-        // back the old one it replaced.
-        final end = record['endAtMillis'] ?? data['endAtMillis'];
-        data = mergeQsos(data, record, multiRefTypes: multiRefTypes, stationCall: stationCall)..['startAtMillis'] = qsoStartMillis(record);
+        // The record is the source's newer copy, so its times are a
+        // correction: widened, a moved contact would span the old time and
+        // the new. An end it lacks went with the old time, if the start
+        // moved; if not, it stands — a pull whose ADIF carries no TIME_OFF
+        // would otherwise strip the end, and re-sync the contact, every time.
+        final before = data;
+        final start = qsoStartMillis(record);
+        data = mergeQsos(data, record, multiRefTypes: multiRefTypes, stationCall: stationCall)..['startAtMillis'] = start;
+        final end = record['endAtMillis'] ?? (start == qsoStartMillis(before) ? before['endAtMillis'] : null);
         if (end == null) {
           data.remove('endAtMillis');
         } else {
@@ -333,28 +452,35 @@ AdifImportPlan planAdifImport({
     mergeBases[target.uuid] = target;
   }
 
-  // After matching, and over the merge TARGETS rather than the whole log:
-  // merging applies the imposed call to the merged record, so a logged contact
-  // is rewritten only if something merges into it. Scanning all of `existing`
-  // would warn about contacts nothing is going to touch.
-  final foreign = stationCall == null ? const <String>[] : foreignStationCalls([for (final r in records) r.qso, ...targetsBefore], stationCall);
+  // The file's calls, and those of the contacts it merges into: a contact of
+  // [operationUuid] logged under another call still matches, and its merge
+  // gives it the imposed one.
+  final foreign = stationCall == null
+      ? const <String>[]
+      : foreignStationCalls([for (final r in records) r.qso, for (final base in mergeBases.values) base.data], stationCall);
 
-  return AdifImportPlan(
-    filename: filename,
-    additions: [for (final group in fresh) group.folded],
-    merges: merges,
-    mergeBases: mergeBases,
-    alreadyLoggedCount: byExisting.length,
-    unusable: unusable,
-    undated: undated,
-    flagged: flagged,
-    failedHooks: failedHooks,
-    recordsUnreachable: recordsUnreachable,
-    recordsWithFailedHooks: recordsWithFailedHooks,
-    mayDropReferences: stackingTypesUnknown && foldedAny,
-    foreignStations: foreign,
-    stationCall: stationCall,
-    hoistedOperationRefs: hoisted.operationRefs,
+  into(
+    AdifImportPlan(
+      filename: filename,
+      additions: [
+        for (final group in fresh) {...group.folded, 'uuid': group.uuid},
+      ],
+      merges: merges,
+      mergeBases: mergeBases,
+      alreadyLoggedCount: byExisting.length,
+      unusable: unusable,
+      undated: undated,
+      flagged: flagged,
+      failedHooks: failedHooks,
+      recordsUnreachable: recordsUnreachable,
+      recordsWithFailedHooks: recordsWithFailedHooks,
+      recordsShort: recordsShort,
+      mayDropReferences: stackingTypesUnknown && foldedAny,
+      foreignStations: foreign,
+      stationCall: stationCall,
+      hoistedOperationRefs: hoisted.operationRefs,
+      qsoForRecord: qsoForRecord,
+    ),
   );
 }
 
@@ -364,13 +490,16 @@ AdifImportPlan planAdifImport({
 /// "First that matches" is not the same question: inside a five-minute window
 /// several contacts can qualify, and taking whichever the list happens to
 /// reach first welds the wrong pair together.
-T? _nearest<T>(Iterable<T> candidates, Map<String, dynamic> record, Map<String, dynamic> Function(T) dataOf, String? stationCall) {
+///
+/// [imposedCall] gives the station call imposed on a candidate, which takes
+/// the call out of its comparison ([qsosAreSameContact]).
+T? _nearest<T>(Iterable<T> candidates, Map<String, dynamic> record, Map<String, dynamic> Function(T) dataOf, {String? Function(T)? imposedCall}) {
   final at = qsoStartMillis(record);
   T? best;
   int? bestGap;
   for (final candidate in candidates) {
     final data = dataOf(candidate);
-    if (!qsosAreSameContact(data, record, stationCall: stationCall)) continue;
+    if (!qsosAreSameContact(data, record, stationCall: imposedCall?.call(candidate))) continue;
     final other = qsoStartMillis(data);
     if (at == null || other == null) return candidate;
     final gap = (at - other).abs();
@@ -381,6 +510,42 @@ T? _nearest<T>(Iterable<T> candidates, Map<String, dynamic> record, Map<String, 
   }
   return best;
 }
+
+/// The contacts [triage] pins [records] to by logger key, for
+/// [planAdifImport]'s `pinned`. A contact is taken only when it is the
+/// record's station's — the same call, or none — or, under an imposed
+/// [stationCall], already in [operationUuid]: a pin never moves a contact to
+/// another station.
+Map<int, Qso> loggerKeyPins(ImportTriage triage, List<AdifRecord> records, {String? stationCall, String? operationUuid}) {
+  final byUuid = {for (final qso in triage.pinnedQsos) qso.uuid: qso};
+  return {
+    for (final record in records)
+      if (byUuid[triage.pinned[record.number]] case final qso?)
+        if ((stationCall != null && qso.operationUuid == operationUuid) ||
+            _sameStation(qso.data, stationCall == null ? record.qso : qsoForStation(record.qso, stationCall)))
+          record.number: qso,
+  };
+}
+
+/// Whether [a] and [b] were made by one station — the same call, or none on
+/// either side, as [qsosAreSameContact] compares it.
+bool _sameStation(Map<String, dynamic> a, Map<String, dynamic> b) {
+  String? station(Map<String, dynamic> qso) {
+    final call = asQsonString((qso['our'] as Map?)?['call'])?.trim().toUpperCase();
+    return call == null || call.isEmpty ? null : call;
+  }
+
+  final (ourA, ourB) = (station(a), station(b));
+  return ourA == null || ourB == null || ourA == ourB;
+}
+
+/// What `QsosRepository.contactsNear` is asked for [records]: each one's
+/// other station and start. A record missing either matches nothing
+/// ([qsosAreSameContact]), so it asks for nothing.
+List<({String call, int atMillis})> contactLookups(List<AdifRecord> records) => [
+  for (final record in records)
+    if ((_callKey(record.qso), qsoStartMillis(record.qso)) case (final String call, final int atMillis)) (call: call, atMillis: atMillis),
+];
 
 /// The bucket key: the other station's callsign, normalized the way
 /// [qsosAreSameContact] normalizes it. A record with no callsign matches
@@ -414,6 +579,7 @@ class _FreshGroup {
   /// merged time that keeps sliding earlier.
   final Map<String, dynamic> anchor;
   Map<String, dynamic> folded;
+  final String uuid = uuidGenerator.v4();
 
   _FreshGroup(this.anchor) : folded = anchor;
 }

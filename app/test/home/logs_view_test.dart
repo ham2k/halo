@@ -18,11 +18,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
+import 'package:ham2k_logger/config/experiments.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/views/home_navigation_rail.dart';
 import 'package:ham2k_logger/views/home_view.dart';
 import 'package:ham2k_logger/views/logs_view.dart';
+import 'package:ham2k_logger/views/operation/adif_import_flow.dart' show adifImportInFlight;
 import 'package:ham2k_logger/views/review_set_request.dart';
 import 'package:ham2k_logger/views/file_open/file_destinations.dart' show logsAdifDestinationId;
 import 'package:ham2k_logger/views/file_open/file_router.dart';
@@ -38,7 +40,7 @@ int _utc(int day, int hour) => DateTime.utc(2026, 9, day, hour).millisecondsSinc
 /// it is tall, so a frequency that fits its column in Roboto Mono overflows
 /// it here — widened for the test only; nothing below is about widths.
 Future<HaLoHarness> _harness() async {
-  final h = await makeHaLoServices();
+  final h = await makeHaLoServices(stubs: coreAdifReaderStubs);
   await h.settings.setLayoutData(LayoutKeys.logsDock, DockGroup([LogsView.qsoTablePanelId]).toJson());
   await h.settings.setLayoutData(LayoutKeys.logsQsoColumnWidths, {'freq': 140.0, 'date': 160.0, 'time': 100.0, 'call': 120.0});
   return h;
@@ -1027,6 +1029,194 @@ void main() {
       unawaited(onFile(file()));
       await settleFrames(tester, frames: 2);
       expect(find.text('An import is already running. Wait for it to finish before starting another.'), findsOneWidget);
+      await _unmount(tester);
+    });
+
+    testWidgets('a dropped file with no station call asks for one, and the import carries on', (tester) async {
+      // Every contact carries a station call (docs/design/imports.md §6); one
+      // without would match any contact, by anyone. The question comes up
+      // over the progress dialog, which has to survive it.
+      //
+      // The busy test before this one leaves its import holding the flag.
+      adifImportInFlight = false;
+      final h = await _harness();
+      await h.settings.setExperimentEnabled(kImportVaultExperiment, true);
+      await _seed(h.services);
+      await _pumpLogs(tester, h);
+      const row = '<CALL:4>W9ZZ<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<EOR>';
+      unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode('<eoh>$row')), name: 'log.adi', path: 'log.adi')));
+      Future<void> until(String text) async {
+        for (var i = 0; i < 40 && find.text(text).evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await until(t.adifImport.stationCallConfirm);
+      await tester.enterText(find.widgetWithText(TextField, t.adifImport.stationCallLabel), 'KI2D');
+      await tester.tap(find.text(t.adifImport.stationCallConfirm));
+      await until(t.adifImport.confirm);
+      // The summary names the call the rows will carry, not the file's none.
+      expect(find.text(t.home.logs.import.callsigns(calls: 'KI2D')), findsOneWidget);
+      await tester.tap(find.text(t.adifImport.confirm));
+      await settleFrames(tester, frames: 6);
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      final stored = await tester.runAsync(() => h.services.qsos.historyForCall('W9ZZ'));
+      expect([for (final qso in stored!) qso.ourCall], ['KI2D']);
+      // Past the status bar's "imported" message, which dismisses on a timer.
+      await tester.pump(const Duration(seconds: 6));
+      await _unmount(tester);
+    });
+
+    testWidgets('a file whose rows make fewer contacts says how many are unique', (tester) async {
+      // Two rows of one contact import as one: counted only as rows, the
+      // summary's "will be imported" falls short of the file's total with
+      // nothing to say where the rest went.
+      adifImportInFlight = false;
+      final h = await _harness();
+      await _seed(h.services);
+      await _pumpLogs(tester, h);
+      String row(String time) => '<CALL:4>W9ZZ<STATION_CALLSIGN:4>KI2D<QSO_DATE:8>20260901<TIME_ON:4>$time<BAND:3>20m<MODE:2>CW<EOR>\n';
+      final file = '<eoh>\n${row('1200')}${row('1202')}${row('1400')}';
+      unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode(file)), name: 'log.adi', path: 'log.adi')));
+      for (var i = 0; i < 40 && find.text(t.adifImport.confirm).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.textContaining(t.adifImport.totalInFileUnique(count: 3, formatted: '3', unique: '2')), findsOneWidget);
+      expect(find.text(t.adifImport.willImport(count: 2, formatted: '2')), findsOneWidget);
+      await tester.tap(find.text(t.common.cancel));
+      await settleFrames(tester, frames: 6);
+      await _unmount(tester);
+    });
+
+    testWidgets('an ADIF drop runs in one dialog that shows every step from the start', (tester) async {
+      // The operator sees how much of the import is left, and each step's
+      // own bar: one bar shared by every step sits full from the step before
+      // while the next one works, looking stuck.
+      adifImportInFlight = false;
+      final h = await _harness();
+      await h.settings.setExperimentEnabled(kImportVaultExperiment, true);
+      await _seed(h.services);
+      await _pumpLogs(tester, h);
+      const row = '<CALL:4>W9ZZ<STATION_CALLSIGN:4>KI2D<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<EOR>';
+      unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode('<eoh>$row')), name: 'log.adi', path: 'log.adi')));
+      for (var i = 0; i < 40 && find.text(t.adifImport.confirm).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      final importT = t.home.logs.import;
+      final steps = [importT.readingTitle, importT.parsingTitle, importT.comparingTitle, importT.checkingTitle, importT.importingTitle, importT.savingTitle];
+      final dialog = find.byType(Dialog);
+      expect(dialog, findsOneWidget);
+      for (final step in steps) {
+        expect(
+          find.descendant(of: dialog, matching: find.text(step)),
+          findsOneWidget,
+          reason: step,
+        );
+      }
+      double opacityOf(String step) => tester.widget<Opacity>(find.ancestor(of: find.text(step), matching: find.byType(Opacity)).first).opacity;
+      expect([for (final step in steps) opacityOf(step)], [1, 1, 1, 1, lessThan(1), lessThan(1)], reason: 'only the steps that ran are lit');
+      expect(find.descendant(of: dialog, matching: find.byIcon(MdiIcons.check)), findsNWidgets(4));
+      final db = h.services.imports.db;
+      expect(await tester.runAsync(() => db.select(db.importFiles).get()), isEmpty, reason: 'nothing is kept before the operator decides');
+
+      // Unticked, the copy's bytes go and the row that says what was imported
+      // stays; the next import starts from the operator's last choice.
+      await tester.tap(find.text(t.adifImport.keepCopy));
+      await tester.pump();
+      expect(find.text(importT.recordingTitle), findsOneWidget);
+      await tester.tap(find.text(t.adifImport.confirm));
+      for (var i = 0; i < 20 && dialog.evaluate().isNotEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(dialog, findsNothing, reason: 'the dialog closes once the contacts are written');
+      final stored = await tester.runAsync(() => h.services.qsos.historyForCall('W9ZZ'));
+      expect(stored, hasLength(1));
+      final kept = (await tester.runAsync(() => db.select(db.importFiles).getSingle()))!;
+      expect((kept.headerRaw, kept.trailerRaw), (null, null));
+      final records = (await tester.runAsync(() => db.select(db.importRecords).get()))!;
+      expect([for (final r in records) (r.raw, r.qso)], [(null, stored!.single.uuid)]);
+      expect(h.services.settings.importKeepsCopy, isFalse);
+      // Past the status bar's "imported" message, which dismisses on a timer.
+      await tester.pump(const Duration(seconds: 6));
+      await _unmount(tester);
+    });
+
+    testWidgets('without the vault, the dialog has no comparing or saving step, and keeps nothing', (tester) async {
+      // Gated (EXP VAULT): steps that never run would sit greyed out, and a
+      // copy offered would never be kept.
+      adifImportInFlight = false;
+      final h = await _harness();
+      await _seed(h.services);
+      await _pumpLogs(tester, h);
+      // No station call: the question that asks for one is the vault's too.
+      const row = '<CALL:4>W9ZZ<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<EOR>';
+      unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode('<eoh>$row')), name: 'log.adi', path: 'log.adi')));
+      for (var i = 0; i < 40 && find.text(t.adifImport.confirm).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      final importT = t.home.logs.import;
+      final dialog = find.byType(Dialog);
+      for (final step in [importT.readingTitle, importT.parsingTitle, importT.checkingTitle, importT.importingTitle]) {
+        expect(
+          find.descendant(of: dialog, matching: find.text(step)),
+          findsOneWidget,
+          reason: step,
+        );
+      }
+      for (final step in [importT.comparingTitle, importT.savingTitle, importT.recordingTitle]) {
+        expect(
+          find.descendant(of: dialog, matching: find.text(step)),
+          findsNothing,
+          reason: step,
+        );
+      }
+      expect(find.text(t.adifImport.keepCopy), findsNothing);
+      expect(find.text(t.adifImport.stationCallConfirm), findsNothing);
+
+      await tester.tap(find.text(t.adifImport.confirm));
+      for (var i = 0; i < 20 && dialog.evaluate().isNotEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(dialog, findsNothing);
+      expect(await tester.runAsync(() => h.services.qsos.historyForCall('W9ZZ')), hasLength(1));
+      final db = h.services.imports.db;
+      expect(await tester.runAsync(() => db.select(db.importFiles).get()), isEmpty);
+      // Past the status bar's "imported" message, which dismisses on a timer.
+      await tester.pump(const Duration(seconds: 6));
+      await _unmount(tester);
+    });
+
+    testWidgets('cancelling the station-call question takes the progress dialog down with it', (tester) async {
+      // The question sits over the progress dialog, which cannot be dismissed
+      // by hand: left up, it would block the view for good.
+      adifImportInFlight = false;
+      final h = await _harness();
+      await _seed(h.services);
+      await _pumpLogs(tester, h);
+      const row = '<CALL:4>W9ZZ<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<EOR>';
+      unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode('<eoh>$row')), name: 'log.adi', path: 'log.adi')));
+      for (var i = 0; i < 40 && find.text(t.adifImport.stationCallConfirm).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(find.text(t.common.cancel));
+      await settleFrames(tester, frames: 6);
+
+      expect(find.byType(Dialog), findsNothing);
+      expect(adifImportInFlight, isFalse);
       await _unmount(tester);
     });
 

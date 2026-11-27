@@ -348,6 +348,103 @@ void main() {
     expect(stored.data['updatedAtMillis'], isNot(snapshot.data['updatedAtMillis']));
   });
 
+  group('contactsNear', () {
+    const minute = 60 * 1000;
+    final noon = DateTime.utc(2024, 7, 23, 12).millisecondsSinceEpoch;
+    const window = Duration(minutes: 5);
+
+    Future<Qso> contact(String opUuid, String call, int atMillis) => qsos.add(opUuid, {
+      'our': {'call': 'KI2D'},
+      'their': {'call': call},
+      'band': '20m',
+      'mode': 'CW',
+      'startAtMillis': atMillis,
+    });
+
+    Future<Set<String>> near(List<({String call, int atMillis})> contacts) async => {
+      for (final qso in await qsos.contactsNear(contacts, window: window)) qso.uuid,
+    };
+
+    test('finds the contacts inside the window, in any operation, and none outside it', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      final other = await operations.create(stationCall: 'KI2D');
+      final edge = await contact(op.uuid, 'W1AW', noon + 5 * minute);
+      final elsewhere = await contact(other.uuid, 'W1AW', noon - 3 * minute);
+      await contact(op.uuid, 'W1AW', noon + 5 * minute + 1);
+      await contact(op.uuid, 'W1AW', noon - 400 * 24 * 60 * minute);
+      await contact(op.uuid, 'K1ABC', noon);
+
+      // The planner matches within the window inclusive; a lookup that stops
+      // short of it hands the planner no candidate and the row is added twice.
+      expect(await near([(call: 'w1aw ', atMillis: noon)]), {edge.uuid, elsewhere.uuid});
+    });
+
+    test('finds a contact whatever case or padding its call was stored with', () async {
+      // The ADIF mapper keeps CALL as the file wrote it, and the matcher
+      // compares calls trimmed and uppercased: a lookup comparing the stored
+      // column as it is misses `k1abc`, and the file's own re-import adds it
+      // again.
+      final op = await operations.create(stationCall: 'KI2D');
+      final lower = await contact(op.uuid, 'k1abc', noon);
+      final padded = await contact(op.uuid, ' K1ABC ', noon + minute);
+      // SQLite's own trim strips only spaces; the matcher's strips these too.
+      final tabbed = await contact(op.uuid, 'K1ABC\t', noon + 2 * minute);
+      final crlf = await contact(op.uuid, 'K1ABC\r\n', noon + 3 * minute);
+
+      expect(await near([(call: 'K1ABC', atMillis: noon)]), {lower.uuid, padded.uuid, tabbed.uuid, crlf.uuid});
+    });
+
+    test('leaves out deleted contacts, contacts of a deleted operation, and event markers', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      final gone = await operations.create(stationCall: 'KI2D');
+      final live = await contact(op.uuid, 'W1AW', noon);
+      await qsos.softDelete(await contact(op.uuid, 'W1AW', noon + minute));
+      await contact(gone.uuid, 'W1AW', noon - minute);
+      await operations.softDelete(gone.uuid);
+      final marker = await qsos.addEvent(op.uuid, kind: 'break', atMillis: noon);
+
+      expect(await near([(call: 'W1AW', atMillis: noon), (call: 'BREAK', atMillis: noon)]), {live.uuid});
+      expect(marker.isEvent, isTrue);
+    });
+
+    test('returns a contact once, however many lookups reach it', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      final reached = await contact(op.uuid, 'W1AW', noon);
+
+      // More lookups than one query holds, all reaching one contact: each
+      // query returns it, and only the merge across queries keeps it single.
+      final found = await qsos.contactsNear([for (var i = 0; i < 400; i++) (call: 'W1AW', atMillis: noon + i)], window: window);
+      expect(found.map((qso) => qso.uuid), [reached.uuid]);
+    });
+
+    test('finds every contact when the lookups span more than one query', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      const count = 700;
+      await qsos.writeBatch(
+        operationUuid: op.uuid,
+        inserts: [
+          for (var i = 0; i < count; i++)
+            {
+              'our': {'call': 'KI2D'},
+              'their': {'call': 'W$i'},
+              'band': '20m',
+              'mode': 'CW',
+              'startAtMillis': noon,
+            },
+        ],
+      );
+      final chunks = <int>[];
+      final found = await qsos.contactsNear(
+        [for (var i = 0; i < count; i++) (call: 'W$i', atMillis: noon)],
+        window: window,
+        onChunk: (done, total) => chunks.add(done),
+      );
+      expect(found, hasLength(count));
+      expect(chunks.length, greaterThan(1));
+      expect(chunks.last, count);
+    });
+  });
+
   group('writeBatch', () {
     Map<String, dynamic> qsoData(String call, {String? uuid}) => {
       'uuid': ?uuid,
@@ -544,8 +641,8 @@ void main() {
     });
 
     test('an update batch bigger than one existence-check chunk still counts every row', () async {
-      // The existence check for updates is chunked the same way historyForCalls
-      // chunks its own IN clause — a caller that hands a large re-import's
+      // The existence check for updates is chunked at inClauseChunkSize, as
+      // every IN clause is — a caller that hands a large re-import's
       // merges straight through in one call (adif_import_flow.dart does) would
       // otherwise build one IN clause with one bound variable per update, past
       // SQLite's limit on a big enough operation. This spans more than one

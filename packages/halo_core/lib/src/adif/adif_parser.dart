@@ -22,6 +22,7 @@
 // the malformed input this parser exists to survive.
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 const int _lt = 0x3c; // <
 const int _gt = 0x3e; // >
@@ -99,7 +100,15 @@ class AdifSegment {
   /// that the file ended without closing.
   final String endMarker;
 
-  const AdifSegment({required this.type, required this.preamble, required this.fields, required this.endMarker});
+  /// Byte offsets of the segment in the input: from just past the previous
+  /// end marker (or the start of the file) through its own end marker. The
+  /// segments, plus whatever trails the last one, concatenate back to the
+  /// input exactly — an import keeps a row as this slice
+  /// (docs/design/imports.md §2).
+  final int start;
+  final int end;
+
+  const AdifSegment({required this.type, required this.preamble, required this.fields, required this.endMarker, required this.start, required this.end});
 }
 
 /// Splits ADIF text into header and record segments.
@@ -133,38 +142,35 @@ Iterable<AdifSegment> parseAdifSegments(String text) => parseAdifBytes(utf8.enco
 /// A length that does not land cleanly is recorded on the field as an
 /// [AdifFieldAnomaly] rather than silently accepted — recovery and corruption
 /// are indistinguishable from the outside unless the parser says which it did.
-Iterable<AdifSegment> parseAdifBytes(List<int> bytes) sync* {
+///
+/// Every piece of text is a byte range until its field is built, and built
+/// once: a whole-log export holds over a million fields, and a copy or a
+/// decode per piece is most of a debug web build's parse time.
+Iterable<AdifSegment> parseAdifBytes(List<int> input) sync* {
+  final bytes = input is Uint8List ? input : Uint8List.fromList(input);
+  final texts = _Texts(bytes);
   final len = bytes.length;
   var index = 0;
+  var segmentStart = 0;
 
-  var preamble = <int>[];
   var fields = <AdifField>[];
-  // Accumulated separately from [fields] because a field is immutable once
-  // built, and its trailing text is only known when the next `<` arrives.
-  var trailing = <int>[];
+  // The segment's preamble runs from its start to its first tag; -1 until
+  // that tag is read.
+  var preambleEnd = -1;
+  // The last field read, built only once the next tag shows where its
+  // trailing text ends.
+  _Tag? pending;
 
-  /// Bytes before the next tag belong to the last field if there is one, and
-  /// to the segment's preamble otherwise.
-  void absorb(int from, int to) {
-    if (to <= from) return;
-    (fields.isEmpty ? preamble : trailing).addAll(bytes.getRange(from, to));
-  }
-
-  AdifField withTrailing(AdifField field) =>
-      AdifField(name: field.name, length: field.length, type: field.type, value: field.value, anomaly: field.anomaly, extraData: _decode(trailing));
-
-  void addField(AdifField field) {
-    if (fields.isNotEmpty) fields.add(withTrailing(fields.removeLast()));
-    trailing = <int>[];
-    fields.add(field);
-  }
-
-  /// Flushes the pending trailing text onto the last field, so a segment's
-  /// final field carries its own `extraData` like every other one.
-  List<AdifField> sealFields() {
-    if (fields.isEmpty) return const [];
-    fields.add(withTrailing(fields.removeLast()));
-    return fields;
+  /// The tag opening at [open] ends the text before it: [pending]'s trailing
+  /// text, or the preamble when the segment has no field yet.
+  void endTextAt(int open) {
+    final last = pending;
+    if (last != null) {
+      fields.add(last.toField(texts, trailingEnd: open));
+      pending = null;
+    } else if (preambleEnd < 0) {
+      preambleEnd = open;
+    }
   }
 
   while (index < len) {
@@ -172,55 +178,130 @@ Iterable<AdifSegment> parseAdifBytes(List<int> bytes) sync* {
     while (open < len && bytes[open] != _lt) {
       open++;
     }
-    if (open >= len) {
-      absorb(index, len);
-      break;
-    }
-    absorb(index, open);
-    index = open;
+    if (open >= len) break;
 
-    final tag = _scanTag(bytes, open);
+    final tag = _scanTag(texts, open);
     if (tag == null) {
-      absorb(open, open + 1);
+      // A literal `<`, kept in the surrounding text.
       index = open + 1;
       continue;
     }
+    endTextAt(open);
 
-    if (tag.marker != null) {
+    final marker = tag.marker;
+    if (marker != null) {
       yield AdifSegment(
-        type: tag.marker!.toUpperCase() == 'EOH' ? AdifSegmentType.header : AdifSegmentType.record,
-        preamble: _decode(preamble),
-        fields: sealFields(),
-        endMarker: tag.marker!,
+        type: marker.toUpperCase() == 'EOH' ? AdifSegmentType.header : AdifSegmentType.record,
+        preamble: texts.text(segmentStart, preambleEnd),
+        fields: fields,
+        endMarker: marker,
+        start: segmentStart,
+        end: tag.end,
       );
-      preamble = <int>[];
+      segmentStart = tag.end;
+      preambleEnd = -1;
       fields = <AdifField>[];
-      trailing = <int>[];
       index = tag.end;
       continue;
     }
 
-    addField(tag.field!);
+    pending = tag;
     index = tag.end;
   }
 
-  final open = sealFields();
-  if (open.isNotEmpty) {
-    yield AdifSegment(type: AdifSegmentType.record, preamble: _decode(preamble), fields: open, endMarker: '');
+  endTextAt(len);
+  if (fields.isNotEmpty) {
+    yield AdifSegment(
+      type: AdifSegmentType.record,
+      preamble: texts.text(segmentStart, preambleEnd),
+      fields: fields,
+      endMarker: '',
+      start: segmentStart,
+      end: len,
+    );
   }
 }
 
-String _decode(List<int> bytes) => bytes.isEmpty ? '' : utf8.decode(bytes, allowMalformed: true);
+/// The text of byte ranges in one file. Almost every piece of an ADIF file is
+/// ASCII, and the short ones repeat on every record — field names, bands,
+/// modes, flags — so a short ASCII piece comes from a small cache and nothing
+/// goes through a UTF-8 decoder unless it has to. Malformed bytes become
+/// replacement characters rather than costing the whole file — a log with one
+/// bad byte is still a log.
+class _Texts {
+  _Texts(this.bytes);
+
+  final Uint8List bytes;
+
+  /// Direct-mapped by a hash of the bytes; a collision replaces the entry.
+  final _cache = List<String?>.filled(_cacheSize, null);
+
+  static const _cacheSize = 4096;
+  static const _cachedLength = 16;
+
+  /// The text in `[from, to)`.
+  String text(int from, int to) {
+    if (to <= from) return '';
+    var hash = 0;
+    for (var i = from; i < to; i++) {
+      final b = bytes[i];
+      if (b >= 0x80) return utf8.decode(Uint8List.sublistView(bytes, from, to), allowMalformed: true);
+      hash = (hash * 31 + b) & 0x3fffffff;
+    }
+    if (to - from > _cachedLength) return String.fromCharCodes(bytes, from, to);
+    final slot = hash & (_cacheSize - 1);
+    final cached = _cache[slot];
+    if (cached != null && _matches(cached, from, to)) return cached;
+    return _cache[slot] = String.fromCharCodes(bytes, from, to);
+  }
+
+  bool _matches(String cached, int from, int to) {
+    if (cached.length != to - from) return false;
+    for (var i = 0; i < cached.length; i++) {
+      if (cached.codeUnitAt(i) != bytes[from + i]) return false;
+    }
+    return true;
+  }
+}
 
 /// What [_scanTag] found at a `<`: an end marker, a field, or neither.
 class _Tag {
   final String? marker;
-  final AdifField? field;
+
+  /// A field's name, declared length, type and value. A lengthless tag's
+  /// value is already decoded, since its length is the decoded value's.
+  final String name;
+  final int declared;
+  final String? type;
+  final int valueStart;
+  final int valueEnd;
+  final String? value;
+  final AdifFieldAnomaly? anomaly;
 
   /// Index just past everything this tag consumed, value included.
   final int end;
 
-  const _Tag({this.marker, this.field, required this.end});
+  const _Tag.marker(String this.marker, {required this.end}) : name = '', declared = 0, type = null, valueStart = 0, valueEnd = 0, value = null, anomaly = null;
+
+  const _Tag.field({
+    required this.name,
+    required this.declared,
+    this.type,
+    required this.valueStart,
+    required this.valueEnd,
+    this.value,
+    this.anomaly,
+    required this.end,
+  }) : marker = null;
+
+  AdifField toField(_Texts texts, {required int trailingEnd}) => AdifField(
+    name: name,
+    length: declared,
+    type: type,
+    value: value ?? texts.text(valueStart, valueEnd),
+    anomaly: anomaly,
+    extraData: texts.text(end, trailingEnd),
+  );
 }
 
 const _lengthlessTags = {'PROGRAMID', 'PROGRAMVERSION'};
@@ -235,10 +316,15 @@ bool _isDigit(int c) => c >= 0x30 && c <= 0x39;
 
 bool _isSeparator(int c) => c == _space || c == _tab || c == _cr || c == _lf;
 
+/// The longest length read digit by digit. A longer run may not fit an int
+/// (on the web, past 2^53), so it takes the parse that can say so.
+const _maxInlineDigits = 15;
+
 /// Reads one tag starting at [open], which must be a `<`. Returns null when
 /// what follows is not a tag at all, leaving the caller to treat the `<` as a
 /// literal.
-_Tag? _scanTag(List<int> bytes, int open) {
+_Tag? _scanTag(_Texts texts, int open) {
+  final bytes = texts.bytes;
   final len = bytes.length;
   var i = open + 1;
 
@@ -247,15 +333,15 @@ _Tag? _scanTag(List<int> bytes, int open) {
     i++;
   }
   if (i == nameStart) return null;
-  final name = _decode(bytes.sublist(nameStart, i));
+  final name = texts.text(nameStart, i);
 
   if (i < len && bytes[i] == _gt) {
     final upper = name.toUpperCase();
     if (upper == 'EOH' || upper == 'EOR') {
-      return _Tag(marker: name, end: i + 1);
+      return _Tag.marker(name, end: i + 1);
     }
     if (_lengthlessTags.contains(upper)) {
-      return _scanLengthlessValue(bytes, name, i + 1);
+      return _scanLengthlessValue(texts, name, i + 1);
     }
     return null;
   }
@@ -264,7 +350,9 @@ _Tag? _scanTag(List<int> bytes, int open) {
   i++;
 
   final lengthStart = i;
+  var digits = 0;
   while (i < len && _isDigit(bytes[i])) {
+    digits = digits * 10 + bytes[i] - 0x30;
     i++;
   }
   if (i == lengthStart) return null;
@@ -273,7 +361,7 @@ _Tag? _scanTag(List<int> bytes, int open) {
   // 2^63 throws. Anything that long is nonsense anyway — no ADIF value is
   // gigabytes — so it reads as "runs past the end", which the truncation path
   // already handles.
-  final declared = int.tryParse(_decode(bytes.sublist(lengthStart, i))) ?? len;
+  final declared = i - lengthStart <= _maxInlineDigits ? digits : int.tryParse(String.fromCharCodes(bytes, lengthStart, i)) ?? len;
 
   String? type;
   if (i < len && bytes[i] == _colon) {
@@ -283,7 +371,7 @@ _Tag? _scanTag(List<int> bytes, int open) {
       j++;
     }
     if (j > typeStart) {
-      type = _decode(bytes.sublist(typeStart, j));
+      type = texts.text(typeStart, j);
       i = j;
     }
   }
@@ -341,10 +429,7 @@ _Tag? _scanTag(List<int> bytes, int open) {
     }
   }
 
-  return _Tag(
-    field: AdifField(name: name, length: declared, type: type, value: _decode(bytes.sublist(valueStart, valueEnd)), anomaly: anomaly),
-    end: valueEnd,
-  );
+  return _Tag.field(name: name, declared: declared, type: type, valueStart: valueStart, valueEnd: valueEnd, anomaly: anomaly, end: valueEnd);
 }
 
 /// Whether a value ending at [from] ends where an ADIF value may end: on
@@ -355,11 +440,11 @@ _Tag? _scanTag(List<int> bytes, int open) {
 /// LoTW writes a human-readable annotation there (`US,NY,ORANGE // New York`),
 /// which is exactly what `extraData` exists to hold. Scanning ahead would read
 /// every one of those as damage and flag a clean file end to end.
-bool _endsAtBoundary(List<int> bytes, int from) => from >= bytes.length || _isSeparator(bytes[from]) || bytes[from] == _lt;
+bool _endsAtBoundary(Uint8List bytes, int from) => from >= bytes.length || _isSeparator(bytes[from]) || bytes[from] == _lt;
 
 /// The last `<` in `[from, to)`, or -1. Used to hand back a tag opener that an
 /// over-declared length swallowed, rather than losing the tag it began.
-int _lastTagOpenIn(List<int> bytes, int from, int to) {
+int _lastTagOpenIn(Uint8List bytes, int from, int to) {
   for (var i = to - 1; i >= from; i--) {
     if (bytes[i] == _lt) return i;
   }
@@ -377,7 +462,7 @@ int _lastTagOpenIn(List<int> bytes, int from, int to) {
 /// reaching for a string length — JavaScript's `String.length`, or any
 /// UTF-16-backed runtime — and that counts an astral character as two. For
 /// everything in the BMP the two are identical, so this only differs on emoji.
-int _advanceCodeUnits(List<int> bytes, int start, int count) {
+int _advanceCodeUnits(Uint8List bytes, int start, int count) {
   var i = start;
   var units = 0;
   while (i < bytes.length && units < count) {
@@ -404,7 +489,8 @@ int _advanceCodeUnits(List<int> bytes, int start, int count) {
 
 /// The value of a bare `<PROGRAMID>`-style tag: to end of line, or to the next
 /// tag if one opens first.
-_Tag _scanLengthlessValue(List<int> bytes, String name, int valueStart) {
+_Tag _scanLengthlessValue(_Texts texts, String name, int valueStart) {
+  final bytes = texts.bytes;
   final len = bytes.length;
   var end = valueStart;
   while (end < len && bytes[end] != _lf && bytes[end] != _lt) {
@@ -414,9 +500,6 @@ _Tag _scanLengthlessValue(List<int> bytes, String name, int valueStart) {
   var stop = end;
   if (stop > valueStart && bytes[stop - 1] == _cr) stop--;
 
-  final value = _decode(bytes.sublist(valueStart, stop));
-  return _Tag(
-    field: AdifField(name: name, length: value.length, value: value),
-    end: end,
-  );
+  final value = texts.text(valueStart, stop);
+  return _Tag.field(name: name, declared: value.length, valueStart: valueStart, valueEnd: stop, value: value, end: end);
 }

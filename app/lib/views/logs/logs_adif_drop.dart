@@ -143,15 +143,15 @@ mixin _LogsAdifDrop on State<LogsView> {
   }
 
   /// A deliberately simpler import than `operation/adif_import_flow.dart`'s:
-  /// this reads straight from the parser, never stamping a record's own
-  /// station callsign to match one target operation's (that's what
-  /// `planAdifImport`'s `stationCall` param does, and what drives its
-  /// "foreign station" warning and activation prompt — neither belongs to a
-  /// cross-operation log). It still calls `planAdifImport` with
-  /// `stationCall: null`, purely for the merge-vs-addition matching it does
-  /// against EXISTING QSOs across every operation (broadened from that
-  /// function's usual one-operation scope), so a record matching something
-  /// already logged updates it in place instead of duplicating it.
+  /// it never stamps one operation's station callsign over a record's own
+  /// (that's what `planAdifImport`'s `stationCall` param does, and what drives
+  /// its "foreign station" warning and activation prompt — neither belongs to
+  /// a cross-operation log). Under the `vault` experiment, a record carrying
+  /// no station call at all gets the call the operator names
+  /// (docs/design/imports.md §6). It
+  /// still plans with `planAdifImport`, against EXISTING QSOs across every
+  /// operation, so a record matching something already logged updates it in
+  /// place instead of duplicating it.
   ///
   /// Anything left over lands with no operation at all (`operationUuid: ''`)
   /// — "loose", until an operator (or later, real operation-detection) puts
@@ -191,14 +191,7 @@ mixin _LogsAdifDrop on State<LogsView> {
   Future<void> _runAdifDrop(XFile file, {PulledFile? pulled}) async {
     final t = context.t.adifImport;
     final importT = context.t.home.logs.import;
-    final title = ValueNotifier<String>(importT.readingTitle);
-    final progress = ValueNotifier<double?>(0);
-    final detail = ValueNotifier<String>('');
-    void disposeNotifiers() {
-      title.dispose();
-      progress.dispose();
-      detail.dispose();
-    }
+    final progress = _AdifImportProgress()..keepsRecords = importKeepsRecords(widget.services);
 
     // Captured now, while this is definitely still mounted, rather than
     // reading `Navigator.of(context)` at each pop site below — the import
@@ -208,22 +201,34 @@ mixin _LogsAdifDrop on State<LogsView> {
     // `PopScope(canPop: false)`, so as long as nothing else shows a competing
     // modal while this barrier is up, this is the only thing left to pop.
     final dialogNavigator = Navigator.of(context, rootNavigator: true);
-    void closeProgressDialog() {
+    void closeDialog() {
       if (dialogNavigator.mounted) dialogNavigator.pop();
+      progress.dispose();
+    }
+
+    /// Shows [message] in the dialog until the operator closes it. The
+    /// dialog is on the root navigator, so it still shows once this view is
+    /// gone, and callers report the failure as `told:`.
+    Future<void> failWith(String message) async {
+      await progress.fail(message);
+      closeDialog();
     }
 
     unawaited(
       showHaloDialog(
         context: context,
         barrierDismissible: false,
-        builder: (_) => _AdifProgressDialog(title: title, progress: progress, detail: detail),
+        builder: (_) => _AdifImportDialog(progress: progress),
       ),
     );
 
     AdifLog log;
+    ImportTriage triage;
     AdifImportPlan plan;
     // A pull's: what its records already are here, by the service's id.
     var match = const PullMatch();
+    // The call the operator gave the rows that had none, and how many.
+    ({String call, int count})? givenCall;
     try {
       // Streamed rather than one `readAsBytes()` call, purely so this has
       // real bytes-read progress to show instead of an indeterminate spinner
@@ -231,51 +236,79 @@ mixin _LogsAdifDrop on State<LogsView> {
       final total = await file.length();
       final builder = BytesBuilder(copy: false);
       var readSoFar = 0;
+      progress.start(_AdifStep.reading);
       await for (final chunk in file.openRead()) {
         builder.add(chunk);
         readSoFar += chunk.length;
-        if (total > 0) progress.value = readSoFar / total;
-        detail.value = importT.readingDetail(kb: formatNumber((readSoFar / 1024).round()));
+        progress.report(_AdifStep.reading, readSoFar, total, importT.readingDetail(kb: formatNumber((readSoFar / 1024).round())));
       }
-      // Parsing has no natural checkpoint to report progress from (a single
-      // synchronous pass), but the ref-hook pass and the duplicate lookup
-      // both already run in bounded batches/chunks — real per-record
-      // progress for those, on one combined bar, rather than leaving the
-      // whole stretch indeterminate. Each callback below reports progress
-      // ABSOLUTE within its own phase; `checkTotal` covers both phases, so
-      // the lookup's contribution is offset by the hooks phase's total
-      // (already complete by the time lookup starts) rather than restarting
-      // the bar at the boundary between them.
-      title.value = importT.checkingTitle;
-      detail.value = '';
-      progress.value = null;
-      log = parseAdifLogBytes(builder.takeBytes());
-      // Normalized the same way `historyForCalls` normalizes its own `calls`
-      // argument internally (trim + uppercase) — otherwise two records
-      // differing only in case or stray whitespace count as two entries
-      // here but collapse to one in `historyForCalls`'s own total, and the
-      // combined progress bar below stalls just short of 100% because the
-      // lookup phase can never report as many calls checked as this side
-      // expects.
-      final theirCalls = <String>{
-        for (final record in log.qsos)
-          if ((record.qso['their'] as Map?)?['call'] case final String call when call.isNotEmpty) call.trim().toUpperCase(),
-      }..removeWhere((call) => call.isEmpty);
-      final checkTotal = log.qsos.length + theirCalls.length;
-      void reportChecked(int checked) {
-        if (checkTotal > 0) progress.value = checked / checkTotal;
-        detail.value = importT.checkingDetail(done: formatNumber(checked), total: formatNumber(checkTotal));
+      final bytes = builder.takeBytes();
+      progress.start(_AdifStep.parsing);
+      log = await parseAdifLogBytesPaced(
+        bytes,
+        onProgress: (done, total) => progress.report(
+          _AdifStep.parsing,
+          done,
+          total,
+          importT.parsingDetail(done: formatNumber((done / 1024).round()), total: formatNumber((total / 1024).round())),
+        ),
+      );
+      if (progress.keepsRecords) progress.start(_AdifStep.comparing);
+      triage = await triageAdifFile(
+        widget.services,
+        bytes: bytes,
+        log: log,
+        filename: file.name,
+        onProgress: (done, total) =>
+            progress.report(_AdifStep.comparing, done, total, importT.comparingDetail(done: formatNumber(done), total: formatNumber(total))),
+      );
+      progress.start(_AdifStep.checking, progress: null);
+      var records = triage.toPlan;
+      // Under the `vault` experiment only, like the operation import's.
+      final missing = progress.keepsRecords ? recordsWithoutStationCall(records) : const <AdifRecord>[];
+      if (missing.isNotEmpty) {
+        final byUse = (await widget.services.qsos.watchDistinctOurCalls().first).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+        // Every imported contact carries a station call (imports.md §6), so
+        // with no view left to ask over, the import stops.
+        if (!mounted) {
+          closeDialog();
+          return;
+        }
+        // Over the import dialog, which stays up underneath: the import
+        // carries on from here once the operator answers.
+        final operatorCall = widget.services.settings.operatorCall;
+        final call = await askAdifStationCall(
+          context,
+          count: missing.length,
+          proposal: operatorCall.isNotEmpty ? operatorCall : (byUse.firstOrNull?.key ?? ''),
+        );
+        if (call == null) {
+          closeDialog();
+          return;
+        }
+        records = withStationCallWhereMissing(records, call);
+        givenCall = (call: call.toUpperCase(), count: missing.length);
+      }
+      // Three passes — the extensions' hooks, the lookup of each other
+      // station's contacts, and the matching — each a third of the bar,
+      // counted in rows. Counting the lookup in callsigns would add a second
+      // unit to the total, reading as more rows checked than the file holds.
+      const passes = 3;
+      final rowCount = records.length;
+      void reportChecked(int pass, int done, int total) {
+        final checked = ((pass + (total > 0 ? done / total : 1)) * rowCount / passes).floor();
+        progress.report(_AdifStep.checking, checked, rowCount, importT.checkingDetail(done: formatNumber(checked), total: formatNumber(rowCount)));
       }
 
       final hookOutcome = await AdifImportService(
         widget.services.extensions.host,
-      ).applyHooks(log.qsos, headers: log.headers, filename: file.name, onBatch: (done, total) => reportChecked(done));
-      // One batched query rather than one per distinct counterparty — a
-      // large file's callsigns run into the thousands, and a sequential
-      // `historyForCall` per callsign turns that into thousands of
-      // round trips with the progress bar stuck on indeterminate.
-      final existing = await widget.services.qsos.historyForCalls(theirCalls, onChunk: (done, total) => reportChecked(log.qsos.length + done));
-      var records = log.qsos;
+      ).applyHooks(records, headers: log.headers, filename: file.name, onBatch: (done, total) => reportChecked(0, done, total));
+      records = hookOutcome.records;
+      final existing = await widget.services.qsos.contactsNear(
+        contactLookups(records),
+        window: qsoMergeWindow,
+        onChunk: (done, total) => reportChecked(1, done, total),
+      );
       if (pulled != null) {
         match = await widget.services.transfers.matchPull(pulled, records);
         records = [
@@ -288,155 +321,165 @@ mixin _LogsAdifDrop on State<LogsView> {
       // does — dropping these silently degrades a ref-hook failure into a
       // clean-looking import with no references, indistinguishable from a
       // file that genuinely had none.
-      plan = planAdifImport(
+      plan = await planAdifImportPaced(
         filename: file.name,
         records: records,
         existing: existing,
-        unusable: log.errors,
+        unusable: triage.unusable,
+        pinned: {...loggerKeyPins(triage, records), ...match.pinned},
+        unsent: match.unsent,
         failedHooks: hookOutcome.failedHooks,
         recordsUnreachable: hookOutcome.recordsUnreachable,
         recordsWithFailedHooks: hookOutcome.recordsWithFailedHooks,
-        pinned: match.pinned,
-        unsent: match.unsent,
+        recordsShort: hookOutcome.recordsShort,
+        onProgress: (share) => reportChecked(2, (share * rowCount).floor(), rowCount),
       );
+      progress.finish(_AdifStep.checking);
     } catch (e, stack) {
-      disposeNotifiers();
-      closeProgressDialog();
-      ErrorReportingService.report(e, stack, context: 'logsAdifImport');
-      if (mounted) await _showAdifNotice(t.failed(filename: file.name, error: e.toString()));
+      ErrorReportingService.report(e, stack, context: 'logsAdifImport', told: true);
+      await failWith(t.failed(filename: file.name, error: e.toString()));
       return;
     }
     if (!mounted) {
-      disposeNotifiers();
-      closeProgressDialog();
+      closeDialog();
       return;
     }
-    closeProgressDialog();
 
     // Uppercased, like every other callsign path in this view — an ADIF
-    // file's STATION_CALLSIGN case isn't guaranteed, and `_callsigns` (from
-    // `watchDistinctOurCalls`) is always uppercase, so a mixed-case value
+    // file's STATION_CALLSIGN case isn't guaranteed, and the picker's calls
+    // (`watchDistinctOurCalls`) are always uppercase, so a mixed-case value
     // here would both double-count in this summary and fail to match an
     // entry in the picker after `_pickFilter` below.
     final calls = <String>{
       for (final record in log.qsos)
         if ((record.qso['our'] as Map?)?['call'] case final String call when call.isNotEmpty) call.toUpperCase(),
+      ?givenCall?.call,
     }.toList()..sort();
     // Coerced through `qsoStartMillis` rather than cast directly — a JSON
     // number from `applyHooks`'s extension host can come back as a double,
     // and a raw `as int?` throws on that outside the try block above.
     final dateRange = _millisRange(log.qsos.map((record) => qsoStartMillis(record.qso)));
     final dateRangeLabel = dateRange == null ? null : _dateRangeLabel(dateRange.$1, dateRange.$2);
-    if (!mounted) {
-      disposeNotifiers();
-      return;
+    progress.keepCopy = widget.services.settings.importKeepsCopy;
+    final confirmed = await progress.decide((dialogContext) {
+      final repeated = adifRepeatedRows(triage, plan);
+      final totalInFile = repeated == 0
+          ? t.totalInFile(count: log.qsos.length, formatted: formatNumber(log.qsos.length))
+          : t.totalInFileUnique(count: log.qsos.length, formatted: formatNumber(log.qsos.length), unique: formatNumber(log.qsos.length - repeated));
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(importT.callsigns(calls: calls.join(', '))),
+          const SizedBox(height: Space.sm),
+          // Three separate counts, not one combined figure — a re-import
+          // of a file already fully in the log matches every record and
+          // imports none of them, and "0 QSOs" on its own reads as
+          // nothing in the file was recognized rather than as "nothing
+          // has changed since last time."
+          Text(dateRangeLabel == null ? totalInFile : '$totalInFile ($dateRangeLabel)'),
+          ...adifTriageLines(dialogContext, triage).map(Text.new),
+          if (plan.alreadyLoggedCount > 0) Text(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount))),
+          if (match.gone.isNotEmpty) Text(t.keptDeleted(count: match.gone.length, formatted: formatNumber(match.gone.length))),
+          Text(t.willImport(count: plan.importCount, formatted: formatNumber(plan.importCount))),
+          if (plan.refusedCount > 0) ...[
+            const SizedBox(height: Space.sm),
+            Text(
+              plan.refusedCount == 1 ? importT.skippedOne : importT.skippedOther(count: formatNumber(plan.refusedCount)),
+              style: TextStyle(color: Theme.of(dialogContext).colorScheme.error),
+            ),
+          ],
+          // Two separate sentences, not one shared count, for the same
+          // reason `adif_import_flow.dart`'s summary keeps them apart:
+          // nothing reaching the runtime means no references were
+          // recovered at all, while one program's hook failing still
+          // leaves every other hook's answer intact — the honest claim
+          // for each kind of record is different.
+          if (plan.recordsUnreachable > 0) ...[
+            const SizedBox(height: Space.sm),
+            Text(
+              t.missingRefs(count: plan.recordsUnreachable, formatted: formatNumber(plan.recordsUnreachable)),
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
+          ],
+          if (plan.recordsWithFailedHooks > 0) ...[
+            const SizedBox(height: Space.sm),
+            Text(
+              t.partialRefs(
+                programs: failedProgramNames(widget.services.extensions.availableExtensions, plan.failedHooks).join(', '),
+                count: plan.recordsWithFailedHooks,
+                formatted: formatNumber(plan.recordsWithFailedHooks),
+              ),
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
+          ],
+          // Truly nothing recognized — as opposed to a fully-matched
+          // re-import, which still has `alreadyLoggedCount` or the lines
+          // about earlier imports to say so —
+          // gets the same explicit line `adif_import_flow.dart`'s
+          // summary shows for the same case.
+          if (plan.isEmpty && plan.refusedCount == 0 && plan.alreadyLoggedCount == 0 && triage.skipped == 0 && match.gone.isEmpty) Text(t.nothingToImport),
+        ],
+      );
+      // Empty plans get no confirm action, the same way
+      // `adif_import_flow.dart` handles them — nothing to write, so the
+      // only thing to do is close the summary.
+    }, canImport: !plan.isEmpty);
+    final keepCopy = progress.keepCopy;
+    // Remembered only from an import gone through with, as the operation
+    // import does: a cancel takes back the whole summary, the box included.
+    if (confirmed || plan.isEmpty) await rememberImportKeepsCopy(widget.services, keepCopy);
+    // Writes the file and its rows, each naming the contact it became, on
+    // the last row of the dialog.
+    Future<void> recordFile({required int imported, Set<String> unwritten = const {}}) async {
+      if (triage.draft == null) return;
+      progress.start(_AdifStep.saving);
+      await recordAdifOutcome(
+        widget.services,
+        triage,
+        plan,
+        imported: imported,
+        unwritten: unwritten,
+        keepCopy: keepCopy,
+        onProgress: (done, total) => progress.report(_AdifStep.saving, done, total, importT.savingDetail(done: formatNumber(done), total: formatNumber(total))),
+      );
     }
-    final confirmed = await showHaloDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        final importT = context.t.home.logs.import;
-        final totalInFile = t.totalInFile(count: log.qsos.length, formatted: formatNumber(log.qsos.length));
-        return HaloDialog(
-          title: Text(t.title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(importT.callsigns(calls: calls.join(', '))),
-              const SizedBox(height: Space.sm),
-              // Three separate counts, not one combined figure — a re-import
-              // of a file already fully in the log matches every record and
-              // imports none of them, and "0 QSOs" on its own reads as
-              // nothing in the file was recognized rather than as "nothing
-              // has changed since last time."
-              Text(dateRangeLabel == null ? totalInFile : '$totalInFile ($dateRangeLabel)'),
-              if (plan.alreadyLoggedCount > 0) Text(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount))),
-              if (match.gone.isNotEmpty) Text(t.keptDeleted(count: match.gone.length, formatted: formatNumber(match.gone.length))),
-              Text(t.willImport(count: plan.importCount, formatted: formatNumber(plan.importCount))),
-              if (plan.refusedCount > 0) ...[
-                const SizedBox(height: Space.sm),
-                Text(
-                  plan.refusedCount == 1 ? importT.skippedOne : importT.skippedOther(count: formatNumber(plan.refusedCount)),
-                  style: TextStyle(color: Theme.of(dialogContext).colorScheme.error),
-                ),
-              ],
-              // Two separate sentences, not one shared count, for the same
-              // reason `adif_import_flow.dart`'s summary keeps them apart:
-              // nothing reaching the runtime means no references were
-              // recovered at all, while one program's hook failing still
-              // leaves every other hook's answer intact — the honest claim
-              // for each kind of record is different.
-              if (plan.recordsUnreachable > 0) ...[
-                const SizedBox(height: Space.sm),
-                Text(
-                  t.missingRefs(count: plan.recordsUnreachable, formatted: formatNumber(plan.recordsUnreachable)),
-                  style: Theme.of(dialogContext).textTheme.bodySmall,
-                ),
-              ],
-              if (plan.recordsWithFailedHooks > 0) ...[
-                const SizedBox(height: Space.sm),
-                Text(
-                  t.partialRefs(
-                    programs: failedProgramNames(widget.services.extensions.availableExtensions, plan.failedHooks).join(', '),
-                    count: plan.recordsWithFailedHooks,
-                    formatted: formatNumber(plan.recordsWithFailedHooks),
-                  ),
-                  style: Theme.of(dialogContext).textTheme.bodySmall,
-                ),
-              ],
-              // Truly nothing recognized — as opposed to a fully-matched
-              // re-import, which still has `alreadyLoggedCount` to say so —
-              // gets the same explicit line `adif_import_flow.dart`'s
-              // summary shows for the same case.
-              if (plan.isEmpty && plan.refusedCount == 0 && plan.alreadyLoggedCount == 0 && match.gone.isEmpty) Text(context.t.adifImport.nothingToImport),
-            ],
-          ),
-          // Empty plans get no confirm action, the same way
-          // `adif_import_flow.dart` handles them — nothing to write, so the
-          // only thing to do is close the summary.
-          actions: [if (!plan.isEmpty) FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(t.confirm))],
-          cancel: TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(plan.isEmpty ? context.t.common.done : context.t.common.cancel),
-          ),
-        );
-      },
-    );
-    if (confirmed != true || !mounted) {
-      disposeNotifiers();
+
+    // Closing a summary with nothing to write is going through with it: the
+    // rows still name the contacts they matched.
+    if (!confirmed && plan.isEmpty) await recordFile(imported: 0);
+    if (!confirmed || !mounted) {
+      closeDialog();
       // A pull with nothing new still reached where it reads from next.
       if (pulled != null && plan.isEmpty) await _recordPull(pulled, (added: const {}, merged: const {}), advance: _pullComplete(plan, 0));
       return;
     }
 
-    // Before the write: it gives the additions their uuids.
     final settled = pulled == null ? null : match.settled(plan, pulled.row.recordKey);
     var written = 0;
     final totalPlanned = plan.importCount;
-    title.value = importT.importingTitle;
-    progress.value = 0;
-    detail.value = importT.importingDetail(imported: formatNumber(written), total: formatNumber(totalPlanned));
-    unawaited(
-      showHaloDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => _AdifProgressDialog(title: title, progress: progress, detail: detail),
-      ),
+    void reportWritten() => progress.report(
+      _AdifStep.importing,
+      written,
+      totalPlanned,
+      importT.importingDetail(imported: formatNumber(written), total: formatNumber(totalPlanned)),
     );
+    progress.start(_AdifStep.importing);
+    reportWritten();
 
     // Unsubscribed for the write phase, not merely paused — a large import
     // commits dozens of chunks, and each commit makes a live Drift stream
     // re-run its query and re-decode the full result set REGARDLESS of
     // whether its listener is paused (pausing only withholds delivery, not
     // the underlying work). Nothing is watching either while this view sits
-    // behind the non-dismissible progress dialog above, so cancel rather
+    // behind the non-dismissible import dialog above, so cancel rather
     // than pause, and resubscribe once after the last chunk lands.
     final filterBeforeWrite = _filter;
     await _pauseLog();
-    // Never allowed to throw — called right before the notifiers/dialog
-    // cleanup on every exit path (success, write failure, unmount), and a
-    // caller that skipped that cleanup because THIS threw would leave the
-    // non-dismissible progress dialog stuck on screen with nothing able to
+    // Never allowed to throw — called right before the dialog cleanup on
+    // every exit path (success, write failure, unmount), and a caller that
+    // skipped that cleanup because THIS threw would leave the
+    // non-dismissible import dialog stuck on screen with nothing able to
     // close it, and — on the write-failure path — the real error unreported
     // underneath whatever this raised instead.
     void resubscribe() {
@@ -451,13 +494,14 @@ mixin _LogsAdifDrop on State<LogsView> {
     // `writeBatch` refuses a batch whose updates don't all share its
     // `operationUuid`, so each destination operation (or the loose bucket)
     // gets its own call — chunked, so `progress` moves as QSOs actually
-    // land rather than jumping straight to done on one giant batch. 1000,
-    // not something smaller: `writeBatch` compiles each chunk into one
-    // `db.batch()` statement, so the per-chunk cost is now mostly the
-    // transaction commit rather than per-row work, and a larger chunk still
-    // leaves plenty of progress updates (tens of them) on a file large
-    // enough for the chunking to matter at all.
-    const chunkSize = 1000;
+    // land rather than jumping straight to done on one giant batch. Close
+    // to a thousand, not something smaller: `writeBatch` compiles each chunk
+    // into one `db.batch()` statement, so the per-chunk cost is now mostly
+    // the transaction commit rather than per-row work, and a larger chunk
+    // still leaves plenty of progress updates (tens of them) on a file large
+    // enough for the chunking to matter at all. A prime, so the imported
+    // count does not read as round numbers.
+    const chunkSize = 887;
     // Each chunk skips `writeBatch`'s own counter refresh (`refreshCounters:
     // false`) — a large import writes the same operation across dozens of
     // chunks, and the counters only need to be right once writing to it is
@@ -466,20 +510,23 @@ mixin _LogsAdifDrop on State<LogsView> {
     // regardless of whether the import completes or throws partway through.
     final touchedOperations = <String>{};
     final source = pulled == null ? QsoChangeSource.import('adif', file: file.name) : QsoChangeSource.pull(pulled.row.recordKey);
+    // What a write that fails partway has not reached: its rows must not
+    // name contacts that were never written.
+    final unwritten = {for (final data in plan.additions) data['uuid'] as String, for (final qso in plan.merges) qso.uuid};
     Future<void> writeChunked(String operationUuid, {List<Map<String, dynamic>> inserts = const [], List<Qso> updates = const []}) async {
       if (operationUuid.isNotEmpty) touchedOperations.add(operationUuid);
       for (var i = 0; i < inserts.length; i += chunkSize) {
         final chunk = inserts.sublist(i, math.min(i + chunkSize, inserts.length));
         written += await widget.services.qsos.writeBatch(operationUuid: operationUuid, inserts: chunk, refreshCounters: false, source: source);
-        if (totalPlanned > 0) progress.value = written / totalPlanned;
-        detail.value = importT.importingDetail(imported: formatNumber(written), total: formatNumber(totalPlanned));
+        unwritten.removeAll([for (final data in chunk) data['uuid']]);
+        reportWritten();
       }
       for (var i = 0; i < updates.length; i += chunkSize) {
         final chunk = updates.sublist(i, math.min(i + chunkSize, updates.length));
         // The whole plan's bases ride along with every chunk — writeBatch
         // only consults the uuids it is writing, and without them a row
-        // that moved while the confirm dialog sat open is clobbered with
-        // the stale plan-time fold (see `updateBases`).
+        // that moved while the summary sat open is clobbered with the stale
+        // plan-time fold (see `updateBases`).
         written += await widget.services.qsos.writeBatch(
           operationUuid: operationUuid,
           updates: chunk,
@@ -487,8 +534,8 @@ mixin _LogsAdifDrop on State<LogsView> {
           refreshCounters: false,
           source: source,
         );
-        if (totalPlanned > 0) progress.value = written / totalPlanned;
-        detail.value = importT.importingDetail(imported: formatNumber(written), total: formatNumber(totalPlanned));
+        unwritten.removeAll([for (final qso in chunk) qso.uuid]);
+        reportWritten();
       }
     }
 
@@ -519,28 +566,25 @@ mixin _LogsAdifDrop on State<LogsView> {
       }
     } catch (e, stack) {
       await refreshTouchedCounters();
+      await recordFile(imported: written, unwritten: unwritten);
       resubscribe();
-      disposeNotifiers();
-      closeProgressDialog();
-      ErrorReportingService.report(e, stack, context: 'logsAdifImport:write');
+      ErrorReportingService.report(e, stack, context: 'logsAdifImport:write', told: true);
       // `written` still reflects whatever chunks landed before the throw —
       // some of the file may already be in the log, so this states that
       // rather than reading as a clean failure the operator would retry
       // whole.
-      if (mounted) {
-        await _showAdifNotice(
-          written > 0
-              ? '${t.failed(filename: file.name, error: e.toString())}\n\n'
-                    '${importT.importingDetail(imported: formatNumber(written), total: formatNumber(totalPlanned))}'
-              : t.failed(filename: file.name, error: e.toString()),
-        );
-      }
+      await failWith(
+        written > 0
+            ? '${t.failed(filename: file.name, error: e.toString())}\n\n'
+                  '${importT.importingDetail(imported: formatNumber(written), total: formatNumber(totalPlanned))}'
+            : t.failed(filename: file.name, error: e.toString()),
+      );
       return;
     }
     await refreshTouchedCounters();
+    await recordFile(imported: written);
     resubscribe();
-    disposeNotifiers();
-    closeProgressDialog();
+    closeDialog();
     if (pulled != null) await _recordPull(pulled, settled!, advance: _pullComplete(plan, written));
     if (!mounted) return;
     widget.services.statusBar.setMessage(
@@ -566,7 +610,7 @@ mixin _LogsAdifDrop on State<LogsView> {
     // The callsign with the most QSOs in the file, so a multi-callsign
     // import (e.g. a rover's log) lands the operator on the one they
     // probably came here for rather than wherever they happened to be.
-    final callCounts = <String, int>{};
+    final callCounts = <String, int>{if (givenCall != null) givenCall.call: givenCall.count};
     for (final record in log.qsos) {
       if ((record.qso['our'] as Map?)?['call'] case final String call when call.isNotEmpty) {
         final upperCall = call.toUpperCase();
@@ -690,6 +734,233 @@ class _PullSection extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The steps of a Logs-view ADIF drop, in the order they run. Each is a row
+/// in [_AdifImportDialog], shown from the start so the operator sees how far
+/// along the import is.
+enum _AdifStep { reading, parsing, comparing, checking, importing, saving }
+
+enum _AdifStepStatus { waiting, running, done }
+
+/// What [_AdifImportDialog] shows. The import drives it; the dialog only
+/// draws it, and closes when the import pops it.
+class _AdifImportProgress extends ChangeNotifier {
+  final _status = {for (final step in _AdifStep.values) step: _AdifStepStatus.waiting};
+  final _progress = <_AdifStep, double?>{};
+  final _detail = <_AdifStep, String>{};
+
+  /// The summary of what the import found, shown between checking and
+  /// importing while the operator decides.
+  WidgetBuilder? summary;
+
+  /// Whether the summary offers to import: a plan with nothing to write
+  /// only offers to close.
+  bool canImport = false;
+
+  /// Why the import stopped, when it failed; replaces the summary.
+  String? failure;
+
+  /// Whether the import keeps a copy of the file's bytes: the summary's
+  /// checkbox.
+  bool keepCopy = true;
+
+  /// Whether the import records the file it reads (`importKeepsRecords`).
+  /// Without, comparing and saving never run, and are not shown.
+  bool keepsRecords = true;
+
+  bool shows(_AdifStep step) => keepsRecords || (step != _AdifStep.comparing && step != _AdifStep.saving);
+
+  void setKeepCopy(bool value) {
+    keepCopy = value;
+    notifyListeners();
+  }
+
+  Completer<bool>? _decision;
+
+  _AdifStepStatus statusOf(_AdifStep step) => _status[step]!;
+  double? progressOf(_AdifStep step) => _progress[step];
+  String detailOf(_AdifStep step) => _detail[step] ?? '';
+
+  /// Starts [step], and finishes every running step before it. One that
+  /// never ran stays waiting: a file with nothing to import keeps its copy
+  /// without importing anything.
+  void start(_AdifStep step, {double? progress = 0, String detail = ''}) {
+    for (final earlier in _AdifStep.values.takeWhile((s) => s != step)) {
+      if (_status[earlier] == _AdifStepStatus.running) {
+        _status[earlier] = _AdifStepStatus.done;
+        _progress[earlier] = 1;
+      }
+    }
+    _status[step] = _AdifStepStatus.running;
+    _progress[step] = progress;
+    _detail[step] = detail;
+    notifyListeners();
+  }
+
+  /// [step]'s bar, at [done] of [total] — empty until a total is known.
+  void report(_AdifStep step, int done, int total, String detail) {
+    _progress[step] = total > 0 ? done / total : null;
+    _detail[step] = detail;
+    notifyListeners();
+  }
+
+  /// Finishes [step] where it stands.
+  void finish(_AdifStep step) {
+    _status[step] = _AdifStepStatus.done;
+    _progress[step] = 1;
+    notifyListeners();
+  }
+
+  /// Shows [summary] and waits for the operator: true to import, false to
+  /// close.
+  Future<bool> decide(WidgetBuilder summary, {required bool canImport}) {
+    this.summary = summary;
+    this.canImport = canImport;
+    final decision = _decision = Completer<bool>();
+    notifyListeners();
+    return decision.future;
+  }
+
+  /// Shows [message] in place of the summary and waits for the operator to
+  /// close the dialog.
+  Future<void> fail(String message) {
+    failure = message;
+    final decision = _decision = Completer<bool>();
+    notifyListeners();
+    return decision.future;
+  }
+
+  void _answer(bool value) {
+    final decision = _decision;
+    if (decision == null || decision.isCompleted) return;
+    _decision = null;
+    notifyListeners();
+    decision.complete(value);
+  }
+}
+
+/// The non-dismissible dialog a Logs-view ADIF drop runs in — popped by the
+/// import, not by anything in here, once it is done or the operator closes
+/// it from the summary.
+class _AdifImportDialog extends StatelessWidget {
+  final _AdifImportProgress progress;
+
+  const _AdifImportDialog({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t.adifImport;
+    final importT = context.t.home.logs.import;
+    return PopScope(
+      // `barrierDismissible: false` on the call site keeps a tap outside
+      // from closing this, but only the system back button/gesture goes
+      // through `PopScope` — without this, that route is the one thing
+      // able to pop the dialog out from under the code driving it, which
+      // then pops whatever the NEXT topmost route happens to be instead.
+      canPop: false,
+      child: ListenableBuilder(
+        listenable: progress,
+        builder: (context, _) {
+          final labels = {
+            _AdifStep.reading: importT.readingTitle,
+            _AdifStep.parsing: importT.parsingTitle,
+            _AdifStep.comparing: importT.comparingTitle,
+            _AdifStep.checking: importT.checkingTitle,
+            _AdifStep.importing: importT.importingTitle,
+            _AdifStep.saving: progress.keepCopy ? importT.savingTitle : importT.recordingTitle,
+          };
+          final waiting = progress._decision != null;
+          final failure = progress.failure;
+          final summary = progress.summary;
+          Widget row(_AdifStep step) =>
+              _AdifStepRow(label: labels[step]!, status: progress.statusOf(step), progress: progress.progressOf(step), detail: progress.detailOf(step));
+          return HaloDialog(
+            title: Text(t.title),
+            content: ConstrainedBox(
+              // Wide enough that a detail line growing digit by digit does
+              // not resize the dialog under the operator's eyes.
+              constraints: const BoxConstraints(minWidth: 360),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final step in _AdifStep.values.takeWhile((s) => s != _AdifStep.importing).where(progress.shows)) row(step),
+                  if (failure != null) ...[
+                    const SizedBox(height: Space.sm),
+                    Text(failure, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    const SizedBox(height: Space.md),
+                  ] else if (summary != null) ...[
+                    const SizedBox(height: Space.sm),
+                    summary(context),
+                    if (waiting && progress.keepsRecords)
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        dense: true,
+                        value: progress.keepCopy,
+                        onChanged: (value) => progress.setKeepCopy(value ?? true),
+                        title: Text(t.keepCopy),
+                      ),
+                    const SizedBox(height: Space.md),
+                  ],
+                  row(_AdifStep.importing),
+                  if (progress.shows(_AdifStep.saving)) row(_AdifStep.saving),
+                ],
+              ),
+            ),
+            actions: [if (waiting && failure == null && progress.canImport) FilledButton(onPressed: () => progress._answer(true), child: Text(t.confirm))],
+            cancel: waiting
+                ? TextButton(
+                    onPressed: () => progress._answer(false),
+                    child: Text(failure != null || !progress.canImport ? context.t.common.done : context.t.common.cancel),
+                  )
+                : null,
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// One step of the import: its name, its bar and its count. Greyed out until
+/// the step starts.
+class _AdifStepRow extends StatelessWidget {
+  final String label;
+  final _AdifStepStatus status;
+  final double? progress;
+  final String detail;
+
+  const _AdifStepRow({required this.label, required this.status, required this.progress, required this.detail});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final waiting = status == _AdifStepStatus.waiting;
+    return Opacity(
+      opacity: waiting ? 0.38 : 1,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.xs),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+                if (status == _AdifStepStatus.done) Icon(MdiIcons.check, size: 16, color: theme.colorScheme.primary),
+              ],
+            ),
+            const SizedBox(height: Space.xs),
+            LinearProgressIndicator(value: waiting ? 0 : progress),
+            const SizedBox(height: Space.xs),
+            // Always laid out, empty or not, so a count appearing does not
+            // push the rows below it down.
+            Text(detail, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
     );
   }
 }

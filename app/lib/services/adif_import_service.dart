@@ -21,8 +21,9 @@ import 'package:halo_extension_host/halo_extension_host.dart';
 
 /// How many records ride one bridge crossing. Large enough that the crossing
 /// disappears into the parse, small enough that one batch's JSON stays a
-/// reasonable string to build on both sides.
-const _batchSize = 500;
+/// reasonable string to build on both sides. A prime, so the counts an
+/// import's progress shows batch by batch do not read as round numbers.
+const _batchSize = 487;
 
 /// Timeout per batch. Generous because a hook may be resolving references
 /// against its own offline dataset, and losing a whole batch's refs is worse
@@ -66,7 +67,22 @@ class AdifImportOutcome {
   /// answered in full.
   final int recordsWithFailedHooks;
 
-  const AdifImportOutcome({required this.records, this.failedHooks = const {}, this.recordsUnreachable = 0, this.recordsWithFailedHooks = 0});
+  /// The [AdifRecord.number]s of the records whose references may be short
+  /// in a way the next import may fill in: a hook or the whole crossing that
+  /// failed when called, a reader missing or not answering, no extension
+  /// runtime at all (it is absent while it restarts, and after a failed
+  /// start). Only a reader that answers with a declaration nothing can read
+  /// leaves no record here: it answers the same on every import, and reading
+  /// the rows again would only repeat it.
+  final Set<int> recordsShort;
+
+  const AdifImportOutcome({
+    required this.records,
+    this.failedHooks = const {},
+    this.recordsUnreachable = 0,
+    this.recordsWithFailedHooks = 0,
+    this.recordsShort = const {},
+  });
 
   /// Every record whose references may be short, however they came to be.
   int get recordsAtRisk => recordsUnreachable + recordsWithFailedHooks;
@@ -110,13 +126,15 @@ class AdifImportService {
         // reference in the file is silently absent.
         failedHooks: host == null && records.isNotEmpty ? const {'*'} : const {},
         recordsUnreachable: host == null ? records.length : 0,
+        recordsShort: host == null ? {for (final record in records) record.number} : const {},
       );
     }
 
     final failed = <String>{};
     var unreachable = 0;
     var withFailedHooks = 0;
-    final (:interpreters, :broken) = await _interpreters(host);
+    final short = <int>{};
+    final (:interpreters, :broken, :unreadable) = await _interpreters(host);
     for (var start = 0; start < records.length; start += _batchSize) {
       final end = start + _batchSize < records.length ? start + _batchSize : records.length;
       final batch = records.sublist(start, end);
@@ -129,13 +147,19 @@ class AdifImportService {
       // A batch the runtime never saw is already reported as nothing read;
       // naming a reader on top of that would say the same twice.
       if (!batchFailed.contains('*')) {
-        // A reader that could not say what it reads may have read any of
-        // these: every batch counts against it, so the summary says so.
-        batchFailed.addAll(broken);
         // After the refs: an interpreter is handed the QSON as it stands.
         for (final interpreter in interpreters) {
           await _interpretBatch(host, interpreter, batch, headers, filename, batchFailed);
         }
+      }
+      // Decided before the broken readers join the set: a call that failed
+      // under an unreadable reader's own key may answer next time, and
+      // merged into one set the two are the same key.
+      final batchShort = batchFailed.isNotEmpty || broken.difference(unreadable).isNotEmpty;
+      if (!batchFailed.contains('*')) {
+        // A reader that could not say what it reads may have read any of
+        // these: every batch counts against it, so the summary says so.
+        batchFailed.addAll(broken);
       }
       for (final record in batch) {
         _rollUpReceived(record.qso);
@@ -155,9 +179,16 @@ class AdifImportService {
       // to answer for its own sentence.
       if (batchFailed.contains('*')) unreachable += batch.length;
       if (batchFailed.any((key) => key != '*')) withFailedHooks += batch.length;
+      if (batchShort) short.addAll([for (final record in batch) record.number]);
       failed.addAll(batchFailed);
     }
-    return AdifImportOutcome(records: records, failedHooks: failed, recordsUnreachable: unreachable, recordsWithFailedHooks: withFailedHooks);
+    return AdifImportOutcome(
+      records: records,
+      failedHooks: failed,
+      recordsUnreachable: unreachable,
+      recordsWithFailedHooks: withFailedHooks,
+      recordsShort: short,
+    );
   }
 
   Future<void> _applyBatch(ExtensionHost host, List<AdifRecord> batch, Set<String> failed) async {
@@ -249,16 +280,21 @@ class AdifImportService {
   /// every file's confirmations depend on, so the hooks not answering, or it
   /// missing from them, counts against it: otherwise an import that lost every
   /// confirmation would report itself clean.
-  Future<({List<_Interpreter> interpreters, Set<String> broken})> _interpreters(ExtensionHost host) async {
+  ///
+  /// [unreadable], within [broken]: the readers that answered with a
+  /// declaration nothing can read. Unlike a failed call or a reader missing,
+  /// which the next import may not repeat, they answer the same every time.
+  Future<({List<_Interpreter> interpreters, Set<String> broken, Set<String> unreadable})> _interpreters(ExtensionHost host) async {
     final List<Map<String, dynamic>> entries;
     try {
       entries = await host.invokeAll(Hooks.importReads, timeout: _batchTimeout);
     } catch (e) {
       debugPrint('[extensions] import hooks could not be listed: $e');
-      return (interpreters: const <_Interpreter>[], broken: {_confirmationsReader});
+      return (interpreters: const <_Interpreter>[], broken: {_confirmationsReader}, unreadable: const <String>{});
     }
     final interpreters = <_Interpreter>[];
     final broken = <String>{};
+    final unreadable = <String>{};
     for (final entry in entries) {
       final key = entry['key'] as String?;
       if (key == null) continue;
@@ -270,6 +306,7 @@ class AdifImportService {
       if (names == null) {
         debugPrint('[extensions] import hook $key declares no readable ADIF fields: ${entry['error'] ?? value}');
         broken.add(key);
+        if (entry['ok'] == true) unreadable.add(key);
         continue;
       }
       if (names.isNotEmpty) interpreters.add(_Interpreter(key, names));
@@ -278,7 +315,7 @@ class AdifImportService {
       debugPrint('[extensions] the core ADIF reader is not registered: no confirmation in this file is read');
       broken.add(_confirmationsReader);
     }
-    return (interpreters: interpreters, broken: broken);
+    return (interpreters: interpreters, broken: broken, unreadable: unreadable);
   }
 
   /// Asks [interpreter] about the records in [batch] carrying one of its

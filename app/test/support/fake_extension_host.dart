@@ -192,3 +192,16 @@ mixin LookupCallsOneByOne on ExtensionService {
     required String streakKey,
   }) async => [for (final request in requests) await lookupCall(request.call, qso: request.qso, operation: operation, online: online, streakKey: streakKey)];
 }
+
+/// Stubs registering the core ADIF reader (`extensions/core/adif`), which
+/// every install runs. Without it an import counts its confirmations as
+/// unread, as a failed hook, and its summary says so.
+const coreAdifReaderStubs = <String, Object?>{
+  'import:*:reads': [
+    {
+      'key': 'adif',
+      'ok': true,
+      'value': {'adif': <String>[]},
+    },
+  ],
+};

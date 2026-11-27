@@ -271,5 +271,16 @@ void main() {
       expect(segments, hasLength(2));
       expect(segments[0].fields, isEmpty);
     });
+
+    test('every short value reads as itself, however many a file holds', () {
+      // Short pieces of text come from a small cache, so with more distinct
+      // values than it has slots, two of them must share one. A cache that
+      // trusted its slot without comparing the bytes would hand one
+      // contact's call to another.
+      final calls = [for (var i = 0; i < 10000; i++) 'K${i.toRadixString(36).toUpperCase()}'];
+      final segments = _segments([for (final call in calls) '<CALL:${call.length}>$call <EOR>'].join());
+
+      expect([for (final s in segments) _values(s)['call']], calls);
+    });
   });
 }

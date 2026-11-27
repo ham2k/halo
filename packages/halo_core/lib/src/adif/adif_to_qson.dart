@@ -22,6 +22,7 @@
 
 import 'dart:convert';
 
+import '../frame_yield.dart';
 import '../ham/dxcc_entities.dart';
 import '../ham/radio.dart';
 import 'adif_parser.dart';
@@ -73,7 +74,14 @@ class AdifRecord {
   /// imported.
   final List<AdifRecordProblem> problems;
 
-  const AdifRecord({required this.number, required this.fields, required this.qso, this.problems = const []});
+  /// The record's row in the file's bytes — see [AdifSegment.start].
+  final int start;
+  final int end;
+
+  const AdifRecord({required this.number, required this.fields, required this.qso, required this.start, required this.end, this.problems = const []});
+
+  /// This record carrying [qso] instead, everything else unchanged.
+  AdifRecord withQso(Map<String, dynamic> qso) => AdifRecord(number: number, fields: fields, qso: qso, start: start, end: end, problems: problems);
 }
 
 /// A parsed ADIF file.
@@ -129,24 +137,48 @@ int countAdifRecords(List<int> bytes, {int? upTo}) {
 /// [parseAdifBytes]) and a record this layer cannot accept lands in
 /// [AdifLog.errors] with a reason.
 AdifLog parseAdifLogBytes(List<int> bytes) {
+  final reader = _AdifLogReader();
+  parseAdifBytes(bytes).forEach(reader.add);
+  return reader.finish();
+}
+
+/// [parseAdifLogBytes], pausing for the UI's frames as it goes and reporting
+/// [onProgress] in bytes read of [bytes]' length. For a file an operator
+/// waits on: a whole-log export takes seconds to parse in a browser.
+Future<AdifLog> parseAdifLogBytesPaced(List<int> bytes, {void Function(int done, int total)? onProgress}) async {
+  final reader = _AdifLogReader();
+  final pace = FrameYield();
+  for (final segment in parseAdifBytes(bytes)) {
+    reader.add(segment);
+    if (pace.due) {
+      onProgress?.call(segment.end, bytes.length);
+      await pace.pause();
+    }
+  }
+  onProgress?.call(bytes.length, bytes.length);
+  return reader.finish();
+}
+
+/// One file's records, one segment at a time.
+class _AdifLogReader {
   final headers = <String, String>{};
   final qsos = <AdifRecord>[];
   final errors = <AdifRecord>[];
   final warnings = <AdifRecord>[];
   var count = 0;
 
-  for (final segment in parseAdifBytes(bytes)) {
+  void add(AdifSegment segment) {
     if (segment.type == AdifSegmentType.header) {
       for (final field in segment.fields) {
         headers[field.name.toLowerCase()] = _clean(field.value);
       }
-      continue;
+      return;
     }
 
     // Counted before the empty-segment skip: [AdifRecord.number] is a position
     // in the file, and an empty `<EOR>` occupies one.
     count++;
-    if (segment.fields.isEmpty) continue;
+    if (segment.fields.isEmpty) return;
 
     final fields = <String, String>{};
     var suspect = false;
@@ -167,23 +199,25 @@ AdifLog parseAdifLogBytes(List<int> bytes) {
 
     final qso = _qsoFrom(fields);
     final problems = _viabilityOf(qso, suspect: suspect);
-    final record = AdifRecord(number: count, fields: fields, qso: qso, problems: problems);
+    final record = AdifRecord(number: count, fields: fields, qso: qso, start: segment.start, end: segment.end, problems: problems);
 
     if (problems.contains(AdifRecordProblem.noCallsign)) {
       errors.add(record);
-      continue;
+      return;
     }
     qsos.add(record);
     if (problems.isNotEmpty) warnings.add(record);
   }
 
-  qsos.sort((a, b) {
-    final at = (a.qso['startAtMillis'] as int?) ?? 0;
-    final bt = (b.qso['startAtMillis'] as int?) ?? 0;
-    return at != bt ? at.compareTo(bt) : a.number.compareTo(b.number);
-  });
+  AdifLog finish() {
+    qsos.sort((a, b) {
+      final at = (a.qso['startAtMillis'] as int?) ?? 0;
+      final bt = (b.qso['startAtMillis'] as int?) ?? 0;
+      return at != bt ? at.compareTo(bt) : a.number.compareTo(b.number);
+    });
 
-  return AdifLog(headers: headers, qsos: qsos, errors: errors, warnings: warnings);
+    return AdifLog(headers: headers, qsos: qsos, errors: errors, warnings: warnings);
+  }
 }
 
 /// What is wrong with a mapped record, if anything.

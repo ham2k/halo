@@ -361,10 +361,17 @@
         "skippedOne": "1 record could not be read",
         "skippedOther": "${count} records could not be read",
         "readingTitle": "reading adif file…",
+        "parsingTitle": "reading contacts…",
+        "comparingTitle": "comparing with earlier imports…",
+        "savingTitle": "keeping a copy of the file…",
+        "recordingTitle": "noting what was imported…",
         "checkingTitle": "checking for duplicates…",
         "importingTitle": "importing qsos…",
         "readingDetail": "${kb} kb",
         "checkingDetail": "${done} of ${total} checked",
+        "parsingDetail": "${done} of ${total} kb",
+        "comparingDetail": "${done} of ${total} compared",
+        "savingDetail": "${done} of ${total} saved",
         "importingDetail": "${imported} imported, out of ${total}"
       },
       "review": {
@@ -3987,9 +3994,16 @@
   "adifImport": {
     "title": "import qsos from adif",
     "reading": "reading ${filename}…",
+    "comparing": "comparing ${filename} with earlier imports…",
+    "saving": "keeping a copy of ${filename}…",
+    "recording": "noting what was imported from ${filename}…",
     "totalInFile": {
       "one": "${count} qso in this file",
       "other": "${formatted} qsos in this file"
+    },
+    "totalInFileUnique": {
+      "one": "${count} qso in this file, ${unique} unique",
+      "other": "${formatted} qsos in this file, ${unique} unique"
     },
     "alreadyLogged": {
       "one": "${count} already in your log",
@@ -3999,6 +4013,24 @@
       "one": "${count} you deleted stays deleted",
       "other": "${formatted} you deleted stay deleted"
     },
+    "alreadyImported": {
+      "one": "${count} already imported from an earlier file",
+      "other": "${formatted} already imported from an earlier file"
+    },
+    "refusedBefore": {
+      "one": "${count} refused by an earlier import",
+      "other": "${formatted} refused by an earlier import"
+    },
+    "deletedSkipped": {
+      "one": "${count} deleted from your log, so not imported again",
+      "other": "${formatted} deleted from your log, so not imported again"
+    },
+    "stationCallTitle": {
+      "one": "${count} qso does not say which call it was made with",
+      "other": "${formatted} qsos do not say which call they were made with"
+    },
+    "stationCallLabel": "import them as",
+    "stationCallConfirm": "continue",
     "willImport": {
       "one": "${count} will be imported",
       "other": "${formatted} will be imported"
@@ -4045,6 +4077,8 @@
     },
     "activationFound": "this file records an activation of ${refs}.",
     "addActivation": "add it to this operation",
+    "keepCopy": "keep a copy of the original adif records",
+    "recordFailed": "the record of importing ${filename} could not be saved. importing the file again will check its qsos again.",
     "shortfall": "only ${written} of ${planned} could be applied — the log changed while you were deciding.",
     "busy": "an import is already running. wait for it to finish before starting another.",
     "tooMany": "${filename} has more than ${limit} qsos, the most an operation can import at a time.",

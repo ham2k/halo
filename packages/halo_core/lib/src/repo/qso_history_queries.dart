@@ -7,12 +7,15 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart';
 
 import '../db/database.dart';
-import '../dev_log.dart';
 import '../models/models.dart';
 import 'call_match.dart';
 import 'history_filter.dart';
 import 'repo_support.dart';
 import 'unreadable_qsos.dart';
+
+/// A contact's place in the log, without its contents
+/// ([QsoHistoryQueries.standingsOf]).
+typedef QsoStanding = ({String uuid, String operationUuid, bool deleted, bool purged});
 
 /// The cross-operation reads of the qsos table — a callsign's history and
 /// the station calls on record — kept beside `QsosRepository`'s writers as a
@@ -29,6 +32,40 @@ mixin QsoHistoryQueries {
   /// QSO logged without one, so the null case has to be spelled out or those
   /// QSOs silently leave the count.
   Expression<bool> get isContact => db.qsos.band.equals('event').not() | db.qsos.band.isNull();
+
+  /// Every one of [uuids], deleted rows included. Uuids with no row are
+  /// absent.
+  Future<List<Qso>> byUuids(Iterable<String> uuids) async {
+    final list = uuids.toSet().toList();
+    final rows = <QsoRow>[];
+    for (var start = 0; start < list.length; start += inClauseChunkSize) {
+      final chunk = list.sublist(start, math.min(start + inClauseChunkSize, list.length));
+      rows.addAll(await (db.select(db.qsos)..where((q) => q.uuid.isIn(chunk))).get());
+    }
+    return qsosFromRows(rows);
+  }
+
+  /// Where each of [uuids] stands — its operation, and whether it is deleted
+  /// or purged — deleted rows included, without decoding any contact: an
+  /// import asks only that of the contact each row it holds became
+  /// (docs/design/imports.md §7). Uuids with no row are absent. [onChunk]
+  /// counts uuids looked up.
+  Future<List<QsoStanding>> standingsOf(Iterable<String> uuids, {void Function(int done, int total)? onChunk}) async {
+    final list = uuids.toSet().toList();
+    final found = <QsoStanding>[];
+    final q = db.qsos;
+    for (var start = 0; start < list.length; start += inClauseChunkSize) {
+      final chunk = list.sublist(start, math.min(start + inClauseChunkSize, list.length));
+      final query = db.selectOnly(q)
+        ..addColumns([q.uuid, q.operation, q.deleted, q.purged])
+        ..where(q.uuid.isIn(chunk));
+      for (final row in await query.get()) {
+        found.add((uuid: row.read(q.uuid)!, operationUuid: row.read(q.operation)!, deleted: row.read(q.deleted)!, purged: row.read(q.purged)!));
+      }
+      onChunk?.call(start + chunk.length, list.length);
+    }
+    return found;
+  }
 
   /// Every non-deleted, non-event QSO with [call] across every operation, most
   /// recent first — for the call-info detail's QSO history. Matches the
@@ -187,42 +224,48 @@ mixin QsoHistoryQueries {
     return [for (final row in rows) row.read(db.qsos.startAtMillis) ?? 0];
   }
 
-  /// [historyForCall] for every one of [calls] in a single query — an ADIF
-  /// import matching a large file's counterparties one callsign at a time
-  /// turns into thousands of sequential round trips. Chunked at
-  /// [inClauseChunkSize] for SQLite's bound-variable limit; [watchForOurCalls]
-  /// does not chunk its own `IN` list, since every caller today passes it a
-  /// single callsign.
+  /// The live contacts, from every operation, that could be one of
+  /// [contacts]: the same other station, starting within [window] of the
+  /// contact's start. Candidates only — `qsosAreSameContact` decides — so
+  /// [window] must be at least the one the caller matches with, or a match
+  /// is never loaded. Calls are normalized as `qsosAreSameContact`
+  /// normalizes them; a blank one asks for nothing.
   ///
-  /// [onChunk], when given, is called after every chunk with (calls looked
-  /// up so far, total calls) — real progress for a caller that would
-  /// otherwise have nothing but "still working" for however long the
-  /// chunks take.
-  Future<List<Qso>> historyForCalls(Iterable<String> calls, {void Function(int done, int total)? onChunk}) async {
-    final normalized = calls.map((c) => c.trim().toUpperCase()).where((c) => c.isNotEmpty).toSet().toList();
-    if (normalized.isEmpty) return const [];
-    final results = <Qso>[];
-    for (var i = 0; i < normalized.length; i += inClauseChunkSize) {
-      final chunk = normalized.sublist(i, math.min(i + inClauseChunkSize, normalized.length));
+  /// Each contact is a range scan of `qsos_their_call_matched_start`, so a callsign's
+  /// contacts outside the window are neither read nor decoded: on a first
+  /// import of a whole log, that is nearly all of them. [onChunk] reports
+  /// ranges looked up, of the total.
+  Future<List<Qso>> contactsNear(
+    Iterable<({String call, int atMillis})> contacts, {
+    required Duration window,
+    void Function(int done, int total)? onChunk,
+  }) async {
+    final ranges = {
+      for (final contact in contacts)
+        if (contact.call.trim().toUpperCase() case final call when call.isNotEmpty)
+          (call: call, from: contact.atMillis - window.inMilliseconds, to: contact.atMillis + window.inMilliseconds),
+    }.toList();
+    // As `qsos_their_call_matched_start` indexes it, which is what lets each
+    // range be a scan of that index.
+    const matchedCall = CustomExpression<String>(kTheirCallMatchedSql);
+    // By uuid: a contact inside two lookups' windows comes back from each
+    // query that holds one of them.
+    final results = <String, Qso>{};
+    for (var i = 0; i < ranges.length; i += _rangeChunkSize) {
+      final chunk = ranges.sublist(i, math.min(i + _rangeChunkSize, ranges.length));
       final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
-        ..where(db.qsos.theirCall.isIn(chunk) & db.qsos.deleted.equals(false) & (db.operations.deleted.equals(false) | db.operations.uuid.isNull()));
-      final rows = await query.get();
-      // `qsosFromRows`, not a bare `.map(qsoFromRow)` — a chunk from an
-      // established callsign can itself clear the isolate-offload
-      // threshold, and this runs while the import's progress dialog is
-      // animating.
-      final decoded = await qsosFromRows([for (final row in rows) row.readTable(db.qsos)]);
-      results.addAll(decoded.where((qso) => !qso.isEvent));
-      // A caller's progress UI throwing (a disposed notifier, a formatting
-      // edge case) must not fail the lookup itself, or discard whatever
-      // chunks already decoded cleanly.
-      try {
-        onChunk?.call(math.min(i + inClauseChunkSize, normalized.length), normalized.length);
-      } catch (e) {
-        DevLog.instance.log('historyForCalls-onChunk-error', {'error': e.toString()});
+        ..where(
+          _anyOf([for (final r in chunk) matchedCall.equals(r.call) & db.qsos.startAtMillis.isBetweenValues(r.from, r.to)]) &
+              db.qsos.deleted.equals(false) &
+              (db.operations.deleted.equals(false) | db.operations.uuid.isNull()) &
+              isContact,
+        );
+      for (final qso in await qsosFromRows([for (final row in await query.get()) row.readTable(db.qsos)])) {
+        results[qso.uuid] = qso;
       }
+      onChunk?.call(i + chunk.length, ranges.length);
     }
-    return results;
+    return results.values.toList();
   }
 
   /// Every station callsign QSOs have been logged under, across every
@@ -265,7 +308,7 @@ mixin QsoHistoryQueries {
   /// QSO table, scoped by its "log filter". Same join shape as
   /// [historyForCall], but on `ourCall` instead of `theirCall`, and live
   /// (the log filter's callsign selection can change under the caller).
-  /// Unlike [historyForCalls], [calls] is not chunked, since the one caller
+  /// [calls] is not chunked ([inClauseChunkSize]), since the one caller
   /// passes a single callsign — stay well under SQLite's bound-variable limit
   /// (~999) if that changes. Every callsign at once is [watchForAnyOurCall].
   Stream<QsoLogRead> watchForOurCalls(Iterable<String> calls) {
@@ -357,4 +400,19 @@ mixin QsoHistoryQueries {
       return QsoLogRead(read.qsos.where((qso) => !qso.isEvent).toList(), read.unreadable.where((row) => row.band != 'event').toList());
     });
   }
+}
+
+/// Ranges per query in `contactsNear`: three bound variables each, which
+/// keeps a query under SQLite's default limit of 999 beside its other
+/// parameters. A prime, like [inClauseChunkSize].
+const _rangeChunkSize = 307;
+
+/// [terms] OR-ed as a balanced tree. `Expression.or` nests each term one level
+/// deeper than the last, and SQLite's parser overflows its stack at about a
+/// hundred levels; balanced, [_rangeChunkSize] terms nest nine deep. SQLite
+/// flattens the tree again when it plans, and searches the index once per term.
+Expression<bool> _anyOf(List<Expression<bool>> terms) {
+  if (terms.length == 1) return terms.single;
+  final half = terms.length ~/ 2;
+  return _anyOf(terms.sublist(0, half)) | _anyOf(terms.sublist(half));
 }
