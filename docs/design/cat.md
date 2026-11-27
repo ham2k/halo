@@ -929,9 +929,12 @@ model's own network pairing.
 - **Not a reason to list a model on iOS.** An iPhone has no serial ports, and a serial-only radio,
   rotator or amplifier stays out of its catalogue (`offeredVariants`) even though a bridge could
   reach it; a node already on Serial over TCP keeps it.
-- **A GS-232 and an NMEA receiver keep their own TCP pairings too** (`gs232a-tcp`,
-  `nmea-gps-tcp`), which predate the derived one and are stored on nodes. The NMEA one is a
-  network NMEA source as much as a bridge; the GS-232's is a bridge without the settle wait.
+- **A model's own network pairing never replaces it.** Any device with a serial port is offered
+  Serial over TCP, even one that also has a TCP pairing of its own — a GS-232 (`gs232a-tcp`), an
+  OTRSP box (`otrsp-tcp`), an NMEA receiver (`nmea-gps-tcp`) — so a bridge in front of its port
+  always has the same pairing, under the same name, as any other device's. Those own pairings stay
+  too: they predate the derived one and are stored on nodes. The NMEA one is a network NMEA source
+  as much as a bridge; the GS-232's and OTRSP's are bridges without the settle wait.
 - **A bridge loses what arrives while it opens the device's port**, so the connection stays quiet
   for `serialTcpSettle` (half a second) after the accept. What a driver sends first is its
   one-shot setup — a K3's `AI2;`, a K4's `K40;K31;` — and nothing sends it again: lost, a K3 is
