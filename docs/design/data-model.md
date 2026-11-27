@@ -39,7 +39,9 @@ Along these identifiers it includes a set of data values for the user preference
 
 *Status: partial. A profile is a callsign with personal details
 (`SettingsService.activeProfile`); preferences are not yet layered per
-profile over the defaults.*
+profile over the defaults. [settings.md](settings.md) designs the levels, and
+its cascade (profile, then device, then account) replaces the default
+profile described above.*
 
 A profile also includes a selected station configuration, along with the attributes that define the state of that station configuration.
 
