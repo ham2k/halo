@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The radios that speak Kenwood CAT: Kenwood's own, Elecraft's, and the QRP
-// Labs, BG2FX and Lab599 rigs that answer the same protocol.
+// Labs, BG2FX, Lab599 and RGO rigs that answer the same protocol.
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:halo_i18n/halo_i18n.dart';
@@ -34,14 +34,15 @@ const _k3sSerialKey = 'k3s-serial';
 const _tx500SerialKey = 'tx500-serial';
 const _tx500mpSerialKey = 'tx500mp-serial';
 const _tx500mpBluetoothKey = 'tx500mp-bluetooth';
+const _rgoOneSerialKey = 'rgo-one-serial';
 
 /// RTS held high on Kenwood's own entries, which almost no other entry does:
 /// a Kenwood's CAT port, its USB one included, takes RTS/CTS as its hardware
 /// handshake, so held low it may tell the radio never to answer. A default
 /// rather than an override, because an interface that keys PTT from RTS — a
 /// Digirig — would transmit with it, and that is the operator's to switch
-/// off. The QRP Labs, BG2FX, Elecraft and Lab599 rigs on the same protocol
-/// are not Kenwoods and keep it low.
+/// off. The QRP Labs, BG2FX, Elecraft, Lab599 and RGO rigs on the same
+/// protocol are not Kenwoods and keep it low.
 const _kenwoodRtsHigh = {serialRtsHighConfigKey: true};
 
 /// Kenwood TS-590SG over its built-in USB port, at the 115200 its USB speed
@@ -551,5 +552,64 @@ List<Map<String, dynamic>> _lab599Notes() => [
     'text':
         '**${t.settings.station.lab599TroubleshootingTitle}**\n\n'
         '${!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS ? t.settings.station.lab599TroubleshootingIos : t.settings.station.lab599Troubleshooting}',
+  },
+];
+
+/// RGO ONE V6, LZ2JR's HF kit, over its USB port: a virtual COM port the
+/// radio's own microcontroller presents, which answers at any rate the host
+/// opens it at. Menu 22's speed is the rear TTL CAT port's alone.
+///
+/// Written from the RGO ONE V6 CAT manual, v1.05 (firmware 1.11), and the
+/// V6 operating manual, rev. 1.01A — not from a capture. The radio calls its
+/// CAT "TS-480SAT compatible (modified)", answers `ID006;`, and offers LSB,
+/// USB, CW and CW-R. Its CAT manual still gives the TS-480's `MD` codes for
+/// FM, AM and a data mode, so the Kenwood table stands until a report says
+/// the radio refuses them, and the `IF` layout is learned like any TS-480's.
+/// CW through Kenwood's padded `KY`, which the manual gives as the TS-480's.
+/// No voice keyer: its `PB` plays the four CW messages, answering a
+/// three-digit queue no dialect here reads. 50 W is its `PC` ceiling.
+///
+/// RTS and DTR stay low, unlike [_kenwoodRtsHigh]'s Kenwoods: menus 32 and
+/// 33 make this port's DTR a CW key and its RTS a PTT line — which is also
+/// why its notes are its own: the Kenwoods' tell the operator to hold RTS
+/// high.
+///
+/// Its calibration file scales only the S-meter. `RM` numbers its meters
+/// differently from a Kenwood (`0` power, `1` ALC, `2` SWR, `3` COMP), and
+/// what `SM0;` reads keyed is unpublished, so the transmit meters wait for a
+/// bench capture rather than read a Kenwood's meter as another.
+const rgoOneModel = EquipmentModel(
+  key: 'rgo-one',
+  manufacturer: 'RGO',
+  category: kCategoryTransceiver,
+  name: _rgoOneName,
+  variants: [
+    EquipmentVariant(
+      key: _rgoOneSerialKey,
+      driver: KenwoodDriver(),
+      transport: SerialTransport(),
+      defaultConfig: {'baudRate': KenwoodDriver.defaultBaudRate},
+      overrides: {
+        KenwoodDriver.cwDialectKey: 'kenwood',
+        KenwoodDriver.voiceDialectKey: '',
+        KenwoodDriver.voiceMemoriesKey: 0,
+        'maxWatts': 50,
+        meterInfoConfigKey: 'rgo/rgo-one',
+      },
+      notes: _rgoOneNotes,
+    ),
+  ],
+);
+
+String _rgoOneName() => t.settings.station.models.rgoOne;
+
+List<Map<String, dynamic>> _rgoOneNotes() => [
+  {
+    'type': 'markdown',
+    'collapsible': true,
+    'title': t.settings.station.troubleshootingNotes,
+    'text':
+        '**${t.settings.station.rgoTroubleshootingTitle}**\n\n'
+        '${t.settings.station.rgoTroubleshooting}',
   },
 ];

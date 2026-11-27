@@ -1,0 +1,13 @@
+{
+  "manufacturer": "RGO",
+  "model": "RGO ONE",
+  "meterCalibration": {
+    "_comments": "strength PROVISIONAL, from the manuals rather than a bench: the CAT manual (v1.05) gives SM as 0-15 with 15 the top of S9+, and the operating manual (rev. 1.01A) labels the LCD's S-meter S1 to S9+60. Fifteen steps cover those fifteen marks one apiece, so 1-9 are S1-S9 at 6 dB and 10-15 are +10 to +60. Menu 74 sets where S9 falls. No transmit tables: RM numbers its meters 0 power, 1 ALC, 2 SWR, 3 COMP, not a Kenwood's 1 SWR, 2 COMP, 3 ALC, and what SM0 reads keyed is unpublished. Replace with points read against a signal generator and a dummy load: the developer-mode meter capture prints the raw dots.",
+    "strength": [
+      { "value": 0, "db": -54 },
+      { "value": 1, "db": -48 },
+      { "value": 9, "db": 0, "tick": "S9" },
+      { "value": 15, "db": 60 }
+    ]
+  }
+}

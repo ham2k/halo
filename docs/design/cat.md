@@ -2273,13 +2273,15 @@ Kenwood reference states, so the driver meters only what an entry's calibration 
 generic Kenwood names no file and reads none. The S-meter and SWR scales, and the TS-590's power
 curve, are Hamlib's; every other row is PROVISIONAL, linear after Hamlib's own scaling, until a
 capture replaces it. The TS-480SAT and HX are separate entries because their power scales differ.
-That capture is a developer-mode switch on every entry on this driver but the K4 (the Elecrafts and
-QRP Labs rigs included), which asks `SM0;` on every watch and `RM;` while keyed whether or not a
-table exists, and shows the raw dots on the diagnostic line and the console, or the whole answer,
-quoted, when it is not in the shape the driver reads. Like the transmit flag, the meters wait on the
-`IF` mode offset: until it is learned no reading is confirmed, the S-meter's included. The TX-500
-side of the session is the `_Lab599` mixin in `kenwood_lab599.dart`; the meters are
-`kenwood_meters.dart`.
+The RGO ONE answers on 0–15 and numbers its `RM` meters its own way (`0` power, `1` ALC, `2` SWR,
+`3` COMP), so its file scales the S-meter alone, PROVISIONAL from its manuals, until a capture says
+what its transmit dots mean. That capture is a developer-mode switch on every entry on this driver
+but the K4 (the Elecrafts and QRP Labs rigs included), which asks `SM0;` on every watch and `RM;`
+while keyed whether or not a table exists, and shows the raw dots on the diagnostic line and the
+console, or the whole answer, quoted, when it is not in the shape the driver reads. Like the
+transmit flag, the meters wait on the `IF` mode offset: until it is learned no reading is confirmed,
+the S-meter's included. The TX-500 side of the session is the `_Lab599` mixin in
+`kenwood_lab599.dart`; the meters are `kenwood_meters.dart`.
 
 **The K3 and K3S** read their transmit meters with their own commands, from Elecraft's K3S/K3/KX3/KX2
 Programmer's Reference (rev. G5) and the K3S Owner's Manual (rev. A1), and need no calibration file.

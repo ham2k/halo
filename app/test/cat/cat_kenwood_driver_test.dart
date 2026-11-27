@@ -1104,6 +1104,7 @@ void main() {
           'kenwood/$name': MeterCalibration.fromJson(
             jsonDecode(File('lib/services/cat/drivers/info/kenwood/$name.json').readAsStringSync()) as Map<String, dynamic>,
           ),
+        'rgo/rgo-one': MeterCalibration.fromJson(jsonDecode(File('lib/services/cat/drivers/info/rgo/rgo-one.json').readAsStringSync()) as Map<String, dynamic>),
       });
       addTearDown(() => MeterCalibrations.instance.setForTesting({}));
     });
@@ -1181,6 +1182,29 @@ void main() {
 
         receive(session, 'SM00011;$rxInfo');
         expect(sink.meterReports, [(RadioMeter.signalDbm, kenwoodS9Dbm)], reason: 'S9 at 11 of the TS-480\'s 20 bars');
+        session.teardown();
+      });
+    });
+
+    test('the RGO ONE reads its S-meter on its own 0-15 and no transmit meter', () {
+      // Its `RM1` is ALC, a Kenwood's SWR: read through a Kenwood table, a
+      // healthy ALC would stand on the strip as an SWR the operator is
+      // warned at. And what its `SM0;` reads keyed is unpublished.
+      fakeAsync((async) {
+        final type = EquipmentRegistry().typeFor('rgo-one-serial')!;
+        expect(type.driver.telemetryMetersWith(type.driverConfig(const {})), {RadioMeter.signalDbm});
+
+        final session = sessionFor('rgo-one-serial')..startUpdates();
+        learned(session);
+        receive(session, 'SM00009;$rxInfo');
+        expect(sink.meterReports, [(RadioMeter.signalDbm, kenwoodS9Dbm)], reason: 'S9 at 9: S1-S9 then +10 to +60 fill its 15 steps');
+
+        receive(session, txInfo);
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 1));
+        expect(sink.sent, isNot(contains('RM;')));
+        receive(session, 'SM00010;RM10004;$txInfo');
+        expect(sink.meterReports, hasLength(1));
         session.teardown();
       });
     });
@@ -1270,6 +1294,14 @@ void main() {
         (type.driver.createSession(sink, type.driverConfig(const {})) as KenwoodSession).setPower(150);
         expect(sink.sent, [sent], reason: key);
       }
+    });
+
+    test('the RGO ONE stops at its 50 W', () {
+      // Past its `PC050` ceiling the radio is asked for power it cannot make.
+      final sink = _FakeSink();
+      final type = EquipmentRegistry().typeFor('rgo-one-serial')!;
+      (type.driver.createSession(sink, type.driverConfig(const {})) as KenwoodSession).setPower(100);
+      expect(sink.sent, ['PC050;']);
     });
   });
 }

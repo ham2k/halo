@@ -3340,6 +3340,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get lab599TroubleshootingTitle => 'if the radio connects but shows no frequency';
 	@override String get lab599Troubleshooting => 'the tx-500 line speaks kenwood cat. frequency and mode have been run through a link500mp; power and meters are written from lab599\'s cat reference, so please report what happens either way.\n\n- **speed must match** the radio\'s cat setting, 9600 unless you changed it. with a mismatch the radio sends back garbage or nothing, and never an error.\n- **pick the cat protocol on the radio.** ts-2000 covers frequency, mode and power. lab599 also lets the app switch the radio to dig, see it transmit in dig, and read its supply voltage.\n- **through a link500mp**, press and hold the vfo knob for about three seconds to hand cat control to the interface.\n- **set the link500mp\'s mode for the connection**: mode 3 for bluetooth, mode 4 for bluetooth le. in any other mode a bluetooth le scan does not find it.\n- **over bluetooth**, the link500mp pairs as two serial ports and only one carries cat. if the radio stays silent, pick the other.';
 	@override String get lab599TroubleshootingIos => 'the tx-500 line speaks kenwood cat. frequency and mode have been run through a link500mp; power and meters are written from lab599\'s cat reference, so please report what happens either way.\n\n- **set the link500mp to mode 4**, its bluetooth le mode, before scanning for it. in any other mode an iphone or ipad cannot find it.\n- **hand cat control to the link500mp**: press and hold the radio\'s vfo knob for about three seconds.\n- **pick the cat protocol on the radio.** ts-2000 covers frequency, mode and power. lab599 also lets the app switch the radio to dig, see it transmit in dig, and read its supply voltage.';
+	@override String get rgoTroubleshootingTitle => 'if the radio connects but shows no frequency';
+	@override String get rgoTroubleshooting => 'the rgo one speaks kenwood cat over its usb port. this entry is written from the radio\'s cat manual, for firmware 1.11 or later (menu 37 shows yours), so please report what happens either way.\n\n- **use the usb port.** it shows up as a serial port, and answers at any speed: menu 22 sets the speed of the rear ttl cat port only.\n- **leave hold rts high and hold dtr high off** (under advanced settings). with menus 32 and 33 on, the radio keys cw from dtr and transmits on rts.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.';
 	@override String get kenwoodTroubleshootingTitle => 'if the radio connects but shows no frequency';
 	@override String get kenwoodTroubleshooting => 'this driver is proven against kenwood\'s ts-590sg and ts-480, qrp labs\' qmx and qcx-mini, and elecraft\'s kx2 and kx3. the rest of the line is written from published cat references, so please report what happens either way.\n\nif the radio does not respond, almost always one of:\n\n- **speed must match** the radio\'s cat menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n- **some rigs need cat enabled** in the menu before they respond at all.\n- **kenwood radios wait for rts**: their cat port uses it as a handshake, so hold rts high (under advanced settings) must be on. a connection set up before it was on by default may have it off. on a digirig or another cable that keys ptt from rts, turn it off, or the radio transmits.\n\n**several sdr front-ends speak this same protocol**, so this entry is worth trying for those too; elecraft rigs are listed separately, under elecraft. if the frequency is right but the mode is wrong or missing, that is the one part that differs across the line — the app works it out from the radio and falls back to asking directly, so the mode may simply lag.';
 	@override String get statusConnected => 'connected';
@@ -5326,6 +5328,7 @@ class _Translations$settings$station$models$qrp extends Translations$settings$st
 	@override String get fx4cr => 'bg2fx fx-4cr';
 	@override String get tx500 => 'lab599 tx-500';
 	@override String get tx500mp => 'lab599 tx-500mp';
+	@override String get rgoOne => 'rgo one';
 	@override String get qcx => 'qrp labs qcx';
 	@override String get elecraftGeneric => 'elecraft - generic';
 	@override String get k3 => 'elecraft k3';
@@ -7932,6 +7935,7 @@ extension on TranslationsQrp {
 			'settings.station.models.fx4cr' => 'bg2fx fx-4cr',
 			'settings.station.models.tx500' => 'lab599 tx-500',
 			'settings.station.models.tx500mp' => 'lab599 tx-500mp',
+			'settings.station.models.rgoOne' => 'rgo one',
 			'settings.station.models.qcx' => 'qrp labs qcx',
 			'settings.station.models.elecraftGeneric' => 'elecraft - generic',
 			'settings.station.models.k3' => 'elecraft k3',
@@ -8044,6 +8048,8 @@ extension on TranslationsQrp {
 			'settings.station.lab599TroubleshootingTitle' => 'if the radio connects but shows no frequency',
 			'settings.station.lab599Troubleshooting' => 'the tx-500 line speaks kenwood cat. frequency and mode have been run through a link500mp; power and meters are written from lab599\'s cat reference, so please report what happens either way.\n\n- **speed must match** the radio\'s cat setting, 9600 unless you changed it. with a mismatch the radio sends back garbage or nothing, and never an error.\n- **pick the cat protocol on the radio.** ts-2000 covers frequency, mode and power. lab599 also lets the app switch the radio to dig, see it transmit in dig, and read its supply voltage.\n- **through a link500mp**, press and hold the vfo knob for about three seconds to hand cat control to the interface.\n- **set the link500mp\'s mode for the connection**: mode 3 for bluetooth, mode 4 for bluetooth le. in any other mode a bluetooth le scan does not find it.\n- **over bluetooth**, the link500mp pairs as two serial ports and only one carries cat. if the radio stays silent, pick the other.',
 			'settings.station.lab599TroubleshootingIos' => 'the tx-500 line speaks kenwood cat. frequency and mode have been run through a link500mp; power and meters are written from lab599\'s cat reference, so please report what happens either way.\n\n- **set the link500mp to mode 4**, its bluetooth le mode, before scanning for it. in any other mode an iphone or ipad cannot find it.\n- **hand cat control to the link500mp**: press and hold the radio\'s vfo knob for about three seconds.\n- **pick the cat protocol on the radio.** ts-2000 covers frequency, mode and power. lab599 also lets the app switch the radio to dig, see it transmit in dig, and read its supply voltage.',
+			'settings.station.rgoTroubleshootingTitle' => 'if the radio connects but shows no frequency',
+			'settings.station.rgoTroubleshooting' => 'the rgo one speaks kenwood cat over its usb port. this entry is written from the radio\'s cat manual, for firmware 1.11 or later (menu 37 shows yours), so please report what happens either way.\n\n- **use the usb port.** it shows up as a serial port, and answers at any speed: menu 22 sets the speed of the rear ttl cat port only.\n- **leave hold rts high and hold dtr high off** (under advanced settings). with menus 32 and 33 on, the radio keys cw from dtr and transmits on rts.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.',
 			'settings.station.kenwoodTroubleshootingTitle' => 'if the radio connects but shows no frequency',
 			'settings.station.kenwoodTroubleshooting' => 'this driver is proven against kenwood\'s ts-590sg and ts-480, qrp labs\' qmx and qcx-mini, and elecraft\'s kx2 and kx3. the rest of the line is written from published cat references, so please report what happens either way.\n\nif the radio does not respond, almost always one of:\n\n- **speed must match** the radio\'s cat menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n- **some rigs need cat enabled** in the menu before they respond at all.\n- **kenwood radios wait for rts**: their cat port uses it as a handshake, so hold rts high (under advanced settings) must be on. a connection set up before it was on by default may have it off. on a digirig or another cable that keys ptt from rts, turn it off, or the radio transmits.\n\n**several sdr front-ends speak this same protocol**, so this entry is worth trying for those too; elecraft rigs are listed separately, under elecraft. if the frequency is right but the mode is wrong or missing, that is the one part that differs across the line — the app works it out from the radio and falls back to asking directly, so the mode may simply lag.',
 			'settings.station.statusConnected' => 'connected',
@@ -8207,11 +8213,11 @@ extension on TranslationsQrp {
 			'settings.station.midi.targets.ptt' => 'ptt',
 			'settings.station.midi.targets.power' => 'power',
 			'settings.station.midi.targets.wpm' => 'keyer speed',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.bandUp' => 'band up',
 			'settings.station.midi.targets.bandDown' => 'band down',
 			'settings.station.midi.targets.modeNext' => 'next mode',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.passbandLow' => 'passband low edge',
 			'settings.station.midi.targets.passbandHigh' => 'passband high edge',
 			'settings.station.midi.targets.afGain' => 'af gain',
@@ -8721,11 +8727,11 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.command.so2rStereo' => 'so2r: hear both radios, or only the focused one',
 			'keyboardShortcuts.command.wipe' => 'clear the contact being logged',
 			'keyboardShortcuts.command.nextSuggestion' => 'next suggested call',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.command.previousSuggestion' => 'previous suggested call',
 			'keyboardShortcuts.command.vfoFineUp' => 'vfo up one fine step',
 			'keyboardShortcuts.command.vfoFineDown' => 'vfo down one fine step',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.command.vfoCoarseUp' => 'vfo up one coarse step',
 			'keyboardShortcuts.command.vfoCoarseDown' => 'vfo down one coarse step',
 			'keyboardShortcuts.command.spotsNext' => 'next spot up the band',

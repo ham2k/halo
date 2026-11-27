@@ -298,6 +298,7 @@ void main() {
       'tx500-serial',
       'tx500mp-serial',
       'tx500mp-bluetooth',
+      'rgo-one-serial',
       'tentec-599-serial',
       'tentec-565-serial',
       'tentec-566-serial',
@@ -425,6 +426,7 @@ void main() {
       'kenwood-generic-placeholder',
       'tx500-placeholder',
       'tx500mp-placeholder',
+      'rgo-one-placeholder',
       'tentec-599-placeholder',
       'tentec-565-placeholder',
       'tentec-566-placeholder',
@@ -477,6 +479,7 @@ void main() {
       'kenwood-generic-ble',
       'tx500-ble',
       'tx500mp-ble',
+      'rgo-one-ble',
       'tentec-599-ble',
       'tentec-565-ble',
       'tentec-566-ble',
@@ -528,6 +531,7 @@ void main() {
       'kenwood-generic-serial-tcp',
       'tx500-serial-tcp',
       'tx500mp-serial-tcp',
+      'rgo-one-serial-tcp',
       'tentec-599-serial-tcp',
       'tentec-565-serial-tcp',
       'tentec-566-serial-tcp',
@@ -586,6 +590,9 @@ void main() {
       // The rate Lab599's guide gives for both CAT protocols.
       'tx500-serial': ('kenwood', {'baudRate': 9600}),
       'tx500mp-serial': ('kenwood', {'baudRate': 9600}),
+      // Its USB port answers at any rate, so the family's 9600 is as good
+      // as any; menu 22's speed is the rear TTL port's.
+      'rgo-one-serial': ('kenwood', {'baudRate': 9600}),
       'tentec-599-serial': ('tentec', {}),
       // RTS high: the Orions' port uses it as the hardware handshake.
       'tentec-565-serial': ('tentec', {'rtsHigh': true}),
@@ -874,6 +881,44 @@ void main() {
     // — not a claim that anyone has run an FX-4CR at 115200. Pinning the
     // rate is the bet this entry makes; the operator can change it in one
     // dropdown, which is why it lives in defaultConfig and not overrides.
+  });
+
+  group('the RGO ONE, written from its CAT manual', () {
+    // Same fallback, same cost as the Elecraft entries above: this rides the
+    // Kenwood driver and would file itself as a Kenwood without the brand.
+    test('states its own brand rather than its protocol family', () {
+      expect(registry.typeFor('rgo-one-serial')!.manufacturer, 'RGO');
+    });
+
+    // Its menus 32 and 33 make the USB port's DTR a CW key and its RTS a PTT
+    // line. Copying the Kenwoods' RTS-high default here would key the
+    // transmitter the moment the port opens. Built from the prefill, as a new
+    // connection is: that default lives in defaultConfig, which targetFor
+    // alone never reads.
+    test('opens its port with RTS and DTR low', () {
+      final type = registry.typeFor('rgo-one-serial')!;
+      final target = type.targetFor({...type.defaultConfig, 'port': '/dev/cu.usbmodem1'});
+      expect(target[serialRtsHighConfigKey], isFalse);
+      expect(target[serialDtrHighConfigKey], isFalse);
+    });
+
+    // The Kenwoods' notes tell an operator whose radio stays silent to turn
+    // Hold RTS high on — on this radio, a transmitter keyed on connect.
+    test('its notes are its own, not the Kenwoods\' hold-RTS-high advice', () {
+      final notes = [for (final note in registry.typeFor('rgo-one-serial')!.notes) note['text']].join();
+      expect(notes, isNot(contains(t.settings.station.kenwoodTroubleshooting)));
+      expect(notes, contains(t.settings.station.rgoTroubleshooting));
+    });
+
+    // The manual gives `KY` as the TS-480's padded block. Its `PB` plays CW
+    // messages and answers a three-digit queue, which the `pb` dialect would
+    // misread as nothing playing while the radio transmits.
+    test('keys CW through the Kenwood `KY` and offers no voice memories', () {
+      final config = registry.typeFor('rgo-one-serial')!.driverConfig(const {});
+      expect(KenwoodDriver.cwDialectFrom(config), KenwoodCwDialect.kenwood);
+      expect(KenwoodDriver.voiceDialectFrom(config), isNull);
+      expect(KenwoodDriver.voiceMemoriesFrom(config), 0);
+    });
   });
 
   test('the Yaesus that need their front panel say so, each under its own name', () {

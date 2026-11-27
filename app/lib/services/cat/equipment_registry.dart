@@ -651,6 +651,7 @@ const _defaultModels = [
   kenwoodGenericModel,
   tx500Model,
   tx500mpModel,
+  rgoOneModel,
   tenTecEagleModel,
   tenTecOrionModel,
   tenTecOrionIIModel,

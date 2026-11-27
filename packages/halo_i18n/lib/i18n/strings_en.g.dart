@@ -7502,6 +7502,12 @@ class Translations$settings$station$en {
 	String get lab599TroubleshootingIos => 'The TX-500 line speaks Kenwood CAT. Frequency and mode have been run through a LiNK500MP; power and meters are written from Lab599\'s CAT reference, so please report what happens either way.\n\n- **Set the LiNK500MP to Mode 4**, its Bluetooth LE mode, before scanning for it. In any other mode an iPhone or iPad cannot find it.\n- **Hand CAT control to the LiNK500MP**: press and hold the radio\'s VFO knob for about three seconds.\n- **Pick the CAT protocol on the radio.** TS-2000 covers frequency, mode and power. LAB599 also lets the app switch the radio to DIG, see it transmit in DIG, and read its supply voltage.';
 
 	/// en: 'If the radio connects but shows no frequency'
+	String get rgoTroubleshootingTitle => 'If the radio connects but shows no frequency';
+
+	/// en: 'The RGO ONE speaks Kenwood CAT over its USB port. This entry is written from the radio's CAT manual, for firmware 1.11 or later (menu 37 shows yours), so please report what happens either way. - **Use the USB port.** It shows up as a serial port, and answers at any speed: menu 22 sets the speed of the rear TTL CAT port only. - **Leave Hold RTS high and Hold DTR high off** (under Advanced Settings). With menus 32 and 33 on, the radio keys CW from DTR and transmits on RTS. - **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.'
+	String get rgoTroubleshooting => 'The RGO ONE speaks Kenwood CAT over its USB port. This entry is written from the radio\'s CAT manual, for firmware 1.11 or later (menu 37 shows yours), so please report what happens either way.\n\n- **Use the USB port.** It shows up as a serial port, and answers at any speed: menu 22 sets the speed of the rear TTL CAT port only.\n- **Leave Hold RTS high and Hold DTR high off** (under Advanced Settings). With menus 32 and 33 on, the radio keys CW from DTR and transmits on RTS.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.';
+
+	/// en: 'If the radio connects but shows no frequency'
 	String get kenwoodTroubleshootingTitle => 'If the radio connects but shows no frequency';
 
 	/// en: 'This driver is proven against Kenwood's TS-590SG and TS-480, QRP Labs' QMX and QCX-mini, and Elecraft's KX2 and KX3. The rest of the line is written from published CAT references, so please report what happens either way. If the radio does not respond, almost always one of: - **Speed must match** the radio's CAT menu. With a mismatch, the radio sends back garbage or nothing, and never an error. - **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open. - **Some rigs need CAT enabled** in the menu before they respond at all. - **Kenwood radios wait for RTS**: their CAT port uses it as a handshake, so Hold RTS high (under Advanced Settings) must be on. A connection set up before it was on by default may have it off. On a Digirig or another cable that keys PTT from RTS, turn it off, or the radio transmits. **Several SDR front-ends speak this same protocol**, so this entry is worth trying for those too; Elecraft rigs are listed separately, under Elecraft. If the frequency is right but the mode is wrong or missing, that is the one part that differs across the line — the app works it out from the radio and falls back to asking directly, so the mode may simply lag.'
@@ -11859,6 +11865,9 @@ class Translations$settings$station$models$en {
 	/// en: 'Lab599 TX-500MP'
 	String get tx500mp => 'Lab599 TX-500MP';
 
+	/// en: 'RGO ONE'
+	String get rgoOne => 'RGO ONE';
+
 	/// en: 'QRP Labs QCX'
 	String get qcx => 'QRP Labs QCX';
 
@@ -14854,6 +14863,7 @@ extension on Translations {
 			'settings.station.models.fx4cr' => 'BG2FX FX-4CR',
 			'settings.station.models.tx500' => 'Lab599 TX-500',
 			'settings.station.models.tx500mp' => 'Lab599 TX-500MP',
+			'settings.station.models.rgoOne' => 'RGO ONE',
 			'settings.station.models.qcx' => 'QRP Labs QCX',
 			'settings.station.models.elecraftGeneric' => 'Elecraft - Generic',
 			'settings.station.models.k3' => 'Elecraft K3',
@@ -14966,6 +14976,8 @@ extension on Translations {
 			'settings.station.lab599TroubleshootingTitle' => 'If the radio connects but shows no frequency',
 			'settings.station.lab599Troubleshooting' => 'The TX-500 line speaks Kenwood CAT. Frequency and mode have been run through a LiNK500MP; power and meters are written from Lab599\'s CAT reference, so please report what happens either way.\n\n- **Speed must match** the radio\'s CAT setting, 9600 unless you changed it. With a mismatch the radio sends back garbage or nothing, and never an error.\n- **Pick the CAT protocol on the radio.** TS-2000 covers frequency, mode and power. LAB599 also lets the app switch the radio to DIG, see it transmit in DIG, and read its supply voltage.\n- **Through a LiNK500MP**, press and hold the VFO knob for about three seconds to hand CAT control to the interface.\n- **Set the LiNK500MP\'s mode for the connection**: Mode 3 for Bluetooth, Mode 4 for Bluetooth LE. In any other mode a Bluetooth LE scan does not find it.\n- **Over Bluetooth**, the LiNK500MP pairs as two serial ports and only one carries CAT. If the radio stays silent, pick the other.',
 			'settings.station.lab599TroubleshootingIos' => 'The TX-500 line speaks Kenwood CAT. Frequency and mode have been run through a LiNK500MP; power and meters are written from Lab599\'s CAT reference, so please report what happens either way.\n\n- **Set the LiNK500MP to Mode 4**, its Bluetooth LE mode, before scanning for it. In any other mode an iPhone or iPad cannot find it.\n- **Hand CAT control to the LiNK500MP**: press and hold the radio\'s VFO knob for about three seconds.\n- **Pick the CAT protocol on the radio.** TS-2000 covers frequency, mode and power. LAB599 also lets the app switch the radio to DIG, see it transmit in DIG, and read its supply voltage.',
+			'settings.station.rgoTroubleshootingTitle' => 'If the radio connects but shows no frequency',
+			'settings.station.rgoTroubleshooting' => 'The RGO ONE speaks Kenwood CAT over its USB port. This entry is written from the radio\'s CAT manual, for firmware 1.11 or later (menu 37 shows yours), so please report what happens either way.\n\n- **Use the USB port.** It shows up as a serial port, and answers at any speed: menu 22 sets the speed of the rear TTL CAT port only.\n- **Leave Hold RTS high and Hold DTR high off** (under Advanced Settings). With menus 32 and 33 on, the radio keys CW from DTR and transmits on RTS.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
 			'settings.station.kenwoodTroubleshootingTitle' => 'If the radio connects but shows no frequency',
 			'settings.station.kenwoodTroubleshooting' => 'This driver is proven against Kenwood\'s TS-590SG and TS-480, QRP Labs\' QMX and QCX-mini, and Elecraft\'s KX2 and KX3. The rest of the line is written from published CAT references, so please report what happens either way.\n\nIf the radio does not respond, almost always one of:\n\n- **Speed must match** the radio\'s CAT menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n- **Some rigs need CAT enabled** in the menu before they respond at all.\n- **Kenwood radios wait for RTS**: their CAT port uses it as a handshake, so Hold RTS high (under Advanced Settings) must be on. A connection set up before it was on by default may have it off. On a Digirig or another cable that keys PTT from RTS, turn it off, or the radio transmits.\n\n**Several SDR front-ends speak this same protocol**, so this entry is worth trying for those too; Elecraft rigs are listed separately, under Elecraft. If the frequency is right but the mode is wrong or missing, that is the one part that differs across the line — the app works it out from the radio and falls back to asking directly, so the mode may simply lag.',
 			'settings.station.statusConnected' => 'Connected',
@@ -15129,11 +15141,11 @@ extension on Translations {
 			'settings.station.midi.targets.ptt' => 'PTT',
 			'settings.station.midi.targets.power' => 'Power',
 			'settings.station.midi.targets.wpm' => 'Keyer Speed',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.bandUp' => 'Band Up',
 			'settings.station.midi.targets.bandDown' => 'Band Down',
 			'settings.station.midi.targets.modeNext' => 'Next Mode',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.passbandLow' => 'Passband Low Edge',
 			'settings.station.midi.targets.passbandHigh' => 'Passband High Edge',
 			'settings.station.midi.targets.afGain' => 'AF Gain',
@@ -15643,11 +15655,11 @@ extension on Translations {
 			'keyboardShortcuts.command.so2rStereo' => 'SO2R: hear both radios, or only the focused one',
 			'keyboardShortcuts.command.wipe' => 'Clear the contact being logged',
 			'keyboardShortcuts.command.nextSuggestion' => 'Next suggested call',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.command.previousSuggestion' => 'Previous suggested call',
 			'keyboardShortcuts.command.vfoFineUp' => 'VFO up one fine step',
 			'keyboardShortcuts.command.vfoFineDown' => 'VFO down one fine step',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.command.vfoCoarseUp' => 'VFO up one coarse step',
 			'keyboardShortcuts.command.vfoCoarseDown' => 'VFO down one coarse step',
 			'keyboardShortcuts.command.spotsNext' => 'Next spot up the band',

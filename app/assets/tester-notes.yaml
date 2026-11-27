@@ -7,6 +7,7 @@
 upcoming:
   changes:
     - "New Swap logging fields setting: their exchange first while chasing (Settings → Logging)"
+    - "Added RGO ONE to the radio list (tell us how it behaves)"
 
 "196":
   changes:
