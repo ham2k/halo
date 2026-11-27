@@ -219,7 +219,7 @@ class SerialPortUnavailable implements SerialPortProblem {
   String toString() => 'Could not open $portName: $reason';
 }
 
-class _WebSerialConnection implements EquipmentConnection, ExplainsClose {
+class _WebSerialConnection implements EquipmentConnection, ExplainsClose, ControlLinesConnection {
   final SerialPort _port;
   final String _name;
   late final web.ReadableStreamDefaultReader _reader;
@@ -293,6 +293,14 @@ class _WebSerialConnection implements EquipmentConnection, ExplainsClose {
       debugPrint('[cat] web serial port teardown: $e');
     }
     if (!_closedCompleter.isCompleted) _closedCompleter.complete();
+  }
+
+  /// RTS left out of the signals, so the browser leaves it where it is.
+  @override
+  Future<bool> setDtr(bool high) async {
+    if (!_open) return false;
+    await _port.setSignals(SerialOutputSignals(dataTerminalReady: high)).toDart;
+    return true;
   }
 
   @override

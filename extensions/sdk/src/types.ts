@@ -4779,12 +4779,14 @@ export interface PanelRadioRawResult extends PanelRadioResult {
   /** What came back within `replyMs`, possibly nothing, at most 64 KiB; absent without `replyMs`. `text` is it as UTF-8. */
   reply?: { text: string; bytes: number[] }
 }
-/// An antenna switch or a rotator the operator has set up, as
-/// `host.listEquipment` answers. Extension API 23; needs `requiresRadioRead`.
+/// An antenna switch, a rotator or an amplifier the operator has set up, as
+/// `host.listEquipment` answers. Extension API 23, amplifiers 32; needs
+/// `requiresRadioRead`.
 export interface StationEquipment {
-  /** The device's id, what `setAntenna`, `setRotator` and `stopRotator` name. */
+  /** The device's id, what `setAntenna`, `setRotator`, `stopRotator` and `setAmplifier` name. */
   id: string
-  kind: "antennaSwitch" | "rotator"
+  /** `amplifier` from extension API 32. */
+  kind: "antennaSwitch" | "rotator" | "amplifier"
   /** The operator's name for it, else its model's. */
   name: string
   connected: boolean
@@ -4803,10 +4805,71 @@ export interface StationEquipment {
   target?: { azimuth: number; elevation?: number }
   /** A directional antenna's beam, in degrees, where the device knows it. Extension API 23. */
   beamWidth?: number
+  /** What an amplifier last reported; absent before it reports, and while it does not answer. Extension API 32. */
+  amplifier?: StationAmplifier
+  /** An amplifier this computer holds on, so its own power switch cannot turn it off. Extension API 32. */
+  heldOn?: boolean
+  /** Whether `setAmplifier({ power: true })` can switch this amplifier on over its connection. Extension API 32. */
+  canPowerOn?: boolean
 }
 
-/// What `host.setAntenna`, `setRotator` and `stopRotator` answer. Extension
-/// API 23.
+/// A front-panel key `host.setAmplifier` presses. Each is one press: `operate`
+/// toggles operate and standby, and `antenna`, `input` and `level` step to the
+/// next. Extension API 32.
+export type AmplifierKey = "operate" | "tune" | "antenna" | "input" | "level" | "bandDown" | "bandUp"
+
+/// What an amplifier reports about itself, in `StationEquipment.amplifier`.
+/// Extension API 32.
+export interface StationAmplifier {
+  /** The amplifier's own name for its model: an SPE Expert's `13K`, `15K` or `20K`. */
+  model: string
+  /** In operate rather than standby. */
+  operate: boolean
+  transmitting: boolean
+  /** The input selected, from 1. */
+  input: number
+  /** The band it is set for, as `20m`; absent when it has none it knows. */
+  band?: string
+  /** The antenna port it transmits on, from 1; absent for none. */
+  antenna?: number
+  /** What its tuner does for that antenna. */
+  tuner?: "inline" | "bypassed" | "tunableAntenna"
+  /** A port it receives on apart from `antenna`, from 1. */
+  receiveAntenna?: number
+  level: "low" | "mid" | "high"
+  /** Output in watts, and the SWR ahead of its tuner and at the antenna; zero while receiving. */
+  outputWatts: number
+  swr: number
+  antennaSwr: number
+  /** Supply volts and amps; zero while receiving. */
+  volts: number
+  amps: number
+  /** The heatsink's temperature, in the unit the amplifier is set to show, which it does not say. */
+  temperature: number
+  /** A second heatsink and a combiner, on a model that has them. */
+  lowerTemperature?: number
+  combinerTemperature?: number
+  /** What it warns of; absent for nothing. */
+  warning?:
+    | "amplifierAlarm"
+    | "noAntenna"
+    | "antennaSwr"
+    | "noBand"
+    | "powerLimit"
+    | "overheating"
+    | "tunerUnavailable"
+    | "tuningWithoutPower"
+    | "tunerBypassed"
+    | "heldByRemote"
+    | "combinerOverheating"
+    | "combinerFault"
+    | "other"
+  /** What tripped its protection; absent for nothing. */
+  alarm?: "swr" | "protection" | "overdrive" | "overheating" | "combinerFault" | "other"
+}
+
+/// What `host.setAntenna`, `setRotator`, `stopRotator` and `setAmplifier`
+/// answer. Extension API 23.
 export interface StationEquipmentResult {
   /** Sent to the device; confirmation comes from its reported state. */
   accepted: boolean
@@ -4817,8 +4880,9 @@ export interface StationEquipmentResult {
    * `failed`: the device's driver could not send it; the operator is told.
    * `busy`: four of this extension's commands are already waiting; nothing was sent.
    * `expired`: still waiting two seconds after it was made, or a stop came first; nothing was sent.
+   * `unsupported`: an amplifier's connection cannot switch it on (extension API 32).
    */
-  reason?: "invalid" | "disconnected" | "transmitting" | "failed" | "busy" | "expired"
+  reason?: "invalid" | "disconnected" | "transmitting" | "failed" | "busy" | "expired" | "unsupported"
   state: StationEquipment | null
 }
 

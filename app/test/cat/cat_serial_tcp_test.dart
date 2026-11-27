@@ -13,8 +13,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/drivers/kenwood_driver.dart';
+import 'package:ham2k_logger/services/cat/drivers/spe_expert_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
+import 'package:ham2k_logger/services/cat/transports/ble_serial_transport.dart';
 import 'package:ham2k_logger/services/cat/transports/serial_tcp_transport.dart';
 import 'package:ham2k_logger/services/cat/transports/serial_transport.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
@@ -135,6 +137,22 @@ void main() {
       final lan = registry.typeFor('k4-tcp')!.transport.recognizedConfigKeys;
       expect(bridged.intersection(lan), {'host'}, reason: 'the address may carry over; the port may not');
     });
+
+    test('is derived for every serial model of any kind, and Bluetooth LE only for radios', () {
+      // The traps: Serial over TCP kept to radios, so a remote station's
+      // rotator or amplifier has no way in; or Bluetooth LE following it
+      // onto equipment no BLE serial module has been fitted to.
+      for (final model in registry.models) {
+        final hasSerial = model.variants.any((variant) => variant.transportKey == SerialTransport.transportKey);
+        final transports = {for (final variant in model.variants) variant.transportKey};
+        expect(transports.contains(SerialTcpTransport.transportKey), hasSerial, reason: model.key);
+        if (model.category != kCategoryTransceiver) expect(transports, isNot(contains(BleSerialTransport.transportKey)), reason: model.key);
+      }
+      final amp = registry.typeFor('spe-expert-serial-tcp')!;
+      expect(amp.driver, isA<SpeExpertDriver>());
+      expect(amp.defaultConfig[serialTcpLinkBaudKey], 115200, reason: "prefilled with the amplifier's own serial default");
+      expect(amp.model.offersBehindOther(amp.variant), isTrue, reason: 'offered as on a radio, behind Other');
+    });
   });
 
   group('on iOS', () {
@@ -148,6 +166,17 @@ void main() {
       expect(registry.offeredVariants(ft891, tx500Experiment: false), isEmpty);
       final saved = registry.typeFor('ft891-serial-tcp')!;
       expect(registry.offeredVariants(ft891, tx500Experiment: false, current: saved), contains(saved));
+    });
+
+    test('does not bring a serial-only amplifier into the catalogue either', () {
+      // The trap: the rule kept to radios, so every rotator, keyer and
+      // amplifier with a serial port reaches an iPhone's catalogue on the
+      // bridge alone.
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final amp = registry.typeFor('spe-expert-serial')!.model;
+      expect(registry.offeredVariants(amp, tx500Experiment: false), isEmpty);
+      final saved = registry.typeFor('spe-expert-serial-tcp')!;
+      expect(registry.offeredVariants(amp, tx500Experiment: false, current: saved), contains(saved));
     });
   });
 

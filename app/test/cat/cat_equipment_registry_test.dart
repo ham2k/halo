@@ -246,7 +246,7 @@ void main() {
     }
   });
 
-  test("only the pairings derived for every radio of a kind wait behind the editor's Other", () {
+  test("only the pairings derived for every model of a kind wait behind the editor's Other", () {
     // The traps: a model's own pairing hidden in a menu (a 705's WiFi), or
     // the placeholder — a choice on every radio — moved out of sight with
     // the derived ones it shares a mechanism with.
@@ -357,6 +357,7 @@ void main() {
       'gh-everyware-rotor',
       'gh-everyware-switch',
       'gh-everyware-directional',
+      'spe-expert-serial',
       'otrsp-serial',
       'otrsp-tcp',
       'rigselect-pro-serial',
@@ -535,6 +536,16 @@ void main() {
       'tentec-599-serial-tcp',
       'tentec-565-serial-tcp',
       'tentec-566-serial-tcp',
+      // Not only radios: every serial model, of any kind.
+      'sierra-coax-serial-tcp',
+      'gs232a-serial-tcp',
+      'otrsp-serial-tcp',
+      'rigselect-pro-serial-tcp',
+      'yccc-so2r-serial-tcp',
+      'so2rduino-serial-tcp',
+      'winkeyer-serial-tcp',
+      'nmea-gps-serial-tcp',
+      'spe-expert-serial-tcp',
     });
   });
 

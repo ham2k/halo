@@ -1,9 +1,10 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The station's antenna switches and rotators as extensions see them
-// (docs/extensions/radio.md § Antenna switches and rotators): what each one
-// is and where it stands, and the commands that move one, under the radio's
+// The station's antenna switches, rotators and amplifiers as extensions see
+// them (docs/extensions/radio.md § Antenna switches and rotators, and
+// § Amplifiers): what each one is and where it stands, and the commands that
+// move one, under the radio's
 // grants — reading needs `requiresRadioRead`, a command `requiresRadioWrite`
 // (radio_host_calls.dart). Every command is checked here before it goes out,
 // because the service calls behind it (CatService.selectAntenna, rotateTo,
@@ -14,7 +15,9 @@ import 'dart:async';
 
 import 'package:halo_core/halo_core.dart' show realNowMillis;
 
+import 'cat/cat_amplifier.dart';
 import 'cat/cat_service.dart';
+import 'cat/driver.dart' show AmplifierKey;
 import 'cat/equipment.dart';
 
 class PanelEquipmentService {
@@ -45,10 +48,10 @@ class PanelEquipmentService {
   /// out after it.
   final _stops = <String, int>{};
 
-  static const _kinds = {kCategoryAntennaSwitch, kCategoryRotator};
+  static const _kinds = {kCategoryAntennaSwitch, kCategoryRotator, kCategoryAmplifier};
 
-  /// Every antenna switch and rotator the operator has set up, connected or
-  /// not.
+  /// Every antenna switch, rotator and amplifier the operator has set up,
+  /// connected or not.
   List<Map<String, dynamic>> list() => [
     for (final node in cat.nodes)
       if (_kinds.contains(cat.typeFor(node)?.category)) _read(node),
@@ -85,6 +88,13 @@ class PanelEquipmentService {
         'beamWidth': ?state.rotator?.beamWidth,
         if (state.rotatorTarget case final target?) 'target': {'azimuth': target.azimuth, 'elevation': ?target.elevation},
       },
+      if (kind == kCategoryAmplifier) ...{
+        // Not while stale: an amplifier that stopped answering has most
+        // often been switched off, and its last report would say it is on.
+        if (!state.stale && state.amplifier != null) 'amplifier': amplifierJson(state.amplifier!),
+        'heldOn': cat.amplifierHeldOn(node.uuid),
+        'canPowerOn': cat.canPowerAmplifier(node.uuid),
+      },
     };
   }
 
@@ -103,7 +113,7 @@ class PanelEquipmentService {
   /// Runs [send] in the device's queue, [commandSpacing] after its last
   /// command went out. Refused at once what could not go now either; [send]
   /// judges the rest again as it goes, the device having moved meanwhile.
-  Future<Map<String, dynamic>> _queued(Map<String, dynamic> args, String kind, Map<String, dynamic> Function() send) async {
+  Future<Map<String, dynamic>> _queued(Map<String, dynamic> args, String kind, FutureOr<Map<String, dynamic>> Function() send) async {
     final (:node, :refused) = _commandable(args, kind);
     if (node == null) return refused!;
     final id = node.uuid;
@@ -185,8 +195,32 @@ class PanelEquipmentService {
     });
   }
 
-  /// Connects or disconnects a switch or a rotator, as the station's own
-  /// plug does. Never queued: it changes the link the queue sends over, and
+  /// Presses an amplifier's key (`key`), or switches it on or off (`power`):
+  /// exactly one of the two. A key while it does not answer is
+  /// `disconnected`, since nothing would take it; power answers once the
+  /// port has the level, which On waits half a second for.
+  Future<Map<String, dynamic>> setAmplifier(Map<String, dynamic> args) async {
+    final pressing = args['key'] != null;
+    final key = AmplifierKey.values.where((key) => key.name == args['key']).firstOrNull;
+    final power = args['power'];
+    if (pressing == (power != null) || (pressing && key == null) || (!pressing && power is! bool)) {
+      return {'accepted': false, 'reason': 'invalid', 'state': null};
+    }
+    return _queued(args, kCategoryAmplifier, () async {
+      final (:node, :refused) = _commandable(args, kCategoryAmplifier);
+      if (node == null) return refused!;
+      if (key != null) {
+        if (cat.stateFor(node.uuid).stale) return _refused('disconnected', node);
+        if (cat.pressAmplifierKey(node.uuid, key) case final reason?) return _refused(reason, node);
+        return _sent(node);
+      }
+      if (await cat.setAmplifierPower(node.uuid, on: power as bool) case final reason?) return _refused(reason, node);
+      return _sent(node);
+    });
+  }
+
+  /// Connects or disconnects a switch, a rotator or an amplifier, as the
+  /// station's own plug does. Never queued: it changes the link the queue sends over, and
   /// the device's status, not this answer, says when it is done.
   Map<String, dynamic> setConnection(Map<String, dynamic> args) {
     final id = args['id'];
@@ -212,18 +246,44 @@ class PanelEquipmentService {
 
 /// What the `equipment` trigger compares: each device's connection, every
 /// switch's antennas and each port's routing, automatic selection and band,
-/// and every rotator's target. Not a port's `transmitting`, which flips with
-/// every over, nor a rotator's heading, which a turning rotator reports
-/// several times a second: a turn ordered and a turn finished each move it,
-/// the readings between do not.
+/// every rotator's target, and an amplifier's operate, band, antenna, input,
+/// level, warning and alarm, and whether it answers. Not a port's
+/// `transmitting`, which flips with every over, nor a rotator's heading,
+/// which a turning rotator reports several times a second: a turn ordered
+/// and a turn finished each move it, the readings between do not. Nor an
+/// amplifier's output, SWR or temperature, for the heading's reason.
 List<Object?> equipmentSignature(CatService cat) => [
   for (final node in cat.nodes)
-    if (cat.typeFor(node)?.category case kCategoryAntennaSwitch || kCategoryRotator)
+    if (cat.typeFor(node)?.category case kCategoryAntennaSwitch || kCategoryRotator || kCategoryAmplifier)
       if (cat.stateFor(node.uuid) case final state) ...[
         node.uuid,
         state.status,
         for (final antenna in state.switchAntennas) ...[antenna.key, antenna.name, antenna.configured],
         for (final port in state.switchPorts) ...[port.key, port.selectedAntennaKey, port.auto, port.band],
         state.rotatorTarget,
+        if (state.amplifier case final amp?) ...[state.stale, amp.operate, amp.band, amp.antenna, amp.input, amp.level, amp.warning, amp.alarm],
       ],
 ];
+
+/// [status] as `host.listEquipment` gives it (`StationAmplifier`).
+Map<String, dynamic> amplifierJson(AmplifierStatus status) => {
+  'model': status.model,
+  'operate': status.operate,
+  'transmitting': status.transmitting,
+  'input': status.input,
+  'band': ?status.band,
+  'antenna': ?status.antenna,
+  'tuner': ?status.tuner?.name,
+  'receiveAntenna': ?status.receiveAntenna,
+  'level': status.level.name,
+  'outputWatts': status.outputWatts,
+  'swr': status.swr,
+  'antennaSwr': status.antennaSwr,
+  'volts': status.volts,
+  'amps': status.amps,
+  'temperature': status.temperature,
+  'lowerTemperature': ?status.lowerTemperature,
+  'combinerTemperature': ?status.combinerTemperature,
+  'warning': ?status.warning?.name,
+  'alarm': ?status.alarm?.name,
+};

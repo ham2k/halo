@@ -358,6 +358,8 @@ extension _EditorAnnotations on StationPanel {
       EquipmentStatus.disconnecting => st.statusDisconnecting,
       EquipmentStatus.error => state.error ?? st.statusError,
       EquipmentStatus.disconnected => st.statusDisconnected,
+      // An amplifier that has gone quiet has most often been switched off.
+      EquipmentStatus.connected when state.stale && _cat.typeFor(node)?.category == kCategoryAmplifier => st.amplifierOff,
       EquipmentStatus.connected when state.stale => st.statusStale,
       EquipmentStatus.connected => state.problem ?? _liveSummary(context, node, state) ?? st.statusConnected,
     };
@@ -373,6 +375,7 @@ extension _EditorAnnotations on StationPanel {
     if (vfo.freqKHz != null || vfo.mode != null) return [?vfo.mode, if (vfo.freqKHz case final khz?) fmtFreq(khz)].join('  ');
     if (state.rotator case final position?) return _rotatorReading(st, position, elevation: rotatorHasElevation(node.config), short: false);
     if (state.gps case final gps?) return _gpsReading(context, gps);
+    if (state.amplifier case final amplifier?) return _amplifierSummary(st, amplifier);
     if (state.switchPorts.isNotEmpty) {
       return [
         for (final port in state.switchPorts)

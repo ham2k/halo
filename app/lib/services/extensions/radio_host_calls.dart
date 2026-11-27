@@ -9,9 +9,10 @@ import '../panel_radio_service.dart';
 
 /// The radio host calls and the manifest capabilities that gate them:
 /// `requiresRadioRead` for `listRadios`/`readRadio` and the station's antenna
-/// switches and rotators (`listEquipment`), `requiresRadioWrite` for
-/// everything that commands one — settings, connection, scope, keying (CW,
-/// voice memories, PTT), an antenna selected, a rotator turned, either connected — and `requiresRadioRaw` for `sendRadioRaw`, any
+/// switches, rotators and amplifiers (`listEquipment`), `requiresRadioWrite`
+/// for everything that commands one — settings, connection, scope, keying (CW,
+/// voice memories, PTT), an antenna selected, a rotator turned, an amplifier's
+/// key or power, any of them connected — and `requiresRadioRaw` for `sendRadioRaw`, any
 /// command in the radio's own protocol, which implies both. Without the gate
 /// any installed bundle could retune the rig, drop the CAT link or key the
 /// transmitter from any hook, with nothing in its manifest saying so.
@@ -37,6 +38,7 @@ class RadioHostCalls {
     'setRotator',
     'stopRotator',
     'setEquipmentConnection',
+    'setAmplifier',
   };
 
   static const _raw = 'sendRadioRaw';
@@ -92,6 +94,7 @@ class RadioHostCalls {
       'setRotator' => equipment?.setRotator(params) ?? unavailable,
       'stopRotator' => equipment?.stopRotator(params) ?? unavailable,
       'setEquipmentConnection' => equipment?.setConnection(params) ?? unavailable,
+      'setAmplifier' => equipment?.setAmplifier(params) ?? unavailable,
       'readRadio' => radio?.readFor(
         params['id'] as String?,
         // Anything but an SDR's id names no scope the app draws, and is answered with none.

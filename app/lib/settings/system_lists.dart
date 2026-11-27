@@ -51,13 +51,15 @@ class SystemLists {
           for (final mode in halo_core.adifModes)
             {'label': mode, 'value': mode, if (common.contains(mode)) 'common': true, if (!common.contains(mode) && !popular.contains(mode)) 'uncommon': true},
         ];
-      // The station's own, by id: what a placement's form picks a radio, rotator or switch by.
+      // The station's own, by id: what a placement's form picks a radio, rotator, switch or amplifier by.
       case r'$core.radios':
         return equipment?.call('radio') ?? const [];
       case r'$core.rotators':
         return equipment?.call('rotator') ?? const [];
       case r'$core.antennaSwitches':
         return equipment?.call('antennaSwitch') ?? const [];
+      case r'$core.amplifiers':
+        return equipment?.call('amplifier') ?? const [];
       // What a band scope can draw other than a radio's own scope: the station's SDRs.
       case r'$core.scopes':
         return equipment?.call('scope') ?? const [];

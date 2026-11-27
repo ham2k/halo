@@ -214,6 +214,16 @@ class TransmitAudioUnavailable implements Exception {
   String toString() => 'TransmitAudioUnavailable: $reason';
 }
 
+/// A connection whose DTR line can be moved while it is open: a serial
+/// port's, which is how an SPE Expert amplifier is held on
+/// (docs/design/cat.md § SPE Expert). Every other use of the lines sets them
+/// once, as the port opens (§ RTS and DTR).
+abstract interface class ControlLinesConnection {
+  /// Drives DTR to [high]. False when the port is no longer open; throws
+  /// what the port said when it refused, so the caller can report it.
+  Future<bool> setDtr(bool high);
+}
+
 /// A connection that can say why it closed, for the CAT traffic log — which
 /// otherwise records that a session ended and nothing about whether the
 /// equipment, the cable or this device's own network ended it.

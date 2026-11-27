@@ -544,6 +544,7 @@ for (const method of [
   "setRotator",
   "stopRotator",
   "setEquipmentConnection",
+  "setAmplifier",
   "clusterStatus",
   "clusterLines",
   "clusterSubscribe",

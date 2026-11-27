@@ -17,6 +17,8 @@ class _NodeSink
         RadioAntennaSink,
         RotatorSink,
         GpsSink,
+        AmplifierSink,
+        ControlLinesSink,
         TransmitAudioSink,
         BinaryFramesSink,
         So2rSwitchSink,
@@ -52,6 +54,7 @@ class _NodeSink
   final void Function(RadioAntennas?) onAntennas;
   final void Function(RotatorPosition) onRotator;
   final void Function(GpsReading) onGps;
+  final void Function(AmplifierStatus) onAmplifier;
   final void Function(So2rAudio) onSo2rAudio;
   final void Function(List<int> bytes) onSend;
 
@@ -86,6 +89,7 @@ class _NodeSink
     required this.onAntennas,
     required this.onRotator,
     required this.onGps,
+    required this.onAmplifier,
     required this.onSo2rAudio,
   });
 
@@ -196,6 +200,15 @@ class _NodeSink
 
   @override
   void reportGps(GpsReading reading) => onGps(reading);
+
+  @override
+  void reportAmplifier(AmplifierStatus status) => onAmplifier(status);
+
+  @override
+  ControlLinesConnection? get controlLines => switch (connection) {
+    final ControlLinesConnection lines => lines,
+    _ => null,
+  };
 
   @override
   void reportSo2rAudio(So2rAudio audio) => onSo2rAudio(audio);

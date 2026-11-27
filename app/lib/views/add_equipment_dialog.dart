@@ -253,6 +253,7 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
     final catalogue = <String, List<_AddRow>>{};
     final switches = <_AddRow>[];
     final rotators = <_AddRow>[];
+    final amplifiers = <_AddRow>[];
     final so2rSwitches = <_AddRow>[];
     final developmentTools = <_AddRow>[];
     final devMode = HaLoColors.of(context).devMode;
@@ -274,6 +275,9 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
         // Station plumbing, for the switches' reason. A station controller
         // rides with the rotators: its devices are rotators and switches.
         rotators.add(row);
+      } else if (model.category == kCategoryAmplifier) {
+        // Station plumbing too, for the switches' reason.
+        amplifiers.add(row);
       } else if (model.category == kCategorySo2rSwitch) {
         // Station plumbing, for the switches' reason.
         if (widget.showSo2rSwitch) so2rSwitches.add(row);
@@ -291,6 +295,7 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
     }
     switches.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
     rotators.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    amplifiers.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
     so2rSwitches.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 
     final other = <_AddRow>[
@@ -319,6 +324,7 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
         _AddRow(title: st.newGpsd, icon: MdiIcons.crosshairsGps, choice: const AddChoice.model(gpsdModel), variants: variants),
       ...switches,
       ...rotators,
+      ...amplifiers,
       ...so2rSwitches,
       if (widget.showMidi) _AddRow(title: st.newMidiController, icon: MdiIcons.midi, choice: const AddChoice.model(midiControllerModel)),
       if (widget.showSdr)

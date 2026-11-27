@@ -134,9 +134,10 @@ Two consequences worth stating, because both are load-bearing:
   failure to retry.
 - **The editor's tabs are the model's own pairings; the derived ones wait behind Other.** The
   connection choice shows the variants a model declares, then the placeholder, as tabs. A variant
-  the registry derives for every radio of its kind (`EquipmentModel.offersBehindOther` — Bluetooth
-  LE and Serial over TCP) sits in the menu of a last **Other…** tab instead: the same few on every radio would
-  otherwise bury the ways this one is connected. The menu opens under its tab. A pick from it
+  the registry derives for every model of its kind (`EquipmentModel.offersBehindOther` — Serial
+  over TCP for any serial model, Bluetooth LE too for a serial radio) sits in the menu of a last
+  **Other…** tab instead: the same few on every model would otherwise bury the ways this one is
+  connected. The menu opens under its tab. A pick from it
   becomes a tab, ahead of the placeholder, for as long as the editor is open, and a node already
   on one opens with it as a tab. The menu lists only what is not a tab yet, and Other goes once nothing is left behind it — or
   never shows, for a model with none to offer (`EXP 500MP` off, say).
@@ -903,15 +904,17 @@ Mode 4 alone.
 ## Serial over TCP
 
 A network serial bridge — ser2net in raw mode, a serial device server in its TCP-server mode,
-socat — hands a radio's serial port to a TCP socket, which is how a remote station's radio is
-reached when nothing at the station speaks a network protocol of its own (a K3, an FT-891).
-`SerialTcpTransport` is the TCP transport under its own key and label, so the editor files it
-with the derived pairings behind Other rather than beside a radio's own network pairing.
+socat — hands a device's serial port to a TCP socket, which is how a remote station's radio,
+rotator or amplifier is reached when nothing at the station speaks a network protocol of its own
+(a K3, an FT-891, an SPE Expert). `SerialTcpTransport` is the TCP transport under its own key and
+label, so the editor files it with the derived pairings behind Other rather than beside a
+model's own network pairing.
 
-- **Every serial radio gets it, derived**, as for Bluetooth LE: `serialTcpVariantFor` gives each
-  real transceiver with a serial variant a `<model>-serial-tcp` one, with the same driver and the
+- **Every serial model gets it, derived**, whatever its kind — a bridge carries any serial
+  protocol, so unlike Bluetooth LE it is not kept to radios: `serialTcpVariantFor` gives each
+  model with a serial variant a `<model>-serial-tcp` one, with the same driver and the
   driver's own pins, prefills and restrictions, and of the port's only its speed
-  (`serialTcpLinkBaudKey`, the serial pairing's `baudRate`): prefilled with the radio's serial
+  (`serialTcpLinkBaudKey`, the serial pairing's `baudRate`): prefilled with the model's serial
   default, under Advanced Settings, so a driver that paces by baud paces for the wire behind the
   bridge rather than for the network in front of it. A field rather than Bluetooth LE's pin: a
   bridge runs at whatever its operator set, and that speed is never sent anywhere. Not gated: nothing about
@@ -923,10 +926,13 @@ with the derived pairings behind Other rather than beside a radio's own network 
 - **Raw bytes only.** Telnet and RFC 2217 framing would reach the driver as garbage, and nothing
   here negotiates them; the pairing's notes tell the operator to set the bridge to raw. RTS, DTR
   and the real speed are the bridge's to set.
-- **Not a reason to list a radio on iOS.** An iPhone has no serial ports, and a serial-only radio
-  stays out of its catalogue (`offeredVariants`) even though a bridge could reach it; a node
-  already on Serial over TCP keeps it.
-- **A bridge loses what arrives while it opens the radio's port**, so the connection stays quiet
+- **Not a reason to list a model on iOS.** An iPhone has no serial ports, and a serial-only radio,
+  rotator or amplifier stays out of its catalogue (`offeredVariants`) even though a bridge could
+  reach it; a node already on Serial over TCP keeps it.
+- **A GS-232 and an NMEA receiver keep their own TCP pairings too** (`gs232a-tcp`,
+  `nmea-gps-tcp`), which predate the derived one and are stored on nodes. The NMEA one is a
+  network NMEA source as much as a bridge; the GS-232's is a bridge without the settle wait.
+- **A bridge loses what arrives while it opens the device's port**, so the connection stays quiet
   for `serialTcpSettle` (half a second) after the accept. What a driver sends first is its
   one-shot setup — a K3's `AI2;`, a K4's `K40;K31;` — and nothing sends it again: lost, a K3 is
   followed only at poll rate, and a K4 rejects every `IF` reply. A K3 behind ser2net at a remote
@@ -3680,7 +3686,8 @@ why the model is the one an operator with any of them picks.
 
 Reached over its own serial port (9600 prefilled; the interface's DIP
 switches go from 150 to 9600) or over the network through a serial-to-TCP
-bridge, which speaks the same bytes and has no standard port to prefill.
+bridge, which speaks the same bytes and has no standard port to prefill —
+both as its own Network pairing and as the derived Serial over TCP one.
 
 ### PstRotator
 
@@ -3816,6 +3823,75 @@ same protocol with its Gpredict tracker selected.
   is answered `RPRT 0`; a failed read, or a line that is not rotctld at
   all, is one until a position answers again — and that line does not
   count as the node answering.
+
+## Amplifiers
+
+A linear amplifier read and worked over its own control port: `kCategoryAmplifier`,
+`AmplifierSession` (`pressKey`, `canPowerOn`, `powerOn`, `powerOff`) and `AmplifierSink.reportAmplifier`, its
+state an `AmplifierStatus` that lives in `EquipmentState.amplifier` and is never persisted.
+The models are in `equipment_models_amplifiers.dart`.
+
+Three choices the layer makes for every amplifier:
+
+- **Keys, not settings.** The commands are the amplifier's own front-panel keys, one press
+  each: `operate` toggles, `antenna`, `input` and `level` step. Nothing here asks for "level
+  HIGH" and presses until it arrives. The next report says where a press landed, and a
+  loop that pressed toward a target would press again on a report that came before the
+  amplifier acted.
+- **The band is the amplifier's.** It follows the radio's CAT or band data by itself, as it
+  does with no computer at all, so nothing here sets it from the app's VFO. Band Down and
+  Band Up are offered as the keys they are.
+- **Silence is "off".** A switched-off amplifier on its own USB port still enumerates (the
+  port's bridge is powered by the cable) and answers nothing. The stale mark therefore
+  clears the report, as a GPS receiver's fix is cleared, and the row reads "Off, or not
+  answering" rather than "Not responding". An amplifier is no auto-connect target and gets
+  no silent drop: an amplifier that is off is not a dead link to retry.
+
+### SPE Expert
+
+The 1.3K-FA, 1.5K-FA and 2K-FA, from SPE's Application Programmer's Guide rev 1.1, which
+covers all three. `spe_expert_codec.dart` is the wire; nothing has been verified on
+hardware.
+
+- **One catalogue entry for all three** (`spe-expert`). They speak one protocol and every
+  status names its sender (`13K`, `15K`, `20K`, as `AmplifierStatus.model`), so the
+  operator never has to say which one it is; the 2K-FA's second heatsink and combiner
+  temperatures are read from its report, not set on the node.
+
+- **Frames are counted, never split on line endings.** A status is `AA AA AA 43`, 67
+  characters, a two-byte checksum (sum mod 256, then sum / 256) and CR LF. Its high byte is
+  about 13, which is CR, so a framer looking for CR LF cuts every status short. Only the
+  low byte is checked: the guide's own example proves it (its `%`), and nothing proves the
+  high one.
+- **The 67 characters are 19 fixed-width fields between commas, one at each end.** A
+  report whose operate, transmit or level letter is not one of its own is refused whole:
+  spe-remote, which drives these amplifiers on hardware, saw torn frames at fast polls, and
+  a shifted field reads as standby mid-over.
+- **Polled once a second, five times a second while it transmits, and 150 ms after a key.**
+  Faster fills the amplifier's input and drops keys, as spe-remote measured.
+- **Power On is a held DTR line.** SPE's manuals say an amplifier switched on from a
+  computer is "kept ON by a remote device (transceiver or USB port)", and that its own
+  switch then cannot turn it off. So On takes DTR low for half a second, raises it, and
+  stores `dtrHigh` on the node, which is § RTS and DTR's own setting: every connect raises
+  it again, and a reconnect does not switch the amplifier off. Off lowers it and presses OFF
+  (`0x0A`) whatever the line did, since an amplifier switched on at its panel goes off only
+  at the key. An amplifier already answering is on, so On only raises the line: half a
+  second low would switch a held one off, mid-over or not. `setAmplifierPower` runs one
+  power command per amplifier at a time, line and stored hold together, so an Off pressed
+  during On's half second lands after it.
+  Off clears a stored hold over any connection, since one left on a node moved to a bridge
+  would raise the line again once moved back. The editor puts the stored value back into its
+  form after each command: it opened with the one before, which a Save would otherwise
+  write back. A port that refuses the line is reported (`cat:amplifier-power`). The
+  sequence is the SPE session's (`powerOn`, `powerOff`), and it moves the line on the open
+  port through `ControlLinesSink`, which hands it a `ControlLinesConnection`: the desktop
+  and Web Serial connections are one, Android's and a Serial over TCP bridge's are not, so
+  neither offers On. Storing the hold is `CatAmplifiers.setAmplifierPower`'s.
+  Unverified: whether quitting the app, or unplugging the cable, switches the amplifier off;
+  and whether the USB port wants RTS raised as well, as the MIT-licensed clients'
+  power-on sequence does.
+- **Not here:** the display mirror SPE's own program draws, from undocumented `0x80`/`0x81`
+  commands and `0x6A` frames. The framer skips such a frame should a port carry one.
 
 ## Green Heron Everyware
 

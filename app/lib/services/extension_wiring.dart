@@ -130,13 +130,14 @@ void _wireCluster(HaLoServices services) {
 }
 
 /// [SystemLists.equipment] for [cat]'s station: its equipment of one kind (`radio`, `rotator`,
-/// `antennaSwitch`, `scope`, the last its SDRs and each Flex's follow scope), each `{label, value}`
+/// `antennaSwitch`, `amplifier`, `scope`, the last its SDRs and each Flex's follow scope), each `{label, value}`
 /// with its id as the value. No scopes without [sdrs]: a band scope naming one would draw nothing.
 List<Map<String, dynamic>> equipmentChoices(CatService cat, String kind, {required bool sdrs}) {
   if (kind == 'scope' && !sdrs) return const [];
   final category = switch (kind) {
     'radio' => kCategoryTransceiver,
     'rotator' => kCategoryRotator,
+    'amplifier' => kCategoryAmplifier,
     'scope' => kCategorySdr,
     _ => kCategoryAntennaSwitch,
   };

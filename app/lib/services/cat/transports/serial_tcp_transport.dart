@@ -1,11 +1,12 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// A radio's serial CAT carried over the network by a bridge that hands the
-// port's bytes to a TCP socket as they are — ser2net in raw mode, a serial
-// device server in its TCP-server mode, socat. The TCP transport under its
-// own key and label: what is behind the socket is the radio's serial wire,
-// not a network radio, and the editor files it with the derived pairings.
+// Any equipment's serial port carried over the network by a bridge that
+// hands the port's bytes to a TCP socket as they are — ser2net in raw mode, a
+// serial device server in its TCP-server mode, socat. The TCP transport under
+// its own key and label: what is behind the socket is the device's serial
+// wire, not a network device, and the editor files it with the derived
+// pairings.
 // docs/design/cat.md § Serial over TCP.
 
 import 'dart:async';

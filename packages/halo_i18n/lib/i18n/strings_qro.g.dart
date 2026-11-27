@@ -3062,7 +3062,8 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get nameDescription => 'WHAT YOU CALL IT — "LEFT RADIO". OPTIONAL.';
 	@override String get transport => 'CONNECTION';
 	@override String get transportOther => 'OTHER…';
-	@override String get serialTcpNotes => 'A NETWORK SERIAL BRIDGE (SER2NET, A SERIAL DEVICE SERVER, SOCAT) HANDS THE RADIO\'S SERIAL PORT TO A TCP SOCKET, AND THE APP TALKS TO THE RADIO THROUGH IT AS THROUGH A CABLE. ENTER THE BRIDGE\'S ADDRESS AND PORT, NOT THE RADIO\'S.\n\n- **RAW MODE ONLY.** A BRIDGE IN TELNET OR RFC 2217 MODE ADDS ITS OWN BYTES TO THE STREAM, WHICH THE RADIO READS AS GARBAGE. IN SER2NET, MAKE THE CONNECTION\'S ACCEPTER PLAIN `tcp`, WITH NO `telnet`.\n- **THE BRIDGE SETS THE SPEED**, AND IT MUST MATCH THE RADIO\'S CAT RATE, AS WITH A CABLE. SET SPEED UNDER ADVANCED SETTINGS TO THE SAME, SO THE APP PACES ITSELF FOR THAT WIRE. A LINE THE RADIO NEEDS HELD, SUCH AS RTS ON A KENWOOD, IS THE BRIDGE\'S TO HOLD TOO.\n- **ONE CLIENT AT A TIME.** MOST BRIDGES TAKE ONE CONNECTION PER PORT AND HANG UP ON ANY OTHER AT ONCE. THE CONNECTION THEN FAILS WITH THE BRIDGE\'S REASON, OR, WHEN IT GIVES NONE, SAYS THAT SOMETHING ELSE MAY HAVE THE PORT, SUCH AS A LOGGER, WSJT-X OR RIGCTLD AT THE STATION.\n- **THE APP WAITS HALF A SECOND AFTER CONNECTING** BEFORE IT SENDS ANYTHING, WHILE THE BRIDGE OPENS THE RADIO\'S PORT: A BRIDGE DROPS WHAT ARRIVES BEFORE THEN.';
+	@override String get speExpertNotes => '- **CLOSE SPE\'S TERM PROGRAM FIRST.** THE AMPLIFIER\'S PORT TAKES ONE PROGRAM AT A TIME, AND ITS USB AND RS-232 PORTS CANNOT BE USED AT ONCE.\n- **POWER ON HOLDS THE AMPLIFIER ON.** IT RAISES THE PORT\'S DTR LINE AND KEEPS IT UP, AS SPE\'S OWN PROGRAM DOES, AND THIS AMPLIFIER REMEMBERS IT, SO EVERY CONNECT RAISES IT AGAIN. WHILE IT IS UP, THE AMPLIFIER\'S OWN POWER SWITCH CANNOT TURN IT OFF. POWER OFF LOWERS IT AND SWITCHES THE AMPLIFIER OFF. QUITTING THE APP OR UNPLUGGING THE CABLE MAY SWITCH IT OFF TOO.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO\'S CAT OR BAND DATA, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND.';
+	@override String get serialTcpNotes => 'A NETWORK SERIAL BRIDGE (SER2NET, A SERIAL DEVICE SERVER, SOCAT) HANDS THE EQUIPMENT\'S SERIAL PORT TO A TCP SOCKET, AND THE APP TALKS TO IT THROUGH THE BRIDGE AS THROUGH A CABLE. ENTER THE BRIDGE\'S ADDRESS AND PORT, NOT THE EQUIPMENT\'S.\n\n- **RAW MODE ONLY.** A BRIDGE IN TELNET OR RFC 2217 MODE ADDS ITS OWN BYTES TO THE STREAM, WHICH THE EQUIPMENT READS AS GARBAGE. IN SER2NET, MAKE THE CONNECTION\'S ACCEPTER PLAIN `tcp`, WITH NO `telnet`.\n- **THE BRIDGE SETS THE SPEED**, AND IT MUST MATCH THE EQUIPMENT\'S OWN RATE, AS WITH A CABLE. SET SPEED UNDER ADVANCED SETTINGS TO THE SAME, SO THE APP PACES ITSELF FOR THAT WIRE. A LINE THE EQUIPMENT NEEDS HELD, SUCH AS RTS ON A KENWOOD OR DTR ON AN SPE AMPLIFIER, IS THE BRIDGE\'S TO HOLD TOO: THE APP CANNOT MOVE IT.\n- **ONE CLIENT AT A TIME.** MOST BRIDGES TAKE ONE CONNECTION PER PORT AND HANG UP ON ANY OTHER AT ONCE. THE CONNECTION THEN FAILS WITH THE BRIDGE\'S REASON, OR, WHEN IT GIVES NONE, SAYS THAT SOMETHING ELSE MAY HAVE THE PORT, SUCH AS A LOGGER, WSJT-X OR RIGCTLD AT THE STATION.\n- **THE APP WAITS HALF A SECOND AFTER CONNECTING** BEFORE IT SENDS ANYTHING, WHILE THE BRIDGE OPENS THE SERIAL PORT: A BRIDGE DROPS WHAT ARRIVES BEFORE THEN.';
 	@override String get serialTcpBaudRateDescription => 'THE SPEED THE BRIDGE RUNS THE RADIO\'S SERIAL PORT AT: THE RADIO\'S CAT RATE. THE BRIDGE\'S OWN SETTING IS WHAT SETS IT; THIS TELLS THE APP HOW FAST THAT WIRE IS.';
 	@override String get moreBand => 'MORE';
 	@override String get host => 'ADDRESS';
@@ -3641,6 +3642,36 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get rotatorElevationInvalid => 'MUST BE 0 TO 180';
 	@override String get rotatorTurn => 'TURN';
 	@override String get rotatorStop => 'STOP';
+	@override String get amplifierDisconnected => 'DISCONNECTED';
+	@override String get amplifierOperate => 'OPERATE';
+	@override String get amplifierStandby => 'STANDBY';
+	@override String amplifierAntenna({required Object port}) => 'ANT ${port}';
+	@override String get amplifierLevelLow => 'LOW';
+	@override String get amplifierLevelMid => 'MID';
+	@override String get amplifierLevelHigh => 'HIGH';
+	@override String amplifierOnAir({required Object watts, required Object swr}) => '${watts} W, SWR ${swr}';
+	@override String amplifierTemperature({required Object degrees}) => '${degrees}°';
+	@override String get amplifierNoBand => 'NO BAND';
+	@override String amplifierAlarmLine({required Object alarm}) => 'ALARM: ${alarm}';
+	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
+	@override String get amplifierOff => 'OFF, OR NOT ANSWERING';
+	@override String get amplifierWaiting => 'WAITING FOR THE AMPLIFIER TO REPORT…';
+	@override String get amplifierHeldOn => 'HELD ON BY THIS COMPUTER. ITS OWN POWER SWITCH CANNOT TURN IT OFF WHILE THIS LASTS: USE POWER OFF.';
+	@override String get amplifierKeyOperate => 'OPERATE';
+	@override String get amplifierKeyStandby => 'STANDBY';
+	@override String get amplifierKeyTune => 'TUNE';
+	@override String get amplifierKeyAntenna => 'ANTENNA';
+	@override String get amplifierKeyInput => 'INPUT';
+	@override String get amplifierKeyLevel => 'POWER LEVEL';
+	@override String get amplifierKeyBandDown => 'BAND DOWN';
+	@override String get amplifierKeyBandUp => 'BAND UP';
+	@override String get amplifierPowerOn => 'POWER ON';
+	@override String get amplifierPowerOff => 'POWER OFF';
+	@override String get amplifierPowerUnsupported => 'THIS CONNECTION CANNOT SWITCH THE AMPLIFIER ON. IT TAKES THE DTR LINE OF THE AMPLIFIER\'S OWN PORT, ON A COMPUTER.';
+	@override String get amplifierPowerFailed => 'THE PORT WOULD NOT CHANGE ITS DTR LINE.';
+	@override String get amplifierPowerDisconnected => 'NOT CONNECTED, SO NOTHING WAS SENT TO THE AMPLIFIER.';
+	@override late final _Translations$settings$station$amplifierWarnings$qro amplifierWarnings = _Translations$settings$station$amplifierWarnings$qro._(_root);
+	@override late final _Translations$settings$station$amplifierAlarms$qro amplifierAlarms = _Translations$settings$station$amplifierAlarms$qro._(_root);
 	@override String get configUnreadable => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.';
 	@override String get autoConnectHeld => 'HALO STOPPED RESPONDING THE LAST TIME IT CONNECTED TO THIS RADIO, SO IT DID NOT CONNECT ON ITS OWN THIS TIME. PRESS CONNECT TO TRY AGAIN.';
 }
@@ -5390,6 +5421,8 @@ class _Translations$settings$station$models$qro extends Translations$settings$st
 	@override String get airspy => 'AIRSPY R2 / MINI';
 	@override String get airspyHf => 'AIRSPY HF+';
 	@override String get spyServer => 'SPYSERVER (ANY RECEIVER)';
+	@override String get speExpert => 'SPE EXPERT 1.3K-FA, 1.5K-FA, 2K-FA';
+	@override String get speExpertNode => 'SPE EXPERT';
 }
 
 // Path: settings.station.transports
@@ -5503,6 +5536,43 @@ class _Translations$settings$station$midi$qro extends Translations$settings$stat
 	@override late final _Translations$settings$station$midi$control$qro control = _Translations$settings$station$midi$control$qro._(_root);
 	@override late final _Translations$settings$station$midi$targets$qro targets = _Translations$settings$station$midi$targets$qro._(_root);
 	@override late final _Translations$settings$station$midi$ignored$qro ignored = _Translations$settings$station$midi$ignored$qro._(_root);
+}
+
+// Path: settings.station.amplifierWarnings
+class _Translations$settings$station$amplifierWarnings$qro extends Translations$settings$station$amplifierWarnings$en {
+	_Translations$settings$station$amplifierWarnings$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get amplifierAlarm => 'AMPLIFIER ALARM';
+	@override String get noAntenna => 'NO ANTENNA SELECTED';
+	@override String get antennaSwr => 'HIGH ANTENNA SWR';
+	@override String get noBand => 'NO VALID BAND';
+	@override String get powerLimit => 'POWER LIMIT EXCEEDED';
+	@override String get overheating => 'OVERHEATING';
+	@override String get tunerUnavailable => 'TUNER NOT AVAILABLE';
+	@override String get tuningWithoutPower => 'TUNING WITH NO POWER';
+	@override String get tunerBypassed => 'TUNER BYPASSED';
+	@override String get heldByRemote => 'HELD ON REMOTELY';
+	@override String get combinerOverheating => 'COMBINER OVERHEATING';
+	@override String get combinerFault => 'COMBINER FAULT';
+	@override String get other => 'WARNING';
+}
+
+// Path: settings.station.amplifierAlarms
+class _Translations$settings$station$amplifierAlarms$qro extends Translations$settings$station$amplifierAlarms$en {
+	_Translations$settings$station$amplifierAlarms$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get swr => 'SWR OVER THE LIMIT';
+	@override String get protection => 'PROTECTION TRIPPED';
+	@override String get overdrive => 'INPUT OVERDRIVEN';
+	@override String get overheating => 'OVERHEATING';
+	@override String get combinerFault => 'COMBINER FAULT';
+	@override String get other => 'TRIPPED';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -7663,7 +7733,8 @@ extension on TranslationsQro {
 			'settings.station.nameDescription' => 'WHAT YOU CALL IT — "LEFT RADIO". OPTIONAL.',
 			'settings.station.transport' => 'CONNECTION',
 			'settings.station.transportOther' => 'OTHER…',
-			'settings.station.serialTcpNotes' => 'A NETWORK SERIAL BRIDGE (SER2NET, A SERIAL DEVICE SERVER, SOCAT) HANDS THE RADIO\'S SERIAL PORT TO A TCP SOCKET, AND THE APP TALKS TO THE RADIO THROUGH IT AS THROUGH A CABLE. ENTER THE BRIDGE\'S ADDRESS AND PORT, NOT THE RADIO\'S.\n\n- **RAW MODE ONLY.** A BRIDGE IN TELNET OR RFC 2217 MODE ADDS ITS OWN BYTES TO THE STREAM, WHICH THE RADIO READS AS GARBAGE. IN SER2NET, MAKE THE CONNECTION\'S ACCEPTER PLAIN `tcp`, WITH NO `telnet`.\n- **THE BRIDGE SETS THE SPEED**, AND IT MUST MATCH THE RADIO\'S CAT RATE, AS WITH A CABLE. SET SPEED UNDER ADVANCED SETTINGS TO THE SAME, SO THE APP PACES ITSELF FOR THAT WIRE. A LINE THE RADIO NEEDS HELD, SUCH AS RTS ON A KENWOOD, IS THE BRIDGE\'S TO HOLD TOO.\n- **ONE CLIENT AT A TIME.** MOST BRIDGES TAKE ONE CONNECTION PER PORT AND HANG UP ON ANY OTHER AT ONCE. THE CONNECTION THEN FAILS WITH THE BRIDGE\'S REASON, OR, WHEN IT GIVES NONE, SAYS THAT SOMETHING ELSE MAY HAVE THE PORT, SUCH AS A LOGGER, WSJT-X OR RIGCTLD AT THE STATION.\n- **THE APP WAITS HALF A SECOND AFTER CONNECTING** BEFORE IT SENDS ANYTHING, WHILE THE BRIDGE OPENS THE RADIO\'S PORT: A BRIDGE DROPS WHAT ARRIVES BEFORE THEN.',
+			'settings.station.speExpertNotes' => '- **CLOSE SPE\'S TERM PROGRAM FIRST.** THE AMPLIFIER\'S PORT TAKES ONE PROGRAM AT A TIME, AND ITS USB AND RS-232 PORTS CANNOT BE USED AT ONCE.\n- **POWER ON HOLDS THE AMPLIFIER ON.** IT RAISES THE PORT\'S DTR LINE AND KEEPS IT UP, AS SPE\'S OWN PROGRAM DOES, AND THIS AMPLIFIER REMEMBERS IT, SO EVERY CONNECT RAISES IT AGAIN. WHILE IT IS UP, THE AMPLIFIER\'S OWN POWER SWITCH CANNOT TURN IT OFF. POWER OFF LOWERS IT AND SWITCHES THE AMPLIFIER OFF. QUITTING THE APP OR UNPLUGGING THE CABLE MAY SWITCH IT OFF TOO.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO\'S CAT OR BAND DATA, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND.',
+			'settings.station.serialTcpNotes' => 'A NETWORK SERIAL BRIDGE (SER2NET, A SERIAL DEVICE SERVER, SOCAT) HANDS THE EQUIPMENT\'S SERIAL PORT TO A TCP SOCKET, AND THE APP TALKS TO IT THROUGH THE BRIDGE AS THROUGH A CABLE. ENTER THE BRIDGE\'S ADDRESS AND PORT, NOT THE EQUIPMENT\'S.\n\n- **RAW MODE ONLY.** A BRIDGE IN TELNET OR RFC 2217 MODE ADDS ITS OWN BYTES TO THE STREAM, WHICH THE EQUIPMENT READS AS GARBAGE. IN SER2NET, MAKE THE CONNECTION\'S ACCEPTER PLAIN `tcp`, WITH NO `telnet`.\n- **THE BRIDGE SETS THE SPEED**, AND IT MUST MATCH THE EQUIPMENT\'S OWN RATE, AS WITH A CABLE. SET SPEED UNDER ADVANCED SETTINGS TO THE SAME, SO THE APP PACES ITSELF FOR THAT WIRE. A LINE THE EQUIPMENT NEEDS HELD, SUCH AS RTS ON A KENWOOD OR DTR ON AN SPE AMPLIFIER, IS THE BRIDGE\'S TO HOLD TOO: THE APP CANNOT MOVE IT.\n- **ONE CLIENT AT A TIME.** MOST BRIDGES TAKE ONE CONNECTION PER PORT AND HANG UP ON ANY OTHER AT ONCE. THE CONNECTION THEN FAILS WITH THE BRIDGE\'S REASON, OR, WHEN IT GIVES NONE, SAYS THAT SOMETHING ELSE MAY HAVE THE PORT, SUCH AS A LOGGER, WSJT-X OR RIGCTLD AT THE STATION.\n- **THE APP WAITS HALF A SECOND AFTER CONNECTING** BEFORE IT SENDS ANYTHING, WHILE THE BRIDGE OPENS THE SERIAL PORT: A BRIDGE DROPS WHAT ARRIVES BEFORE THEN.',
 			'settings.station.serialTcpBaudRateDescription' => 'THE SPEED THE BRIDGE RUNS THE RADIO\'S SERIAL PORT AT: THE RADIO\'S CAT RATE. THE BRIDGE\'S OWN SETTING IS WHAT SETS IT; THIS TELLS THE APP HOW FAST THAT WIRE IS.',
 			'settings.station.moreBand' => 'MORE',
 			'settings.station.host' => 'ADDRESS',
@@ -7698,9 +7769,9 @@ extension on TranslationsQro {
 			'settings.station.reportCommentsPlaceholder' => 'WHAT WORKED, WHAT DIDN\'T, ANYTHING THAT SURPRISED YOU.',
 			'settings.station.reportHints' => 'TROUBLESHOOTING HINTS',
 			'settings.station.reportHintsPlaceholder' => 'WANT TO SUGGEST SOME TROUBLESHOOTING HINTS FOR OTHER USERS?',
-			'settings.station.reportSend' => 'SEND REPORT',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.reportSend' => 'SEND REPORT',
 			'settings.station.reportSending' => 'SENDING YOUR REPORT…',
 			'settings.station.reportSent' => ({required Object ref}) => 'THANKS — YOUR REPORT WAS FILED AS ${ref}.',
 			'settings.station.reportSentNoRef' => 'THANKS — YOUR REPORT WAS SENT.',
@@ -7997,6 +8068,8 @@ extension on TranslationsQro {
 			'settings.station.models.airspy' => 'AIRSPY R2 / MINI',
 			'settings.station.models.airspyHf' => 'AIRSPY HF+',
 			'settings.station.models.spyServer' => 'SPYSERVER (ANY RECEIVER)',
+			'settings.station.models.speExpert' => 'SPE EXPERT 1.3K-FA, 1.5K-FA, 2K-FA',
+			'settings.station.models.speExpertNode' => 'SPE EXPERT',
 			'settings.station.transports.network' => 'NETWORK/WIFI',
 			'settings.station.transports.networkListen' => 'NETWORK/WIFI (INCOMING)',
 			'settings.station.transports.tci' => 'TCI',
@@ -8210,11 +8283,11 @@ extension on TranslationsQro {
 			'settings.station.midi.control.pb' => ({required Object channel}) => 'PITCH BEND · CH ${channel}',
 			'settings.station.midi.targets.vfoCoarse' => 'VFO COARSE',
 			'settings.station.midi.targets.vfoFine' => 'VFO FINE',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.ptt' => 'PTT',
 			'settings.station.midi.targets.power' => 'POWER',
 			'settings.station.midi.targets.wpm' => 'KEYER SPEED',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.bandUp' => 'BAND UP',
 			'settings.station.midi.targets.bandDown' => 'BAND DOWN',
 			'settings.station.midi.targets.modeNext' => 'NEXT MODE',
@@ -8415,6 +8488,53 @@ extension on TranslationsQro {
 			'settings.station.rotatorElevationInvalid' => 'MUST BE 0 TO 180',
 			'settings.station.rotatorTurn' => 'TURN',
 			'settings.station.rotatorStop' => 'STOP',
+			'settings.station.amplifierDisconnected' => 'DISCONNECTED',
+			'settings.station.amplifierOperate' => 'OPERATE',
+			'settings.station.amplifierStandby' => 'STANDBY',
+			'settings.station.amplifierAntenna' => ({required Object port}) => 'ANT ${port}',
+			'settings.station.amplifierLevelLow' => 'LOW',
+			'settings.station.amplifierLevelMid' => 'MID',
+			'settings.station.amplifierLevelHigh' => 'HIGH',
+			'settings.station.amplifierOnAir' => ({required Object watts, required Object swr}) => '${watts} W, SWR ${swr}',
+			'settings.station.amplifierTemperature' => ({required Object degrees}) => '${degrees}°',
+			'settings.station.amplifierNoBand' => 'NO BAND',
+			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'ALARM: ${alarm}',
+			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
+			'settings.station.amplifierOff' => 'OFF, OR NOT ANSWERING',
+			'settings.station.amplifierWaiting' => 'WAITING FOR THE AMPLIFIER TO REPORT…',
+			'settings.station.amplifierHeldOn' => 'HELD ON BY THIS COMPUTER. ITS OWN POWER SWITCH CANNOT TURN IT OFF WHILE THIS LASTS: USE POWER OFF.',
+			'settings.station.amplifierKeyOperate' => 'OPERATE',
+			'settings.station.amplifierKeyStandby' => 'STANDBY',
+			'settings.station.amplifierKeyTune' => 'TUNE',
+			'settings.station.amplifierKeyAntenna' => 'ANTENNA',
+			'settings.station.amplifierKeyInput' => 'INPUT',
+			'settings.station.amplifierKeyLevel' => 'POWER LEVEL',
+			'settings.station.amplifierKeyBandDown' => 'BAND DOWN',
+			'settings.station.amplifierKeyBandUp' => 'BAND UP',
+			'settings.station.amplifierPowerOn' => 'POWER ON',
+			'settings.station.amplifierPowerOff' => 'POWER OFF',
+			'settings.station.amplifierPowerUnsupported' => 'THIS CONNECTION CANNOT SWITCH THE AMPLIFIER ON. IT TAKES THE DTR LINE OF THE AMPLIFIER\'S OWN PORT, ON A COMPUTER.',
+			'settings.station.amplifierPowerFailed' => 'THE PORT WOULD NOT CHANGE ITS DTR LINE.',
+			'settings.station.amplifierPowerDisconnected' => 'NOT CONNECTED, SO NOTHING WAS SENT TO THE AMPLIFIER.',
+			'settings.station.amplifierWarnings.amplifierAlarm' => 'AMPLIFIER ALARM',
+			'settings.station.amplifierWarnings.noAntenna' => 'NO ANTENNA SELECTED',
+			'settings.station.amplifierWarnings.antennaSwr' => 'HIGH ANTENNA SWR',
+			'settings.station.amplifierWarnings.noBand' => 'NO VALID BAND',
+			'settings.station.amplifierWarnings.powerLimit' => 'POWER LIMIT EXCEEDED',
+			'settings.station.amplifierWarnings.overheating' => 'OVERHEATING',
+			'settings.station.amplifierWarnings.tunerUnavailable' => 'TUNER NOT AVAILABLE',
+			'settings.station.amplifierWarnings.tuningWithoutPower' => 'TUNING WITH NO POWER',
+			'settings.station.amplifierWarnings.tunerBypassed' => 'TUNER BYPASSED',
+			'settings.station.amplifierWarnings.heldByRemote' => 'HELD ON REMOTELY',
+			'settings.station.amplifierWarnings.combinerOverheating' => 'COMBINER OVERHEATING',
+			'settings.station.amplifierWarnings.combinerFault' => 'COMBINER FAULT',
+			'settings.station.amplifierWarnings.other' => 'WARNING',
+			'settings.station.amplifierAlarms.swr' => 'SWR OVER THE LIMIT',
+			'settings.station.amplifierAlarms.protection' => 'PROTECTION TRIPPED',
+			'settings.station.amplifierAlarms.overdrive' => 'INPUT OVERDRIVEN',
+			'settings.station.amplifierAlarms.overheating' => 'OVERHEATING',
+			'settings.station.amplifierAlarms.combinerFault' => 'COMBINER FAULT',
+			'settings.station.amplifierAlarms.other' => 'TRIPPED',
 			'settings.station.configUnreadable' => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.',
 			'settings.station.autoConnectHeld' => 'HALO STOPPED RESPONDING THE LAST TIME IT CONNECTED TO THIS RADIO, SO IT DID NOT CONNECT ON ITS OWN THIS TIME. PRESS CONNECT TO TRY AGAIN.',
 			'settings.offlineData.title' => 'OFFLINE DATA',
@@ -8677,6 +8797,8 @@ extension on TranslationsQro {
 			'sets.problemMalformed' => 'PARTS OF IT ARE DAMAGED',
 			'sets.extensionsFolder' => 'EXTENSIONS',
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} COMES FROM THE ${extension} EXTENSION.\nTO MAKE CHANGES, DUPLICATE IT IN ${manage} AND USE THE COPY.',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.title' => 'KEYBOARD SHORTCUTS',
 			'keyboardShortcuts.description' => 'CUSTOMIZE KEY MAPPINGS',
 			'keyboardShortcuts.search' => 'SEARCH COMMANDS AND KEYS',
@@ -8727,8 +8849,6 @@ extension on TranslationsQro {
 			'keyboardShortcuts.command.so2rStereo' => 'SO2R: HEAR BOTH RADIOS, OR ONLY THE FOCUSED ONE',
 			'keyboardShortcuts.command.wipe' => 'CLEAR THE CONTACT BEING LOGGED',
 			'keyboardShortcuts.command.nextSuggestion' => 'NEXT SUGGESTED CALL',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.command.previousSuggestion' => 'PREVIOUS SUGGESTED CALL',
 			'keyboardShortcuts.command.vfoFineUp' => 'VFO UP ONE FINE STEP',
 			'keyboardShortcuts.command.vfoFineDown' => 'VFO DOWN ONE FINE STEP',

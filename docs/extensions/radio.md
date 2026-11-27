@@ -285,7 +285,8 @@ radio with a spectrum is still shown.
 ## Antenna switches and rotators
 
 Extension API 23. `host.listEquipment()` answers every antenna switch and
-rotator the operator has set up, connected or not:
+rotator the operator has set up, connected or not, and from extension API 32
+every amplifier ([Amplifiers](#amplifiers)):
 
 ```ts
 // { id, kind: "antennaSwitch" | "rotator", name, connected,
@@ -337,6 +338,52 @@ port to another antenna, its antennas or a port's `auto` or `band` change, a
 device connects or drops, or a rotator is told to turn, arrives or stops; not
 when a port's `transmitting` flips, nor for each heading a turning rotator
 reports.
+
+## Amplifiers
+
+Extension API 32. `host.listEquipment()` lists each amplifier the operator
+has set up with `kind: "amplifier"`, its report in `amplifier`:
+
+```ts
+// { id, kind: "amplifier", name, connected, heldOn, canPowerOn,
+//   amplifier?: { model, operate, transmitting, input, band?, antenna?,
+//     tuner?, receiveAntenna?, level, outputWatts, swr, antennaSwr,
+//     volts, amps, temperature, lowerTemperature?, combinerTemperature?,
+//     warning?, alarm? } }
+host.setAmplifier({ id, key })    // "operate" | "tune" | "antenna" | "input" | "level" | "bandDown" | "bandUp"
+host.setAmplifier({ id, power })  // true switches it on, false off
+```
+
+`amplifier` is absent until the amplifier reports, and while it does not
+answer: an amplifier that is switched off sends nothing, so a connected
+amplifier with no `amplifier` is most often off. `band` is named as `20m`.
+`temperature` is in the unit the amplifier is set to show, which it does not
+say. `lowerTemperature` and `combinerTemperature` come only from a model with
+a second heatsink and a combiner.
+
+A key is one press of the amplifier's own front-panel key. `operate` toggles
+operate and standby; `antenna`, `input` and `level` step to the next; the
+amplifier's next report says where it landed. Pass `key` or `power`, never
+both; either alone with any other value is `invalid`. A key while the
+amplifier does not answer is `disconnected`.
+
+`power: true` switches the amplifier on by holding its port's DTR line high,
+and the app raises it again at every connect. While it is held, `heldOn` is
+`true` and the amplifier's own power switch cannot turn it off.
+`power: false` lowers the line and presses OFF. Only a serial port the app
+opens itself, on a computer or in a browser, can hold the line:
+`canPowerOn` says whether this one can, and `power: true` where it cannot is
+`unsupported`. Both answer once the port has the level, half a second or so
+for `true`.
+
+Commands to an amplifier are paced and queued as a switch's are, and answer
+`{ accepted, reason?, state }` the same way. `setEquipmentConnection`
+connects and disconnects one too.
+
+The `equipment` trigger fires when an amplifier goes to operate or standby,
+changes band, antenna, input or level, warns or trips, connects or drops, or
+stops or starts answering; not for its output, SWR or temperature while it
+transmits.
 
 ## Example
 

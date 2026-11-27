@@ -23,7 +23,7 @@ import 'equipment.dart';
 import 'drivers/meter_calibration.dart';
 import 'so2r_audio.dart';
 import 'telemetry_poller.dart';
-import 'transport.dart' show TransmitAudioConnection;
+import 'transport.dart' show ControlLinesConnection, TransmitAudioConnection;
 import 'transports/config_field_helpers.dart';
 
 /// What a session is allowed to do: write bytes, and report what it read.
@@ -285,6 +285,47 @@ abstract class GpsSink {
   /// What the receiver said, each time it says it — a fix, or that it has
   /// none yet.
   void reportGps(GpsReading reading);
+}
+
+/// Where an amplifier's session reports its status — a sink of its own, as
+/// [RotatorSink] is.
+abstract class AmplifierSink {
+  /// What the amplifier said about itself, each time it says it.
+  void reportAmplifier(AmplifierStatus status);
+}
+
+/// The front-panel keys an amplifier's session presses for the operator.
+/// Each is one press, as on the panel: [operate] toggles operate and
+/// standby, [antenna], [input] and [level] step to the next, so whoever
+/// presses one reads the status back to see where it landed.
+enum AmplifierKey { operate, tune, antenna, input, level, bandDown, bandUp }
+
+/// A session for an amplifier (docs/design/cat.md § Amplifiers). Reading is
+/// not here, for [AntennaSwitchSession]'s reason: the status arrives through
+/// [AmplifierSink].
+abstract class AmplifierSession implements EquipmentSession {
+  void pressKey(AmplifierKey key);
+
+  /// Whether [powerOn] can switch the amplifier on over this connection.
+  bool get canPowerOn;
+
+  /// Switches the amplifier on; false when the connection is gone. With
+  /// [answering], the amplifier is already on and only its hold is taken:
+  /// nothing that could switch it off on the way. Throws what the port said
+  /// when it refused.
+  Future<bool> powerOn({bool answering = false});
+
+  /// Switches the amplifier off; false when the connection is gone. Throws
+  /// what the port said when it refused.
+  Future<bool> powerOff();
+}
+
+/// Where a session whose connection moves its control lines while open
+/// ([ControlLinesConnection]) reaches them — a sink of its own, as
+/// [TransmitAudioSink] is.
+abstract class ControlLinesSink {
+  /// Null on a connection whose lines cannot move while it is open.
+  ControlLinesConnection? get controlLines;
 }
 
 /// An SO2R switcher: the box that routes two radios to one operator's

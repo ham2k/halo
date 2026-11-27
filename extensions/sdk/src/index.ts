@@ -52,6 +52,7 @@ import type {
   SpotMark,
   DraftPatch,
   DraftSuggestion,
+  AmplifierKey,
   StationEquipment,
   StationEquipmentResult,
   UpdateSettingResult,
@@ -462,7 +463,7 @@ export const host = {
   async stopRadioTransmit(args: PanelRadioTarget): Promise<PanelRadioResult> {
     return (await hostCallFn()("stopRadioTransmit", { ...args })) as PanelRadioResult
   },
-  /** The station's antenna switches and rotators. `requiresRadioRead`; extension API 23. */
+  /** The station's antenna switches and rotators, and from extension API 32 its amplifiers. `requiresRadioRead`; extension API 23. */
   async listEquipment(): Promise<StationEquipment[]> {
     return (await hostCallFn()("listEquipment", {})) as StationEquipment[]
   },
@@ -478,7 +479,14 @@ export const host = {
   async stopRotator(args: { id: string }): Promise<StationEquipmentResult> {
     return (await hostCallFn()("stopRotator", { ...args })) as StationEquipmentResult
   },
-  /** Connects or disconnects an antenna switch or a rotator, as the station's own plug does. `requiresRadioWrite`; extension API 23. */
+  /**
+   * Presses one of an amplifier's front-panel keys (`key`), or switches it on or off (`power`); exactly one
+   * of the two. `requiresRadioWrite`; extension API 32.
+   */
+  async setAmplifier(args: { id: string; key: AmplifierKey } | { id: string; power: boolean }): Promise<StationEquipmentResult> {
+    return (await hostCallFn()("setAmplifier", { ...args })) as StationEquipmentResult
+  },
+  /** Connects or disconnects an antenna switch, a rotator or an amplifier (extension API 32), as the station's own plug does. `requiresRadioWrite`; extension API 23. */
   async setEquipmentConnection(args: { id: string; connected: boolean }): Promise<StationEquipmentResult> {
     return (await hostCallFn()("setEquipmentConnection", { ...args })) as StationEquipmentResult
   },

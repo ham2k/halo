@@ -40,7 +40,10 @@ extension _Readings on CatService {
       // A GPS fix goes with it: when the receiver speaks again, the first
       // sentence back clears the mark, and a fix held from before the
       // silence would be served as a live one from wherever it was taken.
-      _setState(uuid, current.state.copyWith(stale: true, clearGps: true));
+      // An amplifier's report goes the same way: an amplifier that stops
+      // answering has most often been switched off, and its last report
+      // would show it on the air or in operate.
+      _setState(uuid, current.state.copyWith(stale: true, clearGps: true, clearAmplifier: true));
       _armSilentDrop(uuid, current, silentDropAfter - staleAfter);
     });
   }

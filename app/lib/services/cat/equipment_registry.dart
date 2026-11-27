@@ -37,6 +37,7 @@ import 'equipment_brands.dart';
 import 'equipment_bridges.dart';
 import 'equipment_k4.dart';
 import 'equipment_models_accessories.dart';
+import 'equipment_models_amplifiers.dart';
 import 'equipment_models_green_heron.dart';
 import 'equipment_models_icom.dart';
 import 'equipment_models_kenwood.dart';
@@ -157,15 +158,15 @@ class EquipmentModel {
   final String category;
 
   /// At least one. Order is what the transport picker offers, then the
-  /// derived variants: Bluetooth LE and Serial over TCP for a model with a
-  /// serial one, and the placeholder last for a model that
-  /// [offersPlaceholder].
+  /// derived variants: Serial over TCP for any model with a serial one, and
+  /// for a model that [offersPlaceholder], Bluetooth LE before it and the
+  /// placeholder last.
   final List<EquipmentVariant> _variants;
 
   List<EquipmentVariant> get variants {
-    if (!offersPlaceholder) return _variants;
-    final ble = bleSerialVariantFor(this);
     final serialTcp = serialTcpVariantFor(this);
+    if (!offersPlaceholder) return serialTcp == null ? _variants : [..._variants, serialTcp];
+    final ble = bleSerialVariantFor(this);
     return [..._variants, ?ble, ?serialTcp, placeholderVariantFor(key)];
   }
 
@@ -254,11 +255,11 @@ class EquipmentModel {
     return null;
   }
 
-  /// Whether [variant] is one the catalogue derives for every radio of its
-  /// kind (Bluetooth LE and Serial over TCP for each serial radio) rather than one this model
-  /// declares. The editor keeps these behind its Other menu: they are the
-  /// same handful on every radio, and as tabs they would bury the ways this
-  /// one is actually connected. The placeholder is derived too but is not
+  /// Whether [variant] is one the catalogue derives for every model of its
+  /// kind (Serial over TCP for each serial model, Bluetooth LE too for each
+  /// serial radio) rather than one this model declares. The editor keeps
+  /// these behind its Other menu: they are the same handful everywhere, and
+  /// as tabs they would bury the ways this one is actually connected. The placeholder is derived too but is not
   /// one of these — it is how a radio is logged with no CAT at all, a choice
   /// on every radio.
   bool offersBehindOther(EquipmentVariant variant) => !_variants.contains(variant) && variant.transportKey != PlaceholderTransport.transportKey;
@@ -299,20 +300,20 @@ EquipmentVariant? bleSerialVariantFor(EquipmentModel model) => _bleSerialVariant
 
 final _bleSerialVariants = <String, EquipmentVariant?>{};
 
-/// A real transceiver's serial pairing, reached through a bridge that hands
-/// the port's bytes to a TCP socket (ser2net in raw mode, a serial device
+/// Any model's serial pairing — a radio's, a rotator's, an amplifier's —
+/// reached through a bridge that hands the port's bytes to a TCP socket (ser2net in raw mode, a serial device
 /// server): the same driver and the driver's own pins and prefills, and of
 /// the port's only its speed — no port to pick and no RTS/DTR, since the
 /// bridge holds the wire. The speed ([serialTcpLinkBaudKey]) is prefilled,
 /// restricted and pinned exactly as on the serial pairing, for
-/// [bleSerialVariantFor]'s reason: the wire behind the bridge is the radio's
-/// 9600 or 38400, however fast the network in front of it. A field rather
+/// [bleSerialVariantFor]'s reason: the wire behind the bridge is the
+/// device's 9600 or 38400, however fast the network in front of it. A field rather
 /// than a pin, unlike Bluetooth LE: a bridge runs at whatever the operator
 /// set it to, and a module's speed is the module's. Null for a model with no
 /// serial variant. Key `<model>-serial-tcp`, stable, since a node stores it.
 ///
-/// Every model, for the same reason as Bluetooth LE: a bridge carries any
-/// radio's serial CAT.
+/// Every model of every kind, not only the radios [bleSerialVariantFor]
+/// serves: a bridge carries any serial protocol.
 EquipmentVariant? serialTcpVariantFor(EquipmentModel model) => _serialTcpVariants.putIfAbsent(model.key, () {
   final serial = model._variants.where((v) => v.transportKey == SerialTransport.transportKey).firstOrNull;
   if (serial == null) return null;
@@ -678,6 +679,7 @@ const _defaultModels = [
   midiControllerModel,
   ...sdrModels,
   ...greenHeronModels,
+  speExpertModel,
 ];
 
 /// What `EXP 500MP` holds back from the catalogue: the Lab599 radios, and
@@ -741,29 +743,29 @@ class EquipmentRegistry {
   /// cannot connect — without it, its editor has no connection to show and
   /// nothing to move the node to.
   ///
-  /// On iOS a radio with no pairing left but its placeholder (and Serial over
-  /// TCP, see below) is not offered at all: an iPhone reaches a radio over the
-  /// network or Bluetooth LE, and a catalogue full of rigs that can only ever
-  /// be placeholders there reads as a list of radios the app connects to. Elsewhere the placeholder alone
-  /// still keeps a radio listed — on web it is how an operator names a
-  /// networked rig on the log.
+  /// On iOS a model with no pairing left but its placeholder and Serial over
+  /// TCP is not offered at all: an iPhone reaches equipment over the network
+  /// or Bluetooth LE, and a catalogue full of rigs that can only ever be
+  /// placeholders there reads as a list of radios the app connects to.
+  /// Elsewhere the placeholder alone still keeps a radio listed — on web it
+  /// is how an operator names a networked rig on the log.
   List<EquipmentType> offeredVariants(EquipmentModel model, {required bool tx500Experiment, EquipmentType? current}) {
     final offered = [
       for (final variant in model.variants)
         if (typeFor(variant.key) case final type?)
           if (type == current || type.isSupportedOnThisPlatform && (tx500Experiment || !isBehindTx500Experiment(type))) type,
     ];
-    // Serial over TCP does not count toward keeping a radio listed there: a
-    // bridge's socket reaches any serial radio, and an iPhone's catalogue of
-    // every serial rig on that strength alone would read as one it connects
-    // to. A node already on it keeps it.
+    // Serial over TCP does not count toward keeping a model listed there: a
+    // bridge's socket reaches any serial device, and an iPhone's catalogue
+    // of every serial rig, rotator and amplifier on that strength alone would
+    // read as one it connects to. A node already on it keeps it.
     final placeholder = placeholderVariantFor(model.key).key;
     final reachable = [
       for (final type in offered)
         if (type.key != placeholder && type.transportKey != SerialTcpTransport.transportKey) type,
     ];
-    final placeholderOnly = model.offersPlaceholder && reachable.isEmpty && !offered.contains(current);
-    if (placeholderOnly && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) return const [];
+    final bridgeOnly = reachable.isEmpty && !offered.contains(current);
+    if (bridgeOnly && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) return const [];
     return offered;
   }
 

@@ -435,6 +435,11 @@ extension _Connection on CatService {
         if (runtime.connection != connection || !gpsReadingSupersedes(stateFor(uuid).gps, reading)) return;
         _setState(uuid, stateFor(uuid).copyWith(gps: reading));
       },
+      onAmplifier: (status) {
+        // Not _noteAlive: the session reports each answer alive itself.
+        if (runtime.connection != connection || stateFor(uuid).amplifier == status) return;
+        _setState(uuid, stateFor(uuid).copyWith(amplifier: status));
+      },
       onTuner: (status) {
         if (runtime.connection != connection || stateFor(uuid).tuner == status) return;
         runtime.noteTuner(status);

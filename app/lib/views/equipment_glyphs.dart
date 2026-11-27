@@ -25,6 +25,7 @@ IconData iconForCategory(String? category) => switch (category) {
   kCategorySo2rSwitch => MdiIcons.headphones,
   kCategoryMidi => MdiIcons.midi,
   kCategoryGps => MdiIcons.crosshairsGps,
+  kCategoryAmplifier => MdiIcons.amplifier,
   kCategoryStationController => MdiIcons.serverNetwork,
   _ => MdiIcons.developerBoard,
 };

@@ -24,6 +24,8 @@ import 'midi_controller_pane.dart';
 import 'package:halo_audio/halo_audio.dart' show AudioDevice;
 
 import '../services/cat/capability.dart';
+import '../services/cat/cat_amplifier.dart';
+import '../services/cat/driver.dart' show AmplifierKey;
 import '../services/cat/equipment.dart';
 import '../services/cat/telemetry_poller.dart';
 import '../services/cat/transports/everyware_transport.dart' show EverywareDeviceTransport;
@@ -52,6 +54,7 @@ import 'station_rows.dart';
 import 'settings_view.dart' show settingsGroupRows;
 import '../settings/core_settings_groups.dart' show moreStationSettingsKey, stationConfigurationSectionKey;
 
+part 'station_panel_amplifier.dart';
 part 'station_panel_annotations.dart';
 part 'station_panel_sets.dart';
 part 'station_panel_everyware.dart';
@@ -436,7 +439,7 @@ class StationPanel extends StatelessWidget {
             'label': st.transport,
             'hideLabel': true,
             // The model's own ways in, then the placeholder, as segments;
-            // the pairings derived for every radio of its kind behind Other
+            // the pairings derived for every model of its kind behind Other
             // (EquipmentModel.offersBehindOther).
             'options': [
               for (final candidate in variants)
@@ -469,6 +472,7 @@ class StationPanel extends StatelessWidget {
         // More rather than inside either.
         if (model.category == kCategoryAntennaSwitch) ...[..._switchCurrentState(context, node), ..._switchWiring(context, type, node)],
         if (model.category == kCategoryRotator) ..._rotatorCurrentState(context, node),
+        if (model.category == kCategoryAmplifier) ..._amplifierCurrentState(context, node),
         ..._everywareElements(context, model, node),
         if (node != null) ..._offersElements(context, node),
         // Everything else, last: the driver's rarely-touched fields — the
@@ -551,6 +555,7 @@ class StationPanel extends StatelessWidget {
       // translates.
       onAction: (actionKey, method, state) async {
         if (_runRotatorAction(context, node, actionKey, state) case final rotated?) return rotated;
+        if (await _runAmplifierAction(context, node, actionKey) case final amplified?) return amplified;
         final actionResult = await typeForState(state).runAction(actionKey, method, state);
         if (actionResult == null) return null;
         return FormActionResult(

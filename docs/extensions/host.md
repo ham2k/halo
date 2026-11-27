@@ -623,9 +623,10 @@ documents them.
 | `host.setRadioSpectrum({ id, selection?, mode?, spanHz?, refLevelDb?, speed? })` | `requiresRadioWrite` | 6 |
 | `host.sendRadioCw`, `host.playRadioVoice`, `host.setRadioPtt`, `host.stopRadioTransmit` | `requiresRadioWrite` | 7 |
 | `host.sendRadioRaw({ id, selection?, text \| bytes, replyMs?, until? })` | `requiresRadioRaw` | 11 |
-| `host.listEquipment()`: the antenna switches and rotators | `requiresRadioRead` | 23 |
+| `host.listEquipment()`: the antenna switches and rotators, and amplifiers from 32 | `requiresRadioRead` | 23 |
 | `host.setAntenna({ id, port, antenna })`, `host.setRotator({ id, azimuth, elevation? })`, `host.stopRotator({ id })` | `requiresRadioWrite` | 23 |
 | `host.setEquipmentConnection({ id, connected })` | `requiresRadioWrite` | 23 |
+| `host.setAmplifier({ id, key })`, `host.setAmplifier({ id, power })`: an amplifier's key or power | `requiresRadioWrite` | 32 |
 
 ## The DX cluster
 

@@ -506,7 +506,7 @@ class SerialPortUnavailable implements SerialPortProblem, CarriesOsError {
   String toString() => reason == null ? 'Could not open $portName' : 'Could not open $portName: $reason';
 }
 
-class _SerialConnection implements EquipmentConnection, ExplainsClose {
+class _SerialConnection implements EquipmentConnection, ExplainsClose, ControlLinesConnection {
   final SerialPort _port;
   late final SerialPortReader _reader;
   final _dataController = StreamController<Uint8List>();
@@ -563,6 +563,16 @@ class _SerialConnection implements EquipmentConnection, ExplainsClose {
 
   @override
   Future<void> close() async => _markClosed();
+
+  /// A config of its own with DTR alone set: libserialport leaves every
+  /// field a fresh config does not set where it is. The port keeps the
+  /// config it is given and frees it with itself.
+  @override
+  Future<bool> setDtr(bool high) async {
+    if (!_open) return false;
+    _port.config = SerialPortConfig()..dtr = high ? SerialPortDtr.on : SerialPortDtr.off;
+    return true;
+  }
 }
 
 class _AndroidSerialConnection implements EquipmentConnection, ExplainsClose {

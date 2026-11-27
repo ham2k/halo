@@ -84,6 +84,11 @@ const kCategoryMidi = 'midiController';
 /// persisted, like a rotator's heading.
 const kCategoryGps = 'gpsReceiver';
 
+/// A linear amplifier the app reads and works over its own control port
+/// (docs/design/cat.md § Amplifiers). Its state is its own status report,
+/// live and never persisted, like a rotator's heading.
+const kCategoryAmplifier = 'amplifier';
+
 /// Old [EquipmentNode.typeKey] values, mapped to what the catalogue calls
 /// them now.
 ///
@@ -715,6 +720,184 @@ int rotatorHeadingGap(int a, int b) {
   return gap > 180 ? 360 - gap : gap;
 }
 
+/// An amplifier's output level, its own LOW / MID / HIGH.
+enum AmplifierLevel { low, mid, high }
+
+/// What an amplifier's tuner is doing for the antenna it transmits on.
+enum AmplifierTuner {
+  /// In line, matching the antenna.
+  inline,
+
+  /// Bypassed: the antenna gets the amplifier's output as it is.
+  bypassed,
+
+  /// The antenna tunes itself (a SteppIR), so the tuner stays out.
+  tunableAntenna,
+}
+
+/// What an amplifier warns of, as its display does: something to know, not
+/// something that stopped it. [other] is a warning this app has no name for.
+enum AmplifierWarning {
+  amplifierAlarm,
+  noAntenna,
+  antennaSwr,
+  noBand,
+  powerLimit,
+  overheating,
+  tunerUnavailable,
+  tuningWithoutPower,
+  tunerBypassed,
+  heldByRemote,
+  combinerOverheating,
+  combinerFault,
+  other,
+}
+
+/// What an amplifier stopped for: its protection tripped. [other] is an
+/// alarm this app has no name for.
+enum AmplifierAlarm { swr, protection, overdrive, overheating, combinerFault, other }
+
+/// What an amplifier last said about itself — see [AmplifierSink]. Every
+/// field is the amplifier's own reading; nothing here is what the app asked
+/// it to be.
+@immutable
+class AmplifierStatus {
+  /// The amplifier's own name for its model, as it reports it: an SPE
+  /// Expert's `13K`, `15K` or `20K`.
+  final String model;
+
+  /// The product's name for [model], where the driver knows it: "Expert
+  /// 2K-FA". Null for a model it has no name for.
+  final String? modelName;
+
+  /// In operate rather than standby: what reaches it is amplified.
+  final bool operate;
+
+  final bool transmitting;
+
+  /// The input selected, from 1.
+  final int input;
+
+  /// The band it is set for, in the app's names (`20m`); null when it has
+  /// no band it knows.
+  final String? band;
+
+  /// The antenna port it transmits on, from 1; null for none.
+  final int? antenna;
+
+  /// What its tuner does for [antenna]; null when there is no antenna.
+  final AmplifierTuner? tuner;
+
+  /// A port it receives on apart from [antenna], from 1; null when it
+  /// receives where it transmits.
+  final int? receiveAntenna;
+
+  final AmplifierLevel level;
+
+  /// Output in watts; zero while receiving.
+  final int outputWatts;
+
+  /// The SWR the amplifier sees ahead of its tuner, and at the antenna;
+  /// zero while receiving.
+  final double swr;
+  final double antennaSwr;
+
+  /// Supply volts and amps; zero while receiving.
+  final double volts;
+  final double amps;
+
+  /// The heatsink's temperature, in whichever unit the amplifier is set to
+  /// show — the report does not say which.
+  final int temperature;
+
+  /// A second heatsink and a combiner, in the same unit, on a model that has
+  /// them; null on one that does not.
+  final int? lowerTemperature;
+  final int? combinerTemperature;
+
+  /// Null when it warns of nothing.
+  final AmplifierWarning? warning;
+
+  /// Null when nothing has tripped.
+  final AmplifierAlarm? alarm;
+
+  const AmplifierStatus({
+    required this.model,
+    this.modelName,
+    required this.operate,
+    required this.transmitting,
+    required this.input,
+    required this.level,
+    this.band,
+    this.antenna,
+    this.tuner,
+    this.receiveAntenna,
+    this.outputWatts = 0,
+    this.swr = 0,
+    this.antennaSwr = 0,
+    this.volts = 0,
+    this.amps = 0,
+    this.temperature = 0,
+    this.lowerTemperature,
+    this.combinerTemperature,
+    this.warning,
+    this.alarm,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      other is AmplifierStatus &&
+      other.model == model &&
+      other.modelName == modelName &&
+      other.operate == operate &&
+      other.transmitting == transmitting &&
+      other.input == input &&
+      other.band == band &&
+      other.antenna == antenna &&
+      other.tuner == tuner &&
+      other.receiveAntenna == receiveAntenna &&
+      other.level == level &&
+      other.outputWatts == outputWatts &&
+      other.swr == swr &&
+      other.antennaSwr == antennaSwr &&
+      other.volts == volts &&
+      other.amps == amps &&
+      other.temperature == temperature &&
+      other.lowerTemperature == lowerTemperature &&
+      other.combinerTemperature == combinerTemperature &&
+      other.warning == warning &&
+      other.alarm == alarm;
+
+  @override
+  int get hashCode => Object.hashAll([
+    model,
+    modelName,
+    operate,
+    transmitting,
+    input,
+    band,
+    antenna,
+    tuner,
+    receiveAntenna,
+    level,
+    outputWatts,
+    swr,
+    antennaSwr,
+    volts,
+    amps,
+    temperature,
+    lowerTemperature,
+    combinerTemperature,
+    warning,
+    alarm,
+  ]);
+
+  @override
+  String toString() =>
+      'AmplifierStatus($model ${operate ? 'operate' : 'standby'}${transmitting ? ' TX ${outputWatts}W' : ''}, $band, ant $antenna, ${level.name}'
+      '${warning == null ? '' : ', warning ${warning!.name}'}${alarm == null ? '' : ', alarm ${alarm!.name}'})';
+}
+
 /// Everything the UI needs to know about one node's connection.
 @immutable
 class EquipmentState {
@@ -824,6 +1007,11 @@ class EquipmentState {
   /// that is not a GPS receiver, and for one that has not said yet.
   final GpsReading? gps;
 
+  /// What an amplifier last said about itself — see [AmplifierStatus]. Null
+  /// for everything that is not an amplifier, and for one that has not said
+  /// yet.
+  final AmplifierStatus? amplifier;
+
   /// Where a rotator was last told to turn to, in true degrees, until it gets
   /// there ([rotatorArrived]), is stopped, or stands still short of it for
   /// [rotatorStalledAfterReadings]. Null when it was not told, so a heading
@@ -864,6 +1052,7 @@ class EquipmentState {
     this.switchPorts = const [],
     this.rotator,
     this.gps,
+    this.amplifier,
     this.rotatorTarget,
     this.voiceMemories,
     this.spectrum,
@@ -897,6 +1086,8 @@ class EquipmentState {
     RotatorPosition? rotator,
     GpsReading? gps,
     bool clearGps = false,
+    AmplifierStatus? amplifier,
+    bool clearAmplifier = false,
     RotatorPosition? rotatorTarget,
     bool clearRotatorTarget = false,
     List<VoiceMemory>? voiceMemories,
@@ -931,6 +1122,7 @@ class EquipmentState {
     switchPorts: switchPorts ?? this.switchPorts,
     rotator: rotator ?? this.rotator,
     gps: clearGps ? null : (gps ?? this.gps),
+    amplifier: clearAmplifier ? null : (amplifier ?? this.amplifier),
     rotatorTarget: clearRotatorTarget ? null : (rotatorTarget ?? this.rotatorTarget),
     voiceMemories: voiceMemories ?? this.voiceMemories,
     spectrum: clearSpectrum ? null : (spectrum ?? this.spectrum),
