@@ -23,6 +23,7 @@ import 'package:maplibre/maplibre.dart' as ml;
 
 import '../../services/map_error_reporter.dart';
 import 'map_gl_script.dart' show mapSky, paintMapSpaceBackground;
+import 'map_globe_projection.dart';
 import 'map_marker_data.dart';
 import 'map_zoom_controller.dart';
 import 'native_map_images.dart';
@@ -732,7 +733,7 @@ class _NativeMapViewState extends State<NativeMapView> {
               children: [
                 if (widget.projection == MapProjection.globe && _split.polar.isNotEmpty)
                   NativePolarLines(arcs: _split.polar, opacity: nativeLinesOpacity(widget.lines), highlighted: _paint.highlighted),
-                if (_popup case final marker? when widget.frame == null) _NativePopup(marker: marker),
+                if (_popup case final marker? when widget.frame == null) _NativePopup(marker: marker, globe: widget.projection == MapProjection.globe),
               ],
             ),
           ),
@@ -812,11 +813,13 @@ enum _PopupAnchor { bottom, top, left, right, bottomLeft, bottomRight, topLeft, 
 /// the map's controller and the camera of the frame on screen are at hand:
 /// it moves with the map's image, frame by frame. Above its marker unless
 /// that leaves the map, then turned the way GL's Popup turns, which needs
-/// the popup's size: it is measured on its first frame, unseen.
+/// the popup's size: it is measured on its first frame, unseen. Hidden while
+/// its marker is on the back of the globe, as GL's is.
 class _NativePopup extends StatefulWidget {
   final MapMarkerData marker;
+  final bool globe;
 
-  const _NativePopup({required this.marker});
+  const _NativePopup({required this.marker, required this.globe});
 
   @override
   State<_NativePopup> createState() => _NativePopupState();
@@ -860,10 +863,11 @@ class _NativePopupState extends State<_NativePopup> {
   @override
   Widget build(BuildContext context) {
     final controller = ml.MapController.maybeOf(context);
-    // Read for the rebuild on every frame the camera moves.
-    ml.CameraPosition.maybeOf(context);
-    if (controller == null) return const SizedBox.shrink();
-    final at = controller.toScreenLocation(ml.Geographic(lon: widget.marker.longitude, lat: widget.marker.latitude));
+    // Read here for the rebuild on every frame the camera moves, too.
+    final camera = ml.CameraPosition.maybeOf(context);
+    if (controller == null || camera == null) return const SizedBox.shrink();
+    final marker = widget.marker;
+    final at = controller.toScreenLocation(ml.Geographic(lon: marker.longitude, lat: marker.latitude));
     final size = _size;
     if (size == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -874,6 +878,18 @@ class _NativePopupState extends State<_NativePopup> {
     return IgnorePointer(
       child: LayoutBuilder(
         builder: (context, constraints) {
+          // The engine places a point on the back of the globe as if seen
+          // through it, up to the zoom the globe is gone, past where
+          // [mapGlobePoint] matches it: until then the test hides only points
+          // the map is too close in to show. The test needs no bearing, but a
+          // tilted globe has another horizon; there the engine's place
+          // stands, as the polar lines step aside.
+          if (widget.globe && camera.zoom < mapGlobeFlatAtZoom && camera.pitch == 0) {
+            final view = MapCameraPosition(latitude: camera.center.lat.toDouble(), longitude: camera.center.lon.toDouble(), zoom: camera.zoom);
+            if (mapGlobePoint(view, constraints.biggest, GridLocation(marker.latitude, marker.longitude)) == null) {
+              return const SizedBox.shrink();
+            }
+          }
           final anchor = size == null ? _PopupAnchor.bottom : _anchorFor(at, size, constraints.biggest);
           final corner = _popupCornerOffset;
           // The offset from the marker, and how far the popup is shifted by
@@ -901,7 +917,7 @@ class _NativePopupState extends State<_NativePopup> {
                       opacity: size == null ? 0 : 1,
                       child: KeyedSubtree(
                         key: _measured,
-                        child: _GlPopup(marker: widget.marker, anchor: anchor),
+                        child: _GlPopup(marker: marker, anchor: anchor),
                       ),
                     ),
                   ),

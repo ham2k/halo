@@ -417,6 +417,25 @@ void main() {
     });
   });
 
+  test('a popup hides while its contact is behind the globe, and comes back with it', () {
+    page = GlPage(framed: false);
+    page.run('handle.setMarkers([${_marker('a')}])');
+    page.run("window.hits = [{ properties: { id: 'a' } }]; fakeMap.fire('click');");
+    String visibility() => page.run('lastPopup.getElement().style.visibility');
+    page.run("window.occluded = true; fakeMap.fire('move');");
+    expect(visibility(), 'hidden', reason: 'hidden, not faded: a see-through popup still takes the clicks and drags over it');
+    page.run("window.occluded = false; fakeMap.fire('move');");
+    // GL's own locationOccludedOpacity never gives the opacity back.
+    expect(visibility(), '');
+    // A switch to the flat map moves nothing, and nothing is behind it.
+    page.run("window.occluded = true; fakeMap.fire('move'); window.occluded = false; fakeMap.fire('projectiontransition');");
+    expect(visibility(), '');
+    int following(String type) => int.parse(page.run("String(fakeMap.listenerCount('$type'))"));
+    final (moving, projecting) = (following('move'), following('projectiontransition'));
+    page.run('handle.setMarkers([])');
+    expect((following('move'), following('projectiontransition')), (moving - 1, projecting - 1), reason: 'a closed popup stops following the map');
+  });
+
   group('the grayline', () {
     final grayline = jsonEncode(jsonEncode(mapGraylinePayload(DateTime.utc(2026, 6, 21, 12), dark: false)));
     List<String> order() => (jsonDecode(page.run('JSON.stringify(fakeMap.layerOrder)')) as List).cast<String>();

@@ -86,6 +86,11 @@ function FakeMap(options) {
   this.options = options;
   this.on = function (type, fn) { (listeners[type] = listeners[type] || []).push({ fn: fn }); };
   this.once = function (type, fn) { (listeners[type] = listeners[type] || []).push({ fn: fn, once: true }); };
+  this.off = function (type, fn) { listeners[type] = (listeners[type] || []).filter(function (l) { return l.fn !== fn; }); };
+  this.listenerCount = function (type) { return (listeners[type] || []).length; };
+  // Every place is on the near side of the globe until a test sets
+  // window.occluded.
+  this.transform = { isLocationOccluded: function () { return !!window.occluded; } };
   this.fire = function (type) {
     var ls = listeners[type] || [];
     listeners[type] = ls.filter(function (l) { return !l.once; });
@@ -140,12 +145,20 @@ function FakeMap(options) {
   this.remove = function () {};
   window.fakeMap = this;
 }
-function Popup() { this.open = false; }
-Popup.prototype.setLngLat = function () { return this; };
+// The last one opened is window.lastPopup.
+function Popup() { this.open = false; this.element = { style: {} }; this.closeListeners = []; window.lastPopup = this; }
+Popup.prototype.setLngLat = function (lngLat) { this.lngLat = lngLat; return this; };
+Popup.prototype.getLngLat = function () { return this.lngLat; };
 Popup.prototype.setDOMContent = function () { return this; };
+Popup.prototype.getElement = function () { return this.element; };
 Popup.prototype.addTo = function () { this.open = true; return this; };
 Popup.prototype.isOpen = function () { return this.open; };
-Popup.prototype.remove = function () { this.open = false; return this; };
+Popup.prototype.on = function (type, fn) { if (type === 'close') this.closeListeners.push(fn); return this; };
+Popup.prototype.remove = function () {
+  if (this.open) this.closeListeners.forEach(function (fn) { fn(); });
+  this.open = false;
+  return this;
+};
 var maplibregl = { Map: FakeMap, LngLatBounds: LngLatBounds, AJAXError: function () {}, Popup: Popup };
 ''';
 

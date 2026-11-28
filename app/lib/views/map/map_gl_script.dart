@@ -719,11 +719,27 @@ $mapGlOverlaysScript
         detail.appendChild(document.createTextNode(m.popupDetailSuffix));
         root.appendChild(detail);
       }
-      popup = new maplibregl.Popup({ offset: 12, closeButton: false })
+      const shown = new maplibregl.Popup({ offset: 12, closeButton: false })
         .setLngLat([m.longitude, m.latitude])
         .setDOMContent(root)
         .addTo(map);
-      popup.markerId = m.id;
+      shown.markerId = m.id;
+      popup = shown;
+      // Hidden while its marker is on the back of the globe, and not by
+      // GL's locationOccludedOpacity: that writes an undefined opacity on
+      // the way back, which the browser ignores, so the popup would stay
+      // invisible, and an invisible popup still takes the pointer. Checked
+      // on a projection change too, which moves nothing.
+      const hideBehindGlobe = () => {
+        shown.getElement().style.visibility = map.transform.isLocationOccluded(shown.getLngLat()) ? 'hidden' : '';
+      };
+      hideBehindGlobe();
+      map.on('move', hideBehindGlobe);
+      map.on('projectiontransition', hideBehindGlobe);
+      shown.on('close', () => {
+        map.off('move', hideBehindGlobe);
+        map.off('projectiontransition', hideBehindGlobe);
+      });
     }
 
 $mapGlLayersScript

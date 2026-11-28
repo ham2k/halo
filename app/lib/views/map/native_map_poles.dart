@@ -128,17 +128,12 @@ class NativePolarLines extends StatelessWidget {
 
   const NativePolarLines({super.key, required this.arcs, required this.opacity, required this.highlighted});
 
-  /// The zoom from which the engine's globe turns into Web Mercator
-  /// (mln-rs `ProjectionDefinition::at_zoom`), where this projection stops
-  /// matching it.
-  static const _flattensAtZoom = 11.0;
-
   @override
   Widget build(BuildContext context) {
     final camera = ml.CameraPosition.maybeOf(context);
     // A turned or tilted globe is not what the projection below draws; the
     // native map doesn't turn or tilt.
-    if (camera == null || camera.zoom >= _flattensAtZoom || camera.bearing != 0 || camera.pitch != 0) return const SizedBox.shrink();
+    if (camera == null || camera.zoom >= mapGlobeFlattensAtZoom || camera.bearing != 0 || camera.pitch != 0) return const SizedBox.shrink();
     return IgnorePointer(
       child: ClipRect(
         child: CustomPaint(

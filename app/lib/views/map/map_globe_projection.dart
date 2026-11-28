@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // Where a place shows on a globe map, in Dart, for what Flutter draws over
-// a MapLibre globe (the native map's polar lines).
+// a MapLibre globe (the native map's polar lines and popup).
 
 import 'dart:math';
 import 'dart:ui' show Offset, Size;
@@ -18,6 +18,14 @@ const _fov = 0.6435011087932844;
 /// The latitude where Web Mercator ends, past which the globe's scale stops
 /// growing.
 const _latitudeMax = 85.051128779806604;
+
+/// The zoom from which the engine's globe turns into Web Mercator
+/// (mln-rs `ProjectionDefinition::at_zoom`), where [mapGlobePoint] stops
+/// matching it.
+const mapGlobeFlattensAtZoom = 11.0;
+
+/// The zoom from which the engine's map is all Web Mercator, its globe gone.
+const mapGlobeFlatAtZoom = 12.0;
 
 /// Where [point] shows on a globe map [size] across, looking as [camera]
 /// does, as MapLibre's vertical perspective projection draws it
