@@ -138,7 +138,13 @@ dependencies:
   #   'package:sentry_flutter/sentry_flutter.dart'
   #
   # That broke every platform in 26.8.1-alpha1+98 (#385 moved it out of here).
-  sentry_flutter: ^9.0.0
+  #
+  # Held below 10.6: from 10.6 on, Windows runs sentry-native's init and every
+  # scope call on a worker isolate, so a breadcrumb added just before a native
+  # crash (the webview teardown ones) can miss the minidump, and a crash before
+  # that init finishes is not captured at all. app_dist/pubspec.yaml carries
+  # the same constraint.
+  sentry_flutter: ">=10.5.0 <10.6.0"
   flutter_libserialport: ^0.6.0
   # The ham2k-push client (PushService, which speaks the Pusher wire protocol)
   # is hand-rolled on top of this rather than a Pusher SDK package: the

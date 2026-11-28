@@ -14,7 +14,7 @@
 // the engine's own VM shutdown: the mark is already cleared by then, and
 // nothing in Dart runs afterwards to write another. Telling that apart from
 // an ordinary exit needs the crash backend's own record of the last run,
-// which sentry_flutter 9 exposes nowhere in Dart. Closing that window needs a
+// which sentry_flutter exposes nowhere in Dart. Closing that window needs a
 // clean-exit marker written by the runner after the message loop, across a
 // store neither side owns.
 

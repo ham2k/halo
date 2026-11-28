@@ -22,7 +22,7 @@
 # A throwaway probe answered the feasibility question first - can an x86-64
 # instance produce the arm64 half at all - and reported PASS on a real Codemagic
 # linux_x2 instance. It proved the concept, not the steps below: this script has
-# since changed compiler, gained the JNI, secrets and install steps, and
+# since changed compiler, gained the secrets and install steps, and
 # rewritten the apt pinning, so the probe was deleted rather than left to rot.
 # It is in the history of PR #381.
 #
@@ -372,34 +372,9 @@ clang --version | head -1
 export PKG_CONFIG_PATH=/usr/lib/aarch64-linux-gnu/pkgconfig
 export PKG_CONFIG_LIBDIR=/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig
 export PKG_CONFIG_SYSROOT_DIR=/
-# The `jni` plugin - a transitive dependency of sentry_flutter, which declares
-# linux: ffiPlugin: true - does find_package(JNI REQUIRED COMPONENTS JVM) and
-# links libjvm.so. On an x64 image that is the amd64 JVM, so the cross link
-# fails with "file in wrong format". Install the arm64 JRE for its libjvm.so.
-# The headers stay the host's: OpenJDK's jni.h and linux/jni_md.h use only
-# standard types and are identical across x86-64 and aarch64.
-sudo apt-get "${APT_WAIT[@]}" install -y -qq -o Dpkg::Options::=--force-overwrite openjdk-17-jre-headless:arm64
-ARM_JVM=$(find /usr/lib/jvm -name libjvm.so -path '*arm64*' 2>/dev/null | head -1)
-# Check the find result BEFORE dirname: `dirname ""` prints "." and exits 0, so
-# folding them into one line would smuggle a bogus "." past the guard below and
-# hand CMake -DJAVA_INCLUDE_PATH=. - the confusing failure this guard exists to
-# prevent.
-HOST_JNI_FILE=$(find /usr/lib/jvm -name jni.h 2>/dev/null | head -1)
-HOST_JNI_H=""
-# A plain `if`, not `[ -n ... ] && ...`: as a standalone statement that idiom
-# returns non-zero when the test fails, which under `set -e` kills the script
-# before the guard below can say what was missing.
-if [ -n "$HOST_JNI_FILE" ]; then HOST_JNI_H=$(dirname "$HOST_JNI_FILE"); fi
-if [ -z "$ARM_JVM" ] || [ -z "$HOST_JNI_H" ]; then
-  echo "FATAL: need an arm64 libjvm.so and a host jni.h"
-  echo "  arm64 libjvm.so: ${ARM_JVM:-<none>}"
-  echo "  host jni.h dir:  ${HOST_JNI_H:-<none>}"
-  find /usr/lib/jvm -maxdepth 1 -type d | sed 's/^/    /'
-  exit 1
-fi
-echo "arm64 libjvm.so: $ARM_JVM"
-echo "host jni.h:      $HOST_JNI_H"
-assert_aarch64 "$ARM_JVM" "arm64 libjvm.so for the jni plugin"
+# No arm64 JVM: the `jni` plugin (a sentry_flutter dependency, used only on
+# Android) looks for a JDK without requiring one, and a cross build links its
+# library without libjvm, so a missing or host-only JDK never fails the build.
 
 if ! pkg-config --exists gtk+-3.0; then
   echo "FATAL: pkg-config cannot see gtk+-3.0 for the target"
@@ -511,10 +486,7 @@ cmake -S app/linux -B "$BUILD_DIR" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ROOT/scripts/aarch64-linux-gnu.cmake" \
   -DCMAKE_BUILD_TYPE=Release \
   -DFLUTTER_TARGET_PLATFORM=linux-arm64 \
-  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-  -DJAVA_JVM_LIBRARY="$ARM_JVM" \
-  -DJAVA_INCLUDE_PATH="$HOST_JNI_H" \
-  -DJAVA_INCLUDE_PATH2="$HOST_JNI_H/linux"
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
 # Every compile command must carry --target, not just the ones for languages we
 # remembered. clang cross-compiles by FLAG, so a language whose flags we missed

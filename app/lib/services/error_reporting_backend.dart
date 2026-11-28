@@ -42,8 +42,8 @@ abstract class ErrorReportingBackend {
 
   /// Records a breadcrumb (ErrorReportingService.breadcrumb()) — session-wide
   /// state a backend can attach to whatever it captures next, including a
-  /// native crash this app's own Dart error hooks never see (crashpad
-  /// captures those independently of everything above).
+  /// native crash this app's own Dart error hooks never see (the native
+  /// crash handler captures those independently of everything above).
   void addBreadcrumb(String message, {String? category});
 
   /// Uploads a diagnostic report the OPERATOR deliberately asked for — a

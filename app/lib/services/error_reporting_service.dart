@@ -146,10 +146,10 @@ class ErrorReportingService {
   }
 
   /// Records a lightweight breadcrumb the active backend can attach to
-  /// whatever it captures next — including a native crash (crashpad on
-  /// desktop), which never runs through [report] or any Dart error hook at
-  /// all. Always logs locally; unlike [report] there is no [ErrorPolicy] to
-  /// consult, since nothing is being reported yet.
+  /// whatever it captures next — including a native crash, which never runs
+  /// through [report] or any Dart error hook at all. Always logs locally;
+  /// unlike [report] there is no [ErrorPolicy] to consult, since nothing is
+  /// being reported yet.
   ///
   /// Call sites include a `dispose()` right before `super.dispose()` tears
   /// down a native platform view — the exact teardown this exists to shed

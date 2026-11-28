@@ -53,6 +53,18 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 
+# sentry_flutter's native crash handler. Crashpad, not the plugin's default
+# Breakpad: Crashpad's handler runs outside the crashing process, and only
+# Crashpad has a Windows Error Reporting module, the one way to see a Windows
+# fast-fail (__fastfail, a /GS stack-buffer overrun), which bypasses every
+# in-process handler. sentry-native lists that module (crashpad_wer.dll) under
+# WER's RuntimeExceptionHelperModules key in HKCU on every start, Windows 10
+# 2004 and later only; the installer removes the entry on uninstall. The
+# release pipeline signs crashpad_handler.exe and crashpad_wer.dll, and refuses
+# to ship a build with a Sentry DSN without either.
+# The plugin reads this from the environment while generated_plugins.cmake
+# configures it, so it is set before that include.
+set(ENV{SENTRY_NATIVE_BACKEND} "crashpad")
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.

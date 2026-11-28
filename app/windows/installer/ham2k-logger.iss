@@ -385,7 +385,17 @@ begin
   // deleted exe is a link that fails with nothing to explain it, whatever the
   // operator decides about their logs. Silent uninstalls included.
   if CurUninstallStep = usPostUninstall then
+  begin
     UnregisterSharedSchemes();
+    // sentry-native lists crashpad_wer.dll here on every start, and nothing
+    // else ever removes it. A stale entry only makes WER try a missing file,
+    // but it outlives the app indefinitely. Only the uninstalling user's: an
+    // all-users install's other users keep theirs, as nothing here can reach
+    // their hives.
+    RegDeleteValue(HKCU,
+      'Software\Microsoft\Windows\Windows Error Reporting\RuntimeExceptionHelperModules',
+      ExpandConstant('{app}\crashpad_wer.dll'));
+  end;
 
   if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
   begin
