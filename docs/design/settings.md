@@ -91,9 +91,11 @@ choice overrides before making it.
   narrower levels of the current context that would hide it. For a simple
   value (a switch, a choice, a number, a line of text) that happens at once.
   A list or a collection (§3.3) — the band list, a level's message sets — is
-  costly to lose, so removing a narrower one asks first. Values in other contexts stay:
-  saving "for the account" on one device leaves another device's own value in
-  place.
+  costly to lose, so removing a narrower one asks first. So does removing a
+  value other devices see, whatever its kind: saving "for this device" or "for
+  the account" removes the profile's value, on every device using the
+  profile. Values in other contexts stay: saving "for the account" on one
+  device leaves another device's own value in place.
 - **Reset _level_**, for each level holding a value here: removes that one
   value, revealing the next level down.
 
@@ -136,7 +138,7 @@ confirms each row.
 | Bookkeeping: `update:*`, `quit:*`, `data_file_*`, extension store records, `claims*`, `statusBarNoticeHistory`, `cat:*` guards, `radioVfoState` | — | — | Not settings (§3.2) |
 | UI memory: `homeNavExpanded`, `settingsOpenCategory`, `settingsSectionFolds`, `setFoldersOpen`, `commandPalettePicks`, `activitiesAllOptionsHidden` | — | — | Not settings (§3.2) |
 | Display: `fontScale`, `layoutDensity` | device, account | device | |
-| `keepDeviceAwake`, `themeMode`, `locale` | device, account, profile | device | |
+| `keepDeviceAwake`, `themeMode`, `locale` | device, account | device | No profile level, so they always follow the device |
 | Station inventory: the devices in `stationEquipment`, wiring, tags, the owner's order, the operator's microphone and headphones | device | device | A collection (§3.3); §3.4 |
 | Station configuration: positions, logging sets, the arrangement, the SO2R controller or mixer | profile on device | profile on device | §3.4 |
 | Audio levels, MIDI `keyBindings`, CAT server, inbound UDP listeners, peer features | device | device | Ports, paths and addresses name this device's hardware |
@@ -223,6 +225,10 @@ Two CW message sets, one filed in a folder, with the set in use:
   resetting one act on the whole collection. A collection and its folders
   cascade together, as one: a member's `parent` always names a folder from
   its own level.
+- **A wider save can stay hidden behind a narrower add.** One device saving
+  a collection for a wider level while another adds a member at the narrower
+  one leaves every device on the narrower level's members, the wider save
+  hidden until that level is reset. Every device agrees, and that is accepted.
 - **The member in use is a plain setting** beside its collection
   (`cwMessageSet`). One naming a removed member falls back to the first, as it
   does today.
@@ -266,7 +272,9 @@ roles means the same thing on every device, and can move to the profile level.
 
 ## 4. Storage on the device
 
-One map per scope, in SharedPreferences, under `levels.<scopeId>`:
+One map per scope, in SharedPreferences, under `levels.<account>.<scopeId>`,
+where `<account>` is the LoFi account the store belongs to, or `none` on a
+device that has not reached one:
 
 ```json
 { "showBearing": { "v": true, "t": 1764000000000, "w": "<deviceId>" },
@@ -275,12 +283,17 @@ One map per scope, in SharedPreferences, under `levels.<scopeId>`:
 
 - `v` is the value, `t` the entry's stamp (§5.5), `w` the install that wrote
   it — its own writer id, unique even where two installs share a device id
-  (§5.3), so a tie between them still has one winner (§8.1) — `x` a tombstone: the value was reset, and the reset must reach other
-  devices. Tombstones are part of the scope's map; a read treats one as
+  (§5.3), so a tie between them still has one winner (§8.1) — `x` a
+  tombstone: the value was reset, and the reset must reach other devices. Tombstones are part of the scope's map; a read treats one as
   absent.
 - An unsynced entry carries `"s": false`; sync clears it when the server has
   the stamp that was sent.
 - Local settings stay where they are, as plain prefs.
+- **Each account has its own store.** A device that switches accounts reads
+  the new account's store and leaves the old one as it was, so it neither
+  pushes the old account's values into the new one nor keeps values the new
+  account never receives. Switching back finds the old store, with whatever
+  it missed coming in the next pull.
 
 **SharedPreferences, not the database:** settings are read before the
 database opens — the first frame needs its font scale and the grid precision
@@ -297,8 +310,9 @@ five scopes and a `jsonDecode` (which today's getters pay on every call).
 
 ### 5.1 Account
 
-The LoFi account the device syncs to. A device without sync still stores
-account-level values; they wait unsynced and go up when sync starts.
+The LoFi account the device syncs to. A device without sync keeps its
+values in the `none` store (§4), account-level ones included; what happens to
+them when it reaches an account is §6's.
 
 ### 5.2 Profile
 
@@ -384,8 +398,12 @@ migrates that value again, as an edit made now.
 **The first sync onto an account that already has values must not overwrite
 the account's** with stamps that are newer only because the migration just
 ran. A fresh install has no stored values, so it simply takes the account's.
-A device with values of its own cannot keep them as device-level values,
-since profile outranks device; what it does instead is open (§12).
+A device with values of its own — the `none` store, or another account's —
+settles them with the question it already asks about its QSOs when it
+reaches an account that holds data: **replace** takes the account's settings
+and leaves this device's behind; **combine** keeps the account's value
+wherever both hold one and adds this device's values where the account has
+none, stamped as edits made now.
 
 ## 7. In the UI
 
@@ -463,8 +481,11 @@ means:
   each refused past its cap as a per-record error; push batches are bounded
   by bytes (1 MB) as well as by count;
 - it refuses a stamp more than a few minutes past its own clock, as a
-  per-record error: the server has no skew guard today, and a device whose
-  clock runs a day ahead would otherwise win every setting it writes for a day;
+  per-record error carrying the server's clock: the server has no skew guard
+  today, and a device whose clock runs a day ahead would otherwise win every
+  setting it writes for a day. The device restamps the refused entry to the
+  server's clock and sends it again in the same round, so it neither keeps
+  resending a refused stamp nor wins locally with one;
 - a dropped write leaves the stored record untouched, `updated_by_id` and
   `updated_at` included: a forward pull skips records the pulling device
   last wrote, so a loser stamped as their writer would never receive the
@@ -567,24 +588,3 @@ with its pages under `docs/extensions/`.
 ## 12. Open questions
 
 1. **Layouts (§5.4):** what of a layout syncs, and as how many entries.
-2. **Joining an account (§6):** what a device with values of its own does on
-   its first sync — proposed, the account switch's combine/replace question
-   (take the account's settings, or push this device's stamped now). And
-   whether the local store is kept per account (`levels.<account>.<scope>`),
-   so a device that switches accounts neither pushes the old account's values
-   into the new one nor keeps values the new one never receives.
-3. **A refused future stamp (§8.2):** what the device does with it —
-   proposed, the refusal carries the server's clock and the device restamps
-   the entry to it and sends it again. Until then the entry is re-sent every
-   round and wins locally until the device's clock catches up.
-4. **Saving below the profile (§2.2):** "save for device" or "for the
-   account" removes the profile's value, which every device on the profile
-   sees — proposed, any removal another device would see asks first.
-5. **Caps and what a device keeps (§8.2, §8.3):** tombstones count toward the
-   entry cap and are never purged, and every device holds every other
-   device's values — proposed, the cap counts live entries, and a device
-   keeps its own scopes, the profiles, the account and a list of the other
-   devices, fetching a device's values only to adopt it.
-6. **A collection saved wider while another device adds narrower (§3.3):**
-   every device converges on the narrower level's members, hiding the wider
-   save until that level is reset — proposed, accepted as is.
