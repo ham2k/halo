@@ -101,6 +101,13 @@ passes, or the dev build and the shipping build differ. The manifest is held to
 what the packer accepts, so a manifest that would fail `h2kext-pack` is a
 build error here rather than a bundle the app installs without the checks.
 
+`--sdk <path>` builds against a checkout of `@ham2k/extension-sdk` instead of
+the one your project installed: a host call in an open API level is in the
+SDK's sources before any SDK on npm has it. The manifest may then declare the
+checkout's level, the one those calls belong to. Only the dev server takes
+it; the build you pack uses the SDK in your `package.json`, and packs only
+the levels it knows.
+
 ## Packaging
 
 ```sh

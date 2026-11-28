@@ -14,7 +14,7 @@ import { mkdir, mkdtemp, rename, writeFile } from "node:fs/promises"
 import { request } from "node:http"
 import { connect } from "node:net"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { test } from "node:test"
 
 // @ts-ignore — deliberately plain JS, like the tools it sits beside.
@@ -498,4 +498,116 @@ test("the command line refuses a port it cannot listen on, and an option it does
   // Without it, Ham2K's own extensions could be packed but never dev-served.
   assert.equal(parseArgs(["--force-name"]).forceName, true)
   assert.equal(parseArgs([]).forceName, undefined)
+})
+
+/// An SDK checkout one level past the tools, with a call and timers no
+/// published SDK has, and a node_modules of its own holding a copy of a
+/// package the extension also installs.
+async function sdkCheckout({ withSources = true, version = `1.${H2KEXT_API_VERSION + 1}.0` } = {}) {
+  const dir = await mkdtemp(join(tmpdir(), "h2kext-dev-sdk-"))
+  await writeFile(join(dir, "package.json"), JSON.stringify({ name: "@ham2k/extension-sdk", version }))
+  if (withSources) {
+    await mkdir(join(dir, "src"))
+    await writeFile(
+      join(dir, "src/index.ts"),
+      'import { copy } from "both-have"\nimport { only } from "checkout-only"\nexport const unpublishedCall = () => ["FROM-CHECKOUT", copy, only]\n',
+    )
+    await writeFile(join(dir, "src/timers.ts"), 'export function setTimeout() {\n  return "TIMERS-CHECKOUT"\n}\n')
+    await fakePackage(dir, "both-have", 'export const copy = "BOTH-HAVE-FROM-CHECKOUT"\n')
+    await fakePackage(dir, "checkout-only", 'export const only = "CHECKOUT-ONLY"\n')
+  }
+  return dir
+}
+
+async function fakePackage(root: string, name: string, source: string, extra: Record<string, unknown> = {}, files: Record<string, string> = {}) {
+  const dir = join(root, "node_modules", name)
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, "package.json"), JSON.stringify({ name, version: "1.0.0", type: "module", main: "index.js", ...extra }))
+  await writeFile(join(dir, "index.js"), source)
+  for (const [file, text] of Object.entries(files)) await writeFile(join(dir, file), text)
+}
+
+/// A project that installed the published SDK — another call, other timers —
+/// and its own copy of the package the checkout imports. Whatever of these
+/// reaches the bundle came from ignoring `--sdk`, or from resolving the
+/// checkout's imports in the checkout.
+async function projectBesideInstalledSdk() {
+  const dir = await project("ONE", manifestFor({ api: H2KEXT_API_VERSION + 1 }))
+  await fakePackage(
+    dir,
+    "@ham2k/extension-sdk",
+    'export const unpublishedCall = () => ["FROM-INSTALLED"]\n',
+    { exports: { ".": "./index.js", "./timers": "./timers.js" } },
+    { "timers.js": 'export function setTimeout() {\n  return "TIMERS-INSTALLED"\n}\n' },
+  )
+  await fakePackage(dir, "both-have", 'export const copy = "BOTH-HAVE-FROM-EXTENSION"\n')
+  await writeFile(
+    join(dir, "src/index.ts"),
+    'import { unpublishedCall } from "@ham2k/extension-sdk"\nimport { copy } from "both-have"\nglobalThis.__devLoop = [unpublishedCall(), copy, setTimeout(() => {}, 1)]\n',
+  )
+  return dir
+}
+
+test("--sdk builds the extension against an SDK checkout, for host calls not yet published", async () => {
+  const sdk = await sdkCheckout()
+  const dir = await projectBesideInstalledSdk()
+  const lines: string[] = []
+  const dev = await createDevServer({
+    dir,
+    esbuild: { context },
+    host: "127.0.0.1",
+    port: 0,
+    sdk,
+    log: (l: string) => lines.push(l),
+    warn: (l: string) => lines.push(l),
+  })
+  try {
+    // The manifest declares the checkout's level, one past these tools': the
+    // level its new calls belong to.
+    assert.equal(dev.buildError, null)
+    const bundle = await (await fetch(`${dev.url}/${KEY}.js`)).text()
+    assert.ok(bundle.includes("FROM-CHECKOUT") && !bundle.includes("FROM-INSTALLED"), "the checkout's calls, not the installed SDK's")
+    // The timers must be the checkout's too: the SDK's activation adopts its
+    // own timers module, and a bare setTimeout bound to another copy runs on
+    // timers nothing ever starts.
+    assert.ok(bundle.includes("TIMERS-CHECKOUT") && !bundle.includes("TIMERS-INSTALLED"), "the checkout's timers")
+    // One copy of a package both have, the extension's, as with an installed
+    // SDK; a package only the checkout has still comes from the checkout.
+    assert.ok(bundle.includes("BOTH-HAVE-FROM-EXTENSION") && !bundle.includes("BOTH-HAVE-FROM-CHECKOUT"), "one copy, the extension's")
+    assert.ok(bundle.includes("CHECKOUT-ONLY"))
+    // Said once at start-up, so a terminal left running shows which SDK the
+    // extension the app runs was built against.
+    assert.ok(lines.some((l) => l.includes(sdk) && l.includes(`1.${H2KEXT_API_VERSION + 1}.0`)))
+  } finally {
+    await dev.close()
+  }
+})
+
+test("without --sdk, a manifest above the tools' own level is still a build error", async () => {
+  const dir = await projectBesideInstalledSdk()
+  const { dev } = await serve(dir)
+  try {
+    assert.match(String(dev.buildError), new RegExp(`only knows ${H2KEXT_API_VERSION}`))
+  } finally {
+    await dev.close()
+  }
+})
+
+test("--sdk refuses a folder that is not an SDK checkout, or an SDK installed from npm, before serving anything", async () => {
+  const dir = await project()
+  const start = (sdk: string) => createDevServer({ dir, esbuild: { context }, host: "127.0.0.1", port: 0, sdk, log: () => {} })
+  const notSdk = await mkdtemp(join(tmpdir(), "h2kext-dev-not-sdk-"))
+  await assert.rejects(start(notSdk), (e: Error) => e instanceof DevServerError && e.message.includes("is not one"))
+  await writeFile(join(notSdk, "package.json"), JSON.stringify({ name: "something-else" }))
+  await assert.rejects(start(notSdk), (e: Error) => e instanceof DevServerError && e.message.includes("is not one"))
+  // A checkout mid-conflict is still the SDK: the error names the file, not
+  // the folder as a stranger.
+  const broken = await sdkCheckout()
+  await writeFile(join(broken, "package.json"), '{\n<<<<<<< HEAD\n  "name": "@ham2k/extension-sdk"\n')
+  await assert.rejects(start(broken), (e: Error) => e instanceof DevServerError && e.message.includes("could not read") && !e.message.includes("is not one"))
+  // What npm installs: the right name, a build and no sources to alias.
+  const installed = await sdkCheckout({ withSources: false })
+  await assert.rejects(start(installed), (e: Error) => e instanceof DevServerError && e.message.includes("only its build"))
+  assert.equal(parseArgs(["--sdk", "../sdk"]).sdk, resolve("../sdk"))
+  assert.equal(parseArgs([]).sdk, null)
 })

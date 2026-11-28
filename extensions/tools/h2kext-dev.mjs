@@ -8,6 +8,7 @@
 //   npx h2kext-dev --port 9000     # default 8787
 //   npx h2kext-dev --host 127.0.0.1
 //   npx h2kext-dev --app next      # ask the Next build rather than whichever runs
+//   npx h2kext-dev --sdk ../halo/extensions/sdk   # build against an SDK checkout
 //
 // Builds the extension in memory through the same preset `build.mjs` uses,
 // rebuilds as files are saved, and serves the result to the app, which swaps
@@ -35,17 +36,17 @@
 // where it would run and then fail to pack.
 
 import { realpathSync } from "node:fs"
-import { readFile, watch } from "node:fs/promises"
+import { access, readFile, watch } from "node:fs/promises"
 import { createServer } from "node:http"
 import { createRequire } from "node:module"
 import { createConnection, isIP } from "node:net"
 import { hostname, networkInterfaces } from "node:os"
-import { join, resolve } from "node:path"
+import { join, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 
 import { loopbackServerUrl, parseAppChoice, startDevLink } from "./dev-link.mjs"
 import { ABOUT_FILE, buildOptionsFor, withAboutFiles } from "./h2kext-build.mjs"
-import { indexEntryFor, MANIFEST_ENTRY, validateManifest } from "./h2kext.mjs"
+import { H2KEXT_API_VERSION, indexEntryFor, MANIFEST_ENTRY, validateManifest } from "./h2kext.mjs"
 
 /// The protocol the app's dev client speaks. Bumped when the shape below
 /// changes, so an app built against another says so instead of failing
@@ -89,6 +90,7 @@ export function parseArgs(argv) {
     allowOrigins: [],
     app: null,
     link: true,
+    sdk: null,
   }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -136,6 +138,9 @@ export function parseArgs(argv) {
       case "--dir":
         options.dir = resolve(value())
         break
+      case "--sdk":
+        options.sdk = resolve(value())
+        break
       case "--force-name":
         options.forceName = true
         break
@@ -166,7 +171,7 @@ export function webOrigin(text) {
   return url.origin
 }
 
-export const USAGE = `usage: h2kext-dev [--port <n>] [--host <address>] [--entry <file>] [--inline <pkg,…>] [--dir <path>] [--force-name] [--allow-origin <origin>] [--app <edition|port>] [--no-app]
+export const USAGE = `usage: h2kext-dev [--port <n>] [--host <address>] [--entry <file>] [--inline <pkg,…>] [--dir <path>] [--force-name] [--allow-origin <origin>] [--app <edition|port>] [--no-app] [--sdk <path>]
 
 Serves the extension in the current directory to the app, rebuilding it as you
 save and printing what it logs. A desktop app on this machine with Developer
@@ -181,7 +186,67 @@ Mode on is asked to run it; point any other at one of the addresses it prints
   --force-name  Ham2K's own extensions: waives the key convention, as h2kext-pack's does
   --allow-origin  a web page that may use this server besides the app's own web build (repeatable), e.g. http://10.0.0.5:8080
   --app     which running app to ask: regular, next, dev, or the port it listens on
-  --no-app  ask no app; connect one through its settings instead`
+  --no-app  ask no app; connect one through its settings instead
+  --sdk     build against a checkout of @ham2k/extension-sdk rather than the one installed, for host calls not yet published`
+
+/// What `--sdk` points the build at: the sources of an SDK checkout, in place
+/// of the `@ham2k/extension-sdk` the project installed, as the repository's
+/// own build does for its extensions. Only a checkout will do, since an
+/// install from npm carries its build and not `src`. Throws [DevServerError]
+/// for a folder that is not one.
+///
+/// Its `api` is the level the checkout describes, the minor of its version
+/// (1.32.0 is 32, as `api-level.mjs` keeps them): the level its new host calls
+/// belong to, which a manifest using them declares.
+export async function sdkSourceFor(sdkDir) {
+  const pkgPath = join(sdkDir, "package.json")
+  let pkg = null
+  try {
+    pkg = JSON.parse(await readFile(pkgPath, "utf8"))
+  } catch (e) {
+    // A missing file is a folder that is not the SDK, refused below; a broken
+    // one is a checkout to fix, and the error says where.
+    if (e?.code !== "ENOENT") throw new DevServerError(`could not read ${pkgPath}: ${e.message}`)
+  }
+  if (pkg?.name !== "@ham2k/extension-sdk") throw new DevServerError(`--sdk needs a checkout of @ham2k/extension-sdk, and ${sdkDir} is not one`)
+  const index = join(sdkDir, "src/index.ts")
+  try {
+    await access(index)
+  } catch {
+    throw new DevServerError(`--sdk needs the SDK's sources, and ${sdkDir} has no src/index.ts: an install from npm carries only its build`)
+  }
+  const level = /^1\.(\d+)\./.exec(String(pkg.version))?.[1]
+  return {
+    version: pkg.version,
+    api: level ? Number(level) : H2KEXT_API_VERSION,
+    alias: { "@ham2k/extension-sdk": index },
+    timers: join(sdkDir, "src/timers.ts"),
+    // esbuild names an importer by its real path, which a symlinked or
+    // temporary folder's given path is not.
+    plugin: sdkImportsFromExtension(join(realpathSync(sdkDir), "src")),
+  }
+}
+
+/// Bare imports in the checkout's sources resolve from the extension's folder
+/// first, as an installed SDK's do. Resolved from the checkout instead, a
+/// package the extension bundles too would reach the bundle twice, once as
+/// the author installed it and once as the checkout did, each copy with its
+/// own state. A package only the checkout has still resolves there.
+function sdkImportsFromExtension(sources) {
+  const inSources = sources + sep
+  return {
+    name: "h2kext-dev-sdk-imports",
+    setup(build) {
+      const fromDir = build.initialOptions.absWorkingDir
+      build.onResolve({ filter: /^[^./]/ }, async (args) => {
+        if (args.pluginData?.h2kextDevSdk || !args.importer.startsWith(inSources)) return undefined
+        const found = await build.resolve(args.path, { kind: args.kind, importer: args.importer, resolveDir: fromDir, pluginData: { h2kextDevSdk: true } })
+        if (found.errors.length) return undefined
+        return { path: found.path, external: found.external, namespace: found.namespace, sideEffects: found.sideEffects, suffix: found.suffix }
+      })
+    },
+  }
+}
 
 /// The author's own esbuild when their project has one, resolved from it
 /// rather than from wherever this file is installed: `build.mjs` uses that
@@ -264,7 +329,8 @@ function buildShape(manifest) {
 
 /// Serves one extension directory to the app. [esbuild] is the author's
 /// module (its `context` is what is used); [log] and [warn] receive every line
-/// this would print, so a caller may route them.
+/// this would print, so a caller may route them. [sdk], when given, is an SDK
+/// checkout the build uses instead of the installed one ([sdkSourceFor]).
 ///
 /// Resolves once the first build has settled, built or failed, with the
 /// listening `port` (the first free one of [portFallback] more past [port]), a `url` on localhost, the LAN `addresses` to print, and
@@ -279,9 +345,12 @@ export async function createDevServer({
   inline = [],
   forceName = false,
   allowOrigins = [],
+  sdk = null,
   log = console.log,
   warn = console.error,
 }) {
+  const sdkSource = sdk ? await sdkSourceFor(sdk) : null
+  if (sdkSource) log(`Building against the SDK at ${sdk} (${sdkSource.version})`)
   const manifestPath = join(dir, MANIFEST_ENTRY)
   let startManifestText
   try {
@@ -347,7 +416,7 @@ export async function createDevServer({
     // text compared for "unchanged" is the folded one: an edit to ABOUT.md
     // alone is a reload too.
     parsed = await withAboutFiles(parsed, dir)
-    const problems = validateManifest(parsed, { forceName })
+    const problems = validateManifest(parsed, { forceName, maxApi: Math.max(H2KEXT_API_VERSION, sdkSource?.api ?? 0) })
     if (problems.length) throw new Error(problems.join("\n"))
     if (parsed.key !== key) throw new Error(`${MANIFEST_ENTRY}: 'key' changed from ${key} to ${parsed.key}; restart h2kext-dev to serve it`)
     return { parsed, text: JSON.stringify(parsed) }
@@ -422,11 +491,12 @@ export async function createDevServer({
       manifest,
       dir,
       inline,
+      ...(sdkSource ? { alias: sdkSource.alias, timers: sdkSource.timers } : {}),
       absWorkingDir: dir,
       // Errors must not abort the loop: an author saves broken code constantly,
       // and the job is to report it and stay up.
       logLevel: "silent",
-      plugins: [plugin],
+      plugins: [plugin, ...(sdkSource ? [sdkSource.plugin] : [])],
     })
     ctxShape = buildShape(manifest)
     const built = nextBuild()

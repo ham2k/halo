@@ -536,7 +536,9 @@ export function settingsReviewReasons(manifest) {
 
 /// Everything wrong with a candidate bundle, as a list — an author fixing one
 /// problem per run is an author running this five times.
-export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName = false } = {}) {
+/// [maxApi] is the highest level a manifest may declare, this packer's own
+/// unless a caller builds against a newer SDK (h2kext-dev's `--sdk`).
+export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName = false, maxApi = H2KEXT_API_VERSION } = {}) {
   const problems = []
   const say = (m) => problems.push(`${source}: ${m}`)
 
@@ -559,8 +561,8 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
     say(`missing 'api' — declare the extension API this was built against (currently ${H2KEXT_API_VERSION})`)
   } else if (!Number.isInteger(manifest.api)) {
     say(`'api' must be an integer, not ${JSON.stringify(manifest.api)}`)
-  } else if (manifest.api > H2KEXT_API_VERSION) {
-    say(`'api' is ${manifest.api}, but this packer only knows ${H2KEXT_API_VERSION}`)
+  } else if (manifest.api > maxApi) {
+    say(`'api' is ${manifest.api}, but this packer only knows ${maxApi}`)
   }
 
   if (manifest.webSockets !== undefined) {

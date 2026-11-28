@@ -198,6 +198,7 @@ server, and `npx @ham2k/extension-tools --help` lists the commands.
 | `--dir <path>` | The extension directory; default the current one |
 | `--force-name` | Ham2K's own extensions; waives the key convention, as `h2kext-pack`'s does |
 | `--allow-origin <origin>` | A web page that may use the server besides the app's own web build, such as `http://10.0.0.5:8080`; repeatable |
+| `--sdk <path>` | A checkout of `@ham2k/extension-sdk` to build against instead of the one installed, for host calls no published SDK has yet, and your manifest may declare the checkout's API level. An SDK installed from npm will not do, as it carries no sources |
 
 `--entry` and `--inline` take what your `build.mjs` passes to `buildExtension`.
 Pass the same values, or the build you watch is not the build you ship.
