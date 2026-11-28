@@ -30,7 +30,7 @@ this page is built yet. Today every setting lives on the device, in
 | **Profile** | `profile:<profileId>` | yes | the operator's choices: most settings |
 | **Device** | `device:<deviceId>` | yes | this device's choices, kept in the account |
 | **Account** | `account` | yes | choices for every device on the account |
-| **Local** | — | **never** | sync, identity, developer tools, bookkeeping |
+| **Local** | — | **never** | sync, identity, developer tools |
 
 The first five form the cascade (§2). **Local** is outside it: a setting that
 lives there is pinned to it, read from it and nowhere else, and never leaves
@@ -105,6 +105,9 @@ Each setting declares:
 - **`defaultLevel`**: where a plain edit of a value still at its default lands
   (§2.1). Must be one of `levels`.
 - **`defaultValue`**: the built-in default.
+- **`hidden`**: the app keeps the value and syncs it like any setting, but
+  shows no field or level icon for it: an attribute of its level, not a
+  choice in Settings.
 
 Without a declaration a setting allows **profile, device and account**, with
 **profile** as its default; §3.1 writes that set plus a narrower level as
@@ -127,11 +130,12 @@ confirms each row.
 | Area | Levels | Default | Notes |
 |---|---|---|---|
 | Sync and identity: `syncEnabled`, `syncState`, sync device key, `peerDeviceId`/`Name`, `keychain.*`, `agentLink.grants`, `transferPulls` | local | local | §1 |
-| Developer: `developerMode`, `devMapInfo`, `extensionDevServer*`, `catTrafficLog*`, `experiments`, `showIdleMetrics`, `catalogSearchChannel` | local | local | |
+| Account attributes: `onboarding` status, `developerMode`, `experiments`, `lastSeenReleaseVersion`, `lastSeenTesterBuild` | account | account | Hidden; an account that has been onboarded, or turned developer mode or an experiment on, is so on every device. `onboarding` is keyed by flow (§3.3), and its Cloud Sync answer stays local: it is asked only of a device whose sync is off, which reads no account values. The `lastSeen*` pair records the newest release and tester notes dismissed on any device: a dismissal never lowers it, and an overlay shows only for a build newer than it, so devices running different builds do not show each other's notes again |
+| Developer: `devMapInfo`, `extensionDevServer*`, `catTrafficLog*`, `showIdleMetrics`, `catalogSearchChannel` | local | local | |
 | Updates: `automaticUpdateChecks`, `shorebirdTrack` | local | local | |
-| Bookkeeping: `lastSeen*`, `onboarding`, `update:*`, `quit:*`, `data_file_*`, extension store records, `claims*`, `statusBarNoticeHistory`, `cat:*` guards, `radioVfoState` | — | — | Not settings (§3.2) |
-| UI memory: `settingsOpenCategory`, `settingsSectionFolds`, `setFoldersOpen`, `commandPalettePicks`, `activitiesAllOptionsHidden` | — | — | Not settings (§3.2) |
-| Display: `fontScale`, `layoutDensity`, `homeNavExpanded` | device, account | device | |
+| Bookkeeping: `update:*`, `quit:*`, `data_file_*`, extension store records, `claims*`, `statusBarNoticeHistory`, `cat:*` guards, `radioVfoState` | — | — | Not settings (§3.2) |
+| UI memory: `homeNavExpanded`, `settingsOpenCategory`, `settingsSectionFolds`, `setFoldersOpen`, `commandPalettePicks`, `activitiesAllOptionsHidden` | — | — | Not settings (§3.2) |
+| Display: `fontScale`, `layoutDensity` | device, account | device | |
 | `keepDeviceAwake`, `themeMode`, `locale` | device, account, profile | device | |
 | Station inventory: the devices in `stationEquipment`, wiring, tags, the owner's order, the operator's microphone and headphones | device | device | A collection (§3.3); §3.4 |
 | Station configuration: positions, logging sets, the arrangement, the SO2R controller or mixer | profile on device | profile on device | §3.4 |
@@ -154,10 +158,12 @@ confirms each row.
 
 ### 3.2 Not every stored value is a setting
 
-Bookkeeping (what was last shown, what an import last fetched, a crash guard)
-and UI memory (which section was open) are state the app keeps, not choices
-the operator makes. They stay plain local prefs: no levels, no icon, never
-synced. A value whose loss on a new device would surprise nobody is state.
+Bookkeeping (what an import last fetched, a crash guard, the status bar's notice history),
+UI memory (which section was open, the view and the layout showing, the
+dock's front tabs and collapsed panes, pane sizes) and what the app fetches
+(spots) are state the app keeps, not choices the operator makes. They stay
+plain local state: no levels, no icon, never synced. A value whose loss on a
+new device would surprise nobody is state.
 
 ### 3.3 Collections
 
@@ -249,6 +255,10 @@ stored there. It syncs like the device level, so a device adopting its old id
 (§5.3) gets its positions back with its inventory. While every account has
 one profile, it behaves exactly as the device level would.
 
+The layered store leaves the equipment blob as it is; the split into
+inventory and configuration comes with the LoFi settings side, when the
+inventory first has somewhere to sync to.
+
 Once slots can name capabilities by role — a logical address such as
 `rotator#1` or `tag:main` ([station-model.md](station-model.md) §8), which each
 device resolves against its own inventory — a configuration that names only
@@ -336,15 +346,13 @@ entries.
   are its `_meta` entry, in its own scope, and the view's layouts are the
   scopes with a live `_meta`. Today's `<view>.layouts` list, one value naming
   them all, goes: two devices adding a layout at once would keep only one.
-  **Which one is showing** is device-level: a phone and a desktop show
-  different ones.
+  Which one is showing is local state (§3.2).
 - **A layout's arrangement** is one entry per part it stores today: the dock
   tree, the pane options and the view options, for each of the wide and narrow
   classes — six entries. Two devices editing different parts of one layout
   keep both edits; editing the same tree keeps the later one whole.
-- **Dock state** (the front tab, collapsed panes) and pane dimensions stay
-  device-level. They change on every tap, and syncing them would have two
-  devices pulling each other's tabs to the front.
+- **Dock state** (the front tab, collapsed panes) and pane sizes are local
+  state (§3.2), outside the layout's entries.
 
 ### 5.5 Stamps
 
@@ -544,9 +552,9 @@ An assistant reads and writes any level. `host.getSettings` adds, per setting,
 the level its value comes from and the values at each level;
 `host.updateSetting` takes an optional `level`, which must be one the setting
 allows; and an extension's own group is leveled like any other setting.
-Local settings are read-only: the ones `host.getSettings` returns today
-(`syncEnabled`, `developerMode`, `enabledExperiments`) stay readable, and no
-extension writes a local setting. This is new SDK surface, so it lands in an open API level
+Hidden and local settings are read-only: the ones `host.getSettings`
+returns today (`syncEnabled`, and the account's `developerMode` and
+`enabledExperiments`) stay readable, and no extension writes one. This is new SDK surface, so it lands in an open API level
 with its pages under `docs/extensions/`.
 
 ## 11. Not here yet
@@ -558,9 +566,7 @@ with its pages under `docs/extensions/`.
 
 ## 12. Open questions
 
-1. **Layouts (§5.4):** what of a layout syncs, and as how many entries; and
-   whether dock state and the layout showing are local state (§3.2) rather
-   than device-level, since syncing them pushes a record on every tap.
+1. **Layouts (§5.4):** what of a layout syncs, and as how many entries.
 2. **Joining an account (§6):** what a device with values of its own does on
    its first sync — proposed, the account switch's combine/replace question
    (take the account's settings, or push this device's stamped now). And
