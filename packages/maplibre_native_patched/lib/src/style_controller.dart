@@ -391,6 +391,27 @@ class StyleControllerNative extends StyleController
   }
 
   @override
+  Future<void> addImageFromPremultipliedRgba({
+    required String id,
+    required Uint8List pixels,
+    required int width,
+    required int height,
+    double pixelRatio = 1,
+  }) async {
+    if (_replaced) return;
+    await _map.setStyleImage(
+      id,
+      mln.PremultipliedRgba8Image(
+        width: width,
+        height: height,
+        stride: width * 4,
+        pixels: pixels,
+      ),
+      options: const StyleImageOptions().toMln(pixelRatio),
+    );
+  }
+
+  @override
   Future<void> removeImage(String id) async {
     // The image of a style that went away: the id may be taken on the style
     // that replaced it.

@@ -147,6 +147,16 @@ class StyleControllerWeb extends StyleController
     );
   }
 
+  /// The web map takes encoded images: see [addImage].
+  @override
+  Future<void> addImageFromPremultipliedRgba({
+    required String id,
+    required Uint8List pixels,
+    required int width,
+    required int height,
+    double pixelRatio = 1,
+  }) => throw UnsupportedError('Premultiplied pixels are for native maps.');
+
   @override
   Future<void> removeImage(String id) async {
     // The image of a style that went away: the id may be taken on the style

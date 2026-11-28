@@ -8,10 +8,23 @@
 // side can't read: a change to one is a change to the other.
 
 import 'map_marker_data.dart';
+import 'native_map_images.dart' show nativePillImageId;
 
 const nativeShapesSource = 'halo-shapes';
 const nativeLinesSource = 'halo-lines';
 const nativeMarkersSource = 'halo-markers';
+
+/// The glyph markers (a reference's program icon, the location pin, the GPS
+/// dot), each drawn from its own image.
+const nativeIconsSource = 'halo-marker-icons';
+
+/// The log's Show Callsigns pills, and the current QSO's apart from them: a
+/// keystroke moves only that one, and a source re-tiles whole when it changes.
+const nativePillsSource = 'halo-marker-pills';
+const nativePillsHighlightSource = 'halo-marker-pills-highlight';
+
+/// The layers a tap or a hover finds a marker in, topmost first.
+const nativeMarkerLayers = ['halo-marker-icons', 'halo-marker-pills-highlight', 'halo-markers-highlight', 'halo-markers', 'halo-marker-pills'];
 
 const _dashedOpacity = 0.8;
 const _fillOpacity = 0.18;
@@ -123,6 +136,32 @@ List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
       'circle-stroke-opacity': opacity,
     },
   };
+  // Every symbol drawn, however crowded: a collision-placed one would take
+  // its contact off the map. In the host's order, not the screen's.
+  Map<String, Object?> symbols(String id, String source, {required Object size, required Object opacity}) => {
+    'id': id,
+    'type': 'symbol',
+    'source': source,
+    'layout': {
+      'icon-image': ['get', 'image'],
+      'icon-size': size,
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'symbol-z-order': 'source',
+    },
+    'paint': {'icon-opacity': opacity},
+  };
+  // A pill shrinks less than a dot (mapPillSmallScale): a call drawn at half
+  // size is no longer one anyone can read.
+  const pillSize = [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    mapMarkerSmallAtZoom,
+    mapPillSmallScale,
+    mapMarkerFullAtZoom,
+    1,
+  ];
   return [
     // A suggestion's edge, dotted: round caps on zero-length dashes, in its
     // own layer under every solid one, since line-dasharray cannot be set
@@ -176,21 +215,68 @@ List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
       'paint': {'line-color': _color, 'line-width': 2, 'line-opacity': _fading(paint.fades?.solidShapes, _edgeOpacity)},
     },
     line('halo-lines', highlight: false, width: 1.5, opacity: paint.linesOpacity * (highlighted ? mapDimmedOpacity : 1)),
+    // Under the dots, so a QTH is never buried under the contacts' pills.
+    symbols('halo-marker-pills', nativePillsSource, size: pillSize, opacity: markerOpacity),
     circles('halo-markers', highlight: false, opacity: markerOpacity),
     line('halo-lines-highlight', highlight: true, width: 6, opacity: paint.linesOpacity),
     circles('halo-markers-highlight', highlight: true, opacity: 1),
+    symbols('halo-marker-pills-highlight', nativePillsHighlightSource, size: pillSize, opacity: 1),
+    // Last, so a glyph is never buried under a plain dot on its spot.
+    symbols('halo-marker-icons', nativeIconsSource, size: _scaledWithZoom(1), opacity: markerOpacity),
   ];
 }
 
-/// The markers as the circle layers draw them. Sizes are outer diameters,
-/// and the stroke goes outward from the radius, so the radius makes room for
-/// it. A marker with a glyph keeps the glyph's diameter: at the plain size it
-/// would look like a suggestion dot of the same colour.
-Map<String, Object?> nativeMarkersJson(List<MapMarkerData> markers) => {
-  'type': 'FeatureCollection',
-  'features': [for (final marker in markers) _markerFeature(marker)],
-};
+/// The markers, each in the source of the layer that draws it: a glyph's
+/// marker as its image when [registered] says the map has it, a marker with
+/// a label colour as its pill (see [nativePillImageId]) likewise, and the
+/// rest, or a glyph or pill the map has no image for, as a dot.
+({Map<String, Object?> dots, Map<String, Object?> icons, Map<String, Object?> pills, Map<String, Object?> highlightPills}) nativeMarkerSources(
+  List<MapMarkerData> markers, {
+  required bool Function(String imageId) registered,
+  required double pillRatio,
+}) {
+  final dots = <Map<String, Object?>>[];
+  final icons = <Map<String, Object?>>[];
+  final pills = <Map<String, Object?>>[];
+  final highlightPills = <Map<String, Object?>>[];
+  for (final marker in markers) {
+    final geometry = {
+      'type': 'Point',
+      'coordinates': [marker.longitude, marker.latitude],
+    };
+    final glyph = marker.glyph?.image;
+    if (glyph != null && registered(glyph.id)) {
+      icons.add({
+        'type': 'Feature',
+        'geometry': geometry,
+        'properties': {'id': marker.id, 'steady': !marker.dimsBehindHighlight, 'fades': marker.fadesWithZoom, 'image': glyph.id},
+      });
+      continue;
+    }
+    if (marker.labelColor != null && registered(nativePillImageId(marker, pillRatio))) {
+      (marker.highlight ? highlightPills : pills).add({
+        'type': 'Feature',
+        'geometry': geometry,
+        'properties': {
+          'id': marker.id,
+          'steady': !marker.dimsBehindHighlight,
+          'highlight': marker.highlight,
+          'fades': marker.fadesWithZoom,
+          'image': nativePillImageId(marker, pillRatio),
+        },
+      });
+      continue;
+    }
+    dots.add(_markerFeature(marker));
+  }
+  Map<String, Object?> collection(List<Map<String, Object?>> features) => {'type': 'FeatureCollection', 'features': features};
+  return (dots: collection(dots), icons: collection(icons), pills: collection(pills), highlightPills: collection(highlightPills));
+}
 
+/// A marker as the circle layers draw it. Sizes are outer diameters, and the
+/// stroke goes outward from the radius, so the radius makes room for it. A
+/// marker that wanted a glyph keeps the glyph's diameter: at the plain size
+/// it would look like a suggestion dot of the same colour.
 Map<String, Object?> _markerFeature(MapMarkerData marker) {
   final image = marker.glyph?.image;
   final glyphSize = image == null ? 0.0 : image.width / image.pixelRatio;

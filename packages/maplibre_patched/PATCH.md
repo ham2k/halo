@@ -32,6 +32,8 @@ built from mln-rs, the Rust port, which draws the style spec's globe:
 ## Style
 
 - `StyleController.setSky` sends the style spec's `sky`.
+- `StyleController.addImageFromPremultipliedRgba` takes premultiplied
+  pixels as they are, on native maps.
 - `StyleController.setGlobeShading` sends the engine's own `globe-shading`
   root property (see `maplibre_native_ffi_patched/PATCH.md`); the web map
   ignores it.

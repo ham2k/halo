@@ -330,6 +330,18 @@ abstract class StyleController implements Listenable {
     }
   }
 
+  /// Add an image of premultiplied RGBA [pixels], [width] by [height], rows
+  /// packed. See [addImage] for [pixelRatio]. Native maps only: they take
+  /// these pixels as they are, where a [dart:ui Image](Image) made from them
+  /// would be read back with its alpha applied again.
+  Future<void> addImageFromPremultipliedRgba({
+    required String id,
+    required Uint8List pixels,
+    required int width,
+    required int height,
+    double pixelRatio = 1,
+  });
+
   /// Removes an image from the map
   Future<void> removeImage(String id);
 

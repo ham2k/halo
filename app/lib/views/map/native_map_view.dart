@@ -5,17 +5,19 @@
 // drawn into a Flutter texture through the `maplibre` package, with no
 // webview. It draws the style's globe itself, so the projection toggle works
 // as it does on the GL JS backends. It covers the basemap, the projection,
-// the markers as dots, lines, reference shapes and their zoom fades, the
-// highlight, the camera's fit and moves, and snapshots; the glyphs, pills,
-// popups, credits and grayline that map_gl_script.dart draws are not ported
-// yet.
+// the markers as dots, glyphs and callsign pills, their popups, lines,
+// reference shapes and their zoom fades, the highlight, the camera's fit and
+// moves, and snapshots; the credits and grayline that map_gl_script.dart
+// draws are not ported yet.
 
 import 'dart:async';
+import 'dart:math' show sqrt2;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:halo_core/halo_core.dart' show GridLocation;
+import 'package:halo_widgets/halo_widgets.dart' show Space;
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre/maplibre.dart' as ml;
 
@@ -23,6 +25,7 @@ import '../../services/map_error_reporter.dart';
 import 'map_gl_script.dart' show mapSky, paintMapSpaceBackground;
 import 'map_marker_data.dart';
 import 'map_zoom_controller.dart';
+import 'native_map_images.dart';
 import 'native_map_layers.dart';
 import 'native_map_poles.dart';
 
@@ -109,6 +112,29 @@ class _NativeMapViewState extends State<NativeMapView> {
   /// The lines cut where MapLibre's tiles end: the parts it draws, and the
   /// polar parts drawn over the globe (native_map_poles.dart).
   late var _split = nativeSplitAtPoles(widget.lines);
+
+  /// The images HaLo's symbol layers draw, by id, registered on the style on
+  /// show; a new style starts with none.
+  final _images = <String>{};
+
+  /// Image pixels per logical pixel for the pills, from the screen.
+  double _pillRatio = 2;
+
+  /// The marker whose popup is open, while it is still on the map.
+  String? _popupId;
+  MapMarkerData? get _popup => _popupId == null ? null : widget.markers.where((marker) => marker.id == _popupId).firstOrNull;
+
+  /// Whether the pointer is over a marker, for the hand cursor; a query
+  /// for it is in flight while [_hoverBusy], and [_hoverPending] is where
+  /// the pointer went since.
+  bool _hovering = false;
+  bool _hoverBusy = false;
+  bool _pointerInside = false;
+
+  /// Whether a button is down on the map: a drag shows the map's own
+  /// cursor, whatever it passes over.
+  bool _pressed = false;
+  Offset? _hoverPending;
 
   MapCameraPosition? _reportedCamera;
   MapOrientation _orientation = MapOrientation.northUp;
@@ -335,7 +361,7 @@ class _NativeMapViewState extends State<NativeMapView> {
     final camera = _controller?.camera;
     final size = _mapKey.currentContext?.size;
     if (camera == null || size == null) return null;
-    return (camera: _haloCamera(camera), viewport: size, popup: null);
+    return (camera: _haloCamera(camera), viewport: size, popup: _popup?.id);
   }
 
   // ---- Snapshots ----
@@ -391,6 +417,7 @@ class _NativeMapViewState extends State<NativeMapView> {
   /// snapshot waits for them.
   void _unready() {
     _busy();
+    _images.clear();
     // A style setup still running belongs to the style being replaced.
     _styleGeneration++;
     _style = null;
@@ -398,7 +425,126 @@ class _NativeMapViewState extends State<NativeMapView> {
     if (_ready.isCompleted) _ready = Completer<void>()..future.ignore();
   }
 
+  // ---- Taps and the pointer ----
+
+  /// The marker drawn topmost at [point], if any: the engine answers
+  /// topmost first. A query that fails is reported, and finds nothing.
+  Future<String?> _markerAt(Offset point) async {
+    final controller = _controller;
+    if (controller == null || _style == null) return null;
+    final List<ml.RenderedFeature> hits;
+    try {
+      hits = await controller.queryRenderedFeatures(ml.QueryGeometry.point(point), layerIds: nativeMarkerLayers);
+    } on Object catch (error, stack) {
+      MapErrorReporter.report(backend: 'native', kind: 'query-failed', message: '$error', stack: stack);
+      return null;
+    }
+    for (final hit in hits) {
+      final id = hit.properties['id'];
+      if (id is String && widget.markers.any((marker) => marker.id == id)) return id;
+    }
+    return null;
+  }
+
+  /// A tap on a marker opens its popup; anywhere else closes it.
+  Future<void> _onClick(ml.MapEventClick event) async {
+    final id = await _markerAt(event.screenPoint);
+    if (mounted && id != _popupId) setState(() => _popupId = id);
+  }
+
+  /// One query at a time while the pointer moves, each for where it went
+  /// last: a query per pointer event would queue faster than the engine
+  /// answers.
+  void _onPointerMove(ml.MapEventPointerMove event) {
+    _hoverPending = event.screenPoint;
+    if (!_hoverBusy) unawaited(_hover());
+  }
+
+  Future<void> _hover() async {
+    _hoverBusy = true;
+    try {
+      for (var point = _hoverPending; point != null; point = _hoverPending) {
+        _hoverPending = null;
+        final over = await _markerAt(point) != null;
+        if (!mounted) return;
+        // An answer that arrives after the pointer left is about nowhere.
+        if (_pointerInside && over != _hovering) setState(() => _hovering = over);
+      }
+    } finally {
+      _hoverBusy = false;
+    }
+  }
+
   // ---- The style and the data ----
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ratio = nativePillPixelRatio(MediaQuery.devicePixelRatioOf(context));
+    if (ratio == _pillRatio) return;
+    // A screen of another density: the pills are drawn again for it.
+    _pillRatio = ratio;
+    if (_style != null) unawaited(_updateData());
+  }
+
+  String? _imageIdOf(MapMarkerData marker) => marker.glyph?.image.id ?? (marker.labelColor != null ? nativePillImageId(marker, _pillRatio) : null);
+
+  /// Registers on [style] the glyph and pill images that [markers] draw and
+  /// it lacks. One that can't be made is reported, and its marker draws as a
+  /// dot.
+  Future<void> _registerImages(ml.StyleController style, List<MapMarkerData> markers, int generation) async {
+    final missing = <String, MapMarkerData>{};
+    for (final marker in markers) {
+      if (_imageIdOf(marker) case final id? when !_images.contains(id)) missing[id] = marker;
+    }
+    // A few at a time: one after another, a log's worth of pills takes
+    // seconds; all at once, they all hold their pictures together.
+    final entries = missing.entries.toList();
+    for (var start = 0; start < entries.length; start += 32) {
+      if (generation != _styleGeneration || !mounted) return;
+      await Future.wait([for (final MapEntry(key: id, value: marker) in entries.skip(start).take(32)) _registerImage(style, id, marker, generation)]);
+    }
+  }
+
+  Future<void> _registerImage(ml.StyleController style, String id, MapMarkerData marker, int generation) async {
+    try {
+      if (marker.glyph?.image case final glyph?) {
+        await style.addImageFromPremultipliedRgba(id: id, pixels: glyph.rgba, width: glyph.width, height: glyph.height, pixelRatio: glyph.pixelRatio);
+      } else {
+        final image = await nativePillImage(marker, _pillRatio);
+        try {
+          await style.addImageFromUiImage(id: id, image: image, pixelRatio: _pillRatio);
+        } finally {
+          image.dispose();
+        }
+      }
+      if (generation == _styleGeneration) _images.add(id);
+    } on Object catch (error) {
+      MapErrorReporter.report(backend: 'native', kind: 'image-failed', message: 'could not register $id: $error');
+    }
+  }
+
+  /// Drops the images no marker draws any more: the current QSO's pill
+  /// changes with every keystroke, and each spelling would otherwise stay
+  /// registered.
+  void _releaseImages(ml.StyleController style, List<MapMarkerData> markers) {
+    final used = {for (final marker in markers) _imageIdOf(marker)};
+    for (final id in _images.where((id) => !used.contains(id)).toList()) {
+      _images.remove(id);
+      unawaited(style.removeImage(id));
+    }
+  }
+
+  /// The markers' four sources' data, each marker in the one that draws it.
+  List<(String, Map<String, Object?>)> _markerSources(List<MapMarkerData> markers) {
+    final sources = nativeMarkerSources(markers, registered: _images.contains, pillRatio: _pillRatio);
+    return [
+      (nativeMarkersSource, sources.dots),
+      (nativeIconsSource, sources.icons),
+      (nativePillsSource, sources.pills),
+      (nativePillsHighlightSource, sources.highlightPills),
+    ];
+  }
 
   @override
   void didUpdateWidget(NativeMapView old) {
@@ -419,6 +565,7 @@ class _NativeMapViewState extends State<NativeMapView> {
     }
     if (old.projection != widget.projection) _applyProjection();
     if (!identical(old.lines, widget.lines)) _split = nativeSplitAtPoles(widget.lines);
+    if (_popupId != null && _popup == null) _popupId = null;
     final dataChanged = !identical(old.markers, widget.markers) || !identical(old.lines, widget.lines) || !identical(old.shapes, widget.shapes);
     if (dataChanged) _updateData();
     if (dataChanged || old.zoomFades != widget.zoomFades) _applyPaint();
@@ -471,7 +618,11 @@ class _NativeMapViewState extends State<NativeMapView> {
       final steps = <Future<void> Function()>[
         () => style.sources.add(ml.GeoJsonSource.data(id: nativeShapesSource, data: .json(nativeShapesJson(shapes)))),
         () => style.sources.add(ml.GeoJsonSource.data(id: nativeLinesSource, data: .json(nativeLinesJson(split.tiled)))),
-        () => style.sources.add(ml.GeoJsonSource.data(id: nativeMarkersSource, data: .json(nativeMarkersJson(markers)))),
+        () async {
+          for (final (id, json) in _markerSources(markers)) {
+            await style.sources.add(ml.GeoJsonSource.data(id: id, data: .json(json)));
+          }
+        },
         for (final json in nativeMapLayers(paintedWith))
           () {
             final layer = ml.StyleLayer.fromJson(json);
@@ -491,33 +642,63 @@ class _NativeMapViewState extends State<NativeMapView> {
     _style = style;
     _layers.addAll(layers);
     _painted = paintedWith;
-    // What was just added draws next; a snapshot waits for that to settle.
-    _busy();
-    ready.complete();
     _fitToData();
     _reportCamera();
     _applyPaint();
-    if (!identical(markers, widget.markers) || !identical(lines, widget.lines) || !identical(shapes, widget.shapes)) {
-      await _updateData();
+    // The markers are dots until their glyphs and pills are drawn; the first
+    // pass of the data draws them, and sends whatever changed meanwhile. The
+    // map is ready once it has, so a picture never catches the dots.
+    await _updateData();
+    if (generation != _styleGeneration || !mounted) return;
+    // What was just added draws next; a snapshot waits for that to settle.
+    _busy();
+    if (!ready.isCompleted) ready.complete();
+  }
+
+  /// Whether [_sendData] is running, and whether the data changed since it
+  /// started.
+  bool _updating = false;
+  bool _updateAgain = false;
+
+  /// Sends the data, one pass at a time, the latest data winning: a pass
+  /// that draws new pills takes longer than one that draws none, and two at
+  /// once would let the older finish last, or release an image the newer
+  /// one draws with.
+  Future<void> _updateData() async {
+    if (_updating) {
+      _updateAgain = true;
+      return;
+    }
+    _updating = true;
+    try {
+      do {
+        _updateAgain = false;
+        await _sendData();
+      } while (_updateAgain && mounted);
+    } finally {
+      _updating = false;
     }
   }
 
   /// Sends the data to a style that has HaLo's sources, stopping if that
   /// style is replaced meanwhile; the next one gets it as it loads.
-  Future<void> _updateData() async {
+  Future<void> _sendData() async {
     final style = _style;
     if (style == null) return;
     final generation = _styleGeneration;
     _busy();
     _fitToData();
+    final markers = widget.markers;
+    await _registerImages(style, markers, generation);
     for (final (id, json) in [
       (nativeShapesSource, nativeShapesJson(widget.shapes)),
       (nativeLinesSource, nativeLinesJson(_split.tiled)),
-      (nativeMarkersSource, nativeMarkersJson(widget.markers)),
+      ..._markerSources(markers),
     ]) {
       if (generation != _styleGeneration || !identical(style, _style)) return;
       await style.sources.updateGeoJsonData(id, .json(json));
     }
+    if (generation == _styleGeneration && identical(style, _style)) _releaseImages(style, markers);
   }
 
   @override
@@ -530,28 +711,51 @@ class _NativeMapViewState extends State<NativeMapView> {
       _framed(
         RepaintBoundary(
           key: _mapKey,
-          child: ml.MapLibreMap(
-            key: ValueKey(widget.isDark),
-            options: ml.MapOptions(
-              style: .url(_shownStyle(widget)),
-              initCamera: _initCamera,
-              movements: const ml.MapMovements(rotate: _turning, pitch: _turning),
+          child: _cursor(
+            ml.MapLibreMap(
+              key: ValueKey(widget.isDark),
+              options: ml.MapOptions(
+                style: .url(_shownStyle(widget)),
+                initCamera: _initCamera,
+                movements: const ml.MapMovements(rotate: _turning, pitch: _turning),
+              ),
+              onMapCreated: (controller) => _controller = controller,
+              onStyleLoaded: _onStyleLoaded,
+              onCameraMoveStart: (_) => _busy(),
+              onCameraMove: _onCameraMove,
+              onCameraMoveEnd: _onCameraMoveEnd,
+              onIdle: (_) => _onIdle(),
+              onError: _onError,
+              // A framed map is a picture: its postcard draws the popup.
+              onClick: widget.frame == null ? _onClick : null,
+              onPointerMove: widget.frame == null ? _onPointerMove : null,
+              children: [
+                if (widget.projection == MapProjection.globe && _split.polar.isNotEmpty)
+                  NativePolarLines(arcs: _split.polar, opacity: nativeLinesOpacity(widget.lines), highlighted: _paint.highlighted),
+                if (_popup case final marker? when widget.frame == null) _NativePopup(marker: marker),
+              ],
             ),
-            onMapCreated: (controller) => _controller = controller,
-            onStyleLoaded: _onStyleLoaded,
-            onCameraMoveStart: (_) => _busy(),
-            onCameraMove: _onCameraMove,
-            onCameraMoveEnd: _onCameraMoveEnd,
-            onIdle: (_) => _onIdle(),
-            onError: _onError,
-            children: [
-              if (widget.projection == MapProjection.globe && _split.polar.isNotEmpty)
-                NativePolarLines(arcs: _split.polar, opacity: nativeLinesOpacity(widget.lines), highlighted: _paint.highlighted),
-            ],
           ),
         ),
       ),
     ],
+  );
+
+  /// The hand over a marker, as the GL map shows it; elsewhere, the map's own.
+  Widget _cursor(Widget map) => MouseRegion(
+    cursor: _hovering && !_pressed ? SystemMouseCursors.click : MouseCursor.defer,
+    onEnter: (_) => _pointerInside = true,
+    onExit: (_) {
+      _pointerInside = false;
+      _hoverPending = null;
+      if (_hovering) setState(() => _hovering = false);
+    },
+    child: Listener(
+      onPointerDown: (_) => setState(() => _pressed = true),
+      onPointerUp: (_) => setState(() => _pressed = false),
+      onPointerCancel: (_) => setState(() => _pressed = false),
+      child: map,
+    ),
   );
 
   /// A framed map lays out at the frame's size whatever space it is given,
@@ -592,4 +796,227 @@ class _SpacePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SpacePainter oldDelegate) => false;
+}
+
+/// How far from its marker a popup's tip ends: the GL script's popup
+/// offset, and for a corner anchor, as GL scales it, that offset along the
+/// diagonal.
+const _popupOffset = 12.0;
+final _popupCornerOffset = (_popupOffset / sqrt2).roundToDouble();
+
+/// Where a popup sits against its marker, as GL's Popup names its anchors:
+/// the side of the popup that faces the marker.
+enum _PopupAnchor { bottom, top, left, right, bottomLeft, bottomRight, topLeft, topRight }
+
+/// The open popup over its marker, in a [ml.MapLibreMap]'s children, where
+/// the map's controller and the camera of the frame on screen are at hand:
+/// it moves with the map's image, frame by frame. Above its marker unless
+/// that leaves the map, then turned the way GL's Popup turns, which needs
+/// the popup's size: it is measured on its first frame, unseen.
+class _NativePopup extends StatefulWidget {
+  final MapMarkerData marker;
+
+  const _NativePopup({required this.marker});
+
+  @override
+  State<_NativePopup> createState() => _NativePopupState();
+}
+
+class _NativePopupState extends State<_NativePopup> {
+  final _measured = GlobalKey();
+  Size? _size;
+
+  @override
+  void didUpdateWidget(_NativePopup old) {
+    super.didUpdateWidget(old);
+    if (old.marker.id != widget.marker.id) _size = null;
+  }
+
+  /// GL's Popup `_getAnchor`: below the marker when it doesn't fit above,
+  /// above when it doesn't fit below, and to one side near an edge.
+  static _PopupAnchor _anchorFor(Offset at, Size popup, Size map) {
+    final vertical = at.dy - _popupOffset < popup.height
+        ? 'top'
+        : at.dy > map.height - popup.height
+        ? 'bottom'
+        : '';
+    final horizontal = at.dx < popup.width / 2
+        ? 'left'
+        : at.dx > map.width - popup.width / 2
+        ? 'right'
+        : '';
+    return switch ((vertical, horizontal)) {
+      ('top', 'left') => _PopupAnchor.topLeft,
+      ('top', 'right') => _PopupAnchor.topRight,
+      ('bottom', 'left') => _PopupAnchor.bottomLeft,
+      ('bottom', 'right') => _PopupAnchor.bottomRight,
+      ('top', _) => _PopupAnchor.top,
+      ('', 'left') => _PopupAnchor.left,
+      ('', 'right') => _PopupAnchor.right,
+      _ => _PopupAnchor.bottom,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = ml.MapController.maybeOf(context);
+    // Read for the rebuild on every frame the camera moves.
+    ml.CameraPosition.maybeOf(context);
+    if (controller == null) return const SizedBox.shrink();
+    final at = controller.toScreenLocation(ml.Geographic(lon: widget.marker.longitude, lat: widget.marker.latitude));
+    final size = _size;
+    if (size == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final measured = _measured.currentContext?.size;
+        if (mounted && measured != null) setState(() => _size = measured);
+      });
+    }
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final anchor = size == null ? _PopupAnchor.bottom : _anchorFor(at, size, constraints.biggest);
+          final corner = _popupCornerOffset;
+          // The offset from the marker, and how far the popup is shifted by
+          // its own size, per anchor: GL's anchorTranslate and offsets.
+          final (offset, shift) = switch (anchor) {
+            _PopupAnchor.bottom => (const Offset(0, -_popupOffset), const Offset(-0.5, -1)),
+            _PopupAnchor.top => (const Offset(0, _popupOffset), const Offset(-0.5, 0)),
+            _PopupAnchor.left => (const Offset(_popupOffset, 0), const Offset(0, -0.5)),
+            _PopupAnchor.right => (const Offset(-_popupOffset, 0), const Offset(-1, -0.5)),
+            _PopupAnchor.bottomLeft => (Offset(corner, -corner), const Offset(0, -1)),
+            _PopupAnchor.bottomRight => (Offset(-corner, -corner), const Offset(-1, -1)),
+            _PopupAnchor.topLeft => (Offset(corner, corner), Offset.zero),
+            _PopupAnchor.topRight => (Offset(-corner, corner), const Offset(-1, 0)),
+          };
+          return SizedBox.expand(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: at.dx + offset.dx,
+                  top: at.dy + offset.dy,
+                  child: FractionalTranslation(
+                    translation: shift,
+                    child: Opacity(
+                      opacity: size == null ? 0 : 1,
+                      child: KeyedSubtree(
+                        key: _measured,
+                        child: _GlPopup(marker: widget.marker, anchor: anchor),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// MapLibre GL's popup as the webview map shows it (maplibre-gl.css, with
+/// mapbox_webview_map_view.dart's padding and corners, and the GL script's
+/// `showPopup`): white, a faint shadow, its tip on the side that faces the
+/// marker, square at a corner anchor's corner; 13-pixel text in #333, the
+/// title bold, the band bold in its colour. Not the app's theme: it matches
+/// the other backend's map.
+class _GlPopup extends StatelessWidget {
+  final MapMarkerData marker;
+  final _PopupAnchor anchor;
+
+  const _GlPopup({required this.marker, required this.anchor});
+
+  @override
+  Widget build(BuildContext context) {
+    const bold = TextStyle(fontWeight: FontWeight.w700);
+    const round = Radius.circular(8);
+    final hasDetail = marker.popupDetailPrefix.isNotEmpty || marker.popupBand.isNotEmpty || marker.popupDetailSuffix.isNotEmpty;
+    final card = Container(
+      constraints: const BoxConstraints(maxWidth: 240),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: Space.sm),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.only(
+          topLeft: anchor == _PopupAnchor.topLeft ? Radius.zero : round,
+          topRight: anchor == _PopupAnchor.topRight ? Radius.zero : round,
+          bottomLeft: anchor == _PopupAnchor.bottomLeft ? Radius.zero : round,
+          bottomRight: anchor == _PopupAnchor.bottomRight ? Radius.zero : round,
+        ),
+        boxShadow: const [BoxShadow(color: Color(0x1A000000), offset: Offset(0, 1), blurRadius: 2)],
+      ),
+      child: DefaultTextStyle(
+        style: const TextStyle(fontSize: 13, color: Color(0xFF333333)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(marker.popupTitle.isEmpty ? marker.label : marker.popupTitle, style: bold),
+            if (hasDetail)
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: marker.popupDetailPrefix),
+                    TextSpan(
+                      text: marker.popupBand,
+                      style: bold.copyWith(color: marker.color),
+                    ),
+                    TextSpan(text: marker.popupDetailSuffix),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    final sideways = anchor == _PopupAnchor.left || anchor == _PopupAnchor.right;
+    final tip = CustomPaint(
+      size: switch (anchor) {
+        _PopupAnchor.bottom || _PopupAnchor.top => const Size(20, 10),
+        _PopupAnchor.left || _PopupAnchor.right => const Size(10, 20),
+        _ => const Size(10, 10),
+      },
+      painter: _PopupTipPainter(anchor),
+    );
+    final tipFirst = switch (anchor) {
+      _PopupAnchor.top || _PopupAnchor.topLeft || _PopupAnchor.topRight || _PopupAnchor.left => true,
+      _ => false,
+    };
+    final align = switch (anchor) {
+      _PopupAnchor.bottomLeft || _PopupAnchor.topLeft => CrossAxisAlignment.start,
+      _PopupAnchor.bottomRight || _PopupAnchor.topRight => CrossAxisAlignment.end,
+      _ => CrossAxisAlignment.center,
+    };
+    final children = tipFirst ? [tip, card] : [card, tip];
+    return sideways
+        ? Row(mainAxisSize: MainAxisSize.min, children: children)
+        : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align, children: children);
+  }
+}
+
+/// The popup's tip: a white triangle pointing at the marker, as GL's
+/// border-drawn one; a right triangle at a corner anchor.
+class _PopupTipPainter extends CustomPainter {
+  final _PopupAnchor anchor;
+
+  const _PopupTipPainter(this.anchor);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (w, h) = (size.width, size.height);
+    final points = switch (anchor) {
+      _PopupAnchor.bottom => [Offset.zero, Offset(w, 0), Offset(w / 2, h)],
+      _PopupAnchor.top => [Offset(0, h), Offset(w, h), Offset(w / 2, 0)],
+      _PopupAnchor.left => [Offset(w, 0), Offset(w, h), Offset(0, h / 2)],
+      _PopupAnchor.right => [Offset.zero, Offset(0, h), Offset(w, h / 2)],
+      _PopupAnchor.bottomLeft => [Offset.zero, Offset(w, 0), Offset(0, h)],
+      _PopupAnchor.bottomRight => [Offset.zero, Offset(w, 0), Offset(w, h)],
+      _PopupAnchor.topLeft => [Offset.zero, Offset(0, h), Offset(w, h)],
+      _PopupAnchor.topRight => [Offset(w, 0), Offset(0, h), Offset(w, h)],
+    };
+    canvas.drawPath(Path()..addPolygon(points, true), Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_PopupTipPainter oldDelegate) => oldDelegate.anchor != anchor;
 }
