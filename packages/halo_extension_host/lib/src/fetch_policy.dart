@@ -35,6 +35,8 @@ const servicesProxiedHosts = {
   'www.rozhledny.eu',
   'www.parksnpeaks.org',
   'mobiletracker.stateqso.com',
+  // URE's DME map data, the one path the proxy routes on that host.
+  'diplomas.ure.es',
 };
 
 /// Single paths a WEB build reaches through services.ham2k.net, by host, on
