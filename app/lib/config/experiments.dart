@@ -30,6 +30,10 @@ const kReviewExperiment = 'review';
 /// those files already brought in (docs/design/imports.md).
 const kImportVaultExperiment = 'vault';
 
+/// Layered settings (docs/design/settings.md): the settings groups read and
+/// written through the levels of the cascade instead of one flat map each.
+const kSettingsExperiment = 'settings';
+
 class ExperimentDefinition {
   final String key;
   final String name;

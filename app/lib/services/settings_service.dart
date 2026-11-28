@@ -28,6 +28,8 @@ import 'network_settings.dart';
 import 'cw_message_set.dart';
 import 'edition_keychain.dart';
 import 'onboarding_flows.dart';
+import 'settings/settings_groups.dart';
+import '../config/experiments.dart' show kSettingsExperiment;
 
 // Importers of this file name a flow in the same breath as the calls that
 // take one.
@@ -169,6 +171,7 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
 
   static Future<SettingsService> load() async {
     final settings = SettingsService(await SharedPreferences.getInstance());
+    await settings.settingsGroupsReady;
     // The very first frame formats locators correctly, rather than repainting
     // once something happens to change a setting.
     GridPrecision.configure(settings.gridPrecision);
@@ -190,39 +193,40 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   static const radioGroup = 'radio';
   static const stationInfoGroup = 'stationInfo';
 
-  String _groupPrefsKey(String group) => 'settings.$group';
+  /// Where the groups are kept: the flat `settings.<group>` maps, or the
+  /// layered store while EXP SETTINGS is on (settings/settings_groups.dart).
+  late SettingsGroups _groups = _openGroups();
 
-  Map<String, dynamic> settingsGroup(String group) => jsonMapPref(_groupPrefsKey(group));
+  SettingsGroups _openGroups() => SettingsGroups.open(_prefs, layered: experimentEnabled(kSettingsExperiment), readMap: jsonMapPref);
+
+  @visibleForTesting
+  SettingsGroups get debugSettingsGroups => _groups;
+
+  /// Completes once opening the groups' store has persisted what it copied.
+  Future<void> get settingsGroupsReady => _groups.ready;
+
+  Map<String, dynamic> settingsGroup(String group) => _groups.group(group);
 
   dynamic settingValue(String group, String key) => settingsGroup(group)[key];
 
   /// [group] as stored, undecoded — the same instance until the group is
   /// written, so a reader on a hot path can keep what it decoded for as long
   /// as this stays [identical].
-  Object? storedSettingsGroup(String group) => _prefs.get(_groupPrefsKey(group));
+  Object? storedSettingsGroup(String group) => _groups.stored(group);
 
-  Future<void> setSettingValue(String group, String key, dynamic value) async {
-    await _prefs.setString(_groupPrefsKey(group), jsonEncode({...settingsGroup(group), key: value}));
-    notifyListeners();
-  }
+  Future<void> setSettingValue(String group, String key, dynamic value) => updateSettingsGroup(group, {key: value});
 
   /// Batch form of [setSettingValue]: one write, one notify.
   Future<void> updateSettingsGroup(String group, Map<String, dynamic> changes) async {
     if (changes.isEmpty) return;
-    await _prefs.setString(_groupPrefsKey(group), jsonEncode({...settingsGroup(group), ...changes}));
+    await _groups.update(group, changes);
     notifyListeners();
   }
 
   /// Every extension-owned settings group (`settings.extension_<key>`),
   /// keyed by the bare `extension_<key>` group name — for the extension
   /// bridge's getSettings read view.
-  Map<String, Map<String, dynamic>> extensionSettingsGroups() {
-    const prefix = 'settings.extension_';
-    return {
-      for (final prefsKey in _prefs.getKeys())
-        if (prefsKey.startsWith(prefix)) prefsKey.substring('settings.'.length): jsonMapPref(prefsKey),
-    };
-  }
+  Map<String, Map<String, dynamic>> extensionSettingsGroups() => _groups.extensionGroups();
 
   /// Copies every prefs-side record of [from] onto [to], leaving [from]
   /// untouched — the halves of an extension's identity that live outside the
@@ -239,10 +243,8 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   /// operator made under the NEW key with one they made under the old is the
   /// worse mistake.
   Future<void> copyExtensionRecords({required String from, required String to}) async {
-    final group = _prefs.getString('settings.extension_$from');
-    if (group != null && _prefs.getString('settings.extension_$to') == null) {
-      await _prefs.setString('settings.extension_$to', group);
-    }
+    final group = settingsGroup('extension_$from');
+    if (group.isNotEmpty && settingsGroup('extension_$to').isEmpty) await _groups.update('extension_$to', group);
     // A panel's key is the extension's own or prefixed with it, which is what
     // makes the leading segment safe to rewrite.
     // And a docked panel's values, which hang off its panel id instead.
@@ -277,7 +279,7 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   /// extension is merely disabled, or updated — a disabled extension keeps its
   /// configuration for when it comes back, and an update is not a reinstall.
   Future<void> forgetExtension(String key) async {
-    await _prefs.remove('settings.extension_$key');
+    await _groups.remove('extension_$key');
     // Settings-panel values. A panel's key is the extension's own or prefixed
     // with it (the namespacing registerHook enforces), which is the only
     // handle left once the extension is gone and cannot be asked what panels
@@ -711,6 +713,7 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
       entry['lastDisabledAtMillis'] = now;
     }
     await _prefs.setString(_experimentsKey, jsonEncode({...states, key: entry}));
+    if (key == kSettingsExperiment) await (_groups = _openGroups()).ready;
     notifyListeners();
     if (key == 'esm' /* stored key, see experiments.yaml */ && enabled) await _offerEsmMessageSet();
   }

@@ -16,10 +16,17 @@ Related: [data-model.md](data-model.md) (profiles), [layouts.md](layouts.md)
 stamp reads), [shared-operations.md](shared-operations.md) (the other thing
 that syncs between devices).
 
-*Status: design — [HALO-958](https://cabo.ham2k.com/halo/c/958). Nothing on
-this page is built yet. Today every setting lives on the device, in
-`SettingsService`'s SharedPreferences, one JSON map per group
-(`settings.general`, `settings.logging`, …) plus loose keys.*
+*Status: partly built, behind the `settings` experiment (`EXP SETTINGS`) —
+[HALO-958](https://cabo.ham2k.com/halo/c/958). With it on, every field of the
+settings groups is read and written through the layered store
+(`app/lib/services/settings/`): profile, device and account levels, one local
+store under `levels.<scopeId>` until sync brings the account into the key
+(§4), migrated from the flat maps without changing them (§6), and declared
+per §3.1 in `setting_levels.dart`. Loose keys, collections, the panel and
+layout levels' callers, the UI and sync are not built. With it off, every
+setting lives on the device, in `SettingsService`'s SharedPreferences, one
+JSON map per group (`settings.general`, `settings.logging`, …) plus loose
+keys.*
 
 ## 1. The levels
 
@@ -277,9 +284,14 @@ where `<account>` is the LoFi account the store belongs to, or `none` on a
 device that has not reached one:
 
 ```json
-{ "showBearing": { "v": true, "t": 1764000000000, "w": "<deviceId>" },
-  "fontScale":   { "x": true, "t": 1764000100000, "w": "<deviceId>" } }
+{ "logging.showBearing": { "v": true, "t": 1764000000000, "w": "<writerId>" },
+  "general.fontScale":   { "x": true, "t": 1764000100000, "w": "<writerId>" } }
 ```
+
+- A key is the setting's qualified name, `<group>.<field>`: each field of a
+  settings group (`general`, `logging`, `radio`, `privacy`, an extension's
+  `extension_<key>`) is a setting of its own. The rest of this document names
+  a setting by its field alone where the group is plain.
 
 - `v` is the value, `t` the entry's stamp (§5.5), `w` the install that wrote
   it — its own writer id, unique even where two installs share a device id
@@ -437,8 +449,8 @@ exactly the conflict this design avoids.
 One record per entry:
 
 ```json
-{ "uuid": "<UUIDv5 of scope|key>", "scope": "profile:default", "key": "showBearing",
-  "value": true, "updatedAtMillis": 1764000000000, "updatedBy": "<deviceId>", "deleted": false }
+{ "uuid": "<UUIDv5 of scope|key>", "scope": "profile:default", "key": "logging.showBearing",
+  "value": true, "updatedAtMillis": 1764000000000, "updatedBy": "<writerId>", "deleted": false }
 ```
 
 The uuid is derived from scope and key, so the two devices that write the same
@@ -516,7 +528,7 @@ read it. A file holds one or more levels, each as plain values:
   "exportedAt": "2026-11-25T18:00:00Z",
   "profiles": [
     { "name": "Contesting",
-      "settings": { "showBearing": true, "defaultReportCW": "599" },
+      "settings": { "logging.showBearing": true, "logging.defaultReportCW": "599" },
       "layouts": [
         { "view": "operation", "name": "Contest", "arrangement": { }, "settings": { } }
       ] }

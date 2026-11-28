@@ -227,3 +227,12 @@ experiments:
   - key: vault
     name: Import Vault
     description: Keep each imported ADIF file, and bring in only what changed when it is imported again.
+  # Layered settings (docs/design/settings.md): every field of the settings
+  # groups is stored at a level (profile, device or account) and read through
+  # the cascade. Gated while the store settles. The flat settings are left
+  # as they were, so turning it off returns to them; an edit of a leveled
+  # setting made while it was on is not carried back.
+  - key: settings
+    name: Layered Settings
+    description: Store each setting at the profile, device or account level, and read it through the cascade.
+    private: true
