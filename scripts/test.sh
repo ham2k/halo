@@ -245,6 +245,11 @@ check_clock_discipline() {
     flutter_inappwebview_windows_patched
     flutter_inappwebview_macos_patched
     universal_ble_patched
+    maplibre_patched
+    maplibre_platform_interface_patched
+    maplibre_native_patched
+    maplibre_web_patched
+    maplibre_native_ffi_patched
   )
   for d in "$ROOT_DIR"/packages/*/lib; do
     [[ -d "$d" ]] || continue

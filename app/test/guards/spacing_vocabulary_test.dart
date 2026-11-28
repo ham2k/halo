@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 final _allowed = <String, Set<double>>{
   // Fit-bounds padding handed to the map camera, in map viewport terms.
   'views/map/osm_map_view.dart': {48.0},
+  'views/map/native_map_view.dart': {48.0},
   // Reserves the QR code's footprint while the code is still resolving.
   'views/switch_accounts_dialog.dart': {48.0},
   // Sizes a progress spinner inside a fixed 48x48 box: 48 - 14*2 = 20pt.

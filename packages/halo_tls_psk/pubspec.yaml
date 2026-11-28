@@ -8,10 +8,10 @@ environment:
 
 dependencies:
   archive: ^4.7.1
-  code_assets: ^1.2.1
+  code_assets: ^2.1.0
   crypto: ^3.0.7
   ffi: ^2.1.0
-  hooks: ^2.0.2
+  hooks: ^2.2.0
   native_toolchain_c: ^0.19.2
 
 dev_dependencies:

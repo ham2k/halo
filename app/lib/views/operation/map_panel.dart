@@ -8,8 +8,8 @@
 // black circle per station QTH, and a great-circle line connecting each QSO
 // back to its QTH — then picks a rendering backend:
 //   - macOS/Windows/iOS/Android: MapboxWebviewMapView (MapLibre GL JS in a
-//     webview) — mobile uses this rather than a native map SDK because
-//     MapLibre Native has no globe projection.
+//     webview). On macOS, EXP nativemap swaps in NativeMapView, MapLibre's
+//     own engine, whose C library is built for macOS only so far.
 //   - Web: MapboxWebMapView (MapLibre GL JS on a platform-view div)
 //   - Linux, or Windows where no WebView2 environment can be created:
 //     OsmMapView (flutter_map/OSM), the backend every platform can render.
@@ -49,6 +49,8 @@ import 'activities_results_map.dart' show activitySelectedRefMarkers;
 import 'operation_location_pin.dart';
 import '../map/mapbox_web_map_view.dart';
 import '../map/mapbox_webview_map_view.dart';
+import '../map/native_map_available.dart';
+import '../map/native_map_view.dart';
 import '../map/osm_map_view.dart';
 import '../map/webview_support_probe.dart';
 import 'operation_postcard.dart';
@@ -600,14 +602,27 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
   /// What the map's builder listens to while there is no grayline to move on.
   static final _noTicks = ChangeNotifier();
 
+  /// Whether this build carries MapLibre's engine: a build made without it
+  /// (see packages/maplibre_native_ffi_patched/PATCH.md) keeps EXP nativemap
+  /// on the webview. Asked only once the experiment is on, so a build with
+  /// it off never loads the engine.
+  static final bool _nativeMapAvailable = nativeMapAvailable();
+
   /// Which renderer this platform draws the map with.
   _MapBackend get _backend {
     // The app already runs in a browser — GL JS mounts directly on a
     // platform-view div, no webview needed.
     if (kIsWeb) return _MapBackend.web;
-    // Mobile uses the webview rather than a native map SDK: MapLibre Native
-    // has no globe projection.
+    // Mobile uses the webview: the native engine's C library is built for
+    // macOS only so far.
     if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android) return _MapBackend.webview;
+    // MapLibre's own engine in a Flutter texture, when the build carries it:
+    // macOS only while it is an experiment.
+    if (defaultTargetPlatform == TargetPlatform.macOS &&
+        widget.settings.experimentEnabled('nativemap') /* stored key, see experiments.yaml */ &&
+        _nativeMapAvailable) {
+      return _MapBackend.native;
+    }
     // Named platform by platform, and through `defaultTargetPlatform` rather
     // than `dart:io`'s `Platform` (which no test can override), so that the
     // Linux exclusion is a rule a test holds down. Widening this branch to
@@ -669,6 +684,19 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
       graylineAt: graylineAt,
       creditsLeft: creditsLeft,
     ),
+    _MapBackend.native => NativeMapView(
+      markers: markers,
+      lines: lines,
+      shapes: shapes,
+      projection: projection,
+      isDark: isDark,
+      styleUrl: styleUrl,
+      styleUrlDark: styleUrlDark,
+      zoomController: zoomController,
+      frame: frame,
+      onCameraChanged: onCameraChanged,
+      zoomFades: zoomFades,
+    ),
     _MapBackend.osm => OsmMapView(
       markers: markers,
       lines: lines,
@@ -722,6 +750,7 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
       },
       globe: projection == MapProjection.globe && backend != _MapBackend.osm,
       mapIsFlutter: backend == _MapBackend.osm,
+      mapIsInteractive: backend == _MapBackend.native,
       settings: widget.settings,
       activityControls: widget.activityControls,
       mapBuilder: (frame, controller, style, graylineAt) {
@@ -949,7 +978,7 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
   }
 }
 
-enum _MapBackend { web, webview, osm }
+enum _MapBackend { web, webview, native, osm }
 
 /// [markers] and [lines], derived by [MapPanel] against one basemap tone,
 /// redrawn for the other — for the Operation Postcard, whose style can differ

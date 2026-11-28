@@ -149,6 +149,22 @@ bool mapStyleIsDark(MapStyle style, {required bool appIsDark}) => switch (style)
   MapStyle.liberty || MapStyle.bright || MapStyle.positron || MapStyle.voyager => false,
 };
 
+/// The style's sky: dark past the horizon, to blend into the starry
+/// backdrop, with the atmosphere's glow around the globe. The same sky as
+/// `applySky` in [mapGlScript], which a const script can't interpolate: keep
+/// the two in step.
+///
+/// https://maplibre.org/maplibre-style-spec/sky/
+const mapSky = <String, Object?>{
+  'sky-color': '#0b0f1a',
+  'horizon-color': '#0b0f1a',
+  'fog-color': '#0b0f1a',
+  'fog-ground-blend': 0.5,
+  'horizon-fog-blend': 0.8,
+  'sky-horizon-blend': 0.8,
+  'atmosphere-blend': 0.8,
+};
+
 /// A dark, starry backdrop for the MapLibre container div — CSS rather than
 /// a GL style property, since MapLibre's globe has no style-level fog
 /// property to paint what's beyond the sphere (see applySky in mapGlScript).

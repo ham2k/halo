@@ -55,6 +55,13 @@ experiments:
     description: A rail destination for logging contacts while chasing parks, summits and more, outside of any operation.
     aliases: [hunt]
     private: true
+  # MapLibre's own engine for the Map tab on macOS, drawn into a Flutter
+  # texture instead of GL JS in a webview. Needs a local build of the
+  # MapLibre C library beside the repo, so private while it is a spike.
+  - key: nativemap
+    name: Native Map
+    description: Draw the map with MapLibre's own engine instead of a web view.
+    private: true
   # Direct device-to-device sync over the local network (HALO-310): the Peer
   # Devices settings panel, and everything under it. With this off nothing
   # binds a socket, nothing is announced, and this device is invisible to

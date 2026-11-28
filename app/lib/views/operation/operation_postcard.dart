@@ -157,6 +157,7 @@ Future<void> showOperationPostcard(
   required MapMarkerData? callout,
   required bool globe,
   required bool mapIsFlutter,
+  bool mapIsInteractive = false,
   required PostcardMapBuilder mapBuilder,
   required SettingsService settings,
   List<Map<String, dynamic>> activityControls = const [],
@@ -180,6 +181,7 @@ Future<void> showOperationPostcard(
       callout: callout,
       globe: globe,
       mapIsFlutter: mapIsFlutter,
+      mapIsInteractive: mapIsInteractive,
       mapBuilder: mapBuilder,
       settings: settings,
       graylineAt: graylineAtContact(qsos) ?? graylineInstant(nowUtc()),
@@ -215,6 +217,11 @@ class OperationPostcardPanel extends StatefulWidget {
   /// overlay, where a GL map scales itself and snapshots through
   /// [MapZoomController.snapshot].
   final bool mapIsFlutter;
+
+  /// Whether the operator can move [mapBuilder]'s map in the preview, its
+  /// backend reporting where through [MapZoomController.moved]. The pictures
+  /// are then taken of where they left it.
+  final bool mapIsInteractive;
   final PostcardMapBuilder mapBuilder;
 
   /// Where the last shape and style picked here are kept, and the export
@@ -236,6 +243,7 @@ class OperationPostcardPanel extends StatefulWidget {
     this.callout,
     required this.globe,
     required this.mapIsFlutter,
+    this.mapIsInteractive = false,
     required this.mapBuilder,
     required this.settings,
     required this.graylineAt,
@@ -366,6 +374,7 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
   @override
   void initState() {
     super.initState();
+    _controller.moved.addListener(_mapMoved);
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     final known = OperationPostcardPanel._androidSdk;
     if (known != null) {
@@ -390,8 +399,12 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
     }
     _waits.clear();
     _pages?.dispose();
+    _controller.moved.removeListener(_mapMoved);
     super.dispose();
   }
+
+  /// The pictures taken so far are of where the map was.
+  void _mapMoved() => setState(_dropAll);
 
   Future<Uint8List> _mapPicture(PostcardShape shape, MapStyle style) => _maps.get(
     (shape, style),
@@ -1015,6 +1028,7 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
       onSelectionChanged: _busy
           ? null
           : (selection) {
+              _controller.forgetMoved();
               _repicked(() => _shape = selection.first);
               unawaited(widget.settings.setPostcardShape(selection.first.name));
             },
@@ -1307,15 +1321,17 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
       map = const SizedBox.expand();
     } else {
       final at = callout == null ? null : (latitude: callout.latitude, longitude: callout.longitude);
-      final camera = postcardCamera(
-        widget.view,
-        size,
-        tileSize: _tileSize,
-        withinWorld: !widget.globe,
-        markers: widget.markers,
-        callout: at == null ? null : (at: at, size: calloutSize!),
-        header: header,
-      );
+      final camera =
+          _controller.moved.value ??
+          postcardCamera(
+            widget.view,
+            size,
+            tileSize: _tileSize,
+            withinWorld: !widget.globe,
+            markers: widget.markers,
+            callout: at == null ? null : (at: at, size: calloutSize!),
+            header: header,
+          );
       if (at != null) calloutAt = postcardPoint(camera, at, size, tileSize: _tileSize);
       // A new map per shape: a frame's size is fixed for the map's life. A
       // new style is not a new map — the backends swap styles in place.
@@ -1355,6 +1371,16 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
             ],
           ),
         ),
+      );
+    }
+    if (widget.mapIsInteractive) {
+      return Stack(
+        children: [
+          Positioned.fill(child: map),
+          Positioned.fill(
+            child: IgnorePointer(child: FittedBox(child: overlay)),
+          ),
+        ],
       );
     }
     return Stack(

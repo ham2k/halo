@@ -1,0 +1,595 @@
+// Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
+// SPDX-License-Identifier: MPL-2.0
+//
+// The native MapLibre backend (EXP nativemap, macOS only): MapLibre's engine
+// drawn into a Flutter texture through the `maplibre` package, with no
+// webview. It draws the style's globe itself, so the projection toggle works
+// as it does on the GL JS backends. It covers the basemap, the projection,
+// the markers as dots, lines, reference shapes and their zoom fades, the
+// highlight, the camera's fit and moves, and snapshots; the glyphs, pills,
+// popups, credits and grayline that map_gl_script.dart draws are not ported
+// yet.
+
+import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:halo_core/halo_core.dart' show GridLocation;
+import 'package:material_ui/material_ui.dart';
+import 'package:maplibre/maplibre.dart' as ml;
+
+import '../../services/map_error_reporter.dart';
+import 'map_gl_script.dart' show mapSky, paintMapSpaceBackground;
+import 'map_marker_data.dart';
+import 'map_zoom_controller.dart';
+import 'native_map_layers.dart';
+import 'native_map_poles.dart';
+
+class NativeMapView extends StatefulWidget {
+  final List<MapMarkerData> markers;
+  final List<MapLineData> lines;
+  final List<MapShapeData> shapes;
+  final MapProjection projection;
+  final bool isDark;
+  final String styleUrl;
+  final String styleUrlDark;
+  final MapZoomController zoomController;
+  final MapFrame? frame;
+
+  /// Where the camera came to rest, as the GL backends report it.
+  final ValueChanged<MapCameraSettled>? onCameraChanged;
+
+  /// What fades in as the map closes in.
+  final MapZoomFades? zoomFades;
+
+  const NativeMapView({
+    super.key,
+    required this.markers,
+    required this.lines,
+    required this.shapes,
+    required this.projection,
+    required this.isDark,
+    required this.styleUrl,
+    required this.styleUrlDark,
+    required this.zoomController,
+    this.frame,
+    this.onCameraChanged,
+    this.zoomFades,
+  });
+
+  @override
+  State<NativeMapView> createState() => _NativeMapViewState();
+}
+
+/// Whether gestures turn and tilt the map (a right or Ctrl drag, a trackpad
+/// twist). Off: the map stays north-up and flat, and the compass only shows
+/// for a map that something else turned.
+const _turning = false;
+
+/// How the camera moves to a place it is sent: as the GL backends' easeTo.
+const _move = ml.CameraAnimation.ease(duration: Duration(milliseconds: 500));
+
+/// The room a fit leaves around the markers, as the GL backends' fitBounds.
+const _fitPadding = EdgeInsets.all(48);
+
+class _NativeMapViewState extends State<NativeMapView> {
+  ml.MapController? _controller;
+  ml.StyleController? _style;
+
+  /// The map alone, without the space behind it: what a snapshot takes, the
+  /// postcard painting its own space behind the picture.
+  final _mapKey = GlobalKey();
+
+  /// Completes once the style has loaded and HaLo's layers are on it; a new
+  /// one for each style the map loads. [_style] is set only once it has.
+  Completer<void> _ready = Completer<void>()..future.ignore();
+
+  /// Counts the styles the map has started to load, so that the setup of
+  /// one that was replaced while it ran stops.
+  int _styleGeneration = 0;
+
+  /// HaLo's layers on the loaded style, by id, for their paint to follow
+  /// [_paint].
+  final _layers = <String, ml.StyleLayer>{};
+
+  /// Whether the map last said it was idle, with nothing changed since: every
+  /// tile in, nothing moving or fading. A snapshot waits for it.
+  bool _idle = false;
+  Completer<void>? _idleWait;
+
+  /// Where a new map starts: the frame's camera, the operator's last fit or
+  /// pan, the markers, or the camera of the map it replaces.
+  late ml.CameraUpdate _initCamera;
+
+  /// What the camera last fit itself to (see [_fitToData]), and the points.
+  String? _baseSig;
+  List<ml.Geographic> _basePoints = const [];
+
+  /// The lines cut where MapLibre's tiles end: the parts it draws, and the
+  /// polar parts drawn over the globe (native_map_poles.dart).
+  late var _split = nativeSplitAtPoles(widget.lines);
+
+  MapCameraPosition? _reportedCamera;
+  MapOrientation _orientation = MapOrientation.northUp;
+
+  @override
+  void initState() {
+    super.initState();
+    _initCamera = _startingCamera();
+    widget.zoomController
+      ..onZoomIn = _zoomIn
+      ..onZoomOut = _zoomOut
+      ..onMoveTo = _moveTo
+      ..onPanTo = _panTo
+      ..onFitTo = _fitTo
+      ..onRefit = _refit
+      ..onResetNorth = _resetNorth
+      ..onCamera = _camera
+      ..onSnapshot = _snapshot
+      ..resetOrientation();
+  }
+
+  // Guarded, never a blind null: a backend coming up installs its handlers
+  // before the one it replaces is disposed. By `==`: each tear-off is a new
+  // object, equal to the one installed but not identical to it.
+  @override
+  void dispose() {
+    final controller = widget.zoomController;
+    if (controller.onZoomIn == _zoomIn) controller.onZoomIn = null;
+    if (controller.onZoomOut == _zoomOut) controller.onZoomOut = null;
+    if (controller.onMoveTo == _moveTo) controller.onMoveTo = null;
+    if (controller.onPanTo == _panTo) controller.onPanTo = null;
+    if (controller.onFitTo == _fitTo) controller.onFitTo = null;
+    if (controller.onRefit == _refit) controller.onRefit = null;
+    if (controller.onResetNorth == _resetNorth) controller.onResetNorth = null;
+    if (controller.onCamera == _camera) controller.onCamera = null;
+    if (controller.onSnapshot == _snapshot) controller.onSnapshot = null;
+    _idleWait?.completeError(const MapSnapshotException(mapSnapshotRemovedMessage));
+    if (!_ready.isCompleted) _ready.completeError(const MapSnapshotException(mapSnapshotRemovedMessage));
+    super.dispose();
+  }
+
+  // ---- The camera ----
+
+  /// A framed map holds its frame. Otherwise the operator's own fit or pan
+  /// wins over the markers, as it does when the GL backends come up.
+  ml.CameraUpdate _startingCamera() {
+    final frame = widget.frame;
+    if (frame != null) {
+      final camera = frame.camera;
+      return ml.CameraUpdate.position(
+        center: ml.Geographic(lon: camera.longitude, lat: camera.latitude),
+        zoom: camera.zoom,
+        bearing: camera.bearing,
+        pitch: camera.pitch,
+      );
+    }
+    final (sig, points) = _baseOf(widget.markers);
+    final lastFit = widget.zoomController.lastFit;
+    final lastPan = widget.zoomController.lastPan;
+    if (points.isNotEmpty) _baseSig = sig;
+    _basePoints = points;
+    if (lastFit != null && lastFit.isNotEmpty) return _fitting(_geographic(lastFit));
+    if (lastPan != null) {
+      return ml.CameraUpdate.position(
+        center: ml.Geographic(lon: lastPan.longitude, lat: lastPan.latitude),
+      );
+    }
+    if (points.isNotEmpty) return _fitting(points);
+    return ml.CameraUpdate.position(center: ml.Geographic(lon: 0, lat: 20), zoom: 1);
+  }
+
+  static ml.CameraUpdate _fitting(List<ml.Geographic> points) => points.length == 1
+      ? ml.CameraUpdate.position(center: points.single, zoom: MapZoomController.fitMaxZoom)
+      : ml.CameraUpdate.points(points, padding: _fitPadding, maxZoom: MapZoomController.fitMaxZoom);
+
+  static List<ml.Geographic> _geographic(List<GridLocation> points) => [for (final p in points) ml.Geographic(lon: p.longitude, lat: p.latitude)];
+
+  /// What the camera fits: the markers that aren't the QSO being typed and
+  /// don't ask to stay out of it, each on its line's side of the
+  /// antimeridian; and what says they changed: the host's key when it keys
+  /// its fit, else the points themselves.
+  static (String, List<ml.Geographic>) _baseOf(List<MapMarkerData> markers) {
+    final points = <ml.Geographic>[];
+    String? key;
+    for (final marker in markers) {
+      if (marker.highlight || !marker.fitsCamera) continue;
+      points.add(ml.Geographic(lon: marker.fitLongitude ?? marker.longitude, lat: marker.latitude));
+      if (marker.fitKey case final fitKey?) key = fitKey;
+    }
+    return (key != null ? 'key:$key' : [for (final p in points) '${p.lon},${p.lat}'].join(','), points);
+  }
+
+  /// Fits the camera to the markers when they change, as the GL backends'
+  /// setMarkers does: typing a call moves only the highlight, so it never
+  /// refits, and the operator's own fit or pan stands until [_refit]. A
+  /// framed map keeps the camera it was given.
+  void _fitToData() {
+    if (widget.frame != null) return;
+    final (sig, points) = _baseOf(widget.markers);
+    _basePoints = points;
+    if (sig == _baseSig || points.isEmpty) return;
+    final first = _baseSig == null;
+    _baseSig = sig;
+    final controller = _controller;
+    if (controller == null) return;
+    final lastFit = widget.zoomController.lastFit;
+    final lastPan = widget.zoomController.lastPan;
+    if (lastFit != null) {
+      if (first) unawaited(controller.moveCamera(_fitting(_geographic(lastFit))));
+    } else if (lastPan == null) {
+      unawaited(controller.moveCamera(_fitting(points)));
+    } else if (first) {
+      // A pan before the first markers: their zoom, the pan's centre.
+      unawaited(
+        controller
+            .moveCamera(_fitting(points))
+            .then(
+              (_) => controller.moveCamera(
+                ml.CameraUpdate.position(
+                  center: ml.Geographic(lon: lastPan.longitude, lat: lastPan.latitude),
+                ),
+              ),
+            ),
+      );
+    }
+  }
+
+  void _zoomIn() => _zoomBy(1);
+  void _zoomOut() => _zoomBy(-1);
+
+  void _zoomBy(double levels) {
+    final controller = _controller;
+    final camera = controller?.camera;
+    if (controller == null || camera == null) return;
+    controller.animateCamera(ml.CameraUpdate.position(zoom: camera.zoom + levels));
+  }
+
+  void _moveTo(double latitude, double longitude, double zoom) => _controller?.animateCamera(
+    ml.CameraUpdate.position(
+      center: ml.Geographic(lon: longitude, lat: latitude),
+      zoom: zoom,
+    ),
+    animation: _move,
+  );
+
+  void _panTo(double latitude, double longitude) => _controller?.animateCamera(
+    ml.CameraUpdate.position(
+      center: ml.Geographic(lon: longitude, lat: latitude),
+    ),
+    animation: _move,
+  );
+
+  void _fitTo(List<GridLocation> points) {
+    if (points.isEmpty) return;
+    _controller?.animateCamera(_fitting(_geographic(points)), animation: _move);
+  }
+
+  void _refit() {
+    if (_basePoints.isEmpty) return;
+    _controller?.animateCamera(_fitting(_basePoints), animation: _move);
+  }
+
+  void _resetNorth() => _controller?.animateCamera(const ml.CameraUpdate.position(bearing: 0, pitch: 0), animation: _move);
+
+  static MapCameraPosition _haloCamera(ml.CameraPosition camera) => MapCameraPosition(
+    latitude: camera.center.lat.toDouble(),
+    longitude: camera.center.lon.toDouble(),
+    zoom: camera.zoom,
+    bearing: camera.bearing,
+    pitch: camera.pitch,
+  );
+
+  /// Which way the map faces, for the compass: only when it changes, since a
+  /// turn reports every frame.
+  void _reportOrientation(ml.CameraPosition camera) {
+    final orientation = MapOrientation(bearing: camera.bearing, pitch: camera.pitch);
+    if (orientation.bearing == _orientation.bearing && orientation.pitch == _orientation.pitch) return;
+    _orientation = orientation;
+    widget.zoomController.reportOrientation(orientation);
+  }
+
+  /// Where the camera came to rest, once per place: the outlines, the info
+  /// box and the Activities map's fetches hang on it.
+  void _reportCamera() {
+    final onCameraChanged = widget.onCameraChanged;
+    final camera = _controller?.camera;
+    if (onCameraChanged == null || camera == null) return;
+    final settled = _haloCamera(camera);
+    if (settled.latitude == _reportedCamera?.latitude && settled.longitude == _reportedCamera?.longitude && settled.zoom == _reportedCamera?.zoom) return;
+    _reportedCamera = settled;
+    final box = _controller!.getVisibleBounds();
+    onCameraChanged((
+      camera: MapCameraPosition(latitude: settled.latitude, longitude: _wrapped(settled.longitude), zoom: settled.zoom),
+      bounds: mapViewBounds(south: box.min.lat.toDouble(), west: box.min.lon.toDouble(), north: box.max.lat.toDouble(), east: box.max.lon.toDouble()),
+    ));
+  }
+
+  static double _wrapped(double longitude) => ((longitude + 180) % 360 + 360) % 360 - 180;
+
+  void _onCameraMove(ml.MapEventCameraMove event) => _reportOrientation(event.camera);
+
+  void _onCameraMoveEnd(ml.MapEventCameraMoveEnd event) {
+    _reportOrientation(event.camera);
+    _reportCamera();
+    // A framed map moved by the operator tells its postcard where to, once
+    // per gesture: each report drops the postcard's pictures and renders
+    // them again.
+    if (widget.frame != null && event.reason == ml.CameraChangeReason.gesture) {
+      widget.zoomController.reportMoved(_haloCamera(event.camera));
+    }
+  }
+
+  /// Null while the map has not come up within [mapCameraWait], or when its
+  /// style failed to.
+  Future<MapCameraView?> _camera() async {
+    try {
+      await _ready.future.timeout(mapCameraWait, onTimeout: () {});
+    } on MapSnapshotException {
+      return null;
+    }
+    // A wait that timed out: the controller has a camera from creation on,
+    // before any style is up to frame.
+    if (!_ready.isCompleted) return null;
+    final camera = _controller?.camera;
+    final size = _mapKey.currentContext?.size;
+    if (camera == null || size == null) return null;
+    return (camera: _haloCamera(camera), viewport: size, popup: null);
+  }
+
+  // ---- Snapshots ----
+
+  /// A PNG of the map once it has come up and settled. The engine draws at
+  /// the screen's pixel ratio, so a larger [pixelRatio] scales that picture
+  /// up rather than drawing more detail.
+  Future<Uint8List> _snapshot(double pixelRatio) async {
+    final deadline = Stopwatch()..start();
+    Duration left() => mapSnapshotTimeout - deadline.elapsed;
+    await _ready.future.timeout(left(), onTimeout: () => throw const MapSnapshotException('the map never came up'));
+    if (!_idle) {
+      final wait = _idleWait ??= Completer<void>();
+      await wait.future.timeout(left(), onTimeout: () => throw const MapSnapshotException(mapSnapshotTimeoutMessage));
+    }
+    // The texture on screen trails the engine by a frame or two.
+    await WidgetsBinding.instance.endOfFrame;
+    await WidgetsBinding.instance.endOfFrame;
+    final boundary = _mapKey.currentContext?.findRenderObject();
+    if (!mounted || boundary is! RenderRepaintBoundary) throw const MapSnapshotException(mapSnapshotRemovedMessage);
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    try {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) throw StateError('map snapshot failed: no PNG');
+      return bytes.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  }
+
+  void _busy() => _idle = false;
+
+  /// What the engine couldn't load, reported as the GL backends report
+  /// theirs; a style that failed leaves the map without its layers, so what
+  /// waits for them stops waiting.
+  void _onError(ml.MapEventError event) {
+    MapErrorReporter.report(backend: 'native', kind: event.kind.name, message: event.message);
+    if (event.kind == ml.MapErrorKind.style && !_ready.isCompleted) {
+      _ready.completeError(const MapSnapshotException('the map never came up'));
+    }
+  }
+
+  void _onIdle() {
+    _idle = true;
+    final wait = _idleWait;
+    _idleWait = null;
+    wait?.complete();
+    // A camera that moved without reporting its end still settles here.
+    _reportCamera();
+  }
+
+  /// The map is loading a style: HaLo's layers are not on it yet, and a
+  /// snapshot waits for them.
+  void _unready() {
+    _busy();
+    // A style setup still running belongs to the style being replaced.
+    _styleGeneration++;
+    _style = null;
+    _layers.clear();
+    if (_ready.isCompleted) _ready = Completer<void>()..future.ignore();
+  }
+
+  // ---- The style and the data ----
+
+  @override
+  void didUpdateWidget(NativeMapView old) {
+    super.didUpdateWidget(old);
+    // Only the style on show reloads the map: a change to the other tone's
+    // URL alone loads nothing, and waiting for it would leave the map
+    // without its layers for good.
+    if (old.isDark != widget.isDark || _shownStyle(old) != _shownStyle(widget)) {
+      _unready();
+      // A new tone is a new map, which hands over its own controller and
+      // starts where this one was.
+      if (old.isDark != widget.isDark) {
+        if (_controller?.camera case final camera?) {
+          _initCamera = ml.CameraUpdate.position(center: camera.center, zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch);
+        }
+        _controller = null;
+      }
+    }
+    if (old.projection != widget.projection) _applyProjection();
+    if (!identical(old.lines, widget.lines)) _split = nativeSplitAtPoles(widget.lines);
+    final dataChanged = !identical(old.markers, widget.markers) || !identical(old.lines, widget.lines) || !identical(old.shapes, widget.shapes);
+    if (dataChanged) _updateData();
+    if (dataChanged || old.zoomFades != widget.zoomFades) _applyPaint();
+  }
+
+  static String _shownStyle(NativeMapView view) => view.isDark ? view.styleUrlDark : view.styleUrl;
+
+  void _applyProjection() {
+    final style = _style;
+    if (style == null) return;
+    _busy();
+    style.setProjection(.literal(widget.projection == MapProjection.globe ? ml.MapProjection.globe : ml.MapProjection.mercator));
+  }
+
+  NativeMapPaint get _paint =>
+      (highlighted: widget.markers.any((marker) => marker.highlight), linesOpacity: nativeLinesOpacity(widget.lines), fades: widget.zoomFades);
+
+  /// What the layers' paint was last brought in line with.
+  NativeMapPaint? _painted;
+
+  /// Brings the layers' paint in line with [_paint]; only what changed
+  /// reaches the map, and a change makes a snapshot wait for it to draw.
+  void _applyPaint() {
+    final paint = _paint;
+    if (_layers.isEmpty || paint == _painted) return;
+    _painted = paint;
+    _busy();
+    for (final json in nativeMapLayers(paint)) {
+      _layers[json['id']]?.updateFrom(ml.StyleLayer.fromJson(json));
+    }
+  }
+
+  /// Puts HaLo's sources and layers on a style that has just loaded. Data
+  /// that changes meanwhile is sent once they are in: until then there is no
+  /// source to send it to.
+  Future<void> _onStyleLoaded(ml.StyleController style) async {
+    _unready();
+    final generation = ++_styleGeneration;
+    final ready = _ready;
+    final (markers, lines, shapes, split) = (widget.markers, widget.lines, widget.shapes, _split);
+    final layers = <String, ml.StyleLayer>{};
+    final paintedWith = _paint;
+    try {
+      style
+        ..setProjection(.literal(widget.projection == MapProjection.globe ? ml.MapProjection.globe : ml.MapProjection.mercator))
+        // The sky's colors without its atmosphere: the globe's shading
+        // lights it instead, under the labels.
+        ..setSky({...mapSky, 'atmosphere-blend': 0})
+        ..setGlobeShading(_globeShading);
+      final steps = <Future<void> Function()>[
+        () => style.sources.add(ml.GeoJsonSource.data(id: nativeShapesSource, data: .json(nativeShapesJson(shapes)))),
+        () => style.sources.add(ml.GeoJsonSource.data(id: nativeLinesSource, data: .json(nativeLinesJson(split.tiled)))),
+        () => style.sources.add(ml.GeoJsonSource.data(id: nativeMarkersSource, data: .json(nativeMarkersJson(markers)))),
+        for (final json in nativeMapLayers(paintedWith))
+          () {
+            final layer = ml.StyleLayer.fromJson(json);
+            layers[layer.id] = layer;
+            return style.layers.add(layer);
+          },
+      ];
+      for (final step in steps) {
+        if (generation != _styleGeneration || !mounted) return;
+        await step();
+      }
+    } catch (error) {
+      if (!ready.isCompleted) ready.completeError(const MapSnapshotException('the map never came up'));
+      rethrow;
+    }
+    if (generation != _styleGeneration || !mounted) return;
+    _style = style;
+    _layers.addAll(layers);
+    _painted = paintedWith;
+    // What was just added draws next; a snapshot waits for that to settle.
+    _busy();
+    ready.complete();
+    _fitToData();
+    _reportCamera();
+    _applyPaint();
+    if (!identical(markers, widget.markers) || !identical(lines, widget.lines) || !identical(shapes, widget.shapes)) {
+      await _updateData();
+    }
+  }
+
+  /// Sends the data to a style that has HaLo's sources, stopping if that
+  /// style is replaced meanwhile; the next one gets it as it loads.
+  Future<void> _updateData() async {
+    final style = _style;
+    if (style == null) return;
+    final generation = _styleGeneration;
+    _busy();
+    _fitToData();
+    for (final (id, json) in [
+      (nativeShapesSource, nativeShapesJson(widget.shapes)),
+      (nativeLinesSource, nativeLinesJson(_split.tiled)),
+      (nativeMarkersSource, nativeMarkersJson(widget.markers)),
+    ]) {
+      if (generation != _styleGeneration || !identical(style, _style)) return;
+      await style.sources.updateGeoJsonData(id, .json(json));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      // The same starry space as the GL backends' CSS backdrop, showing
+      // wherever the map leaves its texture transparent around the globe.
+      const CustomPaint(painter: _SpacePainter()),
+      _framed(
+        RepaintBoundary(
+          key: _mapKey,
+          child: ml.MapLibreMap(
+            key: ValueKey(widget.isDark),
+            options: ml.MapOptions(
+              style: .url(_shownStyle(widget)),
+              initCamera: _initCamera,
+              movements: const ml.MapMovements(rotate: _turning, pitch: _turning),
+            ),
+            onMapCreated: (controller) => _controller = controller,
+            onStyleLoaded: _onStyleLoaded,
+            onCameraMoveStart: (_) => _busy(),
+            onCameraMove: _onCameraMove,
+            onCameraMoveEnd: _onCameraMoveEnd,
+            onIdle: (_) => _onIdle(),
+            onError: _onError,
+            children: [
+              if (widget.projection == MapProjection.globe && _split.polar.isNotEmpty)
+                NativePolarLines(arcs: _split.polar, opacity: nativeLinesOpacity(widget.lines), highlighted: _paint.highlighted),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  /// A framed map lays out at the frame's size whatever space it is given,
+  /// and is scaled to fit, so its preview and its snapshot differ only in
+  /// resolution.
+  Widget _framed(Widget map) {
+    final frame = widget.frame;
+    if (frame == null) return map;
+    return FittedBox(
+      child: SizedBox(width: frame.width, height: frame.height, child: map),
+    );
+  }
+}
+
+/// Light on the globe from the top left: a highlight there, falling off into
+/// a shadow at the bottom right, so the sphere reads as a ball in space, and
+/// a glow around it, as if backlit. The engine draws it under the symbol
+/// layers, so labels keep their contrast. Lengths are in radii of the globe's
+/// disc; the shadow eases in from `shadow-start` to `radius`, and the glow
+/// fades out over `glow-width` past the edge.
+const _globeShading = <String, Object?>{
+  'center': [-0.45, -0.45],
+  'radius': 1.6,
+  'highlight-opacity': 0.35,
+  'highlight-end': 0.4,
+  'shadow-opacity': 0.6,
+  'shadow-start': 0.7,
+  'glow-color': [0.75, 0.85, 1.0],
+  'glow-opacity': 0.5,
+  'glow-width': 0.15,
+};
+
+class _SpacePainter extends CustomPainter {
+  const _SpacePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) => paintMapSpaceBackground(canvas, size, pixelRatio: 1);
+
+  @override
+  bool shouldRepaint(_SpacePainter oldDelegate) => false;
+}

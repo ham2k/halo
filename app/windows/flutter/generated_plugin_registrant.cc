@@ -16,6 +16,7 @@
 #include <flutter_midi_command_windows/flutter_midi_command_windows_plugin.h>
 #include <flutter_secure_storage_windows/flutter_secure_storage_windows_plugin.h>
 #include <geolocator_windows/geolocator_windows.h>
+#include <maplibre_native/maplibre_native_plugin_c_api.h>
 #include <sentry_flutter/sentry_flutter_plugin.h>
 #include <universal_ble/universal_ble_plugin_c_api.h>
 #include <url_launcher_windows/url_launcher_windows.h>
@@ -42,6 +43,8 @@ void RegisterPlugins(flutter::PluginRegistry* registry) {
       registry->GetRegistrarForPlugin("FlutterSecureStorageWindowsPlugin"));
   GeolocatorWindowsRegisterWithRegistrar(
       registry->GetRegistrarForPlugin("GeolocatorWindows"));
+  MaplibreNativePluginCApiRegisterWithRegistrar(
+      registry->GetRegistrarForPlugin("MaplibreNativePluginCApi"));
   SentryFlutterPluginRegisterWithRegistrar(
       registry->GetRegistrarForPlugin("SentryFlutterPlugin"));
   UniversalBlePluginCApiRegisterWithRegistrar(

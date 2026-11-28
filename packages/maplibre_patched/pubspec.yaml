@@ -1,0 +1,54 @@
+name: maplibre
+description: "Permissive and performant mapping library that supports Mapbox Vector Tiles (MVT) powered by MapLibre SDKs."
+version: 0.4.0
+publish_to: none
+repository: https://github.com/maplibre/flutter-maplibre
+issue_tracker: https://github.com/maplibre/flutter-maplibre/issues
+homepage: https://maplibre.org/flutter-maplibre
+documentation: https://maplibre.org/flutter-maplibre/docs/
+
+topics: [ map, maplibre, mvt, vector-tiles ]
+
+funding:
+  - https://github.com/sponsors/maplibre
+  - https://opencollective.com/maplibre
+
+
+platforms: { android: , ios: , linux: , macos: , web: , windows: }
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter: { sdk: flutter }
+  geobase: ^1.5.0
+  html: ^0.15.6
+  maplibre_native:
+    path: ../maplibre_native_patched
+  maplibre_platform_interface:
+    path: ../maplibre_platform_interface_patched
+  maplibre_web:
+    path: ../maplibre_web_patched
+  url_launcher: ^6.3.0
+
+
+screenshots:
+  - description: 'MapLibre Logo'
+    path: 'doc/logo_rounded.png'
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        default_package: maplibre_native
+      ios:
+        default_package: maplibre_native
+      linux:
+        default_package: maplibre_native
+      macos:
+        default_package: maplibre_native
+      web:
+        default_package: maplibre_web
+      windows:
+        default_package: maplibre_native

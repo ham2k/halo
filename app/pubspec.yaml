@@ -83,6 +83,15 @@ dependencies:
   # that window expires while an install sits on a device.
   timezone: ^0.11.1
   flutter_map: ^8.3.1
+  # The native MapLibre backend (EXP nativemap, macOS only): flutter-maplibre
+  # ported to the MapLibre C library built from mln-rs, vendored — see
+  # packages/maplibre_patched/PATCH.md.
+  maplibre:
+    path: ../packages/maplibre_patched
+  # Directly too, for isNativeLibraryAvailable(): a build with no engine
+  # library for its target falls back to the webview.
+  maplibre_native_ffi:
+    path: ../packages/maplibre_native_ffi_patched
   latlong2: ^0.10.1
   # DOM/js interop for the Flutter-web map backend (mapbox_web_map_view).
   web: ^1.1.0

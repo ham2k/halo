@@ -181,6 +181,56 @@ void main() {
       }
     });
 
+    test('spends points on the bend, not on the length', () {
+      // An arc a map shows as nearly straight needs a handful of points; one
+      // that swings up toward a pole needs many, or it draws as a polygon.
+      // Even sampling either wastes points on the first or starves the
+      // second.
+      int count(GridLocation a, GridLocation b) => greatCirclePoints(a, b).fold(0, (total, segment) => total + segment.length);
+      const meridian = (GridLocation(-40, 10), GridLocation(60, 10));
+      const regional = (GridLocation(42.36, -71.06), GridLocation(38.9, -77.04));
+      const polar = (GridLocation(48.85, 2.35), GridLocation(21.3, -157.8));
+      expect(count(meridian.$1, meridian.$2), lessThan(10));
+      expect(count(regional.$1, regional.$2), lessThan(10));
+      expect(count(polar.$1, polar.$2), greaterThan(100));
+    });
+
+    test('an arc over a pole between unequal latitudes turns at the pole', () {
+      // The pole falls on an even sample only when both ends share a
+      // latitude; elsewhere nothing would split there, and the line would
+      // jump from one side of the pole to the other in one segment, a stroke
+      // across the top of a flat map.
+      for (final (a, b) in const [(GridLocation(60, 11), GridLocation(70, -169)), (GridLocation(40.5, -73), GridLocation(36.5, 107))]) {
+        final segments = greatCirclePoints(a, b);
+        expect(segments, hasLength(2), reason: '$a → $b');
+        expect(segments[0].last.latitude, closeTo(90, 1e-9));
+        expect(segments[1].first.latitude, closeTo(90, 1e-9));
+        for (final segment in segments) {
+          for (var i = 1; i < segment.length; i++) {
+            expect((segment[i].longitude - segment[i - 1].longitude).abs(), lessThan(30), reason: 'a jump within a polyline for $a → $b');
+          }
+        }
+      }
+    });
+
+    test('an arc straight over a pole turns there instead of crossing the antimeridian', () {
+      // A sample on the pole has no longitude of its own. Taken at face
+      // value, the jump to the next sample reads as an antimeridian crossing,
+      // and a flat map draws a stroke along its top edge to the fake split.
+      // Grid centres 180° of longitude apart are ordinary QSO data.
+      final segments = greatCirclePoints(const GridLocation(60, 10), const GridLocation(60, -170));
+      expect(segments, hasLength(2));
+      expect(segments[0].last.latitude, closeTo(90, 1e-6));
+      expect(segments[0].last.longitude, closeTo(10, 1e-6));
+      expect(segments[1].first.latitude, closeTo(90, 1e-6));
+      expect(segments[1].first.longitude, closeTo(-170, 1e-6));
+      for (final segment in segments) {
+        for (final point in segment) {
+          expect(point.longitude.abs(), lessThan(180), reason: 'no fake crossing at ±180');
+        }
+      }
+    });
+
     test('returns nothing for a zero-length arc', () {
       const p = GridLocation(35.68, 139.65);
       expect(greatCirclePoints(p, p), isEmpty);

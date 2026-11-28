@@ -71,6 +71,18 @@ class MapZoomController {
   ValueListenable<bool> get turned => _turned;
   final _turned = ValueNotifier(false);
 
+  /// Where the operator has moved a framed map (see [MapFrame]) whose
+  /// backend lets them, as that backend reports it; null until they do.
+  ValueListenable<MapCameraPosition?> get moved => _moved;
+  final _moved = ValueNotifier<MapCameraPosition?>(null);
+
+  /// For a backend of a framed map: the operator moved it to [camera].
+  void reportMoved(MapCameraPosition camera) => _moved.value = camera;
+
+  /// Forgets where the operator moved a framed map, for a frame of another
+  /// size: where they left this one is no framing for it.
+  void forgetMoved() => _moved.value = null;
+
   /// For a backend: the live map now faces [value].
   void reportOrientation(MapOrientation value) {
     _orientation.value = value;

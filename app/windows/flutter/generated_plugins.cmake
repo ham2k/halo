@@ -13,6 +13,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_midi_command_windows
   flutter_secure_storage_windows
   geolocator_windows
+  maplibre_native
   sentry_flutter
   universal_ble
   url_launcher_windows
