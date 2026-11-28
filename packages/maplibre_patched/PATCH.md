@@ -21,7 +21,8 @@ built from mln-rs, the Rust port, which draws the style spec's globe:
   macOS (`darwin/darwin_target.dart`), resizes the session with the frame
   (`frame_target.dart`), and sends the light and the projection as style root
   properties (`style_controller.dart`). The camera deltas carry no gesture
-  phase or momentum (`map_state.dart`), and the offline manager has no
+  phase or momentum, so a release glides on as an animated delta of its own,
+  with GL JS's inertia (`map_state.dart`), and the offline manager has no
   tile-limit event.
 - The Android and desktop render targets are stubs that throw
   `UnsupportedError`: the backend runs on macOS only so far. The Android

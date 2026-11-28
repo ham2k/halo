@@ -51,6 +51,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// pauses and to report whether it was cancelled.
   _CameraAnimationRun? _animation;
 
+  /// The running fling, which continues its gesture's move until it ends.
+  Object? _fling;
+
   /// Why the camera moves, from the start of the move on.
   CameraChangeReason _moveReason = CameraChangeReason.map;
 
@@ -187,7 +190,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
   void setRenderingPaused({required bool paused}) {
     _renderer?.paused = paused;
     // Camera animations advance only while the map renders. One that runs
-    // now ends at its target, so its caller does not wait for the resume.
+    // now ends at its target, so its caller does not wait for the resume,
+    // and a glide ends where it is.
+    if (paused) _endGlide();
     final animation = _animation;
     final map = _map;
     if (!paused || animation == null || map == null) return;
@@ -275,6 +280,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
         // transition until its last one ended.
         final snapshot = _map?.getSnapshot();
         if (!_gestureActive &&
+            _fling == null &&
             snapshot != null &&
             !snapshot.transitionInProgress) {
           _onCameraIdle();
@@ -459,6 +465,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
     mln.MapHandle map,
     mln.CameraUpdate update,
   ) async {
+    // A glide's move is the user's; this change starts a move of its own.
+    _endGlide();
     _nextChangeReason = CameraChangeReason.programmatic;
     final animates =
         update.mode != mln.CameraUpdateMode.jump && !isRenderingPaused;
@@ -486,13 +494,65 @@ class MapLibreMapStateNative extends MapLibreMapState {
     return run.result;
   }
 
-  /// Cancels the running camera animation, for a gesture or [stopCamera].
+  /// Cancels the running camera animation or fling, for a gesture, a camera
+  /// command or [stopCamera].
   void _cancelAnimation() {
+    _endGlide();
     final animation = _animation;
     if (animation == null) return;
     _animation = null;
     animation.cancelled = true;
     _map?.discarding.cancelCameraTransitions();
+  }
+
+  /// Stops the running glide where it is, ending its gesture's move.
+  void _endGlide() {
+    if (_fling == null) return;
+    _fling = null;
+    _map?.discarding.cancelCameraTransitions();
+    _onCameraIdle();
+  }
+
+  /// Glides on after a gesture's release at [velocity], slowing down as
+  /// GL JS does: a pinch's zoom around its focal point, or else a drag's
+  /// pan, whichever glides longer. The C API animates a pan with no anchor,
+  /// so it glides one or the other. The glide's end ends the gesture's
+  /// move, which may not have started yet: the runtime reports a change
+  /// after it was submitted. Returns whether it glides.
+  bool _glide(GestureVelocity velocity) {
+    final map = _map;
+    if (map == null || isRenderingPaused) return false;
+    final around = velocity.around;
+    final zoom = _zoomInertia.glide(velocity.zoom.abs());
+    final pan = _panInertia.glide(velocity.pan.distance);
+    final zooms = around != null && zoom.seconds > pan.seconds;
+    final seconds = zooms ? zoom.seconds : pan.seconds;
+    if (seconds == 0) return false;
+    final fling = _fling = Object();
+    map.discarding.applyCameraDelta(
+      mln.CameraDelta(
+        offset: zooms
+            ? null
+            : (velocity.pan / velocity.pan.distance * pan.amount).toMln(),
+        scale: zooms ? pow(2, zoom.amount * velocity.zoom.sign).toDouble() : null,
+        anchor: zooms ? around.toMln() : null,
+        animation: mln.AnimationOptions(
+          durationMs: seconds * 1000,
+          easing: _flingCurve,
+          endHandler: mln.CameraTransitionHandler(
+            callback: (_) {
+              if (!identical(_fling, fling)) return;
+              _fling = null;
+              // The glide's last camera event may come after its end, and
+              // then repeats the camera reported here.
+              _onCameraChanged();
+              _onCameraIdle();
+            },
+          ),
+        ),
+      ),
+    );
+    return true;
   }
 
   /// The style controller that [_onStyleLoaded] is filling, until it becomes
@@ -925,14 +985,11 @@ class _NativeGestureCamera implements GestureCameraSink {
     );
   }
 
-  /// The C API moves a flick's glide only through its gesture recognizer,
-  /// which these deltas bypass, so a release ends the move where it is.
   @override
   void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {
     if (!_state._gestureActive) return;
-    _state
-      .._gestureActive = false
-      .._onCameraIdle();
+    _state._gestureActive = false;
+    if (!_state._glide(velocity)) _state._onCameraIdle();
   }
 
   @override
@@ -957,6 +1014,28 @@ class _NativeGestureCamera implements GestureCameraSink {
     );
   }
 }
+
+/// How one part of a fling slows down, as in GL JS (and `maplibre_web`):
+/// the release speed counts `_flingLinearity` times, up to `maxSpeed`, and
+/// slows by `deceleration` per second.
+typedef _Inertia = ({double maxSpeed, double deceleration});
+
+extension on _Inertia {
+  /// How far a part released at [speed] moves on, and for how long.
+  ({double amount, double seconds}) glide(double speed) {
+    if (!speed.isFinite || speed <= 0) return (amount: 0, seconds: 0);
+    final start = min(speed * _flingLinearity, maxSpeed);
+    final seconds = start / (deceleration * _flingLinearity);
+    return (amount: start * seconds / 2, seconds: seconds);
+  }
+}
+
+// The inertia of MapLibre GL JS, in logical pixels and zoom levels. The
+// native map never turns, so it has no bearing inertia.
+const _flingLinearity = 0.3;
+const _Inertia _panInertia = (maxSpeed: 1400, deceleration: 2500);
+const _Inertia _zoomInertia = (maxSpeed: 40, deceleration: 20);
+const _flingCurve = mln.UnitBezier(x2: 0.3, y2: 1);
 
 /// A camera animation of [MapLibreMapStateNative.animateCamera].
 class _CameraAnimationRun {
