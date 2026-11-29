@@ -245,6 +245,7 @@ check_clock_discipline() {
     flutter_inappwebview_windows_patched
     flutter_inappwebview_macos_patched
     universal_ble_patched
+    flutter_libserialport_patched
     maplibre_patched
     maplibre_platform_interface_patched
     maplibre_native_patched
@@ -738,6 +739,9 @@ changed_subset() {
       packages/flutter_inappwebview_linux_stub/*) groups="$groups platform" ;;
       packages/flutter_inappwebview_macos_patched/*) groups="$groups platform" ;;
       packages/flutter_inappwebview_windows_patched/*) groups="$groups platform" ;;
+      # serial_plugin_override_test: that flutter_libserialport still resolves
+      # to the vendored copy, and that the copy still has no Android platform.
+      packages/flutter_libserialport_patched/*) groups="$groups platform" ;;
       # A package this mapping doesn't know (new or renamed) must not fall
       # into the silent catch-all and read as "docs".
       packages/*)

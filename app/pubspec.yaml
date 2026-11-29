@@ -251,6 +251,12 @@ dependency_overrides:
   # plugin's own frames. See the package's PATCH.md.
   universal_ble:
     path: ../packages/universal_ble_patched
+  # Upstream's Android module applies the Kotlin Gradle Plugin unconditionally,
+  # which AGP's built-in Kotlin refuses, and it carries nothing Android uses:
+  # serial there goes through usb-serial-for-android. The vendored copy drops
+  # the Android platform. See the package's PATCH.md.
+  flutter_libserialport:
+    path: ../packages/flutter_libserialport_patched
   # universal_ble 3.1.1+ reaches dbus through bluez 0.9, which wants 0.8;
   # geolocator_linux 0.2.6 (and the geoclue it uses) still declare ^0.7.3.
   # 0.8 changed only dbus's code generator and its auth handshake, not the
