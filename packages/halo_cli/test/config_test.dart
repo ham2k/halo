@@ -110,4 +110,23 @@ void main() {
       expect(config.settings['locale'], 'es');
     });
   });
+
+  group('XDG base directories', () {
+    // A relative value honoured as-is moves the directory with the working
+    // directory: the login saved in one checkout is missing in the next, and
+    // the reference data downloads again wherever the command runs.
+    test('a relative or empty value falls back to the home directory', () {
+      for (final value in ['', 'relative/dir']) {
+        final env = {'XDG_CACHE_HOME': value, 'XDG_CONFIG_HOME': value, 'HOME': '/home/op'};
+        expect(defaultCacheDir(env), '/home/op/.cache/ham2k/halo-cli', reason: 'XDG_CACHE_HOME=$value');
+        expect(CliConfig.defaultPathIn(env), '/home/op/.config/ham2k/halo-cli.json', reason: 'XDG_CONFIG_HOME=$value');
+      }
+    });
+
+    test('an absolute value wins over the home directory', () {
+      final env = {'XDG_CACHE_HOME': '/xdg/cache', 'XDG_CONFIG_HOME': '/xdg/config', 'HOME': '/home/op'};
+      expect(defaultCacheDir(env), '/xdg/cache/ham2k/halo-cli');
+      expect(CliConfig.defaultPathIn(env), '/xdg/config/ham2k/halo-cli.json');
+    });
+  });
 }

@@ -12,6 +12,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
+
 import 'runtime.dart' show CliUsageError;
 
 /// The read view an extension gets from `host.getSettings()`.
@@ -108,17 +110,15 @@ class CliConfig {
        secrets = secrets ?? {},
        extensionOverrides = extensionOverrides ?? {};
 
-  /// The default config path: `$XDG_CONFIG_HOME/ham2k/halo-cli.json`, or
-  /// `~/.config/ham2k/halo-cli.json`.
+  /// The default config path: `$XDG_CONFIG_HOME/ham2k/halo-cli.json` when
+  /// that is an absolute path, else `~/.config/ham2k/halo-cli.json`.
   static String get defaultPath => defaultPathIn(Platform.environment);
 
   /// [defaultPath] against a given environment — one source of truth for
   /// where the file lives, and the seam that keeps a test off the
   /// developer's own config.
   static String defaultPathIn(Map<String, String> env) {
-    final xdg = env['XDG_CONFIG_HOME'];
-    final base = (xdg != null && xdg.isNotEmpty) ? xdg : '${_home(env)}/.config';
-    return '$base/ham2k/halo-cli.json';
+    return '${_xdgBase(env, 'XDG_CONFIG_HOME', '.config')}/ham2k/halo-cli.json';
   }
 
   /// Loads [path] (default [defaultPath]). A missing file is not an error —
@@ -285,14 +285,24 @@ class CliConfig {
   }
 }
 
-/// `$XDG_CACHE_HOME/ham2k/halo-cli` or `~/.cache/ham2k/halo-cli` — where the
-/// downloaded reference data lives. Separate from the config: this is
-/// regenerable, and deleting it costs a re-download, not a re-login.
+/// `$XDG_CACHE_HOME/ham2k/halo-cli` when that is an absolute path, else
+/// `~/.cache/ham2k/halo-cli` — where the downloaded reference data lives.
+/// Separate from the config: this is regenerable, and deleting it costs a
+/// re-download, not a re-login.
 String defaultCacheDir([Map<String, String>? environment]) {
-  final env = environment ?? Platform.environment;
-  final xdg = env['XDG_CACHE_HOME'];
-  final base = (xdg != null && xdg.isNotEmpty) ? xdg : '${_home(env)}/.cache';
-  return '$base/ham2k/halo-cli';
+  return '${_xdgBase(environment ?? Platform.environment, 'XDG_CACHE_HOME', '.cache')}/ham2k/halo-cli';
 }
 
+/// [variable] when it holds an absolute path, else [fallback] under the home
+/// directory. The XDG spec has a relative value ignored: honouring one would
+/// move the directory with the working directory, so a config or cache would
+/// appear and vanish depending on where the command was run.
+String _xdgBase(Map<String, String> env, String variable, String fallback) {
+  final xdg = env[variable];
+  return (xdg != null && p.isAbsolute(xdg)) ? xdg : '${_home(env)}/$fallback';
+}
+
+/// The working directory only when neither variable is set:
+/// [CliConfig.defaultPath] is read for `--help`'s text, which must print
+/// even without a home.
 String _home(Map<String, String> env) => env['HOME'] ?? env['USERPROFILE'] ?? Directory.current.path;

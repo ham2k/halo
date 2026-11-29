@@ -20,8 +20,7 @@ class TokenStore {
     } else if (Platform.isMacOS) {
       base = '${env['HOME'] ?? '.'}/Library/Application Support/Ham2K/agent-link';
     } else {
-      final config = env['XDG_CONFIG_HOME'];
-      base = '${config != null && config.isNotEmpty ? config : '${env['HOME'] ?? '.'}/.config'}/ham2k/agent-link';
+      base = '${xdgConfigHome(env)}/ham2k/agent-link';
     }
     return TokenStore(File('$base${Platform.pathSeparator}$edition.json'));
   }
@@ -69,4 +68,13 @@ class TokenStore {
     temporary.writeAsStringSync(jsonEncode(tokens), flush: true);
     temporary.renameSync(file.path);
   }
+}
+
+/// `$XDG_CONFIG_HOME` when it is an absolute path, else `$HOME/.config`. The
+/// XDG spec has a relative value ignored: honouring one would move the tokens
+/// with the working directory, so an agent app started from another folder
+/// would find none and have to be allowed again.
+String xdgConfigHome(Map<String, String> env) {
+  final config = env['XDG_CONFIG_HOME'];
+  return (config != null && config.startsWith('/')) ? config : '${env['HOME'] ?? '.'}/.config';
 }
