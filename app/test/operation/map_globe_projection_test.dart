@@ -28,4 +28,22 @@ void main() {
     expect(mapGlobePoint(camera, size, const GridLocation(0, 87)), isNull);
     expect(mapGlobePoint(camera, size, const GridLocation(0, 180)), isNull);
   });
+
+  test("the globe's outline passes through the last points before its horizon", () {
+    // The engine shades the globe inside this outline, and the polar grayline
+    // copies that shading: an outline of another size would light its night
+    // where the picture beside it is in shadow.
+    const camera = MapCameraPosition(latitude: 0, longitude: 0, zoom: 2);
+    var (near, far) = (0.0, 90.0);
+    while (far - near > 1e-6) {
+      final mid = (near + far) / 2;
+      if (mapGlobePoint(camera, size, GridLocation(0, mid)) == null) {
+        far = mid;
+      } else {
+        near = mid;
+      }
+    }
+    final edge = mapGlobePoint(camera, size, GridLocation(0, near))!;
+    expect((edge - size.center(Offset.zero)).distance, closeTo(mapGlobeDiscRadius(camera, size), 0.5));
+  });
 }

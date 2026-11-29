@@ -310,3 +310,22 @@ Map<String, Object?> nativeShapesJson(List<MapShapeData> shapes) => {'type': 'Fe
 /// The lines' shared opacity, which [mapLinesPayload] carries apart from
 /// their colours.
 double nativeLinesOpacity(List<MapLineData> lines) => (mapLinesPayload(lines)['opacity'] as num).toDouble();
+
+/// Light on the globe from the top left: a highlight there, falling off into
+/// a shadow at the bottom right, so the sphere reads as a ball in space, and
+/// a glow around it, as if backlit. The engine draws it under the symbol
+/// layers, so labels keep their contrast. Lengths are in radii of the globe's
+/// disc; the shadow eases in from `shadow-start` to `radius`, and the glow
+/// fades out over `glow-width` past the edge. The polar grayline, drawn over
+/// it, applies it to its own color (native_map_grayline.dart).
+const nativeGlobeShading = <String, Object?>{
+  'center': [-0.45, -0.45],
+  'radius': 1.6,
+  'highlight-opacity': 0.35,
+  'highlight-end': 0.4,
+  'shadow-opacity': 0.6,
+  'shadow-start': 0.7,
+  'glow-color': [0.75, 0.85, 1.0],
+  'glow-opacity': 0.5,
+  'glow-width': 0.15,
+};

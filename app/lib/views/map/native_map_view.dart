@@ -7,8 +7,8 @@
 // as it does on the GL JS backends. It covers the basemap, the projection,
 // the markers as dots, glyphs and callsign pills, their popups, lines,
 // reference shapes and their zoom fades, the highlight, the camera's fit and
-// moves, and snapshots; the credits and grayline that map_gl_script.dart
-// draws are not ported yet.
+// moves, snapshots, the grayline, and the sources' credits, behind the
+// package's own credits button rather than the GL map's line of them.
 
 import 'dart:async';
 import 'dart:math' show sqrt2;
@@ -26,6 +26,7 @@ import 'map_gl_script.dart' show mapSky, paintMapSpaceBackground;
 import 'map_globe_projection.dart';
 import 'map_marker_data.dart';
 import 'map_zoom_controller.dart';
+import 'native_map_grayline.dart';
 import 'native_map_images.dart';
 import 'native_map_layers.dart';
 import 'native_map_poles.dart';
@@ -47,6 +48,13 @@ class NativeMapView extends StatefulWidget {
   /// What fades in as the map closes in.
   final MapZoomFades? zoomFades;
 
+  /// The instant whose night side the map shades, or null for none.
+  final DateTime? graylineAt;
+
+  /// Whether the credits sit in the lower left, the host's own controls
+  /// holding the lower right.
+  final bool creditsLeft;
+
   const NativeMapView({
     super.key,
     required this.markers,
@@ -60,6 +68,8 @@ class NativeMapView extends StatefulWidget {
     this.frame,
     this.onCameraChanged,
     this.zoomFades,
+    this.graylineAt,
+    this.creditsLeft = false,
   });
 
   @override
@@ -70,6 +80,19 @@ class NativeMapView extends StatefulWidget {
 /// twist). Off: the map stays north-up and flat, and the compass only shows
 /// for a map that something else turned.
 const _turning = false;
+
+/// The grayline's two source and layer ids, which take turns so that a new
+/// picture goes up before the last one comes down.
+const _graylineIds = ['halo-grayline-a', 'halo-grayline-b'];
+
+/// Where the grayline's picture lies: the whole world, as far north and south
+/// as it reaches.
+const _graylineQuad = ml.LngLatQuad(
+  topLeft: ml.Geographic(lon: -180, lat: nativeGraylineLimit),
+  topRight: ml.Geographic(lon: 180, lat: nativeGraylineLimit),
+  bottomRight: ml.Geographic(lon: 180, lat: -nativeGraylineLimit),
+  bottomLeft: ml.Geographic(lon: -180, lat: -nativeGraylineLimit),
+);
 
 /// How the camera moves to a place it is sent: as the GL backends' easeTo.
 const _move = ml.CameraAnimation.ease(duration: Duration(milliseconds: 500));
@@ -113,6 +136,10 @@ class _NativeMapViewState extends State<NativeMapView> {
   /// The lines cut where MapLibre's tiles end: the parts it draws, and the
   /// polar parts drawn over the globe (native_map_poles.dart).
   late var _split = nativeSplitAtPoles(widget.lines);
+
+  /// The night round the poles, past where the grayline's picture ends.
+  late NativePolarNight? _polarNight = _polarNightAt(widget.graylineAt);
+  static NativePolarNight? _polarNightAt(DateTime? at) => at == null ? null : nativePolarNight(at);
 
   /// The images HaLo's symbol layers draw, by id, registered on the style on
   /// show; a new style starts with none.
@@ -374,6 +401,7 @@ class _NativeMapViewState extends State<NativeMapView> {
     final deadline = Stopwatch()..start();
     Duration left() => mapSnapshotTimeout - deadline.elapsed;
     await _ready.future.timeout(left(), onTimeout: () => throw const MapSnapshotException('the map never came up'));
+    if (_graylinePass case final pass?) await pass.timeout(left(), onTimeout: () => throw const MapSnapshotException(mapSnapshotTimeoutMessage));
     if (!_idle) {
       final wait = _idleWait ??= Completer<void>();
       await wait.future.timeout(left(), onTimeout: () => throw const MapSnapshotException(mapSnapshotTimeoutMessage));
@@ -565,6 +593,10 @@ class _NativeMapViewState extends State<NativeMapView> {
       }
     }
     if (old.projection != widget.projection) _applyProjection();
+    if (old.graylineAt != widget.graylineAt) {
+      _polarNight = _polarNightAt(widget.graylineAt);
+      unawaited(_applyGrayline());
+    }
     if (!identical(old.lines, widget.lines)) _split = nativeSplitAtPoles(widget.lines);
     if (_popupId != null && _popup == null) _popupId = null;
     final dataChanged = !identical(old.markers, widget.markers) || !identical(old.lines, widget.lines) || !identical(old.shapes, widget.shapes);
@@ -599,6 +631,101 @@ class _NativeMapViewState extends State<NativeMapView> {
     }
   }
 
+  // ---- The grayline ----
+
+  /// The instant the grayline on the style on show was drawn for. What is
+  /// up is read from the style's layers and sources, which take back an add
+  /// the engine refused: a record of its own would drift from them after a
+  /// pass that failed half way, and every pass after it would fail the same.
+  ({ml.StyleController style, DateTime at})? _grayline;
+
+  /// The pass running, and whether the grayline changed since it started.
+  Future<void>? _graylinePass;
+  bool _graylineAgain = false;
+
+  /// Brings the grayline in line with [NativeMapView.graylineAt], one pass at
+  /// a time, the latest instant winning. Completes once the grayline is up,
+  /// so a snapshot waits for it.
+  Future<void> _applyGrayline() {
+    if (_graylinePass case final pass?) {
+      _graylineAgain = true;
+      return pass;
+    }
+    return _graylinePass = _runGrayline().whenComplete(() {
+      _graylinePass = null;
+      // A change that came after the pass's last look.
+      if (_graylineAgain && mounted) unawaited(_applyGrayline());
+    });
+  }
+
+  Future<void> _runGrayline() async {
+    do {
+      _graylineAgain = false;
+      final style = _style;
+      if (style == null || !mounted) return;
+      try {
+        await _sendGrayline(style);
+      } catch (error, stack) {
+        // As the GL script reports its own; a style taken down mid-pass
+        // cancels what was sent to it, and the next style has its own pass.
+        if (identical(style, _style) && mounted) {
+          MapErrorReporter.report(backend: 'native', kind: 'deferred-update', message: 'grayline failed: $error', stack: stack);
+        }
+      }
+    } while (_graylineAgain && mounted);
+  }
+
+  Future<void> _sendGrayline(ml.StyleController style) async {
+    final at = widget.graylineAt;
+    // Each pass puts its own id up and takes the other down in one batch,
+    // so at most one is up.
+    final shown = _graylineIds.where((id) => style.layers[id] != null).firstOrNull;
+    final drawn = identical(_grayline?.style, style) ? _grayline!.at : null;
+    if (at == drawn && (at == null) == (shown == null)) return;
+    _busy();
+    _grayline = null;
+    if (at == null) {
+      if (shown != null) await style.layers.remove(shown);
+      for (final id in _graylineIds) {
+        await style.sources.remove(id);
+      }
+      return;
+    }
+    final png = await nativeGraylinePng(at, dark: widget.isDark);
+    if (!identical(style, _style) || !mounted) return;
+    final id = shown == _graylineIds.first ? _graylineIds.last : _graylineIds.first;
+    // One a pass that failed left without its layer.
+    await style.sources.remove(id);
+    // Decoded before the future completes: the layer never shows an empty
+    // picture.
+    await style.sources.add(ml.ImageSource.bytes(id: id, bytes: png, coordinates: _graylineQuad));
+    if (!identical(style, _style) || !mounted) return;
+    final layer = ml.StyleLayer.fromJson({
+      'id': id,
+      'type': 'raster',
+      'source': id,
+      'paint': {'raster-fade-duration': 0},
+    });
+    late Future<void> added;
+    Future<void>? removed;
+    // In one frame, so the night is never shaded twice or not at all.
+    style.batch(() {
+      added = style.layers.add(layer, belowLayerId: shown ?? _firstLabelLayer(style));
+      if (shown != null) removed = style.layers.remove(shown);
+    });
+    await Future.wait([added, ?removed]);
+    _grayline = (style: style, at: at);
+    // The new picture draws next; a snapshot waits for that to settle.
+    _busy();
+    if (shown != null) await style.sources.remove(shown);
+  }
+
+  /// Under the basemap's labels, so place names stay legible at night, and
+  /// under HaLo's own layers, which go on top of the style.
+  static String? _firstLabelLayer(ml.StyleController style) =>
+      style.layers.where((layer) => layer.type == 'symbol' && !layer.id.startsWith('halo-')).firstOrNull?.id ??
+      style.layers.where((layer) => layer.id.startsWith('halo-')).firstOrNull?.id;
+
   /// Puts HaLo's sources and layers on a style that has just loaded. Data
   /// that changes meanwhile is sent once they are in: until then there is no
   /// source to send it to.
@@ -615,7 +742,7 @@ class _NativeMapViewState extends State<NativeMapView> {
         // The sky's colors without its atmosphere: the globe's shading
         // lights it instead, under the labels.
         ..setSky({...mapSky, 'atmosphere-blend': 0})
-        ..setGlobeShading(_globeShading);
+        ..setGlobeShading(nativeGlobeShading);
       final steps = <Future<void> Function()>[
         () => style.sources.add(ml.GeoJsonSource.data(id: nativeShapesSource, data: .json(nativeShapesJson(shapes)))),
         () => style.sources.add(ml.GeoJsonSource.data(id: nativeLinesSource, data: .json(nativeLinesJson(split.tiled)))),
@@ -646,6 +773,7 @@ class _NativeMapViewState extends State<NativeMapView> {
     _fitToData();
     _reportCamera();
     _applyPaint();
+    unawaited(_applyGrayline());
     // The markers are dots until their glyphs and pills are drawn; the first
     // pass of the data draws them, and sends whatever changed meanwhile. The
     // map is ready once it has, so a picture never catches the dots.
@@ -702,44 +830,52 @@ class _NativeMapViewState extends State<NativeMapView> {
     if (generation == _styleGeneration && identical(style, _style)) _releaseImages(style, markers);
   }
 
+  // Clipped as the webview's map is at its edges: the popup and the polar
+  // lines are widgets over the map, and a popup near an edge would otherwise
+  // spill over what lies around the pane.
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      // The same starry space as the GL backends' CSS backdrop, showing
-      // wherever the map leaves its texture transparent around the globe.
-      const CustomPaint(painter: _SpacePainter()),
-      _framed(
-        RepaintBoundary(
-          key: _mapKey,
-          child: _cursor(
-            ml.MapLibreMap(
-              key: ValueKey(widget.isDark),
-              options: ml.MapOptions(
-                style: .url(_shownStyle(widget)),
-                initCamera: _initCamera,
-                movements: const ml.MapMovements(rotate: _turning, pitch: _turning),
+  Widget build(BuildContext context) => ClipRect(
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        // The same starry space as the GL backends' CSS backdrop, showing
+        // wherever the map leaves its texture transparent around the globe.
+        const CustomPaint(painter: _SpacePainter()),
+        _framed(
+          RepaintBoundary(
+            key: _mapKey,
+            child: _cursor(
+              ml.MapLibreMap(
+                key: ValueKey(widget.isDark),
+                options: ml.MapOptions(
+                  style: .url(_shownStyle(widget)),
+                  initCamera: _initCamera,
+                  movements: const ml.MapMovements(rotate: _turning, pitch: _turning),
+                ),
+                onMapCreated: (controller) => _controller = controller,
+                onStyleLoaded: _onStyleLoaded,
+                onCameraMoveStart: (_) => _busy(),
+                onCameraMove: _onCameraMove,
+                onCameraMoveEnd: _onCameraMoveEnd,
+                onIdle: (_) => _onIdle(),
+                onError: _onError,
+                // A framed map is a picture: its postcard draws the popup.
+                onClick: widget.frame == null ? _onClick : null,
+                onPointerMove: widget.frame == null ? _onPointerMove : null,
+                children: [
+                  if (_polarNight case final night? when widget.projection == MapProjection.globe) NativePolarGrayline(night: night, dark: widget.isDark),
+                  if (widget.projection == MapProjection.globe && _split.polar.isNotEmpty)
+                    NativePolarLines(arcs: _split.polar, opacity: nativeLinesOpacity(widget.lines), highlighted: _paint.highlighted),
+                  if (_popup case final marker? when widget.frame == null) _NativePopup(marker: marker, globe: widget.projection == MapProjection.globe),
+                  // A framed map is a picture, whose postcard credits it.
+                  if (widget.frame == null) ml.SourceAttribution(alignment: widget.creditsLeft ? Alignment.bottomLeft : Alignment.bottomRight),
+                ],
               ),
-              onMapCreated: (controller) => _controller = controller,
-              onStyleLoaded: _onStyleLoaded,
-              onCameraMoveStart: (_) => _busy(),
-              onCameraMove: _onCameraMove,
-              onCameraMoveEnd: _onCameraMoveEnd,
-              onIdle: (_) => _onIdle(),
-              onError: _onError,
-              // A framed map is a picture: its postcard draws the popup.
-              onClick: widget.frame == null ? _onClick : null,
-              onPointerMove: widget.frame == null ? _onPointerMove : null,
-              children: [
-                if (widget.projection == MapProjection.globe && _split.polar.isNotEmpty)
-                  NativePolarLines(arcs: _split.polar, opacity: nativeLinesOpacity(widget.lines), highlighted: _paint.highlighted),
-                if (_popup case final marker? when widget.frame == null) _NativePopup(marker: marker, globe: widget.projection == MapProjection.globe),
-              ],
             ),
           ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 
   /// The hand over a marker, as the GL map shows it; elsewhere, the map's own.
@@ -770,24 +906,6 @@ class _NativeMapViewState extends State<NativeMapView> {
     );
   }
 }
-
-/// Light on the globe from the top left: a highlight there, falling off into
-/// a shadow at the bottom right, so the sphere reads as a ball in space, and
-/// a glow around it, as if backlit. The engine draws it under the symbol
-/// layers, so labels keep their contrast. Lengths are in radii of the globe's
-/// disc; the shadow eases in from `shadow-start` to `radius`, and the glow
-/// fades out over `glow-width` past the edge.
-const _globeShading = <String, Object?>{
-  'center': [-0.45, -0.45],
-  'radius': 1.6,
-  'highlight-opacity': 0.35,
-  'highlight-end': 0.4,
-  'shadow-opacity': 0.6,
-  'shadow-start': 0.7,
-  'glow-color': [0.75, 0.85, 1.0],
-  'glow-opacity': 0.5,
-  'glow-width': 0.15,
-};
 
 class _SpacePainter extends CustomPainter {
   const _SpacePainter();

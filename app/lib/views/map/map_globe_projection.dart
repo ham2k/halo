@@ -36,8 +36,7 @@ const mapGlobeFlatAtZoom = 12.0;
 Offset? mapGlobePoint(MapCameraPosition camera, Size size, GridLocation point) {
   final lat0 = camera.latitude * pi / 180;
   final lon0 = camera.longitude * pi / 180;
-  final radius = 512 * pow(2, camera.zoom) / (2 * pi) / cos(min(lat0.abs(), _latitudeMax * pi / 180));
-  final focal = 0.5 * size.height / tan(_fov / 2);
+  final (radius, focal) = (_globeRadius(camera), _focal(size));
   final (phi, dl) = (point.latitude * pi / 180, point.longitude * pi / 180 - lon0);
   final x = cos(phi) * sin(dl);
   final y = cos(lat0) * sin(phi) - sin(lat0) * cos(phi) * cos(dl);
@@ -47,3 +46,19 @@ Offset? mapGlobePoint(MapCameraPosition camera, Size size, GridLocation point) {
   final scale = focal * radius / (focal + radius - radius * z);
   return size.center(Offset.zero) + Offset(x * scale, -y * scale);
 }
+
+/// The radius, on the screen, of the globe's outline in [mapGlobePoint]'s
+/// projection: where the cone from the camera touches the sphere, at the
+/// focal length (mln-rs `GlobeShadingPass`'s disc). Its centre is the map's.
+double mapGlobeDiscRadius(MapCameraPosition camera, Size size) {
+  final (radius, focal) = (_globeRadius(camera), _focal(size));
+  // The camera's distance from the globe's centre, in its radii.
+  final distance = (focal + radius) / radius;
+  return focal / sqrt(distance * distance - 1);
+}
+
+/// The globe's radius in pixels at [camera]'s zoom.
+double _globeRadius(MapCameraPosition camera) => 512 * pow(2, camera.zoom) / (2 * pi) / cos(min((camera.latitude * pi / 180).abs(), _latitudeMax * pi / 180));
+
+/// The distance from the camera to the screen, in pixels.
+double _focal(Size size) => 0.5 * size.height / tan(_fov / 2);

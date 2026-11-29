@@ -696,6 +696,8 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
       frame: frame,
       onCameraChanged: onCameraChanged,
       zoomFades: zoomFades,
+      graylineAt: graylineAt,
+      creditsLeft: creditsLeft,
     ),
     _MapBackend.osm => OsmMapView(
       markers: markers,
