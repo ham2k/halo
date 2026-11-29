@@ -8,7 +8,10 @@
 // the markers as dots, glyphs and callsign pills, their popups, lines,
 // reference shapes and their zoom fades, the highlight, the camera's fit and
 // moves, snapshots, the grayline, and the sources' credits, behind the
-// package's own credits button rather than the GL map's line of them.
+// package's own credits button rather than the GL map's line of them. A map
+// that doesn't come up says so as the webview's does (MapReadyWatchdog,
+// MapUnavailableState), and the engine tries the network again as soon as
+// the device is back online.
 
 import 'dart:async';
 import 'dart:math' show sqrt2;
@@ -17,15 +20,19 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:halo_core/halo_core.dart' show GridLocation;
-import 'package:halo_widgets/halo_widgets.dart' show Space;
+import 'package:halo_widgets/halo_widgets.dart' show DockPaneVisibility, Space;
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre/maplibre.dart' as ml;
 
+import '../../services/connectivity_service.dart';
 import '../../services/map_error_reporter.dart';
 import 'map_gl_script.dart' show mapSky, paintMapSpaceBackground;
 import 'map_globe_projection.dart';
 import 'map_marker_data.dart';
+import 'map_ready_watchdog.dart';
+import 'map_unavailable_state.dart';
 import 'map_zoom_controller.dart';
+import 'native_map_available.dart';
 import 'native_map_grayline.dart';
 import 'native_map_images.dart';
 import 'native_map_layers.dart';
@@ -100,7 +107,7 @@ const _move = ml.CameraAnimation.ease(duration: Duration(milliseconds: 500));
 /// The room a fit leaves around the markers, as the GL backends' fitBounds.
 const _fitPadding = EdgeInsets.all(48);
 
-class _NativeMapViewState extends State<NativeMapView> {
+class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserver {
   ml.MapController? _controller;
   ml.StyleController? _style;
 
@@ -167,9 +174,122 @@ class _NativeMapViewState extends State<NativeMapView> {
   MapCameraPosition? _reportedCamera;
   MapOrientation _orientation = MapOrientation.northUp;
 
+  // ---- Coming up, and failing to ----
+
+  /// Drives [MapUnavailableState]: raised when the style fails, or when the
+  /// map takes too long to come up, and cleared once one comes up.
+  bool _unavailable = false;
+
+  /// Whether the last style failed to load, so that the map tries again:
+  /// once the device is back online, and meanwhile at [_retry].
+  bool _styleFailed = false;
+
+  /// The next try at a style that failed, and how long the one after it
+  /// waits: a style server, or the network on the way to it, can come back
+  /// without the device ever going offline. Doubling, so a style that is
+  /// gone for good costs a fetch every few minutes, not every few seconds.
+  Timer? _retry;
+  Duration _retryDelay = _firstRetry;
+  static const _firstRetry = Duration(seconds: 15);
+  static const _lastRetry = Duration(minutes: 5);
+
+  void _scheduleRetry() {
+    // A framed map is a picture, whose postcard has given up on it.
+    if (_retry != null || widget.frame != null) return;
+    // Offline too: the verdict can be wrong, and only a reconnect, which
+    // tries at once, would ever clear it.
+    _retry = Timer(_retryDelay, () {
+      _retry = null;
+      if (_styleFailed && mounted) _retryStyle();
+    });
+    final doubled = _retryDelay * 2;
+    _retryDelay = doubled > _lastRetry ? _lastRetry : doubled;
+  }
+
+  /// A style asked for afresh fails on its own if it does.
+  void _forgetFailure() {
+    _retry?.cancel();
+    _retry = null;
+    _styleFailed = false;
+  }
+
+  /// A new map asks for the style again, whether or not the engine would
+  /// have retried it on its own.
+  void _retryStyle() => setState(() {
+    _replaceMap();
+    _mapGeneration++;
+  });
+
+  /// Counts the maps built, each new one fetching its style afresh at the
+  /// camera the last one left.
+  int _mapGeneration = 0;
+
+  /// How long the map gets to come up; see [MapReadyWatchdog]. A new one
+  /// for each map, so that one replaced after the first came up is watched
+  /// too. Not for a framed map, a picture whose postcard reports its own
+  /// failure.
+  late var _readyWatchdog = _newWatchdog();
+
+  MapReadyWatchdog _newWatchdog() => MapReadyWatchdog(
+    backend: 'native',
+    onUnavailable: () {
+      if (mounted && widget.frame == null) setState(() => _unavailable = true);
+    },
+  );
+
+  /// A new map in place of the one on show, starting where it is: for a new
+  /// tone, or to fetch a style that failed again.
+  void _replaceMap() {
+    _unready();
+    _forgetFailure();
+    if (_controller?.camera case final camera?) {
+      _initCamera = ml.CameraUpdate.position(center: camera.center, zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch);
+    }
+    // The new map hands over its own.
+    _controller = null;
+    _rearmWatchdog();
+  }
+
+  /// Watches a new style or map once the last is settled; one still being
+  /// waited for keeps its clock.
+  void _rearmWatchdog() {
+    if (!_readyWatchdog.settled) return;
+    _readyWatchdog.dispose();
+    _readyWatchdog = _newWatchdog();
+    _updateVisible();
+  }
+
+  /// As the webview backend's: a map is being painted only while its pane
+  /// is shown and the app is on screen.
+  bool _appVisible = true;
+  bool _dockVisible = false;
+
+  void _updateVisible() => _readyWatchdog.setVisible(widget.frame == null && _dockVisible && _appVisible);
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final visible = state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+    if (visible == _appVisible) return;
+    _appVisible = visible;
+    _updateVisible();
+  }
+
+  StreamSubscription<bool>? _offlineChanges;
+
+  /// Back online after a style that failed: it is tried again at once, and
+  /// soon again if the network isn't quite up yet.
+  void _onOfflineChange(bool offline) {
+    if (offline || !_styleFailed || !mounted || widget.frame != null) return;
+    _retryDelay = _firstRetry;
+    _retryStyle();
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    nativeMapRetryOnReconnect();
+    _offlineChanges = ConnectivityService.offlineChanges.listen(_onOfflineChange);
     _initCamera = _startingCamera();
     widget.zoomController
       ..onZoomIn = _zoomIn
@@ -189,6 +309,10 @@ class _NativeMapViewState extends State<NativeMapView> {
   // object, equal to the one installed but not identical to it.
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_offlineChanges?.cancel());
+    _retry?.cancel();
+    _readyWatchdog.dispose();
     final controller = widget.zoomController;
     if (controller.onZoomIn == _zoomIn) controller.onZoomIn = null;
     if (controller.onZoomOut == _zoomOut) controller.onZoomOut = null;
@@ -428,9 +552,20 @@ class _NativeMapViewState extends State<NativeMapView> {
   /// waits for them stops waiting.
   void _onError(ml.MapEventError event) {
     MapErrorReporter.report(backend: 'native', kind: event.kind.name, message: event.message);
-    if (event.kind == ml.MapErrorKind.style && !_ready.isCompleted) {
-      _ready.completeError(const MapSnapshotException('the map never came up'));
-    }
+    if (event.kind != ml.MapErrorKind.style) return;
+    if (!_ready.isCompleted) _ready.completeError(const MapSnapshotException('the map never came up'));
+    // A style that failed after another came up leaves that one up.
+    if (_style == null) _noStyle();
+  }
+
+  /// No style is no map: the operator is told at once rather than at the
+  /// watchdog's horizon, the failure is counted under its own kind, and the
+  /// style is tried again.
+  void _noStyle() {
+    _styleFailed = true;
+    _scheduleRetry();
+    _readyWatchdog.standDown();
+    if (mounted && widget.frame == null && !_unavailable) setState(() => _unavailable = true);
   }
 
   void _onIdle() {
@@ -509,6 +644,9 @@ class _NativeMapViewState extends State<NativeMapView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Outside a dock this answers true from the first call on.
+    _dockVisible = DockPaneVisibility.of(context);
+    _updateVisible();
     final ratio = nativePillPixelRatio(MediaQuery.devicePixelRatioOf(context));
     if (ratio == _pillRatio) return;
     // A screen of another density: the pills are drawn again for it.
@@ -581,16 +719,13 @@ class _NativeMapViewState extends State<NativeMapView> {
     // Only the style on show reloads the map: a change to the other tone's
     // URL alone loads nothing, and waiting for it would leave the map
     // without its layers for good.
-    if (old.isDark != widget.isDark || _shownStyle(old) != _shownStyle(widget)) {
+    if (old.isDark != widget.isDark) {
+      // A new tone is a new map.
+      _replaceMap();
+    } else if (_shownStyle(old) != _shownStyle(widget)) {
       _unready();
-      // A new tone is a new map, which hands over its own controller and
-      // starts where this one was.
-      if (old.isDark != widget.isDark) {
-        if (_controller?.camera case final camera?) {
-          _initCamera = ml.CameraUpdate.position(center: camera.center, zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch);
-        }
-        _controller = null;
-      }
+      _forgetFailure();
+      _rearmWatchdog();
     }
     if (old.projection != widget.projection) _applyProjection();
     if (old.graylineAt != widget.graylineAt) {
@@ -764,6 +899,8 @@ class _NativeMapViewState extends State<NativeMapView> {
       }
     } catch (error) {
       if (!ready.isCompleted) ready.completeError(const MapSnapshotException('the map never came up'));
+      // Without HaLo's layers the map shows none of HaLo's data.
+      if (generation == _styleGeneration && mounted) _noStyle();
       rethrow;
     }
     if (generation != _styleGeneration || !mounted) return;
@@ -782,6 +919,12 @@ class _NativeMapViewState extends State<NativeMapView> {
     // What was just added draws next; a snapshot waits for that to settle.
     _busy();
     if (!ready.isCompleted) ready.complete();
+    _styleFailed = false;
+    _retry?.cancel();
+    _retry = null;
+    _retryDelay = _firstRetry;
+    _readyWatchdog.markReady();
+    if (_unavailable) setState(() => _unavailable = false);
   }
 
   /// Whether [_sendData] is running, and whether the data changed since it
@@ -846,7 +989,7 @@ class _NativeMapViewState extends State<NativeMapView> {
             key: _mapKey,
             child: _cursor(
               ml.MapLibreMap(
-                key: ValueKey(widget.isDark),
+                key: ValueKey((widget.isDark, _mapGeneration)),
                 options: ml.MapOptions(
                   style: .url(_shownStyle(widget)),
                   initCamera: _initCamera,
@@ -874,6 +1017,8 @@ class _NativeMapViewState extends State<NativeMapView> {
             ),
           ),
         ),
+        // Over the map, which stays up to come back when its style does.
+        if (_unavailable) const Positioned.fill(child: MapUnavailableState()),
       ],
     ),
   );

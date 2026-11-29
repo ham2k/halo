@@ -171,6 +171,44 @@ void main() {
       });
     });
 
+    test('the native map is given up on sooner, and counted apart from the webview', () {
+      // Its engine is in the app and fetches no script, so a pane that waits
+      // the webview's horizons stays blank for longer than it has any reason
+      // to; and its reports belong to its own backend, or they would be
+      // counted among the webview's maps that never came up.
+      fakeAsync((async) {
+        final native = MapReadyWatchdog(backend: 'native', onUnavailable: () => unavailableCalls++);
+        addTearDown(native.dispose);
+        native.setVisible(true);
+        async.elapse(MapReadyWatchdog.nativeGrace + const Duration(seconds: 1));
+        expect(unavailableCalls, 1);
+        expect(MapReadyWatchdog.nativeGrace, lessThan(MapReadyWatchdog.grace));
+
+        async.elapse(MapReadyWatchdog.nativeGiveUp - MapReadyWatchdog.nativeGrace);
+        expect(reported(), ['MapError(native/never-ready): the map never reported ready']);
+      });
+    });
+
+    test('a map already counted under its own failure is not counted again', () {
+      // A native style that fails is reported as such; counted again at the
+      // give-up horizon it would land among the maps that never came, and a
+      // later recovery among the late ones, one session in three issues.
+      fakeAsync((async) {
+        final native = MapReadyWatchdog(backend: 'native', onUnavailable: () => unavailableCalls++);
+        addTearDown(native.dispose);
+        native.setVisible(true);
+        async.elapse(const Duration(seconds: 2));
+        native.standDown();
+        async.elapse(MapReadyWatchdog.nativeGiveUp * 2);
+        native.markReady();
+        async.elapse(const Duration(minutes: 5));
+
+        expect(reported(), isEmpty);
+        expect(unavailableCalls, isZero, reason: 'the backend raised its empty state itself');
+        expect(native.settled, isTrue);
+      });
+    });
+
     test('the clock only counts time the pane was on screen', () {
       fakeAsync((async) {
         // Nearly out of grace, then the operator switches tabs. The page

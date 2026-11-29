@@ -3,3 +3,6 @@
 
 /// See native_map_available.dart.
 bool nativeMapAvailable() => false;
+
+/// See native_map_available_io.dart.
+void nativeMapRetryOnReconnect() {}

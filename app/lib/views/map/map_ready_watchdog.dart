@@ -1,10 +1,10 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// How long a webview map gets to draw itself, and what its failure to do so
-// is allowed to mean.
+// How long a webview or native map gets to draw itself, and what its failure
+// to do so is allowed to mean.
 //
-// Held by the webview backend rather than written into it because the
+// Held by the map backends rather than written into them because the
 // decision has three inputs arriving at different times — the pane becoming
 // visible, the horizons elapsing, and the page finally reporting in — and all
 // of the behavior is in how they interleave. Reaching `poloMapReady` in a
@@ -37,6 +37,10 @@ import '../../services/map_error_reporter.dart';
 /// but never painted (a dock group's `IndexedStack`, an unselected tab, a
 /// backgrounded app) cannot produce one. A map never given a frame has not
 /// failed at anything.
+///
+/// The native map is owed less: its engine is in the app, and it is ready
+/// once its style and HaLo's layers are in, with no script to fetch first and
+/// no tiles to wait for.
 class MapReadyWatchdog {
   /// When the pane stops claiming a map is coming. Operator-facing only.
   static const grace = Duration(seconds: 15);
@@ -44,10 +48,28 @@ class MapReadyWatchdog {
   /// When its absence becomes evidence.
   static const giveUp = Duration(seconds: 60);
 
+  /// [grace] and [giveUp] for the native map. Its give-up horizon lies past
+  /// the engine's own request timeout, so a style request that times out is
+  /// counted as the style failure it is, not as a map that never came.
+  static const nativeGrace = Duration(seconds: 8);
+  static const nativeGiveUp = Duration(seconds: 45);
+
   /// Raise the empty state. Called at most once.
   final void Function() onUnavailable;
 
-  MapReadyWatchdog({required this.onUnavailable});
+  /// The backend whose map is awaited, 'webview' or 'native', as
+  /// [MapErrorReporter] names it.
+  final String backend;
+
+  MapReadyWatchdog({required this.onUnavailable, this.backend = 'webview'});
+
+  bool get _native => backend == 'native';
+  Duration get _grace => _native ? nativeGrace : grace;
+  Duration get _giveUp => _native ? nativeGiveUp : giveUp;
+
+  /// What the map is called in the reports: their wording is what the crash
+  /// backend groups them by, so the webview's stays as it is.
+  String get _map => _native ? 'the map' : 'the map page';
 
   Timer? _graceTimer;
   Timer? _giveUpTimer;
@@ -108,8 +130,21 @@ class MapReadyWatchdog {
     // backend titles and GROUPS the issue by, so a number in it would split
     // one finding into an issue per session — which is exactly what the
     // per-tile map errors already do.
-    MapErrorReporter.report(backend: 'webview', kind: 'ready-late', message: 'the map page reported ready only after the pane gave up on it');
+    MapErrorReporter.report(backend: backend, kind: 'ready-late', message: '$_map reported ready only after the pane gave up on it');
   }
+
+  /// The map failed in a way already reported under a kind of its own: it
+  /// is counted there, and neither horizon counts it again, nor does a late
+  /// arrival. The empty state is the backend's to raise.
+  void standDown() {
+    if (_disposed) return;
+    _gaveUp = true;
+    _reported = true;
+    _stop();
+  }
+
+  /// Whether nothing is left to decide: the map came, or it is counted.
+  bool get settled => _ready || _reported;
 
   void dispose() {
     _disposed = true;
@@ -122,18 +157,18 @@ class MapReadyWatchdog {
     // Not re-armed once it has fired: the operator has already been told, and
     // saying it again on every return to the pane says nothing new.
     if (!_gaveUp) {
-      _graceTimer = Timer(grace, () {
+      _graceTimer = Timer(_grace, () {
         if (_ready || _disposed) return;
         _gaveUp = true;
         onUnavailable();
       });
     }
     if (_reported) return;
-    final remaining = giveUp - Duration(milliseconds: _visibleMillis);
+    final remaining = _giveUp - Duration(milliseconds: _visibleMillis);
     _giveUpTimer = Timer(remaining.isNegative ? Duration.zero : remaining, () {
       if (_ready || _disposed || _reported) return;
       _reported = true;
-      MapErrorReporter.report(backend: 'webview', kind: 'never-ready', message: 'the map page never reported ready');
+      MapErrorReporter.report(backend: backend, kind: 'never-ready', message: '$_map never reported ready');
     });
   }
 
