@@ -1,44 +1,64 @@
 # Shared operations
 
-> Status: **contract, nothing built on the app side** — [HALO-711](https://cabo.ham2k.com/halo/c/711).
-> LoFi already serves part of it (operation-scoped sync, the participant list,
-> and an invite flow this retires); §4 marks what exists and what changes.
+> Status: **contract; LoFi serves its first step, HaLo nothing yet** —
+> [HALO-711](https://cabo.ham2k.com/halo/c/711). §4 marks what LoFi already
+> serves (LOFI-69) and what changes. §7 is what the operator sees.
 
-An operator shares one of their operations with other Ham2K accounts. Those
-accounts see it, log into it, or help run it, each at the level the owner
-gave them, and every copy of it stays the owner's log: it syncs through the
-owner's account, on the owner's plan, and over peer links between the devices
-in the room. It never lands in a guest's own account. The single exception is
-the end: when the owner declares it over, a guest whose callsign is one of the
-operation's station calls may keep a copy in their own account.
+An operator shares one of their operations with other operators' devices.
+Those devices see it, log into it, or help run it, each at the level the
+owner gave it, and every copy of it stays the owner's log: it syncs through
+the owner's account, on the owner's plan, and over peer links between the
+devices in the room. It never lands in a guest's own account. The single
+exception is the end: when the owner declares it over, a guest whose
+callsign is one of the operation's station calls may keep a copy in their own
+account.
 
-This document is the contract between LoFi and HaLo. The screens that drive
-it are not designed yet, and nothing here depends on how they look.
+Three things come first, in this order:
+
+1. **No contact is ever lost.** Not to a device that dies, a refused write,
+   a removal or the end of a sharing (§6.4).
+2. **Everything works with no internet**, and with any one device gone. The
+   owner shares, devices join, and the owner or a manager admits them, all
+   over peer links; LoFi catches up when any of them gets online (§5.3).
+3. **It holds up against carelessness and the occasional annoyed ham**
+   using the app as shipped: nobody can do more than their level allows.
+   It does not defend against a modified app. The data is an amateur radio
+   log, with no money in it, and the cost of that defense is out of all
+   proportion (§8).
+
+This document is the contract between LoFi and HaLo, and §7 says what each
+screen does with it. Nothing in §1–§6 depends on how the screens look.
 
 ## 1. Who is who
 
 | | Is | Carries |
 |---|---|---|
-| **Owner** | the account the operation belongs to | every right, always |
-| **Member** | another account admitted to the operation, by its join code or by the owner or a manager | one level: `watch`, `log`, `edit` or `manage` |
-| **Device** | one install of an app, signed in to one account | its own LoFi client, and, per shared operation it holds as a guest, a second client LoFi mints for it |
+| **Owner** | the account the operation belongs to, and every device signed in to it | every right, always |
+| **Member** | one device of another account, admitted to the operation by its join code: at once with auto-admit, otherwise by the owner or a manager | one level: `watch`, `log`, `edit` or `manage`, and a status (§4.1) |
+| **Device** | one install of an app, signed in to one account | its own LoFi client and token |
 | **Account tag** | `sha256("ham2k-peer-account:" + account uuid)`, first 32 hex characters | the only form in which a device ever holds another operator's account identity |
-| **Device tag** | `sha256("ham2k-device:" + the device's own LoFi client uuid)`, first 32 hex characters | the identity a contact's creator is recorded under (§2) |
+| **Device tag** | `sha256("ham2k-device:" + the device's own LoFi client uuid)`, first 32 hex characters | the identity a member, and a contact's creator, are recorded under |
 
-Membership belongs to the **account**, not the device: admitting KI2D admits
-every device signed in to KI2D, and changing KI2D's level changes it on all of
-them.
+**Access belongs to the device, not the account.** Each device asks to join
+on its own, is admitted at its own level, and is removed on its own.
+Admitting KI2D's phone does not admit KI2D's tablet. That is how LoFi grants
+it (LOFI-69): an operation-scoped permission on the device's own client.
+
+A member is shown by the **callsign of the device's current profile**, with
+the device's name beneath it. The device reports both whenever it asks to
+join, syncs, or says `hello` (§5.3, §6.6), so the label follows the operator
+who is using it now.
 
 The account tag is the value `peerAccountTag` already puts in a peer `hello`.
-LoFi computes the same function server-side so that the member list it hands
-out can be compared against peers without anyone holding a raw account uuid
-that is not their own.
+It names the owner: `sharing.ownerTag` (§4.2) is the owner account's tag, so
+no member holds the owner's account uuid. LoFi computes both tags
+server-side, so that its lists can be compared against peers without anyone
+holding a raw uuid that is not their own.
 
 ## 2. Levels
 
 What each level may do. LoFi enforces all of it; HaLo enforces it locally as
-well, so a device never makes a write it knows the server will refuse. A
-refused sync record stays dirty for ever.
+well, so a device never makes a write it knows the server will refuse.
 
 | | watch<br>viewer | log<br>logger | edit<br>editor | manage<br>manager | owner |
 |---|---|---|---|---|---|
@@ -47,15 +67,22 @@ refused sync record stays dirty for ever.
 | Edit and delete **any** contact | | | ✓ | ✓ | ✓ |
 | Change the operation's attributes and refs; add or remove **break** events | | | | ✓ | ✓ |
 | Add or remove **start**, **pause** and **restart** events, and the `active` and `paused` statuses they lead to | | | | ✓ | ✓ |
-| Approve join requests, change any member's level up to `manage` (managers included), remove any member | | | | ✓ | ✓ |
+| Approve join requests at `watch`, `log` or `edit`; change a member between those levels; decline a request; remove a member below `manage` | | | | ✓ | ✓ |
+| Grant, change or remove the `manage` level; lift a removal | | | | | ✓ |
 | Add or remove **end** events, and the `completed`, `processed` and `archived` statuses | | | | | ✓ |
 | Start or end sharing, rotate the join code, turn auto-admit on or off, delete the operation | | | | | ✓ |
 
-`edit` is a new LoFi level, between `log` and `manage`.
+LoFi has the `edit` level (LOFI-69). It behaves like `log` until the
+per-record rules (§9, step 3).
+
+**Managers are the owner's to manage.** A manager runs requests and members
+below `manage`; who else manages is the owner's call alone.
 
 **The lifecycle is split at the end.** A manager runs the operation: they
-may start it, pause it and restart it, and the `active` and `paused` statuses
-those events lead to are theirs to write. Declaring the log done is the
+may start it, pause it and restart a paused one, and the `active` and
+`paused` statuses those events lead to are theirs to write. Reopening a
+finished log is the owner's, since it rewrites the end event and the
+`completed` status. Declaring the log done is the
 owner's. That means the end event and the three statuses on the far side of
 it: `completed`, `processed` and `archived` (data-model.md §The Log Data). An
 export or QSL upload from a manager's device goes out, but it does not
@@ -63,8 +90,9 @@ promote the operation to `processed`.
 
 **Manager and up** is every other attribute on the operation record: title,
 refs, callsigns, location, dates, anything an extension keeps there.
-Bookkeeping the apps and LoFi stamp themselves — revision stamps, counts,
-`sharing` — is not an attribute, and changes on any write. A logger or editor
+Bookkeeping the apps and LoFi stamp themselves — revision stamps, counts —
+is not an attribute, and changes on any write. `sharing` is the owner's
+alone (§4.2). A logger or editor
 never writes the operation record at all.
 
 **Events** are contacts with `band: "event"`, so they follow the rows above
@@ -74,6 +102,10 @@ refs and callsign (contests.md §5.1.3), which makes it an attribute change.
 Both kinds of row that open a segment, start and break, are a manager's to
 write. So the restamp that follows a manager's change to the refs or the
 callsign (contests.md §5.1.3) is theirs too.
+
+**These rules hold changes back, never contacts.** A new contact is never
+refused for its sender's level once it exists (§6.4): what the levels stop
+is a device changing or deleting what it may not.
 
 ### Which device created a contact
 
@@ -93,19 +125,19 @@ So every contact names its creator in **`data.createdBy`**: the device tag
   shared or not. A device signed in to no account stamps nothing.
 - A contact with no `createdBy` belongs to the owner. That covers everything
   logged before an operation was shared.
-- LoFi sets `createdBy` on a contact a **device** client creates, from the
-  device it was minted for, whatever the payload says. It keeps what the
-  owner's own clients send, because those relay contacts from peer links and
-  the stamp arrives with them (§6.4).
+- On a contact it has never held, LoFi, like every peer, keeps the
+  `createdBy` it arrives with, whoever carries it up (§6.4), and never
+  stamps one itself: HaLo stamps every contact it creates, so a contact
+  without one is the owner's, and stays so.
 - Changing `createdBy` on an existing contact is refused at every level below
   owner.
 - A peer names its device tag in its `hello` (`dev`, beside `acct`), so a
   receiving device can hold a logger's edits to the same rule offline.
 
-A reinstall is a new LoFi client, so it is a new device: a logger cannot edit
-what they logged before reinstalling. The tag is not the operator either.
-`our.operatorCall` says who was at the key; `createdBy` says which device
-entered the row.
+A reinstall or a new sign-in is a new LoFi client, so it is a new device: it
+joins again, and a logger cannot edit what they logged before reinstalling.
+The tag is not the operator either. `our.operatorCall` says who was at the
+key; `createdBy` says which device entered the row.
 
 ## 3. The life of a sharing
 
@@ -119,46 +151,70 @@ private ──share──▶ shared ──end──▶ ended
   nothing new.
 - **shared** is the only state that admits anyone: the join code is taken,
   requests are decided, members sync.
-- **ended** is terminal. Members' access turns read-only at once and their
-  devices remove the operation (§6.7). The owner keeps it as an ordinary
-  operation of their own. An ended operation cannot be shared again.
+- **ended** is terminal. Members' access turns read-only at once, and their
+  devices remove the operation once LoFi holds everything on them (§6.7).
+  The owner keeps it as an ordinary operation of their own. An ended
+  operation cannot be shared again.
 
 Ending sharing is **not** the operation lifecycle's END. `completed` can be
 reopened with RESTART; ending sharing cannot, and a log the owner has only
 paused or completed stays shared.
 
-Only the owner starts or ends a sharing, and only from an account-level
-permission. A manager's device holds an operation-scoped one and cannot.
+Only the owner's devices start or end a sharing. A manager's device holds an
+operation-scoped permission and cannot.
 
 **Deleting** a shared operation ends its sharing first, with the same effect
-on members.
+on members. Its tombstone on LoFi counts as holding everything: LoFi answers
+contacts and records carried up for it as `deleted`, which the carrying
+device takes as handed over, so its copy purges (§6.7) and the deleted log
+does not come back.
+
+**Every step works offline.** The owner's device shares, rotates the code,
+sets auto-admit and ends the sharing on its own. The owner's or a manager's
+device admits members. Each step takes effect at once on the devices in the
+room, over peer links (§6.6), and reaches LoFi later, from the first device
+holding it that syncs (§6.3).
 
 ## 4. LoFi
 
 ### 4.1 What a request is made as
 
-Two kinds of credential reach a shared operation, and they answer different
-questions:
+**What LOFI-69 serves.** Every device, the owner's and members' alike, talks
+to LoFi through its own client, with its own token:
 
-- **The member's own client**, the one it signs in to its own account with,
-  asks the account-level questions: which operations am I a member of, let
-  me join this one, give me access to that one, copy it for me.
-- **A device client**, minted by LoFi on the **owner's** account for one
-  (device, operation) pair, does everything inside the operation: sync, the
-  member list, member management. Its permission is operation-scoped (LOFI-14) at the
-  member's level. Because it belongs to the owner's account, every
-  plan-derived limit it meets — cutoff, cooldown, retention — is the owner's,
-  by construction.
+- **The owner's devices** hold the account-level permission on the owner's
+  account they always have.
+- **A member's device** holds an **operation grant**: an operation-scoped
+  permission on its own client, on the owner's account, at its level. It
+  reaches the operation by uuid alone (`/v1/operations/:uuid/…`) and is never
+  told the owner's account uuid. Because the grant is on the owner's
+  account, every plan-derived limit it meets — cutoff, cooldown, retention —
+  is the owner's, by construction. Its operation-sync cursor lives on the
+  grant (LOFI-18), so each device keeps its own.
+- If the device's own account also holds an operation of that uuid, LoFi
+  answers 409 (`own_and_shared`) until the device says which it means with
+  `prefer=own` or `prefer=shared`. HaLo never makes such a copy (§6.3), so
+  the app answers `prefer=shared` and reports the copy.
 
-A device client has no secret and can never sign in on its own:
-`POST /v1/client` refuses one. Its tokens come from `access` (§4.3), asked by
-the member's own client, and last as long as any LoFi token. Refreshing one
-is asking again. Removing a member revokes every device client they hold, so
-their tokens stop working at the next request.
+A grant's status is LoFi's permission status as the wire shows it, plus a
+**`removed`** flag:
 
-One device client per device, not per account, is what gives each device its
-own operation-sync cursor. A member's two devices sharing one would each read
-the other's progress as their own.
+| Status | Means | May ask again |
+|---|---|---|
+| `pending` | a join request waiting on a decision | — |
+| `active` | a member, at its level | — |
+| `revoked` | the request was declined, or the device left | yes |
+| `revoked`, `removed: true` | removed by the owner or a manager | only once the owner lets it back |
+
+LoFi stores a removal as `banned`, which it already keeps terminal unless an
+owner lifts it, and reports it as `revoked` everywhere on the wire. That
+stays so for account-level permissions. The shared-operation endpoints
+(§4.4) add `removed: true` to a removed grant, the separate field LoFi's
+`Permission` already says a removal wants, because a device has to tell a
+removal from a decline: it stops asking, and its peers refuse it (§5.3).
+
+The screens call a `revoked` grant "declined" or "left", and a removed one
+"removed".
 
 ### 4.2 The operation record
 
@@ -176,141 +232,296 @@ null while private:
 }
 ```
 
-`autoAdmit` is `"watch"` when anyone holding the join code is let in as a
+`autoAdmit` is `"watch"` when a device holding the join code is let in as a
 viewer without asking, and `null` when every join waits for the owner or a
 manager (§5).
 
-It is **server-owned**. A client echoing it back inside `data` changes
-nothing, and a client removing it removes nothing. The join code is not in
-it: the operation record is pushed to every holder of the channel, and the
-code is for the owner and managers to hand out (§4.3).
+Only the owner's devices write it, through the sharing endpoints (§4.4) or,
+offline, over peer links (§6.6). A member's write to it is refused, and a
+client echoing it back inside `data` changes nothing. The join code is not
+in it: the operation record goes to every member and down every push
+channel, and the code is for the owner and managers to hand out.
 
-### 4.3 Endpoints
+The operation push carries the owner's account uuid today; `ownerTag`
+replaces it, so no member is told it.
 
-Paths are under `/v1`. `:uuid` is the operation's. **Own** means the member's
-own client, **device** a device client (§4.1), **owner** an account-level
-owner permission on the operation's account.
+### 4.3 Member rows
+
+Who is in a shared operation is a list of **member rows**, one per device,
+kept and synced the way contacts are: through LoFi, and over peer links
+between the devices in the room. Each row carries:
+
+| Field | |
+|---|---|
+| `deviceTag` | the device (§1) |
+| `call`, `deviceName`, `note` | what the device says about itself, written only by that device |
+| `status` | `pending`, `active`, `declined` or `left` |
+| `level` | `watch`, `log`, `edit` or `manage`, while `active` |
+| `removed` | true once the owner or a manager removed it |
+| `requestedAt`, `lastSeenAt` | for showing |
+
+On the wire, `declined` and `left` are `revoked` (§4.1).
+
+**Who writes what** is §2's table, checked by LoFi and by every device that
+receives a change, exactly as for contacts:
+
+- **the device itself** files its request (`pending`, from no row,
+  `declined` or `left`), leaves (`left`), and keeps its own `call`,
+  `deviceName` and `note` current;
+- **a manager** approves, declines, changes levels between `watch`, `log`
+  and `edit`, and removes, for rows below `manage`;
+- **the owner's devices** do all of that at every level, and are the only
+  ones that clear `removed`.
+
+**Each change carries the level its writer saw** on the row, and its
+writer's own level, and is judged against those alone, not against whatever
+the receiver holds when it arrives, nor what it has heard since about the
+writer. So every receiver judges a change alike, whatever order changes
+reach it in. A
+manager who removed a logger the owner had meanwhile promoted removed it
+everywhere, and the owner lets it back in.
+
+**Changes merge field by field, last write wins**, on the same revision
+stamps contacts use. One exception: **a removal sticks**. Once `removed` is
+true it stays true, whatever arrives later, until one of the owner's devices
+clears it with a later write. And **an `active` status beats a `pending`
+the device filed itself**, whatever their stamps, so a device asking again
+never loses an approval it had not heard of yet. A removed device's own
+writes to its row
+change nothing but its `call`, `deviceName` and `note`. **`removed`
+overrides `status`** everywhere — grants, peer admission and the write gate
+— so a row that is `active` and `removed` is removed.
+
+**Auto-admit** is written straight into the row. A request that reaches one
+of the owner's devices or a manager's, with the current code, while that
+device sees auto-admit on, becomes `active` at `watch` there. LoFi does the
+same for a request it takes through `join` (§4.4).
+
+### 4.4 Endpoints
+
+Paths are under `/v1`. `:uuid` is the operation's. **Owner** means a client
+with an account-level owner permission on the operation's account; **manage**
+a member device with an active grant at `manage`; **any** any signed-in
+client. Each row says whether LoFi serves it today (**exists**) or LOFI-70
+and later add it (**new**).
 
 **Sharing — owner**
 
 | | |
 |---|---|
-| `POST operations/:uuid/sharing` | private → shared. Mints the join code. `{autoAdmit?}`, default `null`. |
-| `PATCH operations/:uuid/sharing` | `{autoAdmit: "watch" \| null}`. Turning it on admits every pending request as a viewer, so nobody who asked before the switch waits behind someone who arrived after it. |
-| `GET operations/:uuid/sharing` | `{ sharing, code }`. Also open to a `manage` device, who needs the code to show a QR. |
-| `POST operations/:uuid/sharing/code` | New join code. The old one stops admitting and taking requests; members and pending requests stand. |
-| `POST operations/:uuid/sharing/end` | shared → ended. Terminal. |
+| `POST operations/:uuid/sharing` | **New.** private → shared. `{code, autoAdmit, at}`. The owner's device minted `code` (§5.1). LoFi keeps it, unless another live sharing holds it, in which case it mints another and returns it. Once shared, a second start from another of the owner's devices is a rotation: the later `at` decides the code and `autoAdmit`, and the caller gets the current state back. |
+| `PATCH operations/:uuid/sharing` | **New.** `{autoAdmit: "watch" \| null, at}`. Turning it on admits every pending request as a viewer, so nobody who asked before the switch waits behind someone who arrived after it. The owner's device that turns it on offline admits the waiting requests it holds the same way. |
+| `GET operations/:uuid/sharing` | **New.** `{ sharing, code }`. Also open to `manage`, which needs the code to show a QR. |
+| `POST operations/:uuid/sharing/code` | **New.** `{code, at}`. A new join code from the owner's device, with the same collision rule. The old one stops admitting and taking requests at once and is free to be minted again. Members and pending requests stand. |
+| `POST operations/:uuid/sharing/end` | **New.** `{at}`. shared → ended. Terminal. Frees the join code. |
 
-**Members — owner or device**
+`at` is when the owner's device made the change, which may be hours before
+it reaches LoFi (§3). LoFi keeps the later of two changes to the same
+setting, by `at`.
 
-| | |
-|---|---|
-| `GET operations/:uuid/members` | `watch` and up. `{ owner: {call, accountTag}, members: [ {uuid, call, name, accountTag, level, status, requestedAt, lastSeenAt} ] }`. `status` is `active`, `pending` or `removed`. Pending and removed rows are shown to `manage` and up only. Supersedes `participants`. |
-| `PATCH operations/:uuid/members/:member` | `manage` and up. `{level}` changes a level; `{status: "active", level}` approves a request; `{status: "removed"}` removes. A manager may set any level up to `manage`. |
-
-There are no invites. LOFI-16's invite endpoints, `POST invites/:token/redeem`
-and the invite expiry sweep are retired; no app ever called them. Their
-redemptions become memberships at the level they granted. Every way in is the
-join code, and every level above viewer is given by a person after the member
-is in.
-
-**Joining and leaving — own client**
+**Members**
 
 | | |
 |---|---|
-| `GET shared_operations` | Every membership of the caller's account: `[ {operation, member: {uuid, level, status}, copy} ]`, where `operation` is a summary (uuid, title, stationCall, `sharing`) and `copy` is `null`, `"eligible"` or `{operation: <uuid>}` (§4.5). Lists `active` and `pending` rows, plus rows of ended sharings for as long as a copy may still be taken. |
-| `POST shared_operations/:uuid/join` | `{code, note?}`. With `autoAdmit: "watch"`, the membership is `active` at `watch` at once; without it, `pending`. Returns the entry `shared_operations` lists, the existing one if there is one, never lowering a level already held. **No token**: the device asks `access` next. Refused when the code is wrong, the operation is not shared, or the account was removed. |
-| `POST shared_operations/:uuid/access` | Mints or reuses this device's device client and returns `{token, expiresAt, level, operation, pushChannel}`. Refused unless the membership is active and the operation shared. |
-| `DELETE shared_operations/:uuid` | Leave. The account may join again later; a removal by the owner or a manager is not undone that way, auto-admit or not. |
-| `POST shared_operations/:uuid/copy` | §4.5. |
+| `GET operations/:uuid/members` | **New.** Owner, and any member. `{ owner: {call, accountTag}, members: [ {deviceTag, call, deviceName, note, level, status, removed, requestedAt, lastSeenAt} ] }`. Every row goes to everyone, so a member's device hears of a removal; `call`, `deviceName` and `note` of rows that are not `active` go only to owner and `manage`. Supersedes `participants`. |
+| `PUT operations/:uuid/members/:deviceTag` | **New.** A change to one row, made on the writing device or relayed from another, checked as §4.3 says. Rows also ride operation sync (below), so a device offline sends its changes with everything else. |
 
-**Inside the operation — device**
+LoFi writes each device's grant to match its row, once the device's tag
+names a client; a row for a tag with no client yet waits for one.
+
+**Joining and leaving — any**
 
 | | |
 |---|---|
-| `POST operations/:uuid/sync` | As LOFI-18, with these changes. `watch` may **pull**; anything inbound needs `log`. Each inbound record is held to §2 for the device's level: whose contact it is, which events, and which operation fields. It is refused one record at a time, as today. After the sharing ends, inbound is refused at every level. |
-| `GET`/`PUT operations/:uuid`, `…/qsos` | The same per-record rules. Writes are refused once ended. |
+| `GET shared_operations` | **Exists**, with changes. This client's operation grants: `[ {operation, permission: {level, status, removed}, copy} ]`, where `operation` is a summary (uuid, title, stationCall, `pushChannel` while the grant is active, `sharing`) and `copy` is `null`, `"eligible"` or `{operation: <uuid>}` (§4.6). Today it lists `pending` and `active` grants. **New:** `revoked` ones, removed or not, for 7 days after the change; grants of ended sharings for as long as a copy may still be taken, and every revoked or ended grant until its device says it has purged the operation (§6.7); `removed`; and `?uuids=`, which asks about particular operations and answers `none` for one this client holds no grant on, saying nothing about whether it exists. |
+| `POST shared_operations/join` | **New.** `{code, call, deviceName, note?}`. The code alone names the operation. A device whose row is already `active` gets that row back unchanged. Otherwise, with auto-admit on, its row is `active` at `watch` at once; without it, `pending`. A declined or departed device asks again; a removed one is refused. Returns the entry `shared_operations` lists. Refused when no live sharing holds the code, when the caller is past the rate limit (§5.1), or when the caller is one of the owner's clients. A sharing started offline has no code on LoFi yet, which is why the app tries nearby devices first (§5.3). |
+| `DELETE shared_operations/:uuid` | **Exists**, with changes. Leave: the row becomes `left`, and the device may ask again. A removed device stays removed. **New:** `{purged: true}` tells LoFi the device has purged the operation (§6.7), and LoFi stops listing the grant. |
+| `POST shared_operations/:uuid/copy` | **New.** §4.6. |
 
-### 4.4 Push
+There are no invites. Every way in is the join code, and every level above
+viewer is given by a person after the device is in.
+
+**Inside the operation — member devices, with their own token**
+
+| | |
+|---|---|
+| `POST operations/:uuid/sync` | **Exists** (LOFI-18), with these changes. Member rows ride it beside the operation and its contacts. `watch` may **pull**. A **contact LoFi has never held** is taken from any signed-in client, whatever its grant, level or status, with the `createdBy` it carries (§6.4): a device that signed in again as a new client still hands over what it held. When a device that wrote the sharing or a member row, the owner's or a manager's, was lost before syncing it (§6.4), a member's device carries it up after a 404, and LoFi keeps it from any signed-in client too: an **operation LoFi has never held**, a **`sharing`** for an operation whose own is null, and **member rows LoFi has never held**. It keeps them as **proposed**, filed under the account whose tag is `sharing.ownerTag`, and acts on nothing in them until one of that account's own devices syncs and confirms them: no grant is written, and nothing is attached to an operation LoFi already holds. A tag travels in the clear, so it may only ever route data to an owner, never grant anyone access to the owner's account. Every contact carried up for a proposed operation is kept with it, so none is lost while the owner is away; once confirmed, it is an operation like any other, and the member rows' grants are written. A `sharing` carried up this way has no join code, since members never hold it: `join` through LoFi refuses until one of the owner's devices syncs its code, and joins in the room go on as before. One of the owner's devices that holds a shared operation with no code, because none survived, mints one, as a rotation. Every **change** to a record LoFi holds is held to §2 for the device's current level, one record at a time, as today, except member rows, judged by the levels they carry (§4.3). A contact the device carries up as never held that LoFi already holds is a no-op, with nothing to refuse. A **sharing change** carried up by anyone but the owner's own devices is kept as proposed the same way, until one of them confirms it. Even with a 404, LoFi's answer confirms each record it took, so a device with no grant learns what landed. The payload carries the device's current `call` and `deviceName`, which update its row. |
+| `GET`/`PUT operations/:uuid`, `…/qsos` | **Exist.** The same rules. |
+
+A device with no grant on the operation gets 404 there, as LOFI-69 answers
+today, so it learns nothing about whether the operation exists.
+
+**A refused change** names its reason. The device takes LoFi's version of
+that record, and says so to the operator with
+`ErrorReportingService.report(notice:)`, since an edit they made did not
+stand. Nothing stays dirty forever, and nothing refused is ever a contact
+LoFi did not have.
+
+### 4.5 Push
 
 Channels stay public-by-name. A removed member who kept a channel name keeps
-receiving it, which was accepted with LOFI-7.
+receiving it, which was accepted with LOFI-7. An operation's channel is keyed
+on its account and its uuid (LOFI-69).
 
 | Channel | Event | When |
 |---|---|---|
-| member's **own account** | `shared_operation` (the `shared_operations` entry) | their membership is created, approved, re-levelled or removed; the sharing ends; a copy is ready |
+| the member device's **own client** | `shared_operation` (the `shared_operations` entry) | its grant is created, approved, re-leveled, declined or removed; the sharing ends; a copy is ready |
 | **operation** | `operation` (with `sharing`) | as today, and on every sharing change |
-| **operation** | `member` (the member row) | a request arrives, a member joins, is approved, re-levelled or removed |
-| owner's **account** | `member` | the same, so the owner's devices hear a request when the operation is not open |
+| **operation** | `member` (the row, without `call`, `deviceName` and `note` unless it is active) | any row changes |
+| owner's **account**, and each manager device's **own client** | `member` (the whole row) | the same, so the owner's and managers' devices hear a request, with who it is, when the operation is not open |
 
-### 4.5 Ending and the copy
+### 4.6 Ending and the copy
 
-`sharing/end` makes every device client read-only and stops `access` minting
-new tokens. `shared_operations` keeps listing the ended membership, with its
-`copy` state, for 7 days.
+`sharing/end` makes every grant read-only for changes. LoFi still takes
+contacts it has never held from member devices (§6.4), and
+`shared_operations` keeps listing the ended grant, with its `copy` state,
+until its device says it has purged the operation (§6.7).
 
-A member is **eligible** for a copy when their account's callsign, reduced to
-its base call, is one of the operation's station calls. Those are the calls in
-`data.stationCall` (a comma-separated list) together with the distinct
-`our.call` of its contacts. The second half is how LoFi sees a per-segment
-callsign (HALO-510): the restamp rewrites a segment's contacts, and LoFi knows
-nothing of segments otherwise.
+A member device is **eligible** for a copy when its account's callsign,
+reduced to its base call, is one of the operation's station calls. Those are
+the calls in `data.stationCall` (a comma-separated list) together with the
+distinct `our.call` of its contacts. The second half is how LoFi sees a
+per-segment callsign (HALO-510): the restamp rewrites a segment's contacts,
+and LoFi knows nothing of segments otherwise.
 
-`POST shared_operations/:uuid/copy` from an eligible member's own client
-clones the operation and all of its contacts into **their** account under new
-uuids. `sharing` is cleared on the copy, and `data.copiedFrom` names the
-original operation and its owner's call. The copy reaches every one of their
-devices through ordinary account sync. Asking again returns the same copy.
+`POST shared_operations/:uuid/copy` from an eligible device clones the
+operation and all of its contacts into **its own account** under new uuids.
+`sharing` is cleared on the copy, and `data.copiedFrom` names the original
+operation and its owner's call. The copy reaches every device on that
+account through ordinary account sync. Asking again, from that device or
+another device of the same account that held a grant, returns the same
+copy.
 
 The copy is the whole log, not one call's share. Several calls in one segment
 each owe a complete submission (HALO-507), and HaLo's export fan-out already
 takes each call's part.
 
-### 4.6 A guard on the other side
+### 4.7 A guard on the other side
 
-`POST /v1/sync` from a member's own client refuses an operation, and any
-contact of one, whose uuid is a shared operation that account is a member of.
-HaLo never sends one (§6.3). The guard exists so that an older build, or a
-bug, cannot make a second copy of somebody else's log inside the member's
-account.
+`POST /v1/sync` refuses an operation, and any contact of one, whose `sharing`
+names an owner other than the caller's account. HaLo never sends one (§6.3).
+The guard exists so that an older build, or a bug, cannot make a second copy
+of somebody else's log inside a member's account. It goes by the operation's
+`sharing`, not by the caller's grant, so it also stops a member's other
+device, which holds no grant, from uploading a log it got from a peer.
 
 ## 5. Discovery
 
-Discovery hands out one thing: the **join code**. Holding it lets an account
+Discovery hands out one thing: the **join code**. Holding it lets a device
 ask to join, or, with auto-admit on, join as a viewer straight away. It never
 grants more than `watch` by itself; `log`, `edit` and `manage` are always a
-person's decision, made after the member is in.
+person's decision, made after the device is in.
 
-| Carrier | Deep link |
+### 5.1 The code
+
+The code is **six characters**, short enough to read aloud across a field
+day table and type as `JOIN K7Q2XM`. Its alphabet is Crockford's base32: the
+digits and the capital letters except I, L, O and U. Typing it ignores case,
+spaces and hyphens, and reads O as 0 and I or L as 1, so a code copied by
+hand, or typed the way the Sharing panel groups it (`K7Q 2XM`), still
+matches. That gives about a billion codes.
+
+The owner's device mints the code at random when the sharing starts, or when
+the owner rotates it, whether it has internet or not (§3). LoFi adopts it
+once that device syncs. If another live sharing holds it, LoFi mints a
+replacement, and the owner's devices show the new one from then on. Members
+already admitted are unaffected, since admission does not depend on the code.
+A code is freed when the sharing ends or the code is rotated. The code alone
+names the operation, so every carrier below holds the same six characters
+and nothing else is needed to join.
+
+A short code is a guessing target, so **`join` is rate-limited**. LoFi counts
+wrong codes, never right ones. Past 10 in an hour from one account, `join`
+refuses that account every code, right or wrong, for the rest of the hour,
+or the limit would only slow a guesser down. Past 30 in an hour from one IP
+address, it refuses every code from accounts at that address that have
+themselves sent three or more wrong ones in the hour, and lets the others
+through, so a crowd behind one venue's or carrier's address still joins, a
+typo or two included. A code for a sharing LoFi has not heard of yet, one
+started offline, reads to LoFi as wrong; the app tries nearby devices first
+for exactly that reason (§5.3). A refusal is 429
+with `Retry-After`, and the app says when to try again.
+
+What a guess wins depends on auto-admit. With it off, a guessed code only
+files a request the owner sees under the guesser's callsign and can decline.
+With it on, it admits a viewer (§8).
+
+A peer link has nothing to guess: the code is already on the air in every
+beacon and `sharing` message that carries `share`. A device answering joins
+over a peer link takes at most 10 an hour from one device.
+
+### 5.2 Carriers
+
+| Carrier | Holds |
 |---|---|
-| QR shown by the owner or a manager | `com.ham2k:///join?op=<uuid>&code=<code>` |
+| Typed in the command bar | `JOIN K7Q2XM` |
+| QR shown by the owner or a manager | `com.ham2k:///join?code=K7Q2XM` |
 | A link sent by message | the same |
-| LAN beacon | — |
+| LAN beacon | `share: {op, code, title, call}` |
+| A peer's `hello` and `sharing` messages, over LAN or BLE | the same `share` |
 
-The beacon gains a `share` field — `{op, code, title, call}` — only while the
-open operation is shared **and** the device is the owner's or a manager's. An
-added field needs no protocol bump (peer_protocol.dart).
+A device puts `share` on these only while the open operation is shared
+**and** the device is the owner's or a manager's.
+
+BLE needs the session messages because a BLE advertisement cannot carry it:
+iOS lets an app advertise its service uuid and nothing else, so every BLE
+device dials every advertiser it sees and identifies itself after connecting
+(`peer_ble_transport.dart`). A session hears its peer's `hello` once, so
+`share` also rides the `sharing` message a device sends whenever what it has
+open changes; a share started, rotated or ended mid-session reaches a BLE-only
+peer that way. Both cross before the device confirmation (§6.6), which is
+what lets a stranger's device read `share` at all. They hold nothing the
+beacon doesn't already put on the air. `op`, `title` and `call` are for the
+list a joining device shows (§7.3); joining uses only `code`.
 
 **Auto-admit and the beacon together** let anyone nearby with a Ham2K account
 watch the log. That is the point of it for a public event, and the setting's
 wording has to say so. Auto-admit is off unless the owner turns it on, and
 only the owner can.
 
-The code is 32 hex characters. It travels by QR, link and beacon and is never
-typed, so it is not a guessing target. A short code someone could read aloud
-would need rate limiting on `join` first, with auto-admit in front of it.
-
-A join code needs an account: a viewer shows up in the member list by
-callsign. Watching with no account at all is a different idea, LOFI-31's
-spectator link.
+A join code needs a device signed in to an account: a member is a LoFi
+client, and shows in the member list by its callsign. Watching with no
+account at all is a different idea, LOFI-31's spectator link.
 
 HaLo has no QR scanner. A code is read by the phone's camera and arrives as a
 deep link, as `link_client` does today.
 
-Joining needs LoFi reachable from the joining device, and admission over a
-peer link needs the owner's (or a manager's) device to have fetched the member
-list since then (§6.6). A site with no internet at all keeps working for the
-members it already has and takes no new ones.
+### 5.3 Without the internet
+
+A join works when neither device can reach LoFi, as long as the joining
+device and an owner's or manager's device share a peer link, LAN or BLE.
+
+1. The joining device holds a code, typed or scanned. If a `share` it hears
+   nearby carries that code, it joins through that device, which works with
+   or without internet. Otherwise it asks LoFi (§4.4). With neither, the
+   command says so (§7.3).
+2. It sends `join {code, call, deviceName, note}` to the device that put the
+   code on the air. Its device tag is the `dev` in its `hello`. Its call and
+   name are its own word (§8). The receiving device takes the request only
+   for the operation it advertises, and only while the code is its current
+   one, and writes the device's row as `pending`.
+3. With auto-admit on, the receiving device admits it at once (§4.3).
+   Otherwise the request shows in the Sharing panel (§7.2) of every owner's
+   and manager's device in the room, and any of them decides. A removed
+   device is refused; one that was declined or left may ask again.
+4. **The receiving device answers**, whichever device decided: the row
+   reaches it with the others (§6.6), and it sends `joined {op, sharing,
+   row}` over the link, or the next time the two meet. A refusal before any
+   decision (code no longer current, own operation, removed) says so
+   instead. The joining device takes `joined` from the device it sent
+   `join` to, for that operation, and takes its own row from any of the
+   owner's devices or an active manager's, so a join does not stall when the
+   device it asked leaves the room. An admitted device gets a
+   `SharedOperations` row from it and is served the operation at its level
+   (§6.6).
+5. The row travels to the owner's and managers' other devices over peer
+   links (§6.6), and up to LoFi from the first of them to sync (§6.3). From
+   then on the member's device syncs with LoFi on its own token whenever it
+   reaches the internet.
+
+A site with no internet at all still takes new members, and every contact
+reaches LoFi through the first device holding it that gets online (§6.4).
+What waits for the internet is a member's own sync with LoFi, and the copy.
 
 ## 6. HaLo
 
@@ -327,21 +538,24 @@ per operation this device holds a sharing role in:
 |---|---|
 | `uuid` | the operation |
 | `role` | `owner` or `member` |
-| `level` | the member's level; null for the owner |
-| `memberStatus` | `active`, `pending`, `removed` |
+| `level`, `status`, `removed` | this device's own row (§4.3); null for the owner |
 | `state` | `shared` or `ended` |
 | `ownerTag`, `ownerCall` | from `sharing` |
-| `members` | the cached member list: `[{accountTag, call, level, status}]` |
-| `membersFetchedAtMillis` | when that list was last fetched |
+| `code` | on the owner's and managers' devices only |
+| `learnedFrom` | `lofi` or `peer`, and for `peer`, since when LoFi has not known the operation (§6.3) |
 | `copy` | `null`, `eligible`, `taken`, `declined` |
 
-A `pending` row with no operation behind it yet is a request waiting on an
-answer. The home screen's separate bucket is the rows with `role = member`,
-and the ordinary list excludes them.
+Member rows (§4.3) live in a table of their own, **`SharedMembers`**, with
+the same synced and dirty bookkeeping contacts have, so they go up to LoFi
+and across peer links the way contacts do.
 
-Tokens are never persisted. The `ham2k-lofi` extension already keeps its own
-token in memory and re-registers on launch; device tokens follow it, asked
-from `access` on first need and again when refused.
+A `pending` row with no operation behind it yet is a request waiting on an
+answer. The operation list's **Shared** group (§7.4) holds every operation
+with a `SharedOperations` row: the owner's own while shared, and every
+member's, whatever its status, until it is purged. The ordinary list
+excludes them all. Once a sharing ends, the owner's operation returns to the
+ordinary list; a member's stays in the group, read-only, until it leaves the
+device (§6.7).
 
 ### 6.2 The write gate
 
@@ -349,71 +563,122 @@ from `access` on first need and again when refused.
 operation is the reason it was built for. For an operation with a `member`
 row it refuses:
 
-- everything, when the row is `ended` or `removed`, or the level is `watch`;
+- everything but what §4.3 gives a device on its own row, when the sharing
+  has `ended`, the row is not `active`, or the level is `watch`;
 - at `log`, a change to a contact whose `createdBy` is not this device's;
-- below `manage`, any write to the operation record, and adding or removing
-  any event;
-- below owner, an end event, and the `completed`, `processed` and `archived`
-  statuses.
+- below `manage`, any write to the operation record, and any write to an
+  event, adding, changing or removing it;
+- below owner, any write to an end event, and the `completed`, `processed`
+  and `archived` statuses;
+- below owner, a change to an existing contact's `createdBy`;
+- any change to a member row that §4.3 does not give this device.
 
 The owner's own devices meet no new refusal.
 
 **Writes the app makes on its own** are skipped on a member's device, not
-refused. HALO-460's lifecycle sweep, the revert to `active` when a contact
-arrives, and the promotion to `processed` after an export are the owner's
-device's job (data-model.md §The Log Data).
-`WriteRefused` exists to reach an operator who asked for something. Raising it
-from a background pass would surface an error nobody caused.
+refused. The revert to `active` when a contact arrives, the revert from
+`processed` to `completed` when a contact in an uploaded log is edited (the
+uploaders' sign that an upload went stale), and the promotion to `processed`
+after an export, are the owner's device's job (data-model.md §The Log Data). It
+runs both reverts for contacts and edits it **receives**, as well as those made
+on it. The owner's device runs the revert for contacts it **receives**, from
+peers or sync, as well as those entered on it, but only for a contact whose time
+is later than the moment the operation's current status was written: a contact
+logged before a pause or an end, arriving late, reopens nothing. Today only
+contacts entered on the device reach that revert. The rest of HALO-460's sweep,
+deriving the status and archiving a processed log, still runs on the owner's
+devices. Its silence rule, which pauses a log nobody has logged into, does not
+run on a shared operation: twelve hours with nothing logged on one device says
+nothing about the others, and a sweep-paused log would lock out loggers who
+cannot reopen it. A shared operation pauses only when the owner or a manager
+pauses it, and a member below `manage` then sees the lifecycle read without the
+reopen-by-typing (§7.5). `WriteRefused` exists to reach an operator who asked
+for something. Raising it from a background pass would surface an error nobody
+caused.
 
 ### 6.3 Sync
 
-- **Account sync** never selects a `member` operation, or a contact of one.
-  That filter, in `unsyncedBatch` on both tables, is what keeps the log out of
-  the member's own account. It is not a check at the push.
-- **Operation sync** runs a round per active `member` row, through a new
-  transport call, with its own cursor kept per operation. It pushes this
-  device's own writes at `log` and up (§6.4), and pulls at every level.
-  Inbound records go through `mergeFromSync`, as account sync's do.
-- **Membership refresh** reads `shared_operations` at each loop, and whenever
-  a `shared_operation` event arrives, and brings `SharedOperations` in line.
-  The owner's device, and a manager's, read `members` for each shared
-  operation they hold, so the cached list peers are checked against stays
-  current.
+- **Account sync** never selects an operation whose `sharing.ownerTag` is
+  not this account's, or a contact of one. That filter, in `unsyncedBatch` on
+  both tables, is what keeps the log out of a member's own account. It goes
+  by the operation's `sharing`, not by the `SharedOperations` row, so it also
+  holds on a device that got the log without holding a grant. It is not a
+  check at the push.
+- **Operation sync** runs a round per `SharedOperations` row with role
+  `member`, whether or not LoFi knows the grant yet,
+  through a new transport call, on the device's own token, with its own
+  cursor kept per operation. It pushes what §6.4 says this device uploads,
+  member rows included, and pulls at every level. Inbound records go through
+  `mergeFromSync`, as account sync's do. A 404 means LoFi does not know this
+  device's grant yet (below), not that the operation is gone, and starts the
+  recovery §6.4 gives for a lost owner's or manager's device.
+- **Membership refresh** reads `shared_operations` at each loop, and
+  whenever a `shared_operation` or `member` event arrives.
+- **A membership learned over a peer link** stands while LoFi has not heard of
+  it: LoFi not knowing it usually means only that no device holding the row has
+  synced yet. It ends when a row says the device was removed or the sharing
+  ended, or when LoFi has answered 404 on every loop for 7 days, on the real
+  clock, in which this device was online. Even then the device keeps what LoFi
+  lacks (§6.7).
 
-### 6.4 Who uploads
+### 6.4 Never losing a contact
 
-In a room of peers that all have internet:
+Every rule here is for one thing: a contact entered on any device reaches
+LoFi, as long as some device holding it ever gets online.
 
-- **Every device uploads the changes it made itself.** A member's device
-  uploads through its device client; the owner's devices upload through the
-  owner's account.
-- **The owner's devices also upload everything they received from peers**,
-  exactly as the owner's own devices relay for each other today. Their
-  uploads go into the owner's account, where the log lives, and LoFi accepts
-  them at owner level. That is why the owner's device holds every record to
-  its sender's level on the way in (§6.6).
-- **A member's device never relays.** What it receives over a peer is merged
-  clean (`synced: true`), and only its own later edits mark a row dirty.
-  Relaying would push a record LoFi judges by the relayer's level: a
-  logger's device uploading someone else's contact would be refused, and a
-  refused record stays dirty for ever.
+- **Every device carries up every contact LoFi has never held**, whatever its
+  level or status, the owner's devices and members' alike, keeping the contact's
+  `createdBy`. LoFi takes it from any signed-in client (§4.4). So when the
+  device that logged a contact dies, any device it reached over a peer link
+  still gets it to LoFi. A record sent over a peer link says whether the sender
+  knows LoFi holds it (`held`, from the sender's own synced state). One that
+  arrives without it is marked to be carried up as never held, until LoFi
+  confirms it; if LoFi already had it, that upload is a no-op (§4.4).
+- **Changes are carried up by the device that made them**, and by the
+  owner's devices, which carry up everything they received from peers,
+  exactly as the owner's own devices relay for each other today. That is why
+  the owner's device holds every change to its sender's level on the way in
+  (§6.6). A member's device does not carry up others' changes to contacts:
+  LoFi judges a contact change by the device that sends it, and would
+  refuse a logger relaying an editor's fix.
+- **Member rows and sharing changes are carried up by every device that
+  holds them** and knows LoFi lacks them, whoever made them. They carry
+  their own judgment (§4.3, §4.4), so the carrier does not matter. A
+  manager's approval in the room, or the owner's end of the sharing, reaches
+  LoFi through any device that saw it, even if the device that made it dies
+  first.
+- **A change LoFi refuses** costs only that change (§4.4). A logger demoted
+  to viewer while offline loses the edits it made to contacts, never the
+  contacts it logged.
+- **The owner's device may be the one that dies.** When it held the only
+  copy of the sharing and the member rows, LoFi answers a member's sync with
+  404. On a 404, the member's device carries up the operation, its
+  `sharing` and its member rows, as records LoFi may never have held
+  (§4.4), and its contacts after them. A manager's device that admitted
+  members and died before syncing is covered the same way, by the rows the
+  admitted devices hold. And any device the owner
+  signs in to can take every record it has never held of an operation whose
+  `sharing.ownerTag` is its own account's, from any peer that holds it,
+  member row or not, once its operator confirms the recovery (§6.6), so a
+  replacement device gets the whole log back from the room.
+- **No purge before LoFi holds everything** this device has to carry up
+  (§6.7).
 
-So a contact normally reaches LoFi twice: once from the device that made it,
-and once from each of the owner's devices in the room. LoFi treats an upload
-equal to the revision it holds as a no-op, not a rewrite, so the second copy
-costs a request and nothing else. Without that, every duplicate would
-re-stamp the row, send a push, and make every other device pull it again.
-
-A member with no internet still reaches LoFi, through any of the owner's
-devices that has it. When only members are online, each member's own
-changes go up, and everything else waits for the owner's device.
+So a contact normally reaches LoFi more than once: from the device that made
+it, and from each device it reached before that one synced. LoFi treats an
+upload equal to the revision it holds as a no-op, not a rewrite, so the
+extra copies cost a request and nothing else. Without that, every duplicate
+would re-stamp the row, send a push, and make every other device pull it
+again.
 
 ### 6.5 Push
 
 Today only the Sync panel listens to the account channel, and nothing listens
 to an operation's. Sharing needs both at the service level:
 
-- the device's **own account** channel for `shared_operation` and `member`;
+- the device's **own client** channel for `shared_operation` and, on a
+  manager's device, `member`; on the owner's devices the **account** channel
+  for `member`;
 - the **operation** channel of every operation with a `SharedOperations` row
   in `shared` state, for `operation`, `qso`/`qsos` and `member`.
 
@@ -422,117 +687,367 @@ as data: sync stays the only thing that writes.
 
 ### 6.6 Peer links
 
-A peer's identity is the account tag in its `hello`. For a shared operation, a
-peer is admitted by comparing that tag with the owner's tag and the cached
-member list:
+A peer says `hello` with its account tag (`acct`), its device tag (`dev`)
+and its current profile callsign (`call`), all its own word. For a shared
+operation X, a peer is a member when its `dev` names an `active` row in X's
+member list, and **one of the owner's devices**:
 
-| This device receives operation X from the peer when | This device serves X to the peer when |
+- on one of the owner's own devices, when it is a confirmed peer on the
+  same account, as today;
+- on a member's device, when its `acct` is X's `ownerTag`.
+
+| This device takes from the peer | This device serves X to the peer when |
 |---|---|
-| the peer is on the same account (as today), or X has a `SharedOperations` row, the peer is the owner or an active member at `log` or up, and this device's own role in X is not `ended` or `removed` | the same, with `watch` or up |
+| records it has never held, when the peer has a row in X at any status, or is one of the owner's devices; changes, when the peer is one of the owner's devices or an active member | the peer is one of the owner's devices, or an active member |
 
+On a member's device, both columns also need its own row in X to be active.
+One that is not, removed, departed or ended, still sends what LoFi lacks
+(§6.7) and takes nothing. On **any device the owner is signed in to**, a
+peer holding records of an operation whose `sharing.ownerTag` is this
+account's is taken from, with no row needed, for records this device has
+never held; changes are still held to the sender's level. That is how a
+replacement for a lost owner's device gets the log back (§6.4). Since any
+peer can name an account tag, the device asks its operator once per
+operation ("Recover <title> from <device>?") before it takes any of it.
+
+- **Membership, not the device confirmation, admits a member to X.** A member
+  device approved by the owner or a manager, on LoFi or in the room, is
+  served X without a pairing prompt, and a member's device takes X from the
+  owner's devices without one. The device confirmation stays in front of
+  everything else: the owner's devices recognizing each other, account sync
+  between them, and every ephemeral channel (§10).
+- **A member's other devices are strangers to X.** A member device never
+  serves X to a peer on its own account unless that peer is itself a member:
+  access belongs to the device (§1).
 - **An operation this device has never seen** arrives from another account
   only when `SharedOperations` already says this device is an active member
-  of it. LoFi admitted the member; the peer link only carries the data. A
-  member approved while the owner's device sits on a slow link gets the log
-  from the room rather than from the server.
-- **An unshared operation** no longer flows between accounts at all. HALO-365
-  let a foreign peer feed an operation both devices already held, pending "a
-  consent step that does not exist yet". Membership is that step.
-- **Each record is held to the sending peer's level** (§2), exactly as LoFi
-  holds a device's writes, with the peer's `dev` tag standing in for LoFi's
-  device client. This matters most on the owner's device: what it takes from a
-  peer goes up through the owner's own account, and LoFi accepts anything from
-  there (§6.4). A logger's edit to someone else's contact is dropped where it
-  first lands, and no later hop can launder it.
-- **What a member's device receives** over a peer is merged clean, and never
-  uploaded from there (§6.4). On the owner's device it is merged dirty, as
-  today, and goes up through the owner's account.
-- An `ended` or `removed` row stops both directions for X immediately.
+  of it, or, on the owner's devices, when its `sharing.ownerTag` is this
+  account's. LoFi, or an owner's or manager's device (§5.3), admitted it; the
+  peer link only carries the data. A member approved while the owner's
+  device sits on a slow link gets the log from the room rather than from the
+  server.
+- **An unshared operation** no longer flows between accounts at all. Today a
+  foreign peer feeds an operation both devices already hold (HALO-365);
+  membership is the consent step that rule was waiting for.
+- **A record the receiver has never held is always taken**, from any peer with a
+  row in X, whatever its status, with the `createdBy` it carries. That is how a
+  new member is seeded, and how a contact outlives the device that logged it
+  (§6.4).
+- **A change to a record the receiver holds is held to the sending peer's
+  level** (§2), exactly as LoFi holds a device's writes. This matters most
+  on the owner's device: what it takes from a peer goes up through the
+  owner's own account, and LoFi accepts anything from there (§6.4). A
+  logger's edit to someone else's contact is dropped where it first lands,
+  and no later hop can launder it.
+- **What a member's device receives** over a peer is merged clean, except a
+  contact LoFi has never held, which it carries up too (§6.4). On the
+  owner's device everything is merged dirty, as today, and goes up through
+  the owner's account.
 
-The trust-on-first-use device confirmation stays in front of all of it.
+**Member rows and the sharing** travel like any record, in the same sync
+messages, and their changes are held to §4.3. Every device gets every row,
+so a member's device hears of a removal, its own or another member's, with
+no internet. `code`, and the `call`, `deviceName` and `note` of rows that
+are not `active`, go only to the owner's and managers' devices.
+
+**What crosses before the device confirmation**: `hello`; the `sharing` message
+with its `share`; `join` and `joined` (§5.3); and member rows and `sharing` for
+an operation both devices hold, whatever either one's status, so a removal, an
+end or a departure reaches a device that is no longer admitted to the log
+itself; records the receiver has never held, from a peer with a row in that
+operation at any status; and, on any device the owner is signed in to, every
+record it has never held of an operation whose `ownerTag` is its own account's
+(§6.4). Every other message from an unconfirmed peer is dropped, as today.
+
+**What the session needs for this**, none of which it has today:
+
+- a session state between "untrusted" and "established": admitted for a set
+  of operations by membership, carrying durable sync for those operations
+  only, and nothing ephemeral;
+- the routes above that come before confirmation, in `_dispatch`;
+- no pairing prompt for a peer that is only a member, or only exchanging
+  `share`, `join` and rows before it is one, on either side. Accepting a
+  pairing prompt grants full device trust, CAT control of the station
+  included; a joining stranger must never be offered it by mistake;
+- `share` in the `sharing` message, since a second `hello` changes nothing.
+
+**This bumps the peer protocol to v4.** An older build on the owner's
+account, meeting a foreign trusted peer, takes its records for any operation
+both hold with no per-record check, merges them dirty and uploads them
+through the owner's account. That is the laundering the rule above exists to
+stop, and an older peer's fallback being wider than the new behavior is what
+`peerProtocolVersion` says forces a bump.
 
 ### 6.7 Ending, removal and the copy
 
-When a device learns that its membership is `removed`, or that the sharing
-has `ended`:
+On a **member's** device, when it learns that it was removed, or that the
+sharing has `ended`:
 
-1. The operation turns read-only at once (§6.2), and peers stop (§6.6).
+1. The operation turns read-only at once (§6.2). The device stops taking X
+   from peers, and keeps sending what LoFi lacks (§6.6).
 2. If the sharing ended and LoFi says `copy: "eligible"`, the operator is
-   offered the copy. Taking it calls `copy`; the new operation arrives
-   through account sync like any other.
-3. Once the operation is not open, and any copy offer has been answered, the
-   device **purges** it: the operation, its contacts, its peer cursors and
-   events, and the `SharedOperations` row. This is a local removal, not a
-   tombstone. Nothing about it syncs anywhere, since the log is still the
-   owner's.
+   offered the copy, once a sync round leaves this device nothing to carry
+   up, so the copy holds its contacts too. Taking it calls `copy`; the new
+   operation arrives through account sync like any other.
+3. Once the operation is not open, any copy offer has been answered, and **LoFi
+   holds everything this device has to carry up** (§6.4): its own changes,
+   every contact LoFi had never held, and, after a 404, the operation, its
+   `sharing` and its member rows, the device **purges** it, and tells LoFi
+   so (§4.4). What it merged clean from peers only has to exist on LoFi, not at
+   the revision this device holds, and a record that arrived marked `held`
+   (§6.4) counts as on LoFi. The purge takes the operation, its contacts,
+   its peer cursors and events, its member rows and the `SharedOperations` row.
+   This is a local removal, not a tombstone. Nothing about it syncs anywhere,
+   since the log is still the owner's. Until LoFi holds everything, the device
+   keeps the operation read-only, and the Shared group says it is waiting to
+   hand its contacts over. The device keeps the uuid of every operation it
+   purged until LoFi stops listing the grant, and never brings one back from
+   `shared_operations` meanwhile, so a `{purged: true}` that has not reached
+   LoFi yet cannot make the log reappear.
 
-A removed member is offered no copy.
+The same follows leaving, and a peer-learned membership LoFi never
+confirmed (§6.3). A device that leaves writes its own row `left`, which
+goes to LoFi and to the peers it meets like any change. A removed device is
+offered no copy. The owner's devices purge nothing: when the sharing ends,
+the operation goes back to being an ordinary one of theirs (§3).
 
 ### 6.8 Transport calls
 
 New `syncTransport` calls, all optional so older transports keep compiling:
 
-| Own client | Device client |
-|---|---|
-| `listSharedOperations`, `joinSharedOperation`, `leaveSharedOperation`, `copySharedOperation` | `syncSharedOperation(uuid, payload)`, `listMembers`, `updateMember`, `getSharing` (at `manage`) |
-| owner only: `startSharing`, `setAutoAdmit`, `getSharing`, `rotateJoinCode`, `endSharing` | |
+| Any device | Owner's devices, and `manage` | Owner's devices only |
+|---|---|---|
+| `listSharedOperations`, `joinSharedOperation`, `leaveSharedOperation`, `copySharedOperation`, `syncSharedOperation(uuid, payload)`, `listMembers`, `putMember` | `getSharing` | `startSharing`, `setAutoAdmit`, `rotateJoinCode`, `endSharing` |
 
-Device tokens stay inside the extension: the core names an operation, and
-the transport works out which credential to present.
+The core names an operation, and the transport works out the route and the
+`prefer=` it needs.
 
-## 7. Accepted limits
+## 7. Screens
 
-- **The account tag is self-asserted.** A `hello` crosses before trust, so
-  anything on the segment can read a member's tag and replay it. What stands
-  between a spoofer and a member's log is the device confirmation. That is the
-  v1 posture peer_protocol.dart already states for the LAN, and sharing does
-  not extend it to anything wider.
+What the operator sees. Every action is a write on this device, which takes
+effect at once over peer links (§6.6) and goes up to LoFi when it can
+(§6.3). Every list is fed by LoFi's sync and push and by peers (§6.3, §6.5,
+§6.6).
+
+### 7.1 Sharing an operation
+
+The operation's **Tools** menu has **Share operation…** on the owner's
+devices, while the operation is private and the device is signed in to an
+account, with internet or without. Choosing it starts the sharing on this
+device (§3) and opens the Sharing panel. While the operation is shared, the
+same item reads **Sharing…** and opens the panel, on the owner's devices and
+on a manager's. A viewer, logger or editor does not see it. An operation
+whose sharing ended shows neither, since it cannot be shared again.
+
+### 7.2 The Sharing panel
+
+From the top:
+
+- **The code**, in large characters grouped in threes (`K7Q 2XM`), and a
+  **QR** of its deep link (§5.2) beside it, for a phone camera across the
+  table.
+- **Requests**: one row per device, labeled with its current callsign and,
+  beneath it, the device's name, its note and when it asked. Each has one
+  control per level the deciding device may grant (**Viewer**, **Logger**,
+  **Editor**, and **Manager** for the owner), which approves at that level,
+  and **Decline**, after which the device may ask again. The list updates
+  live, from push `member` events and from requests heard over peer links.
+  Both kinds show alike.
+- **Members**: one row per device, labeled the same way, with its level and
+  when it was last seen. The level is a picker; **Remove** takes the device
+  out, and it cannot ask again until the owner lets it back. A manager's
+  controls skip rows at `manage`. The owner is listed first, without
+  controls.
+- **Removed**, owner only: the devices removed so far, each with **Let back
+  in**, which approves it again at a level the owner picks.
+- **Owner only**: the **Let anyone with the code watch** switch, which is
+  auto-admit, with a line underneath saying that anyone nearby can then
+  watch the log; **New code**, which rotates it; and **End sharing**, behind
+  a confirmation that says it cannot be undone and that members lose the log
+  once their contacts are safely on LoFi.
+
+A change not yet on LoFi carries a small **not synced** mark until LoFi has
+it (§6.3).
+
+A request that arrives while the panel is closed reaches the owner's
+devices, and every active manager's, as a status-bar notice naming the
+callsign and the operation. Tapping it opens the panel.
+
+### 7.3 Joining
+
+**`JOIN K7Q2XM`** in the command bar, on Home or inside an operation, joins
+through the nearby device that carries that code if there is one, and
+through LoFi if not (§5.3). The command answers in the status bar:
+
+- admitted as a viewer: the operation arrives, over the peer link or by
+  operation sync, and opens;
+- a request filed: "Asked to join <title>. Waiting for <owner call>.";
+- refused: no live sharing has that code; the code is no longer the current
+  one; too many tries, with when to try again; this device was removed from
+  it; or it is this account's own operation;
+- nothing nearby carries the code and LoFi can't be reached: it says both;
+- not signed in to an account: joining needs one, and the notice says where
+  to sign in.
+
+**A scanned QR or an opened link** runs the same command, after the same
+"Link from …" approval every other `com.ham2k://` link asks for
+(`deep_link_approval.dart`), since any page or app can open one and a join
+sends this device's callsign to whoever holds the code. HaLo has no QR
+scanner: the phone's camera reads the code and hands the app the deep link,
+as `link_client` does.
+
+**Nearby**: while peer sync is on, every `share` heard on a beacon or a peer
+link (§5.2) shows in the Shared group (§7.4) as the operation's title and
+owner call with **Join**, which runs the same command. An entry leaves once
+this device is a member, or when its source goes quiet: a beacon not heard
+for the beacon timeout, or a peer link that closed.
+
+### 7.4 The operation list
+
+Shared operations are a group of their own at the **top** of the operation
+list, and the group is absent when empty. Each row carries the
+`accountGroup` icon in front. The group holds:
+
+- the owner's own operations while shared;
+- operations this device is an active member of, each showing the owner's
+  call and this device's level;
+- pending requests, showing **Waiting for approval**, which do not open;
+- operations this device was removed from or that ended, while they wait to
+  hand their contacts over (§6.7), read-only;
+- nearby shares (§7.3).
+
+### 7.5 The logging panel
+
+The entry row follows logging-fields.md's read-only rule ("When the form is
+read-only"): where `WritePolicy` would refuse what the row is about to write,
+the row locks whole, fields, save and shortcuts alike, and no field takes
+focus. That covers:
+
+- a viewer, and any member device once the sharing ended or it was removed,
+  composing a new contact;
+- a logger with a contact open that another device created;
+- a logger or editor with an event open, since events are a manager's to
+  write (§2).
+
+In place of **Send** the row shows a **lock**, and the reason appears where
+the call-info area normally sits: "Viewer access: you can watch this log but
+not add to it", "Logged from another device; your access lets you edit only
+your own contacts", or that the sharing ended.
+
+A member below `manage` never gets the half-hour quiet read
+(logging-fields.md): nothing it could type there would be its to write, and
+the log is still `active`. A log the owner or a manager paused, or the owner
+finished, shows the lifecycle read to every member. Below `manage` it is
+not focusable and names who did it. A manager reopens a paused log by
+typing, as anyone does; a finished one is the owner's to reopen (§2).
+
+### 7.6 Leaving, and the copy
+
+A member's device has **Leave shared operation…** in the operation's
+**Tools** menu, behind a confirmation that says the log leaves this device
+once its contacts are safely on LoFi. Leaving writes the device's row `left`
+(§4.3) and then purges the operation as §6.7 says. The device may join again
+later with a current code.
+
+When a sharing ends and LoFi says this device is eligible for a copy
+(§4.6), the device asks once, the next time the operator is on Home or in
+another operation: "Keep a copy of <title> in your own log?" **Keep a copy**
+calls `copy`; **No thanks** lets the purge go ahead.
+
+## 8. Accepted limits
+
+- **A modified app is not defended against.** Tags, callsigns and the owner
+  claim in a `hello` are each device's own word, and peer links are not
+  encrypted. Someone who changes the app can pose as another device or as
+  the owner's, feed a joiner a log that isn't the owner's, read the log off
+  the LAN, or carry made-up contacts up as anyone's. The stock app does
+  none of it, and there is nothing in an amateur radio log worth the cost
+  of stopping it (the introduction).
+- **An offline join takes the joiner's word** for its callsign and name
+  (§5.3). The owner approves a person they can see.
+- **A member admitted offline loses the log** if LoFi refuses the row it
+  carries up after a 404 (§6.4), or never hears of the operation within 7
+  days of the member being online (§6.3). It joins again to get it back.
+  The contacts it logged stay on it, read-only, until LoFi takes them
+  (§6.7).
+- **After the owner's device is lost, members wait for the owner.** What a
+  member carries up after a 404 is kept on LoFi, contacts included, but
+  only proposed until one of the owner's devices confirms it (§4.4). Until
+  then those members sync with each other in the room, not with LoFi.
+- **A manager demoted or removed while offline** keeps admitting and
+  removing on its own device until it hears of it, and those changes count
+  everywhere, LoFi included, since they carry the level the manager held.
+  The owner reverses them.
+- **Changes made apart meet late.** Until two devices have exchanged rows,
+  directly or through LoFi, they can show a device differently. After that,
+  last write wins field by field, except that a removal sticks (§4.3), and
+  clock skew between devices decides close cases, as it does for contacts.
+- **A device carries up others' contacts.** Any device that holds a contact
+  LoFi lacks uploads it with its `createdBy` (§6.4). A removed logger can
+  still add contacts the owner did not want, by the same route that keeps
+  everyone's contacts safe; an editor or the owner deletes them.
+- **A removed or departed device keeps a read-only copy** until LoFi holds
+  every contact on it (§6.7). One that never gets online keeps it.
+- **The copy is a snapshot.** It holds what LoFi held when it was taken,
+  after this device's own contacts went up (§6.7). Contacts other devices
+  carry up later reach the owner's log, not the copy.
 - **A removed member keeps any push feed they subscribed to.** Every read and
-  write refuses them.
-- **Joining needs the internet** (§5).
-- **With auto-admit on, whoever holds the code can watch.** A code that
-  travels further than meant admits viewers until the owner rotates it or
-  turns auto-admit off. Rotating removes nobody already in.
+  every change refuses them; contacts LoFi has never held are still taken
+  from them (§6.4).
+- **With auto-admit on, whoever holds the code can watch**, including
+  someone who guessed it inside the rate limit (§5.1). A code that travels
+  further than meant admits viewers until the owner rotates it or turns
+  auto-admit off. Rotating removes nobody already in.
 - **Last write wins**, as between any two devices today. On the operation
   record that is between the owner and managers; on a contact, between its
   author, editors, managers and the owner.
-- **`createdBy` is as good as the device tag.** A device can't claim another
-  device's contacts through LoFi, which stamps the tag itself. Over a peer
-  link, a spoofed `dev` in a `hello` (above) claims them too.
 
-## 8. Build order
+## 9. Build order
 
 LoFi first, since HaLo has nothing to call until it exists.
 
-1. **LoFi — members and device access.** A member record per (operation,
-   account), device clients minted per (device, operation), and `access`,
-   `shared_operations`, `leave`. Retires the shipped invite flow, whose
-   single client per account has no secret and a 24-hour token, and turns its
-   redemptions into members. `POST /v1/client` refuses a device client. The
-   `edit` level, between `log` and `manage`, since every later step grants
-   it.
-2. **LoFi — sharing and joining.** Sharing state, join code, auto-admit,
-   `join`, member management by managers (with the escalation rule that
-   allows it), push on the member's own account channel.
-3. **LoFi — the per-record rules.** `createdBy` stamped from the device
-   client and kept; the
-   event and operation-record rules of §2 on every write path; an upload
-   equal to the stored revision is a no-op (§6.4). This replaces LOFI-19's
-   `OWNER_ONLY_DATA_FIELDS` with the end-of-lifecycle statuses as owner-only
-   and a manager floor for everything else.
-4. **LoFi — watch pull, end, copy, and the §4.6 guard.**
-5. **HaLo — the transport calls, `SharedOperations`, `createdBy` on every new
-   contact, the write gate.**
-6. **HaLo — sync routing, push subscriptions, membership refresh.**
-7. **HaLo — peer admission, `dev` in the `hello`, per-record checks, clean
-   merges on a member's device, and the beacon's `share` field.**
-8. **HaLo — end, removal, purge.**
+1. **LoFi — per-device access.** Done (LOFI-69, `eae22cd`): operation grants
+   on each device's own client, resolution by uuid alone, the `edit` level,
+   the invite flow retired, operation channels keyed on account and uuid.
+2. **LoFi — sharing and joining.** Sharing state with `at` stamps and
+   `ownerTag` in place of the account uuid in the push; the device-minted
+   six-character code and its collision rule; `join` and its rate limits;
+   auto-admit; member rows (§4.3) with their write rules, the sticky
+   removal, and grants written to match; the device's `call` and
+   `deviceName` on its row; `revoked` grants, the `removed` flag and
+   `?uuids=` in `shared_operations`; push on the device's own client
+   channel.
+3. **LoFi — the per-record rules.** A contact LoFi has never held is taken
+   from any device with a grant, with its `createdBy`; every change held to
+   §2 for the device's level; a refused change answered with its reason; an
+   upload equal to the stored revision is a no-op (§6.4). This replaces
+   LOFI-19's `OWNER_ONLY_DATA_FIELDS` with the end-of-lifecycle statuses as
+   owner-only and a manager floor for everything else.
+4. **LoFi — watch pull, end, copy, and the §4.7 guard.**
+5. **HaLo — the transport calls, `SharedOperations` and `SharedMembers`,
+   `createdBy` on every new contact, the write gate.**
+6. **HaLo — sync routing, push subscriptions, membership refresh, carrying
+   up every contact LoFi lacks, refused changes, the 7-day rule, and the
+   owner's device running the contact-driven lifecycle for contacts it
+   receives.**
+7. **HaLo — peers: protocol v4; `dev` and `call` in the `hello`; `share` on
+   the beacon, the `hello` and the `sharing` message; `join`/`joined`; member
+   rows and `sharing` before confirmation; the session state that admits a
+   peer by membership; taking every new record, and holding changes to the
+   sender's level; clean merges on a member's device.**
+8. **HaLo — end, removal, and the purge that waits for LoFi.**
 
-Then the screens.
+Then the screens (§7).
 
-## 9. Open
+## 10. Open
 
 - **Owner identity for every operation.** HALO-460 wants an owner recorded on
-  all operations, not only shared ones, and took its first attempt out.
-  `sharing.ownerTag` answers it for shared operations. Whether unshared ones
-  should carry the same tag is HALO-460's call.
+  all operations, not only shared ones. `sharing.ownerTag` answers it for
+  shared operations. Whether unshared ones should carry the same tag is
+  HALO-460's call.
+- **What a member device gets besides the log.** A peer admitted by
+  membership (§6.6) receives that operation's data and nothing else. Live
+  fields, the peer panel and serial-number claims are ephemeral channels that
+  today follow the device confirmation. A logger in a contest needs claims,
+  and probably the others too. HALO-714 settles which ones follow membership
+  instead, starting from none.

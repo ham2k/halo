@@ -293,9 +293,9 @@ implements directly.
   the server's cooldown, for accounts whose plan sets the `realtime_sync` flag;
   the pull stays the only way data arrives. Every account keeps the socket for
   its account and sign-in events.
-- A **shared operation** — one owner's log that other accounts watch, log
-  into or help run — syncs through the owner's account and over peer links,
-  never into a member's own account.
+- A **shared operation** — one owner's log that other operators' devices
+  watch, log into or help run, each admitted on its own — syncs through the
+  owner's account and over peer links, never into a member's own account.
   [docs/design/shared-operations.md](docs/design/shared-operations.md) is the
   contract between LoFi and HaLo for it.
 

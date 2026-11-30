@@ -479,8 +479,11 @@ appears where the call-info area normally sits. Four things lock it —
 - a **staged delete**, where Delete has been tapped and not yet saved;
 - an **already-deleted QSO** loaded for restore;
 - an **operation this device may not write to** — a travelled clock over a
-  non-test operation today (`WritePolicy`, [time.md §4](time.md)), and a
-  shared operation this device only reads once that exists;
+  non-test operation today (`WritePolicy`, [time.md §4](time.md)), and,
+  once shared operations exist, one this device only watches, one whose
+  sharing ended or that removed this device, or a contact in one that its
+  level does not let it edit ([shared-operations.md](shared-operations.md)
+  §7.5);
 - an **operation no longer being logged into** — one the operator paused or
   ended, one whose log has been sent, or one that has simply had nothing
   logged for half an hour ([data-model.md](data-model.md) §The Log Data).
@@ -500,6 +503,12 @@ operation's state rather than dimming the fields — a disabled row reads as
 and that read *is* focusable. A printable character typed at it reopens the
 operation and lands in the callsign field the reopening brings back, so an
 operator who just starts typing a call never has to find a button first.
+On a shared operation, a member below `manage` never gets the half-hour
+quiet read, since nothing it could type there would be its to write; it sees
+the read only for a log the owner or a manager paused or finished, and there
+the read is not focusable and names who did it. A manager reopens a paused
+log by typing as anyone does; a finished one is the owner's to reopen
+([shared-operations.md](shared-operations.md) §7.5).
 Nothing else about the lock is relaxed: Enter, the shortcuts and the
 secondary controls stay inert until the operation is live again.
 
