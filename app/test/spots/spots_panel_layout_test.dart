@@ -8,6 +8,7 @@
 
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show RenderSliverList, SliverMultiBoxAdaptorParentData;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
@@ -15,6 +16,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/spot_rows_unplaced.dart';
 import 'package:ham2k_logger/views/operation/spots_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,6 +34,54 @@ class _FakeExtensions extends ExtensionService with LookupCallsOneByOne {
   Future<Map<String, String>> getSpotSourceNames() async => const {'test': 'Test Source'};
 }
 
+/// The same for every spot, so a spot on two boards keeps its row's key.
+final _spottedAt = nowMillis() - 60000;
+
+/// A spot on [band] at [freq], spotted a minute ago.
+Map<String, dynamic> _spot(String call, String band, double freq, {String? label}) => {
+  'their': {'call': call},
+  'freq': freq,
+  'band': band,
+  'mode': 'SSB',
+  'refs': const <Map<String, dynamic>>[],
+  'spot': {'timeInMillis': _spottedAt, 'source': 'test', 'label': ?label},
+  'hookKey': 'test',
+};
+
+/// A spots panel grouped by band, in a 500x600 window, showing [board].
+Future<({_FakeExtensions extensions, HaLoServices services, ScrollController controller})> _pumpPanel(
+  WidgetTester tester,
+  List<Map<String, dynamic>> board,
+) async {
+  final db = HaLoDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  SharedPreferences.setMockInitialValues({});
+  final settings = await SettingsService.load();
+  await settings.setSpottingFilters({'bandFilter': 'any', 'modeFilter': 'any', 'sortBy': 'frequency', 'groupByBand': true, 'groupCallsWithNotes': false});
+  final operation = await OperationsRepository(db).create(stationCall: 'N0CALL', userTitle: 'Test Op');
+  final extensions = _FakeExtensions()..board = board;
+  final services = HaLoServices(db, settings, extensions: extensions);
+
+  tester.view.physicalSize = const Size(500, 600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    TranslationProvider(
+      child: MaterialApp(
+        theme: buildHaLoTheme(Brightness.light),
+        home: Scaffold(
+          body: SpotsPanel(operation: operation, services: services, logRevision: 'r1', visible: ValueNotifier(true)),
+        ),
+      ),
+    ),
+  );
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  final controller = tester.widget<CustomScrollView>(find.descendant(of: find.byType(SpotsPanel), matching: find.byType(CustomScrollView))).controller!;
+  return (extensions: extensions, services: services, controller: controller);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -45,52 +95,15 @@ void main() {
   // release build passes silently and then paints a half-laid-out list, every
   // frame after, as a null-check in RenderSliverMultiBoxAdaptor.paint.
   testWidgets('rows growing in a section scrolled out of view leave the list laid out', (tester) async {
-    final db = HaLoDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    SharedPreferences.setMockInitialValues({});
-    final settings = await SettingsService.load();
-    await settings.setSpottingFilters({'bandFilter': 'any', 'modeFilter': 'any', 'sortBy': 'frequency', 'groupByBand': true, 'groupCallsWithNotes': false});
-    final operation = await OperationsRepository(db).create(stationCall: 'N0CALL', userTitle: 'Test Op');
-    final extensions = _FakeExtensions();
-    final services = HaLoServices(db, settings, extensions: extensions);
-
-    final spottedAt = nowMillis() - 60000;
-    Map<String, dynamic> spot(String call, String band, double freq, {String? label}) => {
-      'their': {'call': call},
-      'freq': freq,
-      'band': band,
-      'mode': 'SSB',
-      'refs': const <Map<String, dynamic>>[],
-      'spot': {'timeInMillis': spottedAt, 'source': 'test', 'label': ?label},
-      'hookKey': 'test',
-    };
     List<Map<String, dynamic>> board({required bool labelled}) => [
-      for (var i = 0; i < 40; i++) spot('K${i}AA', '40m', 7000.0 + i),
+      for (var i = 0; i < 40; i++) _spot('K${i}AA', '40m', 7000.0 + i),
       // The same 20m stations both times, so every row keeps its place and its
       // key — only the leading rows' heights change, as a reference label
       // arriving on a later poll does.
-      for (var i = 0; i < 40; i++) spot('W${i}BB', '20m', 14000.0 + i, label: labelled && i < 20 ? 'US-0001 Somewhere National Park' : null),
+      for (var i = 0; i < 40; i++) _spot('W${i}BB', '20m', 14000.0 + i, label: labelled && i < 20 ? 'US-0001 Somewhere National Park' : null),
     ];
+    final (:extensions, :services, :controller) = await _pumpPanel(tester, board(labelled: false));
 
-    extensions.board = board(labelled: false);
-    tester.view.physicalSize = const Size(500, 600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      TranslationProvider(
-        child: MaterialApp(
-          theme: buildHaLoTheme(Brightness.light),
-          home: Scaffold(
-            body: SpotsPanel(operation: operation, services: services, logRevision: 'r1', visible: ValueNotifier(true)),
-          ),
-        ),
-      ),
-    );
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-
-    final controller = tester.widget<CustomScrollView>(find.descendant(of: find.byType(SpotsPanel), matching: find.byType(CustomScrollView))).controller!;
     // Deep into the 20m section, so its list holds only rows from its middle.
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pump();
@@ -110,5 +123,48 @@ void main() {
     // Inside the cache extent the 20m list's constraints would move with each
     // correction and the stock list would converge, fix or no fix.
     expect(find.text('K39AA'), findsNothing, reason: 'the 40m section must run past the cache extent, leaving the 20m one beyond it');
+  });
+
+  // The viewport gives up on a layout after a fixed number of passes, and a
+  // release build then goes on to paint and hit-test a list still holding
+  // rows it never placed. Painting such a row throws on every repaint, and a
+  // hit test that throws drops the whole pointer event: no tap anywhere in the
+  // window lands. Whatever path leaves the rows there, the list has to carry
+  // on, and say once what state it was in.
+  testWidgets('a section holding a row its layout never placed keeps taking taps, and reports it once', (tester) async {
+    await _pumpPanel(tester, [
+      for (var i = 0; i < 4; i++) _spot('K${i}AA', '40m', 7000.0 + i),
+      for (var i = 0; i < 4; i++) _spot('W${i}BB', '20m', 14000.0 + i),
+    ]);
+    expect(find.text('W3BB').hitTestable(), findsOneWidget, reason: 'the setup has to show the 20m rows');
+
+    // What a layout cut short leaves behind: a row with no position.
+    void strand() {
+      final list = tester.allRenderObjects.whereType<RenderSliverList>().first;
+      (list.childAfter(list.firstChild!)!.parentData! as SliverMultiBoxAdaptorParentData).layoutOffset = null;
+      list.markNeedsPaint();
+    }
+
+    strand();
+    // Measuring the stranded row, as the reveal does, asks for its place.
+    expect(() => tester.getTopLeft(find.text('K1AA', skipOffstage: false)), returnsNormally);
+    // A tap before the list lays itself out again, on the row above the
+    // stranded one: the hit test walks the rows from the bottom up, so it
+    // reaches the stranded row before this one.
+    await tester.tap(find.text('K0AA'), warnIfMissed: false);
+    // One frame skipping the list's paint, then the layout it asked for.
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('K1AA').hitTestable(), findsOneWidget, reason: 'the list lays the stranded row out again');
+    // Raised rather than thrown: the first error, and the only one — the
+    // null check on the stranded row would have come first.
+    final raised = tester.takeException();
+    expect(raised, isA<SpotRowsUnplaced>());
+    expect(raised.toString(), contains('section 40m: 1 of 4 rows unplaced'));
+
+    strand();
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull, reason: 'one report a session, however often it happens');
   });
 }

@@ -14,7 +14,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show HorizontalDragGestureRecognizer, PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart' show RenderAbstractViewport, RenderSliverList;
+import 'package:flutter/rendering.dart' show RenderAbstractViewport, RenderSliverList, SliverHitTestResult;
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
@@ -28,6 +29,7 @@ import '../../services/halo_services.dart';
 import '../../services/spot_board.dart';
 import '../../services/spot_board_service.dart';
 import '../../services/spot_marks_service.dart';
+import '../../services/spot_rows_unplaced.dart';
 import '../../services/spots_service.dart';
 import '../../services/spotting_settings.dart';
 import '../list_update_hold.dart';
@@ -1088,7 +1090,17 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
                     // and other updates for the toast to count.
                     child: NotificationListener<ScrollEndNotification>(
                       onNotification: (_) {
-                        if (_held != null) setState(() {});
+                        if (_held == null) return false;
+                        // A fling the board changes under ends inside the
+                        // list's layout, where a rebuild cannot be asked for:
+                        // it waits for the frame to end.
+                        if (WidgetsBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) setState(() {});
+                          });
+                        } else {
+                          setState(() {});
+                        }
                         return false;
                       },
                       child: _buildSpotsList(context, sections),

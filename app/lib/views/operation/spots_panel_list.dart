@@ -115,6 +115,7 @@ mixin _SpotsList on State<SpotsPanel> {
                         delegate: _SpotsSectionHeaderDelegate(label: section.label, extent: headerExtent),
                       ),
                       _SpotsSectionList(
+                        section: section.key,
                         delegate: SliverChildListDelegate([
                           for (final (index, spot) in section.spots.indexed)
                             if (_flagsFor(spot) case final flags)
@@ -418,10 +419,17 @@ mixin _SpotsList on State<SpotsPanel> {
 /// its top is at or below the top of the viewport — see
 /// [_RenderSpotsSectionList].
 class _SpotsSectionList extends SliverList {
-  const _SpotsSectionList({required super.delegate});
+  /// The section's key, named in the report [_RenderSpotsSectionList] sends
+  /// when it finds a row it cannot place.
+  final String section;
+
+  const _SpotsSectionList({required this.section, required super.delegate});
 
   @override
-  RenderSliverList createRenderObject(BuildContext context) => _RenderSpotsSectionList(childManager: context as SliverMultiBoxAdaptorElement);
+  RenderSliverList createRenderObject(BuildContext context) => _RenderSpotsSectionList(section: section, childManager: context as SliverMultiBoxAdaptorElement);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSpotsSectionList renderObject) => renderObject.section = section;
 }
 
 /// A [RenderSliverList] that never asks the viewport for a scroll correction
@@ -452,15 +460,124 @@ class _SpotsSectionList extends SliverList {
 /// counts a top inside the cache extent above the viewport: there the content
 /// above the leading edge is real and the correction is right, and a non-zero
 /// offset moves with each correction, so the retry is not skipped.
+///
+/// A path not yet found leaves this list with rows it never placed — most
+/// likely the viewport giving up on a layout the list was still correcting —
+/// so painting and hit testing check for one first. A list holding such a
+/// row paints nothing and takes no taps on that frame, and asks for another
+/// layout, which picks up the corrections where the last one stopped, up to
+/// [_maxStrandedLayouts] in a row. Without the check, every repaint throws on
+/// the unplaced row, and a hit test that throws drops the whole pointer
+/// event, so no tap anywhere in the window lands. The first time a session
+/// finds one, and again if a list stays stranded past the bound, it raises
+/// the list's state, to find the path that leaves it.
 class _RenderSpotsSectionList extends RenderSliverList {
-  _RenderSpotsSectionList({required super.childManager});
+  _RenderSpotsSectionList({required this.section, required super.childManager});
+
+  String section;
+
+  /// Whether a layout is asked for and has not run yet, so the paints and
+  /// hit tests before it ask once between them.
+  bool _relayoutAsked = false;
+
+  /// Layouts asked for in a row without one placing every row.
+  int _strandedLayouts = 0;
+
+  /// How many layouts in a row a stranded list asks for. A list still
+  /// stranded after that stops asking, so a trigger that recurs on every
+  /// layout cannot keep frames running for good: the next layout anything
+  /// else asks for (the spot ages, every second) tries again.
+  static const _maxStrandedLayouts = 5;
+
+  static bool _reported = false;
+  static bool _reportedStuck = false;
 
   @override
   void performLayout() {
+    _relayoutAsked = false;
     super.performLayout();
     if (constraints.scrollOffset != 0) return;
     for (var pass = 0; pass < childManager.childCount && geometry!.scrollOffsetCorrection != null; pass++) {
       super.performLayout();
+    }
+  }
+
+  /// How many of the rows this list holds have no position. Normally zero:
+  /// a layout that finishes places every row it keeps.
+  int get _unplacedRows {
+    var unplaced = 0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (childScrollOffset(child) == null) unplaced++;
+    }
+    return unplaced;
+  }
+
+  /// True, after reporting and asking for another layout, when a row has no
+  /// position.
+  bool _stranded() {
+    final unplaced = _unplacedRows;
+    if (unplaced == 0) {
+      _strandedLayouts = 0;
+      return false;
+    }
+    if (!_reported) {
+      _reported = true;
+      _raise(_describe(unplaced));
+    }
+    if (_relayoutAsked) return true;
+    if (_strandedLayouts >= _maxStrandedLayouts) {
+      if (!_reportedStuck) {
+        _reportedStuck = true;
+        _raise('still after $_strandedLayouts layouts in a row; ${_describe(unplaced)}');
+      }
+    } else {
+      _strandedLayouts++;
+      _relayoutAsked = true;
+      // Not now: layout cannot be marked dirty while painting or hit testing.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (attached) markNeedsLayout();
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
+    return true;
+  }
+
+  /// Through the framework's error hook rather than straight to the
+  /// backend: a test or a debug run fails on it like any other error in
+  /// painting, and a release build uploads it without a notice
+  /// (`spot-rows-unplaced`).
+  static void _raise(String detail) =>
+      FlutterError.reportError(FlutterErrorDetails(exception: SpotRowsUnplaced(detail), stack: StackTrace.current, library: 'spots list'));
+
+  String _describe(int unplaced) {
+    final geometry = this.geometry;
+    return 'section $section: $unplaced of ${childManager.childCount} rows unplaced, '
+        'live ${firstChild == null ? 'none' : '${indexOf(firstChild!)}-${indexOf(lastChild!)}'}; '
+        'scrollOffset ${constraints.scrollOffset}, precedingScrollExtent ${constraints.precedingScrollExtent}, '
+        'remainingPaintExtent ${constraints.remainingPaintExtent}, viewport ${constraints.viewportMainAxisExtent}; '
+        'correction ${geometry?.scrollOffsetCorrection}, scrollExtent ${geometry?.scrollExtent}, paintExtent ${geometry?.paintExtent}';
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_stranded()) return;
+    super.paint(context, offset);
+  }
+
+  @override
+  bool hitTestChildren(SliverHitTestResult result, {required double mainAxisPosition, required double crossAxisPosition}) {
+    if (_stranded()) return false;
+    return super.hitTestChildren(result, mainAxisPosition: mainAxisPosition, crossAxisPosition: crossAxisPosition);
+  }
+
+  /// Measuring a row ([RenderBox.localToGlobal], as the reveal does) asks for
+  /// its transform outside painting: an unplaced row has none to give.
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (childScrollOffset(child) == null) {
+      transform.setZero();
+    } else {
+      super.applyPaintTransform(child, transform);
     }
   }
 }
@@ -569,7 +686,10 @@ class _SpotsListView implements SpotListView {
     if (box == null || !box.attached) return null;
     final RenderObject? viewport = RenderAbstractViewport.maybeOf(box);
     if (viewport is! RenderBox || !viewport.attached) return null;
-    return (top: box.localToGlobal(Offset.zero, ancestor: viewport).dy, height: box.size.height);
+    final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+    // Not finite for a row its list holds unplaced ([_RenderSpotsSectionList]).
+    if (!top.isFinite) return null;
+    return (top: top, height: box.size.height);
   }
 
   @override

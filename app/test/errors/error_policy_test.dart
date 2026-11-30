@@ -37,6 +37,7 @@ import 'package:ham2k_logger/services/edition_keychain.dart' show KeychainMoveIn
 import 'package:ham2k_logger/services/error_policy.dart';
 import 'package:ham2k_logger/services/export_service.dart' show ExportException;
 import 'package:ham2k_logger/services/sets/set_category.dart' show SetFileException, SetFileProblem;
+import 'package:ham2k_logger/services/spot_rows_unplaced.dart';
 import 'package:ham2k_logger/services/midi/midi_backend.dart' show MidiUnavailable;
 import 'package:halo_core/halo_core.dart'
     show DataFileImportShrank, LogFromNewerBuild, MalformedQsonDataException, N1mmCallHistoryUnavailable, QsonFieldType, QsonTypeViolation, SyncPullStuck;
@@ -174,6 +175,19 @@ void main() {
     // doesn't work on my phone" has nothing behind it.
     test('is console-only — never uploaded, never noticed', () {
       expect(dispositionFor(const BottomChromeSqueezed('no room above the keyboard for the numbers row')), ErrorDisposition.logOnly);
+    });
+  });
+
+  group('spot rows unplaced', () {
+    // The list has already recovered by the time it reports, so a notice
+    // would tell the operator about nothing they can see; but silence would
+    // lose the state that finds the path leaving rows unplaced.
+    test('is uploaded, never noticed', () {
+      expect(dispositionFor(const SpotRowsUnplaced('section 20m: 1 of 40 rows unplaced')), ErrorDisposition.report);
+    });
+
+    test('another error quoting it stays loud', () {
+      expect(dispositionFor(StateError('SpotRowsUnplaced: section 20m: 1 of 40 rows unplaced')), ErrorDisposition.notify);
     });
   });
 

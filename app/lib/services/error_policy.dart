@@ -49,6 +49,7 @@ import 'extensions/extension_keychain_values.dart' show ExtensionKeychainUnreada
 import 'export_service.dart' show ExportException;
 import 'file_pick.dart' show PickedCopyLeftBehind;
 import 'sets/set_category.dart' show SetFileException;
+import 'spot_rows_unplaced.dart' show SpotRowsUnplaced;
 import 'extensions/extension_catalog_migration.dart' show BundleWouldNotEvaluate, CatalogNotWired, UpgradeLeftNoRuntime;
 import 'extensions/extension_chasing.dart' show ChasingHookFailure;
 import 'extensions/extension_requests.dart' show ExtensionUrlRefused;
@@ -280,6 +281,15 @@ class ErrorPolicy {
           'for — it is not something they can act on mid-contact',
       disposition: ErrorDisposition.logOnly,
       matches: _isBottomChromeSqueezed,
+    ),
+    ErrorRule(
+      id: 'spot-rows-unplaced',
+      reason:
+          'a section of the spots list held rows its layout never placed, and skipped painting '
+          'and taps while it laid itself out again. The operator has nothing to do; uploaded '
+          'for the list state it carries, which is what finds the path that leaves rows unplaced',
+      disposition: ErrorDisposition.report,
+      matches: (error, _) => error is SpotRowsUnplaced,
     ),
     ErrorRule(
       id: 'renderflex-overflow',
