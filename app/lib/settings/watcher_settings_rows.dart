@@ -12,11 +12,20 @@ import 'package:halo_i18n/halo_i18n.dart';
 
 import '../services/error_reporting_service.dart';
 import '../services/extensions/extension_service.dart';
+import '../services/udp_multicast.dart' show thisDeviceAddresses;
 import '../services/watcher_service.dart';
 
 /// [watcher]'s own field [fieldKey], as a row: its id, then the field's key.
 /// The id holds `:` but never `/`.
 String watcherFieldRowKey(WatcherDefinition watcher, String fieldKey) => '${watcher.id}/$fieldKey';
+
+/// The rows of [watcher]'s own settings dialog, in its form's order: each
+/// field, and each markdown block, which [watcherFormRows] keys by its place
+/// in the form so the dialog shows what the watcher says about its fields.
+List<String> watcherFormRowKeys(WatcherDefinition watcher) => [
+  for (final (index, field) in watcher.formFields.indexed)
+    if (field['key'] case final String key) watcherFieldRowKey(watcher, key) else if (field['type'] == 'markdown') watcherFieldRowKey(watcher, '#$index'),
+];
 
 /// The name of the extension that offers [watcher], for the band it sits
 /// under: the bundle's, when a bundle registers it under a sub-key.
@@ -36,6 +45,28 @@ List<(String, List<WatcherDefinition>)> watchersByExtension(Iterable<WatcherDefi
   }
   final names = byExtension.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   return [for (final name in names) (name, byExtension[name]!..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase())))];
+}
+
+/// What a watcher form's markdown writes for this device's address on its
+/// networks, the one a program on another computer is set to send to.
+const thisDevicePlaceholder = r'${thisDevice}';
+
+/// [fields] with [thisDevicePlaceholder] in each markdown block read as
+/// this device's addresses ([addresses]), looked up only when one says it.
+/// They are asked for anew each time: a laptop's address changes with the
+/// network it joins.
+Future<List<Map<String, dynamic>>> withThisDevice(
+  List<Map<String, dynamic>> fields, {
+  @visibleForTesting Future<List<String>> Function() addresses = thisDeviceAddresses,
+}) async {
+  bool says(Map<String, dynamic> field) => field['type'] == 'markdown' && (field['text'] as String? ?? '').contains(thisDevicePlaceholder);
+  if (!fields.any(says)) return fields;
+  final found = await addresses();
+  final words = found.isEmpty ? t.operation.import.thisDeviceNoAddress : found.join(', ');
+  return [
+    for (final field in fields)
+      if (says(field)) {...field, 'text': (field['text'] as String).replaceAll(thisDevicePlaceholder, words)} else field,
+  ];
 }
 
 /// A `visibleWhen` naming the watcher's own fields, renamed to the rows they
@@ -63,7 +94,7 @@ Future<List<Map<String, dynamic>>> watcherFormRows(WatcherDefinition watcher, Ex
     return const [];
   }
   return [
-    for (final field in watcher.formFields)
+    for (final (index, field) in (await withThisDevice(watcher.formFields)).indexed)
       if (field['key'] case final String fieldKey)
         {
           ...field,
@@ -75,7 +106,11 @@ Future<List<Map<String, dynamic>>> watcherFormRows(WatcherDefinition watcher, Ex
         // A header has no key and no value of its own: it is kept as
         // declared, minus any band style — a band of its own would read as
         // another extension's.
-        {...field, if (field['visibleWhen'] != null) 'visibleWhen': _ownCondition(watcher, field['visibleWhen'])}..remove('style'),
+        {
+          ...field,
+          if (field['type'] == 'markdown') 'key': watcherFieldRowKey(watcher, '#$index'),
+          if (field['visibleWhen'] != null) 'visibleWhen': _ownCondition(watcher, field['visibleWhen']),
+        }..remove('style'),
   ];
 }
 

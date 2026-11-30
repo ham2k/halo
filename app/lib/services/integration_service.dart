@@ -18,6 +18,8 @@ import 'package:halo_core/halo_core.dart';
 import '../views/operation/panel_scene/cat_spectrum_source.dart';
 import 'cat/cat_service.dart';
 import 'error_reporting_service.dart';
+import 'extensions/extension_info.dart';
+import 'extensions/retired_listeners.dart' show retiredProgramName;
 import 'panel_service.dart';
 import 'settings_service.dart';
 import 'watcher_service.dart';
@@ -49,8 +51,8 @@ abstract interface class IntegrationExtensionSource {
   bool canReadRadio(String? hookKey);
 }
 
-/// The listener integrations' switches: app-wide, on this device, in the
-/// Listen for Other Apps dialog.
+/// The listener integrations' switches: app-wide, on this device, the same
+/// in every operation's Integrations list.
 abstract interface class ListenerSwitches {
   /// Ticks whenever one might have moved.
   Listenable get changes;
@@ -58,8 +60,7 @@ abstract interface class ListenerSwitches {
   /// Whether [id] is switched on in the dialog.
   bool isOn(String id);
 
-  /// Whether [id] listens now: switched on, with listening itself on, on a
-  /// platform that has sockets.
+  /// Whether [id] listens now: switched on, on a platform that has sockets.
   bool listens(String id);
 
   Future<void> setOn(String id, bool on);
@@ -76,7 +77,7 @@ class _SettingsListenerSwitches implements ListenerSwitches {
   bool isOn(String id) => settings.listenerIntegrationsOn.contains(id);
 
   @override
-  bool listens(String id) => !kIsWeb && settings.listenForOtherAppsEnabled && isOn(id);
+  bool listens(String id) => !kIsWeb && isOn(id);
 
   @override
   Future<void> setOn(String id, bool on) => settings.setListenerIntegrationOn(id, on);
@@ -136,31 +137,45 @@ class IntegrationService extends WatcherService {
   }
 
   /// The listener integrations ([WatcherDefinition.listener]): switched on
-  /// app-wide in the Listen for Other Apps dialog, never per operation, so
+  /// app-wide from any operation's Integrations list, never per operation, so
   /// [isOnIn] is false for each in every operation.
   Iterable<WatcherDefinition> get listeners => catalog.where((integration) => integration.listener);
 
   bool isListenerOn(WatcherDefinition listener) => listenerSwitches?.isOn(listener.id) ?? false;
 
+  /// The program [listener] (an id) hears, by the short name of the
+  /// extension [owner] says it belongs to; null while it is off, and while
+  /// the extensions have yet to say what they offer, when every listener
+  /// would read as one no extension offers. One no extension offers goes by
+  /// its extension's name, or for one the app listened for itself, the
+  /// program's.
+  String? programNameOf(String listener, ExtensionInfo? Function(String? extensionKey) owner) {
+    if (!catalogRead) return null;
+    final integration = listeners.firstWhereOrNull((integration) => integration.id == listener);
+    if (integration != null) {
+      if (!isListenerOn(integration)) return null;
+      return owner(integration.hookKey)?.effectiveShortName ?? integration.title;
+    }
+    // Listener ids are `integration:<extension>:<key>` (WatcherDefinition.id).
+    final extensionKey = listener.split(':').elementAtOrNull(1);
+    return owner(extensionKey)?.effectiveShortName ?? retiredProgramName(listener) ?? extensionKey ?? listener;
+  }
+
   /// Switches [listener] on or off on this device. It is told through its
   /// hook's `listen` once the switch is stored.
   Future<void> setListenerOn(WatcherDefinition listener, bool on) async => listenerSwitches?.setOn(listener.id, on);
 
-  /// What each listener last said of its program (`host.captures.status`),
-  /// by id: when it last heard it, and why it cannot, for its row in the
-  /// Listen for Other Apps dialog. Forgotten each time it is told to listen
-  /// or stop, which starts it afresh.
-  final Map<String, ({int? heardAtMillis, String? error})> listenerStatus = {};
+  /// Why each listener cannot hear its program, by id, as it last said
+  /// (`host.captures.status`), for its row in the Integrations list.
+  /// Forgotten each time it is told to listen or stop, which starts it
+  /// afresh.
+  final Map<String, String> listenerErrors = {};
 
-  /// [listener] heard its program now, when [heard]; and its error is
-  /// [error] from now on, when [setsError]. Only a new error is announced:
-  /// the dialog reads how long ago it heard on a timer of its own, and a
-  /// busy program is heard many times a second.
-  void setListenerStatus(WatcherDefinition listener, {required bool heard, required bool setsError, String? error}) {
-    final was = listenerStatus[listener.id];
-    final next = (heardAtMillis: heard ? nowMillis() : was?.heardAtMillis, error: setsError ? error : was?.error);
-    listenerStatus[listener.id] = next;
-    if (next.error != was?.error) notifyListeners();
+  /// [listener] cannot hear its program, for [error], or can, for null.
+  void setListenerError(WatcherDefinition listener, String? error) {
+    final was = error == null ? listenerErrors.remove(listener.id) : listenerErrors[listener.id];
+    if (error != null) listenerErrors[listener.id] = error;
+    if (error != was) notifyListeners();
   }
 
   /// What each listener was last told by this runtime: whether to listen,
@@ -176,9 +191,19 @@ class IntegrationService extends WatcherService {
   /// reaches the hook as off, then on.
   Future<void> _telling = Future.value();
 
+  /// Counts runtime restarts: a telling begun under an earlier runtime
+  /// records nothing, or the new runtime's listener would read as told.
+  int _runtimes = 0;
+
+  /// The listener ids [reconciled] last saw on offer.
+  String? _offered;
+
   /// A new runtime listens to nothing: every listener is told again, as the
   /// catalog it offers arrives ([reconciled]).
-  void _forgetTold() => _told.clear();
+  void _forgetTold() {
+    _runtimes++;
+    _told.clear();
+  }
 
   void _onSwitches() {
     final switches = listenerSwitches;
@@ -187,14 +212,22 @@ class IntegrationService extends WatcherService {
       for (final listener in listeners)
         if (switches.listens(listener.id)) listener.id,
     ].join('\n');
-    if (listening == _listening) return;
+    // One on and untold, its settings unreadable last time, is asked again.
+    if (listening == _listening && listeners.every((listener) => !switches.listens(listener.id) || _told.containsKey(listener.id))) return;
     _listening = listening;
     _tellListeners();
   }
 
+  /// Every operation opening or switch moving reconciles; only a new
+  /// catalog, or a runtime that has been told nothing, is worth telling the
+  /// listeners about.
   @override
   void reconciled() {
-    _listening = null;
+    final offered = [for (final listener in listeners) listener.id].join('\n');
+    if (offered != _offered || _told.isEmpty) {
+      _offered = offered;
+      _listening = null;
+    }
     _onSwitches();
   }
 
@@ -204,7 +237,10 @@ class IntegrationService extends WatcherService {
     if (watcher.listener) _tellListeners();
   }
 
-  void _tellListeners() => _telling = _telling.then((_) => _tellAll());
+  void _tellListeners() => _telling = _telling.then((_) => _tellAll()).catchError((Object error, StackTrace stack) {
+    // Without this, one throw would end every telling queued after it.
+    ErrorReportingService.report(error, stack, context: '$kind:listeners');
+  });
 
   /// Tells each listener whose switch or settings moved since it was last
   /// told, and none that a runtime has not heard listen and still should
@@ -212,6 +248,7 @@ class IntegrationService extends WatcherService {
   Future<void> _tellAll() async {
     final switches = listenerSwitches;
     if (switches == null || _closed) return;
+    final runtime = _runtimes;
     final offered = listeners.toList();
     _told.removeWhere((id, _) => !offered.any((listener) => listener.id == id));
     for (final listener in offered) {
@@ -224,25 +261,37 @@ class IntegrationService extends WatcherService {
         config = await readConfig(listener);
       } catch (error, stack) {
         debugPrint('[${kind}s] ${listener.id}: its settings could not be read: $error');
-        ErrorReportingService.reportIfRepeated(failureKey, error, stack, context: failureKey);
+        _failedToListen(listener, error, stack, failureKey);
         continue;
       }
-      if (_closed) return;
+      if (_closed || runtime != _runtimes) return;
       if (told != null && told.$1 == on && const DeepCollectionEquality().equals(told.$2, config)) continue;
       // Before the call: what it says while starting is about this start.
-      if (listenerStatus.remove(listener.id)?.error != null) notifyListeners();
+      if (listenerErrors.remove(listener.id) != null) notifyListeners();
       try {
         if (!await extensions.listenIntegration(hookKey: listener.hookKey, integrationKey: listener.key, args: {'on': on, 'config': config})) continue;
-        ErrorReportingService.recordSuccess(failureKey);
       } catch (error, stack) {
         debugPrint('[${kind}s] ${listener.id} could not be told to listen: $error');
-        ErrorReportingService.reportIfRepeated(failureKey, error, stack, context: failureKey);
+        _failedToListen(listener, error, stack, failureKey);
       }
+      if (runtime != _runtimes) return;
       // Told even when it threw: the hook heard the call, and one that
       // throws on every call would throw on a retry too. Its switch or its
       // settings moving tells it again.
       _told[listener.id] = (on, config);
     }
+  }
+
+  /// A listener that could not start says so on its row, and is reported at
+  /// once: it is told again only when its switch or settings move, so there
+  /// is no streak to wait for. Settings that cannot be read leave it untold,
+  /// and asked again as any setting next moves: the error already on its row
+  /// is not reported again.
+  void _failedToListen(WatcherDefinition listener, Object error, StackTrace stack, String failureKey) {
+    if (listenerErrors[listener.id] == '$error') return;
+    listenerErrors[listener.id] = '$error';
+    notifyListeners();
+    ErrorReportingService.report(error, stack, context: failureKey);
   }
 
   @override

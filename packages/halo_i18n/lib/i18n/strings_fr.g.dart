@@ -1886,31 +1886,10 @@ class _Translations$operation$import$fr extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => 'Importer des QSOs depuis ADIF';
-	@override String get settingsButton => 'Paramètres d\'écoute';
-	@override String get settingsTitle => 'Écouter d\'autres applications';
-	@override String get protocolAddressLabel => 'Adresse';
-	@override String get protocolPortLabel => 'Port';
-	@override String get protocolPortInvalid => 'Entrez un port entre 1 et 65535';
-	@override String get protocolAddressInvalid => 'Entrez une adresse IP valide (par ex. 127.0.0.1 ou 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'Réception de données';
 	@override String get protocolStatusNoData => 'Aucune donnée reçue récemment';
 	@override String protocolBindError({required Object error}) => 'Impossible de démarrer l\'écoute : ${error}';
 	@override String captureFailed({required Object error}) => 'Les QSOs entrants n\'ont pas pu être enregistrés, nouvelle tentative en cours : ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => 'Toutes (diffusion)';
-	@override String get wsjtxProtocolName => 'Serveur UDP WSJT-X';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → onglet Broadcast Data → cochez "Enable Broadcasts" pour les infos de contact. Réglez l\'adresse IP sur 127.0.0.1 si N1MM+ tourne sur ce même ordinateur, ou sur 255.255.255.255 pour diffuser sur le réseau local actuel.';
-	@override String get helpWsjtxSetup => 'File → Settings → onglet Reporting → section UDP Server → cochez "Accept UDP requests". Réglez UDP Server sur 127.0.0.1 si WSJT-X tourne sur ce même ordinateur, ou sur une adresse multicast comme 239.239.0.2, et utilisez la même adresse dans la configuration ci-dessus dans cette application.';
-	@override String get listenTitle => 'Écouter les QSOs d\'autres applications';
-	@override String get listenDescriptionOnN1mm => 'Écoute de N1MM+';
-	@override String get listenDescriptionOnWsjtx => 'Écoute de WSJT-X';
-	@override String get listenDescriptionOnBoth => 'Écoute de N1MM+ et WSJT-X';
-	@override String get listenDescriptionOff => 'Désactivé';
-	@override String get addToOperationTitle => 'Ajouter à cette opération';
-	@override String get addToOperationDescriptionOn => 'Les QSOs capturés sont ajoutés à cette opération dès leur arrivée';
-	@override String get addToOperationDescriptionOff => 'Les QSOs capturés sont retenus jusqu\'à ce que vous activiez cette option';
-	@override String get pendingSectionTitle => 'QSOs capturés';
-	@override String get pendingEmpty => 'Rien de capturé pour l\'instant';
 	@override String stationMismatch({required Object call}) => 'Saisi comme ${call}, pas l\'indicatif de station de cette opération';
 	@override String get discardAction => 'Abandonner';
 	@override String get gapDialogTitle => 'Inclure les captures précédentes ?';
@@ -5197,31 +5176,10 @@ extension on TranslationsFr {
 			'operation.spots.logConflict.goBack' => 'Revenir',
 			'operation.spots.logConflict.clearAndLog' => 'Effacer et saisir le spot',
 			'operation.import.importAdifAction' => 'Importer des QSOs depuis ADIF',
-			'operation.import.settingsButton' => 'Paramètres d\'écoute',
-			'operation.import.settingsTitle' => 'Écouter d\'autres applications',
-			'operation.import.protocolAddressLabel' => 'Adresse',
-			'operation.import.protocolPortLabel' => 'Port',
-			'operation.import.protocolPortInvalid' => 'Entrez un port entre 1 et 65535',
-			'operation.import.protocolAddressInvalid' => 'Entrez une adresse IP valide (par ex. 127.0.0.1 ou 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'Réception de données',
 			'operation.import.protocolStatusNoData' => 'Aucune donnée reçue récemment',
 			'operation.import.protocolBindError' => ({required Object error}) => 'Impossible de démarrer l\'écoute : ${error}',
 			'operation.import.captureFailed' => ({required Object error}) => 'Les QSOs entrants n\'ont pas pu être enregistrés, nouvelle tentative en cours : ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => 'Toutes (diffusion)',
-			'operation.import.wsjtxProtocolName' => 'Serveur UDP WSJT-X',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → onglet Broadcast Data → cochez "Enable Broadcasts" pour les infos de contact. Réglez l\'adresse IP sur 127.0.0.1 si N1MM+ tourne sur ce même ordinateur, ou sur 255.255.255.255 pour diffuser sur le réseau local actuel.',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → onglet Reporting → section UDP Server → cochez "Accept UDP requests". Réglez UDP Server sur 127.0.0.1 si WSJT-X tourne sur ce même ordinateur, ou sur une adresse multicast comme 239.239.0.2, et utilisez la même adresse dans la configuration ci-dessus dans cette application.',
-			'operation.import.listenTitle' => 'Écouter les QSOs d\'autres applications',
-			'operation.import.listenDescriptionOnN1mm' => 'Écoute de N1MM+',
-			'operation.import.listenDescriptionOnWsjtx' => 'Écoute de WSJT-X',
-			'operation.import.listenDescriptionOnBoth' => 'Écoute de N1MM+ et WSJT-X',
-			'operation.import.listenDescriptionOff' => 'Désactivé',
-			'operation.import.addToOperationTitle' => 'Ajouter à cette opération',
-			'operation.import.addToOperationDescriptionOn' => 'Les QSOs capturés sont ajoutés à cette opération dès leur arrivée',
-			'operation.import.addToOperationDescriptionOff' => 'Les QSOs capturés sont retenus jusqu\'à ce que vous activiez cette option',
-			'operation.import.pendingSectionTitle' => 'QSOs capturés',
-			'operation.import.pendingEmpty' => 'Rien de capturé pour l\'instant',
 			'operation.import.stationMismatch' => ({required Object call}) => 'Saisi comme ${call}, pas l\'indicatif de station de cette opération',
 			'operation.import.discardAction' => 'Abandonner',
 			'operation.import.gapDialogTitle' => 'Inclure les captures précédentes ?',
@@ -5451,8 +5409,6 @@ extension on TranslationsFr {
 			'loggingControls.info.noticeNewMode' => 'Nouveau mode',
 			'loggingControls.info.noticeNewDXCC' => 'Nouveau DXCC',
 			'loggingControls.info.noticeNewState' => 'Nouvel état',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => 'Nouvelle province',
 			'loggingControls.info.noticeNewDay' => 'Nouveau jour',
 			'loggingControls.info.noticeNewRef' => 'Nouvelle réf',
@@ -5474,6 +5430,8 @@ extension on TranslationsFr {
 			'loggingControls.info.noticeRareCounty' => 'Comté rare !',
 			'loggingControls.info.noticeOurLocation' => 'Définir notre comté',
 			'loggingControls.info.noticeShortGrid' => 'Grille trop courte',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '(sans titre)',
 			'formChrome.showMore' => 'Afficher plus',
 			'formChrome.showAll' => 'Tout afficher',
@@ -5965,8 +5923,6 @@ extension on TranslationsFr {
 			'settings.peers.wantsToPair' => 'veut partager cette opération',
 			'settings.peers.allow' => 'Autoriser',
 			'settings.peers.link' => 'Lier',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => 'Refuser',
 			'settings.peers.forget' => 'Oublier',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Oublier ${name} ?',
@@ -5988,6 +5944,8 @@ extension on TranslationsFr {
 			'settings.peers.screenRefresh' => 'Rafraîchir la liste',
 			'settings.peers.screenUnsupportedPlatform' => 'Cet appareil ne peut pas partager son écran. macOS le peut ; tout appareil peut afficher un écran partagé par un autre.',
 			'settings.peers.screenUnsupportedVersion' => 'Le partage d\'écran nécessite macOS 12.3 ou ultérieur. Cet appareil peut tout de même afficher un écran partagé par un autre.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => 'macOS a besoin de votre autorisation pour enregistrer l\'écran avant que cette application puisse en partager un.',
 			'settings.peers.screenGrantPermission' => 'Demander l\'autorisation',
 			'settings.peers.screenRelaunchAfterGranting' => 'Autorisez-la dans Réglages Système, sous Confidentialité et sécurité → Enregistrement de l\'écran, puis quittez et rouvrez cette application — macOS ne signale le changement à une application qu\'à son prochain lancement.',
@@ -6479,8 +6437,6 @@ extension on TranslationsFr {
 			'settings.station.cwDialectDescription' => 'Quelle forme de la commande KY cette radio accepte. Aucun signifie pas de manipulation CW via CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, complété à 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (texte KY)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialecte des messages vocaux',
 			'settings.station.voiceDialectDescription' => 'Comment cette radio joue ses mémoires vocales via CAT. Aucun signifie pas de mémoires vocales via CAT. Avec un dialecte et sans nombre, le nombre par défaut du dialecte s\'applique.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, style TS-590)',
@@ -6502,6 +6458,8 @@ extension on TranslationsFr {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} antennes, ${radios} radios',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antennes, 1 radio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenne, ${radios} radios',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => 'Commun',
 			'settings.station.dcnAddress' => 'Adresse du périphérique',
 			'settings.station.dcnAddressDescription' => 'L\'adresse réglée sur les interrupteurs DIP du module. Un module relais coaxial sort d\'usine à 2.',
@@ -6993,8 +6951,6 @@ extension on TranslationsFr {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} contient plus de ${limit} QSOs, le maximum qu\'une opération peut importer à la fois.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} contient plus de ${limit} QSOs. Importer un ADIF dans une opération sert à ajouter quelques QSOs, pas à récupérer un gros journal — utilisez la vue Journaux pour cela. Le mode développeur permet de l\'importer quand même, si vous êtes sûr.',
 			'adifImport.importAnyway' => 'Importer quand même',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet : HORS LIGNE',
 			'offline.statusOnline' => 'Internet : connecté',
 			'offline.noRoute' => 'Aucune connexion réseau.',
@@ -7016,6 +6972,8 @@ extension on TranslationsFr {
 			'offline.retryDisabled' => 'La synchronisation est désactivée : il n\'y a donc rien avec quoi tester.',
 			'offline.syncService' => 'Synchronisation Ham2K LoFi',
 			'offline.retryInFlight' => 'Tentative déjà en cours — patientez.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Paramètres de base pour tous les exports, avec des modèles de nom de fichier et de titre distincts pour les activités de référence et les autres activités. Chaque type d\'export peut fournir ses propres valeurs par défaut ou des paramètres personnalisés.',
 			'exportSettings.referenceActivities' => 'Activités de référence',
 			'exportSettings.otherActivities' => 'Autres activités',

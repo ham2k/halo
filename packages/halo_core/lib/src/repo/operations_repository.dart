@@ -71,6 +71,12 @@ class OperationsRepository {
   /// whole log hears it here (docs/design/claims.md §6).
   Stream<String> get deletions => _deletions.stream;
 
+  final _creations = StreamController<String>.broadcast();
+
+  /// The uuid of each operation [create] starts here, not one read from a
+  /// file or another device: the operator moving on to a new one.
+  Stream<String> get creations => _creations.stream;
+
   /// The `status` column mirrors the same key inside `data`, so every write
   /// path has to restate it — a row whose column disagrees with its blob
   /// would make the sweep and the operation list answer differently about the
@@ -132,7 +138,11 @@ class OperationsRepository {
   /// is marked instead, by [markedForTravel]. A refusal here would be
   /// unescapable: an operation is judged test data by its stored callsign, and
   /// there is nothing stored yet to judge.
-  Future<Operation> create({required String stationCall, String userTitle = ''}) => createFromData({'stationCall': stationCall, 'userTitle': userTitle});
+  Future<Operation> create({required String stationCall, String userTitle = ''}) async {
+    final operation = await createFromData({'stationCall': stationCall, 'userTitle': userTitle});
+    _creations.add(operation.uuid);
+    return operation;
+  }
 
   /// A new operation, under a fresh uuid, holding [data] — what [create]
   /// starts from, or a whole operation read from a file

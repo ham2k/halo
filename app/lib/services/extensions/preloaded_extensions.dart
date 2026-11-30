@@ -21,6 +21,7 @@ import 'catalog_service.dart';
 import '../error_reporting_service.dart';
 import 'extension_info.dart';
 import 'installed_extensions.dart';
+import 'retired_listeners.dart';
 import '../settings_service.dart';
 
 export 'package:halo_extension_host/halo_extension_host.dart' show kRetiredBuiltIns;
@@ -340,6 +341,7 @@ Future<({bool landed, bool complete})> adoptCatalogTwins({
   required List<ExtensionInfo> available,
   required Future<void> Function(InspectedBundle, {required bool fresh}) recordInstall,
   required Future<void> Function({required String from, required String to}) copySecrets,
+  required Future<void> Function({required String panelKey, required List<Map<String, dynamic>> fields, required Map<String, dynamic> values}) writePanelConfig,
 }) async {
   if (store == null || settings == null || catalog == null) return (landed: false, complete: false);
   final adopted = {...settings.extensionAdopted};
@@ -383,7 +385,10 @@ Future<({bool landed, bool complete})> adoptCatalogTwins({
         catalog: catalog,
         entry: entry,
         recordInstall: recordInstall,
-        beforeInstall: () => carryPredecessorRecords(key: twin, settings: settings, copySecrets: copySecrets),
+        beforeInstall: () async {
+          await carryPredecessorRecords(key: twin, settings: settings, copySecrets: copySecrets);
+          await carryRetiredListener(twin, settings, writePanelConfig: writePanelConfig);
+        },
       );
       // Recorded only on success. A download that failed is almost always the
       // connection, which is the one thing that changes between launches —
@@ -402,10 +407,12 @@ Future<({bool landed, bool complete})> adoptCatalogTwins({
   return (landed: landed, complete: complete);
 }
 
-/// The twins of the retired built-ins the operator had switched on that are
-/// not installed, and that neither the pre-load nor an earlier adoption has
-/// already put in place — what [adoptCatalogTwins] goes and gets, and what a
-/// move off the built-ins is still owed.
+/// The twins of the retired built-ins the operator had switched on, and the
+/// extensions for the retired listeners they had listening
+/// ([retiredListenerTwins]), that are not installed, and that neither the
+/// pre-load nor an earlier adoption has already put in place — what
+/// [adoptCatalogTwins] goes and gets, and what a move off the built-ins is
+/// still owed.
 List<String> twinsStillWanted(SettingsService settings, List<ExtensionInfo> available) {
   final installed = {
     for (final info in available)
@@ -423,6 +430,8 @@ List<String> twinsStillWanted(SettingsService settings, List<ExtensionInfo> avai
         // it would otherwise have it back, logged in again, at the next
         // restart.
         if (twinOf(builtIn) case final twin when !installed.contains(twin) && !adopted.containsKey(twin) && !preloaded.containsKey(twin)) twin,
+    for (final twin in retiredListenerTwins(settings))
+      if (!installed.contains(twin) && !adopted.containsKey(twin) && !preloaded.containsKey(twin)) twin,
   ];
 }
 

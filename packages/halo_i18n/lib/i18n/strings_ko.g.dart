@@ -1886,31 +1886,10 @@ class _Translations$operation$import$ko extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => 'ADIF에서 QSO 가져오기';
-	@override String get settingsButton => '수신 설정';
-	@override String get settingsTitle => '다른 앱 수신 대기';
-	@override String get protocolAddressLabel => '주소';
-	@override String get protocolPortLabel => '포트';
-	@override String get protocolPortInvalid => '1에서 65535 사이의 포트를 입력하세요';
-	@override String get protocolAddressInvalid => '올바른 IP 주소를 입력하세요 (예: 127.0.0.1 또는 239.239.0.2)';
 	@override String get protocolStatusReceiving => '데이터 수신 중';
 	@override String get protocolStatusNoData => '최근 수신된 데이터 없음';
 	@override String protocolBindError({required Object error}) => '수신 대기를 시작할 수 없습니다: ${error}';
 	@override String captureFailed({required Object error}) => '들어온 QSO를 저장할 수 없어 다시 시도 중입니다: ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => '전체 (브로드캐스트)';
-	@override String get wsjtxProtocolName => 'WSJT-X UDP Server';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → Broadcast Data 탭 → 교신 정보에 대해 "Enable Broadcasts"를 체크하세요. 같은 컴퓨터에서 실행 중이면 IP 주소를 127.0.0.1로, 현재 로컬 네트워크에 브로드캐스트하려면 255.255.255.255로 설정하세요.';
-	@override String get helpWsjtxSetup => 'File → Settings → Reporting 탭 → UDP Server 섹션 → "Accept UDP requests"를 체크하세요. 같은 컴퓨터에서 실행 중이면 UDP Server를 127.0.0.1로, 아니면 239.239.0.2 같은 멀티캐스트 주소로 설정하고, 이 앱의 위 설정에도 같은 주소를 사용하세요.';
-	@override String get listenTitle => '다른 앱의 QSO 수신 대기';
-	@override String get listenDescriptionOnN1mm => 'N1MM+ 수신 대기 중';
-	@override String get listenDescriptionOnWsjtx => 'WSJT-X 수신 대기 중';
-	@override String get listenDescriptionOnBoth => 'N1MM+ 및 WSJT-X 수신 대기 중';
-	@override String get listenDescriptionOff => '꺼짐';
-	@override String get addToOperationTitle => '이 운용에 추가';
-	@override String get addToOperationDescriptionOn => '수신한 QSO가 도착하는 대로 이 운용에 추가됩니다';
-	@override String get addToOperationDescriptionOff => '이 옵션을 켤 때까지 수신한 QSO를 보관합니다';
-	@override String get pendingSectionTitle => '수신한 QSO';
-	@override String get pendingEmpty => '아직 수신한 항목 없음';
 	@override String stationMismatch({required Object call}) => '이 운용의 무선국이 아닌 ${call}(으)로 로깅됨';
 	@override String get discardAction => '버리기';
 	@override String get gapDialogTitle => '이전에 수신한 항목도 포함할까요?';
@@ -5197,31 +5176,10 @@ extension on TranslationsKo {
 			'operation.spots.logConflict.goBack' => '돌아가기',
 			'operation.spots.logConflict.clearAndLog' => '지우고 스팟 로깅',
 			'operation.import.importAdifAction' => 'ADIF에서 QSO 가져오기',
-			'operation.import.settingsButton' => '수신 설정',
-			'operation.import.settingsTitle' => '다른 앱 수신 대기',
-			'operation.import.protocolAddressLabel' => '주소',
-			'operation.import.protocolPortLabel' => '포트',
-			'operation.import.protocolPortInvalid' => '1에서 65535 사이의 포트를 입력하세요',
-			'operation.import.protocolAddressInvalid' => '올바른 IP 주소를 입력하세요 (예: 127.0.0.1 또는 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => '데이터 수신 중',
 			'operation.import.protocolStatusNoData' => '최근 수신된 데이터 없음',
 			'operation.import.protocolBindError' => ({required Object error}) => '수신 대기를 시작할 수 없습니다: ${error}',
 			'operation.import.captureFailed' => ({required Object error}) => '들어온 QSO를 저장할 수 없어 다시 시도 중입니다: ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => '전체 (브로드캐스트)',
-			'operation.import.wsjtxProtocolName' => 'WSJT-X UDP Server',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → Broadcast Data 탭 → 교신 정보에 대해 "Enable Broadcasts"를 체크하세요. 같은 컴퓨터에서 실행 중이면 IP 주소를 127.0.0.1로, 현재 로컬 네트워크에 브로드캐스트하려면 255.255.255.255로 설정하세요.',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → Reporting 탭 → UDP Server 섹션 → "Accept UDP requests"를 체크하세요. 같은 컴퓨터에서 실행 중이면 UDP Server를 127.0.0.1로, 아니면 239.239.0.2 같은 멀티캐스트 주소로 설정하고, 이 앱의 위 설정에도 같은 주소를 사용하세요.',
-			'operation.import.listenTitle' => '다른 앱의 QSO 수신 대기',
-			'operation.import.listenDescriptionOnN1mm' => 'N1MM+ 수신 대기 중',
-			'operation.import.listenDescriptionOnWsjtx' => 'WSJT-X 수신 대기 중',
-			'operation.import.listenDescriptionOnBoth' => 'N1MM+ 및 WSJT-X 수신 대기 중',
-			'operation.import.listenDescriptionOff' => '꺼짐',
-			'operation.import.addToOperationTitle' => '이 운용에 추가',
-			'operation.import.addToOperationDescriptionOn' => '수신한 QSO가 도착하는 대로 이 운용에 추가됩니다',
-			'operation.import.addToOperationDescriptionOff' => '이 옵션을 켤 때까지 수신한 QSO를 보관합니다',
-			'operation.import.pendingSectionTitle' => '수신한 QSO',
-			'operation.import.pendingEmpty' => '아직 수신한 항목 없음',
 			'operation.import.stationMismatch' => ({required Object call}) => '이 운용의 무선국이 아닌 ${call}(으)로 로깅됨',
 			'operation.import.discardAction' => '버리기',
 			'operation.import.gapDialogTitle' => '이전에 수신한 항목도 포함할까요?',
@@ -5451,8 +5409,6 @@ extension on TranslationsKo {
 			'loggingControls.info.noticeNewMode' => '새로운 모드',
 			'loggingControls.info.noticeNewDXCC' => '새로운 DXCC',
 			'loggingControls.info.noticeNewState' => '새로운 주',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => '새로운 주/도',
 			'loggingControls.info.noticeNewDay' => '새로운 날짜',
 			'loggingControls.info.noticeNewRef' => '새로운 레퍼런스',
@@ -5474,6 +5430,8 @@ extension on TranslationsKo {
 			'loggingControls.info.noticeRareCounty' => '희귀 카운티!',
 			'loggingControls.info.noticeOurLocation' => '내 카운티 설정',
 			'loggingControls.info.noticeShortGrid' => '그리드가 너무 짧음',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '(제목 없음)',
 			'formChrome.showMore' => '더 보기',
 			'formChrome.showAll' => '모두 보기',
@@ -5965,8 +5923,6 @@ extension on TranslationsKo {
 			'settings.peers.wantsToPair' => '이 운용을 공유하려고 합니다',
 			'settings.peers.allow' => '허용',
 			'settings.peers.link' => '연결',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => '거부',
 			'settings.peers.forget' => '지우기',
 			'settings.peers.forgetTitle' => ({required Object name}) => '${name}을(를) 지울까요?',
@@ -5988,6 +5944,8 @@ extension on TranslationsKo {
 			'settings.peers.screenRefresh' => '목록 새로고침',
 			'settings.peers.screenUnsupportedPlatform' => '이 기기는 화면을 공유할 수 없습니다. macOS는 가능하며, 모든 기기는 다른 기기가 공유한 화면을 표시할 수 있습니다.',
 			'settings.peers.screenUnsupportedVersion' => '화면 공유에는 macOS 12.3 이상이 필요합니다. 이 기기에서도 다른 기기가 공유한 화면은 표시할 수 있습니다.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => '이 앱이 화면을 공유하려면 macOS의 화면 기록 권한이 필요합니다.',
 			'settings.peers.screenGrantPermission' => '권한 요청',
 			'settings.peers.screenRelaunchAfterGranting' => '시스템 설정의 개인정보 보호 및 보안 → 화면 기록에서 허용한 후, 이 앱을 종료하고 다시 여세요. macOS는 앱을 다시 실행해야 변경 사항을 알려줍니다.',
@@ -6479,8 +6437,6 @@ extension on TranslationsKo {
 			'settings.station.cwDialectDescription' => '이 무전기가 받는 KY 명령의 형태. 없음은 CAT을 통한 CW 키잉이 없음을 뜻합니다.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, 24자로 채움)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY 텍스트)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => '보이스 키어 방식',
 			'settings.station.voiceDialectDescription' => '이 무전기가 CAT으로 보이스 메모리를 재생하는 방식. 없음은 CAT을 통한 보이스 메모리가 없음을 뜻합니다. 방식을 선택하고 개수를 비워 두면 해당 방식의 기본 개수가 적용됩니다.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, TS-590 방식)',
@@ -6502,6 +6458,8 @@ extension on TranslationsKo {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '안테나 ${antennas}개, 무전기 ${radios}대',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '안테나 ${antennas}개, 무전기 1대',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '안테나 1개, 무전기 ${radios}대',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => '공통',
 			'settings.station.dcnAddress' => '장치 주소',
 			'settings.station.dcnAddressDescription' => '모듈의 DIP 스위치에 설정된 주소. 동축 릴레이 모듈의 출고값은 2입니다.',
@@ -6993,8 +6951,6 @@ extension on TranslationsKo {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename}에 QSO가 ${limit}개를 넘게 있습니다. 운용 하나에 한 번에 가져올 수 있는 최대치입니다.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename}에 QSO가 ${limit}개를 넘게 있습니다. 운용에 ADIF를 가져오는 기능은 QSO 몇 개를 추가하기 위한 것이지 큰 로그를 들여오기 위한 것이 아닙니다. 큰 로그는 로그 화면에서 가져오세요. 확실하다면 개발자 모드에서는 그래도 가져올 수 있습니다.',
 			'adifImport.importAnyway' => '어쨌든 가져오기',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => '인터넷: 오프라인',
 			'offline.statusOnline' => '인터넷: 연결됨',
 			'offline.noRoute' => '네트워크 연결이 전혀 없습니다.',
@@ -7016,6 +6972,8 @@ extension on TranslationsKo {
 			'offline.retryDisabled' => '동기화가 꺼져 있어 확인할 대상이 없습니다.',
 			'offline.syncService' => 'Ham2K LoFi 동기화',
 			'offline.retryInFlight' => '이미 시도 중입니다. 잠시 기다리세요.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => '모든 내보내기의 기본 설정이며, 레퍼런스 활동과 기타 활동에 대해 별도의 파일 이름 및 제목 템플릿이 있습니다. 내보내기 유형마다 자체 기본값이나 사용자 정의 설정을 제공할 수 있습니다.',
 			'exportSettings.referenceActivities' => '레퍼런스 활동',
 			'exportSettings.otherActivities' => '기타 활동',

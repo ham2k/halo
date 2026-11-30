@@ -44,8 +44,9 @@ the defaults operators expect.
   both, not a pale pastel or a near-black, and one distinct from the
   programs it will sit beside on the same spots board.
   `shortName` is the name where there is no room: a logging control's
-  label, and the locked assistance and self-spotting switches, which name
-  it as the rules they follow. Keep it to what operators call the program
+  label, the locked assistance and self-spotting switches, which name it
+  as the rules they follow, and the status line counting the contacts a
+  listener holds. Keep it to what operators call the program
   ([The manifest](manifest.md#listing)).
 - **Be found by every name.** `keywords` carry the names and
   abbreviations operators search for beyond `name` and `description`, and

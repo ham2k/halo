@@ -1886,31 +1886,10 @@ class _Translations$operation$import$nl extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => 'QSO\'s importeren uit ADIF';
-	@override String get settingsButton => 'Luisterinstellingen';
-	@override String get settingsTitle => 'Luisteren naar andere apps';
-	@override String get protocolAddressLabel => 'Adres';
-	@override String get protocolPortLabel => 'Poort';
-	@override String get protocolPortInvalid => 'Voer een poort in tussen 1 en 65535';
-	@override String get protocolAddressInvalid => 'Voer een geldig IP-adres in (bijv. 127.0.0.1 of 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'Gegevens worden ontvangen';
 	@override String get protocolStatusNoData => 'Recent geen gegevens ontvangen';
 	@override String protocolBindError({required Object error}) => 'Kon niet beginnen met luisteren: ${error}';
 	@override String captureFailed({required Object error}) => 'Binnenkomende QSO\'s konden niet worden opgeslagen en worden opnieuw geprobeerd: ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => 'Alle (broadcast)';
-	@override String get wsjtxProtocolName => 'WSJT-X UDP Server';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → tabblad Broadcast Data → vink "Enable Broadcasts" aan voor contactinfo. Stel het IP-adres in op 127.0.0.1 als het op deze computer draait, of 255.255.255.255 om op het huidige lokale netwerk uit te zenden.';
-	@override String get helpWsjtxSetup => 'File → Settings → tabblad Reporting → sectie UDP Server → vink "Accept UDP requests" aan. Stel UDP Server in op 127.0.0.1 als het op deze computer draait, of op een multicastadres zoals 239.239.0.2, en gebruik hetzelfde adres in de configuratie hierboven in deze app.';
-	@override String get listenTitle => 'Luisteren naar QSO\'s van andere apps';
-	@override String get listenDescriptionOnN1mm => 'Luistert naar N1MM+';
-	@override String get listenDescriptionOnWsjtx => 'Luistert naar WSJT-X';
-	@override String get listenDescriptionOnBoth => 'Luistert naar N1MM+ en WSJT-X';
-	@override String get listenDescriptionOff => 'Uit';
-	@override String get addToOperationTitle => 'Toevoegen aan deze activatie';
-	@override String get addToOperationDescriptionOn => 'Ontvangen QSO\'s worden bij aankomst aan deze activatie toegevoegd';
-	@override String get addToOperationDescriptionOff => 'Ontvangen QSO\'s worden vastgehouden tot je dit aanzet';
-	@override String get pendingSectionTitle => 'Ontvangen QSO\'s';
-	@override String get pendingEmpty => 'Nog niets ontvangen';
 	@override String stationMismatch({required Object call}) => 'Gelogd als ${call}, niet het station van deze activatie';
 	@override String get discardAction => 'Weggooien';
 	@override String get gapDialogTitle => 'Eerdere ontvangsten meenemen?';
@@ -5197,31 +5176,10 @@ extension on TranslationsNl {
 			'operation.spots.logConflict.goBack' => 'Teruggaan',
 			'operation.spots.logConflict.clearAndLog' => 'Wissen en spot loggen',
 			'operation.import.importAdifAction' => 'QSO\'s importeren uit ADIF',
-			'operation.import.settingsButton' => 'Luisterinstellingen',
-			'operation.import.settingsTitle' => 'Luisteren naar andere apps',
-			'operation.import.protocolAddressLabel' => 'Adres',
-			'operation.import.protocolPortLabel' => 'Poort',
-			'operation.import.protocolPortInvalid' => 'Voer een poort in tussen 1 en 65535',
-			'operation.import.protocolAddressInvalid' => 'Voer een geldig IP-adres in (bijv. 127.0.0.1 of 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'Gegevens worden ontvangen',
 			'operation.import.protocolStatusNoData' => 'Recent geen gegevens ontvangen',
 			'operation.import.protocolBindError' => ({required Object error}) => 'Kon niet beginnen met luisteren: ${error}',
 			'operation.import.captureFailed' => ({required Object error}) => 'Binnenkomende QSO\'s konden niet worden opgeslagen en worden opnieuw geprobeerd: ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => 'Alle (broadcast)',
-			'operation.import.wsjtxProtocolName' => 'WSJT-X UDP Server',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → tabblad Broadcast Data → vink "Enable Broadcasts" aan voor contactinfo. Stel het IP-adres in op 127.0.0.1 als het op deze computer draait, of 255.255.255.255 om op het huidige lokale netwerk uit te zenden.',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → tabblad Reporting → sectie UDP Server → vink "Accept UDP requests" aan. Stel UDP Server in op 127.0.0.1 als het op deze computer draait, of op een multicastadres zoals 239.239.0.2, en gebruik hetzelfde adres in de configuratie hierboven in deze app.',
-			'operation.import.listenTitle' => 'Luisteren naar QSO\'s van andere apps',
-			'operation.import.listenDescriptionOnN1mm' => 'Luistert naar N1MM+',
-			'operation.import.listenDescriptionOnWsjtx' => 'Luistert naar WSJT-X',
-			'operation.import.listenDescriptionOnBoth' => 'Luistert naar N1MM+ en WSJT-X',
-			'operation.import.listenDescriptionOff' => 'Uit',
-			'operation.import.addToOperationTitle' => 'Toevoegen aan deze activatie',
-			'operation.import.addToOperationDescriptionOn' => 'Ontvangen QSO\'s worden bij aankomst aan deze activatie toegevoegd',
-			'operation.import.addToOperationDescriptionOff' => 'Ontvangen QSO\'s worden vastgehouden tot je dit aanzet',
-			'operation.import.pendingSectionTitle' => 'Ontvangen QSO\'s',
-			'operation.import.pendingEmpty' => 'Nog niets ontvangen',
 			'operation.import.stationMismatch' => ({required Object call}) => 'Gelogd als ${call}, niet het station van deze activatie',
 			'operation.import.discardAction' => 'Weggooien',
 			'operation.import.gapDialogTitle' => 'Eerdere ontvangsten meenemen?',
@@ -5451,8 +5409,6 @@ extension on TranslationsNl {
 			'loggingControls.info.noticeNewMode' => 'Nieuwe mode',
 			'loggingControls.info.noticeNewDXCC' => 'Nieuwe DXCC',
 			'loggingControls.info.noticeNewState' => 'Nieuwe staat',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => 'Nieuwe provincie',
 			'loggingControls.info.noticeNewDay' => 'Nieuwe dag',
 			'loggingControls.info.noticeNewRef' => 'Nieuwe ref',
@@ -5474,6 +5430,8 @@ extension on TranslationsNl {
 			'loggingControls.info.noticeRareCounty' => 'Zeldzame county!',
 			'loggingControls.info.noticeOurLocation' => 'Stel onze county in',
 			'loggingControls.info.noticeShortGrid' => 'Grid te kort',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '(zonder titel)',
 			'formChrome.showMore' => 'Meer tonen',
 			'formChrome.showAll' => 'Alles tonen',
@@ -5965,8 +5923,6 @@ extension on TranslationsNl {
 			'settings.peers.wantsToPair' => 'wil deze activatie delen',
 			'settings.peers.allow' => 'Toestaan',
 			'settings.peers.link' => 'Koppelen',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => 'Weigeren',
 			'settings.peers.forget' => 'Vergeten',
 			'settings.peers.forgetTitle' => ({required Object name}) => '${name} vergeten?',
@@ -5988,6 +5944,8 @@ extension on TranslationsNl {
 			'settings.peers.screenRefresh' => 'Lijst verversen',
 			'settings.peers.screenUnsupportedPlatform' => 'Dit apparaat kan zijn scherm niet delen. macOS kan dat wel; elk apparaat kan een scherm tonen dat door een ander wordt gedeeld.',
 			'settings.peers.screenUnsupportedVersion' => 'Schermdelen vereist macOS 12.3 of later. Dit apparaat kan nog steeds een scherm tonen dat door een ander wordt gedeeld.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => 'macOS heeft je toestemming nodig om het scherm op te nemen voordat deze app er een kan delen.',
 			'settings.peers.screenGrantPermission' => 'Toestemming vragen',
 			'settings.peers.screenRelaunchAfterGranting' => 'Sta het toe in Systeeminstellingen onder Privacy en beveiliging → Schermopname, en sluit en heropen daarna deze app — macOS meldt de wijziging pas bij de volgende start van een app.',
@@ -6479,8 +6437,6 @@ extension on TranslationsNl {
 			'settings.station.cwDialectDescription' => 'Welke vorm van het KY-commando deze radio gebruikt. Geen betekent geen CW-keying via CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, aangevuld tot 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY-tekst)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Spraakkeyerdialect',
 			'settings.station.voiceDialectDescription' => 'Hoe deze radio zijn spraakgeheugens via CAT afspeelt. Geen betekent geen spraakgeheugens via CAT. Met een dialect en zonder aantal geldt het standaardaantal van het dialect.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, TS-590-stijl)',
@@ -6502,6 +6458,8 @@ extension on TranslationsNl {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} antennes, ${radios} radio\'s',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antennes, 1 radio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenne, ${radios} radio\'s',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => 'Gemeenschappelijk',
 			'settings.station.dcnAddress' => 'Apparaatadres',
 			'settings.station.dcnAddressDescription' => 'Het adres dat met de DIP-schakelaars van de module is ingesteld. Een coaxrelaismodule komt af fabriek op 2.',
@@ -6993,8 +6951,6 @@ extension on TranslationsNl {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} heeft meer dan ${limit} QSO\'s, het maximum dat een activatie in één keer kan importeren.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} heeft meer dan ${limit} QSO\'s. Een ADIF in een activatie importeren is bedoeld om een paar QSO\'s toe te voegen, niet om een groot logboek binnen te halen — gebruik daarvoor de weergave Logboeken. In ontwikkelaarsmodus kun je het toch importeren, als je het zeker weet.',
 			'adifImport.importAnyway' => 'Toch importeren',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: verbonden',
 			'offline.noRoute' => 'Helemaal geen netwerkverbinding.',
@@ -7016,6 +6972,8 @@ extension on TranslationsNl {
 			'offline.retryDisabled' => 'Synchronisatie staat uit, dus er is niets om mee te testen.',
 			'offline.syncService' => 'Ham2K LoFi-synchronisatie',
 			'offline.retryInFlight' => 'Al bezig — even geduld.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Basisinstellingen voor alle exports, met aparte sjablonen voor bestandsnaam en titel voor referentieactiviteiten en andere activiteiten. Elk exporttype kan eigen standaardwaarden of aangepaste instellingen hebben.',
 			'exportSettings.referenceActivities' => 'Referentieactiviteiten',
 			'exportSettings.otherActivities' => 'Andere activiteiten',

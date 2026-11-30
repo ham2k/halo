@@ -5207,10 +5207,11 @@ export interface IntegrationDescriptor {
   on?: IntegrationTrigger[]
   /// Its own settings, in the field schema a settings panel uses, handed back
   /// as `IntegrationObserveArgs.config`. The same values in every operation.
-  form?: (SettingsField | FormHeader)[]
+  form?: (SettingsField | FormHeader | FormMarkdownBlock)[]
   /// A listener: it hears another program on the network, for the whole app
-  /// rather than one operation. Switched on in the Listen for Other Apps
-  /// dialog, told so through `IntegrationHook.listen`, never `observe`d.
+  /// rather than one operation. Its switch is the same in every operation's
+  /// Integrations dialog; told so through `IntegrationHook.listen`, never
+  /// `observe`d.
   /// Extension API 32.
   listener?: boolean
 }
@@ -5275,18 +5276,17 @@ export interface CaptureOptions {
   /// program sending one twice makes one capture. Left out, it is made of
   /// the station call, their call, band, mode and start time.
   dedupeKey?: string
-  /// The address of the device that sent it. A contact from this device, or
-  /// from one the operator allowed, joins the operation receiving them as it
-  /// arrives; another's waits for the operator. Left out, it joins at once.
+  /// The address of the device that sent it. It waits for the operator
+  /// until they switch that address on for your listener in an operation,
+  /// and then joins that operation as it arrives. Left out, nothing says
+  /// where it came from, and it shares one switch with your other contacts
+  /// without an address.
   sender?: string
 }
 
 /// What a listener integration says of the program it hears, for its row in
-/// the Listen for Other Apps dialog. Extension API 32.
+/// the Integrations dialog. Extension API 32.
 export interface CaptureStatus {
-  /// It heard from the program just now: the row's light is green for a
-  /// minute.
-  heard?: boolean
   /// Why it cannot hear the program, shown under the row; null once it can.
   /// Left out, the last one stays.
   error?: string | null

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // `host.captures`: a listener integration (docs/extensions/integrations.md)
-// hands the contacts another program sent to the app's list of them, the one
-// the app's own N1MM and WSJT-X listeners fill, follows them with the
+// hands the contacts another program sent to the app's captured QSOs,
+// follows them with the
 // program's edits and deletes, and says whether it hears the program, for
-// its row in the Listen for Other Apps dialog. Granted by the
+// its row in the Integrations list. Granted by the
 // manifest's `requiresCapture`, and only for the listeners the caller's own
 // bundle offers.
 
@@ -30,15 +30,18 @@ abstract interface class CaptureSink {
   Future<String?> capture(WatcherDefinition listener, Map<String, dynamic> qso, {String? dedupeKey, String? sender});
 
   /// The program changed the contact [listener] captured under [dedupeKey]
-  /// to [qso]. False when it captured none.
-  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso);
+  /// to [qso], or the app captured under that key when it listened for a
+  /// protocol in [following] itself. False when neither captured one.
+  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso, {Set<String> following});
 
-  /// The program deleted the contact [listener] captured under [dedupeKey].
-  /// False when it captured none.
-  Future<bool> delete(WatcherDefinition listener, String dedupeKey);
+  /// The program deleted the contact [listener] captured under [dedupeKey],
+  /// or the app captured under that key when it listened for a protocol in
+  /// [following] itself. False when neither captured one.
+  Future<bool> delete(WatcherDefinition listener, String dedupeKey, {Set<String> following});
 
-  /// [listener] heard its program, or failed to, or recovered.
-  void status(WatcherDefinition listener, {required bool heard, required bool setsError, String? error});
+  /// [listener] cannot hear its program, for [error], or can again, for
+  /// null.
+  void status(WatcherDefinition listener, {String? error});
 }
 
 class CaptureHostCalls {
@@ -56,8 +59,21 @@ class CaptureHostCalls {
 
   CapabilityGrant _grant = const CapabilityGrant();
 
+  /// The protocols each bundle may listen to: the contacts the app's own
+  /// listener for one captured, that bundle's listeners follow too.
+  Map<String, Set<String>> _listensTo = const {};
+
   /// Resolved once per runtime start, as every grant is.
-  void allow(Iterable<ExtensionInfo> loaded) => _grant = CapabilityGrant.among(loaded, (info) => info.requiresCapture);
+  void allow(Iterable<ExtensionInfo> loaded) {
+    _grant = CapabilityGrant.among(loaded, (info) => info.requiresCapture);
+    _listensTo = {
+      for (final info in loaded)
+        info.key: {
+          for (final MapEntry(:key, :value) in info.protocols.entries)
+            if (value.contains('listen')) key,
+        },
+    };
+  }
 
   Future<dynamic> handle(String method, Map<String, dynamic> params) async {
     final extensionKey = params['extensionKey'] as String?;
@@ -79,16 +95,17 @@ class CaptureHostCalls {
     if (method == 'captureStatus') {
       final error = params['error'];
       if (error != null && error is! String) throw ExtensionHostException('captureStatus: error must be a string or null');
-      sink.status(listener, heard: params['heard'] == true, setsError: params.containsKey('error'), error: error as String?);
+      if (params.containsKey('error')) sink.status(listener, error: error as String?);
       return null;
     }
 
     if (method == 'captureReplace' || method == 'captureDelete') {
       final dedupeKey = params['dedupeKey'];
       if (dedupeKey is! String || dedupeKey.isEmpty) throw ExtensionHostException('$method: dedupeKey must be a non-empty string');
-      if (method == 'captureDelete') return sink.delete(listener, dedupeKey);
+      final following = _listensTo[owner] ?? const <String>{};
+      if (method == 'captureDelete') return sink.delete(listener, dedupeKey, following: following);
       final qso = _qso(method, params);
-      return sink.replace(listener, dedupeKey, qso);
+      return sink.replace(listener, dedupeKey, qso, following: following);
     }
 
     final qso = _qso(method, params);

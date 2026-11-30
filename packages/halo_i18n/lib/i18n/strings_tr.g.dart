@@ -1886,31 +1886,10 @@ class _Translations$operation$import$tr extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => 'ADIF\'ten QSO İçe Aktar';
-	@override String get settingsButton => 'Dinleme ayarları';
-	@override String get settingsTitle => 'Diğer Uygulamaları Dinle';
-	@override String get protocolAddressLabel => 'Adres';
-	@override String get protocolPortLabel => 'Port';
-	@override String get protocolPortInvalid => '1 ile 65535 arasında bir port girin';
-	@override String get protocolAddressInvalid => 'Geçerli bir IP adresi girin (örn. 127.0.0.1 veya 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'Veri alınıyor';
 	@override String get protocolStatusNoData => 'Son zamanlarda veri alınmadı';
 	@override String protocolBindError({required Object error}) => 'Dinleme başlatılamadı: ${error}';
 	@override String captureFailed({required Object error}) => 'Gelen QSO\'lar kaydedilemedi ve yeniden deneniyor: ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => 'Herhangi (yayın)';
-	@override String get wsjtxProtocolName => 'WSJT-X UDP Server';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → Broadcast Data sekmesi → QSO bilgisi için "Enable Broadcasts" seçeneğini işaretleyin. Aynı bilgisayarda çalışıyorsa IP adresini 127.0.0.1, mevcut yerel ağda yayın yapmak için 255.255.255.255 olarak ayarlayın.';
-	@override String get helpWsjtxSetup => 'File → Settings → Reporting sekmesi → UDP Server bölümü → "Accept UDP requests" seçeneğini işaretleyin. UDP Server\'ı, aynı bilgisayarda çalışıyorsa 127.0.0.1 olarak ya da 239.239.0.2 gibi bir çoklu yayın adresi olarak ayarlayın ve bu uygulamadaki yukarıdaki yapılandırmada aynı adresi kullanın.';
-	@override String get listenTitle => 'Diğer uygulamalardan QSO dinle';
-	@override String get listenDescriptionOnN1mm => 'N1MM+ dinleniyor';
-	@override String get listenDescriptionOnWsjtx => 'WSJT-X dinleniyor';
-	@override String get listenDescriptionOnBoth => 'N1MM+ ve WSJT-X dinleniyor';
-	@override String get listenDescriptionOff => 'Kapalı';
-	@override String get addToOperationTitle => 'Bu operasyona ekle';
-	@override String get addToOperationDescriptionOn => 'Yakalanan QSO\'lar geldikçe bu operasyona eklenir';
-	@override String get addToOperationDescriptionOff => 'Yakalanan QSO\'lar siz bunu açana kadar bekletilir';
-	@override String get pendingSectionTitle => 'Yakalanan QSO\'lar';
-	@override String get pendingEmpty => 'Henüz bir şey yakalanmadı';
 	@override String stationMismatch({required Object call}) => '${call} olarak kaydedildi, bu operasyonun istasyonu değil';
 	@override String get discardAction => 'At';
 	@override String get gapDialogTitle => 'Önceki yakalamalar dahil edilsin mi?';
@@ -5197,31 +5176,10 @@ extension on TranslationsTr {
 			'operation.spots.logConflict.goBack' => 'Geri dön',
 			'operation.spots.logConflict.clearAndLog' => 'Temizle ve spotu kaydet',
 			'operation.import.importAdifAction' => 'ADIF\'ten QSO İçe Aktar',
-			'operation.import.settingsButton' => 'Dinleme ayarları',
-			'operation.import.settingsTitle' => 'Diğer Uygulamaları Dinle',
-			'operation.import.protocolAddressLabel' => 'Adres',
-			'operation.import.protocolPortLabel' => 'Port',
-			'operation.import.protocolPortInvalid' => '1 ile 65535 arasında bir port girin',
-			'operation.import.protocolAddressInvalid' => 'Geçerli bir IP adresi girin (örn. 127.0.0.1 veya 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'Veri alınıyor',
 			'operation.import.protocolStatusNoData' => 'Son zamanlarda veri alınmadı',
 			'operation.import.protocolBindError' => ({required Object error}) => 'Dinleme başlatılamadı: ${error}',
 			'operation.import.captureFailed' => ({required Object error}) => 'Gelen QSO\'lar kaydedilemedi ve yeniden deneniyor: ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => 'Herhangi (yayın)',
-			'operation.import.wsjtxProtocolName' => 'WSJT-X UDP Server',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → Broadcast Data sekmesi → QSO bilgisi için "Enable Broadcasts" seçeneğini işaretleyin. Aynı bilgisayarda çalışıyorsa IP adresini 127.0.0.1, mevcut yerel ağda yayın yapmak için 255.255.255.255 olarak ayarlayın.',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → Reporting sekmesi → UDP Server bölümü → "Accept UDP requests" seçeneğini işaretleyin. UDP Server\'ı, aynı bilgisayarda çalışıyorsa 127.0.0.1 olarak ya da 239.239.0.2 gibi bir çoklu yayın adresi olarak ayarlayın ve bu uygulamadaki yukarıdaki yapılandırmada aynı adresi kullanın.',
-			'operation.import.listenTitle' => 'Diğer uygulamalardan QSO dinle',
-			'operation.import.listenDescriptionOnN1mm' => 'N1MM+ dinleniyor',
-			'operation.import.listenDescriptionOnWsjtx' => 'WSJT-X dinleniyor',
-			'operation.import.listenDescriptionOnBoth' => 'N1MM+ ve WSJT-X dinleniyor',
-			'operation.import.listenDescriptionOff' => 'Kapalı',
-			'operation.import.addToOperationTitle' => 'Bu operasyona ekle',
-			'operation.import.addToOperationDescriptionOn' => 'Yakalanan QSO\'lar geldikçe bu operasyona eklenir',
-			'operation.import.addToOperationDescriptionOff' => 'Yakalanan QSO\'lar siz bunu açana kadar bekletilir',
-			'operation.import.pendingSectionTitle' => 'Yakalanan QSO\'lar',
-			'operation.import.pendingEmpty' => 'Henüz bir şey yakalanmadı',
 			'operation.import.stationMismatch' => ({required Object call}) => '${call} olarak kaydedildi, bu operasyonun istasyonu değil',
 			'operation.import.discardAction' => 'At',
 			'operation.import.gapDialogTitle' => 'Önceki yakalamalar dahil edilsin mi?',
@@ -5451,8 +5409,6 @@ extension on TranslationsTr {
 			'loggingControls.info.noticeNewMode' => 'Yeni Mod',
 			'loggingControls.info.noticeNewDXCC' => 'Yeni DXCC',
 			'loggingControls.info.noticeNewState' => 'Yeni Eyalet',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => 'Yeni İl',
 			'loggingControls.info.noticeNewDay' => 'Yeni Gün',
 			'loggingControls.info.noticeNewRef' => 'Yeni Ref',
@@ -5474,6 +5430,8 @@ extension on TranslationsTr {
 			'loggingControls.info.noticeRareCounty' => 'Nadir İlçe!',
 			'loggingControls.info.noticeOurLocation' => 'İlçemizi Ayarla',
 			'loggingControls.info.noticeShortGrid' => 'Grid Çok Kısa',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '(başlıksız)',
 			'formChrome.showMore' => 'Daha fazla göster',
 			'formChrome.showAll' => 'Tümünü göster',
@@ -5965,8 +5923,6 @@ extension on TranslationsTr {
 			'settings.peers.wantsToPair' => 'bu operasyonu paylaşmak istiyor',
 			'settings.peers.allow' => 'İzin ver',
 			'settings.peers.link' => 'Eşleştir',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => 'Reddet',
 			'settings.peers.forget' => 'Unut',
 			'settings.peers.forgetTitle' => ({required Object name}) => '${name} unutulsun mu?',
@@ -5988,6 +5944,8 @@ extension on TranslationsTr {
 			'settings.peers.screenRefresh' => 'Listeyi yenile',
 			'settings.peers.screenUnsupportedPlatform' => 'Bu cihaz ekranını paylaşamaz. macOS paylaşabilir; her cihaz başka bir cihazın paylaştığı ekranı gösterebilir.',
 			'settings.peers.screenUnsupportedVersion' => 'Ekran paylaşmak için macOS 12.3 veya üstü gerekir. Bu cihaz yine de başka bir cihazın paylaştığı ekranı gösterebilir.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => 'Bu uygulamanın ekran paylaşabilmesi için macOS\'in ekranı kaydetme izninize ihtiyacı var.',
 			'settings.peers.screenGrantPermission' => 'İzin iste',
 			'settings.peers.screenRelaunchAfterGranting' => 'Sistem Ayarları\'nda Gizlilik ve Güvenlik → Ekran Kaydı altında izin verin, ardından bu uygulamadan çıkıp yeniden açın — macOS değişikliği uygulamaya yalnızca bir sonraki açılışta bildirir.',
@@ -6479,8 +6437,6 @@ extension on TranslationsTr {
 			'settings.station.cwDialectDescription' => 'Bu radyonun KY komutunun hangi biçimini aldığı. Yok, CAT üzerinden CW manipülasyonu olmadığı anlamına gelir.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, 24\'e tamamlanmış)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY metni)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Ses keyer lehçesi',
 			'settings.station.voiceDialectDescription' => 'Bu radyonun ses hafızalarını CAT üzerinden nasıl oynattığı. Yok, CAT üzerinden ses hafızası olmadığı anlamına gelir. Lehçe seçili ve sayı yoksa lehçenin varsayılan sayısı geçerlidir.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, TS-590 tarzı)',
@@ -6502,6 +6458,8 @@ extension on TranslationsTr {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} Anten, ${radios} Radyo',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} Anten, 1 Radyo',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 Anten, ${radios} Radyo',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => 'Ortak',
 			'settings.station.dcnAddress' => 'Cihaz adresi',
 			'settings.station.dcnAddressDescription' => 'Modülün DIP anahtarlarında ayarlanan adres. Koaksiyel röle modülü fabrikadan 2 olarak çıkar.',
@@ -6993,8 +6951,6 @@ extension on TranslationsTr {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} dosyasında ${limit} QSO\'dan fazla var; bir operasyon tek seferde en fazla bu kadarını içe aktarabilir.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} dosyasında ${limit} QSO\'dan fazla var. Bir operasyona ADIF içe aktarmak, büyük bir günlüğü getirmek için değil, birkaç QSO eklemek içindir — bunun için Günlükler görünümünü kullanın. Eminseniz, geliştirici modu yine de içe aktarmanıza izin verir.',
 			'adifImport.importAnyway' => 'Yine de içe aktar',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => 'İnternet: ÇEVRİMDIŞI',
 			'offline.statusOnline' => 'İnternet: bağlı',
 			'offline.noRoute' => 'Hiç ağ bağlantısı yok.',
@@ -7016,6 +6972,8 @@ extension on TranslationsTr {
 			'offline.retryDisabled' => 'Senkronizasyon kapalı, bu yüzden yoklama yapılacak bir şey yok.',
 			'offline.syncService' => 'Ham2K LoFi senkronizasyonu',
 			'offline.retryInFlight' => 'Zaten deneniyor — bekleyin.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Tüm dışa aktarımlar için temel ayarlar; referans aktiviteleri ve diğer aktiviteler için ayrı dosya adı ve başlık şablonlarıyla. Her dışa aktarma türü kendi varsayılanlarını veya özel ayarlarını sağlayabilir.',
 			'exportSettings.referenceActivities' => 'Referans Aktiviteleri',
 			'exportSettings.otherActivities' => 'Diğer Aktiviteler',

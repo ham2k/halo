@@ -55,7 +55,7 @@ void main() {
   // listener stays open forever on a port it never got.
   test('a listener opened before the runtime is up hears, once it is, that its port was refused', () async {
     final calls = ProtocolHostCalls(
-      sockets: ProtocolSockets(open: (port, groups) => Stream.error('port $port is in use'), send: (_, _, _) async {}),
+      sockets: ProtocolSockets(open: (port, groups, _) => Stream.error('port $port is in use'), send: (_, _, _) async {}),
       supported: true,
     )..allow(const [_info]);
     await listen(calls, 1);
@@ -66,11 +66,43 @@ void main() {
     expect(heard, [(1, 'error'), (1, 'close')]);
   });
 
+  // Which copy of the app hears a unicast datagram is the kernel's choice,
+  // so a listener with no multicast group must have its port alone, and the
+  // operator reads why it has not: a raw socket error would leave them
+  // looking for a fault in N1MM. One on a multicast group or a broadcast
+  // address shares the port, since every socket on it hears those.
+  test('only a listener with no multicast or broadcast group asks for its port alone, and is told in words when another program shares it', () async {
+    final asked = <int, bool>{};
+    final calls = ProtocolHostCalls(
+      sockets: ProtocolSockets(
+        open: (port, groups, unicast) {
+          asked[port] = unicast;
+          return unicast ? Stream.error(PortShared(port)) : const Stream.empty();
+        },
+        send: (_, _, _) async {},
+      ),
+      supported: true,
+    )..allow(const [_info]);
+    final events = <Map<String, Object?>>[];
+    calls.attach((_, event) => events.add(event));
+    await calls.handle('protocolListen', {'extensionKey': 'early', 'socketId': 1, 'protocol': 'n1mm', 'port': 12060});
+    await calls.handle('protocolListen', {'extensionKey': 'early', 'socketId': 2, 'protocol': 'n1mm', 'port': 12061, 'group': '192.168.1.20'});
+    await calls.handle('protocolListen', {'extensionKey': 'early', 'socketId': 3, 'protocol': 'n1mm', 'port': 12062, 'group': '239.255.0.1'});
+    await calls.handle('protocolListen', {'extensionKey': 'early', 'socketId': 4, 'protocol': 'n1mm', 'port': 12063, 'group': '192.168.1.255'});
+    await calls.handle('protocolListen', {'extensionKey': 'early', 'socketId': 5, 'protocol': 'n1mm', 'port': 12064, 'group': '255.255.255.255'});
+    await pumpEventQueue();
+
+    expect(asked, {12060: true, 12061: true, 12062: false, 12063: false, 12064: false});
+    final errors = events.where((event) => event['type'] == 'error').map((event) => event['message']);
+    expect(errors, everyElement('Port in use by another app'));
+    expect(errors, hasLength(2));
+  });
+
   // The replay runs inside the runtime's start: one event that cannot be
   // handed over would otherwise stop the start half done.
   test('a held event that cannot be handed over is dropped, and the rest still go', () async {
     final calls = ProtocolHostCalls(
-      sockets: ProtocolSockets(open: (port, groups) => Stream.error('port $port is in use'), send: (_, _, _) async {}),
+      sockets: ProtocolSockets(open: (port, groups, _) => Stream.error('port $port is in use'), send: (_, _, _) async {}),
       supported: true,
     )..allow(const [_info]);
     await listen(calls, 1);
@@ -89,7 +121,7 @@ void main() {
   test('messages wait for the runtime up to a bound, and a close always does', () async {
     final port = StreamController<UdpDatagram>();
     final calls = ProtocolHostCalls(
-      sockets: ProtocolSockets(open: (_, _) => port.stream, send: (_, _, _) async {}),
+      sockets: ProtocolSockets(open: (_, _, _) => port.stream, send: (_, _, _) async {}),
       supported: true,
     )..allow(const [_info]);
     await listen(calls, 1);
@@ -109,7 +141,7 @@ void main() {
   test('what a runtime that went away heard is never handed to the next one', () async {
     final port = StreamController<UdpDatagram>();
     final calls = ProtocolHostCalls(
-      sockets: ProtocolSockets(open: (_, _) => port.stream, send: (_, _, _) async {}),
+      sockets: ProtocolSockets(open: (_, _, _) => port.stream, send: (_, _, _) async {}),
       supported: true,
     )..allow(const [_info]);
     await listen(calls, 1);
@@ -120,5 +152,25 @@ void main() {
       ..allow(const [_info])
       ..attach(deliver);
     expect(heard, isEmpty);
+  });
+
+  // A program announces itself long before it logs a contact; the operator
+  // switches its address on from that first message, not the first contact.
+  test('each message a listener hears says who sent it to the app, garbage does not', () async {
+    final port = StreamController<UdpDatagram>();
+    final told = <(String, String)>[];
+    final calls = ProtocolHostCalls(
+      sockets: ProtocolSockets(open: (_, _, _) => port.stream, send: (_, _, _) async {}),
+      supported: true,
+    )..allow(const [_info]);
+    calls.onHeard = (extensionKey, sender) => told.add((extensionKey, sender));
+    await listen(calls, 1);
+    calls.attach(deliver);
+    port
+      ..add((data: Uint8List.fromList('not a protocol message'.codeUnits), sender: '192.168.1.30', senderPort: 50123))
+      ..add((data: Uint8List.fromList(_contactInfo.codeUnits), sender: '192.168.1.20', senderPort: 50123));
+    await pumpEventQueue();
+    expect(told, [('early', '192.168.1.20')]);
+    await port.close();
   });
 }

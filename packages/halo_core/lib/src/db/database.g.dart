@@ -3718,7 +3718,9 @@ class InboundCaptureRow extends DataClass
 
   /// Null while pending. Set to the operation's uuid once the operator adds
   /// it to a log — kept (not deleted) so a re-arriving duplicate broadcast is
-  /// still recognized by [dedupeKey] as already handled.
+  /// still recognized by [dedupeKey] as already handled. Empty for one the
+  /// program deleted while it was still pending (`InboundCaptureRepository.dropped`),
+  /// kept for the same reason.
   final String? addedToOperation;
 
   /// The address the program sent it from, as the network said: this device

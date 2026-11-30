@@ -83,6 +83,10 @@ class InboundCaptureRepository {
             ..orderBy([(c) => OrderingTerm.asc(c.receivedAtMillis)]))
           .watch();
 
+  /// The captures added to [operationUuid]'s log.
+  Stream<List<InboundCaptureRow>> watchAddedTo(String operationUuid) =>
+      (db.select(db.inboundCaptures)..where((c) => c.addedToOperation.equals(operationUuid))).watch();
+
   /// Marks [uuids] as added to [operationUuid]. Kept rather than deleted, so
   /// a re-arriving duplicate broadcast is still recognized by its dedupe key
   /// instead of being queued a second time.
@@ -92,7 +96,18 @@ class InboundCaptureRepository {
     onChange?.call();
   }
 
-  /// The capture keyed [dedupeKey], pending or added, or null for none.
+  /// What [InboundCaptureRow.addedToOperation] holds for a capture the program
+  /// deleted before it reached a log: no operation, and not pending either.
+  static const dropped = '';
+
+  /// Marks [uuid] [dropped]. Kept rather than deleted, as an added capture
+  /// is, so a late copy of the contact is not captured again.
+  Future<void> drop(String uuid) async {
+    await (db.update(db.inboundCaptures)..where((c) => c.uuid.equals(uuid))).write(const InboundCapturesCompanion(addedToOperation: Value(dropped)));
+    onChange?.call();
+  }
+
+  /// The capture keyed [dedupeKey], pending, added or [dropped], or null for none.
   Future<InboundCaptureRow?> byDedupeKey(String dedupeKey) => (db.select(db.inboundCaptures)..where((c) => c.dedupeKey.equals(dedupeKey))).getSingleOrNull();
 
   /// Stores [qsoData] as what the program now says capture [uuid] is: the

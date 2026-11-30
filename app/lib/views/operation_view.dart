@@ -817,17 +817,6 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
     widget.services.spots.bandAnnotations.removeListener(_onSpotsChanged);
     widget.services.extensions.spotMarks.removeListener(_onSpotsChanged);
     widget.services.cat.removeListener(_onEquipmentChanged);
-    // "Listen for other apps" stops routing captures here once this view
-    // closes — but only if THIS operation is still the one receiving; a
-    // second OperationView may have taken over already. Unconditional,
-    // deliberately: gating this on `listenForOtherAppsEnabled` looks free
-    // but isn't safe — turning the setting off does not clear
-    // `receivingOperationUuid` (only starts/stops the sockets), so a stale
-    // receiver would survive past this view's close and later silently
-    // catch captures meant for whatever operation is open when listening
-    // is turned back on. Constructing `inboundQsos` here costs a cheap
-    // object and one listener registration — worth it for correctness.
-    widget.services.inboundQsos.stopReceivingFor(widget.operationUuid);
     super.dispose();
   }
 

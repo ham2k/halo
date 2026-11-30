@@ -128,6 +128,20 @@ never serve it or has not published it yet, and only the app knows which. A
 built-in retired from the catalog on purpose joins that list in the same
 change.
 
+**The retired listeners.** The app's own N1MM and WSJT-X listeners were not
+extensions, but the catalog extensions `ham2k-n1mm-integration` and
+`ham2k-wsjtx-integration` replace them the same way (`kRetiredListeners`).
+An install that had listening for other apps on, with a program's protocol
+on (both were, by default), is owed that program's extension: the adoption
+fetches it like a twin, and before its first activation turns its listener
+integration on and writes the port, and WSJT-X's multicast group, the
+operator had set (`carryRetiredListener`), leaving the extension's own
+defaults where they had kept the app's. An install that never listened
+gets neither; an operation's Integrations list offers each one that is not
+installed, through the ordinary install and its consent screen. Captures
+the app's own listeners made keep their source (`n1mm`, `wsjtx`), and an
+extension listening for that program follows their edits and deletes.
+
 **The built-ins' keychain items.** A twin's first install copies its
 built-in's keychain items rather than moving them, so an install that fails
 after the copy finds them again. Once nothing is left to carry them to (no

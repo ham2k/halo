@@ -123,15 +123,18 @@ n1mm.onerror = (e) => host.log(`N1MM: ${e.message}`)
 - **The manifest's `protocols` is the grant**: each protocol with
   `"listen"`, `"transmit"` or both. The install screen names the program and
   what you do with it.
-- **A port is one socket**, shared by the app's own N1MM and WSJT-X
-  listeners and every extension on it. You hear everything that arrives on it, and a datagram a
-  program sends to one address reaches all of you.
+- **A port is one socket**, shared by every extension on it. You hear
+  everything that arrives on it, and a datagram a program sends to one
+  address reaches all of you.
 - `group` joins a multicast group, such as the one WSJT-X is set to send
-  to, or names the address on this device a program sends to. It is a
-  multicast or a local-network address.
+  to, or names the address a program sends to: this device's, or a
+  broadcast. It is a multicast or a local-network address.
 - **At most 8 listeners per bundle.** `close()` stops one, and
   `onclose` follows. A port the app cannot bind gives `onerror`, then
-  `onclose`; a group it cannot join gives `onerror` alone.
+  `onclose`, and so does a port another program also listens on when the
+  first listener on it names no multicast or broadcast `group`: a datagram
+  sent to this device would reach only one of them. A group it cannot join gives
+  `onerror` alone.
 - **A runtime restart closes your listeners without an `onclose`.** Listen
   again from `onActivation`.
 - **The web build has no UDP**: every listen ends in `onerror` and
@@ -182,29 +185,31 @@ Each takes the `key` of one of your own listener integrations, switched on;
 any other call rejects, as does every call on the web build.
 
 ```ts
-await host.captures.add("n1mm", message.qso, { sender: from.address })
-await host.captures.replace("n1mm", `n1mm:${message.fields.id}`, message.qso)
-await host.captures.delete("n1mm", `n1mm:${message.fields.id}`)
-await host.captures.status("n1mm", { heard: true })
+const key = message.fields?.id ? `n1mm:${message.fields.id}` : undefined
+await host.captures.add("n1mm", message.qso, { dedupeKey: key, sender: from.address })
+if (key) await host.captures.replace("n1mm", key, message.qso)
+if (key) await host.captures.delete("n1mm", key)
 await host.captures.status("n1mm", { error: "port 12060 is taken" })
 ```
 
 - **`add(integrationKey, qso, { dedupeKey?, sender? })`** resolves once
-  the contact is captured, and rejects one without `their.call` or
-  `startAtMillis`. A contact `sender` names, other than this device or one
-  the operator allowed, waits for the operator; without `sender` it joins
-  the receiving operation as it arrives. The same `dedupeKey`, or the same
-  station call, their call, band, mode and start time without one, is the
-  same capture.
+  the app has taken the contact, and rejects one without `their.call` or
+  `startAtMillis`. It waits for the operator until they switch its
+  `sender` on for your listener in an operation, and then joins that
+  operation as it arrives; your contacts without `sender` share one switch.
+  The same `dedupeKey`, or
+  the same station call, their call, band, mode and start time without one,
+  is the same capture, whichever listener captured it first.
 - **`replace(integrationKey, dedupeKey, qso)`** and
   **`delete(integrationKey, dedupeKey)`** act on the contact you added under
-  that key, and resolve false when there is none. A contact still waiting is changed or dropped;
-  one already in a log takes the fields the program changed, keeping what
-  the operator or a lookup put there since, or is deleted from the log,
-  which the operator can undo.
-- **`status(integrationKey, { heard?, error? })`**: `heard` lights the
-  listener's row for a minute; `error` shows why it cannot hear, and null
-  clears it.
+  that key, or one the app captured under it when it listened for a
+  protocol you listen to itself, and resolve false when there is none. A contact still
+  waiting is changed or dropped, and a late copy of a dropped one is not
+  captured again; one already in a log takes the fields the program
+  changed, keeping what the operator or a lookup put there since, or is
+  deleted from the log, which the operator can undo.
+- **`status(integrationKey, { error })`**: `error` shows on the
+  listener's row why it cannot hear, and null clears it.
 
 ## Timers
 

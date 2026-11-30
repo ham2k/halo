@@ -1886,31 +1886,10 @@ class _Translations$operation$import$cs extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => 'Importovat QSO z ADIF';
-	@override String get settingsButton => 'Nastavení naslouchání';
-	@override String get settingsTitle => 'Naslouchat jiným aplikacím';
-	@override String get protocolAddressLabel => 'Adresa';
-	@override String get protocolPortLabel => 'Port';
-	@override String get protocolPortInvalid => 'Zadejte port mezi 1 a 65535';
-	@override String get protocolAddressInvalid => 'Zadejte platnou IP adresu (např. 127.0.0.1 nebo 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'Data se přijímají';
 	@override String get protocolStatusNoData => 'V poslední době nepřišla žádná data';
 	@override String protocolBindError({required Object error}) => 'Naslouchání nelze spustit: ${error}';
 	@override String captureFailed({required Object error}) => 'Příchozí QSO nelze uložit, ukládání se opakuje: ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => 'Libovolná (broadcast)';
-	@override String get wsjtxProtocolName => 'WSJT-X UDP Server';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → karta Broadcast Data → zaškrtněte "Enable Broadcasts" pro informace o spojeních. Nastavte IP adresu na 127.0.0.1, pokud běží na tomto počítači, nebo na 255.255.255.255 pro vysílání do aktuální místní sítě.';
-	@override String get helpWsjtxSetup => 'File → Settings → karta Reporting → sekce UDP Server → zaškrtněte "Accept UDP requests". Nastavte UDP Server na 127.0.0.1, pokud běží na tomto počítači, nebo na multicastovou adresu, např. 239.239.0.2, a stejnou adresu použijte ve výše uvedené konfiguraci této aplikace.';
-	@override String get listenTitle => 'Naslouchat QSO z jiných aplikací';
-	@override String get listenDescriptionOnN1mm => 'Naslouchá se N1MM+';
-	@override String get listenDescriptionOnWsjtx => 'Naslouchá se WSJT-X';
-	@override String get listenDescriptionOnBoth => 'Naslouchá se N1MM+ a WSJT-X';
-	@override String get listenDescriptionOff => 'Vypnuto';
-	@override String get addToOperationTitle => 'Přidávat do této aktivity';
-	@override String get addToOperationDescriptionOn => 'Zachycená QSO se přidávají do této aktivity, jakmile dorazí';
-	@override String get addToOperationDescriptionOff => 'Zachycená QSO se drží, dokud toto nezapnete';
-	@override String get pendingSectionTitle => 'Zachycená QSO';
-	@override String get pendingEmpty => 'Zatím nic nezachyceno';
 	@override String stationMismatch({required Object call}) => 'Zalogováno jako ${call}, ne jako stanice této aktivity';
 	@override String get discardAction => 'Zahodit';
 	@override String get gapDialogTitle => 'Zahrnout dřívější záznamy?';
@@ -5197,31 +5176,10 @@ extension on TranslationsCs {
 			'operation.spots.logConflict.goBack' => 'Vrátit se',
 			'operation.spots.logConflict.clearAndLog' => 'Vymazat a zalogovat spot',
 			'operation.import.importAdifAction' => 'Importovat QSO z ADIF',
-			'operation.import.settingsButton' => 'Nastavení naslouchání',
-			'operation.import.settingsTitle' => 'Naslouchat jiným aplikacím',
-			'operation.import.protocolAddressLabel' => 'Adresa',
-			'operation.import.protocolPortLabel' => 'Port',
-			'operation.import.protocolPortInvalid' => 'Zadejte port mezi 1 a 65535',
-			'operation.import.protocolAddressInvalid' => 'Zadejte platnou IP adresu (např. 127.0.0.1 nebo 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'Data se přijímají',
 			'operation.import.protocolStatusNoData' => 'V poslední době nepřišla žádná data',
 			'operation.import.protocolBindError' => ({required Object error}) => 'Naslouchání nelze spustit: ${error}',
 			'operation.import.captureFailed' => ({required Object error}) => 'Příchozí QSO nelze uložit, ukládání se opakuje: ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => 'Libovolná (broadcast)',
-			'operation.import.wsjtxProtocolName' => 'WSJT-X UDP Server',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → karta Broadcast Data → zaškrtněte "Enable Broadcasts" pro informace o spojeních. Nastavte IP adresu na 127.0.0.1, pokud běží na tomto počítači, nebo na 255.255.255.255 pro vysílání do aktuální místní sítě.',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → karta Reporting → sekce UDP Server → zaškrtněte "Accept UDP requests". Nastavte UDP Server na 127.0.0.1, pokud běží na tomto počítači, nebo na multicastovou adresu, např. 239.239.0.2, a stejnou adresu použijte ve výše uvedené konfiguraci této aplikace.',
-			'operation.import.listenTitle' => 'Naslouchat QSO z jiných aplikací',
-			'operation.import.listenDescriptionOnN1mm' => 'Naslouchá se N1MM+',
-			'operation.import.listenDescriptionOnWsjtx' => 'Naslouchá se WSJT-X',
-			'operation.import.listenDescriptionOnBoth' => 'Naslouchá se N1MM+ a WSJT-X',
-			'operation.import.listenDescriptionOff' => 'Vypnuto',
-			'operation.import.addToOperationTitle' => 'Přidávat do této aktivity',
-			'operation.import.addToOperationDescriptionOn' => 'Zachycená QSO se přidávají do této aktivity, jakmile dorazí',
-			'operation.import.addToOperationDescriptionOff' => 'Zachycená QSO se drží, dokud toto nezapnete',
-			'operation.import.pendingSectionTitle' => 'Zachycená QSO',
-			'operation.import.pendingEmpty' => 'Zatím nic nezachyceno',
 			'operation.import.stationMismatch' => ({required Object call}) => 'Zalogováno jako ${call}, ne jako stanice této aktivity',
 			'operation.import.discardAction' => 'Zahodit',
 			'operation.import.gapDialogTitle' => 'Zahrnout dřívější záznamy?',
@@ -5451,8 +5409,6 @@ extension on TranslationsCs {
 			'loggingControls.info.noticeNewMode' => 'Nový mód',
 			'loggingControls.info.noticeNewDXCC' => 'Nové DXCC',
 			'loggingControls.info.noticeNewState' => 'Nový stát',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => 'Nová provincie',
 			'loggingControls.info.noticeNewDay' => 'Nový den',
 			'loggingControls.info.noticeNewRef' => 'Nová ref.',
@@ -5474,6 +5430,8 @@ extension on TranslationsCs {
 			'loggingControls.info.noticeRareCounty' => 'Vzácný okres!',
 			'loggingControls.info.noticeOurLocation' => 'Nastavte náš okres',
 			'loggingControls.info.noticeShortGrid' => 'Krátký lokátor',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '(bez názvu)',
 			'formChrome.showMore' => 'Zobrazit více',
 			'formChrome.showAll' => 'Zobrazit vše',
@@ -5965,8 +5923,6 @@ extension on TranslationsCs {
 			'settings.peers.wantsToPair' => 'chce sdílet tuto aktivitu',
 			'settings.peers.allow' => 'Povolit',
 			'settings.peers.link' => 'Propojit',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => 'Odmítnout',
 			'settings.peers.forget' => 'Zapomenout',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Zapomenout ${name}?',
@@ -5988,6 +5944,8 @@ extension on TranslationsCs {
 			'settings.peers.screenRefresh' => 'Obnovit seznam',
 			'settings.peers.screenUnsupportedPlatform' => 'Toto zařízení nemůže sdílet svou obrazovku. macOS to umí; každé zařízení ale může zobrazit obrazovku sdílenou jiným.',
 			'settings.peers.screenUnsupportedVersion' => 'Sdílení obrazovky vyžaduje macOS 12.3 nebo novější. Toto zařízení stále může zobrazit obrazovku sdílenou jiným.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => 'macOS potřebuje vaše oprávnění k nahrávání obrazovky, než ji tato aplikace bude moci sdílet.',
 			'settings.peers.screenGrantPermission' => 'Požádat o oprávnění',
 			'settings.peers.screenRelaunchAfterGranting' => 'Povolte to v Nastavení systému v části Soukromí a zabezpečení → Nahrávání obrazovky, pak tuto aplikaci ukončete a znovu otevřete — macOS aplikaci o změně informuje až při dalším spuštění.',
@@ -6479,8 +6437,6 @@ extension on TranslationsCs {
 			'settings.station.cwDialectDescription' => 'Jakou podobu příkazu KY toto rádio přijímá. Žádný znamená bez klíčování CW přes CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, doplněno na 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY text)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialekt hlasového klíčovače',
 			'settings.station.voiceDialectDescription' => 'Jak toto rádio přehrává své hlasové paměti přes CAT. Žádný znamená bez hlasových pamětí přes CAT. S dialektem a bez počtu platí výchozí počet dialektu.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, styl TS-590)',
@@ -6502,6 +6458,8 @@ extension on TranslationsCs {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => 'Antény: ${antennas}, rádia: ${radios}',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => 'Antény: ${antennas}, 1 rádio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 anténa, rádia: ${radios}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => 'Společný',
 			'settings.station.dcnAddress' => 'Adresa zařízení',
 			'settings.station.dcnAddressDescription' => 'Adresa nastavená na DIP přepínačích modulu. Modul koaxiálního relé má z výroby 2.',
@@ -6993,8 +6951,6 @@ extension on TranslationsCs {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} má více než ${limit} QSO, což je maximum, které aktivita může importovat najednou.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} má více než ${limit} QSO. Import ADIF do aktivity je určen k přidání několika QSO, ne k nahrání velkého logu — na to použijte zobrazení Logy. Režim vývojáře vám ho přesto dovolí importovat, pokud jste si jistí.',
 			'adifImport.importAnyway' => 'Přesto importovat',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: připojeno',
 			'offline.noRoute' => 'Vůbec žádné připojení k síti.',
@@ -7016,6 +6972,8 @@ extension on TranslationsCs {
 			'offline.retryDisabled' => 'Synchronizace je vypnutá, takže není čím testovat.',
 			'offline.syncService' => 'Synchronizace Ham2K LoFi',
 			'offline.retryInFlight' => 'Už se zkouší — vydržte.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Základní nastavení pro všechny exporty, se samostatnými šablonami názvu souboru a titulku pro aktivity s referencemi a ostatní aktivity. Každý typ exportu může mít své vlastní výchozí hodnoty nebo vlastní nastavení.',
 			'exportSettings.referenceActivities' => 'Aktivity s referencemi',
 			'exportSettings.otherActivities' => 'Ostatní aktivity',

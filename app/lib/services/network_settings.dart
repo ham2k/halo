@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // What this device opens to the network on its own: peer device sync, and
-// listening for other logging programs (N1MM, WSJT-X). Device-local prefs, every
+// listening for other logging programs. Device-local prefs, every
 // one off or on its program's default until the operator turns it. A mixin on
 // SettingsService, like ExtensionStoreSettings, so readers keep the one service
 // and the one ChangeNotifier.
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart' show uuidGenerator;
@@ -16,46 +17,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/device_identity.dart';
 import '../config/user_agent.dart';
 
+/// A listener's contacts from one sender, added to [operation] as they
+/// arrive (`NetworkSettings.inboundAdding`).
+typedef InboundAdding = ({String listener, String? sender, String operation, int lastMillis});
+
 mixin NetworkSettings on ChangeNotifier {
   SharedPreferences get prefs;
   String get operatorCall;
 
-  static const _listenForOtherAppsEnabledKey = 'listenForOtherAppsEnabled';
   static const _peerSyncEnabledKey = 'peerSyncEnabled';
   static const _peerBleEnabledKey = 'peerBleEnabled';
   static const _peerScreenShareEnabledKey = 'peerScreenShareEnabled';
   static const _peerSharedScreenIdsKey = 'peerSharedScreenIds';
   static const _peerDeviceIdKey = 'peerDeviceId';
   static const _peerDeviceNameKey = 'peerDeviceName';
-  static const _inboundSendersAllowedKey = 'inboundSendersAllowed';
+  static const _inboundAddingKey = 'inboundAdding';
   static const _listenerIntegrationsOnKey = 'listenerIntegrationsOn';
-  static const _n1mmProtocolEnabledKey = 'n1mmProtocolEnabled';
-  static const _n1mmListenPortKey = 'n1mmListenPort';
-  static const _wsjtxProtocolEnabledKey = 'wsjtxProtocolEnabled';
-  static const _wsjtxListenPortKey = 'wsjtxListenPort';
-  static const _wsjtxMulticastGroupKey = 'wsjtxMulticastGroup';
-
-  /// N1MM's own default UDP broadcast port — see "Listen for other apps".
-  static const n1mmDefaultListenPort = 12060;
-
-  /// WSJT-X's own defaults for its UDP protocol (a DIFFERENT protocol from
-  /// N1MM's — multicast, binary — not just a different port).
-  static const wsjtxDefaultListenPort = 2237;
-  static const wsjtxDefaultMulticastGroup = '239.239.0.2';
-
-  /// Whether the app listens for other logging programs on the network at
-  /// all, app-wide and independent of which operation (if any) is open —
-  /// see "Listen for other apps". The master switch:
-  /// `InboundQsoListenerService` starts nothing while this is off, whatever
-  /// [n1mmProtocolEnabled]/[wsjtxProtocolEnabled] say. Those two decide
-  /// WHICH protocols run once this is on — an operator who only uses
-  /// WSJT-X shouldn't have N1MM's port bound for no reason.
-  bool get listenForOtherAppsEnabled => prefs.getBool(_listenForOtherAppsEnabledKey) ?? false;
-
-  Future<void> setListenForOtherAppsEnabled(bool enabled) async {
-    await prefs.setBool(_listenForOtherAppsEnabledKey, enabled);
-    notifyListeners();
-  }
 
   /// The master switch for peer device sync.
   ///
@@ -156,44 +133,63 @@ mixin NetworkSettings on ChangeNotifier {
     notifyListeners();
   }
 
-  /// Whether N1MM's broadcast protocol specifically is listened to, gated
-  /// by [listenForOtherAppsEnabled]. Defaults on: most operators want every
-  /// protocol this app understands the moment they turn listening on at all.
-  bool get n1mmProtocolEnabled => prefs.getBool(_n1mmProtocolEnabledKey) ?? true;
-
-  Future<void> setN1mmProtocolEnabled(bool enabled) async {
-    await prefs.setBool(_n1mmProtocolEnabledKey, enabled);
-    notifyListeners();
+  /// Whose captured contacts are added to an operation as they arrive: by
+  /// listener integration and sender address (null for those with none),
+  /// the operation, and when the operator switched it on or its last
+  /// contact was added. The listener service decides what has lapsed
+  /// (`InboundQsoListenerService.addingTo`).
+  List<InboundAdding> get inboundAdding {
+    try {
+      // getString inside the try: a prefs file holding another type under
+      // this key throws rather than returning null, and this is read as
+      // each contact arrives, where nothing catches.
+      final raw = prefs.getString(_inboundAddingKey);
+      if (raw == null) return const [];
+      return [
+        // One entry the app cannot read is skipped, not every switch with it.
+        for (final entry in jsonDecode(raw) as List)
+          if (entry case {
+            'listener': final String listener,
+            'operation': final String operation,
+            'lastMillis': final int lastMillis,
+          } when entry['sender'] is String?)
+            (listener: listener, sender: entry['sender'] as String?, operation: operation, lastMillis: lastMillis),
+      ];
+    } catch (error) {
+      debugPrint('[settings] inboundAdding is unreadable, every sender reads as off: $error');
+      return const [];
+    }
   }
 
-  /// The UDP port N1MM's broadcast is heard on. Configurable because N1MM's
-  /// own broadcast port can be reconfigured, and more than one
-  /// N1MM-compatible program may share a machine.
-  int get n1mmListenPort => prefs.getInt(_n1mmListenPortKey) ?? n1mmDefaultListenPort;
+  /// Sets what [listener]'s contacts from [sender] are added to, or stops
+  /// adding them with null.
+  Future<void> setInboundAdding(String listener, String? sender, ({String operation, int lastMillis})? adding) => _writeInboundAdding([
+    for (final other in inboundAdding)
+      if (other.listener != listener || other.sender != sender) other,
+    if (adding != null) (listener: listener, sender: sender, operation: adding.operation, lastMillis: adding.lastMillis),
+  ]);
 
-  Future<void> setN1mmListenPort(int port) async {
-    await prefs.setInt(_n1mmListenPortKey, port);
-    notifyListeners();
-  }
+  /// Stops adding contacts to [operation], or to any operation but [except].
+  Future<void> stopInboundAdding({String? operation, String? except}) => _writeInboundAdding([
+    for (final adding in inboundAdding)
+      if (operation != null ? adding.operation != operation : adding.operation == except) adding,
+  ]);
 
-  /// The other devices on the network whose contacts are added to the
-  /// receiving operation as they arrive, by address. This device's own always
-  /// are; any other's wait in the Integrations panel for the operator, since
-  /// neither protocol says who sent a datagram and anyone on the network can
-  /// send one.
-  List<String> get inboundSendersAllowed => prefs.getStringList(_inboundSendersAllowedKey) ?? const [];
-
-  Future<void> setInboundSenderAllowed(String sender, bool allowed) async {
-    final current = inboundSendersAllowed;
-    if (current.contains(sender) == allowed) return;
-    await prefs.setStringList(_inboundSendersAllowedKey, allowed ? [...current, sender] : [...current.where((s) => s != sender)]);
+  Future<void> _writeInboundAdding(List<InboundAdding> adding) async {
+    if (listEquals(adding, inboundAdding)) return;
+    await prefs.setString(
+      _inboundAddingKey,
+      jsonEncode([
+        for (final value in adding) {'listener': value.listener, 'sender': ?value.sender, 'operation': value.operation, 'lastMillis': value.lastMillis},
+      ]),
+    );
     notifyListeners();
   }
 
   /// The extensions' listener integrations switched on, by id
-  /// (`integration:<hook key>:<key>`). Each listens only while
-  /// [listenForOtherAppsEnabled] is on too. Off until the operator turns one
-  /// on: a port bound on install would be one nobody asked for.
+  /// (`integration:<hook key>:<key>`): what the app listens for. Off until
+  /// the operator turns one on: a port bound on install would be one nobody
+  /// asked for.
   List<String> get listenerIntegrationsOn => prefs.getStringList(_listenerIntegrationsOnKey) ?? const [];
 
   Future<void> setListenerIntegrationOn(String id, bool on) async {
@@ -203,30 +199,14 @@ mixin NetworkSettings on ChangeNotifier {
     notifyListeners();
   }
 
-  /// See [n1mmProtocolEnabled] — the same per-protocol opt-out for WSJT-X.
-  bool get wsjtxProtocolEnabled => prefs.getBool(_wsjtxProtocolEnabledKey) ?? true;
-
-  Future<void> setWsjtxProtocolEnabled(bool enabled) async {
-    await prefs.setBool(_wsjtxProtocolEnabledKey, enabled);
-    notifyListeners();
-  }
-
-  /// The UDP port WSJT-X's multicast protocol is heard on.
-  int get wsjtxListenPort => prefs.getInt(_wsjtxListenPortKey) ?? wsjtxDefaultListenPort;
-
-  Future<void> setWsjtxListenPort(int port) async {
-    await prefs.setInt(_wsjtxListenPortKey, port);
-    notifyListeners();
-  }
-
-  /// The multicast group WSJT-X's UDP Server broadcasts to (its Settings →
-  /// Reporting → UDP Server tab) — configurable because that field is
-  /// itself configurable in WSJT-X, and a station running several rigs may
-  /// use a non-default group to keep instances from colliding.
-  String get wsjtxMulticastGroup => prefs.getString(_wsjtxMulticastGroupKey) ?? wsjtxDefaultMulticastGroup;
-
-  Future<void> setWsjtxMulticastGroup(String group) async {
-    await prefs.setString(_wsjtxMulticastGroupKey, group);
-    notifyListeners();
+  /// What the app's own listener for [program] (`n1mm` or `wsjtx`) was set
+  /// to before the extensions took the listening over, for the extension
+  /// that listens for it now: null when it did not listen, else the port and
+  /// multicast group the operator set, null where they kept the default.
+  /// Read from the settings the app kept then, its switch for listening at
+  /// all among them.
+  ({int? port, String? group})? retiredListener(String program) {
+    if (!(prefs.getBool('listenForOtherAppsEnabled') ?? false) || !(prefs.getBool('${program}ProtocolEnabled') ?? true)) return null;
+    return (port: prefs.getInt('${program}ListenPort'), group: program == 'wsjtx' ? prefs.getString('wsjtxMulticastGroup') : null);
   }
 }

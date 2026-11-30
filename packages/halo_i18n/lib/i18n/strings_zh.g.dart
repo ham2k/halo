@@ -1886,31 +1886,10 @@ class _Translations$operation$import$zh extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => '从 ADIF 导入 QSO';
-	@override String get settingsButton => '监听设置';
-	@override String get settingsTitle => '监听其他应用';
-	@override String get protocolAddressLabel => '地址';
-	@override String get protocolPortLabel => '端口';
-	@override String get protocolPortInvalid => '请输入 1 到 65535 之间的端口';
-	@override String get protocolAddressInvalid => '请输入有效的 IP 地址（如 127.0.0.1 或 239.239.0.2）';
 	@override String get protocolStatusReceiving => '正在接收数据';
 	@override String get protocolStatusNoData => '最近没有收到数据';
 	@override String protocolBindError({required Object error}) => '无法开始监听：${error}';
 	@override String captureFailed({required Object error}) => '传入的 QSO 无法保存，正在重试：${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => '任意（广播）';
-	@override String get wsjtxProtocolName => 'WSJT-X UDP Server';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → Broadcast Data 选项卡 → 勾选通联信息的 "Enable Broadcasts"。如在同一台计算机上运行，将 IP 地址设为 127.0.0.1；如要在当前本地网络上广播，设为 255.255.255.255。';
-	@override String get helpWsjtxSetup => 'File → Settings → Reporting 选项卡 → UDP Server 部分 → 勾选 "Accept UDP requests"。如在同一台计算机上运行，将 UDP Server 设为 127.0.0.1，或设为组播地址（如 239.239.0.2），并在本应用上方的配置中使用相同地址。';
-	@override String get listenTitle => '监听来自其他应用的 QSO';
-	@override String get listenDescriptionOnN1mm => '正在监听 N1MM+';
-	@override String get listenDescriptionOnWsjtx => '正在监听 WSJT-X';
-	@override String get listenDescriptionOnBoth => '正在监听 N1MM+ 和 WSJT-X';
-	@override String get listenDescriptionOff => '关闭';
-	@override String get addToOperationTitle => '添加到此操作';
-	@override String get addToOperationDescriptionOn => '捕获的 QSO 到达时即添加到此操作';
-	@override String get addToOperationDescriptionOff => '捕获的 QSO 将保留，直到您开启此项';
-	@override String get pendingSectionTitle => '已捕获的 QSO';
-	@override String get pendingEmpty => '尚未捕获任何内容';
 	@override String stationMismatch({required Object call}) => '记录为 ${call}，而不是此操作的电台';
 	@override String get discardAction => '放弃';
 	@override String get gapDialogTitle => '包含更早的捕获？';
@@ -5197,31 +5176,10 @@ extension on TranslationsZh {
 			'operation.spots.logConflict.goBack' => '返回',
 			'operation.spots.logConflict.clearAndLog' => '清除并记录信号',
 			'operation.import.importAdifAction' => '从 ADIF 导入 QSO',
-			'operation.import.settingsButton' => '监听设置',
-			'operation.import.settingsTitle' => '监听其他应用',
-			'operation.import.protocolAddressLabel' => '地址',
-			'operation.import.protocolPortLabel' => '端口',
-			'operation.import.protocolPortInvalid' => '请输入 1 到 65535 之间的端口',
-			'operation.import.protocolAddressInvalid' => '请输入有效的 IP 地址（如 127.0.0.1 或 239.239.0.2）',
 			'operation.import.protocolStatusReceiving' => '正在接收数据',
 			'operation.import.protocolStatusNoData' => '最近没有收到数据',
 			'operation.import.protocolBindError' => ({required Object error}) => '无法开始监听：${error}',
 			'operation.import.captureFailed' => ({required Object error}) => '传入的 QSO 无法保存，正在重试：${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => '任意（广播）',
-			'operation.import.wsjtxProtocolName' => 'WSJT-X UDP Server',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → Broadcast Data 选项卡 → 勾选通联信息的 "Enable Broadcasts"。如在同一台计算机上运行，将 IP 地址设为 127.0.0.1；如要在当前本地网络上广播，设为 255.255.255.255。',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → Reporting 选项卡 → UDP Server 部分 → 勾选 "Accept UDP requests"。如在同一台计算机上运行，将 UDP Server 设为 127.0.0.1，或设为组播地址（如 239.239.0.2），并在本应用上方的配置中使用相同地址。',
-			'operation.import.listenTitle' => '监听来自其他应用的 QSO',
-			'operation.import.listenDescriptionOnN1mm' => '正在监听 N1MM+',
-			'operation.import.listenDescriptionOnWsjtx' => '正在监听 WSJT-X',
-			'operation.import.listenDescriptionOnBoth' => '正在监听 N1MM+ 和 WSJT-X',
-			'operation.import.listenDescriptionOff' => '关闭',
-			'operation.import.addToOperationTitle' => '添加到此操作',
-			'operation.import.addToOperationDescriptionOn' => '捕获的 QSO 到达时即添加到此操作',
-			'operation.import.addToOperationDescriptionOff' => '捕获的 QSO 将保留，直到您开启此项',
-			'operation.import.pendingSectionTitle' => '已捕获的 QSO',
-			'operation.import.pendingEmpty' => '尚未捕获任何内容',
 			'operation.import.stationMismatch' => ({required Object call}) => '记录为 ${call}，而不是此操作的电台',
 			'operation.import.discardAction' => '放弃',
 			'operation.import.gapDialogTitle' => '包含更早的捕获？',
@@ -5451,8 +5409,6 @@ extension on TranslationsZh {
 			'loggingControls.info.noticeNewMode' => '新模式',
 			'loggingControls.info.noticeNewDXCC' => '新 DXCC',
 			'loggingControls.info.noticeNewState' => '新州',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => '新省',
 			'loggingControls.info.noticeNewDay' => '新的一天',
 			'loggingControls.info.noticeNewRef' => '新参考',
@@ -5474,6 +5430,8 @@ extension on TranslationsZh {
 			'loggingControls.info.noticeRareCounty' => '稀有县！',
 			'loggingControls.info.noticeOurLocation' => '设置我方县',
 			'loggingControls.info.noticeShortGrid' => '网格太短',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '（无标题）',
 			'formChrome.showMore' => '显示更多',
 			'formChrome.showAll' => '全部显示',
@@ -5965,8 +5923,6 @@ extension on TranslationsZh {
 			'settings.peers.wantsToPair' => '想要共享此操作',
 			'settings.peers.allow' => '允许',
 			'settings.peers.link' => '链接',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => '拒绝',
 			'settings.peers.forget' => '忘记',
 			'settings.peers.forgetTitle' => ({required Object name}) => '忘记 ${name}？',
@@ -5988,6 +5944,8 @@ extension on TranslationsZh {
 			'settings.peers.screenRefresh' => '刷新列表',
 			'settings.peers.screenUnsupportedPlatform' => '此设备无法共享屏幕。macOS 可以；所有设备都能显示其他设备共享的屏幕。',
 			'settings.peers.screenUnsupportedVersion' => '共享屏幕需要 macOS 12.3 或更高版本。此设备仍可显示其他设备共享的屏幕。',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => '需要您授予 macOS 屏幕录制权限，此应用才能共享屏幕。',
 			'settings.peers.screenGrantPermission' => '请求权限',
 			'settings.peers.screenRelaunchAfterGranting' => '请在 系统设置 → 隐私与安全性 → 屏幕录制 中允许，然后退出并重新打开此应用——macOS 只在应用下次启动时才告知此更改。',
@@ -6479,8 +6437,6 @@ extension on TranslationsZh {
 			'settings.station.cwDialectDescription' => '此电台接受哪种格式的 KY 命令。“无”表示不通过 CAT 进行 CW 键控。',
 			'settings.station.cwDialectKenwood' => 'Kenwood（KY，补齐到 24）',
 			'settings.station.cwDialectElecraft' => 'Elecraft（KY 文本）',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => '语音键控器方言',
 			'settings.station.voiceDialectDescription' => '此电台如何通过 CAT 播放语音存储。“无”表示不通过 CAT 播放语音存储。选择了方言但未设数量时，使用该方言的默认数量。',
 			'settings.station.voiceDialectPb' => 'Kenwood（PB，TS-590 风格）',
@@ -6502,6 +6458,8 @@ extension on TranslationsZh {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} 副天线，${radios} 台电台',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} 副天线，1 台电台',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 副天线，${radios} 台电台',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => '公共端',
 			'settings.station.dcnAddress' => '设备地址',
 			'settings.station.dcnAddressDescription' => '模块 DIP 开关上设置的地址。同轴继电器模块出厂为 2。',
@@ -6993,8 +6951,6 @@ extension on TranslationsZh {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} 中的 QSO 超过 ${limit} 个，这是一个操作一次能导入的上限。',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} 中的 QSO 超过 ${limit} 个。向操作中导入 ADIF 是为了添加少量 QSO，而不是导入大型日志——后者请使用日志视图。如果您确定，开发者模式允许您仍然导入。',
 			'adifImport.importAnyway' => '仍然导入',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => '互联网：离线',
 			'offline.statusOnline' => '互联网：已连接',
 			'offline.noRoute' => '完全没有网络连接。',
@@ -7016,6 +6972,8 @@ extension on TranslationsZh {
 			'offline.retryDisabled' => '同步已关闭，因此没有可用于探测的服务。',
 			'offline.syncService' => 'Ham2K LoFi 同步',
 			'offline.retryInFlight' => '正在尝试——请稍候。',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => '所有导出的基本设置，参考活动和其他活动分别使用各自的文件名和标题模板。每种导出类型都可以提供自己的默认设置或自定义设置。',
 			'exportSettings.referenceActivities' => '参考活动',
 			'exportSettings.otherActivities' => '其他活动',

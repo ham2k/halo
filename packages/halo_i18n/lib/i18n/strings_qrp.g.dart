@@ -106,6 +106,7 @@ class _Translations$common$qrp extends Translations$common$en {
 	@override String get copyDetails => 'copy details';
 	@override String get expand => 'expand';
 	@override String get collapse => 'collapse';
+	@override late final _Translations$common$list$qrp list = _Translations$common$list$qrp._(_root);
 }
 
 // Path: onboarding
@@ -1643,6 +1644,17 @@ class _Translations$fileOpen$qrp extends Translations$fileOpen$en {
 	@override String get importChaseClaims => 'import into chasing';
 }
 
+// Path: common.list
+class _Translations$common$list$qrp extends Translations$common$list$en {
+	_Translations$common$list$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String two({required Object first, required Object second}) => '${first} & ${second}';
+	@override String more({required Object first, required Object rest}) => '${first}, ${rest}';
+}
+
 // Path: home.nav
 class _Translations$home$nav$qrp extends Translations$home$nav$en {
 	_Translations$home$nav$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
@@ -2250,40 +2262,38 @@ class _Translations$operation$import$qrp extends Translations$operation$import$e
 	@override String integrationSettingsButton({required Object title}) => '${title} settings';
 	@override String get manageIntegrationExtensions => 'manage your integration extensions…';
 	@override String get importAdifAction => 'import qsos from adif';
-	@override String get settingsButton => 'listen settings';
-	@override String get settingsTitle => 'listen for other apps';
-	@override String get protocolAddressLabel => 'address';
-	@override String get protocolPortLabel => 'port';
-	@override String get protocolPortInvalid => 'enter a port between 1 and 65535';
-	@override String get protocolAddressInvalid => 'enter a valid ip address (e.g. 127.0.0.1 or 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'receiving data';
 	@override String get protocolStatusNoData => 'no data received recently';
 	@override String protocolBindError({required Object error}) => 'couldn\'t start listening: ${error}';
+	@override String get protocolPortShared => 'port in use by another app';
 	@override String captureFailed({required Object error}) => 'incoming qsos could not be saved and are being retried: ${error}';
-	@override String get n1mmProtocolName => 'n1mm+ contact broadcast';
-	@override String get n1mmAddressValue => 'any (broadcast)';
-	@override String get wsjtxProtocolName => 'wsjt-x udp server';
-	@override String get helpN1mmSetup => 'config → configure ports, mode control… → broadcast data tab → check "enable broadcasts" for contact info. set ip address to 127.0.0.1 if running on this same computer, or 255.255.255.255 to broadcast on the current local network.';
-	@override String get helpWsjtxSetup => 'file → settings → reporting tab → udp server section. set udp server to a multicast address such as 239.239.0.2 and enter the same address above. 127.0.0.1 also works, but only while this app is the only program listening on that port: jtalert, gridtracker or another copy of this app would receive the data instead.';
-	@override String get listenTitle => 'listen for qsos from other apps';
-	@override String get listenDescriptionOnN1mm => 'listening for n1mm+';
-	@override String get listenDescriptionOnWsjtx => 'listening for wsjt-x';
-	@override String get listenDescriptionOnBoth => 'listening for n1mm+ and wsjt-x';
-	@override String get listenDescriptionOff => 'off';
-	@override String get addToOperationTitle => 'add to this operation';
-	@override String get addToOperationDescriptionOn => 'captured qsos are added to this operation as they arrive';
-	@override String get addToOperationDescriptionOff => 'captured qsos are held until you turn this on';
-	@override String get pendingSectionTitle => 'captured qsos';
-	@override String get pendingEmpty => 'nothing captured yet';
+	@override String listenFor({required Object program}) => 'listen for ${program}';
+	@override String listenerOffer({required Object program}) => 'install its extension to capture the qsos ${program} logs';
+	@override String get heardSectionTitle => 'qsos heard';
+	@override String get senderThisComputer => 'this computer';
+	@override String get senderNetwork => 'the network';
+	@override String get senderNothingHeard => 'nothing heard';
+	@override String senderComputer({required Object name, required Object address}) => '${name} (${address})';
+	@override String get thisDeviceNoAddress => '(this computer is on no network)';
+	@override String senderApps({required Object apps, required Object address}) => '${apps} on ${address}';
+	@override String senderAppsThisComputer({required Object apps}) => '${apps} on this computer';
+	@override String senderAppsNetwork({required Object apps}) => '${apps} on the network';
+	@override String senderAdded({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: '${count} qso added',
+		other: '${count} qsos added',
+	);
+	@override String senderWaiting({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: '${count} qso waiting',
+		other: '${count} qsos waiting',
+	);
+	@override String get senderAddToOperation => 'add to operation';
+	@override String get senderStopAdding => 'stop adding';
 	@override String stationMismatch({required Object call}) => 'logged as ${call}, not this operation\'s station';
 	@override String get discardAction => 'discard';
-	@override String heldNotice({required Object sender}) => 'a contact from ${sender} is waiting in imports';
-	@override String heldTitle({required Object sender}) => 'waiting: contacts from ${sender}';
-	@override String get heldBody => 'another device on your network sent these. add them if it\'s one of yours.';
-	@override String get heldAddAction => 'add';
-	@override String get heldAlwaysAction => 'always add from this device';
-	@override String get allowedSendersTitle => 'other devices whose contacts are added';
-	@override String allowedSenderRemove({required Object sender}) => 'stop adding from ${sender}';
+	@override String waitingStatus({required num count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: '${count} new qso from ${programs}',
+		other: '${count} new qsos from ${programs}',
+	);
 	@override String get gapDialogTitle => 'include earlier captures?';
 	@override String gapDialogBody({required Object count}) => '${count} more qsos were captured earlier, before a gap in the data. include them too?';
 	@override String get gapDialogRecentOnly => 'just the recent ones';
@@ -5767,6 +5777,8 @@ extension on TranslationsQrp {
 			'common.copyDetails' => 'copy details',
 			'common.expand' => 'expand',
 			'common.collapse' => 'collapse',
+			'common.list.two' => ({required Object first, required Object second}) => '${first} & ${second}',
+			'common.list.more' => ({required Object first, required Object rest}) => '${first}, ${rest}',
 			'onboarding.welcomeTitle' => 'welcome to ham2k portable logger!',
 			'onboarding.welcomeTitleDesktop' => 'welcome to ham2k power logger!',
 			'onboarding.welcomeBody' => 'we have a few questions to help us better suit your needs.',
@@ -6262,10 +6274,10 @@ extension on TranslationsQrp {
 			'operation.layout.title' => 'add a panel',
 			'operation.layout.availableSection' => 'available panels',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
-			'operation.layout.panelSettingsAction' => 'panel settings',
-			'operation.layout.panelImportFile' => 'import from file…',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.panelSettingsAction' => 'panel settings',
+			'operation.layout.panelImportFile' => 'import from file…',
 			'operation.layout.panelExportFile' => 'export to file…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'saved to ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'couldn\'t save the file: ${error}',
@@ -6700,40 +6712,29 @@ extension on TranslationsQrp {
 			'operation.import.integrationSettingsButton' => ({required Object title}) => '${title} settings',
 			'operation.import.manageIntegrationExtensions' => 'manage your integration extensions…',
 			'operation.import.importAdifAction' => 'import qsos from adif',
-			'operation.import.settingsButton' => 'listen settings',
-			'operation.import.settingsTitle' => 'listen for other apps',
-			'operation.import.protocolAddressLabel' => 'address',
-			'operation.import.protocolPortLabel' => 'port',
-			'operation.import.protocolPortInvalid' => 'enter a port between 1 and 65535',
-			'operation.import.protocolAddressInvalid' => 'enter a valid ip address (e.g. 127.0.0.1 or 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'receiving data',
 			'operation.import.protocolStatusNoData' => 'no data received recently',
 			'operation.import.protocolBindError' => ({required Object error}) => 'couldn\'t start listening: ${error}',
+			'operation.import.protocolPortShared' => 'port in use by another app',
 			'operation.import.captureFailed' => ({required Object error}) => 'incoming qsos could not be saved and are being retried: ${error}',
-			'operation.import.n1mmProtocolName' => 'n1mm+ contact broadcast',
-			'operation.import.n1mmAddressValue' => 'any (broadcast)',
-			'operation.import.wsjtxProtocolName' => 'wsjt-x udp server',
-			'operation.import.helpN1mmSetup' => 'config → configure ports, mode control… → broadcast data tab → check "enable broadcasts" for contact info. set ip address to 127.0.0.1 if running on this same computer, or 255.255.255.255 to broadcast on the current local network.',
-			'operation.import.helpWsjtxSetup' => 'file → settings → reporting tab → udp server section. set udp server to a multicast address such as 239.239.0.2 and enter the same address above. 127.0.0.1 also works, but only while this app is the only program listening on that port: jtalert, gridtracker or another copy of this app would receive the data instead.',
-			'operation.import.listenTitle' => 'listen for qsos from other apps',
-			'operation.import.listenDescriptionOnN1mm' => 'listening for n1mm+',
-			'operation.import.listenDescriptionOnWsjtx' => 'listening for wsjt-x',
-			'operation.import.listenDescriptionOnBoth' => 'listening for n1mm+ and wsjt-x',
-			'operation.import.listenDescriptionOff' => 'off',
-			'operation.import.addToOperationTitle' => 'add to this operation',
-			'operation.import.addToOperationDescriptionOn' => 'captured qsos are added to this operation as they arrive',
-			'operation.import.addToOperationDescriptionOff' => 'captured qsos are held until you turn this on',
-			'operation.import.pendingSectionTitle' => 'captured qsos',
-			'operation.import.pendingEmpty' => 'nothing captured yet',
+			'operation.import.listenFor' => ({required Object program}) => 'listen for ${program}',
+			'operation.import.listenerOffer' => ({required Object program}) => 'install its extension to capture the qsos ${program} logs',
+			'operation.import.heardSectionTitle' => 'qsos heard',
+			'operation.import.senderThisComputer' => 'this computer',
+			'operation.import.senderNetwork' => 'the network',
+			'operation.import.senderNothingHeard' => 'nothing heard',
+			'operation.import.senderComputer' => ({required Object name, required Object address}) => '${name} (${address})',
+			'operation.import.thisDeviceNoAddress' => '(this computer is on no network)',
+			'operation.import.senderApps' => ({required Object apps, required Object address}) => '${apps} on ${address}',
+			'operation.import.senderAppsThisComputer' => ({required Object apps}) => '${apps} on this computer',
+			'operation.import.senderAppsNetwork' => ({required Object apps}) => '${apps} on the network',
+			'operation.import.senderAdded' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso added', other: '${count} qsos added', ), 
+			'operation.import.senderWaiting' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso waiting', other: '${count} qsos waiting', ), 
+			'operation.import.senderAddToOperation' => 'add to operation',
+			'operation.import.senderStopAdding' => 'stop adding',
 			'operation.import.stationMismatch' => ({required Object call}) => 'logged as ${call}, not this operation\'s station',
 			'operation.import.discardAction' => 'discard',
-			'operation.import.heldNotice' => ({required Object sender}) => 'a contact from ${sender} is waiting in imports',
-			'operation.import.heldTitle' => ({required Object sender}) => 'waiting: contacts from ${sender}',
-			'operation.import.heldBody' => 'another device on your network sent these. add them if it\'s one of yours.',
-			'operation.import.heldAddAction' => 'add',
-			'operation.import.heldAlwaysAction' => 'always add from this device',
-			'operation.import.allowedSendersTitle' => 'other devices whose contacts are added',
-			'operation.import.allowedSenderRemove' => ({required Object sender}) => 'stop adding from ${sender}',
+			'operation.import.waitingStatus' => ({required num count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} new qso from ${programs}', other: '${count} new qsos from ${programs}', ), 
 			'operation.import.gapDialogTitle' => 'include earlier captures?',
 			'operation.import.gapDialogBody' => ({required Object count}) => '${count} more qsos were captured earlier, before a gap in the data. include them too?',
 			'operation.import.gapDialogRecentOnly' => 'just the recent ones',
@@ -6778,8 +6779,6 @@ extension on TranslationsQrp {
 			'map.postcard.share' => 'share',
 			'map.postcard.copy' => 'copy',
 			'map.postcard.copied' => 'copied to the clipboard',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.saved' => ({required Object path}) => 'saved to ${path}',
 			'map.postcard.downloaded' => ({required Object name}) => 'downloaded ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'saved ${count} images to ${path}',
@@ -6789,6 +6788,8 @@ extension on TranslationsQrp {
 			'map.postcard.saveToPhotos' => 'save to photos',
 			'map.postcard.saveToGallery' => 'save to gallery',
 			'map.postcard.saveToFiles' => 'save to files…',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.savedToPhotos' => 'saved to photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'saved ${count} images to photos',
 			'map.postcard.savedToGallery' => 'saved to the gallery',
@@ -7292,8 +7293,6 @@ extension on TranslationsQrp {
 			'settings.radio.units.kHz' => 'khz',
 			'settings.radio.units.kHzPerSecond' => 'khz/s',
 			'settings.radio.units.hz' => 'hz',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.title' => 'control ptt with keyboard',
 			'settings.radio.pttKey.modes.off' => 'no',
 			'settings.radio.pttKey.modes.toggle' => 'toggle',
@@ -7303,6 +7302,8 @@ extension on TranslationsQrp {
 			'settings.radio.pttKey.descriptions.hold' => 'in phone modes, the radio transmits while the ptt key is held down, for up to a minute.',
 			'settings.radio.pttKey.key' => 'ptt key',
 			'settings.radio.pttKey.pill' => 'tx',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.transmitting' => 'transmitting',
 			'settings.radio.smartVfoSnap.title' => 'smart vfo snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'after you stop turning the dial, rounding the frequency to a sensible step. voice modes only.',
@@ -7806,8 +7807,6 @@ extension on TranslationsQrp {
 			'settings.station.reportManufacturerRequired' => 'a manufacturer is required',
 			'settings.station.reportModel' => 'model',
 			'settings.station.reportModelDescription' => 'the model, as the radio itself calls it — "ic-7300", "ft-991a".',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportModelRequired' => 'a model is required',
 			'settings.station.reportOutcome' => 'how did it go?',
 			'settings.station.reportOutcomeWorks' => 'worked well',
@@ -7817,6 +7816,8 @@ extension on TranslationsQrp {
 			'settings.station.reportComments' => 'comments',
 			'settings.station.reportCommentsPlaceholder' => 'what worked, what didn\'t, anything that surprised you.',
 			'settings.station.reportHints' => 'troubleshooting hints',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportHintsPlaceholder' => 'want to suggest some troubleshooting hints for other users?',
 			'settings.station.reportSend' => 'send report',
 			'settings.station.reportSending' => 'sending your report…',
@@ -8320,8 +8321,6 @@ extension on TranslationsQrp {
 			'settings.station.midi.codings.sign' => 'relative (sign bit)',
 			'settings.station.midi.codings.absolute' => 'absolute knob',
 			'settings.station.midi.step' => 'step',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.stepCw' => 'cw step',
 			'settings.station.midi.pttHold' => 'hold',
 			'settings.station.midi.pttToggle' => 'toggle',
@@ -8331,6 +8330,8 @@ extension on TranslationsQrp {
 			'settings.station.midi.control.note' => ({required Object number, required Object channel}) => 'note ${number} · ch ${channel}',
 			'settings.station.midi.control.pb' => ({required Object channel}) => 'pitch bend · ch ${channel}',
 			'settings.station.midi.targets.vfoCoarse' => 'vfo coarse',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.vfoFine' => 'vfo fine',
 			'settings.station.midi.targets.ptt' => 'ptt',
 			'settings.station.midi.targets.power' => 'power',
@@ -8834,8 +8835,6 @@ extension on TranslationsQrp {
 			'sets.exported' => ({required Object location}) => 'saved to ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'imported ${name}',
@@ -8845,6 +8844,8 @@ extension on TranslationsQrp {
 			'sets.problemNewerVersion' => 'it was written by a newer version of the app',
 			'sets.problemMalformed' => 'parts of it are damaged',
 			'sets.extensionsFolder' => 'extensions',
+			_ => null,
+		} ?? switch (path) {
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} comes from the ${extension} extension.\nto make changes, duplicate it in ${manage} and use the copy.',
 			'keyboardShortcuts.title' => 'keyboard shortcuts',
 			'keyboardShortcuts.description' => 'customize key mappings',

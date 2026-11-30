@@ -106,6 +106,7 @@ class _Translations$common$qro extends Translations$common$en {
 	@override String get copyDetails => 'COPY DETAILS';
 	@override String get expand => 'EXPAND';
 	@override String get collapse => 'COLLAPSE';
+	@override late final _Translations$common$list$qro list = _Translations$common$list$qro._(_root);
 }
 
 // Path: onboarding
@@ -1643,6 +1644,17 @@ class _Translations$fileOpen$qro extends Translations$fileOpen$en {
 	@override String get importChaseClaims => 'IMPORT INTO CHASING';
 }
 
+// Path: common.list
+class _Translations$common$list$qro extends Translations$common$list$en {
+	_Translations$common$list$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String two({required Object first, required Object second}) => '${first} & ${second}';
+	@override String more({required Object first, required Object rest}) => '${first}, ${rest}';
+}
+
 // Path: home.nav
 class _Translations$home$nav$qro extends Translations$home$nav$en {
 	_Translations$home$nav$qro._(TranslationsQro root) : this._root = root, super.internal(root);
@@ -2250,40 +2262,38 @@ class _Translations$operation$import$qro extends Translations$operation$import$e
 	@override String integrationSettingsButton({required Object title}) => '${title} SETTINGS';
 	@override String get manageIntegrationExtensions => 'MANAGE YOUR INTEGRATION EXTENSIONS…';
 	@override String get importAdifAction => 'IMPORT QSOS FROM ADIF';
-	@override String get settingsButton => 'LISTEN SETTINGS';
-	@override String get settingsTitle => 'LISTEN FOR OTHER APPS';
-	@override String get protocolAddressLabel => 'ADDRESS';
-	@override String get protocolPortLabel => 'PORT';
-	@override String get protocolPortInvalid => 'ENTER A PORT BETWEEN 1 AND 65535';
-	@override String get protocolAddressInvalid => 'ENTER A VALID IP ADDRESS (E.G. 127.0.0.1 OR 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'RECEIVING DATA';
 	@override String get protocolStatusNoData => 'NO DATA RECEIVED RECENTLY';
 	@override String protocolBindError({required Object error}) => 'COULDN\'T START LISTENING: ${error}';
+	@override String get protocolPortShared => 'PORT IN USE BY ANOTHER APP';
 	@override String captureFailed({required Object error}) => 'INCOMING QSOS COULD NOT BE SAVED AND ARE BEING RETRIED: ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ CONTACT BROADCAST';
-	@override String get n1mmAddressValue => 'ANY (BROADCAST)';
-	@override String get wsjtxProtocolName => 'WSJT-X UDP SERVER';
-	@override String get helpN1mmSetup => 'CONFIG → CONFIGURE PORTS, MODE CONTROL… → BROADCAST DATA TAB → CHECK "ENABLE BROADCASTS" FOR CONTACT INFO. SET IP ADDRESS TO 127.0.0.1 IF RUNNING ON THIS SAME COMPUTER, OR 255.255.255.255 TO BROADCAST ON THE CURRENT LOCAL NETWORK.';
-	@override String get helpWsjtxSetup => 'FILE → SETTINGS → REPORTING TAB → UDP SERVER SECTION. SET UDP SERVER TO A MULTICAST ADDRESS SUCH AS 239.239.0.2 AND ENTER THE SAME ADDRESS ABOVE. 127.0.0.1 ALSO WORKS, BUT ONLY WHILE THIS APP IS THE ONLY PROGRAM LISTENING ON THAT PORT: JTALERT, GRIDTRACKER OR ANOTHER COPY OF THIS APP WOULD RECEIVE THE DATA INSTEAD.';
-	@override String get listenTitle => 'LISTEN FOR QSOS FROM OTHER APPS';
-	@override String get listenDescriptionOnN1mm => 'LISTENING FOR N1MM+';
-	@override String get listenDescriptionOnWsjtx => 'LISTENING FOR WSJT-X';
-	@override String get listenDescriptionOnBoth => 'LISTENING FOR N1MM+ AND WSJT-X';
-	@override String get listenDescriptionOff => 'OFF';
-	@override String get addToOperationTitle => 'ADD TO THIS OPERATION';
-	@override String get addToOperationDescriptionOn => 'CAPTURED QSOS ARE ADDED TO THIS OPERATION AS THEY ARRIVE';
-	@override String get addToOperationDescriptionOff => 'CAPTURED QSOS ARE HELD UNTIL YOU TURN THIS ON';
-	@override String get pendingSectionTitle => 'CAPTURED QSOS';
-	@override String get pendingEmpty => 'NOTHING CAPTURED YET';
+	@override String listenFor({required Object program}) => 'LISTEN FOR ${program}';
+	@override String listenerOffer({required Object program}) => 'INSTALL ITS EXTENSION TO CAPTURE THE QSOS ${program} LOGS';
+	@override String get heardSectionTitle => 'QSOS HEARD';
+	@override String get senderThisComputer => 'THIS COMPUTER';
+	@override String get senderNetwork => 'THE NETWORK';
+	@override String get senderNothingHeard => 'NOTHING HEARD';
+	@override String senderComputer({required Object name, required Object address}) => '${name} (${address})';
+	@override String get thisDeviceNoAddress => '(THIS COMPUTER IS ON NO NETWORK)';
+	@override String senderApps({required Object apps, required Object address}) => '${apps} ON ${address}';
+	@override String senderAppsThisComputer({required Object apps}) => '${apps} ON THIS COMPUTER';
+	@override String senderAppsNetwork({required Object apps}) => '${apps} ON THE NETWORK';
+	@override String senderAdded({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${count} QSO ADDED',
+		other: '${count} QSOS ADDED',
+	);
+	@override String senderWaiting({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${count} QSO WAITING',
+		other: '${count} QSOS WAITING',
+	);
+	@override String get senderAddToOperation => 'ADD TO OPERATION';
+	@override String get senderStopAdding => 'STOP ADDING';
 	@override String stationMismatch({required Object call}) => 'LOGGED AS ${call}, NOT THIS OPERATION\'S STATION';
 	@override String get discardAction => 'DISCARD';
-	@override String heldNotice({required Object sender}) => 'A CONTACT FROM ${sender} IS WAITING IN IMPORTS';
-	@override String heldTitle({required Object sender}) => 'WAITING: CONTACTS FROM ${sender}';
-	@override String get heldBody => 'ANOTHER DEVICE ON YOUR NETWORK SENT THESE. ADD THEM IF IT\'S ONE OF YOURS.';
-	@override String get heldAddAction => 'ADD';
-	@override String get heldAlwaysAction => 'ALWAYS ADD FROM THIS DEVICE';
-	@override String get allowedSendersTitle => 'OTHER DEVICES WHOSE CONTACTS ARE ADDED';
-	@override String allowedSenderRemove({required Object sender}) => 'STOP ADDING FROM ${sender}';
+	@override String waitingStatus({required num count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${count} NEW QSO FROM ${programs}',
+		other: '${count} NEW QSOS FROM ${programs}',
+	);
 	@override String get gapDialogTitle => 'INCLUDE EARLIER CAPTURES?';
 	@override String gapDialogBody({required Object count}) => '${count} MORE QSOS WERE CAPTURED EARLIER, BEFORE A GAP IN THE DATA. INCLUDE THEM TOO?';
 	@override String get gapDialogRecentOnly => 'JUST THE RECENT ONES';
@@ -5767,6 +5777,8 @@ extension on TranslationsQro {
 			'common.copyDetails' => 'COPY DETAILS',
 			'common.expand' => 'EXPAND',
 			'common.collapse' => 'COLLAPSE',
+			'common.list.two' => ({required Object first, required Object second}) => '${first} & ${second}',
+			'common.list.more' => ({required Object first, required Object rest}) => '${first}, ${rest}',
 			'onboarding.welcomeTitle' => 'WELCOME TO HAM2K PORTABLE LOGGER!',
 			'onboarding.welcomeTitleDesktop' => 'WELCOME TO HAM2K POWER LOGGER!',
 			'onboarding.welcomeBody' => 'WE HAVE A FEW QUESTIONS TO HELP US BETTER SUIT YOUR NEEDS.',
@@ -6262,10 +6274,10 @@ extension on TranslationsQro {
 			'operation.layout.title' => 'ADD A PANEL',
 			'operation.layout.availableSection' => 'AVAILABLE PANELS',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} SETTINGS',
-			'operation.layout.panelSettingsAction' => 'PANEL SETTINGS',
-			'operation.layout.panelImportFile' => 'IMPORT FROM FILE…',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.panelSettingsAction' => 'PANEL SETTINGS',
+			'operation.layout.panelImportFile' => 'IMPORT FROM FILE…',
 			'operation.layout.panelExportFile' => 'EXPORT TO FILE…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'SAVED TO ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'COULDN\'T SAVE THE FILE: ${error}',
@@ -6700,40 +6712,29 @@ extension on TranslationsQro {
 			'operation.import.integrationSettingsButton' => ({required Object title}) => '${title} SETTINGS',
 			'operation.import.manageIntegrationExtensions' => 'MANAGE YOUR INTEGRATION EXTENSIONS…',
 			'operation.import.importAdifAction' => 'IMPORT QSOS FROM ADIF',
-			'operation.import.settingsButton' => 'LISTEN SETTINGS',
-			'operation.import.settingsTitle' => 'LISTEN FOR OTHER APPS',
-			'operation.import.protocolAddressLabel' => 'ADDRESS',
-			'operation.import.protocolPortLabel' => 'PORT',
-			'operation.import.protocolPortInvalid' => 'ENTER A PORT BETWEEN 1 AND 65535',
-			'operation.import.protocolAddressInvalid' => 'ENTER A VALID IP ADDRESS (E.G. 127.0.0.1 OR 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'RECEIVING DATA',
 			'operation.import.protocolStatusNoData' => 'NO DATA RECEIVED RECENTLY',
 			'operation.import.protocolBindError' => ({required Object error}) => 'COULDN\'T START LISTENING: ${error}',
+			'operation.import.protocolPortShared' => 'PORT IN USE BY ANOTHER APP',
 			'operation.import.captureFailed' => ({required Object error}) => 'INCOMING QSOS COULD NOT BE SAVED AND ARE BEING RETRIED: ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ CONTACT BROADCAST',
-			'operation.import.n1mmAddressValue' => 'ANY (BROADCAST)',
-			'operation.import.wsjtxProtocolName' => 'WSJT-X UDP SERVER',
-			'operation.import.helpN1mmSetup' => 'CONFIG → CONFIGURE PORTS, MODE CONTROL… → BROADCAST DATA TAB → CHECK "ENABLE BROADCASTS" FOR CONTACT INFO. SET IP ADDRESS TO 127.0.0.1 IF RUNNING ON THIS SAME COMPUTER, OR 255.255.255.255 TO BROADCAST ON THE CURRENT LOCAL NETWORK.',
-			'operation.import.helpWsjtxSetup' => 'FILE → SETTINGS → REPORTING TAB → UDP SERVER SECTION. SET UDP SERVER TO A MULTICAST ADDRESS SUCH AS 239.239.0.2 AND ENTER THE SAME ADDRESS ABOVE. 127.0.0.1 ALSO WORKS, BUT ONLY WHILE THIS APP IS THE ONLY PROGRAM LISTENING ON THAT PORT: JTALERT, GRIDTRACKER OR ANOTHER COPY OF THIS APP WOULD RECEIVE THE DATA INSTEAD.',
-			'operation.import.listenTitle' => 'LISTEN FOR QSOS FROM OTHER APPS',
-			'operation.import.listenDescriptionOnN1mm' => 'LISTENING FOR N1MM+',
-			'operation.import.listenDescriptionOnWsjtx' => 'LISTENING FOR WSJT-X',
-			'operation.import.listenDescriptionOnBoth' => 'LISTENING FOR N1MM+ AND WSJT-X',
-			'operation.import.listenDescriptionOff' => 'OFF',
-			'operation.import.addToOperationTitle' => 'ADD TO THIS OPERATION',
-			'operation.import.addToOperationDescriptionOn' => 'CAPTURED QSOS ARE ADDED TO THIS OPERATION AS THEY ARRIVE',
-			'operation.import.addToOperationDescriptionOff' => 'CAPTURED QSOS ARE HELD UNTIL YOU TURN THIS ON',
-			'operation.import.pendingSectionTitle' => 'CAPTURED QSOS',
-			'operation.import.pendingEmpty' => 'NOTHING CAPTURED YET',
+			'operation.import.listenFor' => ({required Object program}) => 'LISTEN FOR ${program}',
+			'operation.import.listenerOffer' => ({required Object program}) => 'INSTALL ITS EXTENSION TO CAPTURE THE QSOS ${program} LOGS',
+			'operation.import.heardSectionTitle' => 'QSOS HEARD',
+			'operation.import.senderThisComputer' => 'THIS COMPUTER',
+			'operation.import.senderNetwork' => 'THE NETWORK',
+			'operation.import.senderNothingHeard' => 'NOTHING HEARD',
+			'operation.import.senderComputer' => ({required Object name, required Object address}) => '${name} (${address})',
+			'operation.import.thisDeviceNoAddress' => '(THIS COMPUTER IS ON NO NETWORK)',
+			'operation.import.senderApps' => ({required Object apps, required Object address}) => '${apps} ON ${address}',
+			'operation.import.senderAppsThisComputer' => ({required Object apps}) => '${apps} ON THIS COMPUTER',
+			'operation.import.senderAppsNetwork' => ({required Object apps}) => '${apps} ON THE NETWORK',
+			'operation.import.senderAdded' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} QSO ADDED', other: '${count} QSOS ADDED', ), 
+			'operation.import.senderWaiting' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} QSO WAITING', other: '${count} QSOS WAITING', ), 
+			'operation.import.senderAddToOperation' => 'ADD TO OPERATION',
+			'operation.import.senderStopAdding' => 'STOP ADDING',
 			'operation.import.stationMismatch' => ({required Object call}) => 'LOGGED AS ${call}, NOT THIS OPERATION\'S STATION',
 			'operation.import.discardAction' => 'DISCARD',
-			'operation.import.heldNotice' => ({required Object sender}) => 'A CONTACT FROM ${sender} IS WAITING IN IMPORTS',
-			'operation.import.heldTitle' => ({required Object sender}) => 'WAITING: CONTACTS FROM ${sender}',
-			'operation.import.heldBody' => 'ANOTHER DEVICE ON YOUR NETWORK SENT THESE. ADD THEM IF IT\'S ONE OF YOURS.',
-			'operation.import.heldAddAction' => 'ADD',
-			'operation.import.heldAlwaysAction' => 'ALWAYS ADD FROM THIS DEVICE',
-			'operation.import.allowedSendersTitle' => 'OTHER DEVICES WHOSE CONTACTS ARE ADDED',
-			'operation.import.allowedSenderRemove' => ({required Object sender}) => 'STOP ADDING FROM ${sender}',
+			'operation.import.waitingStatus' => ({required num count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} NEW QSO FROM ${programs}', other: '${count} NEW QSOS FROM ${programs}', ), 
 			'operation.import.gapDialogTitle' => 'INCLUDE EARLIER CAPTURES?',
 			'operation.import.gapDialogBody' => ({required Object count}) => '${count} MORE QSOS WERE CAPTURED EARLIER, BEFORE A GAP IN THE DATA. INCLUDE THEM TOO?',
 			'operation.import.gapDialogRecentOnly' => 'JUST THE RECENT ONES',
@@ -6778,8 +6779,6 @@ extension on TranslationsQro {
 			'map.postcard.share' => 'SHARE',
 			'map.postcard.copy' => 'COPY',
 			'map.postcard.copied' => 'COPIED TO THE CLIPBOARD',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.saved' => ({required Object path}) => 'SAVED TO ${path}',
 			'map.postcard.downloaded' => ({required Object name}) => 'DOWNLOADED ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'SAVED ${count} IMAGES TO ${path}',
@@ -6789,6 +6788,8 @@ extension on TranslationsQro {
 			'map.postcard.saveToPhotos' => 'SAVE TO PHOTOS',
 			'map.postcard.saveToGallery' => 'SAVE TO GALLERY',
 			'map.postcard.saveToFiles' => 'SAVE TO FILES…',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.savedToPhotos' => 'SAVED TO PHOTOS',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'SAVED ${count} IMAGES TO PHOTOS',
 			'map.postcard.savedToGallery' => 'SAVED TO THE GALLERY',
@@ -7292,8 +7293,6 @@ extension on TranslationsQro {
 			'settings.radio.units.kHz' => 'KHZ',
 			'settings.radio.units.kHzPerSecond' => 'KHZ/S',
 			'settings.radio.units.hz' => 'HZ',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.title' => 'CONTROL PTT WITH KEYBOARD',
 			'settings.radio.pttKey.modes.off' => 'NO',
 			'settings.radio.pttKey.modes.toggle' => 'TOGGLE',
@@ -7303,6 +7302,8 @@ extension on TranslationsQro {
 			'settings.radio.pttKey.descriptions.hold' => 'IN PHONE MODES, THE RADIO TRANSMITS WHILE THE PTT KEY IS HELD DOWN, FOR UP TO A MINUTE.',
 			'settings.radio.pttKey.key' => 'PTT KEY',
 			'settings.radio.pttKey.pill' => 'TX',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.transmitting' => 'TRANSMITTING',
 			'settings.radio.smartVfoSnap.title' => 'SMART VFO SNAP',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'AFTER YOU STOP TURNING THE DIAL, ROUNDING THE FREQUENCY TO A SENSIBLE STEP. VOICE MODES ONLY.',
@@ -7806,8 +7807,6 @@ extension on TranslationsQro {
 			'settings.station.reportManufacturerRequired' => 'A MANUFACTURER IS REQUIRED',
 			'settings.station.reportModel' => 'MODEL',
 			'settings.station.reportModelDescription' => 'THE MODEL, AS THE RADIO ITSELF CALLS IT — "IC-7300", "FT-991A".',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportModelRequired' => 'A MODEL IS REQUIRED',
 			'settings.station.reportOutcome' => 'HOW DID IT GO?',
 			'settings.station.reportOutcomeWorks' => 'WORKED WELL',
@@ -7817,6 +7816,8 @@ extension on TranslationsQro {
 			'settings.station.reportComments' => 'COMMENTS',
 			'settings.station.reportCommentsPlaceholder' => 'WHAT WORKED, WHAT DIDN\'T, ANYTHING THAT SURPRISED YOU.',
 			'settings.station.reportHints' => 'TROUBLESHOOTING HINTS',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportHintsPlaceholder' => 'WANT TO SUGGEST SOME TROUBLESHOOTING HINTS FOR OTHER USERS?',
 			'settings.station.reportSend' => 'SEND REPORT',
 			'settings.station.reportSending' => 'SENDING YOUR REPORT…',
@@ -8320,8 +8321,6 @@ extension on TranslationsQro {
 			'settings.station.midi.codings.sign' => 'RELATIVE (SIGN BIT)',
 			'settings.station.midi.codings.absolute' => 'ABSOLUTE KNOB',
 			'settings.station.midi.step' => 'STEP',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.stepCw' => 'CW STEP',
 			'settings.station.midi.pttHold' => 'HOLD',
 			'settings.station.midi.pttToggle' => 'TOGGLE',
@@ -8331,6 +8330,8 @@ extension on TranslationsQro {
 			'settings.station.midi.control.note' => ({required Object number, required Object channel}) => 'NOTE ${number} · CH ${channel}',
 			'settings.station.midi.control.pb' => ({required Object channel}) => 'PITCH BEND · CH ${channel}',
 			'settings.station.midi.targets.vfoCoarse' => 'VFO COARSE',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.vfoFine' => 'VFO FINE',
 			'settings.station.midi.targets.ptt' => 'PTT',
 			'settings.station.midi.targets.power' => 'POWER',
@@ -8834,8 +8835,6 @@ extension on TranslationsQro {
 			'sets.exported' => ({required Object location}) => 'SAVED TO ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'SAVED ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'COULD NOT EXPORT: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importPickerFailed' => ({required Object error}) => 'COULD NOT OPEN THE FILE: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'IMPORTED ${name}',
@@ -8845,6 +8844,8 @@ extension on TranslationsQro {
 			'sets.problemNewerVersion' => 'IT WAS WRITTEN BY A NEWER VERSION OF THE APP',
 			'sets.problemMalformed' => 'PARTS OF IT ARE DAMAGED',
 			'sets.extensionsFolder' => 'EXTENSIONS',
+			_ => null,
+		} ?? switch (path) {
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} COMES FROM THE ${extension} EXTENSION.\nTO MAKE CHANGES, DUPLICATE IT IN ${manage} AND USE THE COPY.',
 			'keyboardShortcuts.title' => 'KEYBOARD SHORTCUTS',
 			'keyboardShortcuts.description' => 'CUSTOMIZE KEY MAPPINGS',

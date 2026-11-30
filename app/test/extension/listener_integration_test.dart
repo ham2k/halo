@@ -7,6 +7,8 @@
 // QSOs only for the caller's own listeners, switched on, under
 // `requiresCapture`.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -34,6 +36,11 @@ class _FakeExtensions implements IntegrationExtensionSource {
   final observed = <String>[];
   final config = <String, Map<String, dynamic>>{};
   Object? failWith;
+  Completer<void>? gate;
+  int configReads = 0;
+
+  /// Panel keys whose settings throw as they are read.
+  final unreadable = <String>{};
 
   _FakeExtensions(this.entries);
 
@@ -59,19 +66,23 @@ class _FakeExtensions implements IntegrationExtensionSource {
   @override
   Future<bool> listenIntegration({required String hookKey, required String integrationKey, required Map<String, dynamic> args}) async {
     told.add(_Told(hookKey, integrationKey, args['on'] as bool, (args['config'] as Map).cast<String, dynamic>()));
+    await gate?.future;
     if (failWith != null) throw failWith!;
     return true;
   }
 
   @override
-  Future<Map<String, dynamic>> readPanelConfig({required String panelKey, required List<Map<String, dynamic>> fields}) async => {...?config[panelKey]};
+  Future<Map<String, dynamic>> readPanelConfig({required String panelKey, required List<Map<String, dynamic>> fields}) async {
+    configReads++;
+    if (unreadable.contains(panelKey)) throw StateError('unreadable');
+    return {...?config[panelKey]};
+  }
 
   @override
   bool canReadRadio(String? hookKey) => false;
 }
 
 class _FakeSwitches extends ChangeNotifier implements ListenerSwitches {
-  bool listening = true;
   final on = <String>{};
 
   @override
@@ -81,16 +92,11 @@ class _FakeSwitches extends ChangeNotifier implements ListenerSwitches {
   bool isOn(String id) => on.contains(id);
 
   @override
-  bool listens(String id) => listening && isOn(id);
+  bool listens(String id) => isOn(id);
 
   @override
   Future<void> setOn(String id, bool value) async {
     value ? on.add(id) : on.remove(id);
-    notifyListeners();
-  }
-
-  void setListening(bool value) {
-    listening = value;
     notifyListeners();
   }
 }
@@ -127,12 +133,12 @@ void main() {
     service.dispose();
   });
 
-  test('listening turned off app-wide tells each listening listener off, and back on tells it on', () async {
+  test('a listener switched off is told off, and switched back on is told on', () async {
     switches.on.add(_n1mm);
     final service = await start([_listener('n1mm')]);
-    switches.setListening(false);
+    await switches.setOn(_n1mm, false);
     await _settle();
-    switches.setListening(true);
+    await switches.setOn(_n1mm, true);
     await _settle();
     expect(extensions.told.map((t) => '$t'), ['n1mm on null', 'n1mm off null', 'n1mm on null']);
 
@@ -148,6 +154,59 @@ void main() {
     extensions.runtimeGeneration.value++;
     await _settle();
     expect(extensions.told.map((t) => '$t'), ['n1mm on null', 'n1mm on null']);
+    service.dispose();
+  });
+
+  test('a runtime restarting while a listener is told still has it told', () async {
+    switches.on.add(_n1mm);
+    extensions = _FakeExtensions([_listener('n1mm')])..gate = Completer<void>();
+    final service = IntegrationService(extensions, writeLocalData: (_, _) async {}, listenerSwitches: switches);
+    await service.refresh();
+    await _settle();
+    expect(extensions.told, hasLength(1));
+
+    extensions.runtimeGeneration.value++;
+    await service.refresh();
+    extensions.gate!.complete();
+    await _settle();
+    // Recorded as told by the old runtime, the new one would never be told,
+    // and would capture nothing until the operator flicked its switch.
+    expect(extensions.told.map((t) => '$t'), ['n1mm on null', 'n1mm on null']);
+    service.dispose();
+  });
+
+  test('an operation opening or a catalog refresh that changes no listener reads no settings', () async {
+    switches.on.add(_n1mm);
+    final service = await start([_listener('n1mm')]);
+    final reads = extensions.configReads;
+    await service.refresh();
+    service.openFeed().update(
+      PanelRenderContext(
+        operation: Operation(uuid: 'op-1', data: const {}),
+      ),
+    );
+    await _settle();
+    expect(extensions.configReads, reads, reason: 'each read is a call into the extension runtime');
+    expect(extensions.told, hasLength(1));
+    service.dispose();
+  });
+
+  // Told once another is, a listener whose settings could not be read
+  // would look like one already listening: the next setting to move must
+  // ask it again, or it hears nothing all session with its switch on.
+  test('a listener whose settings could not be read is asked again as the settings next move', () async {
+    const wsjtx = 'integration:ham2k-listen:wsjtx';
+    switches.on.addAll([_n1mm, wsjtx]);
+    extensions = _FakeExtensions([_listener('n1mm'), _listener('wsjtx')])..unreadable.add(wsjtx);
+    final service = IntegrationService(extensions, writeLocalData: (_, _) async {}, listenerSwitches: switches);
+    await service.refresh();
+    await _settle();
+    expect(extensions.told.map((t) => '$t'), ['n1mm on null']);
+
+    extensions.unreadable.clear();
+    switches.notifyListeners();
+    await _settle();
+    expect(extensions.told.map((t) => '$t'), ['n1mm on null', 'wsjtx on null']);
     service.dispose();
   });
 
@@ -171,13 +230,12 @@ void main() {
     switches.on.add(_n1mm);
     final service = await start([_listener('n1mm')]);
     final listener = service.listeners.single;
-    service.setListenerStatus(listener, heard: false, setsError: true, error: 'port taken');
-    service.setListenerStatus(listener, heard: true, setsError: false);
-    expect(service.listenerStatus[_n1mm]?.error, 'port taken', reason: 'hearing the program leaves the error until the extension clears it');
+    service.setListenerError(listener, 'port taken');
+    expect(service.listenerErrors[_n1mm], 'port taken');
 
-    switches.setListening(false);
+    await switches.setOn(_n1mm, false);
     await _settle();
-    expect(service.listenerStatus[_n1mm], isNull);
+    expect(service.listenerErrors[_n1mm], isNull);
     service.dispose();
   });
 
@@ -189,7 +247,8 @@ void main() {
     await service.refresh();
     await _settle();
     expect(extensions.told, hasLength(1), reason: 'a hook that throws on every call throws on a retry too');
-    switches.setListening(false);
+    expect(service.listenerErrors[_n1mm], contains('boom'), reason: 'its row must not look healthy while it listens to nothing');
+    await switches.setOn(_n1mm, false);
     await _settle();
     expect(extensions.told.map((t) => '$t').last, 'n1mm off null');
     service.dispose();
@@ -255,10 +314,34 @@ void main() {
       expect(captured, ['replace known W1AW', 'delete gone']);
     });
 
+    test('an edit carries the protocols its bundle may listen to, and only those', () async {
+      calls.allow([
+        ExtensionInfo(
+          key: 'ham2k-listen',
+          file: 'ham2k-listen.js',
+          core: false,
+          name: 'ham2k-listen',
+          requiresCapture: true,
+          protocols: const {
+            'n1mm': ['listen'],
+            'pstrotator': ['transmit'],
+          },
+        ),
+      ]);
+      await calls.handle('captureReplace', {'extensionKey': 'ham2k-listen', 'integrationKey': 'n1mm', 'dedupeKey': 'known', 'qso': qso});
+      await calls.handle('captureDelete', {'extensionKey': 'ham2k-listen', 'integrationKey': 'n1mm', 'dedupeKey': 'known'});
+      // Following a protocol it may only send would let it edit contacts it
+      // could never have heard.
+      expect(captured, ['replace known W1AW following n1mm', 'delete known following n1mm']);
+    });
+
+    // A status without `error` says nothing: taken as null, it would clear
+    // the error the row shows.
     test('a status clears an error only when it names one', () async {
-      await calls.handle('captureStatus', {'extensionKey': 'ham2k-listen', 'integrationKey': 'n1mm', 'heard': true});
+      await calls.handle('captureStatus', {'extensionKey': 'ham2k-listen', 'integrationKey': 'n1mm'});
+      await calls.handle('captureStatus', {'extensionKey': 'ham2k-listen', 'integrationKey': 'n1mm', 'error': 'port taken'});
       await calls.handle('captureStatus', {'extensionKey': 'ham2k-listen', 'integrationKey': 'n1mm', 'error': null});
-      expect(statuses, ['heard keeps', 'quiet null']);
+      expect(statuses, ['port taken', 'null']);
     });
 
     test('the web build has no listening', () async {
@@ -294,18 +377,17 @@ class _Sink implements CaptureSink {
   }
 
   @override
-  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso) async {
-    captured.add('replace $dedupeKey ${(qso['their'] as Map)['call']}');
+  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso, {Set<String> following = const {}}) async {
+    captured.add('replace $dedupeKey ${(qso['their'] as Map)['call']}${following.isEmpty ? '' : ' following ${following.join(',')}'}');
     return dedupeKey == 'known';
   }
 
   @override
-  Future<bool> delete(WatcherDefinition listener, String dedupeKey) async {
-    captured.add('delete $dedupeKey');
+  Future<bool> delete(WatcherDefinition listener, String dedupeKey, {Set<String> following = const {}}) async {
+    captured.add('delete $dedupeKey${following.isEmpty ? '' : ' following ${following.join(',')}'}');
     return dedupeKey == 'known';
   }
 
   @override
-  void status(WatcherDefinition listener, {required bool heard, required bool setsError, String? error}) =>
-      statuses.add('${heard ? 'heard' : 'quiet'} ${setsError ? '$error' : 'keeps'}');
+  void status(WatcherDefinition listener, {String? error}) => statuses.add('$error');
 }

@@ -53,7 +53,7 @@ void main() {
 
   test('a datagram delivered twice at once logs its QSO once', () async {
     final op = await operations.create(stationCall: 'KI2D');
-    listener.setReceivingOperation(op.uuid);
+    await listener.startAdding(wsjtxSource, null, op.uuid);
     final qso = {
       'their': {'call': 'W1AW'},
       'band': '20m',

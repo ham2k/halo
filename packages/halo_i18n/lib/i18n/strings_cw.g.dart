@@ -106,6 +106,7 @@ class _Translations$common$cw extends Translations$common$en {
 	@override String get copyDetails => '—·—· ——— ·——· —·—— / —·· · — ·— ·· ·—·· ···';
 	@override String get expand => '· —··— ·——· ·— —· —··';
 	@override String get collapse => '—·—· ——— ·—·· ·—·· ·— ·——· ··· ·';
+	@override late final _Translations$common$list$cw list = _Translations$common$list$cw._(_root);
 }
 
 // Path: onboarding
@@ -1643,6 +1644,17 @@ class _Translations$fileOpen$cw extends Translations$fileOpen$en {
 	@override String get importChaseClaims => '·· —— ·——· ——— ·—· — / ·· —· — ——— / —·—· ···· ·— ··· ·· —· ——·';
 }
 
+// Path: common.list
+class _Translations$common$list$cw extends Translations$common$list$en {
+	_Translations$common$list$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String two({required Object first, required Object second}) => '${first} / ·—··· / ${second}';
+	@override String more({required Object first, required Object rest}) => '${first} ——··—— / ${rest}';
+}
+
 // Path: home.nav
 class _Translations$home$nav$cw extends Translations$home$nav$en {
 	_Translations$home$nav$cw._(TranslationsCw root) : this._root = root, super.internal(root);
@@ -2250,40 +2262,38 @@ class _Translations$operation$import$cw extends Translations$operation$import$en
 	@override String integrationSettingsButton({required Object title}) => '${title} / ··· · — — ·· —· ——· ···';
 	@override String get manageIntegrationExtensions => '—— ·— —· ·— ——· · / —·—— ——— ··— ·—· / ·· —· — · ——· ·—· ·— — ·· ——— —· / · —··— — · —· ··· ·· ——— —· ··· …';
 	@override String get importAdifAction => '·· —— ·——· ——— ·—· — / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ·— —·· ·· ··—·';
-	@override String get settingsButton => '·—·· ·· ··· — · —· / ··· · — — ·· —· ——· ···';
-	@override String get settingsTitle => '·—·· ·· ··· — · —· / ··—· ——— ·—· / ——— — ···· · ·—· / ·— ·——· ·——· ···';
-	@override String get protocolAddressLabel => '·— —·· —·· ·—· · ··· ···';
-	@override String get protocolPortLabel => '·——· ——— ·—· —';
-	@override String get protocolPortInvalid => '· —· — · ·—· / ·— / ·——· ——— ·—· — / —··· · — ·—— · · —· / ·———— / ·— —· —·· / —···· ····· ····· ···—— ·····';
-	@override String get protocolAddressInvalid => '· —· — · ·—· / ·— / ···— ·— ·—·· ·· —·· / ·· ·——· / ·— —·· —·· ·—· · ··· ··· / —·——· · ·—·—·— ——· ·—·—·— / ·———— ··——— ——··· ·—·—·— ————— ·—·—·— ————— ·—·—·— ·———— / ——— ·—· / ··——— ···—— ————· ·—·—·— ··——— ···—— ————· ·—·—·— ————— ·—·—·— ··——— —·——·—';
 	@override String get protocolStatusReceiving => '·—· · —·—· · ·· ···— ·· —· ——· / —·· ·— — ·—';
 	@override String get protocolStatusNoData => '—· ——— / —·· ·— — ·— / ·—· · —·—· · ·· ···— · —·· / ·—· · —·—· · —· — ·—·· —·——';
 	@override String protocolBindError({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ··· — ·— ·—· — / ·—·· ·· ··· — · —· ·· —· ——· ———··· / ${error}';
+	@override String get protocolPortShared => '·——· ——— ·—· — / ·· —· / ··— ··· · / —··· —·—— / ·— —· ——— — ···· · ·—· / ·— ·——· ·——·';
 	@override String captureFailed({required Object error}) => '·· —· —·—· ——— —— ·· —· ——· / ——·— ··· ——— ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· / ·— —· —·· / ·— ·—· · / —··· · ·· —· ——· / ·—· · — ·—· ·· · —·· ———··· / ${error}';
-	@override String get n1mmProtocolName => '—· ·———— —— —— ·—·—· / —·—· ——— —· — ·— —·—· — / —··· ·—· ——— ·— —·· —·—· ·— ··· —';
-	@override String get n1mmAddressValue => '·— —· —·—— / —·——· —··· ·—· ——— ·— —·· —·—· ·— ··· — —·——·—';
-	@override String get wsjtxProtocolName => '·—— ··· ·——— — —····— —··— / ··— —·· ·——· / ··· · ·—· ···— · ·—·';
-	@override String get helpN1mmSetup => '—·—· ——— —· ··—· ·· ——· / → / —·—· ——— —· ··—· ·· ——· ··— ·—· · / ·——· ——— ·—· — ··· ——··—— / —— ——— —·· · / —·—· ——— —· — ·—· ——— ·—·· … / → / —··· ·—· ——— ·— —·· —·—· ·— ··· — / —·· ·— — ·— / — ·— —··· / → / —·—· ···· · —·—· —·— / ·—··—· · —· ·— —··· ·—·· · / —··· ·—· ——— ·— —·· —·—· ·— ··· — ··· ·—··—· / ··—· ——— ·—· / —·—· ——— —· — ·— —·—· — / ·· —· ··—· ——— ·—·—·— / ··· · — / ·· ·——· / ·— —·· —·· ·—· · ··· ··· / — ——— / ·———— ··——— ——··· ·—·—·— ————— ·—·—·— ————— ·—·—·— ·———— / ·· ··—· / ·—· ··— —· —· ·· —· ——· / ——— —· / — ···· ·· ··· / ··· ·— —— · / —·—· ——— —— ·——· ··— — · ·—· ——··—— / ——— ·—· / ··——— ····· ····· ·—·—·— ··——— ····· ····· ·—·—·— ··——— ····· ····· ·—·—·— ··——— ····· ····· / — ——— / —··· ·—· ——— ·— —·· —·—· ·— ··· — / ——— —· / — ···· · / —·—· ··— ·—· ·—· · —· — / ·—·· ——— —·—· ·— ·—·· / —· · — ·—— ——— ·—· —·— ·—·—·—';
-	@override String get helpWsjtxSetup => '··—· ·· ·—·· · / → / ··· · — — ·· —· ——· ··· / → / ·—· · ·——· ——— ·—· — ·· —· ——· / — ·— —··· / → / ··— —·· ·——· / ··· · ·—· ···— · ·—· / ··· · —·—· — ·· ——— —· ·—·—·— / ··· · — / ··— —·· ·——· / ··· · ·—· ···— · ·—· / — ——— / ·— / —— ··— ·—·· — ·· —·—· ·— ··· — / ·— —·· —·· ·—· · ··· ··· / ··· ··— —·—· ···· / ·— ··· / ··——— ···—— ————· ·—·—·— ··——— ···—— ————· ·—·—·— ————— ·—·—·— ··——— / ·— —· —·· / · —· — · ·—· / — ···· · / ··· ·— —— · / ·— —·· —·· ·—· · ··· ··· / ·— —··· ——— ···— · ·—·—·— / ·———— ··——— ——··· ·—·—·— ————— ·—·—·— ————— ·—·—·— ·———— / ·— ·—·· ··· ——— / ·—— ——— ·—· —·— ··· ——··—— / —··· ··— — / ——— —· ·—·· —·—— / ·—— ···· ·· ·—·· · / — ···· ·· ··· / ·— ·——· ·——· / ·· ··· / — ···· · / ——— —· ·—·· —·—— / ·——· ·—· ——— ——· ·—· ·— —— / ·—·· ·· ··· — · —· ·· —· ——· / ——— —· / — ···· ·— — / ·——· ——— ·—· — ———··· / ·——— — ·— ·—·· · ·—· — ——··—— / ——· ·—· ·· —·· — ·—· ·— —·—· —·— · ·—· / ——— ·—· / ·— —· ——— — ···· · ·—· / —·—· ——— ·——· —·—— / ——— ··—· / — ···· ·· ··· / ·— ·——· ·——· / ·—— ——— ··— ·—·· —·· / ·—· · —·—· · ·· ···— · / — ···· · / —·· ·— — ·— / ·· —· ··· — · ·— —·· ·—·—·—';
-	@override String get listenTitle => '·—·· ·· ··· — · —· / ··—· ——— ·—· / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ——— — ···· · ·—· / ·— ·——· ·——· ···';
-	@override String get listenDescriptionOnN1mm => '·—·· ·· ··· — · —· ·· —· ——· / ··—· ——— ·—· / —· ·———— —— —— ·—·—·';
-	@override String get listenDescriptionOnWsjtx => '·—·· ·· ··· — · —· ·· —· ——· / ··—· ——— ·—· / ·—— ··· ·——— — —····— —··—';
-	@override String get listenDescriptionOnBoth => '·—·· ·· ··· — · —· ·· —· ——· / ··—· ——— ·—· / —· ·———— —— —— ·—·—· / ·— —· —·· / ·—— ··· ·——— — —····— —··—';
-	@override String get listenDescriptionOff => '——— ··—· ··—·';
-	@override String get addToOperationTitle => '·— —·· —·· / — ——— / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·';
-	@override String get addToOperationDescriptionOn => '—·—· ·— ·——· — ··— ·—· · —·· / ——·— ··· ——— ··· / ·— ·—· · / ·— —·· —·· · —·· / — ——— / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·— ··· / — ···· · —·—— / ·— ·—· ·—· ·· ···— ·';
-	@override String get addToOperationDescriptionOff => '—·—· ·— ·——· — ··— ·—· · —·· / ——·— ··· ——— ··· / ·— ·—· · / ···· · ·—·· —·· / ··— —· — ·· ·—·· / —·—— ——— ··— / — ··— ·—· —· / — ···· ·· ··· / ——— —·';
-	@override String get pendingSectionTitle => '—·—· ·— ·——· — ··— ·—· · —·· / ——·— ··· ——— ···';
-	@override String get pendingEmpty => '—· ——— — ···· ·· —· ——· / —·—· ·— ·——· — ··— ·—· · —·· / —·—— · —';
+	@override String listenFor({required Object program}) => '·—·· ·· ··· — · —· / ··—· ——— ·—· / ${program}';
+	@override String listenerOffer({required Object program}) => '·· —· ··· — ·— ·—·· ·—·· / ·· — ··· / · —··— — · —· ··· ·· ——— —· / — ——— / —·—· ·— ·——· — ··— ·—· · / — ···· · / ——·— ··· ——— ··· / ${program} / ·—·· ——— ——· ···';
+	@override String get heardSectionTitle => '——·— ··· ——— ··· / ···· · ·— ·—· —··';
+	@override String get senderThisComputer => '— ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
+	@override String get senderNetwork => '— ···· · / —· · — ·—— ——— ·—· —·—';
+	@override String get senderNothingHeard => '—· ——— — ···· ·· —· ——· / ···· · ·— ·—· —··';
+	@override String senderComputer({required Object name, required Object address}) => '${name} / —·——· ${address} —·——·—';
+	@override String get thisDeviceNoAddress => '—·——· — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· / ·· ··· / ——— —· / —· ——— / —· · — ·—— ——— ·—· —·— —·——·—';
+	@override String senderApps({required Object apps, required Object address}) => '${apps} / ——— —· / ${address}';
+	@override String senderAppsThisComputer({required Object apps}) => '${apps} / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
+	@override String senderAppsNetwork({required Object apps}) => '${apps} / ——— —· / — ···· · / —· · — ·—— ——— ·—· —·—';
+	@override String senderAdded({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${count} / ——·— ··· ——— / ·— —·· —·· · —··',
+		other: '${count} / ——·— ··· ——— ··· / ·— —·· —·· · —··',
+	);
+	@override String senderWaiting({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${count} / ——·— ··· ——— / ·—— ·— ·· — ·· —· ——·',
+		other: '${count} / ——·— ··· ——— ··· / ·—— ·— ·· — ·· —· ——·',
+	);
+	@override String get senderAddToOperation => '·— —·· —·· / — ——— / ——— ·——· · ·—· ·— — ·· ——— —·';
+	@override String get senderStopAdding => '··· — ——— ·——· / ·— —·· —·· ·· —· ——·';
 	@override String stationMismatch({required Object call}) => '·—·· ——— ——· ——· · —·· / ·— ··· / ${call} ——··—— / —· ——— — / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· ·————· ··· / ··· — ·— — ·· ——— —·';
 	@override String get discardAction => '—·· ·· ··· —·—· ·— ·—· —··';
-	@override String heldNotice({required Object sender}) => '·— / —·—· ——— —· — ·— —·—· — / ··—· ·—· ——— —— / ${sender} / ·· ··· / ·—— ·— ·· — ·· —· ——· / ·· —· / ·· —— ·——· ——— ·—· — ···';
-	@override String heldTitle({required Object sender}) => '·—— ·— ·· — ·· —· ——· ———··· / —·—· ——— —· — ·— —·—· — ··· / ··—· ·—· ——— —— / ${sender}';
-	@override String get heldBody => '·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· · / ——— —· / —·—— ——— ··— ·—· / —· · — ·—— ——— ·—· —·— / ··· · —· — / — ···· · ··· · ·—·—·— / ·— —·· —·· / — ···· · —— / ·· ··—· / ·· — ·————· ··· / ——— —· · / ——— ··—· / —·—— ——— ··— ·—· ··· ·—·—·—';
-	@override String get heldAddAction => '·— —·· —··';
-	@override String get heldAlwaysAction => '·— ·—·· ·—— ·— —·—— ··· / ·— —·· —·· / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· ·';
-	@override String get allowedSendersTitle => '——— — ···· · ·—· / —·· · ···— ·· —·—· · ··· / ·—— ···· ——— ··· · / —·—· ——— —· — ·— —·—· — ··· / ·— ·—· · / ·— —·· —·· · —··';
-	@override String allowedSenderRemove({required Object sender}) => '··· — ——— ·——· / ·— —·· —·· ·· —· ——· / ··—· ·—· ——— —— / ${sender}';
+	@override String waitingStatus({required num count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${count} / —· · ·—— / ——·— ··· ——— / ··—· ·—· ——— —— / ${programs}',
+		other: '${count} / —· · ·—— / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ${programs}',
+	);
 	@override String get gapDialogTitle => '·· —· —·—· ·—·· ··— —·· · / · ·— ·—· ·—·· ·· · ·—· / —·—· ·— ·——· — ··— ·—· · ··· ··——··';
 	@override String gapDialogBody({required Object count}) => '${count} / —— ——— ·—· · / ——·— ··· ——— ··· / ·—— · ·—· · / —·—· ·— ·——· — ··— ·—· · —·· / · ·— ·—· ·—·· ·· · ·—· ——··—— / —··· · ··—· ——— ·—· · / ·— / ——· ·— ·——· / ·· —· / — ···· · / —·· ·— — ·— ·—·—·— / ·· —· —·—· ·—·· ··— —·· · / — ···· · —— / — ——— ——— ··——··';
 	@override String get gapDialogRecentOnly => '·——— ··— ··· — / — ···· · / ·—· · —·—· · —· — / ——— —· · ···';
@@ -5767,6 +5777,8 @@ extension on TranslationsCw {
 			'common.copyDetails' => '—·—· ——— ·——· —·—— / —·· · — ·— ·· ·—·· ···',
 			'common.expand' => '· —··— ·——· ·— —· —··',
 			'common.collapse' => '—·—· ——— ·—·· ·—·· ·— ·——· ··· ·',
+			'common.list.two' => ({required Object first, required Object second}) => '${first} / ·—··· / ${second}',
+			'common.list.more' => ({required Object first, required Object rest}) => '${first} ——··—— / ${rest}',
 			'onboarding.welcomeTitle' => '·—— · ·—·· —·—· ——— —— · / — ——— / ···· ·— —— ··——— —·— / ·——· ——— ·—· — ·— —··· ·—·· · / ·—·· ——— ——· ——· · ·—· —·—·——',
 			'onboarding.welcomeTitleDesktop' => '·—— · ·—·· —·—· ——— —— · / — ——— / ···· ·— —— ··——— —·— / ·——· ——— ·—— · ·—· / ·—·· ——— ——· ——· · ·—· —·—·——',
 			'onboarding.welcomeBody' => '·—— · / ···· ·— ···— · / ·— / ··—· · ·—— / ——·— ··— · ··· — ·· ——— —· ··· / — ——— / ···· · ·—·· ·——· / ··— ··· / —··· · — — · ·—· / ··· ··— ·· — / —·—— ——— ··— ·—· / —· · · —·· ··· ·—·—·—',
@@ -6262,10 +6274,10 @@ extension on TranslationsCw {
 			'operation.layout.title' => '·— —·· —·· / ·— / ·——· ·— —· · ·—··',
 			'operation.layout.availableSection' => '·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·——· ·— —· · ·—·· ···',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} / ··· · — — ·· —· ——· ···',
-			'operation.layout.panelSettingsAction' => '·——· ·— —· · ·—·· / ··· · — — ·· —· ——· ···',
-			'operation.layout.panelImportFile' => '·· —— ·——· ——— ·—· — / ··—· ·—· ——— —— / ··—· ·· ·—·· · …',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.panelSettingsAction' => '·——· ·— —· · ·—·· / ··· · — — ·· —· ——· ···',
+			'operation.layout.panelImportFile' => '·· —— ·——· ——— ·—· — / ··—· ·—· ——— —— / ··—· ·· ·—·· · …',
 			'operation.layout.panelExportFile' => '· —··— ·——· ——— ·—· — / — ——— / ··—· ·· ·—·· · …',
 			'operation.layout.panelFileSaved' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ··· ·— ···— · / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
@@ -6700,40 +6712,29 @@ extension on TranslationsCw {
 			'operation.import.integrationSettingsButton' => ({required Object title}) => '${title} / ··· · — — ·· —· ——· ···',
 			'operation.import.manageIntegrationExtensions' => '—— ·— —· ·— ——· · / —·—— ——— ··— ·—· / ·· —· — · ——· ·—· ·— — ·· ——— —· / · —··— — · —· ··· ·· ——— —· ··· …',
 			'operation.import.importAdifAction' => '·· —— ·——· ——— ·—· — / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ·— —·· ·· ··—·',
-			'operation.import.settingsButton' => '·—·· ·· ··· — · —· / ··· · — — ·· —· ——· ···',
-			'operation.import.settingsTitle' => '·—·· ·· ··· — · —· / ··—· ——— ·—· / ——— — ···· · ·—· / ·— ·——· ·——· ···',
-			'operation.import.protocolAddressLabel' => '·— —·· —·· ·—· · ··· ···',
-			'operation.import.protocolPortLabel' => '·——· ——— ·—· —',
-			'operation.import.protocolPortInvalid' => '· —· — · ·—· / ·— / ·——· ——— ·—· — / —··· · — ·—— · · —· / ·———— / ·— —· —·· / —···· ····· ····· ···—— ·····',
-			'operation.import.protocolAddressInvalid' => '· —· — · ·—· / ·— / ···— ·— ·—·· ·· —·· / ·· ·——· / ·— —·· —·· ·—· · ··· ··· / —·——· · ·—·—·— ——· ·—·—·— / ·———— ··——— ——··· ·—·—·— ————— ·—·—·— ————— ·—·—·— ·———— / ——— ·—· / ··——— ···—— ————· ·—·—·— ··——— ···—— ————· ·—·—·— ————— ·—·—·— ··——— —·——·—',
 			'operation.import.protocolStatusReceiving' => '·—· · —·—· · ·· ···— ·· —· ——· / —·· ·— — ·—',
 			'operation.import.protocolStatusNoData' => '—· ——— / —·· ·— — ·— / ·—· · —·—· · ·· ···— · —·· / ·—· · —·—· · —· — ·—·· —·——',
 			'operation.import.protocolBindError' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ··· — ·— ·—· — / ·—·· ·· ··· — · —· ·· —· ——· ———··· / ${error}',
+			'operation.import.protocolPortShared' => '·——· ——— ·—· — / ·· —· / ··— ··· · / —··· —·—— / ·— —· ——— — ···· · ·—· / ·— ·——· ·——·',
 			'operation.import.captureFailed' => ({required Object error}) => '·· —· —·—· ——— —— ·· —· ——· / ——·— ··· ——— ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· / ·— —· —·· / ·— ·—· · / —··· · ·· —· ——· / ·—· · — ·—· ·· · —·· ———··· / ${error}',
-			'operation.import.n1mmProtocolName' => '—· ·———— —— —— ·—·—· / —·—· ——— —· — ·— —·—· — / —··· ·—· ——— ·— —·· —·—· ·— ··· —',
-			'operation.import.n1mmAddressValue' => '·— —· —·—— / —·——· —··· ·—· ——— ·— —·· —·—· ·— ··· — —·——·—',
-			'operation.import.wsjtxProtocolName' => '·—— ··· ·——— — —····— —··— / ··— —·· ·——· / ··· · ·—· ···— · ·—·',
-			'operation.import.helpN1mmSetup' => '—·—· ——— —· ··—· ·· ——· / → / —·—· ——— —· ··—· ·· ——· ··— ·—· · / ·——· ——— ·—· — ··· ——··—— / —— ——— —·· · / —·—· ——— —· — ·—· ——— ·—·· … / → / —··· ·—· ——— ·— —·· —·—· ·— ··· — / —·· ·— — ·— / — ·— —··· / → / —·—· ···· · —·—· —·— / ·—··—· · —· ·— —··· ·—·· · / —··· ·—· ——— ·— —·· —·—· ·— ··· — ··· ·—··—· / ··—· ——— ·—· / —·—· ——— —· — ·— —·—· — / ·· —· ··—· ——— ·—·—·— / ··· · — / ·· ·——· / ·— —·· —·· ·—· · ··· ··· / — ——— / ·———— ··——— ——··· ·—·—·— ————— ·—·—·— ————— ·—·—·— ·———— / ·· ··—· / ·—· ··— —· —· ·· —· ——· / ——— —· / — ···· ·· ··· / ··· ·— —— · / —·—· ——— —— ·——· ··— — · ·—· ——··—— / ——— ·—· / ··——— ····· ····· ·—·—·— ··——— ····· ····· ·—·—·— ··——— ····· ····· ·—·—·— ··——— ····· ····· / — ——— / —··· ·—· ——— ·— —·· —·—· ·— ··· — / ——— —· / — ···· · / —·—· ··— ·—· ·—· · —· — / ·—·· ——— —·—· ·— ·—·· / —· · — ·—— ——— ·—· —·— ·—·—·—',
-			'operation.import.helpWsjtxSetup' => '··—· ·· ·—·· · / → / ··· · — — ·· —· ——· ··· / → / ·—· · ·——· ——— ·—· — ·· —· ——· / — ·— —··· / → / ··— —·· ·——· / ··· · ·—· ···— · ·—· / ··· · —·—· — ·· ——— —· ·—·—·— / ··· · — / ··— —·· ·——· / ··· · ·—· ···— · ·—· / — ——— / ·— / —— ··— ·—·· — ·· —·—· ·— ··· — / ·— —·· —·· ·—· · ··· ··· / ··· ··— —·—· ···· / ·— ··· / ··——— ···—— ————· ·—·—·— ··——— ···—— ————· ·—·—·— ————— ·—·—·— ··——— / ·— —· —·· / · —· — · ·—· / — ···· · / ··· ·— —— · / ·— —·· —·· ·—· · ··· ··· / ·— —··· ——— ···— · ·—·—·— / ·———— ··——— ——··· ·—·—·— ————— ·—·—·— ————— ·—·—·— ·———— / ·— ·—·· ··· ——— / ·—— ——— ·—· —·— ··· ——··—— / —··· ··— — / ——— —· ·—·· —·—— / ·—— ···· ·· ·—·· · / — ···· ·· ··· / ·— ·——· ·——· / ·· ··· / — ···· · / ——— —· ·—·· —·—— / ·——· ·—· ——— ——· ·—· ·— —— / ·—·· ·· ··· — · —· ·· —· ——· / ——— —· / — ···· ·— — / ·——· ——— ·—· — ———··· / ·——— — ·— ·—·· · ·—· — ——··—— / ——· ·—· ·· —·· — ·—· ·— —·—· —·— · ·—· / ——— ·—· / ·— —· ——— — ···· · ·—· / —·—· ——— ·——· —·—— / ——— ··—· / — ···· ·· ··· / ·— ·——· ·——· / ·—— ——— ··— ·—·· —·· / ·—· · —·—· · ·· ···— · / — ···· · / —·· ·— — ·— / ·· —· ··· — · ·— —·· ·—·—·—',
-			'operation.import.listenTitle' => '·—·· ·· ··· — · —· / ··—· ——— ·—· / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ——— — ···· · ·—· / ·— ·——· ·——· ···',
-			'operation.import.listenDescriptionOnN1mm' => '·—·· ·· ··· — · —· ·· —· ——· / ··—· ——— ·—· / —· ·———— —— —— ·—·—·',
-			'operation.import.listenDescriptionOnWsjtx' => '·—·· ·· ··· — · —· ·· —· ——· / ··—· ——— ·—· / ·—— ··· ·——— — —····— —··—',
-			'operation.import.listenDescriptionOnBoth' => '·—·· ·· ··· — · —· ·· —· ——· / ··—· ——— ·—· / —· ·———— —— —— ·—·—· / ·— —· —·· / ·—— ··· ·——— — —····— —··—',
-			'operation.import.listenDescriptionOff' => '——— ··—· ··—·',
-			'operation.import.addToOperationTitle' => '·— —·· —·· / — ——— / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
-			'operation.import.addToOperationDescriptionOn' => '—·—· ·— ·——· — ··— ·—· · —·· / ——·— ··· ——— ··· / ·— ·—· · / ·— —·· —·· · —·· / — ——— / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·— ··· / — ···· · —·—— / ·— ·—· ·—· ·· ···— ·',
-			'operation.import.addToOperationDescriptionOff' => '—·—· ·— ·——· — ··— ·—· · —·· / ——·— ··· ——— ··· / ·— ·—· · / ···· · ·—·· —·· / ··— —· — ·· ·—·· / —·—— ——— ··— / — ··— ·—· —· / — ···· ·· ··· / ——— —·',
-			'operation.import.pendingSectionTitle' => '—·—· ·— ·——· — ··— ·—· · —·· / ——·— ··· ——— ···',
-			'operation.import.pendingEmpty' => '—· ——— — ···· ·· —· ——· / —·—· ·— ·——· — ··— ·—· · —·· / —·—— · —',
+			'operation.import.listenFor' => ({required Object program}) => '·—·· ·· ··· — · —· / ··—· ——— ·—· / ${program}',
+			'operation.import.listenerOffer' => ({required Object program}) => '·· —· ··· — ·— ·—·· ·—·· / ·· — ··· / · —··— — · —· ··· ·· ——— —· / — ——— / —·—· ·— ·——· — ··— ·—· · / — ···· · / ——·— ··· ——— ··· / ${program} / ·—·· ——— ——· ···',
+			'operation.import.heardSectionTitle' => '——·— ··· ——— ··· / ···· · ·— ·—· —··',
+			'operation.import.senderThisComputer' => '— ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
+			'operation.import.senderNetwork' => '— ···· · / —· · — ·—— ——— ·—· —·—',
+			'operation.import.senderNothingHeard' => '—· ——— — ···· ·· —· ——· / ···· · ·— ·—· —··',
+			'operation.import.senderComputer' => ({required Object name, required Object address}) => '${name} / —·——· ${address} —·——·—',
+			'operation.import.thisDeviceNoAddress' => '—·——· — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· / ·· ··· / ——— —· / —· ——— / —· · — ·—— ——— ·—· —·— —·——·—',
+			'operation.import.senderApps' => ({required Object apps, required Object address}) => '${apps} / ——— —· / ${address}',
+			'operation.import.senderAppsThisComputer' => ({required Object apps}) => '${apps} / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
+			'operation.import.senderAppsNetwork' => ({required Object apps}) => '${apps} / ——— —· / — ···· · / —· · — ·—— ——— ·—· —·—',
+			'operation.import.senderAdded' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·— ··· ——— / ·— —·· —·· · —··', other: '${count} / ——·— ··· ——— ··· / ·— —·· —·· · —··', ), 
+			'operation.import.senderWaiting' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·— ··· ——— / ·—— ·— ·· — ·· —· ——·', other: '${count} / ——·— ··· ——— ··· / ·—— ·— ·· — ·· —· ——·', ), 
+			'operation.import.senderAddToOperation' => '·— —·· —·· / — ——— / ——— ·——· · ·—· ·— — ·· ——— —·',
+			'operation.import.senderStopAdding' => '··· — ——— ·——· / ·— —·· —·· ·· —· ——·',
 			'operation.import.stationMismatch' => ({required Object call}) => '·—·· ——— ——· ——· · —·· / ·— ··· / ${call} ——··—— / —· ——— — / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· ·————· ··· / ··· — ·— — ·· ——— —·',
 			'operation.import.discardAction' => '—·· ·· ··· —·—· ·— ·—· —··',
-			'operation.import.heldNotice' => ({required Object sender}) => '·— / —·—· ——— —· — ·— —·—· — / ··—· ·—· ——— —— / ${sender} / ·· ··· / ·—— ·— ·· — ·· —· ——· / ·· —· / ·· —— ·——· ——— ·—· — ···',
-			'operation.import.heldTitle' => ({required Object sender}) => '·—— ·— ·· — ·· —· ——· ———··· / —·—· ——— —· — ·— —·—· — ··· / ··—· ·—· ——— —— / ${sender}',
-			'operation.import.heldBody' => '·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· · / ——— —· / —·—— ——— ··— ·—· / —· · — ·—— ——— ·—· —·— / ··· · —· — / — ···· · ··· · ·—·—·— / ·— —·· —·· / — ···· · —— / ·· ··—· / ·· — ·————· ··· / ——— —· · / ——— ··—· / —·—— ——— ··— ·—· ··· ·—·—·—',
-			'operation.import.heldAddAction' => '·— —·· —··',
-			'operation.import.heldAlwaysAction' => '·— ·—·· ·—— ·— —·—— ··· / ·— —·· —·· / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· ·',
-			'operation.import.allowedSendersTitle' => '——— — ···· · ·—· / —·· · ···— ·· —·—· · ··· / ·—— ···· ——— ··· · / —·—· ——— —· — ·— —·—· — ··· / ·— ·—· · / ·— —·· —·· · —··',
-			'operation.import.allowedSenderRemove' => ({required Object sender}) => '··· — ——— ·——· / ·— —·· —·· ·· —· ——· / ··—· ·—· ——— —— / ${sender}',
+			'operation.import.waitingStatus' => ({required num count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —· · ·—— / ——·— ··· ——— / ··—· ·—· ——— —— / ${programs}', other: '${count} / —· · ·—— / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ${programs}', ), 
 			'operation.import.gapDialogTitle' => '·· —· —·—· ·—·· ··— —·· · / · ·— ·—· ·—·· ·· · ·—· / —·—· ·— ·——· — ··— ·—· · ··· ··——··',
 			'operation.import.gapDialogBody' => ({required Object count}) => '${count} / —— ——— ·—· · / ——·— ··· ——— ··· / ·—— · ·—· · / —·—· ·— ·——· — ··— ·—· · —·· / · ·— ·—· ·—·· ·· · ·—· ——··—— / —··· · ··—· ——— ·—· · / ·— / ——· ·— ·——· / ·· —· / — ···· · / —·· ·— — ·— ·—·—·— / ·· —· —·—· ·—·· ··— —·· · / — ···· · —— / — ——— ——— ··——··',
 			'operation.import.gapDialogRecentOnly' => '·——— ··— ··· — / — ···· · / ·—· · —·—· · —· — / ——— —· · ···',
@@ -6778,8 +6779,6 @@ extension on TranslationsCw {
 			'map.postcard.share' => '··· ···· ·— ·—· ·',
 			'map.postcard.copy' => '—·—· ——— ·——· —·——',
 			'map.postcard.copied' => '—·—· ——— ·——· ·· · —·· / — ——— / — ···· · / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —··',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.saved' => ({required Object path}) => '··· ·— ···— · —·· / — ——— / ${path}',
 			'map.postcard.downloaded' => ({required Object name}) => '—·· ——— ·—— —· ·—·· ——— ·— —·· · —·· / ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => '··· ·— ···— · —·· / ${count} / ·· —— ·— ——· · ··· / — ——— / ${path}',
@@ -6789,6 +6788,8 @@ extension on TranslationsCw {
 			'map.postcard.saveToPhotos' => '··· ·— ···— · / — ——— / ·——· ···· ——— — ——— ···',
 			'map.postcard.saveToGallery' => '··· ·— ···— · / — ——— / ——· ·— ·—·· ·—·· · ·—· —·——',
 			'map.postcard.saveToFiles' => '··· ·— ···— · / — ——— / ··—· ·· ·—·· · ··· …',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.savedToPhotos' => '··· ·— ···— · —·· / — ——— / ·——· ···· ——— — ——— ···',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => '··· ·— ···— · —·· / ${count} / ·· —— ·— ——· · ··· / — ——— / ·——· ···· ——— — ——— ···',
 			'map.postcard.savedToGallery' => '··· ·— ···— · —·· / — ——— / — ···· · / ——· ·— ·—·· ·—·· · ·—· —·——',
@@ -7292,8 +7293,6 @@ extension on TranslationsCw {
 			'settings.radio.units.kHz' => '—·— ···· ——··',
 			'settings.radio.units.kHzPerSecond' => '—·— ···· ——·· —··—· ···',
 			'settings.radio.units.hz' => '···· ——··',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.title' => '—·—· ——— —· — ·—· ——— ·—·· / ·——· — — / ·—— ·· — ···· / —·— · —·—— —··· ——— ·— ·—· —··',
 			'settings.radio.pttKey.modes.off' => '—· ———',
 			'settings.radio.pttKey.modes.toggle' => '— ——— ——· ——· ·—·· ·',
@@ -7303,6 +7302,8 @@ extension on TranslationsCw {
 			'settings.radio.pttKey.descriptions.hold' => '·· —· / ·——· ···· ——— —· · / —— ——— —·· · ··· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / — ·—· ·— —· ··· —— ·· — ··· / ·—— ···· ·· ·—·· · / — ···· · / ·——· — — / —·— · —·—— / ·· ··· / ···· · ·—·· —·· / —·· ——— ·—— —· ——··—— / ··—· ——— ·—· / ··— ·——· / — ——— / ·— / —— ·· —· ··— — · ·—·—·—',
 			'settings.radio.pttKey.key' => '·——· — — / —·— · —·——',
 			'settings.radio.pttKey.pill' => '— —··—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.transmitting' => '— ·—· ·— —· ··· —— ·· — — ·· —· ——·',
 			'settings.radio.smartVfoSnap.title' => '··· —— ·— ·—· — / ···— ··—· ——— / ··· —· ·— ·——·',
 			'settings.radio.smartVfoSnap.descriptionOn' => '·— ··—· — · ·—· / —·—— ——— ··— / ··· — ——— ·——· / — ··— ·—· —· ·· —· ——· / — ···· · / —·· ·· ·— ·—·· ——··—— / ·—· ——— ··— —· —·· ·· —· ——· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / — ——— / ·— / ··· · —· ··· ·· —··· ·—·· · / ··· — · ·——· ·—·—·— / ···— ——— ·· —·—· · / —— ——— —·· · ··· / ——— —· ·—·· —·—— ·—·—·—',
@@ -7806,8 +7807,6 @@ extension on TranslationsCw {
 			'settings.station.reportManufacturerRequired' => '·— / —— ·— —· ··— ··—· ·— —·—· — ··— ·—· · ·—· / ·· ··· / ·—· · ——·— ··— ·· ·—· · —··',
 			'settings.station.reportModel' => '—— ——— —·· · ·—··',
 			'settings.station.reportModelDescription' => '— ···· · / —— ——— —·· · ·—·· ——··—— / ·— ··· / — ···· · / ·—· ·— —·· ·· ——— / ·· — ··· · ·—·· ··—· / —·—· ·— ·—·· ·—·· ··· / ·· — / — / ·—··—· ·· —·—· —····— ——··· ···—— ————— ————— ·—··—· ——··—— / ·—··—· ··—· — —····— ————· ————· ·———— ·— ·—··—· ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportModelRequired' => '·— / —— ——— —·· · ·—·· / ·· ··· / ·—· · ——·— ··— ·· ·—· · —··',
 			'settings.station.reportOutcome' => '···· ——— ·—— / —·· ·· —·· / ·· — / ——· ——— ··——··',
 			'settings.station.reportOutcomeWorks' => '·—— ——— ·—· —·— · —·· / ·—— · ·—·· ·—··',
@@ -7817,6 +7816,8 @@ extension on TranslationsCw {
 			'settings.station.reportComments' => '—·—· ——— —— —— · —· — ···',
 			'settings.station.reportCommentsPlaceholder' => '·—— ···· ·— — / ·—— ——— ·—· —·— · —·· ——··—— / ·—— ···· ·— — / —·· ·· —·· —· ·————· — ——··—— / ·— —· —·—— — ···· ·· —· ——· / — ···· ·— — / ··· ··— ·—· ·——· ·—· ·· ··· · —·· / —·—— ——— ··— ·—·—·—',
 			'settings.station.reportHints' => '— ·—· ——— ··— —··· ·—·· · ··· ···· ——— ——— — ·· —· ——· / ···· ·· —· — ···',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportHintsPlaceholder' => '·—— ·— —· — / — ——— / ··· ··— ——· ——· · ··· — / ··· ——— —— · / — ·—· ——— ··— —··· ·—·· · ··· ···· ——— ——— — ·· —· ——· / ···· ·· —· — ··· / ··—· ——— ·—· / ——— — ···· · ·—· / ··— ··· · ·—· ··· ··——··',
 			'settings.station.reportSend' => '··· · —· —·· / ·—· · ·——· ——— ·—· —',
 			'settings.station.reportSending' => '··· · —· —·· ·· —· ——· / —·—— ——— ··— ·—· / ·—· · ·——· ——— ·—· — …',
@@ -8320,8 +8321,6 @@ extension on TranslationsCw {
 			'settings.station.midi.codings.sign' => '·—· · ·—·· ·— — ·· ···— · / —·——· ··· ·· ——· —· / —··· ·· — —·——·—',
 			'settings.station.midi.codings.absolute' => '·— —··· ··· ——— ·—·· ··— — · / —·— —· ——— —···',
 			'settings.station.midi.step' => '··· — · ·——·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.stepCw' => '—·—· ·—— / ··· — · ·——·',
 			'settings.station.midi.pttHold' => '···· ——— ·—·· —··',
 			'settings.station.midi.pttToggle' => '— ——— ——· ——· ·—·· ·',
@@ -8331,6 +8330,8 @@ extension on TranslationsCw {
 			'settings.station.midi.control.note' => ({required Object number, required Object channel}) => '—· ——— — · / ${number} / · / —·—· ···· / ${channel}',
 			'settings.station.midi.control.pb' => ({required Object channel}) => '·——· ·· — —·—· ···· / —··· · —· —·· / · / —·—· ···· / ${channel}',
 			'settings.station.midi.targets.vfoCoarse' => '···— ··—· ——— / —·—· ——— ·— ·—· ··· ·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.vfoFine' => '···— ··—· ——— / ··—· ·· —· ·',
 			'settings.station.midi.targets.ptt' => '·——· — —',
 			'settings.station.midi.targets.power' => '·——· ——— ·—— · ·—·',
@@ -8834,8 +8835,6 @@ extension on TranslationsCw {
 			'sets.exported' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
 			'sets.exportedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'sets.exportFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / · —··— ·——· ——— ·—· — ———··· / ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importPickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			'sets.imported' => ({required Object name}) => '·· —— ·——· ——— ·—· — · —·· / ${name}',
@@ -8845,6 +8844,8 @@ extension on TranslationsCw {
 			'sets.problemNewerVersion' => '·· — / ·—— ·— ··· / ·—— ·—· ·· — — · —· / —··· —·—— / ·— / —· · ·—— · ·—· / ···— · ·—· ··· ·· ——— —· / ——— ··—· / — ···· · / ·— ·——· ·——·',
 			'sets.problemMalformed' => '·——· ·— ·—· — ··· / ——— ··—· / ·· — / ·— ·—· · / —·· ·— —— ·— ——· · —··',
 			'sets.extensionsFolder' => '· —··— — · —· ··· ·· ——— —· ···',
+			_ => null,
+		} ?? switch (path) {
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} / —·—· ——— —— · ··· / ··—· ·—· ——— —— / — ···· · / ${extension} / · —··— — · —· ··· ·· ——— —· ·—·—·—\n— ——— / —— ·— —·— · / —·—· ···· ·— —· ——· · ··· ——··—— / —·· ··— ·——· ·—·· ·· —·—· ·— — · / ·· — / ·· —· / ${manage} / ·— —· —·· / ··— ··· · / — ···· · / —·—· ——— ·——· —·—— ·—·—·—',
 			'keyboardShortcuts.title' => '—·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — ···',
 			'keyboardShortcuts.description' => '—·—· ··— ··· — ——— —— ·· ——·· · / —·— · —·—— / —— ·— ·——· ·——· ·· —· ——· ···',

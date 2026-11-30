@@ -2,16 +2,15 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The app's UDP sockets for the protocols it speaks (network_protocols.dart),
-// shared by everyone listening: the app's own listeners for other programs'
-// contacts and every extension's `host.protocols` listener. One port is one
+// shared by every extension's `host.protocols` listener. One port is one
 // bound socket, however many listen on it and whichever groups they join —
 // a second bind would get its own copy of a broadcast or a multicast, but
 // WSJT-X's default unicast datagram reaches only one socket on the port,
 // and which one is the kernel's choice.
 //
 // What the app sends is never heard back: an extension broadcasting the
-// log's contacts to N1MM's port would otherwise have the app's own N1MM
-// listener take each for one this device logged, and log it again.
+// log's contacts to N1MM's port would otherwise have an extension listening
+// on it take each for one this device logged, and log it again.
 
 import 'dart:async';
 import 'dart:typed_data';
@@ -21,12 +20,13 @@ import '../udp_multicast.dart';
 import 'protocol_send.dart' as protocol_send;
 
 class ProtocolSockets {
-  /// The app's: what its own listeners and `host.protocols` share.
+  /// The app's: what every `host.protocols` listener shares.
   static final shared = ProtocolSockets();
 
   /// Opens the socket for a port, joining each group as it arrives on
-  /// [groups] that is a multicast one; tests stand in for the network.
-  final Stream<UdpDatagram> Function(int port, Stream<String> groups) _open;
+  /// [groups] that is a multicast one, and refusing a port another program
+  /// shares when [unicast]; tests stand in for the network.
+  final Stream<UdpDatagram> Function(int port, Stream<String> groups, bool unicast) _open;
 
   /// Sends one datagram; tests stand in for the network.
   final Future<void> Function(Uint8List data, String address, int port) _send;
@@ -38,11 +38,11 @@ class ProtocolSockets {
   final Future<bool> Function(String address) _isOwnAddress;
 
   ProtocolSockets({
-    Stream<UdpDatagram> Function(int port, Stream<String> groups)? open,
+    Stream<UdpDatagram> Function(int port, Stream<String> groups, bool unicast)? open,
     Future<void> Function(Uint8List data, String address, int port)? send,
     bool Function(int port)? isSendingPort,
     Future<bool> Function(String address)? isOwnAddress,
-  }) : _open = open ?? ((port, groups) => udpMulticastDatagrams(port: port, groups: groups)),
+  }) : _open = open ?? ((port, groups, unicast) => udpMulticastDatagrams(port: port, groups: groups, unicast: unicast)),
        _send = send ?? protocol_send.sendDatagram,
        _isSendingPort = isSendingPort ?? protocol_send.isSendingPort,
        _isOwnAddress = isOwnAddress ?? isThisDevice;
@@ -56,8 +56,13 @@ class ProtocolSockets {
   /// error and ends the stream; a failure to join [group] reaches only the
   /// subscribers that asked for it, as an error, and the next to ask tries
   /// again.
+  ///
+  /// The first subscriber decides whether the port must be this app's
+  /// alone: one with no multicast or broadcast [group] hears datagrams
+  /// addressed to this device, which another program sharing the port
+  /// would get instead, so its bind fails with a [PortShared] when one does.
   Stream<UdpDatagram> datagrams({required int port, String? group}) {
-    final shared = _ports[port] ??= _openPort(port);
+    final shared = _ports[port] ??= _openPort(port, unicast: group == null || !(isMulticastAddress(group) || isBroadcastAddress(group)));
     if (group != null && shared.groups.add(group)) shared.joins.add(group);
     return shared.datagrams.stream.transform(
       StreamTransformer.fromHandlers(
@@ -71,7 +76,7 @@ class ProtocolSockets {
     );
   }
 
-  _Port _openPort(int port) {
+  _Port _openPort(int port, {required bool unicast}) {
     // Buffered until the socket is bound and asks for them.
     final joins = StreamController<String>();
     StreamSubscription<UdpDatagram>? socket;
@@ -100,7 +105,7 @@ class ProtocolSockets {
 
     datagrams = StreamController<UdpDatagram>.broadcast(
       onListen: () {
-        socket = _open(port, joins.stream).listen(
+        socket = _open(port, joins.stream, unicast).listen(
           hear,
           onError: failed,
           onDone: () {

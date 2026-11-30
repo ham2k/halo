@@ -1886,31 +1886,10 @@ class _Translations$operation$import$ca extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => 'Importa QSOs des d\'ADIF';
-	@override String get settingsButton => 'Configuració d\'escolta';
-	@override String get settingsTitle => 'Escolta altres aplicacions';
-	@override String get protocolAddressLabel => 'Adreça';
-	@override String get protocolPortLabel => 'Port';
-	@override String get protocolPortInvalid => 'Introdueix un port entre 1 i 65535';
-	@override String get protocolAddressInvalid => 'Introdueix una adreça IP vàlida (p. ex. 127.0.0.1 o 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'Rebent dades';
 	@override String get protocolStatusNoData => 'No s\'han rebut dades recentment';
 	@override String protocolBindError({required Object error}) => 'No s\'ha pogut començar a escoltar: ${error}';
 	@override String captureFailed({required Object error}) => 'No s\'han pogut desar els QSOs entrants i s\'està tornant a provar: ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => 'Qualsevol (difusió)';
-	@override String get wsjtxProtocolName => 'Servidor UDP de WSJT-X';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → pestanya Broadcast Data → marca "Enable Broadcasts" per a la informació de contacte. Posa l\'adreça IP 127.0.0.1 si s\'executa en aquest mateix ordinador, o 255.255.255.255 per difondre a la xarxa local actual.';
-	@override String get helpWsjtxSetup => 'File → Settings → pestanya Reporting → secció UDP Server → marca "Accept UDP requests". Posa el servidor UDP a 127.0.0.1 si s\'executa en aquest mateix ordinador, o una adreça multicast com 239.239.0.2, i utilitza la mateixa adreça a la configuració de dalt d\'aquesta aplicació.';
-	@override String get listenTitle => 'Escolta QSOs d\'altres aplicacions';
-	@override String get listenDescriptionOnN1mm => 'Escoltant N1MM+';
-	@override String get listenDescriptionOnWsjtx => 'Escoltant WSJT-X';
-	@override String get listenDescriptionOnBoth => 'Escoltant N1MM+ i WSJT-X';
-	@override String get listenDescriptionOff => 'Desactivat';
-	@override String get addToOperationTitle => 'Afegeix a aquesta operació';
-	@override String get addToOperationDescriptionOn => 'Els QSOs capturats s\'afegeixen a aquesta operació a mesura que arriben';
-	@override String get addToOperationDescriptionOff => 'Els QSOs capturats es retenen fins que activis això';
-	@override String get pendingSectionTitle => 'QSOs capturats';
-	@override String get pendingEmpty => 'Encara no s\'ha capturat res';
 	@override String stationMismatch({required Object call}) => 'Registrat com a ${call}, no l\'estació d\'aquesta operació';
 	@override String get discardAction => 'Descarta';
 	@override String get gapDialogTitle => 'Incloure captures anteriors?';
@@ -5197,31 +5176,10 @@ extension on TranslationsCa {
 			'operation.spots.logConflict.goBack' => 'Torna enrere',
 			'operation.spots.logConflict.clearAndLog' => 'Neteja i registra l\'anunci',
 			'operation.import.importAdifAction' => 'Importa QSOs des d\'ADIF',
-			'operation.import.settingsButton' => 'Configuració d\'escolta',
-			'operation.import.settingsTitle' => 'Escolta altres aplicacions',
-			'operation.import.protocolAddressLabel' => 'Adreça',
-			'operation.import.protocolPortLabel' => 'Port',
-			'operation.import.protocolPortInvalid' => 'Introdueix un port entre 1 i 65535',
-			'operation.import.protocolAddressInvalid' => 'Introdueix una adreça IP vàlida (p. ex. 127.0.0.1 o 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'Rebent dades',
 			'operation.import.protocolStatusNoData' => 'No s\'han rebut dades recentment',
 			'operation.import.protocolBindError' => ({required Object error}) => 'No s\'ha pogut començar a escoltar: ${error}',
 			'operation.import.captureFailed' => ({required Object error}) => 'No s\'han pogut desar els QSOs entrants i s\'està tornant a provar: ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => 'Qualsevol (difusió)',
-			'operation.import.wsjtxProtocolName' => 'Servidor UDP de WSJT-X',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → pestanya Broadcast Data → marca "Enable Broadcasts" per a la informació de contacte. Posa l\'adreça IP 127.0.0.1 si s\'executa en aquest mateix ordinador, o 255.255.255.255 per difondre a la xarxa local actual.',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → pestanya Reporting → secció UDP Server → marca "Accept UDP requests". Posa el servidor UDP a 127.0.0.1 si s\'executa en aquest mateix ordinador, o una adreça multicast com 239.239.0.2, i utilitza la mateixa adreça a la configuració de dalt d\'aquesta aplicació.',
-			'operation.import.listenTitle' => 'Escolta QSOs d\'altres aplicacions',
-			'operation.import.listenDescriptionOnN1mm' => 'Escoltant N1MM+',
-			'operation.import.listenDescriptionOnWsjtx' => 'Escoltant WSJT-X',
-			'operation.import.listenDescriptionOnBoth' => 'Escoltant N1MM+ i WSJT-X',
-			'operation.import.listenDescriptionOff' => 'Desactivat',
-			'operation.import.addToOperationTitle' => 'Afegeix a aquesta operació',
-			'operation.import.addToOperationDescriptionOn' => 'Els QSOs capturats s\'afegeixen a aquesta operació a mesura que arriben',
-			'operation.import.addToOperationDescriptionOff' => 'Els QSOs capturats es retenen fins que activis això',
-			'operation.import.pendingSectionTitle' => 'QSOs capturats',
-			'operation.import.pendingEmpty' => 'Encara no s\'ha capturat res',
 			'operation.import.stationMismatch' => ({required Object call}) => 'Registrat com a ${call}, no l\'estació d\'aquesta operació',
 			'operation.import.discardAction' => 'Descarta',
 			'operation.import.gapDialogTitle' => 'Incloure captures anteriors?',
@@ -5451,8 +5409,6 @@ extension on TranslationsCa {
 			'loggingControls.info.noticeNewMode' => 'Mode Nou',
 			'loggingControls.info.noticeNewDXCC' => 'DXCC Nou',
 			'loggingControls.info.noticeNewState' => 'Estat Nou',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => 'Província Nova',
 			'loggingControls.info.noticeNewDay' => 'Dia Nou',
 			'loggingControls.info.noticeNewRef' => 'Ref. Nova',
@@ -5474,6 +5430,8 @@ extension on TranslationsCa {
 			'loggingControls.info.noticeRareCounty' => 'Comtat rar!',
 			'loggingControls.info.noticeOurLocation' => 'Defineix el nostre comtat',
 			'loggingControls.info.noticeShortGrid' => 'Graella massa curta',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '(sense títol)',
 			'formChrome.showMore' => 'Mostra\'n més',
 			'formChrome.showAll' => 'Mostra-ho tot',
@@ -5965,8 +5923,6 @@ extension on TranslationsCa {
 			'settings.peers.wantsToPair' => 'vol compartir aquesta operació',
 			'settings.peers.allow' => 'Permet',
 			'settings.peers.link' => 'Vincula',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => 'Rebutja',
 			'settings.peers.forget' => 'Oblida',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Oblidar ${name}?',
@@ -5988,6 +5944,8 @@ extension on TranslationsCa {
 			'settings.peers.screenRefresh' => 'Actualitza la llista',
 			'settings.peers.screenUnsupportedPlatform' => 'Aquest dispositiu no pot compartir la seva pantalla. macOS sí que pot; qualsevol dispositiu pot mostrar-ne una compartida per un altre.',
 			'settings.peers.screenUnsupportedVersion' => 'Compartir una pantalla requereix macOS 12.3 o posterior. Aquest dispositiu encara pot mostrar una pantalla compartida per un altre.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => 'macOS necessita el teu permís per gravar la pantalla abans que aquesta aplicació en pugui compartir una.',
 			'settings.peers.screenGrantPermission' => 'Demana permís',
 			'settings.peers.screenRelaunchAfterGranting' => 'Permet-ho a Configuració del Sistema, a Privacitat i seguretat → Gravació de pantalla, i després surt i torna a obrir aquesta aplicació: macOS només informa una aplicació del canvi en el següent inici.',
@@ -6479,8 +6437,6 @@ extension on TranslationsCa {
 			'settings.station.cwDialectDescription' => 'Quina forma de l\'ordre KY accepta aquesta ràdio. Cap vol dir sense manipulació CW per CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, omplert fins a 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (text KY)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialecte del manipulador de veu',
 			'settings.station.voiceDialectDescription' => 'Com reprodueix aquesta ràdio les seves memòries de veu per CAT. Cap vol dir sense memòries de veu per CAT. Amb un dialecte i sense nombre, s\'aplica el nombre per defecte del dialecte.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, estil TS-590)',
@@ -6502,6 +6458,8 @@ extension on TranslationsCa {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} antenes, ${radios} ràdios',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antenes, 1 ràdio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antena, ${radios} ràdios',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => 'Comú',
 			'settings.station.dcnAddress' => 'Adreça del dispositiu',
 			'settings.station.dcnAddressDescription' => 'L\'adreça configurada als interruptors DIP del mòdul. Un mòdul de relé coaxial surt de fàbrica amb el 2.',
@@ -6993,8 +6951,6 @@ extension on TranslationsCa {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} té més de ${limit} QSOs, el màxim que una operació pot importar alhora.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} té més de ${limit} QSOs. Importar un ADIF a una operació serveix per afegir uns quants QSOs, no per carregar un registre gran — per a això, fes servir la vista Registres. El mode de desenvolupador et permet importar-lo igualment, si n\'estàs segur.',
 			'adifImport.importAnyway' => 'Importa igualment',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: SENSE CONNEXIÓ',
 			'offline.statusOnline' => 'Internet: connectat',
 			'offline.noRoute' => 'No hi ha cap connexió de xarxa.',
@@ -7016,6 +6972,8 @@ extension on TranslationsCa {
 			'offline.retryDisabled' => 'La sincronització està desactivada, així que no hi ha res amb què comprovar-ho.',
 			'offline.syncService' => 'Sincronització LoFi de Ham2K',
 			'offline.retryInFlight' => 'Ja s\'està provant — espera.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Configuració base per a totes les exportacions, amb plantilles de nom de fitxer i de títol separades per a activitats de referència i altres activitats. Cada tipus d\'exportació pot tenir els seus propis valors per defecte o una configuració personalitzada.',
 			'exportSettings.referenceActivities' => 'Activitats de referència',
 			'exportSettings.otherActivities' => 'Altres activitats',

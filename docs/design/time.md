@@ -85,6 +85,8 @@ clock is the entire point of the feature.
 | `dev_log.dart` — event timestamps | Read against the operator's own wall clock |
 | `peer_outbox.dart` — scan debounce window | Its remainder becomes a `Timer` duration |
 | `peer_service.dart` — beacon `lastSeenMillis` and the stale-peer cutoff | Both sides of one elapsed-time comparison |
+| `inbound_qso_listener_service.dart` — when a listener last heard an address, and the cutoff that drops it | Both sides of one elapsed-time comparison, swept by a `Timer` |
+| `inbound_qso_listener_service.dart` — when a sender's contacts were last added, and the six hours after which they wait again | The stamp persists in the settings, so it escapes the session |
 | `peer_ble_transport.dart` — the link keepalive cutoff, candidate `lastSeenMillis` and dial cooldowns, link uptime | Protocol timeouts and rate limiting a real radio. `peer_ble_transport_test.dart` pins that a travelled clock does not drop a link |
 | `weather_panel.dart` — fetch-attempt throttle | Rate limiting a real request |
 | `logging_controls_spotting.dart` — when the next auto-respot is due | Paces a real request, and its `Timer` counts real time; the chip's countdown, pre-respot glow and pulse, and the button's countdown, read it. `spotting_control_model_test.dart` pins that travel does not light the glow |

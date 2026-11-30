@@ -73,10 +73,9 @@ class PeerOutbox {
 
   PeerOutbox(this.db);
 
-  /// The one operation currently shared with any peer, or null if none is —
-  /// same single-slot shape as `InboundQsoListenerService.receivingOperationUuid`,
-  /// for the same reason: HALO-310 v1 scopes peer sync to whichever operation
-  /// the operator has open, not the whole log.
+  /// The one operation currently shared with any peer, or null if none is:
+  /// HALO-310 v1 scopes peer sync to whichever operation the operator has
+  /// open, not the whole log.
   String? get activeOperationUuid => _activeOperationUuid;
 
   set activeOperationUuid(String? operationUuid) {

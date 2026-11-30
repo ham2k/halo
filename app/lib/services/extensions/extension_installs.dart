@@ -77,6 +77,7 @@ mixin _ExtensionInstalls {
   void _dropHeldFor(Iterable<String> keys);
   CatalogService? get catalog;
   ValueNotifier<int> get runtimeGeneration;
+  Future<void> writePanelConfig({required String panelKey, required List<Map<String, dynamic>> fields, required Map<String, dynamic> values});
   Set<String> get _loadedExtensionKeys;
   set _commandCatalog(List<Map<String, dynamic>>? value);
   Future<void>? get _restartFuture;
@@ -132,6 +133,7 @@ mixin _ExtensionInstalls {
     available: availableExtensions,
     recordInstall: _recordInstall,
     copySecrets: copyExtensionSecrets,
+    writePanelConfig: writePanelConfig,
   );
 
   /// The extensions the operator installed that the store does not hold
@@ -231,6 +233,15 @@ mixin _ExtensionInstalls {
     final carried = replacing != null
         ? await _carryReplaced(from: replacing, to: bundle.key)
         : fresh && bundle.provenance != null && await carryPredecessorRecords(key: bundle.key, settings: settings, copySecrets: copyExtensionSecrets);
+    // The extension for a program the app listened for itself, installed
+    // from the catalog by any route: it takes the port and group the operator
+    // set, and answers the adoption, which would otherwise fetch it again
+    // after they removed it.
+    final listenedFor = settings;
+    if (fresh && replacing == null && bundle.provenance != null && listenedFor != null && retiredListenerTwins(listenedFor).contains(bundle.key)) {
+      await carryRetiredListener(bundle.key, listenedFor, writePanelConfig: writePanelConfig);
+      await listenedFor.setExtensionAdopted({...listenedFor.extensionAdopted, bundle.key: bundle.provenance!.version});
+    }
     // Before the write, so the replaced extension still runs as it was.
     if (replacing != null && !await _secretsCopied(from: replacing, to: bundle.key)) throw SecretsNotCarried(bundle.name);
     await store.install(bundle);

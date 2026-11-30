@@ -168,7 +168,7 @@ void main() {
       );
       addTearDown(listener.dispose);
       final op = await operations.create(stationCall: 'KI2D');
-      listener.setReceivingOperation(op.uuid);
+      await listener.startAdding(wsjtxSource, null, op.uuid);
 
       await listener.captureIncoming(
         source: wsjtxSource,
@@ -206,7 +206,7 @@ void main() {
     addTearDown(listener.dispose);
     final op = await operations.create(stationCall: 'KI2D');
     await operations.updateLocalData(op.uuid, {'operatorCall': 'W1ABC', 'multiIdentifier': '02'});
-    listener.setReceivingOperation(op.uuid);
+    await listener.startAdding(wsjtxSource, null, op.uuid);
 
     await listener.captureIncoming(
       source: wsjtxSource,
@@ -233,7 +233,7 @@ void main() {
     addTearDown(listener.dispose);
     final op = await operations.create(stationCall: 'KI2D');
     await operations.updateLocalData(op.uuid, {'operatorCall': 'W1ABC'});
-    listener.setReceivingOperation(op.uuid);
+    await listener.startAdding(wsjtxSource, null, op.uuid);
 
     await listener.captureIncoming(
       source: wsjtxSource,

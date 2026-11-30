@@ -1886,31 +1886,10 @@ class _Translations$operation$import$ro extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => 'Importă QSO-uri din ADIF';
-	@override String get settingsButton => 'Setări de ascultare';
-	@override String get settingsTitle => 'Ascultare pentru alte aplicații';
-	@override String get protocolAddressLabel => 'Adresă';
-	@override String get protocolPortLabel => 'Port';
-	@override String get protocolPortInvalid => 'Introduceți un port între 1 și 65535';
-	@override String get protocolAddressInvalid => 'Introduceți o adresă IP validă (de ex. 127.0.0.1 sau 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'Se primesc date';
 	@override String get protocolStatusNoData => 'Nicio dată primită recent';
 	@override String protocolBindError({required Object error}) => 'Ascultarea nu a putut porni: ${error}';
 	@override String captureFailed({required Object error}) => 'QSO-urile primite nu au putut fi salvate și se reîncearcă: ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => 'Oricare (broadcast)';
-	@override String get wsjtxProtocolName => 'WSJT-X UDP Server';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → fila Broadcast Data → bifați "Enable Broadcasts" pentru informațiile de contact. Setați adresa IP la 127.0.0.1 dacă rulează pe același calculator sau 255.255.255.255 pentru broadcast în rețeaua locală curentă.';
-	@override String get helpWsjtxSetup => 'File → Settings → fila Reporting → secțiunea UDP Server → bifați "Accept UDP requests". Setați UDP Server la 127.0.0.1 dacă rulează pe același calculator sau la o adresă multicast precum 239.239.0.2 și folosiți aceeași adresă în configurația de mai sus din această aplicație.';
-	@override String get listenTitle => 'Ascultă QSO-uri de la alte aplicații';
-	@override String get listenDescriptionOnN1mm => 'Se ascultă N1MM+';
-	@override String get listenDescriptionOnWsjtx => 'Se ascultă WSJT-X';
-	@override String get listenDescriptionOnBoth => 'Se ascultă N1MM+ și WSJT-X';
-	@override String get listenDescriptionOff => 'Oprit';
-	@override String get addToOperationTitle => 'Adaugă la această operațiune';
-	@override String get addToOperationDescriptionOn => 'QSO-urile capturate sunt adăugate la această operațiune pe măsură ce sosesc';
-	@override String get addToOperationDescriptionOff => 'QSO-urile capturate sunt reținute până activați această opțiune';
-	@override String get pendingSectionTitle => 'QSO-uri capturate';
-	@override String get pendingEmpty => 'Nimic capturat încă';
 	@override String stationMismatch({required Object call}) => 'Înregistrat ca ${call}, nu ca stația acestei operațiuni';
 	@override String get discardAction => 'Renunță';
 	@override String get gapDialogTitle => 'Includeți capturile anterioare?';
@@ -5197,31 +5176,10 @@ extension on TranslationsRo {
 			'operation.spots.logConflict.goBack' => 'Înapoi',
 			'operation.spots.logConflict.clearAndLog' => 'Golește și înregistrează spotul',
 			'operation.import.importAdifAction' => 'Importă QSO-uri din ADIF',
-			'operation.import.settingsButton' => 'Setări de ascultare',
-			'operation.import.settingsTitle' => 'Ascultare pentru alte aplicații',
-			'operation.import.protocolAddressLabel' => 'Adresă',
-			'operation.import.protocolPortLabel' => 'Port',
-			'operation.import.protocolPortInvalid' => 'Introduceți un port între 1 și 65535',
-			'operation.import.protocolAddressInvalid' => 'Introduceți o adresă IP validă (de ex. 127.0.0.1 sau 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'Se primesc date',
 			'operation.import.protocolStatusNoData' => 'Nicio dată primită recent',
 			'operation.import.protocolBindError' => ({required Object error}) => 'Ascultarea nu a putut porni: ${error}',
 			'operation.import.captureFailed' => ({required Object error}) => 'QSO-urile primite nu au putut fi salvate și se reîncearcă: ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => 'Oricare (broadcast)',
-			'operation.import.wsjtxProtocolName' => 'WSJT-X UDP Server',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → fila Broadcast Data → bifați "Enable Broadcasts" pentru informațiile de contact. Setați adresa IP la 127.0.0.1 dacă rulează pe același calculator sau 255.255.255.255 pentru broadcast în rețeaua locală curentă.',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → fila Reporting → secțiunea UDP Server → bifați "Accept UDP requests". Setați UDP Server la 127.0.0.1 dacă rulează pe același calculator sau la o adresă multicast precum 239.239.0.2 și folosiți aceeași adresă în configurația de mai sus din această aplicație.',
-			'operation.import.listenTitle' => 'Ascultă QSO-uri de la alte aplicații',
-			'operation.import.listenDescriptionOnN1mm' => 'Se ascultă N1MM+',
-			'operation.import.listenDescriptionOnWsjtx' => 'Se ascultă WSJT-X',
-			'operation.import.listenDescriptionOnBoth' => 'Se ascultă N1MM+ și WSJT-X',
-			'operation.import.listenDescriptionOff' => 'Oprit',
-			'operation.import.addToOperationTitle' => 'Adaugă la această operațiune',
-			'operation.import.addToOperationDescriptionOn' => 'QSO-urile capturate sunt adăugate la această operațiune pe măsură ce sosesc',
-			'operation.import.addToOperationDescriptionOff' => 'QSO-urile capturate sunt reținute până activați această opțiune',
-			'operation.import.pendingSectionTitle' => 'QSO-uri capturate',
-			'operation.import.pendingEmpty' => 'Nimic capturat încă',
 			'operation.import.stationMismatch' => ({required Object call}) => 'Înregistrat ca ${call}, nu ca stația acestei operațiuni',
 			'operation.import.discardAction' => 'Renunță',
 			'operation.import.gapDialogTitle' => 'Includeți capturile anterioare?',
@@ -5451,8 +5409,6 @@ extension on TranslationsRo {
 			'loggingControls.info.noticeNewMode' => 'Mod nou',
 			'loggingControls.info.noticeNewDXCC' => 'DXCC nou',
 			'loggingControls.info.noticeNewState' => 'Stat nou',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => 'Provincie nouă',
 			'loggingControls.info.noticeNewDay' => 'Zi nouă',
 			'loggingControls.info.noticeNewRef' => 'Ref. nouă',
@@ -5474,6 +5430,8 @@ extension on TranslationsRo {
 			'loggingControls.info.noticeRareCounty' => 'Județ rar!',
 			'loggingControls.info.noticeOurLocation' => 'Setați județul nostru',
 			'loggingControls.info.noticeShortGrid' => 'Grila e prea scurtă',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '(fără titlu)',
 			'formChrome.showMore' => 'Arată mai multe',
 			'formChrome.showAll' => 'Afișează tot',
@@ -5965,8 +5923,6 @@ extension on TranslationsRo {
 			'settings.peers.wantsToPair' => 'vrea să partajeze această operațiune',
 			'settings.peers.allow' => 'Permite',
 			'settings.peers.link' => 'Asociază',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => 'Respinge',
 			'settings.peers.forget' => 'Uită',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Uitați ${name}?',
@@ -5988,6 +5944,8 @@ extension on TranslationsRo {
 			'settings.peers.screenRefresh' => 'Reîmprospătează lista',
 			'settings.peers.screenUnsupportedPlatform' => 'Acest dispozitiv nu își poate partaja ecranul. macOS poate; orice dispozitiv poate afișa un ecran partajat de altul.',
 			'settings.peers.screenUnsupportedVersion' => 'Partajarea ecranului necesită macOS 12.3 sau mai nou. Acest dispozitiv poate totuși afișa un ecran partajat de altul.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => 'macOS are nevoie de permisiunea dvs. de înregistrare a ecranului înainte ca această aplicație să poată partaja unul.',
 			'settings.peers.screenGrantPermission' => 'Cere permisiunea',
 			'settings.peers.screenRelaunchAfterGranting' => 'Permiteți-o în System Settings la Privacy & Security → Screen Recording, apoi închideți și redeschideți aplicația — macOS anunță aplicația despre schimbare abia la următoarea pornire.',
@@ -6479,8 +6437,6 @@ extension on TranslationsRo {
 			'settings.station.cwDialectDescription' => 'Ce formă a comenzii KY acceptă această stație. Niciunul înseamnă fără manipulare CW prin CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, completat la 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (text KY)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialect de keyer vocal',
 			'settings.station.voiceDialectDescription' => 'Cum redă această stație memoriile vocale prin CAT. Niciunul înseamnă fără memorii vocale prin CAT. Cu un dialect și fără număr, se aplică numărul implicit al dialectului.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, stil TS-590)',
@@ -6502,6 +6458,8 @@ extension on TranslationsRo {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} antene, ${radios} stații radio',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antene, 1 stație radio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenă, ${radios} stații radio',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => 'Comun',
 			'settings.station.dcnAddress' => 'Adresa dispozitivului',
 			'settings.station.dcnAddressDescription' => 'Adresa setată pe comutatoarele DIP ale modulului. Un modul releu coaxial vine din fabrică setat pe 2.',
@@ -6993,8 +6951,6 @@ extension on TranslationsRo {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} are mai mult de ${limit} QSO-uri, maximul pe care o operațiune îl poate importa deodată.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} are mai mult de ${limit} QSO-uri. Importul unui ADIF într-o operațiune este menit să adauge câteva QSO-uri, nu să aducă un jurnal mare — folosiți pentru asta vizualizarea Jurnale. Modul dezvoltator vă permite totuși să îl importați, dacă sunteți sigur.',
 			'adifImport.importAnyway' => 'Importă oricum',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: conectat',
 			'offline.noRoute' => 'Nicio conexiune la rețea.',
@@ -7016,6 +6972,8 @@ extension on TranslationsRo {
 			'offline.retryDisabled' => 'Sincronizarea este oprită, deci nu există nimic cu care să se testeze.',
 			'offline.syncService' => 'Sincronizare Ham2K LoFi',
 			'offline.retryInFlight' => 'Se încearcă deja — așteptați.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Setări de bază pentru toate exporturile, cu șabloane separate de nume de fișier și titlu pentru activitățile de referință și alte activități. Fiecare tip de export poate avea propriile valori implicite sau setări personalizate.',
 			'exportSettings.referenceActivities' => 'Activități de referință',
 			'exportSettings.otherActivities' => 'Alte activități',

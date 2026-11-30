@@ -1,11 +1,9 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The Integrations panel. The Captured QSOs band is built inside the StreamBuilder
-// that watches the captures, where the SectionedListView around it cannot
-// see it — so the panel must cut that section itself. Handed over as a plain
-// row instead, the band trips SectionHeader's debug assertion and the panel
-// shows an error box where the captures belong.
+// The Integrations panel: the integrations, each listener with the senders
+// it heard and their QSOs under it, and the QSOs held for a listener no
+// longer listed.
 
 import 'dart:async';
 import 'dart:convert';
@@ -20,6 +18,8 @@ import 'package:ham2k_logger/services/extensions/extension_info.dart';
 import 'package:ham2k_logger/services/inbound_qso_listener_service.dart';
 import 'package:ham2k_logger/services/integration_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/watcher_service.dart';
+import 'package:ham2k_logger/settings/watcher_settings_rows.dart';
 import 'package:ham2k_logger/views/operation/operation_integrations_panel.dart';
 
 import '../support/halo_test_support.dart';
@@ -27,7 +27,7 @@ import '../support/halo_test_support.dart';
 /// One extension offering two integrations, whose `describe` answers come
 /// from [describe].
 class _ClubIntegrations extends ExtensionServiceWithFakeHost {
-  _ClubIntegrations(Object? Function(Map<dynamic, dynamic> args) describe)
+  _ClubIntegrations(Object? Function(Map<dynamic, dynamic> args) describe, {bool withListener = false, this.alsoServed = const []})
     : super(
         FakeExtensionHost({
           'integration:*:getIntegrations': [
@@ -38,6 +38,18 @@ class _ClubIntegrations extends ExtensionServiceWithFakeHost {
               'value': [
                 {'key': 'stream', 'title': 'Club Stream', 'description': 'Streams contacts to the club'},
                 {'key': 'score', 'title': 'Club Score', 'description': 'Posts the score to the club'},
+                if (withListener)
+                  {
+                    'key': 'hears',
+                    'title': 'Club Logger',
+                    'description': 'Captures what the club logger logs',
+                    'listener': true,
+                    'form': [
+                      {'type': 'field', 'fieldType': 'number', 'key': 'port', 'label': 'Port', 'value': 12060},
+                      {'type': 'header', 'title': 'How To'},
+                      {'type': 'markdown', 'text': r'Point the club logger at ${thisDevice}.'},
+                    ],
+                  },
               ],
             },
           ],
@@ -45,9 +57,13 @@ class _ClubIntegrations extends ExtensionServiceWithFakeHost {
         }),
       );
 
+  /// Other extensions being served while they are worked on.
+  final List<String> alsoServed;
+
   @override
   List<ExtensionInfo> get availableExtensions => [
     ExtensionInfo(key: 'k1abc', file: 'k1abc.js', source: ExtensionSource.dev, core: false, name: 'Club', hooks: const ['integration']),
+    for (final key in alsoServed) ExtensionInfo(key: key, file: '$key.js', source: ExtensionSource.dev, core: false, name: key, hooks: const ['integration']),
   ];
 }
 
@@ -75,6 +91,14 @@ Future<void> _unmount(WidgetTester tester) async {
   }
 }
 
+/// Room for every row: the list builds only what is on screen, and the
+/// QSOs Heard band sits below the integrations and the extensions offered.
+void _tall(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 3000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 Future<Operation> _openWith(WidgetTester tester, HaLoHarness h, List<String> on) async {
   final created = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
   if (on.isNotEmpty) await tester.runAsync(() => _switchOn(h, created.uuid, on));
@@ -91,48 +115,21 @@ Future<Operation> _openWith(WidgetTester tester, HaLoHarness h, List<String> on)
 }
 
 void main() {
-  testWidgets('the Captured QSOs band pins over its own rows', (tester) async {
-    final operation = Operation(uuid: 'op-1', data: const {'refs': []});
-    await pumpHaLo(
-      tester,
-      (services) => Scaffold(
-        body: OperationIntegrationsPanel(services: services, operation: operation),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 50));
-
-    expect(tester.takeException(), isNull);
-    expect(
-      find.ancestor(of: find.byType(SectionHeader), matching: find.byType(PinnedHeaderSliver)),
-      findsOneWidget,
-      reason: 'a band the list cannot see is not pinned, and its rows join the section above',
-    );
-
-    // Unmounted in the body: drift's stream close arms a timer that must fire
-    // before the binding's pending-timer check.
-    await tester.pumpWidget(const SizedBox.shrink());
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 10));
-    }
-  });
-
-  // Nothing in a datagram says who sent it, so a contact another device sent
-  // waits here rather than reaching the log on its own; the operator, who
-  // knows their own devices, says which ones to trust.
-  testWidgets("another device's contacts wait under its address, and Always add keeps it and adds them here", (tester) async {
-    const stranger = '203.0.113.5';
+  // Contacts the app's own WSJT-X listener held, with no WSJT-X extension to
+  // list them under, are still the operator's to add or discard.
+  testWidgets("a listener no longer listed has its QSOs under a QSOs Heard band, pinned over them", (tester) async {
+    _tall(tester);
     final h = await makeHaLoServices();
     final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
     await tester.runAsync(
       () => h.services.inboundCaptures.capture(
         source: wsjtxSource,
-        dedupeKey: 'w1aw',
+        dedupeKey: 'W1AW',
         qsoData: {
           'their': {'call': 'W1AW'},
           'band': '20m',
           'mode': 'FT8',
         },
-        sender: stranger,
       ),
     );
     await pumpHaLo(
@@ -142,45 +139,92 @@ void main() {
       ),
       harness: h,
     );
-    // The capture comes from the database, and whether its address is this
-    // device's own from the network: both on the real event loop.
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
+    await _settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.ancestor(of: find.byType(SectionHeader), matching: find.byType(PinnedHeaderSliver)),
+      findsOneWidget,
+      reason: 'a band the list cannot see is not pinned, and its rows join the section above',
+    );
+    expect(find.text(t.operation.import.senderAppsNetwork(apps: 'WSJT-X')), findsOneWidget);
+    expect(find.text('W1AW · 20m · FT8'), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  // Two programs on one computer are two switches: adding what N1MM logs
+  // there must not start adding what WSJT-X logs there too.
+  testWidgets("a listener's senders sit under its row, and Add all adds only that listener's QSOs from that sender", (tester) async {
+    _tall(tester);
+    const neighbour = '192.0.2.35';
+    const hears = 'integration:k1abc:hears';
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true));
+    await tester.runAsync(() => h.settings.setListenerIntegrationOn('integration:k1abc:hears', true));
+    final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
+    for (final (source, call) in [(hears, 'K3TN'), (wsjtxSource, 'N0CALL')]) {
+      await tester.runAsync(
+        () => h.services.inboundCaptures.capture(
+          source: source,
+          dedupeKey: call,
+          qsoData: {
+            'their': {'call': call},
+            'band': '20m',
+            'mode': 'FT8',
+          },
+          sender: neighbour,
+        ),
+      );
     }
+    await pumpHaLo(
+      tester,
+      (services) => Scaffold(
+        body: OperationIntegrationsPanel(services: services, operation: operation),
+      ),
+      harness: h,
+    );
+    await _settle(tester);
 
     final strings = t.operation.import;
-    expect(find.text(strings.heldTitle(sender: stranger)), findsOneWidget);
+    final listenerRow = find.ancestor(
+      of: find.text(t.operation.import.listenFor(program: 'Club Logger')),
+      matching: find.byType(ListTile),
+    );
+    final senderRow = find.ancestor(of: find.text(neighbour), matching: find.byType(ListTile));
+    final elsewhere = find.ancestor(
+      of: find.text(strings.senderApps(apps: 'WSJT-X', address: neighbour)),
+      matching: find.byType(ListTile),
+    );
+    expect(senderRow, findsOneWidget, reason: 'under its listener, named by its address alone');
+    expect(elsewhere, findsOneWidget);
+    final listenerAt = tester.getTopLeft(listenerRow);
+    final senderAt = tester.getTopLeft(senderRow);
+    expect(senderAt.dy, greaterThan(listenerAt.dy));
+    expect(senderAt.dx, greaterThan(listenerAt.dx), reason: 'set in under its listener');
+    expect(tester.getTopLeft(find.ancestor(of: find.text('K3TN · 20m · FT8'), matching: find.byType(ListTile))).dx, greaterThan(senderAt.dx));
 
-    await tester.tap(find.text(strings.heldAlwaysAction));
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
-    }
-
-    expect(h.settings.inboundSendersAllowed, [stranger]);
+    await tester.tap(find.descendant(of: senderRow, matching: find.widgetWithText(TextButton, strings.senderAddToOperation)));
+    await _settle(tester);
     final logged = (await tester.runAsync(() => h.services.qsos.watchForOperation(operation.uuid).first))!;
-    expect(logged.map((q) => (q.data['their'] as Map)['call']), ['W1AW']);
+    expect(logged.map((q) => (q.data['their'] as Map)['call']), ['K3TN']);
+    expect(h.services.inboundQsos.addingTo(hears, neighbour), operation.uuid);
+    expect(h.services.inboundQsos.addingTo(wsjtxSource, neighbour), isNull, reason: "the other program's contacts from the same address");
+    expect(find.descendant(of: elsewhere, matching: find.widgetWithText(TextButton, strings.senderAddToOperation)), findsOneWidget);
 
-    // The added contact's lookup waits out the extension runtime this test
-    // never starts.
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    await tester.pumpWidget(const SizedBox.shrink());
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 10));
-    }
+    await _unmount(tester);
   });
 
-  // Turning on "Add to this operation" adds the backlog; a held device's
-  // contacts in it would reach the log without the operator having said
-  // which devices are theirs.
-  testWidgets("turning on Add to this operation leaves another device's contacts waiting", (tester) async {
+  // Nothing in a datagram says who sent it, so each device's contacts wait
+  // under its own address until the operator, who knows their own devices,
+  // switches it on: one switch must never reach another's contacts.
+  testWidgets("each sender heard has its row and its QSOs under it, and its Add all adds only its own here", (tester) async {
+    _tall(tester);
     const stranger = '203.0.113.5';
     final h = await makeHaLoServices();
     final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
-    for (final (call, sender) in [('W1AW', null), ('K3TN', stranger)]) {
+    for (final (call, sender) in [('W1AW', null), ('K3TN', stranger), ('N0CALL', stranger)]) {
       await tester.runAsync(
         () => h.services.inboundCaptures.capture(
           source: wsjtxSource,
@@ -201,29 +245,159 @@ void main() {
       ),
       harness: h,
     );
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
+    // The captures come from the database, and whether an address is this
+    // device's own from the network: both on the real event loop.
+    Future<void> settle() async {
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+      }
     }
 
-    await tester.tap(find.byType(SwitchListTile));
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
-    }
+    await settle();
+    final strings = t.operation.import;
+    // Named by the listener the contacts came through, then the address.
+    final strangerRow = strings.senderApps(apps: 'WSJT-X', address: stranger);
+    Finder row(String title) => find.ancestor(of: find.text(title), matching: find.byType(ListTile));
+    Finder buttonOf(String title, String label) => find.descendant(of: row(title), matching: find.widgetWithText(TextButton, label));
+    expect(row(strings.senderAppsNetwork(apps: 'WSJT-X')), findsOneWidget);
+    expect(row(strangerRow), findsOneWidget);
+    expect(find.text('K3TN · 20m · FT8'), findsOneWidget);
+
+    await tester.tap(buttonOf(strangerRow, strings.senderAddToOperation));
+    await settle();
 
     final logged = (await tester.runAsync(() => h.services.qsos.watchForOperation(operation.uuid).first))!;
-    expect(logged.map((q) => (q.data['their'] as Map)['call']), ['W1AW']);
-    expect(find.text(t.operation.import.heldTitle(sender: stranger)), findsOneWidget);
+    expect(logged.map((q) => (q.data['their'] as Map)['call']), unorderedEquals(['K3TN', 'N0CALL']));
+    expect(h.services.inboundQsos.addingTo(wsjtxSource, stranger), operation.uuid);
+    expect(h.services.inboundQsos.addingTo(wsjtxSource, null), isNull, reason: "the network's contacts are not the stranger's");
+    expect(find.text('W1AW · 20m · FT8'), findsOneWidget, reason: 'still waiting under its own row');
+    expect(buttonOf(strangerRow, strings.senderStopAdding), findsOneWidget, reason: 'its row stays, with nothing waiting, so adding can be stopped');
+    expect(find.descendant(of: row(strangerRow), matching: find.text(strings.senderAdded(count: 2))), findsOneWidget);
 
-    h.services.inboundQsos.stopReceivingFor(operation.uuid);
+    await tester.tap(buttonOf(strangerRow, strings.senderStopAdding));
+    await settle();
+    expect(h.services.inboundQsos.addingTo(wsjtxSource, stranger), isNull);
+    // Were what it added enough to keep a row, a computer gone from the
+    // network, or one the router gave another address, would stay listed for
+    // good.
+    expect(row(strangerRow), findsNothing, reason: 'nothing waiting, not adding and not heard: its row goes, though its contacts stay added');
+
+    // The added contacts' lookups wait out the extension runtime this test
+    // never starts.
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    await tester.pumpWidget(const SizedBox.shrink());
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 10));
+    await _unmount(tester);
+  });
+
+  // A program announces itself long before it logs a contact: its address
+  // is there to switch on from the first message, so the first contact is
+  // added as it arrives rather than waiting for the operator.
+  testWidgets('an address heard with nothing logged yet has its row, and Add to operation starts adding it here', (tester) async {
+    _tall(tester);
+    const neighbour = '192.0.2.35';
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true));
+    await tester.runAsync(() => h.settings.setListenerIntegrationOn('integration:k1abc:hears', true));
+    final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
+    h.services.inboundQsos.heardFrom('k1abc', neighbour);
+    // The sweep that drops a quiet address runs for the app's life.
+    addTearDown(h.services.inboundQsos.closeForExit);
+    await pumpHaLo(
+      tester,
+      (services) => Scaffold(
+        body: OperationIntegrationsPanel(services: services, operation: operation),
+      ),
+      harness: h,
+    );
+    await _settle(tester);
+
+    final strings = t.operation.import;
+    final row = find.ancestor(of: find.text(neighbour), matching: find.byType(ListTile));
+    expect(find.descendant(of: row, matching: find.text(strings.senderWaiting(count: 0))), findsOneWidget);
+    await tester.tap(find.descendant(of: row, matching: find.widgetWithText(TextButton, strings.senderAddToOperation)));
+    await _settle(tester);
+    expect(h.services.inboundQsos.addingTo('integration:k1abc:hears', neighbour), operation.uuid);
+    expect(find.descendant(of: row, matching: find.widgetWithText(TextButton, strings.senderStopAdding)), findsOneWidget);
+
+    await _unmount(tester);
+  });
+
+  // The row is what the operator matches against the computers in the
+  // shack, and an address is the one thing about a computer nobody
+  // remembers; it stays beside the name, as what the program is set to send to.
+  testWidgets("a heard address's row names its computer when the network knows it", (tester) async {
+    _tall(tester);
+    const neighbour = '192.0.2.40';
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true));
+    await tester.runAsync(() => h.settings.setListenerIntegrationOn('integration:k1abc:hears', true));
+    final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
+    h.services.inboundQsos.lookUpName = (address) async => address == neighbour ? 'mochima' : null;
+    h.services.inboundQsos.heardFrom('k1abc', neighbour);
+    // The sweep that drops a quiet address runs for the app's life.
+    addTearDown(h.services.inboundQsos.closeForExit);
+    await pumpHaLo(
+      tester,
+      (services) => Scaffold(
+        body: OperationIntegrationsPanel(services: services, operation: operation),
+      ),
+      harness: h,
+    );
+    await _settle(tester);
+
+    expect(find.text(t.operation.import.senderComputer(name: 'mochima', address: neighbour)), findsOneWidget);
+    expect(find.text(neighbour), findsNothing);
+    await _unmount(tester);
+  });
+
+  testWidgets("a sender's row folds its QSOs away, and each QSO can be removed", (tester) async {
+    _tall(tester);
+    const stranger = '203.0.113.5';
+    final h = await makeHaLoServices();
+    final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
+    for (final call in ['K3TN', 'N0CALL']) {
+      await tester.runAsync(
+        () => h.services.inboundCaptures.capture(
+          source: wsjtxSource,
+          dedupeKey: call,
+          qsoData: {
+            'their': {'call': call},
+            'band': '20m',
+            'mode': 'FT8',
+          },
+          sender: stranger,
+        ),
+      );
     }
+    await pumpHaLo(
+      tester,
+      (services) => Scaffold(
+        body: OperationIntegrationsPanel(services: services, operation: operation),
+      ),
+      harness: h,
+    );
+    await _settle(tester);
+    final strangerRow = t.operation.import.senderApps(apps: 'WSJT-X', address: stranger);
+
+    await tester.tap(find.text(strangerRow));
+    await _settle(tester);
+    expect(find.text('K3TN · 20m · FT8'), findsNothing);
+    await tester.tap(find.text(strangerRow));
+    await _settle(tester);
+    expect(find.text('K3TN · 20m · FT8'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(of: find.text('K3TN · 20m · FT8'), matching: find.byType(ListTile)),
+        matching: find.byType(IconButton),
+      ),
+    );
+    await _settle(tester);
+    final waiting = (await tester.runAsync(() => h.services.inboundCaptures.watchPending().first))!;
+    expect([for (final row in waiting) (row.qso['their'] as Map)['call']], ['N0CALL']);
+    expect(find.text('K3TN · 20m · FT8'), findsNothing);
+
+    await _unmount(tester);
   });
 
   // Switching an integration on in an operation is the operator's consent to
@@ -297,6 +471,156 @@ void main() {
     expect(asked, ['stream in N0DEV']);
     expect(find.text('stream answers'), findsOneWidget);
     await _unmount(tester);
+  });
+
+  // A listener is the whole app's, so its switch is the same in every
+  // operation's list; and the programs the app no longer listens for
+  // without their extension are offered there, where they would be.
+  testWidgets("a listener sits among the operation's integrations with its own switch, and a missing program's extension is offered", (tester) async {
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true));
+    await _openWith(tester, h, const []);
+
+    final row = find.ancestor(
+      of: find.text(t.operation.import.listenFor(program: 'Club Logger')),
+      matching: find.byType(ListTile),
+    );
+    expect(find.descendant(of: row, matching: find.text('Captures what the club logger logs')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.byIcon(MdiIcons.tune)), findsOneWidget);
+    await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
+    await _settle(tester);
+    expect(h.settings.listenerIntegrationsOn, ['integration:k1abc:hears'], reason: 'an app-wide switch, not the operation\'s');
+
+    // A light by the switch says something was heard, not which of the
+    // shack's computers it was: each computer heard has its own, and with
+    // none heard the row says so. The lights follow every message, with
+    // nothing else on the panel asked again.
+    final strings = t.operation.import;
+    expect(find.text(strings.senderNothingHeard), findsOneWidget);
+    // A row reads as one: a light's word is part of its row's label.
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(strings.protocolStatusNoData))), findsNothing);
+    h.services.inboundQsos.heardFrom('k1abc', '192.0.2.50');
+    // The sweep that drops a quiet address runs for the app's life.
+    addTearDown(h.services.inboundQsos.closeForExit);
+    await _settle(tester);
+    expect(find.text(strings.senderNothingHeard), findsNothing);
+    expect(
+      find.bySemanticsLabel(
+        RegExp(
+          '${RegExp.escape(strings.protocolStatusReceiving)}.*192\\.0\\.2\\.50|192\\.0\\.2\\.50.*${RegExp.escape(strings.protocolStatusReceiving)}',
+          dotAll: true,
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    // Off, the listener hears nothing: what it heard is out of the way.
+    await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
+    await _settle(tester);
+    expect(find.text('192.0.2.50'), findsNothing);
+    expect(find.text(strings.senderNothingHeard), findsNothing);
+    await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
+    await _settle(tester);
+
+    for (final program in ['N1MM Logger+', 'WSJT-X']) {
+      final offer = find.ancestor(
+        of: find.text(t.operation.import.listenFor(program: program)),
+        matching: find.byType(ListTile),
+      );
+      expect(
+        find.descendant(of: offer, matching: find.text(t.operation.layout.missingExtensionInstall)),
+        findsOneWidget,
+        reason: program,
+      );
+    }
+    await _unmount(tester);
+  });
+
+  // The port-in-use message is the whole explanation; behind "Couldn't
+  // start listening:" it reads as a socket fault. Any other error says only
+  // what failed, and needs that prefix to say it stopped the listener.
+  testWidgets("a listener's port in use reads alone on its row, and any other error after what it stopped", (tester) async {
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true));
+    await _openWith(tester, h, const []);
+    final row = find.ancestor(
+      of: find.text(t.operation.import.listenFor(program: 'Club Logger')),
+      matching: find.byType(ListTile),
+    );
+    await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
+    await _settle(tester);
+
+    final strings = t.operation.import;
+    final listener = h.services.integrations.listeners.single;
+    h.services.integrations.setListenerError(listener, strings.protocolPortShared);
+    await tester.pump();
+    expect(find.descendant(of: row, matching: find.text(strings.protocolPortShared)), findsOneWidget);
+
+    h.services.integrations.setListenerError(listener, 'no route to host');
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.text(strings.protocolBindError(error: 'no route to host')),
+      ),
+      findsOneWidget,
+    );
+    await _unmount(tester);
+  });
+
+  // A copy served while it is worked on is the extension the offer is for:
+  // offering the catalog's beside it would install a second one.
+  testWidgets('an extension served for development is not offered from the catalog', (tester) async {
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, alsoServed: const ['ham2k-n1mm-integration']));
+    await _openWith(tester, h, const []);
+    expect(find.text(t.operation.import.listenFor(program: 'N1MM Logger+')), findsNothing);
+    expect(find.text(t.operation.import.listenFor(program: 'WSJT-X')), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  // What a listener's form says about setting its program up is part of its
+  // settings: a field's description shows only while the field is empty.
+  // Setting a program up is reading the steps while typing what they say:
+  // fields that each open a dialog of their own hide the steps at the
+  // moment they are needed. And the address the program is told to send
+  // to is this device's as it is now, not as it was when the extension
+  // described itself.
+  testWidgets("a listener's settings open as a form to type into, its steps naming this device's address", (tester) async {
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true));
+    await _openWith(tester, h, const []);
+
+    final row = find.ancestor(
+      of: find.text(t.operation.import.listenFor(program: 'Club Logger')),
+      matching: find.byType(ListTile),
+    );
+    await tester.tap(find.descendant(of: row, matching: find.byIcon(MdiIcons.tune)));
+    await _settle(tester);
+    final port = find.widgetWithText(TextField, 'Port');
+    expect(port, findsOneWidget, reason: 'typed into where it stands, not a row opening another dialog');
+    expect(find.text('How To'), findsOneWidget);
+    expect(find.textContaining('Point the club logger at', findRichText: true), findsOneWidget);
+    expect(find.textContaining(r'${thisDevice}', findRichText: true), findsNothing);
+
+    await tester.enterText(port, '12070');
+    await tester.tap(find.widgetWithText(FilledButton, t.common.save));
+    await _settle(tester);
+    final listener = h.services.integrations.listeners.single;
+    final stored = await tester.runAsync(() => h.services.extensions.readPanelConfig(panelKey: listener.id, fields: listener.formFields));
+    expect(stored?['port'], 12070);
+    await _unmount(tester);
+  });
+
+  test("a listener's settings dialog holds its form's markdown with its fields, in order", () {
+    final listener = WatcherDefinition.fromEntry({
+      'hookKey': 'k1abc',
+      'key': 'hears',
+      'title': 'Club Logger',
+      'listener': true,
+      'form': [
+        {'type': 'markdown', 'text': 'Point the club logger here.'},
+        {'type': 'field', 'fieldType': 'number', 'key': 'port', 'label': 'Port'},
+        {'type': 'header', 'title': 'Advanced'},
+      ],
+    }, kind: 'integration')!;
+    expect(watcherFormRowKeys(listener), ['integration:k1abc:hears/#0', 'integration:k1abc:hears/port']);
   });
 
   // Every contact logged writes the operation (its count, its time range):

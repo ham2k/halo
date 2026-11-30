@@ -5,6 +5,10 @@
 
 import 'udp_datagram.dart';
 
-Stream<UdpDatagram> udpMulticastDatagrams({required int port, required Stream<String> groups}) => const Stream.empty();
+Stream<UdpDatagram> udpMulticastDatagrams({required int port, required Stream<String> groups, bool unicast = false}) => const Stream.empty();
 
 Future<bool> isThisDevice(String address) async => false;
+
+Future<String?> computerName(String address) async => null;
+
+Future<List<String>> thisDeviceAddresses() async => const [];

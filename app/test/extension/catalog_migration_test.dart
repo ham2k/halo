@@ -498,6 +498,7 @@ void main() {
       available: preloaded,
       recordInstall: (_, {required fresh}) async => fail('nothing here installs'),
       copySecrets: ({required from, required to}) async {},
+      writePanelConfig: ({required panelKey, required fields, required values}) async {},
     );
 
     test('an install that never switched anything asks for nothing', () async {
@@ -539,6 +540,7 @@ void main() {
         ],
         recordInstall: (_, {required fresh}) async => fail('nothing here installs'),
         copySecrets: ({required from, required to}) async {},
+        writePanelConfig: ({required panelKey, required fields, required values}) async {},
       );
       expect(result.complete, isTrue);
     });

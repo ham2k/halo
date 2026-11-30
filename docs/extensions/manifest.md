@@ -44,7 +44,7 @@ A manifest that uses most of what there is:
 | --- | --- | --- |
 | `key` | required | `<yourcallsign>-<name>`: lowercase letters, digits and hyphens, the callsign first. The namespace for everything the extension stores and the name the app shows when it says where something came from. `ham2k` and `ham2k-` are reserved, and so are the bare keys of the app's own extensions, `pota` and `qrz` among them. |
 | `name` | required | What the Extensions panel and the catalog show. |
-| `shortName` | | The name where there is little room: a control's label, a locked switch naming the rules it follows. |
+| `shortName` | | The name where there is little room: a control's label, a locked switch naming the rules it follows, the status line counting the contacts a listener holds. |
 | `version` | required | Semantic version. The catalog freezes a version's bytes the first time a reviewer approves it, so a fix is a new version. |
 | `description` | required | One sentence for the panel and the catalog. |
 | `about` | | What the extension is and does, at more length: markdown, shown on its install screen and in its details in the app, and on its catalog page. Usually written as an `ABOUT.md`; [below](#about). |

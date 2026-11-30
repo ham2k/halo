@@ -1886,31 +1886,10 @@ class _Translations$operation$import$nb extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => 'Importer QSOer fra ADIF';
-	@override String get settingsButton => 'Lytteinnstillinger';
-	@override String get settingsTitle => 'Lytt etter andre apper';
-	@override String get protocolAddressLabel => 'Adresse';
-	@override String get protocolPortLabel => 'Port';
-	@override String get protocolPortInvalid => 'Oppgi en port mellom 1 og 65535';
-	@override String get protocolAddressInvalid => 'Oppgi en gyldig IP-adresse (f.eks. 127.0.0.1 eller 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'Mottar data';
 	@override String get protocolStatusNoData => 'Ingen data mottatt nylig';
 	@override String protocolBindError({required Object error}) => 'Kunne ikke begynne å lytte: ${error}';
 	@override String captureFailed({required Object error}) => 'Innkommende QSOer kunne ikke lagres og forsøkes på nytt: ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => 'Alle (kringkasting)';
-	@override String get wsjtxProtocolName => 'WSJT-X UDP Server';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → fanen Broadcast Data → kryss av for "Enable Broadcasts" for kontaktinfo. Sett IP-adressen til 127.0.0.1 hvis programmet kjører på samme datamaskin, eller 255.255.255.255 for å kringkaste på det lokale nettverket.';
-	@override String get helpWsjtxSetup => 'File → Settings → fanen Reporting → seksjonen UDP Server → kryss av for "Accept UDP requests". Sett UDP Server til 127.0.0.1 hvis programmet kjører på samme datamaskin, eller en multicast-adresse som 239.239.0.2, og bruk samme adresse i oppsettet ovenfor i denne appen.';
-	@override String get listenTitle => 'Lytt etter QSOer fra andre apper';
-	@override String get listenDescriptionOnN1mm => 'Lytter etter N1MM+';
-	@override String get listenDescriptionOnWsjtx => 'Lytter etter WSJT-X';
-	@override String get listenDescriptionOnBoth => 'Lytter etter N1MM+ og WSJT-X';
-	@override String get listenDescriptionOff => 'Av';
-	@override String get addToOperationTitle => 'Legg til i denne operasjonen';
-	@override String get addToOperationDescriptionOn => 'Mottatte QSOer legges til i denne operasjonen etter hvert som de kommer';
-	@override String get addToOperationDescriptionOff => 'Mottatte QSOer holdes tilbake til du slår på dette';
-	@override String get pendingSectionTitle => 'Mottatte QSOer';
-	@override String get pendingEmpty => 'Ingenting mottatt ennå';
 	@override String stationMismatch({required Object call}) => 'Logget som ${call}, ikke stasjonen til denne operasjonen';
 	@override String get discardAction => 'Forkast';
 	@override String get gapDialogTitle => 'Ta med tidligere mottatte?';
@@ -5197,31 +5176,10 @@ extension on TranslationsNb {
 			'operation.spots.logConflict.goBack' => 'Gå tilbake',
 			'operation.spots.logConflict.clearAndLog' => 'Tøm og logg spot',
 			'operation.import.importAdifAction' => 'Importer QSOer fra ADIF',
-			'operation.import.settingsButton' => 'Lytteinnstillinger',
-			'operation.import.settingsTitle' => 'Lytt etter andre apper',
-			'operation.import.protocolAddressLabel' => 'Adresse',
-			'operation.import.protocolPortLabel' => 'Port',
-			'operation.import.protocolPortInvalid' => 'Oppgi en port mellom 1 og 65535',
-			'operation.import.protocolAddressInvalid' => 'Oppgi en gyldig IP-adresse (f.eks. 127.0.0.1 eller 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'Mottar data',
 			'operation.import.protocolStatusNoData' => 'Ingen data mottatt nylig',
 			'operation.import.protocolBindError' => ({required Object error}) => 'Kunne ikke begynne å lytte: ${error}',
 			'operation.import.captureFailed' => ({required Object error}) => 'Innkommende QSOer kunne ikke lagres og forsøkes på nytt: ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => 'Alle (kringkasting)',
-			'operation.import.wsjtxProtocolName' => 'WSJT-X UDP Server',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → fanen Broadcast Data → kryss av for "Enable Broadcasts" for kontaktinfo. Sett IP-adressen til 127.0.0.1 hvis programmet kjører på samme datamaskin, eller 255.255.255.255 for å kringkaste på det lokale nettverket.',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → fanen Reporting → seksjonen UDP Server → kryss av for "Accept UDP requests". Sett UDP Server til 127.0.0.1 hvis programmet kjører på samme datamaskin, eller en multicast-adresse som 239.239.0.2, og bruk samme adresse i oppsettet ovenfor i denne appen.',
-			'operation.import.listenTitle' => 'Lytt etter QSOer fra andre apper',
-			'operation.import.listenDescriptionOnN1mm' => 'Lytter etter N1MM+',
-			'operation.import.listenDescriptionOnWsjtx' => 'Lytter etter WSJT-X',
-			'operation.import.listenDescriptionOnBoth' => 'Lytter etter N1MM+ og WSJT-X',
-			'operation.import.listenDescriptionOff' => 'Av',
-			'operation.import.addToOperationTitle' => 'Legg til i denne operasjonen',
-			'operation.import.addToOperationDescriptionOn' => 'Mottatte QSOer legges til i denne operasjonen etter hvert som de kommer',
-			'operation.import.addToOperationDescriptionOff' => 'Mottatte QSOer holdes tilbake til du slår på dette',
-			'operation.import.pendingSectionTitle' => 'Mottatte QSOer',
-			'operation.import.pendingEmpty' => 'Ingenting mottatt ennå',
 			'operation.import.stationMismatch' => ({required Object call}) => 'Logget som ${call}, ikke stasjonen til denne operasjonen',
 			'operation.import.discardAction' => 'Forkast',
 			'operation.import.gapDialogTitle' => 'Ta med tidligere mottatte?',
@@ -5451,8 +5409,6 @@ extension on TranslationsNb {
 			'loggingControls.info.noticeNewMode' => 'Ny modus',
 			'loggingControls.info.noticeNewDXCC' => 'Ny DXCC',
 			'loggingControls.info.noticeNewState' => 'Ny stat',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => 'Ny provins',
 			'loggingControls.info.noticeNewDay' => 'Ny dag',
 			'loggingControls.info.noticeNewRef' => 'Ny ref.',
@@ -5474,6 +5430,8 @@ extension on TranslationsNb {
 			'loggingControls.info.noticeRareCounty' => 'Sjeldent fylke!',
 			'loggingControls.info.noticeOurLocation' => 'Angi vårt fylke',
 			'loggingControls.info.noticeShortGrid' => 'Rutenett for kort',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '(uten tittel)',
 			'formChrome.showMore' => 'Vis mer',
 			'formChrome.showAll' => 'Vis alle',
@@ -5965,8 +5923,6 @@ extension on TranslationsNb {
 			'settings.peers.wantsToPair' => 'vil dele denne operasjonen',
 			'settings.peers.allow' => 'Tillat',
 			'settings.peers.link' => 'Koble',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => 'Avvis',
 			'settings.peers.forget' => 'Glem',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Glemme ${name}?',
@@ -5988,6 +5944,8 @@ extension on TranslationsNb {
 			'settings.peers.screenRefresh' => 'Oppdater listen',
 			'settings.peers.screenUnsupportedPlatform' => 'Denne enheten kan ikke dele skjermen sin. macOS kan det; alle enheter kan vise en skjerm som deles av en annen.',
 			'settings.peers.screenUnsupportedVersion' => 'Skjermdeling krever macOS 12.3 eller nyere. Denne enheten kan likevel vise en skjerm som deles av en annen.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => 'macOS trenger tillatelsen din til å ta opp skjermen før denne appen kan dele en.',
 			'settings.peers.screenGrantPermission' => 'Be om tillatelse',
 			'settings.peers.screenRelaunchAfterGranting' => 'Tillat det i Systeminnstillinger under Personvern og sikkerhet → Skjermopptak, og avslutt og åpne denne appen på nytt — macOS forteller bare en app om endringen neste gang den starter.',
@@ -6479,8 +6437,6 @@ extension on TranslationsNb {
 			'settings.station.cwDialectDescription' => 'Hvilken form av KY-kommandoen denne radioen tar. Ingen betyr ingen CW-nøkling over CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, fylt ut til 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (KY-tekst)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialekt for talekeyer',
 			'settings.station.voiceDialectDescription' => 'Hvordan denne radioen spiller av taleminnene over CAT. Ingen betyr ingen taleminner over CAT. Med en dialekt og uten antall gjelder dialektens standardantall.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, TS-590-stil)',
@@ -6502,6 +6458,8 @@ extension on TranslationsNb {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} antenner, ${radios} radioer',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antenner, 1 radio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenne, ${radios} radioer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => 'Felles',
 			'settings.station.dcnAddress' => 'Enhetsadresse',
 			'settings.station.dcnAddressDescription' => 'Adressen som er satt med DIP-bryterne på modulen. En koaksrelémodul leveres fra fabrikken med 2.',
@@ -6993,8 +6951,6 @@ extension on TranslationsNb {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} har mer enn ${limit} QSOer, som er det meste en operasjon kan importere om gangen.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} har mer enn ${limit} QSOer. Import av en ADIF til en operasjon er ment for å legge til noen få QSOer, ikke for å hente inn en stor logg — bruk Logger-visningen til det. Utviklermodus lar deg importere den likevel, hvis du er sikker.',
 			'adifImport.importAnyway' => 'Importer likevel',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => 'Internett: FRAKOBLET',
 			'offline.statusOnline' => 'Internett: tilkoblet',
 			'offline.noRoute' => 'Ingen nettverkstilkobling i det hele tatt.',
@@ -7016,6 +6972,8 @@ extension on TranslationsNb {
 			'offline.retryDisabled' => 'Synkronisering er slått av, så det finnes ingenting å teste med.',
 			'offline.syncService' => 'Ham2K LoFi-synkronisering',
 			'offline.retryInFlight' => 'Prøver allerede — vent litt.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Grunninnstillinger for alle eksporter, med egne maler for filnavn og tittel for referanseaktiviteter og andre aktiviteter. Hver eksporttype kan ha sine egne standarder eller tilpassede innstillinger.',
 			'exportSettings.referenceActivities' => 'Referanseaktiviteter',
 			'exportSettings.otherActivities' => 'Andre aktiviteter',

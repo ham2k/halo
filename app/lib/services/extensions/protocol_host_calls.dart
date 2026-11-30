@@ -16,11 +16,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
+import 'package:halo_i18n/halo_i18n.dart';
 
 import '../error_reporting_service.dart';
 import '../protocols/network_protocols.dart';
 import '../protocols/protocol_address.dart';
 import '../protocols/protocol_sockets.dart';
+import '../udp_datagram.dart';
 import 'extension_info.dart';
 
 /// How many listeners one bundle may hold open at once: one per program it
@@ -58,6 +60,11 @@ class ProtocolHostCalls {
   final bool supported;
 
   ProtocolHostCalls({ProtocolSockets? sockets, this.supported = !kIsWeb}) : sockets = sockets ?? ProtocolSockets.shared;
+
+  /// Told of each message a listener hears, by the extension listening and
+  /// the address it came from: what says a program is there before it has
+  /// logged anything.
+  void Function(String extensionKey, String sender)? onHeard;
 
   /// Granted, by protocol and direction.
   Map<(String, String), CapabilityGrant> _grants = const {};
@@ -165,9 +172,13 @@ class ProtocolHostCalls {
               ErrorReportingService.report(e, st, context: 'protocols:decode-$name');
               return;
             }
-            if (message != null) send({'type': 'message', 'message': message, 'sender': datagram.sender, 'senderPort': datagram.senderPort});
+            if (message == null) return;
+            send({'type': 'message', 'message': message, 'sender': datagram.sender, 'senderPort': datagram.senderPort});
+            onHeard?.call(extensionKey, datagram.sender);
           },
-          onError: (Object e) => send({'type': 'error', 'message': '$name on port $port: $e'}),
+          // Worded for the operator: the extension shows it on its row, and
+          // only the app knows the port is someone else's.
+          onError: (Object e) => send({'type': 'error', 'message': e is PortShared ? t.operation.import.protocolPortShared : '$name on port $port: $e'}),
           onDone: () {
             if (_listeners.remove(socketId) != null) send({'type': 'close'});
           },

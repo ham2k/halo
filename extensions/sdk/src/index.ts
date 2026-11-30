@@ -644,21 +644,24 @@ export const host = {
   /// QSOs, under the manifest's `requiresCapture`; `integrationKey` is one
   /// of your listener integrations, switched on. Extension API 32.
   captures: {
-    /// Resolves once the contact is among the captured QSOs; rejects for
-    /// one with no `their.call` or no `startAtMillis`.
+    /// Resolves once the app has taken the contact: one under a key already
+    /// captured, by any listener, is that capture. Rejects for one with no
+    /// `their.call` or no `startAtMillis`.
     async add(integrationKey: string, qso: Record<string, JSONValue>, options?: CaptureOptions): Promise<void> {
       await hostCallFn()("captureAdd", { integrationKey, qso, ...options })
     },
-    /// The program changed the contact you added under `dedupeKey`: one still
-    /// waiting becomes `qso`, and one in a log takes the fields the program
-    /// changed, keeping what the operator added since. Resolves false when
-    /// you added none under that key.
+    /// The program changed the contact you added under `dedupeKey`, or the
+    /// app did when it listened for a protocol you listen to itself: one still waiting
+    /// becomes `qso`, and one in a log takes the fields the program changed,
+    /// keeping what the operator added since. Resolves false when there is
+    /// none under that key.
     async replace(integrationKey: string, dedupeKey: string, qso: Record<string, JSONValue>): Promise<boolean> {
       return (await hostCallFn()("captureReplace", { integrationKey, dedupeKey, qso })) === true
     },
-    /// The program deleted the contact you added under `dedupeKey`: one still
-    /// waiting is dropped, and one in a log is deleted there. Resolves false
-    /// when you added none under that key.
+    /// The program deleted the contact you added under `dedupeKey`, or the
+    /// app did when it listened for a protocol you listen to itself: one still waiting
+    /// is dropped, and one in a log is deleted there. Resolves false when
+    /// there is none under that key.
     async delete(integrationKey: string, dedupeKey: string): Promise<boolean> {
       return (await hostCallFn()("captureDelete", { integrationKey, dedupeKey })) === true
     },

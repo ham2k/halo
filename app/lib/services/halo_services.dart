@@ -410,6 +410,7 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
   late final IntegrationService integrations = () {
     final service = IntegrationService.forApp(extensions, operations: operations, settings: settings, cat: cat);
     extensions.captureCalls.sink = _ListenerCaptureSink(service, () => inboundQsos);
+    extensions.protocolCalls.onHeard = (extensionKey, sender) => inboundQsos.heardFrom(extensionKey, sender);
     return service;
   }();
   late final OperationTitleService operationTitles = OperationTitleService(extensions: extensions, operations: operations);
@@ -669,13 +670,14 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
         offlineChanges: ConnectivityService.offlineChanges,
       );
 
-  /// See `InboundQsoListenerService`: listens for another logging program's
-  /// QSOs (N1MM's UDP broadcast protocol) and buffers them until an operator
-  /// adds them to an operation's log. Lazy like the rest, but
-  /// [maybeStartInboundQsoListener] forces it into existence at boot when
-  /// the setting is already on — a `late final` nobody has touched yet would
-  /// otherwise never bind the socket, even though the operator turned
-  /// listening on in a previous session.
+  /// See `InboundQsoListenerService`: buffers the contacts the listener
+  /// integrations capture until the operator adds them to an operation's
+  /// log. Lazy like the rest, but [maybeStartInboundQsoListener] forces it
+  /// into existence at boot while a listener is on or a sender is being
+  /// added: the footer counts the contacts left waiting, and it hears each
+  /// operation created or deleted as it happens, where one created before
+  /// anything touched it would leave the last operation's senders filling a
+  /// log the operator has left.
   final InboundQsoListenerService? _inboundQsosOverride;
   late final InboundQsoListenerService inboundQsos = closedOnExit(
     'inbound-qsos',
@@ -687,20 +689,23 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
           operations: operations,
           lookupQueue: lookupQueue,
           statusBar: statusBar,
+          programName: (listener) => integrations.programNameOf(listener, extensions.owningExtensionOf),
+          programsChanged: integrations,
         ),
     (listener) => listener.closeForExit(),
   );
 
-  /// Touches [inboundQsos] if listening is already enabled, so a setting
-  /// left on from a previous session resumes without the operator having to
-  /// open the Integrations panel first. A no-op otherwise: nothing should bind a
-  /// UDP port on every boot for a feature nobody turned on.
+  /// Touches [integrations] if a listener is already on, so listening left
+  /// on from a previous session resumes without the operator having to open
+  /// the Integrations panel first: the listeners are told to listen as the
+  /// integrations are first asked for. A no-op otherwise: nothing should
+  /// bind a UDP port on every boot for a feature nobody turned on. Touches
+  /// [inboundQsos] too, while a listener is on or a sender is being added:
+  /// the footer counts the contacts left waiting from the last session, and
+  /// the operations created from here on stop the senders adding.
   void maybeStartInboundQsoListener() {
-    if (!settings.listenForOtherAppsEnabled) return;
-    inboundQsos;
-    // The extensions' listeners too, which are told to listen as the
-    // integrations are first asked for.
     if (settings.listenerIntegrationsOn.isNotEmpty) integrations;
+    if (settings.listenerIntegrationsOn.isNotEmpty || settings.inboundAdding.isNotEmpty) inboundQsos;
   }
 
   /// The emulated CAT server other programs drive the Main VFO radio
@@ -1859,7 +1864,7 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
 typedef CommandActionOutcome = ({String text, bool failed});
 
 /// Where `host.captures` lands: the listeners the integrations offer, and
-/// the list the app's own listeners fill, reached lazily as the service is.
+/// the captured QSOs, reached lazily as the service is.
 class _ListenerCaptureSink implements CaptureSink {
   final IntegrationService integrations;
   final InboundQsoListenerService Function() captures;
@@ -1877,12 +1882,13 @@ class _ListenerCaptureSink implements CaptureSink {
       captures().captureFromListener(listener.id, qso, dedupeKey: dedupeKey, sender: sender);
 
   @override
-  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso) => captures().replaceFromListener(listener.id, dedupeKey, qso);
+  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso, {Set<String> following = const {}}) =>
+      captures().replaceFromListener(listener.id, dedupeKey, qso, following: following);
 
   @override
-  Future<bool> delete(WatcherDefinition listener, String dedupeKey) => captures().deleteFromListener(listener.id, dedupeKey);
+  Future<bool> delete(WatcherDefinition listener, String dedupeKey, {Set<String> following = const {}}) =>
+      captures().deleteFromListener(listener.id, dedupeKey, following: following);
 
   @override
-  void status(WatcherDefinition listener, {required bool heard, required bool setsError, String? error}) =>
-      integrations.setListenerStatus(listener, heard: heard, setsError: setsError, error: error);
+  void status(WatcherDefinition listener, {String? error}) => integrations.setListenerError(listener, error);
 }

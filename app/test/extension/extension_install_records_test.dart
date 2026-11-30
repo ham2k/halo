@@ -22,6 +22,7 @@ import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/extensions/bundle_storage_io.dart';
 import 'package:ham2k_logger/services/extensions/extension_keychain.dart' show debugResetKeychainEnumeration;
 import 'package:ham2k_logger/services/extensions/installed_extensions.dart';
+import 'package:ham2k_logger/services/extensions/preloaded_extensions.dart' show twinsStillWanted;
 import 'package:ham2k_logger/services/settings_service.dart';
 
 import '../support/halo_test_support.dart';
@@ -113,6 +114,21 @@ void main() {
     bytes,
     provenance: BundleProvenance(host: kCatalogHost, sha256: sha256Hex(bytes), version: version),
   );
+
+  // The extension for a program the app used to listen for, installed from
+  // the catalog by hand (the Integrations dialog's offer) before the
+  // adoption at boot got to it: without the carry it would land off, on its
+  // own port, and without the adoption record the next launch would fetch it
+  // again after the operator removed it.
+  test("installing a retired listener's extension carries its switch on and answers the adoption", () async {
+    final (extensions, settings, store) = await setup({});
+    await settings.prefs.setBool('listenForOtherAppsEnabled', true);
+    final wsjtx = rebuilt((m) => {...m, 'key': 'ham2k-wsjtx-integration', 'name': 'WSJT-X'});
+    await extensions.installBundle(await fromCatalog(store, wsjtx, '1.2.3'));
+    expect(settings.listenerIntegrationsOn, ['integration:ham2k-wsjtx-integration:wsjtx']);
+    expect(settings.extensionAdopted, {'ham2k-wsjtx-integration': '1.2.3'});
+    expect(twinsStillWanted(settings, const []), isNot(contains('ham2k-wsjtx-integration')), reason: 'removed later, it stays removed');
+  });
 
   test('a fresh catalog install turns the switch on; an update leaves it where the operator put it', () async {
     // The fresh case is the built-in that moved to the catalog: switched off

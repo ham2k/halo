@@ -38,8 +38,8 @@ class WatcherDefinition {
   final List<Map<String, dynamic>> formFields;
   final bool enabledByDefault;
 
-  /// An integration that listens for another program app-wide, switched on
-  /// in the Listen for Other Apps dialog rather than per operation, and told
+  /// An integration that listens for another program app-wide, its switch
+  /// the same in every operation's Integrations list, and told
   /// so through its hook's `listen` (docs/extensions/integrations.md).
   final bool listener;
 
@@ -271,6 +271,11 @@ abstract class WatcherService extends ChangeNotifier {
   /// Every watcher the extensions offer, on or off.
   List<WatcherDefinition> get catalog => _catalog;
 
+  /// Whether the extensions have answered what they offer. Until then an
+  /// empty [catalog] says nothing about what they offer.
+  bool get catalogRead => _catalogRead;
+  bool _catalogRead = false;
+
   /// Whether a watcher that is on declared [trigger]. A view producing a
   /// signal only for those who asked (the draft per keystroke, the spots
   /// revision) asks this beside its panes.
@@ -314,6 +319,7 @@ abstract class WatcherService extends ChangeNotifier {
       watchers.add(watcher);
     }
     _catalog = watchers;
+    _catalogRead = true;
     reconcile();
     notifyListeners();
   }

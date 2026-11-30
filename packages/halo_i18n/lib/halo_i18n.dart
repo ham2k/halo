@@ -10,4 +10,5 @@
 // README); the gate fails when the generated files are behind the sources.
 
 export 'i18n/strings.g.dart';
+export 'lists.dart';
 export 'locales.dart';

@@ -9,6 +9,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ham2k_logger/services/udp_datagram.dart';
 import 'package:ham2k_logger/services/udp_multicast_io.dart';
 
 /// Not WSJT-X's own group: a real WSJT-X on this machine must not feed any
@@ -120,6 +121,35 @@ void main() {
     expect(received, isNotEmpty, reason: 'a multicast datagram sent on lo0 was never heard');
   });
 
+  // Memberships are made on the networks there are at the join: a Mac that
+  // moves to another Wi-Fi, or gets a cable or a VPN, after the listener
+  // started hears nothing sent to the group on it, while the listener looks
+  // healthy. Here the loop-back interface is the network that appears: were
+  // the listing read only once, it would never be joined.
+  test('joins the group again on a network that appears after the join', () async {
+    final loopback = await _multicastLoopback();
+    if (loopback == null) {
+      markTestSkipped('the loop-back interface refuses multicast here');
+      return;
+    }
+    final port = await _freePort();
+    var listings = 0;
+    final received = <String>[];
+    final subscription = udpMulticastDatagrams(
+      port: port,
+      groups: Stream.value(_group.address),
+      networkCheck: const Duration(milliseconds: 20),
+      listInterfaces: () async => listings++ == 0 ? [_RefusingInterface()] : [_RefusingInterface(), loopback],
+      // With no route for the group, the first join is refused: what the
+      // later network fixes, so not what this test is about.
+    ).listen((datagram) => received.add(String.fromCharCodes(datagram.data)), onError: (_) {});
+    addTearDown(subscription.cancel);
+
+    await _sendOnLoopbackUntil(port, () => received.isNotEmpty);
+    expect(listings, greaterThan(1), reason: 'the networks were never listed again');
+    expect(received, isNotEmpty, reason: 'a network that appeared after the join was never joined');
+  });
+
   // A VPN tunnel or a multicast-less interface in the list must cost
   // nothing but a console line — were its refusal to abort the loop, the
   // loop-back membership behind it would never be made and the first test's
@@ -145,6 +175,60 @@ void main() {
     });
     await _sendOnLoopbackUntil(socket.port, () => received.isNotEmpty);
     expect(received, isNotEmpty, reason: 'the loop-back join after a refused one was never made');
+  });
+
+  // On macOS every unicast datagram to a shared port goes to the socket
+  // bound first: a second copy of the app, started while another listens
+  // to N1MM, binds without complaint and hears none of its contacts. A
+  // multicast datagram reaches every member, so a listener on a group
+  // still shares the port with GridTracker and the like.
+  test('a unicast listener refuses a port another program shares, and a multicast one shares it', () async {
+    final port = await _freePort();
+    RawDatagramSocket other;
+    try {
+      other = await RawDatagramSocket.bind(InternetAddress.anyIPv4, port, reuseAddress: true, reusePort: true);
+    } on Object {
+      other = await RawDatagramSocket.bind(InternetAddress.anyIPv4, port, reuseAddress: true);
+    }
+    addTearDown(other.close);
+
+    final errors = <Object>[];
+    var ended = false;
+    udpMulticastDatagrams(port: port, groups: const Stream.empty(), unicast: true).listen((_) {}, onError: errors.add, onDone: () => ended = true);
+    for (var wait = 0; wait < 100 && !ended; wait++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(errors, [isA<PortShared>().having((e) => e.port, 'port', port)]);
+    expect(ended, isTrue, reason: 'a refused port ends the stream');
+
+    final received = <String>[];
+    final shared = udpMulticastDatagrams(
+      port: port,
+      groups: const Stream.empty(),
+    ).listen((d) => received.add(String.fromCharCodes(d.data)), onError: errors.add);
+    addTearDown(shared.cancel);
+    // The other socket was bound first and takes the unicast datagrams, so
+    // the check is that this one bound at all: no error, and not ended.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(errors, hasLength(1), reason: 'a listener that shares the port is not refused it');
+  });
+
+  // An extension runtime that restarts while its listeners are still
+  // opening cancels each mid-bind and opens it again at once: the cancelled
+  // one binds and closes a moment later, and a check that answers on its
+  // first try finds the app's own socket there and reports the port in use
+  // by another app.
+  test('a unicast listener opened again while its cancelled one is still binding is not refused', () async {
+    final port = await _freePort();
+    for (var round = 0; round < 10; round++) {
+      final errors = <Object>[];
+      await udpMulticastDatagrams(port: port, groups: const Stream.empty(), unicast: true).listen((_) {}, onError: errors.add).cancel();
+      final again = udpMulticastDatagrams(port: port, groups: const Stream.empty(), unicast: true).listen((_) {}, onError: errors.add);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await again.cancel();
+      expect(errors, isEmpty, reason: 'round $round');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
   });
 
   // Nothing joinable in the list means the bare `joinMulticast(group)` — the

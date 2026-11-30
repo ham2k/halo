@@ -1,38 +1,31 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// Listens for another logging program's QSOs on the network and buffers them
-// until the operator decides whether to add them to an operation's log — see
-// "Listen for other apps" (HALO-306). Two DIFFERENT protocols, both
-// started and stopped together off one setting:
-//   - N1MM Logger+'s UDP broadcast: a `<contactinfo>` XML datagram once per
-//     QSO logged. `<contactreplace>`/delete messages are not handled — see
-//     `n1mm_contact_info.dart`'s header.
-//   - WSJT-X's own UDP protocol: multicast, binary, a "QSO Logged" message
-//     once the operator accepts its Log QSO dialog — see
-//     `wsjtx_qso_logged.dart`'s header. NOT a variant of N1MM's protocol,
-//     despite both existing to answer the same operator need.
+// The contacts other logging programs log, captured and held until the
+// operator decides whether to add them to an operation's log. The listening
+// itself is the extensions' listener integrations
+// (docs/extensions/integrations.md#listeners), which hand what they hear
+// here through `host.captures`.
 //
-// App-wide, like the buffer it fills (`InboundCaptures`): the listener starts
-// and stops with `SettingsService.listenForOtherAppsEnabled`, independent of
+// App-wide, like the buffer it fills (`InboundCaptures`), independent of
 // which operation is open. Routing a capture INTO an operation's log is a
-// second, separate decision — [receivingOperationUuid] — since the buffer
-// exists specifically so captures survive while no operation wants them yet.
+// second, separate decision, made per listener and sender — [addingTo] —
+// since the buffer exists specifically so captures survive while no
+// operation wants them yet.
 
 import 'dart:async';
-import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import 'error_reporting_service.dart';
+import 'extensions/retired_listeners.dart' show listenerIdOf;
 import 'lookup_queue_service.dart';
 import 'settings_service.dart';
 import 'status_bar_service.dart';
-import 'protocols/protocol_sockets.dart';
-import 'udp_datagram.dart';
-import 'udp_multicast.dart' show isThisDevice;
+import 'udp_multicast.dart' show computerName, isThisDevice;
 
 class InboundQsoListenerService extends ChangeNotifier {
   final SettingsService settings;
@@ -41,7 +34,8 @@ class InboundQsoListenerService extends ChangeNotifier {
   final OperationsRepository operations;
   final LookupQueueService lookupQueue;
 
-  /// Where a capture failure gets ANNOUNCED. Listening runs app-wide off a
+  /// Where the contacts waiting are counted, and a capture failure gets
+  /// ANNOUNCED. Listening runs app-wide off a
   /// setting, usually with the Integrations panel closed — a warning that only
   /// renders inside that panel is invisible exactly when it matters, and
   /// the queued QSOs are unreplayable. Optional only for tests.
@@ -54,9 +48,24 @@ class InboundQsoListenerService extends ChangeNotifier {
   /// in for the network.
   final Future<bool> Function(String address) isOwnAddress;
 
-  /// The sockets it listens on, shared with extensions listening to the same
-  /// protocols (`host.protocols`): a port and group is one socket.
-  final ProtocolSockets sockets;
+  /// The name an address's computer goes by on the network ([computerName]);
+  /// tests stand in for the network.
+  @visibleForTesting
+  Future<String?> Function(String address) lookUpName;
+
+  /// How long an address stays among those [heard] after its last message.
+  final Duration heardLapse;
+
+  /// The short name of the program [listener] hears, for the footer's count
+  /// of the contacts waiting; null leaves that listener's out, as the
+  /// Integrations dialog does while it is off.
+  final String? Function(String listener) programName;
+
+  /// Ticks when what [programName] answers may have changed: the extensions
+  /// answering what they offer, or one installed or removed.
+  final Listenable? programsChanged;
+
+  static String? _listenerItself(String listener) => listener;
 
   InboundQsoListenerService({
     required this.settings,
@@ -67,41 +76,61 @@ class InboundQsoListenerService extends ChangeNotifier {
     this.statusBar,
     this.captureRetryInterval = const Duration(seconds: 5),
     this.isOwnAddress = isThisDevice,
-    ProtocolSockets? sockets,
-  }) : sockets = sockets ?? ProtocolSockets.shared {
-    settings.addListener(_onSettingsChanged);
-    _onSettingsChanged();
+    this.lookUpName = computerName,
+    this.heardLapse = const Duration(hours: 1),
+    this.programName = _listenerItself,
+    this.programsChanged,
+  }) {
+    _operationsHeard = [
+      // Heard after the operator may already have switched a sender on in
+      // the new operation: that one stays.
+      operations.creations.listen((uuid) => unawaited(settings.stopInboundAdding(except: uuid))),
+      operations.deletions.listen((uuid) => unawaited(_stopAddingToDeleted(uuid))),
+    ];
+    _waitingHeard = captures.watchPending().listen((rows) {
+      _waiting = rows;
+      _showWaiting();
+    });
+    // A listener switched off takes its contacts out of the count.
+    _waitingTold.addListener(_showWaiting);
   }
 
-  StreamSubscription<UdpDatagram>? _n1mmSubscription;
-  int? _n1mmBoundPort;
+  late final StreamSubscription<List<InboundCaptureRow>> _waitingHeard;
+  late final _waitingTold = Listenable.merge([settings, ?programsChanged]);
+  List<InboundCaptureRow> _waiting = const [];
+  String? _waitingText;
 
-  StreamSubscription<UdpDatagram>? _wsjtxSubscription;
-  int? _wsjtxBoundPort;
-  String? _wsjtxBoundGroup;
+  static const _waitingKey = 'inboundQsos:waiting';
 
-  /// When each protocol last delivered ANY datagram — not just a QSO. This
-  /// is what the settings dialog's status light reads: RadioInfo/Heartbeat
-  /// chatter proves the network path and the configured address/port are
-  /// right even on a day nobody has logged a contact yet, which a QSO-only
-  /// signal couldn't tell the operator.
-  int? n1mmLastReceivedAtMillis;
-  int? wsjtxLastReceivedAtMillis;
+  /// Says in the footer how many contacts wait for the operator, and from
+  /// which programs, for as long as any do. One still being captured or
+  /// added is not waiting: counted, it would flash up as a switched-on
+  /// sender's contacts arrive. One that fails to be added is, once the
+  /// attempt is over.
+  void _showWaiting() {
+    if (_disposed) return;
+    final counts = <String, int>{};
+    for (final row in _waiting) {
+      if (_inFlight.containsKey(row.dedupeKey) || _claimed.contains(row.uuid)) continue;
+      final name = programName(listenerIdOf(row.source));
+      if (name != null) counts[name] = (counts[name] ?? 0) + 1;
+    }
+    final count = counts.values.sum;
+    final text = count == 0 ? null : t.operation.import.waitingStatus(count: count, programs: joinList([...counts.keys]));
+    if (text == _waitingText) return;
+    _waitingText = text;
+    if (text == null) {
+      statusBar?.clear(_waitingKey);
+    } else {
+      statusBar?.setMessage(key: _waitingKey, icon: 'lan-pending', text: text);
+    }
+  }
 
-  /// Why binding/joining failed, if it did — e.g. the port is already held
-  /// by another program, or the configured address doesn't parse. `.report`
-  /// (called alongside setting this) only logs and uploads; it never shows
-  /// anything on screen, so without this field a failed bind was completely
-  /// silent — a status light that never turns green looks identical to
-  /// "nothing has arrived yet" and "this is broken and will never work".
-  /// Cleared on the next (re)start attempt, successful or not, so a stale
-  /// error doesn't linger after the operator fixes the setting that caused it.
-  String? n1mmError;
-  String? wsjtxError;
+  late final List<StreamSubscription<String>> _operationsHeard;
 
   /// Why the most recent capture insert failed, if any failure is still
-  /// unresolved (a successful retry clears it). Same reasoning as
-  /// [n1mmError]: `.report` never shows anything on screen, and a capture
+  /// unresolved (a successful retry clears it). `.report` never shows
+  /// anything on screen, and a capture
   /// that fails to write is a QSO the source program will never resend —
   /// without this (and the retry queue behind it) a database error at the
   /// moment a datagram arrives loses the QSO invisibly. Rendered by the
@@ -122,145 +151,115 @@ class InboundQsoListenerService extends ChangeNotifier {
   /// drain from notifying a disposed notifier or re-arming a leaked timer.
   bool _disposed = false;
 
-  /// The operation currently receiving captures as they arrive, or null if
-  /// none is. Set by the Integrations panel when the operator turns "add to this
-  /// operation" on, cleared when they turn it off or the operation view
-  /// closes. Only one operation can receive at a time: the ask is "if the
-  /// operator switches operations, we stop adding QSOs", which a single slot
-  /// gives for free, without needing a stack that tracks every open
-  /// OperationView.
-  String? receivingOperationUuid;
+  /// How long a sender's contacts keep being added to an operation after
+  /// the last one was, or after the operator switched it on.
+  static const addingLapse = Duration(hours: 6);
 
-  void setReceivingOperation(String? operationUuid) {
-    if (receivingOperationUuid == operationUuid) return;
-    receivingOperationUuid = operationUuid;
-    notifyListeners();
+  /// The operation the contacts captured under [source] from [sender] are
+  /// added to as they arrive, or null while they wait for the operator; a
+  /// null [sender] is one that came without saying who sent it. The
+  /// operator switches each listener's sender on in one operation's
+  /// Integrations panel (`listenerIdOf` names the listener of a [source]),
+  /// and it stays on, whichever operation is open, until a new operation is
+  /// created or [addingLapse] passes with nothing added.
+  String? addingTo(String source, String? sender) {
+    final listener = listenerIdOf(source);
+    final adding = settings.inboundAdding.firstWhereOrNull((adding) => adding.listener == listener && adding.sender == sender);
+    // Real time: the stamp persists, so it outlives a session's travelled
+    // clock (docs/design/time.md).
+    if (adding == null || realNowMillis() - adding.lastMillis > addingLapse.inMilliseconds) return null;
+    return adding.operation;
   }
 
-  /// Stops receiving for [operationUuid] specifically — a closing
-  /// OperationView must not clear a DIFFERENT operation's receiver that took
-  /// over after it opened.
-  void stopReceivingFor(String operationUuid) {
-    if (receivingOperationUuid == operationUuid) setReceivingOperation(null);
+  /// Adds the contacts captured under [source] from [sender] to
+  /// [operationUuid] as they arrive, from now on.
+  Future<void> startAdding(String source, String? sender, String operationUuid) async {
+    await _addedFrom(source, sender, operationUuid);
   }
 
-  void _onSettingsChanged() {
-    final on = settings.listenForOtherAppsEnabled;
-    if (on && settings.n1mmProtocolEnabled) {
-      if (_n1mmBoundPort != settings.n1mmListenPort) _startN1mm();
-    } else {
-      _stopN1mm();
-    }
-    if (on && settings.wsjtxProtocolEnabled) {
-      if (_wsjtxBoundPort != settings.wsjtxListenPort || _wsjtxBoundGroup != settings.wsjtxMulticastGroup) {
-        _startWsjtx();
-      }
-    } else {
-      _stopWsjtx();
-    }
+  /// Holds the contacts captured under [source] from [sender] for the
+  /// operator again.
+  Future<void> stopAdding(String source, String? sender) => settings.setInboundAdding(listenerIdOf(source), sender, null);
+
+  /// A contact added under a switch keeps it on for another [addingLapse].
+  Future<void> _addedFrom(String source, String? sender, String operationUuid) =>
+      settings.setInboundAdding(listenerIdOf(source), sender, (operation: operationUuid, lastMillis: realNowMillis()));
+
+  Future<void> _stopAddingToDeleted(String operationUuid) async {
+    final operation = await operations.get(operationUuid);
+    if (operation == null || operation.deleted) await settings.stopInboundAdding(operation: operationUuid);
   }
 
-  void _startN1mm() {
-    _stopN1mm();
-    final port = settings.n1mmListenPort;
-    _n1mmBoundPort = port;
-    debugPrint('[inbound-qso] binding N1MM UDP broadcast on port $port');
-    _n1mmSubscription = sockets
-        .datagrams(port: port)
-        .listen(
-          _onN1mmDatagram,
-          onError: (Object e, StackTrace st) {
-            debugPrint('[inbound-qso] N1MM listen error on port $port: $e');
-            ErrorReportingService.report(e, st, context: 'InboundQsoListenerService:listenN1mm');
-            n1mmError = e.toString();
-            notifyListeners();
-          },
-        );
-  }
+  /// The addresses a listener heard a message from in the last
+  /// [heardLapse], each with the extensions that heard it: a program there
+  /// may not have logged a contact yet, and its row is where the operator
+  /// switches it on before it does. One gone quiet for longer is dropped: a
+  /// computer that left the network, or got another address.
+  Map<String, Set<String>> get heard => {for (final MapEntry(:key, :value) in _heard.entries) key: value.keys.toSet()};
 
-  void _stopN1mm() {
-    _n1mmSubscription?.cancel();
-    _n1mmSubscription = null;
-    _n1mmBoundPort = null;
-    // Also runs at the start of every (re)start attempt, so a stale error
-    // never survives past the next bind — successful or not.
-    if (n1mmError != null) {
-      n1mmError = null;
+  /// By address, then by the extension that heard it, when it last did, by
+  /// the real clock: a Timer counts the lapse.
+  final _heard = <String, Map<String, int>>{};
+  Timer? _heardSweep;
+
+  /// When [extensionKey]'s listener last heard [sender], by the real clock,
+  /// or null when it has not in the last [heardLapse].
+  int? heardAtMillis(String extensionKey, String sender) => _heard[sender]?[extensionKey];
+
+  /// Ticks as a listener hears an address again, at most once a second for
+  /// each: what shows how lately each was heard follows it, while the rest
+  /// of the panel is told only of a new address ([heard]).
+  Listenable get heardAgain => _heardAgain;
+  final _heardAgain = ValueNotifier(0);
+
+  /// [extensionKey]'s listener heard a message from [sender].
+  void heardFrom(String extensionKey, String sender) {
+    if (_disposed) return;
+    final now = realNowMillis();
+    final byExtension = _heard[sender] ??= {};
+    final before = byExtension[extensionKey];
+    byExtension[extensionKey] = now;
+    _heardSweep ??= Timer.periodic(heardLapse ~/ 60, (_) => _sweepHeard());
+    if (before == null) {
       notifyListeners();
+    } else if (now - before >= 1000) {
+      _heardAgain.value++;
     }
   }
 
-  void _startWsjtx() {
-    _stopWsjtx();
-    final port = settings.wsjtxListenPort;
-    final group = settings.wsjtxMulticastGroup;
-    _wsjtxBoundPort = port;
-    _wsjtxBoundGroup = group;
-    debugPrint('[inbound-qso] listening for WSJT-X on $group:$port');
-    _wsjtxSubscription = sockets
-        .datagrams(port: port, group: group)
-        .listen(
-          _onWsjtxDatagram,
-          onError: (Object e, StackTrace st) {
-            debugPrint('[inbound-qso] WSJT-X listen error on $group:$port: $e');
-            ErrorReportingService.report(e, st, context: 'InboundQsoListenerService:listenWsjtx');
-            wsjtxError = e.toString();
-            notifyListeners();
-          },
-        );
+  void _sweepHeard() {
+    final cutoff = realNowMillis() - heardLapse.inMilliseconds;
+    var dropped = false;
+    _heard.removeWhere((_, byExtension) {
+      final count = byExtension.length;
+      byExtension.removeWhere((_, lastMillis) => lastMillis < cutoff);
+      dropped |= byExtension.length != count;
+      return byExtension.isEmpty;
+    });
+    if (_heard.isEmpty) {
+      _heardSweep?.cancel();
+      _heardSweep = null;
+    }
+    if (dropped) notifyListeners();
   }
 
-  void _stopWsjtx() {
-    _wsjtxSubscription?.cancel();
-    _wsjtxSubscription = null;
-    _wsjtxBoundPort = null;
-    _wsjtxBoundGroup = null;
-    if (wsjtxError != null) {
-      wsjtxError = null;
-      notifyListeners();
-    }
+  /// The name [address]'s computer goes by on the network, or null while
+  /// it is looked up and when it has none. Looked up once per address, and
+  /// listeners are told when a name arrives.
+  String? computerNameOf(String address) {
+    if (_names.containsKey(address)) return _names[address];
+    _names[address] = null;
+    unawaited(
+      lookUpName(address).catchError((Object _) => null).then((name) {
+        if (name == null || _disposed) return;
+        _names[address] = name;
+        notifyListeners();
+      }),
+    );
+    return null;
   }
 
-  void _onN1mmDatagram(UdpDatagram datagram) {
-    // Not `notifyListeners()`: WSJT-X's sibling handler below can fire many
-    // times a second during heavy decode traffic, and the Integrations panel
-    // rebuilding on every one of those (nobody displays this field there)
-    // would be pure waste. The settings dialog's status light polls this
-    // field on its own timer instead of listening for it.
-    n1mmLastReceivedAtMillis = nowMillis();
-    final N1mmContactInfo? info;
-    try {
-      info = parseN1mmContactInfo(utf8.decode(datagram.data, allowMalformed: true));
-    } catch (e, st) {
-      ErrorReportingService.report(e, st, context: 'InboundQsoListenerService:parseN1mm');
-      return;
-    }
-    // Every OTHER datagram N1MM broadcasts lands here too (RadioInfo,
-    // lookupinfo, ...) — ignored silently rather than logged per-datagram,
-    // since N1MM sends RadioInfo on an interval and would otherwise spam
-    // the console for as long as listening stays on.
-    if (info == null) return;
-    _log('N1MM', info.qso);
-    unawaited(captureIncoming(source: n1mmSource, dedupeKey: n1mmDedupeKey(info), qso: info.qso, sender: datagram.sender));
-  }
-
-  void _onWsjtxDatagram(UdpDatagram datagram) {
-    // See the note on `_onN1mmDatagram` — deliberately not `notifyListeners()`.
-    wsjtxLastReceivedAtMillis = nowMillis();
-    final WsjtxQsoLogged? info;
-    try {
-      info = parseWsjtxQsoLogged(datagram.data);
-    } catch (e, st) {
-      ErrorReportingService.report(e, st, context: 'InboundQsoListenerService:parseWsjtx');
-      return;
-    }
-    // Every other WSJT-X message (Heartbeat, Status, Decode, ...) lands here
-    // too — WSJT-X sends Status/Decode continuously while it's running, so
-    // this is silent for the same reason N1MM's RadioInfo is.
-    if (info == null) return;
-    _log('WSJT-X', info.qso);
-    unawaited(captureIncoming(source: wsjtxSource, dedupeKey: wsjtxDedupeKey(info), qso: info.qso, sender: datagram.sender));
-  }
+  final _names = <String, String?>{};
 
   /// Why [qso] cannot be a capture, worded for an extension's author, or
   /// null when it can.
@@ -272,11 +271,14 @@ class InboundQsoListenerService extends ChangeNotifier {
     return null;
   }
 
-  /// A contact a listener integration heard (`host.captures.add`), taken as
-  /// the app's own listeners' are, under [source], the integration's id. Null
-  /// when it is taken, otherwise why not. Without a [dedupeKey], the key is
-  /// the one N1MM's contacts get when they carry no id of their own, so a
-  /// contact heard both here and by the app's own listener is one capture.
+  /// A contact a listener integration heard (`host.captures.add`), under
+  /// [source], the integration's id. Null when it is taken, otherwise why
+  /// not. Without a [dedupeKey], the key is made of the station call, their
+  /// call, band, mode and start time, the key the app's own N1MM listener
+  /// gave a contact without N1MM's id, so a contact it captured before the
+  /// extensions took over is not captured again.
+  /// Without a [sender], it is added under the switch for contacts that
+  /// came without one ([addingTo]).
   Future<String?> captureFromListener(String source, Map<String, dynamic> qso, {String? dedupeKey, String? sender}) async {
     final refused = captureRefusal(qso);
     if (refused != null) return refused;
@@ -284,12 +286,20 @@ class InboundQsoListenerService extends ChangeNotifier {
     final myCall = our is Map && our['call'] is String ? our['call'] as String : '';
     _log(source, qso);
     final call = (qso['their'] as Map)['call'];
-    await captureIncoming(
-      source: source,
-      dedupeKey: dedupeKey ?? [myCall, call, qso['band'], qso['mode'], qso['startAtMillis']].join('|'),
-      qso: qso,
-      sender: sender,
-    );
+    try {
+      await captureIncoming(
+        source: source,
+        dedupeKey: dedupeKey ?? [myCall, call, qso['band'], qso['mode'], qso['startAtMillis']].join('|'),
+        qso: qso,
+        sender: sender,
+      );
+    } catch (error, stack) {
+      // A failed insert is retried and noticed inside; what fails after it,
+      // adding the contact to the operation, would reach only the
+      // extension, as a string.
+      ErrorReportingService.report(error, stack, context: 'InboundQsoListenerService:capture-route');
+      rethrow;
+    }
     return null;
   }
 
@@ -297,47 +307,88 @@ class InboundQsoListenerService extends ChangeNotifier {
   /// (`host.captures.replace`): one still waiting becomes [qso], and one in a
   /// log takes the fields the program changed, keeping what the operator or
   /// a lookup put there since. False when [source] captured none under that
-  /// key. [qso] must pass [captureRefusal] first.
-  Future<bool> replaceFromListener(String source, String dedupeKey, Map<String, dynamic> qso) async {
-    final row = await captures.byDedupeKey(dedupeKey);
-    if (row == null || row.source != source) return false;
-    final operationUuid = row.addedToOperation;
-    if (operationUuid != null) {
-      final logged = await qsos.get(row.uuid);
-      if (logged != null && !logged.deleted) {
-        final operation = await operations.get(operationUuid);
-        final data = mergeConcurrentEdit(
-          base: _forOperation(row.uuid, row.qso, operation),
-          current: logged.data,
-          edited: _forOperation(row.uuid, qso, operation),
-        );
-        final edited = Qso(uuid: logged.uuid, operationUuid: logged.operationUuid, data: data);
-        await qsos.update(edited, basedOn: logged, source: QsoChangeSource(row.source));
-        lookupQueue.enqueueAll([edited], force: false);
+  /// key; see [_followed] for [following]. [qso] must pass [captureRefusal]
+  /// first.
+  Future<bool> replaceFromListener(String source, String dedupeKey, Map<String, dynamic> qso, {Set<String> following = const {}}) async {
+    try {
+      final row = await _followed(source, dedupeKey, following);
+      if (row == null) return false;
+      final operationUuid = row.addedToOperation;
+      if (operationUuid != null && operationUuid != InboundCaptureRepository.dropped) {
+        final logged = await qsos.get(row.uuid);
+        if (logged != null && !logged.deleted) {
+          final operation = await operations.get(operationUuid);
+          var data = mergeConcurrentEdit(
+            base: _forOperation(row.uuid, row.qso, operation),
+            current: logged.data,
+            edited: _forOperation(row.uuid, qso, operation),
+          );
+          // What a lookup found is about the call it looked up.
+          final their = asQsonMap(data['their']);
+          if (their != null && their['call'] != logged.theirCall) {
+            data = {
+              ...data,
+              'their': {...their}
+                ..remove('guess')
+                ..remove('lookups'),
+            };
+          }
+          final edited = Qso(uuid: logged.uuid, operationUuid: logged.operationUuid, data: data);
+          await qsos.update(edited, basedOn: logged, source: QsoChangeSource(source));
+          lookupQueue.enqueueAll([edited], force: false);
+        }
       }
+      _log(source, qso, verb: 'replaced');
+      await captures.replaceData(row.uuid, qso);
+      return true;
+    } catch (error, stack) {
+      ErrorReportingService.report(error, stack, context: 'InboundQsoListenerService:replace');
+      rethrow;
     }
-    _log(source, qso, verb: 'replaced');
-    await captures.replaceData(row.uuid, qso);
-    return true;
   }
 
   /// The program deleted the contact [source] captured under [dedupeKey]
   /// (`host.captures.delete`): one still waiting is dropped, and one in a log
   /// is deleted there, which the operator can undo. False when [source]
-  /// captured none under that key.
-  Future<bool> deleteFromListener(String source, String dedupeKey) async {
-    final row = await captures.byDedupeKey(dedupeKey);
-    if (row == null || row.source != source) return false;
-    debugPrint('[inbound-qso] deleted ($source) ${row.qso['their'] is Map ? (row.qso['their'] as Map)['call'] : '?'}');
-    if (row.addedToOperation == null) {
-      await captures.discard([row.uuid]);
+  /// captured none under that key; see [_followed] for [following].
+  Future<bool> deleteFromListener(String source, String dedupeKey, {Set<String> following = const {}}) async {
+    try {
+      final row = await _followed(source, dedupeKey, following);
+      if (row == null) return false;
+      debugPrint('[inbound-qso] deleted ($source) ${row.qso['their'] is Map ? (row.qso['their'] as Map)['call'] : '?'}');
+      // Either way the row stays: a late copy of the contact's first
+      // broadcast must not capture it again.
+      final operationUuid = row.addedToOperation;
+      if (operationUuid == null) {
+        await captures.drop(row.uuid);
+      } else if (operationUuid != InboundCaptureRepository.dropped) {
+        final logged = await qsos.get(row.uuid);
+        if (logged != null && !logged.deleted) await qsos.softDelete(logged, source: QsoChangeSource(source));
+      }
       return true;
+    } catch (error, stack) {
+      ErrorReportingService.report(error, stack, context: 'InboundQsoListenerService:delete');
+      rethrow;
     }
-    // The row stays, marked added: a late copy of the contact's first
-    // broadcast must not capture it again.
-    final logged = await qsos.get(row.uuid);
-    if (logged != null && !logged.deleted) await qsos.softDelete(logged, source: QsoChangeSource(row.source));
-    return true;
+  }
+
+  /// The capture under [dedupeKey] that [source] may follow, once whatever
+  /// is adding it to a log has finished: its own, or one the app's own
+  /// listener for a program in [following] captured before the extensions
+  /// took over, which no one else follows.
+  Future<InboundCaptureRow?> _followed(String source, String dedupeKey, Set<String> following) async {
+    // Without the waits, an edit reads the row as still waiting while its
+    // add logs the old contact, and a delete drops a row its add then logs.
+    await _inFlight[dedupeKey];
+    var row = await captures.byDedupeKey(dedupeKey);
+    final adding = row == null ? null : _adding[row.uuid];
+    if (adding != null) {
+      await adding;
+      row = await captures.byDedupeKey(dedupeKey);
+    }
+    if (row == null) return null;
+    final followable = row.source == source || (following.contains(row.source) && const {n1mmSource, wsjtxSource}.contains(row.source));
+    return followable ? row : null;
   }
 
   void _log(String source, Map<String, dynamic> qso, {String verb = 'captured'}) {
@@ -351,19 +402,22 @@ class InboundQsoListenerService extends ChangeNotifier {
   /// `markAdded`, reads the row as still pending, and logs it again. A WSJT-X
   /// with two outgoing interfaces ticked sends every datagram twice,
   /// microseconds apart, so without this every auto-routed QSO lands twice.
-  final Set<String> _inFlight = {};
+  final Map<String, Future<void>> _inFlight = {};
 
-  /// [sender] is the address the datagram came from; null for a caller with
-  /// no network in between.
+  /// [sender] is the address the contact came from, null when nothing says.
   @visibleForTesting
   Future<void> captureIncoming({required String source, required String dedupeKey, required Map<String, dynamic> qso, String? sender}) async {
     // A copy of a capture already in flight has nothing to add: it is the
     // same row, and that row's routing is already under way.
-    if (!_inFlight.add(dedupeKey)) return;
+    if (_inFlight.containsKey(dedupeKey)) return;
+    final settled = Completer<void>();
+    _inFlight[dedupeKey] = settled.future;
     try {
       await _captureIncoming(source: source, dedupeKey: dedupeKey, qso: qso, sender: sender);
     } finally {
-      _inFlight.remove(dedupeKey);
+      unawaited(_inFlight.remove(dedupeKey));
+      settled.complete();
+      _showWaiting();
     }
   }
 
@@ -386,37 +440,16 @@ class InboundQsoListenerService extends ChangeNotifier {
     // by `capture()` as the SAME existing row, `addedToOperation` included —
     // routing it through `addToOperation` again would log the QSO twice.
     if (row.addedToOperation != null) return;
-    final receiving = receivingOperationUuid;
-    if (receiving == null) return;
     // The stored row's sender, not this datagram's: a copy of a capture
     // already stored is that row, whoever sent the copy.
     final from = row.sender;
-    if (from == null || await addsOnItsOwn(from)) {
-      await addToOperation(receiving, [row]);
-    } else {
-      statusBar?.showNotice(
-        key: _heldNoticeKey(from),
-        icon: 'lan-pending',
-        text: t.operation.import.heldNotice(sender: from),
-        persist: false,
-      );
+    final operationUuid = addingTo(row.source, from);
+    // Kept on only while still on for that operation: a Stop, or a new
+    // operation, while the contact was being added must not be undone.
+    if (operationUuid != null && (await addToOperation(operationUuid, [row])).isNotEmpty && addingTo(row.source, from) == operationUuid) {
+      await _addedFrom(row.source, from, operationUuid);
     }
   }
-
-  /// Whether a contact [sender] sent is added to the receiving operation as
-  /// it arrives: this device's own, or another the operator allowed. Neither
-  /// protocol says who sent a datagram, and anyone on the network can send
-  /// one, so any other's waits in the Integrations panel.
-  Future<bool> addsOnItsOwn(String sender) async => settings.inboundSendersAllowed.contains(sender) || await isOwnAddress(sender);
-
-  /// Adds [sender]'s contacts as they arrive, from now on.
-  Future<void> allowSender(String sender) async {
-    await settings.setInboundSenderAllowed(sender, true);
-    dismissHeldNotice(sender);
-  }
-
-  /// Takes down the notice that [sender]'s contacts are waiting, once none are.
-  void dismissHeldNotice(String sender) => statusBar?.dismissNotice(_heldNoticeKey(sender));
 
   /// The captures an [addToOperation] has taken, kept once added: a caller's
   /// rows are a snapshot, still unmarked until the database says otherwise,
@@ -424,7 +457,9 @@ class InboundQsoListenerService extends ChangeNotifier {
   /// twice.
   final _claimed = <String>{};
 
-  static String _heldNoticeKey(String sender) => 'inboundQsos:held:$sender';
+  /// The captures an [addToOperation] is adding now, each to when it has
+  /// finished, marking them added included.
+  final _adding = <String, Future<void>>{};
 
   static const _captureFailureKey = 'inbound-capture';
   static const _captureNoticeKey = 'inboundQsos:captureFailed';
@@ -466,7 +501,7 @@ class InboundQsoListenerService extends ChangeNotifier {
           await captureIncoming(source: entry.source, dedupeKey: entry.dedupeKey, qso: entry.qso, sender: entry.sender);
         } catch (e, st) {
           // captureIncoming's own catch covers the insert; a throw here is
-          // the post-insert routing (addsOnItsOwn, addToOperation) — the
+          // the post-insert routing (addingTo, addToOperation) — the
           // entry itself IS durably captured and visible as pending, but the
           // REST of the batch must not be dropped with the queue already
           // cleared. Reported at once: the insert before it ends any streak.
@@ -502,11 +537,15 @@ class InboundQsoListenerService extends ChangeNotifier {
     final pending = rows.where((r) => r.addedToOperation == null && !_claimed.contains(r.uuid)).toList();
     if (pending.isEmpty) return const [];
     _claimed.addAll(pending.map((r) => r.uuid));
-    final operation = await operations.get(operationUuid);
+    final settled = Completer<void>();
+    for (final row in pending) {
+      _adding[row.uuid] = settled.future;
+    }
 
     final added = <Qso>[];
     final addedUuids = <String>[];
     try {
+      final operation = await operations.get(operationUuid);
       for (final row in pending) {
         final data = _forOperation(row.uuid, row.qso, operation);
         // A travelled clock may not log into a real operation. The capture
@@ -530,16 +569,17 @@ class InboundQsoListenerService extends ChangeNotifier {
         addedUuids.add(row.uuid);
       }
     } finally {
-      _claimed.removeAll(pending.map((r) => r.uuid).where((uuid) => !addedUuids.contains(uuid)));
-      if (addedUuids.isNotEmpty) await captures.markAdded(addedUuids, operationUuid);
-      if (added.isNotEmpty) lookupQueue.enqueueAll(added, force: false);
-    }
-    final stillWaiting = {
-      for (final row in pending)
-        if (!addedUuids.contains(row.uuid)) ?row.sender,
-    };
-    for (final sender in {for (final row in pending) ?row.sender}.difference(stillWaiting)) {
-      dismissHeldNotice(sender);
+      try {
+        _claimed.removeAll(pending.map((r) => r.uuid).where((uuid) => !addedUuids.contains(uuid)));
+        if (addedUuids.isNotEmpty) await captures.markAdded(addedUuids, operationUuid);
+        if (added.isNotEmpty) lookupQueue.enqueueAll(added, force: false);
+      } finally {
+        for (final row in pending) {
+          unawaited(_adding.remove(row.uuid));
+        }
+        settled.complete();
+        _showWaiting();
+      }
     }
     return added;
   }
@@ -558,27 +598,34 @@ class InboundQsoListenerService extends ChangeNotifier {
     return {...data, 'uuid': uuid};
   }
 
-  /// The app is quitting: lets both ports go, and stops following the
-  /// settings, so nothing binds them again. Not [dispose]: the Integrations panel
-  /// may still be listening as the window goes.
+  /// The app is quitting: stops retrying. Not [dispose]: the Integrations
+  /// panel may still be listening as the window goes.
   void closeForExit() {
-    settings.removeListener(_onSettingsChanged);
     _captureRetryTimer?.cancel();
     _captureRetryTimer = null;
-    _stopN1mm();
-    _stopWsjtx();
+    _heardSweep?.cancel();
+    _heardSweep = null;
+    unawaited(_waitingHeard.cancel());
+    _waitingTold.removeListener(_showWaiting);
   }
 
   @override
   void dispose() {
     _disposed = true;
-    settings.removeListener(_onSettingsChanged);
-    _stopN1mm();
-    _stopWsjtx();
     _captureRetryTimer?.cancel();
+    _heardSweep?.cancel();
+    _heardAgain.dispose();
+    _waitingTold.removeListener(_showWaiting);
+    unawaited(_waitingHeard.cancel());
+    for (final subscription in _operationsHeard) {
+      unawaited(subscription.cancel());
+    }
     super.dispose();
   }
 }
 
+/// The sources the app's own N1MM and WSJT-X listeners captured under, before
+/// the extensions took the listening over: their captures can still be
+/// waiting, or followed by the extension that listens for the same program.
 const n1mmSource = 'n1mm';
 const wsjtxSource = 'wsjtx';

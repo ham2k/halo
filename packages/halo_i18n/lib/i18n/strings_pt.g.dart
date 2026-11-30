@@ -1886,31 +1886,10 @@ class Translations$operation$import$pt extends Translations$operation$import$en 
 
 	// Translations
 	@override String get importAdifAction => 'Importar QSOs de ADIF';
-	@override String get settingsButton => 'Configurações de escuta';
-	@override String get settingsTitle => 'Escutar Outras Apps';
-	@override String get protocolAddressLabel => 'Endereço';
-	@override String get protocolPortLabel => 'Porta';
-	@override String get protocolPortInvalid => 'Introduza uma porta entre 1 e 65535';
-	@override String get protocolAddressInvalid => 'Introduza um endereço IP válido (ex. 127.0.0.1 ou 239.239.0.2)';
 	@override String get protocolStatusReceiving => 'A receber dados';
 	@override String get protocolStatusNoData => 'Sem dados recebidos recentemente';
 	@override String protocolBindError({required Object error}) => 'Não foi possível começar a escutar: ${error}';
 	@override String captureFailed({required Object error}) => 'Não foi possível guardar os QSOs recebidos; a tentar novamente: ${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => 'Qualquer (broadcast)';
-	@override String get wsjtxProtocolName => 'Servidor UDP do WSJT-X';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → separador Broadcast Data → assinale "Enable Broadcasts" para a informação de contactos. Defina o endereço IP como 127.0.0.1 se estiver a correr neste mesmo computador, ou 255.255.255.255 para difundir na rede local atual.';
-	@override String get helpWsjtxSetup => 'File → Settings → separador Reporting → secção UDP Server → assinale "Accept UDP requests". Defina o UDP Server como 127.0.0.1 se estiver a correr neste mesmo computador, ou um endereço multicast como 239.239.0.2, e use o mesmo endereço na configuração acima nesta app.';
-	@override String get listenTitle => 'Escutar QSOs de outras apps';
-	@override String get listenDescriptionOnN1mm => 'A escutar o N1MM+';
-	@override String get listenDescriptionOnWsjtx => 'A escutar o WSJT-X';
-	@override String get listenDescriptionOnBoth => 'A escutar o N1MM+ e o WSJT-X';
-	@override String get listenDescriptionOff => 'Desligado';
-	@override String get addToOperationTitle => 'Adicionar a esta operação';
-	@override String get addToOperationDescriptionOn => 'Os QSOs capturados são adicionados a esta operação à medida que chegam';
-	@override String get addToOperationDescriptionOff => 'Os QSOs capturados ficam retidos até ativar esta opção';
-	@override String get pendingSectionTitle => 'QSOs Capturados';
-	@override String get pendingEmpty => 'Ainda nada capturado';
 	@override String stationMismatch({required Object call}) => 'Registado como ${call}, não a estação desta operação';
 	@override String get discardAction => 'Descartar';
 	@override String get gapDialogTitle => 'Incluir capturas anteriores?';
@@ -5197,31 +5176,10 @@ extension on TranslationsPt {
 			'operation.spots.logConflict.goBack' => 'Voltar',
 			'operation.spots.logConflict.clearAndLog' => 'Limpar e registar spot',
 			'operation.import.importAdifAction' => 'Importar QSOs de ADIF',
-			'operation.import.settingsButton' => 'Configurações de escuta',
-			'operation.import.settingsTitle' => 'Escutar Outras Apps',
-			'operation.import.protocolAddressLabel' => 'Endereço',
-			'operation.import.protocolPortLabel' => 'Porta',
-			'operation.import.protocolPortInvalid' => 'Introduza uma porta entre 1 e 65535',
-			'operation.import.protocolAddressInvalid' => 'Introduza um endereço IP válido (ex. 127.0.0.1 ou 239.239.0.2)',
 			'operation.import.protocolStatusReceiving' => 'A receber dados',
 			'operation.import.protocolStatusNoData' => 'Sem dados recebidos recentemente',
 			'operation.import.protocolBindError' => ({required Object error}) => 'Não foi possível começar a escutar: ${error}',
 			'operation.import.captureFailed' => ({required Object error}) => 'Não foi possível guardar os QSOs recebidos; a tentar novamente: ${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => 'Qualquer (broadcast)',
-			'operation.import.wsjtxProtocolName' => 'Servidor UDP do WSJT-X',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → separador Broadcast Data → assinale "Enable Broadcasts" para a informação de contactos. Defina o endereço IP como 127.0.0.1 se estiver a correr neste mesmo computador, ou 255.255.255.255 para difundir na rede local atual.',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → separador Reporting → secção UDP Server → assinale "Accept UDP requests". Defina o UDP Server como 127.0.0.1 se estiver a correr neste mesmo computador, ou um endereço multicast como 239.239.0.2, e use o mesmo endereço na configuração acima nesta app.',
-			'operation.import.listenTitle' => 'Escutar QSOs de outras apps',
-			'operation.import.listenDescriptionOnN1mm' => 'A escutar o N1MM+',
-			'operation.import.listenDescriptionOnWsjtx' => 'A escutar o WSJT-X',
-			'operation.import.listenDescriptionOnBoth' => 'A escutar o N1MM+ e o WSJT-X',
-			'operation.import.listenDescriptionOff' => 'Desligado',
-			'operation.import.addToOperationTitle' => 'Adicionar a esta operação',
-			'operation.import.addToOperationDescriptionOn' => 'Os QSOs capturados são adicionados a esta operação à medida que chegam',
-			'operation.import.addToOperationDescriptionOff' => 'Os QSOs capturados ficam retidos até ativar esta opção',
-			'operation.import.pendingSectionTitle' => 'QSOs Capturados',
-			'operation.import.pendingEmpty' => 'Ainda nada capturado',
 			'operation.import.stationMismatch' => ({required Object call}) => 'Registado como ${call}, não a estação desta operação',
 			'operation.import.discardAction' => 'Descartar',
 			'operation.import.gapDialogTitle' => 'Incluir capturas anteriores?',
@@ -5451,8 +5409,6 @@ extension on TranslationsPt {
 			'loggingControls.info.noticeNewMode' => 'Novo Modo',
 			'loggingControls.info.noticeNewDXCC' => 'Novo DXCC',
 			'loggingControls.info.noticeNewState' => 'Novo Estado',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => 'Nova Província',
 			'loggingControls.info.noticeNewDay' => 'Novo Dia',
 			'loggingControls.info.noticeNewRef' => 'Nova Ref',
@@ -5474,6 +5430,8 @@ extension on TranslationsPt {
 			'loggingControls.info.noticeRareCounty' => 'Município Raro!',
 			'loggingControls.info.noticeOurLocation' => 'Definir o Nosso Município',
 			'loggingControls.info.noticeShortGrid' => 'Grid Demasiado Curto',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '(sem título)',
 			'formChrome.showMore' => 'Mostrar mais',
 			'formChrome.showAll' => 'Mostrar tudo',
@@ -5965,8 +5923,6 @@ extension on TranslationsPt {
 			'settings.peers.wantsToPair' => 'quer partilhar esta operação',
 			'settings.peers.allow' => 'Permitir',
 			'settings.peers.link' => 'Vincular',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => 'Rejeitar',
 			'settings.peers.forget' => 'Esquecer',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Esquecer ${name}?',
@@ -5988,6 +5944,8 @@ extension on TranslationsPt {
 			'settings.peers.screenRefresh' => 'Atualizar a lista',
 			'settings.peers.screenUnsupportedPlatform' => 'Este dispositivo não pode partilhar o ecrã. O macOS pode; qualquer dispositivo pode mostrar um ecrã partilhado por outro.',
 			'settings.peers.screenUnsupportedVersion' => 'Partilhar um ecrã requer o macOS 12.3 ou posterior. Este dispositivo pode na mesma mostrar um ecrã partilhado por outro.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => 'O macOS precisa da sua permissão para gravar o ecrã antes de esta app poder partilhar um.',
 			'settings.peers.screenGrantPermission' => 'Pedir permissão',
 			'settings.peers.screenRelaunchAfterGranting' => 'Permita-o nas Definições do Sistema em Privacidade e Segurança → Gravação de Ecrã, depois saia e volte a abrir esta app — o macOS só informa uma app da alteração no arranque seguinte.',
@@ -6479,8 +6437,6 @@ extension on TranslationsPt {
 			'settings.station.cwDialectDescription' => 'Que forma do comando KY este rádio aceita. Nenhum significa sem manipulação CW por CAT.',
 			'settings.station.cwDialectKenwood' => 'Kenwood (KY, preenchido até 24)',
 			'settings.station.cwDialectElecraft' => 'Elecraft (texto KY)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'Dialeto do manipulador de voz',
 			'settings.station.voiceDialectDescription' => 'Como este rádio reproduz as memórias de voz por CAT. Nenhum significa sem memórias de voz por CAT. Com um dialeto e sem número, aplica-se o número predefinido do dialeto.',
 			'settings.station.voiceDialectPb' => 'Kenwood (PB, estilo TS-590)',
@@ -6502,6 +6458,8 @@ extension on TranslationsPt {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} Antenas, ${radios} Rádios',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} Antenas, 1 Rádio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 Antena, ${radios} Rádios',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => 'Comum',
 			'settings.station.dcnAddress' => 'Endereço do dispositivo',
 			'settings.station.dcnAddressDescription' => 'O endereço definido nos interruptores DIP do módulo. Um módulo de relé coaxial sai de fábrica com 2.',
@@ -6993,8 +6951,6 @@ extension on TranslationsPt {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} tem mais de ${limit} QSOs, o máximo que uma operação pode importar de uma vez.',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} tem mais de ${limit} QSOs. Importar um ADIF para uma operação destina-se a acrescentar alguns QSOs, não a trazer um registo grande — para isso use a vista de Registos. O modo de desenvolvedor permite importá-lo mesmo assim, se tiver a certeza.',
 			'adifImport.importAnyway' => 'Importar mesmo assim',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: ligada',
 			'offline.noRoute' => 'Sem qualquer ligação de rede.',
@@ -7016,6 +6972,8 @@ extension on TranslationsPt {
 			'offline.retryDisabled' => 'A sincronização está desligada, por isso não há nada com que testar.',
 			'offline.syncService' => 'Sincronização Ham2K LoFi',
 			'offline.retryInFlight' => 'Já está a tentar — aguarde.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Configurações base para todas as exportações, com modelos de nome de ficheiro e de título separados para atividades de referência e outras atividades. Cada tipo de exportação pode ter as suas próprias predefinições ou configurações personalizadas.',
 			'exportSettings.referenceActivities' => 'Atividades de Referência',
 			'exportSettings.otherActivities' => 'Outras Atividades',

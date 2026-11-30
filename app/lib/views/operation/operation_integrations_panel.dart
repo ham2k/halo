@@ -3,9 +3,10 @@
 //
 // Integrations Panel: Import ADIF; the extensions' integrations
 // (docs/extensions/integrations.md), each switched on or off for this
-// operation on this device; and "Listen for other apps" (HALO-306) — N1MM
-// and WSJT-X UDP listeners that buffer captured QSOs until the operator
-// decides whether to add them to this operation. The Chasing view opens it
+// operation on this device, among them the listeners, switched for the whole
+// app, each with the senders it heard under it and the QSOs it holds from
+// each, until the operator adds what one sent to this operation. The
+// Chasing view opens it
 // on its stand-in operation, with the integrations alone.
 //
 // A Modal Pane like the Exports panel (operation_export_panel.dart), for the
@@ -16,18 +17,21 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
+import '../../services/error_reporting_service.dart';
 import '../../services/halo_services.dart';
+import '../../services/extensions/extension_info.dart' show ExtensionSource;
+import '../../services/extensions/retired_listeners.dart';
 import '../../services/integration_service.dart';
 import '../../services/panel_service.dart' show operationHookArgs;
 import '../../services/watcher_service.dart';
 import '../../settings/settings_target_dialog.dart' show showSettingsForKeys;
 import '../../settings/watcher_settings_rows.dart';
 import '../extensions_panel.dart';
+import 'activities_catalog_tier.dart' show installCatalogExtension;
 import 'adif_import_flow.dart';
 
 /// How long a gap between two captures has to be before the operator is
@@ -35,6 +39,16 @@ import 'adif_import_flow.dart';
 /// contact's own QSO-to-QSO cadence never trips it, short enough to still
 /// read as "since I started the other program".
 const _captureGapThreshold = Duration(minutes: 30);
+
+/// A sender row's caret, and how far its QSOs sit in under it: past the
+/// caret and the gap before the title, so their icons line up with the
+/// sender's name.
+const _caretWidth = 24.0;
+const _captureIndent = _caretWidth + Space.xl;
+
+/// How far a listener's computers sit in under it: enough to read as its,
+/// not so far that their titles leave the listener's behind.
+const _senderIndent = Space.xl;
 
 Future<void> showOperationIntegrationsPanel(BuildContext context, {required HaLoServices services, required Operation operation}) {
   final t = context.t;
@@ -91,10 +105,13 @@ class OperationIntegrationsPanel extends StatefulWidget {
 }
 
 class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel> {
-  /// The `StreamBuilder`'s latest snapshot, kept here because [_setReceiving]
-  /// needs it synchronously when the switch is flipped — waiting on the next
-  /// build would race the operator's own tap.
+  /// The captures waiting for the operator, the latest first, and those
+  /// added to this operation, as the database last said. Held here rather
+  /// than built from streams in place: each listener's row shows its own
+  /// share of them, and [_setAdding] needs them as they stand when tapped.
   List<InboundCaptureRow> _pending = const [];
+  List<InboundCaptureRow> _addedHere = const [];
+  final _captureSubs = <StreamSubscription<List<InboundCaptureRow>>>[];
 
   /// The operation as it stands: the integrations' switches are its
   /// `localData`, which each flip writes.
@@ -118,6 +135,15 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     if (!isWebPlatform && widget.standIn == null) {
       widget.services.settings.addListener(_onChanged);
       widget.services.inboundQsos.addListener(_onChanged);
+      final captures = widget.services.inboundCaptures;
+      _captureSubs.addAll([
+        captures.watchPending().listen((rows) {
+          if (mounted) setState(() => _pending = [...rows]..sort((a, b) => b.receivedAtMillis.compareTo(a.receivedAtMillis)));
+        }),
+        captures.watchAddedTo(widget.operation.uuid).listen((rows) {
+          if (mounted) setState(() => _addedHere = rows);
+        }),
+      ]);
     }
   }
 
@@ -143,6 +169,9 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
   @override
   void dispose() {
     unawaited(_operationSub?.cancel());
+    for (final sub in _captureSubs) {
+      unawaited(sub.cancel());
+    }
     if (widget.standIn != null) widget.services.settings.removeListener(_onStandInMoved);
     widget.services.integrations.removeListener(_onIntegrationsChanged);
     if (!isWebPlatform && widget.standIn == null) {
@@ -152,16 +181,18 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     super.dispose();
   }
 
-  /// Per sender among the captures, whether its contacts are added on their
-  /// own ([InboundQsoListenerService.addsOnItsOwn]); asked once per sender
-  /// until a setting changes, not on every rebuild.
-  final _addsOnItsOwn = <String, Future<bool>>{};
+  /// Per sender among the captures, whether it is this device; asked once
+  /// per sender until a setting changes, not on every rebuild.
+  final _isThisDevice = <String, Future<bool>>{};
 
-  Future<bool> _addsOnItsOwnFor(String? sender) =>
-      sender == null ? Future.value(true) : _addsOnItsOwn[sender] ??= widget.services.inboundQsos.addsOnItsOwn(sender);
+  Future<bool> _isThisDeviceFor(String sender) => _isThisDevice[sender] ??= widget.services.inboundQsos.isOwnAddress(sender);
+
+  /// The senders the operator folded away, by [_senderKey]: each starts
+  /// open, its waiting QSOs in sight.
+  final _folded = <String>{};
 
   void _onChanged() {
-    _addsOnItsOwn.clear();
+    _isThisDevice.clear();
     if (mounted) setState(() {});
   }
 
@@ -207,43 +238,29 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     }
   }
 
-  bool get _receiving => widget.services.inboundQsos.receivingOperationUuid == widget.operation.uuid;
+  /// Whether [listener]'s contacts from [sender] are added to this
+  /// operation.
+  bool _adding(String listener, String? sender) => widget.services.inboundQsos.addingTo(listener, sender) == widget.operation.uuid;
 
-  /// Adds the waiting captures [sender] sent to this operation and, when
-  /// [always], every later one as it arrives.
-  Future<void> _addFrom(String sender, {bool always = false}) async {
-    final inboundQsos = widget.services.inboundQsos;
-    if (always) await inboundQsos.allowSender(sender);
-    await inboundQsos.addToOperation(widget.operation.uuid, [..._pending.where((row) => row.sender == sender)]);
-  }
+  /// Whether [row] is one of [listener]'s contacts from [sender].
+  static bool _from(InboundCaptureRow row, String listener, String? sender) => row.sender == sender && listenerIdOf(row.source) == listener;
 
-  Future<void> _discard(InboundCaptureRow row) async {
-    await widget.services.inboundCaptures.discard([row.uuid]);
-    final sender = row.sender;
-    if (sender != null && !_pending.any((other) => other.uuid != row.uuid && other.sender == sender)) {
-      widget.services.inboundQsos.dismissHeldNotice(sender);
-    }
-  }
+  Future<void> _discard(InboundCaptureRow row) => widget.services.inboundCaptures.discard([row.uuid]);
 
-  Future<void> _setReceiving(bool value) async {
+  /// Switches adding [listener]'s contacts from [sender] to this operation
+  /// on, with those already waiting, or off.
+  Future<void> _setAdding(String listener, String? sender, bool value) async {
     final inboundQsos = widget.services.inboundQsos;
     if (!value) {
-      inboundQsos.stopReceivingFor(widget.operation.uuid);
+      if (_adding(listener, sender)) await inboundQsos.stopAdding(listener, sender);
       return;
     }
-
-    // A held sender's captures stay held: they wait on their own tile.
-    final backlog = [
-      for (final row in _pending)
-        if (await _addsOnItsOwnFor(row.sender)) row,
-    ];
-    if (!mounted) return;
-    final toAddNow = await _resolveBacklog(backlog);
+    final toAddNow = await _resolveBacklog([..._pending.where((row) => _from(row, listener, sender))]);
     if (toAddNow == null || !mounted) return; // the operator backed out of the gap dialog
-    // Set BEFORE processing the backlog: a datagram arriving mid-await is
-    // then already routed automatically, rather than landing in a buffer
+    // Switched on BEFORE the backlog is added: a contact arriving mid-await
+    // is then already added as it lands, rather than landing in a buffer
     // this call is about to snapshot past.
-    inboundQsos.setReceivingOperation(widget.operation.uuid);
+    await inboundQsos.startAdding(listener, sender, widget.operation.uuid);
     if (toAddNow.isNotEmpty) await inboundQsos.addToOperation(widget.operation.uuid, toAddNow);
   }
 
@@ -340,16 +357,55 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
   /// for it: app-wide, though reached from one operation. What they changed
   /// may change what it says of itself.
   Future<void> _showIntegrationSettings(WatcherDefinition integration) async {
-    await showSettingsForKeys(
-      context,
-      services: widget.services,
-      keys: [
-        for (final field in integration.formFields)
-          if (field['key'] case final String key) watcherFieldRowKey(integration, key),
-      ],
-      title: integration.title,
-    );
+    await showSettingsForKeys(context, services: widget.services, keys: watcherFormRowKeys(integration), title: integration.title);
     if (mounted) _describe([integration]);
+  }
+
+  /// [listener]'s settings, as a form to type into rather than rows that
+  /// each open a dialog of their own: its fields are what the program is
+  /// set to send to, read beside the markdown that says how, with this
+  /// device's address in it. Kept as Settings › Integrations keeps them.
+  Future<void> _showListenerSettings(WatcherDefinition listener) async {
+    final services = widget.services;
+    final Map<String, dynamic> stored;
+    try {
+      stored = await services.extensions.readPanelConfig(panelKey: listener.id, fields: listener.formFields);
+    } catch (error, stack) {
+      // No form: one over settings that could not be read would show the
+      // defaults as if they were the operator's, and save them.
+      ErrorReportingService.report(error, stack, context: '${listener.id}:settings');
+      return;
+    }
+    final elements = await withThisDevice(listener.formFields);
+    if (!mounted) return;
+    final values = await showFormDialog(context, formDefinition: {'title': listener.title, 'elements': elements}, initialState: stored);
+    if (values == null) return;
+    for (final field in listener.formFields) {
+      final key = field['key'];
+      if (key is! String || !values.containsKey(key) || values[key] == stored[key]) continue;
+      await commitWatcherField([listener], services.integrations, services.extensions, watcherFieldRowKey(listener, key), values[key]);
+    }
+    if (mounted) _describe([listener]);
+  }
+
+  /// An extension's listener: its switch, for the whole app, whether it
+  /// hears its program, and its settings, which say how to set the program
+  /// up.
+  Widget _listenerTile(BuildContext context, WatcherDefinition listener) {
+    final integrations = widget.services.integrations;
+    final on = integrations.isListenerOn(listener);
+    final error = on ? integrations.listenerErrors[listener.id] : null;
+    return _IntegrationTile(
+      integration: listener,
+      title: context.t.operation.import.listenFor(program: listener.title),
+      described: null,
+      on: on,
+      onChanged: (value) => unawaited(integrations.setListenerOn(listener, value)),
+      onSettings: listener.formFields.isEmpty ? null : () => unawaited(_showListenerSettings(listener)),
+      // The port-in-use message is the app's own, worded to stand alone; any
+      // other is the extension's or the socket's, and says only what failed.
+      error: error == null || error == context.t.operation.import.protocolPortShared ? error : context.t.operation.import.protocolBindError(error: error),
+    );
   }
 
   List<Widget> _rows(BuildContext context) {
@@ -361,17 +417,37 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
       onTap: () => unawaited(pickAndImportAdif(context, services: widget.services, operation: widget.operation)),
     );
 
+    final integrations = widget.services.integrations;
+    // Listeners are the whole app's, and hear over sockets the web has none
+    // of: an operation's own list, as Chasing shows it, and the web's, are
+    // without them.
+    final withListeners = widget.standIn == null && !isWebPlatform;
+    // Installed from the catalog, or served while it is being worked on.
+    final present = {
+      for (final info in widget.services.extensions.availableExtensions)
+        if (info.isInstalled || info.source == ExtensionSource.dev) info.key,
+    };
     final integrationRows = [
-      for (final (_, offered) in watchersByExtension(widget.services.integrations.catalog, widget.services.extensions))
+      for (final (_, offered) in watchersByExtension(integrations.catalog, widget.services.extensions))
         for (final integration in offered)
           if (!integration.listener)
             _IntegrationTile(
               integration: integration,
               described: _described[integration.id],
               on: IntegrationService.isOnIn(integration, _operation),
-              onChanged: (on) => unawaited(widget.setOn?.call(integration, on) ?? widget.services.integrations.setOn(integration, _operation.uuid, on)),
+              onChanged: (on) => unawaited(widget.setOn?.call(integration, on) ?? integrations.setOn(integration, _operation.uuid, on)),
               onSettings: integration.formFields.isEmpty ? null : () => unawaited(_showIntegrationSettings(integration)),
-            ),
+            )
+          else if (withListeners) ...[
+            _listenerTile(context, integration),
+            // Off, it hears nothing, and what it heard is out of the way
+            // until it is on again.
+            if (integrations.isListenerOn(integration)) ..._heardRows(context, integration),
+          ],
+      // N1MM and WSJT-X, whose extensions the app no longer listens without.
+      if (withListeners)
+        for (final (:extension, integration: _, :name) in kRetiredListeners.values)
+          if (!present.contains(extension)) _OfferTile(services: widget.services, extensionKey: extension, program: name),
     ];
 
     if (widget.standIn != null) return integrationRows;
@@ -380,37 +456,15 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     // ever do there, so it doesn't offer to.
     if (isWebPlatform) return [importAdifRow, ...integrationRows];
 
-    final settings = widget.services.settings;
     final theme = Theme.of(context);
-    final operationStationCall = widget.operation.stationCalls.length == 1 ? widget.operation.stationCalls.first : null;
+    // Contacts held for a listener no longer listed, its extension removed:
+    // still the operator's to add or discard.
+    final listed = {for (final listener in integrations.listeners) listener.id};
+    final unlisted = {for (final row in _pending) listenerIdOf(row.source)}.difference(listed);
 
     return [
       importAdifRow,
       ...integrationRows,
-      ListTile(
-        leading: Icon(settings.listenForOtherAppsEnabled ? MdiIcons.accessPointNetwork : MdiIcons.accessPointNetworkOff),
-        title: Text(t.listenTitle),
-        subtitle: Text(
-          !settings.listenForOtherAppsEnabled
-              ? t.listenDescriptionOff
-              : switch ((settings.n1mmProtocolEnabled, settings.wsjtxProtocolEnabled)) {
-                  (true, true) => t.listenDescriptionOnBoth,
-                  (true, false) => t.listenDescriptionOnN1mm,
-                  (false, true) => t.listenDescriptionOnWsjtx,
-                  (false, false) => t.listenDescriptionOff,
-                },
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Switch(value: settings.listenForOtherAppsEnabled, onChanged: (value) => unawaited(settings.setListenForOtherAppsEnabled(value))),
-            IconButton(
-              icon: Icon(MdiIcons.tune, semanticLabel: t.settingsButton),
-              onPressed: () => unawaited(showListenSettingsDialog(context, services: widget.services)),
-            ),
-          ],
-        ),
-      ),
       // A capture insert failure means a QSO the source program will never
       // resend is sitting in a memory-only retry queue — the loudest thing
       // in this panel, for as long as it stays unresolved.
@@ -422,60 +476,84 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
           ),
         ),
-      // One StreamBuilder around everything below, rather than just around
-      // the list: whether "Add to this operation" shows at all depends on
-      // [rows], so a rebuild scoped only to the list would leave that row
-      // stale the moment a capture arrives. Which puts the Captured QSOs band
-      // inside it, out of the list's sight — so it cuts its own sections and
-      // the list is told it holds slivers.
-      SectionedSlivers(
-        slivers: [
-          StreamBuilder<List<InboundCaptureRow>>(
-            stream: widget.services.inboundCaptures.watchPending(),
-            builder: (context, snapshot) {
-              final rows = snapshot.data ?? const <InboundCaptureRow>[];
-              _pending = rows;
-              // Hidden until there's real data to decide about — an operator who
-              // hasn't started the other program yet has nothing to turn this on
-              // FOR, and a toggle with nothing behind it just reads as broken.
-              final showAddToOperation = _receiving || rows.isNotEmpty;
+      if (unlisted.isNotEmpty) ...[
+        SectionHeader(t.heardSectionTitle),
+        for (final listener in unlisted) ..._senderRows(context, listener, app: retiredProgramName(listener) ?? listener),
+      ],
+    ];
+  }
 
-              final sorted = [...rows]..sort((a, b) => b.receivedAtMillis.compareTo(a.receivedAtMillis));
-              final senders = {for (final row in rows) ?row.sender};
-              return SliverMainAxisGroup(
-                slivers: sectionSlivers(context, [
-                  if (showAddToOperation)
-                    SwitchListTile(
-                      secondary: const Icon(MdiIcons.playlistCheck),
-                      title: Text(t.addToOperationTitle),
-                      subtitle: Text(_receiving ? t.addToOperationDescriptionOn : t.addToOperationDescriptionOff),
-                      value: _receiving,
-                      onChanged: (value) => unawaited(_setReceiving(value)),
-                    ),
-                  for (final sender in senders)
-                    _HeldSenderTile(
-                      key: ValueKey(sender),
-                      sender: sender,
-                      addsOnItsOwn: _addsOnItsOwnFor(sender),
-                      onAdd: () => unawaited(_addFrom(sender)),
-                      onAlwaysAdd: () => unawaited(_addFrom(sender, always: true)),
-                    ),
-                  SectionHeader(t.pendingSectionTitle),
-                  if (sorted.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: settingsRowInset, vertical: Space.lg),
-                      child: Text(t.pendingEmpty, style: theme.textTheme.bodyMedium),
-                    )
-                  else
-                    for (final row in sorted) _CaptureTile(row: row, operationStationCall: operationStationCall, onDiscard: () => unawaited(_discard(row))),
-                ]),
-              );
-            },
-          ),
-        ],
+  /// The computers [listener] heard, each with its light, or one row saying
+  /// it heard none: a light by the switch could only say that something
+  /// was heard, not which of the shack's computers it was.
+  List<Widget> _heardRows(BuildContext context, WatcherDefinition listener) {
+    final senders = _senderRows(context, listener.id, heardBy: listener.hookKey, indent: _senderIndent);
+    if (senders.isNotEmpty) return senders;
+    return [
+      Padding(
+        padding: const EdgeInsetsDirectional.only(start: _senderIndent),
+        child: ListTile(
+          leading: SizedBox(width: _caretWidth, child: _lightIcon(context, active: false, nested: false)),
+          title: Text(context.t.operation.import.senderNothingHeard),
+        ),
       ),
     ];
   }
+
+  /// [listener]'s senders, each a row [indent] in from the list's edge, with
+  /// the QSOs waiting from it under it: whoever sent the latest first, then
+  /// whoever adds here with nothing waiting (its button is how it stops),
+  /// then whoever [heardBy], its extension, heard within the hour. What a
+  /// sender already added here keeps no row: a computer gone from the
+  /// network, or one whose address changed, would stay listed for good.
+  /// [app] names the listener in each row's title, for rows not under its
+  /// own.
+  List<Widget> _senderRows(BuildContext context, String listener, {String? heardBy, String? app, double indent = 0}) {
+    final inboundQsos = widget.services.inboundQsos;
+    final senders = <String?>{
+      for (final row in _pending)
+        if (listenerIdOf(row.source) == listener) row.sender,
+      for (final adding in widget.services.settings.inboundAdding)
+        if (adding.listener == listener && _adding(listener, adding.sender)) adding.sender,
+      if (heardBy != null)
+        for (final MapEntry(key: sender, value: heard) in inboundQsos.heard.entries)
+          if (heard.contains(heardBy)) sender,
+    };
+    final operationStationCall = widget.operation.stationCalls.length == 1 ? widget.operation.stationCalls.first : null;
+    return [
+      for (final sender in senders) ...[
+        Padding(
+          key: ValueKey(_senderKey(listener, sender)),
+          padding: EdgeInsetsDirectional.only(start: indent),
+          child: _SenderTile(
+            sender: sender,
+            name: sender == null ? null : inboundQsos.computerNameOf(sender),
+            hears: heardBy == null || sender == null ? null : (heard: inboundQsos.heardAgain, heardAtMillis: () => inboundQsos.heardAtMillis(heardBy, sender)),
+            app: app,
+            isThisDevice: sender == null ? Future.value(false) : _isThisDeviceFor(sender),
+            waiting: _pending.where((row) => _from(row, listener, sender)).length,
+            added: _addedHere.where((row) => _from(row, listener, sender)).length,
+            adding: _adding(listener, sender),
+            folded: _folded.contains(_senderKey(listener, sender)),
+            onAdding: (value) => unawaited(_setAdding(listener, sender, value)),
+            onFold: () => setState(() {
+              final key = _senderKey(listener, sender);
+              if (!_folded.remove(key)) _folded.add(key);
+            }),
+          ),
+        ),
+        if (!_folded.contains(_senderKey(listener, sender)))
+          for (final row in _pending)
+            if (_from(row, listener, sender))
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: indent + _captureIndent),
+                child: _CaptureTile(row: row, operationStationCall: operationStationCall, onDiscard: () => unawaited(_discard(row))),
+              ),
+      ],
+    ];
+  }
+
+  static String _senderKey(String listener, String? sender) => '$listener ${sender ?? ''}';
 }
 
 /// An extension's integration: its switch for this operation, and its
@@ -489,7 +567,21 @@ class _IntegrationTile extends StatelessWidget {
   final ValueChanged<bool> onChanged;
   final VoidCallback? onSettings;
 
-  const _IntegrationTile({required this.integration, required this.described, required this.on, required this.onChanged, required this.onSettings});
+  /// Why it cannot do what it is on for, in place of what it says.
+  final String? error;
+
+  /// What the row is called, when not the integration's own title.
+  final String? title;
+
+  const _IntegrationTile({
+    required this.integration,
+    required this.described,
+    required this.on,
+    required this.onChanged,
+    required this.onSettings,
+    this.error,
+    this.title,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -497,11 +589,13 @@ class _IntegrationTile extends StatelessWidget {
     final description = integration.description;
     return ListTile(
       leading: Icon(resolveIconName(integration.icon, fallback: MdiIcons.connection)),
-      title: Text(integration.title),
+      title: Text(title ?? integration.title, style: const TextStyle(fontWeight: FontWeight.bold)),
       // The answer is the extension's to word, asked as the operation moves:
       // held to two lines, a long one cannot push the switches down the
       // dialog.
-      subtitle: described != null
+      subtitle: error != null
+          ? Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))
+          : described != null
           ? Text(described, maxLines: 2, overflow: TextOverflow.ellipsis)
           : description == null
           ? null
@@ -513,7 +607,7 @@ class _IntegrationTile extends StatelessWidget {
           Switch(value: on, onChanged: onChanged),
           if (onSettings != null)
             IconButton(
-              icon: Icon(MdiIcons.tune, semanticLabel: context.t.operation.import.integrationSettingsButton(title: integration.title)),
+              icon: Icon(MdiIcons.tune, semanticLabel: context.t.operation.import.integrationSettingsButton(title: title ?? integration.title)),
               onPressed: onSettings,
             ),
         ],
@@ -522,43 +616,95 @@ class _IntegrationTile extends StatelessWidget {
   }
 }
 
-/// Captures another device on the network sent, waiting for the operator:
-/// nothing says who sent a datagram, so they are not added on their own.
-/// Nothing at all for a sender whose contacts are.
-class _HeldSenderTile extends StatelessWidget {
-  final String sender;
-  final Future<bool> addsOnItsOwn;
-  final VoidCallback onAdd;
-  final VoidCallback onAlwaysAdd;
+/// One sender's row under the listener that heard it: who it is, whether
+/// its contacts are added to this operation, with the button that starts or
+/// stops that, and whether its QSOs show below it.
+class _SenderTile extends StatelessWidget {
+  /// The address its contacts came from, or null for those that came
+  /// without one.
+  final String? sender;
 
-  const _HeldSenderTile({super.key, required this.sender, required this.addsOnItsOwn, required this.onAdd, required this.onAlwaysAdd});
+  /// The name [sender]'s computer goes by on the network, when it has one.
+  final String? name;
+
+  /// What its light shows, for a row under its listener: ticking as the
+  /// listener hears it again, and when it last did.
+  final ({Listenable heard, int? Function() heardAtMillis})? hears;
+  final Future<bool> isThisDevice;
+  final int waiting;
+
+  /// Its contacts in this operation's log.
+  final int added;
+
+  /// The listener its contacts came through, for a row not under it.
+  final String? app;
+  final bool adding;
+  final bool folded;
+  final ValueChanged<bool> onAdding;
+  final VoidCallback onFold;
+
+  const _SenderTile({
+    required this.sender,
+    required this.name,
+    required this.hears,
+    required this.isThisDevice,
+    required this.waiting,
+    required this.added,
+    required this.app,
+    required this.adding,
+    required this.folded,
+    required this.onAdding,
+    required this.onFold,
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = context.t.operation.import;
+    final sender = this.sender;
     return FutureBuilder<bool>(
-      future: addsOnItsOwn,
+      future: isThisDevice,
       builder: (context, snapshot) {
-        // Shown unless the answer is yes: a sender that cannot be placed
-        // waits like a stranger.
-        if (snapshot.data == true || (!snapshot.hasData && !snapshot.hasError)) return const SizedBox.shrink();
-        return ListTile(
-          leading: const Icon(MdiIcons.lanPending),
-          title: Text(t.heldTitle(sender: sender)),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t.heldBody),
-              Wrap(
-                spacing: Space.sm,
-                children: [
-                  TextButton(onPressed: onAdd, child: Text(t.heldAddAction)),
-                  TextButton(onPressed: onAlwaysAdd, child: Text(t.heldAlwaysAction)),
-                ],
+        final own = snapshot.data ?? false;
+        final app = this.app;
+        final name = this.name;
+        final computer = sender == null || name == null ? sender : t.senderComputer(name: name, address: sender);
+        final title = app == null
+            ? (computer == null ? t.senderNetwork : (own ? t.senderThisComputer : computer))
+            : (computer == null ? t.senderAppsNetwork(apps: app) : (own ? t.senderAppsThisComputer(apps: app) : t.senderApps(apps: app, address: computer)));
+        final nested = waiting > 0;
+        final hears = this.hears;
+        // A caret where there is something to fold, in its light's color;
+        // the light alone where there is not. The space is kept either way,
+        // so every sender's title lines up.
+        final caret = folded ? MdiIcons.chevronRight : MdiIcons.chevronDown;
+        // The computer's name takes its light's color too: [active] null is a
+        // row with no light.
+        //
+        // The end clears the listener's settings button, so this button ends
+        // under the listener's switch; on a phone that would leave the title
+        // a word per line, and the button keeps to the edge instead.
+        Widget tile(bool? active) => LayoutBuilder(
+          builder: (context, constraints) => ListTile(
+            contentPadding: EdgeInsetsDirectional.only(start: Space.xl, end: constraints.maxWidth < 480 ? Space.xs : Space.xxl + kMinInteractiveDimension),
+            leading: SizedBox(
+              width: _caretWidth,
+              child: active == null ? (nested ? Icon(caret) : null) : _lightIcon(context, active: active, nested: nested, caret: caret),
+            ),
+            title: Text(
+              title,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: active == null ? null : _lightColor(context, active: active),
               ),
-            ],
+            ),
+            subtitle: Text([if (adding) t.senderAdded(count: added), if (!adding || waiting > 0) t.senderWaiting(count: waiting)].join(' · ')),
+            onTap: waiting == 0 ? null : onFold,
+            trailing: adding
+                ? TextButton.icon(onPressed: () => onAdding(false), icon: const Icon(MdiIcons.stopCircleOutline), label: Text(t.senderStopAdding))
+                : TextButton.icon(onPressed: () => onAdding(true), icon: const Icon(MdiIcons.plusCircleOutline), label: Text(t.senderAddToOperation)),
           ),
         );
+        return hears == null ? tile(null) : _HeardLight(heard: hears.heard, heardAtMillis: hears.heardAtMillis, builder: tile);
       },
     );
   }
@@ -596,334 +742,139 @@ class _CaptureTile extends StatelessWidget {
   }
 }
 
-/// The tune icon's dialog. See [_ListenSettingsDialogBody] for the shape.
-Future<void> showListenSettingsDialog(BuildContext context, {required HaLoServices services}) => showHaloDialog<void>(
-  context: context,
-  builder: (_) => _ListenSettingsDialogBody(services: services),
-);
-
-/// One row per protocol this app can listen to (currently N1MM's broadcast
-/// and WSJT-X's multicast — a list rather than two hand-written sections, so
-/// a third protocol is a data row, not a copy of the whole block). Each row
-/// has its own enable switch, its own troubleshooting note directly under
-/// its fields, and a status light that says whether the CURRENT address/port
-/// is actually hearing anything.
-///
-/// A `StatefulWidget` rather than the plain builder every other dialog in
-/// this file uses: the status lights have to keep re-evaluating "is that
-/// timestamp still recent?" even when nothing new arrives — staleness decays
-/// on its own, it isn't only ever announced by an event.
-class _ListenSettingsDialogBody extends StatefulWidget {
-  final HaLoServices services;
-
-  const _ListenSettingsDialogBody({required this.services});
-
-  @override
-  State<_ListenSettingsDialogBody> createState() => _ListenSettingsDialogBodyState();
-}
-
-/// How long since the last datagram before a status light stops reading as
-/// "hearing it" — generous relative to WSJT-X's own ~15s Heartbeat/Status
-/// cadence and N1MM's on-change RadioInfo, so a light doesn't flicker red
-/// between two normal messages.
+/// How long a computer's light stays green after its listener last heard it.
 const _recentDataWindow = Duration(seconds: 60);
 
-class _ListenSettingsDialogBodyState extends State<_ListenSettingsDialogBody> {
-  late final TextEditingController _n1mmPortController;
-  late final TextEditingController _wsjtxPortController;
-  late final TextEditingController _wsjtxGroupController;
-  Timer? _ticker;
+/// Green while a listener heard a computer within [_recentDataWindow], red
+/// otherwise; it turns red on its own, with nothing new heard.
+class _HeardLight extends StatefulWidget {
+  /// Ticks as a listener hears a computer again.
+  final Listenable heard;
 
-  // Set only by a failed Save attempt, so a field reads clean until the
-  // operator actually tries to leave it invalid — not on every keystroke.
-  String? _n1mmPortError;
-  String? _wsjtxPortError;
-  String? _wsjtxGroupError;
+  /// When this one was last heard, by the real clock.
+  final int? Function() heardAtMillis;
+
+  /// What shows the light, green when [active].
+  final Widget Function(bool active) builder;
+
+  const _HeardLight({required this.heard, required this.heardAtMillis, required this.builder});
+
+  @override
+  State<_HeardLight> createState() => _HeardLightState();
+}
+
+class _HeardLightState extends State<_HeardLight> {
+  Timer? _fade;
 
   @override
   void initState() {
     super.initState();
-    final settings = widget.services.settings;
-    _n1mmPortController = TextEditingController(text: settings.n1mmListenPort.toString());
-    _wsjtxPortController = TextEditingController(text: settings.wsjtxListenPort.toString());
-    _wsjtxGroupController = TextEditingController(text: settings.wsjtxMulticastGroup);
-    _ticker = Timer.periodic(const Duration(seconds: 2), (_) {
-      if (mounted) setState(() {});
-    });
-    widget.services.integrations.addListener(_onIntegrationsChanged);
+    widget.heard.addListener(_onHeard);
   }
 
-  /// A listener offered, gone, or saying it cannot listen.
-  void _onIntegrationsChanged() {
+  @override
+  void didUpdateWidget(_HeardLight old) {
+    super.didUpdateWidget(old);
+    if (old.heard != widget.heard) {
+      old.heard.removeListener(_onHeard);
+      widget.heard.addListener(_onHeard);
+    }
+  }
+
+  void _onHeard() {
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    widget.services.integrations.removeListener(_onIntegrationsChanged);
-    _ticker?.cancel();
-    _n1mmPortController.dispose();
-    _wsjtxPortController.dispose();
-    _wsjtxGroupController.dispose();
+    widget.heard.removeListener(_onHeard);
+    _fade?.cancel();
     super.dispose();
-  }
-
-  bool _recentlyReceived(int? lastReceivedAtMillis) => lastReceivedAtMillis != null && nowMillis() - lastReceivedAtMillis < _recentDataWindow.inMilliseconds;
-
-  static int? _validPort(String text) {
-    final port = int.tryParse(text.trim());
-    return (port != null && port > 0 && port <= 65535) ? port : null;
-  }
-
-  /// A syntactically valid IPv4 dotted-quad — `InternetAddress(String)`
-  /// requires a numeric address (it does not resolve hostnames), so this is
-  /// what actually determines whether `joinMulticast`/the bind can succeed,
-  /// not just "the field isn't empty".
-  static bool _validAddress(String text) {
-    final octets = text.trim().split('.');
-    if (octets.length != 4) return false;
-    return octets.every((o) {
-      final n = int.tryParse(o);
-      return n != null && n >= 0 && n <= 255;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.t.operation.import;
-    final theme = Theme.of(context);
-    final settings = widget.services.settings;
-    final inboundQsos = widget.services.inboundQsos;
-    final integrations = widget.services.integrations;
+    final heardAt = widget.heardAtMillis();
+    // Real time on both sides: the remainder becomes a timer, which a
+    // travelled clock would not move (docs/design/time.md).
+    final left = heardAt == null ? 0 : heardAt + _recentDataWindow.inMilliseconds - realNowMillis();
+    final active = left > 0;
+    _fade?.cancel();
+    _fade = active ? Timer(Duration(milliseconds: left), _onHeard) : null;
+    // No hover tooltips in this app (docs/design/user-interface.md): the
+    // color is the sighted signal, Semantics the accessible one.
+    return Semantics(label: active ? t.protocolStatusReceiving : t.protocolStatusNoData, child: widget.builder(active));
+  }
+}
 
-    Color connectedColor() => theme.brightness == Brightness.dark ? Colors.green.shade600 : Colors.green.shade700;
+/// A computer's light, in its row's caret place: green for heard lately,
+/// red for not. A row with QSOs to fold shows its [caret] in that color; one
+/// without, a dot.
+Widget _lightIcon(BuildContext context, {required bool active, required bool nested, IconData caret = MdiIcons.chevronDown}) =>
+    Icon(nested ? caret : MdiIcons.circleMedium, color: _lightColor(context, active: active));
 
-    // No hover tooltips in this app (docs/design/user-interface.md) — the
-    // dot's color is the sighted signal, Semantics is the accessible one.
-    Widget statusLight(bool active) => Semantics(
-      label: active ? t.protocolStatusReceiving : t.protocolStatusNoData,
-      child: Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: active ? connectedColor() : theme.colorScheme.error),
-      ),
-    );
+Color _lightColor(BuildContext context, {required bool active}) {
+  final theme = Theme.of(context);
+  if (!active) return theme.colorScheme.error;
+  return theme.brightness == Brightness.dark ? Colors.green.shade600 : Colors.green.shade700;
+}
 
-    Widget protocolRow({
-      required String protocolName,
-      required bool enabled,
-      required ValueChanged<bool> onEnabledChanged,
-      required bool recentlyReceived,
-      required String? bindError,
-      required Widget addressField,
-      required Widget portField,
-      required String helpText,
-    }) => Container(
-      margin: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.md),
-      padding: const EdgeInsets.all(Space.md),
-      decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Switch(value: enabled, onChanged: onEnabledChanged),
-              const SizedBox(width: Space.sm),
-              Expanded(child: Text(protocolName, style: theme.textTheme.titleSmall)),
-              statusLight(recentlyReceived),
-            ],
-          ),
-          const SizedBox(height: Space.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 3, child: addressField),
-              const SizedBox(width: Space.sm),
-              Expanded(flex: 2, child: portField),
-            ],
-          ),
-          // A failed bind/join is otherwise invisible: the status light
-          // reads identically red for "not started yet" and "will never
-          // work as configured" without this line naming the reason.
-          if (bindError != null) ...[
-            const SizedBox(height: Space.sm),
-            Text(
-              t.protocolBindError(error: bindError),
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-            ),
-          ],
-          const SizedBox(height: Space.sm),
-          Text(helpText, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        ],
-      ),
-    );
+/// What came of offering an extension the catalog would not give.
+enum _Offer { installing, unreachable, notListed }
 
-    // An extension's listener: its switch, what it says of the program it
-    // hears, and its own settings behind the tune button, as an operation's
-    // integrations have them.
-    Widget listenerRow(WatcherDefinition listener) {
-      final on = integrations.isListenerOn(listener);
-      final status = integrations.listenerStatus[listener.id];
-      final error = on ? status?.error : null;
-      final description = listener.description;
-      return Container(
-        margin: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.md),
-        padding: const EdgeInsets.all(Space.md),
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Switch(
-                  value: on,
-                  onChanged: (value) {
-                    unawaited(integrations.setListenerOn(listener, value));
-                    setState(() {});
-                  },
-                ),
-                const SizedBox(width: Space.sm),
-                Expanded(child: Text(listener.title, style: theme.textTheme.titleSmall)),
-                if (listener.formFields.isNotEmpty)
-                  IconButton(
-                    icon: Icon(MdiIcons.tune, semanticLabel: t.integrationSettingsButton(title: listener.title)),
-                    onPressed: () => unawaited(
-                      showSettingsForKeys(
-                        context,
-                        services: widget.services,
-                        keys: [
-                          for (final field in listener.formFields)
-                            if (field['key'] case final String key) watcherFieldRowKey(listener, key),
-                        ],
-                        title: listener.title,
-                      ),
-                    ),
-                  ),
-                if (on) statusLight(_recentlyReceived(status?.heardAtMillis)),
-              ],
-            ),
-            if (error != null) ...[
-              const SizedBox(height: Space.sm),
-              Text(
-                t.protocolBindError(error: error),
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-              ),
-            ],
-            if (description != null) ...[
-              const SizedBox(height: Space.sm),
-              Text(description, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            ],
-          ],
-        ),
-      );
+/// N1MM or WSJT-X, whose extension is not installed: the app listens for
+/// neither without it, so the row offers it.
+class _OfferTile extends StatefulWidget {
+  final HaLoServices services;
+  final String extensionKey;
+  final String program;
+
+  const _OfferTile({required this.services, required this.extensionKey, required this.program});
+
+  @override
+  State<_OfferTile> createState() => _OfferTileState();
+}
+
+class _OfferTileState extends State<_OfferTile> {
+  _Offer? _offer;
+
+  /// Installs the extension from the catalog, through its consent screen.
+  Future<void> _install() async {
+    setState(() => _offer = _Offer.installing);
+    final services = widget.services;
+    final entries = await services.catalog.fetchCatalog(geo: services.flags.operatorGeo);
+    final entry = entries?.where((entry) => entry.key == widget.extensionKey).firstOrNull;
+    if (!mounted) return;
+    if (entry == null) {
+      setState(() => _offer = entries == null ? _Offer.unreachable : _Offer.notListed);
+      return;
     }
+    // False is a cancel, or a refusal or failure the install has already
+    // told the operator of: the row offers it again.
+    await installCatalogExtension(context, services: services, entry: entry);
+    if (!mounted) return;
+    setState(() => _offer = null);
+  }
 
-    Widget portField(TextEditingController controller, String? errorText) => TextField(
-      controller: controller,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      decoration: InputDecoration(labelText: t.protocolPortLabel, errorText: errorText),
-    );
-
-    return HaloDialog(
-      title: Text(t.settingsTitle),
-      wide: true,
-      contentPadding: const EdgeInsets.symmetric(vertical: Space.md),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          protocolRow(
-            protocolName: t.n1mmProtocolName,
-            enabled: settings.n1mmProtocolEnabled,
-            onEnabledChanged: (value) {
-              unawaited(settings.setN1mmProtocolEnabled(value));
-              setState(() {});
-            },
-            recentlyReceived: _recentlyReceived(inboundQsos.n1mmLastReceivedAtMillis),
-            bindError: inboundQsos.n1mmError,
-            // Not editable: a broadcast listener binds every interface, so
-            // there is no per-address setting to offer here — this is
-            // display-only, matching the shape of the WSJT-X row below
-            // rather than omitting the field. `InputDecorator` rather than a
-            // disabled `TextField`: no controller to dispose for a value
-            // that never changes.
-            addressField: InputDecorator(
-              decoration: InputDecoration(labelText: t.protocolAddressLabel, enabled: false),
-              child: Text(t.n1mmAddressValue),
-            ),
-            portField: portField(_n1mmPortController, _n1mmPortError),
-            helpText: t.helpN1mmSetup,
-          ),
-          protocolRow(
-            protocolName: t.wsjtxProtocolName,
-            enabled: settings.wsjtxProtocolEnabled,
-            onEnabledChanged: (value) {
-              unawaited(settings.setWsjtxProtocolEnabled(value));
-              setState(() {});
-            },
-            recentlyReceived: _recentlyReceived(inboundQsos.wsjtxLastReceivedAtMillis),
-            bindError: inboundQsos.wsjtxError,
-            addressField: TextField(
-              controller: _wsjtxGroupController,
-              decoration: InputDecoration(labelText: t.protocolAddressLabel, errorText: _wsjtxGroupError),
-            ),
-            portField: portField(_wsjtxPortController, _wsjtxPortError),
-            helpText: t.helpWsjtxSetup,
-          ),
-          for (final (_, offered) in watchersByExtension(integrations.listeners, widget.services.extensions))
-            for (final listener in offered) listenerRow(listener),
-          if (settings.inboundSendersAllowed.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 0),
-              child: Text(t.allowedSendersTitle, style: theme.textTheme.titleSmall),
-            ),
-            for (final sender in settings.inboundSendersAllowed)
-              ListTile(
-                title: Text(sender),
-                trailing: IconButton(
-                  icon: Icon(MdiIcons.closeCircleOutline, semanticLabel: t.allowedSenderRemove(sender: sender)),
-                  onPressed: () async {
-                    await settings.setInboundSenderAllowed(sender, false);
-                    if (mounted) setState(() {});
-                  },
-                ),
-              ),
-          ],
-        ],
+  @override
+  Widget build(BuildContext context) {
+    final layout = context.t.operation.layout;
+    final theme = Theme.of(context);
+    void install() => unawaited(_install());
+    return ListTile(
+      leading: const Icon(MdiIcons.puzzleOutline),
+      title: Text(
+        context.t.operation.import.listenFor(program: widget.program),
+        style: const TextStyle(fontWeight: FontWeight.bold),
       ),
-      cancel: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t.common.cancel)),
-      actions: [
-        FilledButton(
-          onPressed: () {
-            final n1mmPort = _validPort(_n1mmPortController.text);
-            final wsjtxPort = _validPort(_wsjtxPortController.text);
-            final wsjtxGroupValid = _validAddress(_wsjtxGroupController.text);
-            if (n1mmPort == null || wsjtxPort == null || !wsjtxGroupValid) {
-              // Invalid input stays on screen with its error rather than
-              // being silently dropped — the old value would otherwise
-              // stay in effect with nothing telling the operator why.
-              setState(() {
-                _n1mmPortError = n1mmPort == null ? t.protocolPortInvalid : null;
-                _wsjtxPortError = wsjtxPort == null ? t.protocolPortInvalid : null;
-                _wsjtxGroupError = wsjtxGroupValid ? null : t.protocolAddressInvalid;
-              });
-              return;
-            }
-            unawaited(settings.setN1mmListenPort(n1mmPort));
-            unawaited(settings.setWsjtxListenPort(wsjtxPort));
-            unawaited(settings.setWsjtxMulticastGroup(_wsjtxGroupController.text.trim()));
-            Navigator.of(context).pop();
-          },
-          child: Text(context.t.common.save),
-        ),
-      ],
+      subtitle: Text(context.t.operation.import.listenerOffer(program: widget.program)),
+      trailing: switch (_offer) {
+        _Offer.installing => const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+        _Offer.notListed => Text(layout.missingExtensionNotInCatalog, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        _Offer.unreachable => TextButton(onPressed: install, child: Text(layout.missingExtensionCatalogUnreachable)),
+        null => TextButton(onPressed: install, child: Text(layout.missingExtensionInstall)),
+      },
     );
   }
 }

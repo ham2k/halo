@@ -64,7 +64,7 @@ class FakeNetwork {
   final refusedGroups = <String>{};
 
   late final sockets = ProtocolSockets(
-    open: (port, groups) {
+    open: (port, groups, _) {
       opened.add(port);
       late final StreamSubscription<String> joins;
       final controller = StreamController<UdpDatagram>(

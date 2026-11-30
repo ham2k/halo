@@ -1886,31 +1886,10 @@ class _Translations$operation$import$ja extends Translations$operation$import$en
 
 	// Translations
 	@override String get importAdifAction => 'ADIFからQSOをインポート';
-	@override String get settingsButton => '受信設定';
-	@override String get settingsTitle => '他のアプリから受信';
-	@override String get protocolAddressLabel => 'アドレス';
-	@override String get protocolPortLabel => 'ポート';
-	@override String get protocolPortInvalid => '1から65535までのポートを入力してください';
-	@override String get protocolAddressInvalid => '有効なIPアドレスを入力してください（例：127.0.0.1または239.239.0.2）';
 	@override String get protocolStatusReceiving => 'データ受信中';
 	@override String get protocolStatusNoData => '最近データを受信していません';
 	@override String protocolBindError({required Object error}) => '受信を開始できませんでした：${error}';
 	@override String captureFailed({required Object error}) => '受信したQSOを保存できなかったため、再試行しています：${error}';
-	@override String get n1mmProtocolName => 'N1MM+ Contact Broadcast';
-	@override String get n1mmAddressValue => 'すべて（ブロードキャスト）';
-	@override String get wsjtxProtocolName => 'WSJT-X UDPサーバー';
-	@override String get helpN1mmSetup => 'Config → Configure Ports, Mode Control… → Broadcast Data タブ → コンタクト情報の「Enable Broadcasts」にチェック。同じコンピューターで実行している場合はIPアドレスを127.0.0.1に、現在のローカルネットワークにブロードキャストする場合は255.255.255.255に設定します。';
-	@override String get helpWsjtxSetup => 'File → Settings → Reporting タブ → UDP Server セクション → 「Accept UDP requests」にチェック。同じコンピューターで実行している場合はUDP Serverを127.0.0.1に、または239.239.0.2のようなマルチキャストアドレスに設定し、このアプリの上記の設定でも同じアドレスを使用します。';
-	@override String get listenTitle => '他のアプリからQSOを受信';
-	@override String get listenDescriptionOnN1mm => 'N1MM+から受信中';
-	@override String get listenDescriptionOnWsjtx => 'WSJT-Xから受信中';
-	@override String get listenDescriptionOnBoth => 'N1MM+とWSJT-Xから受信中';
-	@override String get listenDescriptionOff => 'オフ';
-	@override String get addToOperationTitle => 'このオペレーションに追加';
-	@override String get addToOperationDescriptionOn => '受信したQSOは届き次第このオペレーションに追加されます';
-	@override String get addToOperationDescriptionOff => '受信したQSOはこれをオンにするまで保留されます';
-	@override String get pendingSectionTitle => '受信したQSO';
-	@override String get pendingEmpty => 'まだ何も受信していません';
 	@override String stationMismatch({required Object call}) => '${call}として記録されています（このオペレーションの局ではありません）';
 	@override String get discardAction => '破棄';
 	@override String get gapDialogTitle => '以前に受信したものも含めますか？';
@@ -5197,31 +5176,10 @@ extension on TranslationsJa {
 			'operation.spots.logConflict.goBack' => '戻る',
 			'operation.spots.logConflict.clearAndLog' => 'クリアしてスポットを記録',
 			'operation.import.importAdifAction' => 'ADIFからQSOをインポート',
-			'operation.import.settingsButton' => '受信設定',
-			'operation.import.settingsTitle' => '他のアプリから受信',
-			'operation.import.protocolAddressLabel' => 'アドレス',
-			'operation.import.protocolPortLabel' => 'ポート',
-			'operation.import.protocolPortInvalid' => '1から65535までのポートを入力してください',
-			'operation.import.protocolAddressInvalid' => '有効なIPアドレスを入力してください（例：127.0.0.1または239.239.0.2）',
 			'operation.import.protocolStatusReceiving' => 'データ受信中',
 			'operation.import.protocolStatusNoData' => '最近データを受信していません',
 			'operation.import.protocolBindError' => ({required Object error}) => '受信を開始できませんでした：${error}',
 			'operation.import.captureFailed' => ({required Object error}) => '受信したQSOを保存できなかったため、再試行しています：${error}',
-			'operation.import.n1mmProtocolName' => 'N1MM+ Contact Broadcast',
-			'operation.import.n1mmAddressValue' => 'すべて（ブロードキャスト）',
-			'operation.import.wsjtxProtocolName' => 'WSJT-X UDPサーバー',
-			'operation.import.helpN1mmSetup' => 'Config → Configure Ports, Mode Control… → Broadcast Data タブ → コンタクト情報の「Enable Broadcasts」にチェック。同じコンピューターで実行している場合はIPアドレスを127.0.0.1に、現在のローカルネットワークにブロードキャストする場合は255.255.255.255に設定します。',
-			'operation.import.helpWsjtxSetup' => 'File → Settings → Reporting タブ → UDP Server セクション → 「Accept UDP requests」にチェック。同じコンピューターで実行している場合はUDP Serverを127.0.0.1に、または239.239.0.2のようなマルチキャストアドレスに設定し、このアプリの上記の設定でも同じアドレスを使用します。',
-			'operation.import.listenTitle' => '他のアプリからQSOを受信',
-			'operation.import.listenDescriptionOnN1mm' => 'N1MM+から受信中',
-			'operation.import.listenDescriptionOnWsjtx' => 'WSJT-Xから受信中',
-			'operation.import.listenDescriptionOnBoth' => 'N1MM+とWSJT-Xから受信中',
-			'operation.import.listenDescriptionOff' => 'オフ',
-			'operation.import.addToOperationTitle' => 'このオペレーションに追加',
-			'operation.import.addToOperationDescriptionOn' => '受信したQSOは届き次第このオペレーションに追加されます',
-			'operation.import.addToOperationDescriptionOff' => '受信したQSOはこれをオンにするまで保留されます',
-			'operation.import.pendingSectionTitle' => '受信したQSO',
-			'operation.import.pendingEmpty' => 'まだ何も受信していません',
 			'operation.import.stationMismatch' => ({required Object call}) => '${call}として記録されています（このオペレーションの局ではありません）',
 			'operation.import.discardAction' => '破棄',
 			'operation.import.gapDialogTitle' => '以前に受信したものも含めますか？',
@@ -5451,8 +5409,6 @@ extension on TranslationsJa {
 			'loggingControls.info.noticeNewMode' => '新しいモード',
 			'loggingControls.info.noticeNewDXCC' => '新しいDXCC',
 			'loggingControls.info.noticeNewState' => '新しい州',
-			_ => null,
-		} ?? switch (path) {
 			'loggingControls.info.noticeNewProvince' => '新しい州/県',
 			'loggingControls.info.noticeNewDay' => '新しい日',
 			'loggingControls.info.noticeNewRef' => '新しいリファレンス',
@@ -5474,6 +5430,8 @@ extension on TranslationsJa {
 			'loggingControls.info.noticeRareCounty' => 'レアな郡！',
 			'loggingControls.info.noticeOurLocation' => '自局の郡を設定',
 			'loggingControls.info.noticeShortGrid' => 'グリッドが短すぎます',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.untitled' => '（無題）',
 			'formChrome.showMore' => 'さらに表示',
 			'formChrome.showAll' => 'すべて表示',
@@ -5965,8 +5923,6 @@ extension on TranslationsJa {
 			'settings.peers.wantsToPair' => 'がこのオペレーションの共有を求めています',
 			'settings.peers.allow' => '許可',
 			'settings.peers.link' => 'リンク',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.reject' => '拒否',
 			'settings.peers.forget' => '登録解除',
 			'settings.peers.forgetTitle' => ({required Object name}) => '${name}の登録を解除しますか？',
@@ -5988,6 +5944,8 @@ extension on TranslationsJa {
 			'settings.peers.screenRefresh' => 'リストを更新',
 			'settings.peers.screenUnsupportedPlatform' => 'このデバイスは画面を共有できません。macOSでは共有でき、どのデバイスでも他のデバイスが共有した画面を表示できます。',
 			'settings.peers.screenUnsupportedVersion' => '画面の共有にはmacOS 12.3以降が必要です。このデバイスでも他のデバイスが共有した画面は表示できます。',
+			_ => null,
+		} ?? switch (path) {
 			'settings.peers.screenNeedsPermission' => 'このアプリが画面を共有するには、macOSで画面収録の許可が必要です。',
 			'settings.peers.screenGrantPermission' => '許可をリクエスト',
 			'settings.peers.screenRelaunchAfterGranting' => 'システム設定の「プライバシーとセキュリティ」→「画面収録」で許可してから、このアプリを終了して開き直してください。macOSは次回起動時にのみ変更をアプリに伝えます。',
@@ -6479,8 +6437,6 @@ extension on TranslationsJa {
 			'settings.station.cwDialectDescription' => 'この無線機が受け付けるKYコマンドの形式。なしの場合、CAT経由のCWキーイングは行いません。',
 			'settings.station.cwDialectKenwood' => 'Kenwood（KY、24文字にパディング）',
 			'settings.station.cwDialectElecraft' => 'Elecraft（KYテキスト）',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.voiceDialect' => 'ボイスキーヤーの方式',
 			'settings.station.voiceDialectDescription' => 'この無線機がCAT経由でボイスメモリーを再生する方式。なしの場合、CAT経由のボイスメモリーは使用しません。方式を選んで数を指定しない場合は、その方式のデフォルトの数が適用されます。',
 			'settings.station.voiceDialectPb' => 'Kenwood（PB、TS-590方式）',
@@ -6502,6 +6458,8 @@ extension on TranslationsJa {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => 'アンテナ${antennas}本、無線機${radios}台',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => 'アンテナ${antennas}本、無線機1台',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => 'アンテナ1本、無線機${radios}台',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.switchCommonPort' => '共通',
 			'settings.station.dcnAddress' => 'デバイスアドレス',
 			'settings.station.dcnAddressDescription' => 'モジュールのDIPスイッチで設定したアドレス。同軸リレーモジュールの出荷時設定は2です。',
@@ -6993,8 +6951,6 @@ extension on TranslationsJa {
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename}のQSOは${limit}件を超えています。これは1つのオペレーションで一度にインポートできる上限です。',
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename}のQSOは${limit}件を超えています。オペレーションへのADIFインポートは少数のQSOを追加するためのもので、大きなログを取り込むためのものではありません。それにはログビューを使ってください。確信がある場合は、開発者モードでそのままインポートできます。',
 			'adifImport.importAnyway' => 'それでもインポート',
-			_ => null,
-		} ?? switch (path) {
 			'offline.statusOffline' => 'インターネット：オフライン',
 			'offline.statusOnline' => 'インターネット：接続済み',
 			'offline.noRoute' => 'ネットワーク接続がまったくありません。',
@@ -7016,6 +6972,8 @@ extension on TranslationsJa {
 			'offline.retryDisabled' => '同期がオフのため、確認に使えるものがありません。',
 			'offline.syncService' => 'Ham2K LoFi 同期',
 			'offline.retryInFlight' => 'すでに試行中です。お待ちください。',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'すべてのエクスポートの基本設定です。リファレンス付きアクティビティとその他のアクティビティで、ファイル名とタイトルのテンプレートを別々に設定できます。エクスポート種別ごとに、独自のデフォルトまたはカスタム設定を提供できます。',
 			'exportSettings.referenceActivities' => 'リファレンス付きアクティビティ',
 			'exportSettings.otherActivities' => 'その他のアクティビティ',
