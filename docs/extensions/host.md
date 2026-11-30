@@ -636,7 +636,7 @@ picked, logged in as the operator, and extensions share it.
 
 | Call | Needs |
 | --- | --- |
-| `host.clusterStatus()`, `host.clusterLines({ after?, limit? })`, `host.clusterSubscribe()`, `host.clusterUnsubscribe()` | `requiresClusterRead` |
+| `host.clusterStatus()`, `host.clusterLines({ after?, limit? })`, `host.clusterSubscribe({ match?, filter? })`, `host.clusterUnsubscribe()` | `requiresClusterRead` |
 | `host.clusterPostSpot({ freq, call, comment? })` | `requiresClusterSpot` |
 | `host.clusterSend(command)` | `requiresClusterCommand` |
 

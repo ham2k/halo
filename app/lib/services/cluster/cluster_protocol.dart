@@ -9,6 +9,7 @@
 
 import 'dart:convert';
 
+import 'cluster_node_filter.dart';
 import 'pattern_cost.dart';
 
 /// Turns a node's bytes into lines: telnet negotiation dropped, `\r`
@@ -110,11 +111,40 @@ bool isCommandPrompt(String text, String call) {
   return words.length >= 3 && words[0].toUpperCase() == call.toUpperCase() && words[1].toLowerCase() == 'de';
 }
 
+/// The program a command prompt names: AR-Cluster ends it `arc6>`, DXSpider
+/// `dxspider >`, CC Cluster `CCC >`. Null for any other, whose filter
+/// commands the app does not know.
+ClusterProgram? clusterProgramFromPrompt(String prompt) {
+  final line = prompt.trim();
+  if (RegExp(r'\barc\d*\s*>$', caseSensitive: false).hasMatch(line)) return ClusterProgram.arCluster;
+  if (RegExp(r'\bdxspider\s*>$', caseSensitive: false).hasMatch(line)) return ClusterProgram.dxSpider;
+  if (RegExp(r'\bCCC\s*>$').hasMatch(line)) return ClusterProgram.ccCluster;
+  return null;
+}
+
+/// The node's own call in its command prompt: `W3LPL` in
+/// `KI2D de W3LPL 29-Nov-2026 1648Z dxspider >`.
+String? clusterNodeCallFromPrompt(String prompt) {
+  final words = prompt.trim().split(RegExp(r'\s+'));
+  return words.length >= 3 ? words[2] : null;
+}
+
+/// The version a banner or welcome line states, as each program words it:
+/// `Running AR-Cluster Version: 6.6.247.15`, `running DXSpider V1.57 build
+/// 687`, `Running CC Cluster software version 3.397`.
+final _versionLine = RegExp(r'\b(?:AR-Cluster|DXSpider|CC Cluster)\b\D{0,20}?\bv?(\d+(?:\.\d+)+)', caseSensitive: false);
+
+String? clusterVersionFrom(String line) => _versionLine.firstMatch(line)?.group(1);
+
 /// A node's own refusals, as a reply line — a spot that is a duplicate, off
 /// any band, or from a call that must register first.
 final _refusal = RegExp(r'^\s*(sorry|error|invalid|not allowed|you (are|need)|frequency .* not in band)', caseSensitive: false);
 
 bool isRefusal(String line) => _refusal.hasMatch(line);
+
+/// A node refusing a filter command: a [isRefusal] line, or DXSpider's
+/// `token 'by_cont' not recognised`.
+bool isFilterRefusal(String line) => isRefusal(line) || line.contains('not recognised');
 
 /// What a node passes on from the network, interleaved with any reply: a
 /// spot, a WWV or WCY report, an announcement. Never an answer to the

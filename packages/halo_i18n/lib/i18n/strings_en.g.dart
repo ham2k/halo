@@ -5658,6 +5658,15 @@ class Translations$settings$cluster$en {
 	/// en: 'Nothing connects to the cluster'
 	String get connectOff => 'Nothing connects to the cluster';
 
+	/// en: 'Set filters on the cluster'
+	String get nodeFilters => 'Set filters on the cluster';
+
+	/// en: 'Extensions narrow what the cluster sends you, for your other cluster programs too'
+	String get nodeFiltersOn => 'Extensions narrow what the cluster sends you, for your other cluster programs too';
+
+	/// en: 'The cluster sends whatever its filters for your call let through'
+	String get nodeFiltersOff => 'The cluster sends whatever its filters for your call let through';
+
 	/// en: 'Show Console'
 	String get console => 'Show Console';
 
@@ -14292,6 +14301,9 @@ extension on Translations {
 			'settings.cluster.connect' => 'Connect to cluster',
 			'settings.cluster.connectOn' => 'Extensions connect to the cluster when they need it',
 			'settings.cluster.connectOff' => 'Nothing connects to the cluster',
+			'settings.cluster.nodeFilters' => 'Set filters on the cluster',
+			'settings.cluster.nodeFiltersOn' => 'Extensions narrow what the cluster sends you, for your other cluster programs too',
+			'settings.cluster.nodeFiltersOff' => 'The cluster sends whatever its filters for your call let through',
 			'settings.cluster.console' => 'Show Console',
 			'settings.cluster.consoleDescription' => 'What the cluster sends, and a place to type commands',
 			'settings.cluster.consoleTitle' => 'Cluster Console',
@@ -14353,11 +14365,11 @@ extension on Translations {
 			'settings.radio.units.kHz' => 'kHz',
 			'settings.radio.units.kHzPerSecond' => 'kHz/s',
 			'settings.radio.units.hz' => 'Hz',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.title' => 'Control PTT with Keyboard',
 			'settings.radio.pttKey.modes.off' => 'No',
 			'settings.radio.pttKey.modes.toggle' => 'Toggle',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.modes.hold' => 'Hold',
 			'settings.radio.pttKey.descriptions.off' => 'The keyboard does not key the radio.',
 			'settings.radio.pttKey.descriptions.toggle' => 'In Phone modes, the PTT key keys the radio and pressing it again unkeys it. It unkeys by itself after a minute.',
@@ -14867,11 +14879,11 @@ extension on Translations {
 			'settings.station.reportManufacturerRequired' => 'A manufacturer is required',
 			'settings.station.reportModel' => 'Model',
 			'settings.station.reportModelDescription' => 'The model, as the radio itself calls it — "IC-7300", "FT-991A".',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportModelRequired' => 'A model is required',
 			'settings.station.reportOutcome' => 'How did it go?',
 			'settings.station.reportOutcomeWorks' => 'Worked well',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportOutcomeIssues' => 'Worked, with issues',
 			'settings.station.reportOutcomeFails' => 'Didn\'t work at all',
 			'settings.station.reportOutcomeRequired' => 'Please tell us how it went',
@@ -15381,11 +15393,11 @@ extension on Translations {
 			'settings.station.midi.codings.sign' => 'Relative (sign bit)',
 			'settings.station.midi.codings.absolute' => 'Absolute knob',
 			'settings.station.midi.step' => 'Step',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.stepCw' => 'CW step',
 			'settings.station.midi.pttHold' => 'Hold',
 			'settings.station.midi.pttToggle' => 'Toggle',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttMode' => 'PTT mode',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} settings',
 			'settings.station.midi.control.cc' => ({required Object number, required Object channel}) => 'CC ${number} · ch ${channel}',
@@ -15895,11 +15907,11 @@ extension on Translations {
 			'sets.exported' => ({required Object location}) => 'Saved to ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'Imported ${name}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
 			'sets.problemUnreadable' => 'it is not a set file',
 			'sets.problemWrongKind' => 'it holds a different kind of set',

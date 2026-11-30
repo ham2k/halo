@@ -133,6 +133,63 @@ extension in a loop cannot trip the node's flood block.
 30 in an 80-column `DX de` line but forwards the rest, and the aggregators
 show all of it, so what matters most goes first.
 
+## Node filters
+
+A node filters what it sends a call, by band, spotter and the skimmers' spots,
+and that cuts the lines a busy weekend sends from thousands an hour to a
+few hundred. The filter belongs to the call on that node, and outlasts the
+session. Code in
+[`cluster_node_filter.dart`](../../app/lib/services/cluster/cluster_node_filter.dart).
+
+**A hint, never the last word.** A subscriber names the spots it wants
+(`clusterSubscribe({ filter })`). One session serves every subscriber, so the
+node is set to all of them together: per field the union, and a field one of
+them leaves open stays open. **A node filter must never be narrower than
+what any subscriber asked for**; one that lets a few extra spots through is
+fine. Subscribers narrow what they show themselves, and the app does not
+narrow their lines by the filter.
+
+- A subscriber with no `filter` has no opinion: it takes what the node sends,
+  which another subscriber's filter may narrow.
+- With no subscriber asking for one, the node is left as it is.
+- Mode is not a field. Each program sorts a spot's mode by its own band plan,
+  so a CW spot in the phone segment would be dropped. Most of the volume is
+  the skimmers', and their switches cover it.
+- Skimmer spots are opt-in, as on every node.
+
+**When.** At every login, though the node keeps it, since the operator's other
+client may have changed it. Again when the union changes, after the command
+that is out. Each program's commands start by clearing what the call had set
+there, which would otherwise narrow it further. A filter command counts as
+answered only at the node's next prompt, since lines before that can be spots
+from the network. A node that never answers is taken for a dead line, as for
+any command, and the next session's login sets the filter again.
+
+**Off switch.** *Set filters on the cluster* (on by default) keeps the app
+from sending any filter command, since a node filter narrows what the
+operator's other clients see too. Subscribers then get what the node's own
+filters let through.
+
+**Per program.** As each node answered (K3LR, W3LPL, VE7CC-1). A program
+the prompt does not name gets no filter commands:
+
+| | AR-Cluster 6.6 | DXSpider 1.57 | CC Cluster 3.397 |
+|---|---|---|---|
+| Prompt ends | `arc6>` | `dxspider >` | `CCC >` |
+| Clear | `SET DX FILTER` | `clear/spots all` | `SET/NOFILTER`, then `SET/FILTER DXBM/OFF`: the reset puts back the sysop's band-mode filter |
+| Bands | `Freq>=7000 And Freq<=7300`, the app's own band edges | `on 7000/7300,14000/14350` | only a REJECT list of band-mode pairs (`160-CW`), and only the pairs it knows per band; `PASS` is taken without an error and does nothing |
+| Spotter continent | `SpotterCont=[NA]` | no continent keyword: the CQ zones with any of its stations (`by_zone 1,…,8,40`) | none (country prefixes only), so left open |
+| Skimmers | in the expression: `Not Skimmer`, `Skimmer And Mode=[CW]`, `FtSkimmer` (FT spots are left out unless named) | `set/skimmer cw beacon rtty psk ft`, `unset/skimmer` | `SET/SKIMMER` or `SET/NOSKIMMER`, `SET/CW` or `SET/NOCW`, `SET/FT8`/`SET/NOFT8`, `SET/FT4`/`SET/NOFT4` |
+
+**What extensions read.** `clusterStatus()` reports the node's `program`,
+its `version` when the banner states one, and its `callsign`, kept from the
+last login to it. Its `filters` hold the caller's own filter (`mine`) and,
+once every command was answered, what the node was set to let through
+(`node`). That is wider than `mine` where the program cannot filter on a
+field. It is what the app set, not what the node holds: a filter the
+operator's other client sets mid-session goes unseen until the next login
+sets it again.
+
 ## Grants
 
 Each level includes the ones before it, and the consent screen names the

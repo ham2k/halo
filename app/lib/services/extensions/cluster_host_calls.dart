@@ -3,6 +3,7 @@
 
 import 'package:halo_extension_host/halo_extension_host.dart';
 
+import '../cluster/cluster_node_filter.dart';
 import '../cluster/cluster_protocol.dart';
 import '../cluster/cluster_service.dart';
 import 'extension_info.dart';
@@ -73,9 +74,9 @@ class ClusterHostCalls {
     final service = cluster?.call();
     if (service == null) return method == 'clusterLines' ? const [] : const {'ok': false, 'error': 'unsupported'};
     return switch (method) {
-      'clusterStatus' => service.status.toJson(),
+      'clusterStatus' => _status(service, extensionKey!),
       'clusterLines' => [for (final line in await _scrollback(service, extensionKey!, params)) line.toJson()],
-      'clusterSubscribe' => (await service.subscribe(extensionKey!, filter: ClusterLineFilter.fromJson(params['match']))).toJson(),
+      'clusterSubscribe' => await _subscribe(service, extensionKey!, params),
       'clusterUnsubscribe' => _unsubscribe(service, extensionKey!),
       'clusterPostSpot' => (await service.postSpot(
         freqKHz: (params['freq'] as num?)?.toDouble() ?? 0,
@@ -94,8 +95,20 @@ class ClusterHostCalls {
     return service.search(filter, reader: extensionKey, after: after, limit: limit);
   }
 
+  Future<Map<String, dynamic>> _subscribe(ClusterService service, String extensionKey, Map<String, dynamic> params) async {
+    // Both read before subscribing: a malformed one refuses the call and
+    // changes nothing.
+    final match = ClusterLineFilter.fromJson(params['match']);
+    final spots = ClusterSpotFilter.fromJson(params['filter']);
+    await service.subscribe(extensionKey, filter: match, spots: spots);
+    return _status(service, extensionKey);
+  }
+
   Map<String, dynamic> _unsubscribe(ClusterService service, String extensionKey) {
     service.unsubscribe(extensionKey);
-    return service.status.toJson();
+    return _status(service, extensionKey);
   }
+
+  /// The status with the node filter as [extensionKey] reads it.
+  Map<String, dynamic> _status(ClusterService service, String extensionKey) => {...service.status.toJson(), 'filters': service.nodeFilterJson(extensionKey)};
 }

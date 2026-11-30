@@ -95,8 +95,9 @@ import yazl from "yazl"
 /// `loggingControls` request's `qso.opStyle`, and a radio's `operating` in
 /// `host.listRadios` and `host.readRadio`; 32 the `certificate` account
 /// field, `readAccountCertificate` and `host.sign`, an integration
-/// descriptor's `listener`, the hook's `listen`, and `host.captures` with
-/// its `requiresCapture` grant.
+/// descriptor's `listener`, the hook's `listen`, `host.captures` with
+/// its `requiresCapture` grant, and a cluster subscription's `filter`,
+/// with the node's `program` and the `filters` in `clusterStatus`.
 export const H2KEXT_API_VERSION = 32
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`

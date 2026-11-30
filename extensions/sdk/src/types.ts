@@ -763,7 +763,18 @@ export interface ClusterLine {
 
 export interface ClusterStatus {
   state: "idle" | "connecting" | "connected" | "failed"
-  node: { name: string; host: string; port: number }
+  node: {
+    name: string
+    host: string
+    port: number
+    /// The software the node runs, as its prompt names it at the last
+    /// login; absent before one, or for any other software. Extension API 32.
+    program?: "AR-Cluster" | "DXSpider" | "CC Cluster"
+    /// Only when the node's banner states one (`1.57`). Extension API 32.
+    version?: string
+    /// The node's own call, from its prompt (`VE7CC-1`). Extension API 32.
+    callsign?: string
+  }
   /// The call logged in: the operator of the operation in front.
   call?: string
   /// Why the last attempt failed — see `ClusterReply.error`.
@@ -771,6 +782,39 @@ export interface ClusterStatus {
   message?: string
   /// The newest line's `seq`; 0 before the first.
   lastSeq: number
+  /// The node filter, as this extension reads it. Extension API 32.
+  filters?: ClusterFilters
+}
+
+/// What a subscription asks the node to send at least (docs/design/cluster.md).
+/// The node is set to what every subscriber asked for together, so it can
+/// send more than this: narrow what you show yourself. Extension API 32.
+export interface ClusterSpotFilter {
+  /// The app's band names (`"20m"`, `"70cm"`); any band when left out.
+  bands?: string[]
+  /// The Reverse Beacon Network's spots, none unless named: `"cw"` (and the
+  /// CW beacons), `"digital"` (RTTY and PSK), `"ft"` (FT8 and FT4).
+  skimmers?: ("cw" | "digital" | "ft")[]
+  /// The spotter's continent, `NA`, `SA`, `EU`, `AF`, `AS`, `OC` or `AN`;
+  /// any when left out.
+  spotterContinents?: string[]
+}
+
+/// The node filter as `clusterStatus()` reports it. Extension API 32.
+export interface ClusterFilters {
+  /// What this extension subscribed with.
+  mine?: ClusterSpotFilter
+  /// What the node was set to let through while `nodeState` is `set`: wider
+  /// than `mine` where other subscribers asked for more, or where the node
+  /// cannot filter on a field (CC Cluster has no continents).
+  node?: ClusterSpotFilter
+  /// `set`; `pending` until it is set on this session; `none` while no
+  /// subscriber asks for one, which leaves the node as it is; `off` while
+  /// the operator has node filters turned off in Settings; `unknownProgram`
+  /// for node software whose filters the app does not know; `failed` when
+  /// the node refused a filter command (`message` quotes it).
+  nodeState: "set" | "pending" | "none" | "off" | "unknownProgram" | "failed"
+  message?: string
 }
 
 /// What the node answered a command or a spot with.

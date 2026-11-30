@@ -2612,6 +2612,9 @@ class _Translations$settings$cluster$cw extends Translations$settings$cluster$en
 	@override String get connect => '—·—· ——— —· —· · —·—· — / — ——— / —·—· ·—·· ··— ··· — · ·—·';
 	@override String get connectOn => '· —··— — · —· ··· ·· ——— —· ··· / —·—· ——— —· —· · —·—· — / — ——— / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ·—— ···· · —· / — ···· · —·—— / —· · · —·· / ·· —';
 	@override String get connectOff => '—· ——— — ···· ·· —· ——· / —·—· ——— —· —· · —·—· — ··· / — ——— / — ···· · / —·—· ·—·· ··— ··· — · ·—·';
+	@override String get nodeFilters => '··· · — / ··—· ·· ·—·· — · ·—· ··· / ——— —· / — ···· · / —·—· ·—·· ··— ··· — · ·—·';
+	@override String get nodeFiltersOn => '· —··— — · —· ··· ·· ——— —· ··· / —· ·— ·—· ·—· ——— ·—— / ·—— ···· ·— — / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· / —·—— ——— ··— ——··—— / ··—· ——— ·—· / —·—— ——— ··— ·—· / ——— — ···· · ·—· / —·—· ·—·· ··— ··· — · ·—· / ·——· ·—· ——— ——· ·—· ·— —— ··· / — ——— ———';
+	@override String get nodeFiltersOff => '— ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· / ·—— ···· ·— — · ···— · ·—· / ·· — ··· / ··—· ·· ·—·· — · ·—· ··· / ··—· ——— ·—· / —·—— ——— ··— ·—· / —·—· ·— ·—·· ·—·· / ·—·· · — / — ···· ·—· ——— ··— ——· ····';
 	@override String get console => '··· ···· ——— ·—— / —·—· ——— —· ··· ——— ·—·· ·';
 	@override String get consoleDescription => '·—— ···· ·— — / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· ——··—— / ·— —· —·· / ·— / ·——· ·—·· ·— —·—· · / — ——— / — —·—— ·——· · / —·—· ——— —— —— ·— —· —·· ···';
 	@override String get consoleTitle => '—·—· ·—·· ··— ··· — · ·—· / —·—· ——— —· ··· ——— ·—·· ·';
@@ -7225,6 +7228,9 @@ extension on TranslationsCw {
 			'settings.cluster.connect' => '—·—· ——— —· —· · —·—· — / — ——— / —·—· ·—·· ··— ··· — · ·—·',
 			'settings.cluster.connectOn' => '· —··— — · —· ··· ·· ——— —· ··· / —·—· ——— —· —· · —·—· — / — ——— / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ·—— ···· · —· / — ···· · —·—— / —· · · —·· / ·· —',
 			'settings.cluster.connectOff' => '—· ——— — ···· ·· —· ——· / —·—· ——— —· —· · —·—· — ··· / — ——— / — ···· · / —·—· ·—·· ··— ··· — · ·—·',
+			'settings.cluster.nodeFilters' => '··· · — / ··—· ·· ·—·· — · ·—· ··· / ——— —· / — ···· · / —·—· ·—·· ··— ··· — · ·—·',
+			'settings.cluster.nodeFiltersOn' => '· —··— — · —· ··· ·· ——— —· ··· / —· ·— ·—· ·—· ——— ·—— / ·—— ···· ·— — / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· / —·—— ——— ··— ——··—— / ··—· ——— ·—· / —·—— ——— ··— ·—· / ——— — ···· · ·—· / —·—· ·—·· ··— ··· — · ·—· / ·——· ·—· ——— ——· ·—· ·— —— ··· / — ——— ———',
+			'settings.cluster.nodeFiltersOff' => '— ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· / ·—— ···· ·— — · ···— · ·—· / ·· — ··· / ··—· ·· ·—·· — · ·—· ··· / ··—· ——— ·—· / —·—— ——— ··— ·—· / —·—· ·— ·—·· ·—·· / ·—·· · — / — ···· ·—· ——— ··— ——· ····',
 			'settings.cluster.console' => '··· ···· ——— ·—— / —·—· ——— —· ··· ——— ·—·· ·',
 			'settings.cluster.consoleDescription' => '·—— ···· ·— — / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· ——··—— / ·— —· —·· / ·— / ·——· ·—·· ·— —·—· · / — ——— / — —·—— ·——· · / —·—· ——— —— —— ·— —· —·· ···',
 			'settings.cluster.consoleTitle' => '—·—· ·—·· ··— ··· — · ·—· / —·—· ——— —· ··· ——— ·—·· ·',
@@ -7286,11 +7292,11 @@ extension on TranslationsCw {
 			'settings.radio.units.kHz' => '—·— ···· ——··',
 			'settings.radio.units.kHzPerSecond' => '—·— ···· ——·· —··—· ···',
 			'settings.radio.units.hz' => '···· ——··',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.title' => '—·—· ——— —· — ·—· ——— ·—·· / ·——· — — / ·—— ·· — ···· / —·— · —·—— —··· ——— ·— ·—· —··',
 			'settings.radio.pttKey.modes.off' => '—· ———',
 			'settings.radio.pttKey.modes.toggle' => '— ——— ——· ——· ·—·· ·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.modes.hold' => '···· ——— ·—·· —··',
 			'settings.radio.pttKey.descriptions.off' => '— ···· · / —·— · —·—— —··· ——— ·— ·—· —·· / —·· ——— · ··· / —· ——— — / —·— · —·—— / — ···· · / ·—· ·— —·· ·· ——— ·—·—·—',
 			'settings.radio.pttKey.descriptions.toggle' => '·· —· / ·——· ···· ——— —· · / —— ——— —·· · ··· ——··—— / — ···· · / ·——· — — / —·— · —·—— / —·— · —·—— ··· / — ···· · / ·—· ·— —·· ·· ——— / ·— —· —·· / ·——· ·—· · ··· ··· ·· —· ——· / ·· — / ·— ——· ·— ·· —· / ··— —· —·— · —·—— ··· / ·· — ·—·—·— / ·· — / ··— —· —·— · —·—— ··· / —··· —·—— / ·· — ··· · ·—·· ··—· / ·— ··—· — · ·—· / ·— / —— ·· —· ··— — · ·—·—·—',
@@ -7800,11 +7806,11 @@ extension on TranslationsCw {
 			'settings.station.reportManufacturerRequired' => '·— / —— ·— —· ··— ··—· ·— —·—· — ··— ·—· · ·—· / ·· ··· / ·—· · ——·— ··— ·· ·—· · —··',
 			'settings.station.reportModel' => '—— ——— —·· · ·—··',
 			'settings.station.reportModelDescription' => '— ···· · / —— ——— —·· · ·—·· ——··—— / ·— ··· / — ···· · / ·—· ·— —·· ·· ——— / ·· — ··· · ·—·· ··—· / —·—· ·— ·—·· ·—·· ··· / ·· — / — / ·—··—· ·· —·—· —····— ——··· ···—— ————— ————— ·—··—· ——··—— / ·—··—· ··—· — —····— ————· ————· ·———— ·— ·—··—· ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportModelRequired' => '·— / —— ——— —·· · ·—·· / ·· ··· / ·—· · ——·— ··— ·· ·—· · —··',
 			'settings.station.reportOutcome' => '···· ——— ·—— / —·· ·· —·· / ·· — / ——· ——— ··——··',
 			'settings.station.reportOutcomeWorks' => '·—— ——— ·—· —·— · —·· / ·—— · ·—·· ·—··',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportOutcomeIssues' => '·—— ——— ·—· —·— · —·· ——··—— / ·—— ·· — ···· / ·· ··· ··· ··— · ···',
 			'settings.station.reportOutcomeFails' => '—·· ·· —·· —· ·————· — / ·—— ——— ·—· —·— / ·— — / ·— ·—·· ·—··',
 			'settings.station.reportOutcomeRequired' => '·——· ·—·· · ·— ··· · / — · ·—·· ·—·· / ··— ··· / ···· ——— ·—— / ·· — / ·—— · —· —',
@@ -8314,11 +8320,11 @@ extension on TranslationsCw {
 			'settings.station.midi.codings.sign' => '·—· · ·—·· ·— — ·· ···— · / —·——· ··· ·· ——· —· / —··· ·· — —·——·—',
 			'settings.station.midi.codings.absolute' => '·— —··· ··· ——— ·—·· ··— — · / —·— —· ——— —···',
 			'settings.station.midi.step' => '··· — · ·——·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.stepCw' => '—·—· ·—— / ··· — · ·——·',
 			'settings.station.midi.pttHold' => '···· ——— ·—·· —··',
 			'settings.station.midi.pttToggle' => '— ——— ——· ——· ·—·· ·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttMode' => '·——· — — / —— ——— —·· ·',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} / ··· · — — ·· —· ——· ···',
 			'settings.station.midi.control.cc' => ({required Object number, required Object channel}) => '—·—· —·—· / ${number} / · / —·—· ···· / ${channel}',
@@ -8828,11 +8834,11 @@ extension on TranslationsCw {
 			'sets.exported' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
 			'sets.exportedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'sets.exportFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / · —··— ·——· ——— ·—· — ———··· / ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.importPickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			'sets.imported' => ({required Object name}) => '·· —— ·——· ——— ·—· — · —·· / ${name}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} / ·· ··· / —· ——— — / ·— / ··· · — / — ···· ·· ··· / ·— ·——· ·——· / —·—· ·— —· / ·—· · ·— —·· ———··· / ${problem}',
 			'sets.problemUnreadable' => '·· — / ·· ··· / —· ——— — / ·— / ··· · — / ··—· ·· ·—·· ·',
 			'sets.problemWrongKind' => '·· — / ···· ——— ·—·· —·· ··· / ·— / —·· ·· ··—· ··—· · ·—· · —· — / —·— ·· —· —·· / ——— ··—· / ··· · —',

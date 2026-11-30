@@ -21,6 +21,7 @@ import 'package:halo_core/halo_core.dart';
 
 import '../settings_service.dart';
 import 'cluster_link.dart';
+import 'cluster_node_filter.dart';
 import 'cluster_protocol.dart';
 import 'cluster_settings.dart';
 
@@ -42,12 +43,30 @@ class ClusterLine {
 
 enum ClusterState { idle, connecting, connected, failed }
 
+/// What a node said about itself at its last login.
+@immutable
+class ClusterNodeInfo {
+  const ClusterNodeInfo({this.program, this.version, this.callsign});
+
+  /// Null for a program whose filter commands the app does not know.
+  final ClusterProgram? program;
+
+  /// Only when its banner states one.
+  final String? version;
+
+  /// The node's own call, from its command prompt.
+  final String? callsign;
+}
+
 @immutable
 class ClusterStatus {
-  const ClusterStatus({required this.state, required this.node, this.call, this.error, this.message, required this.lastSeq});
+  const ClusterStatus({required this.state, required this.node, this.nodeInfo, this.call, this.error, this.message, required this.lastSeq});
 
   final ClusterState state;
   final ClusterNode node;
+
+  /// From the last login to [node], this session or an earlier one.
+  final ClusterNodeInfo? nodeInfo;
 
   /// The call logged in, or being logged in.
   final String? call;
@@ -63,7 +82,14 @@ class ClusterStatus {
 
   Map<String, dynamic> toJson() => {
     'state': state.name,
-    'node': {'name': node.name, 'host': node.host, 'port': node.port},
+    'node': {
+      'name': node.name,
+      'host': node.host,
+      'port': node.port,
+      'program': ?nodeInfo?.program?.label,
+      'version': ?nodeInfo?.version,
+      'callsign': ?nodeInfo?.callsign,
+    },
     'call': ?call,
     'error': ?error,
     'message': ?message,
@@ -172,6 +198,7 @@ class ClusterService extends ChangeNotifier {
   }) {
     _node = ClusterSettings.node(settings);
     _enabled = ClusterSettings.connects(settings);
+    _setsNodeFilters = ClusterSettings.setsNodeFilters(settings);
     settings.addListener(_onSettingsChanged);
   }
 
@@ -239,6 +266,8 @@ class ClusterService extends ChangeNotifier {
 
   late ClusterNode _node;
   late bool _enabled;
+  late bool _setsNodeFilters;
+  final _nodeInfo = <ClusterNode, ClusterNodeInfo>{};
   late final transcript = ClusterTranscript(() => ClusterSettings.scrollback(settings));
   _Session? _session;
   Future<_Session>? _connecting;
@@ -254,6 +283,10 @@ class ClusterService extends ChangeNotifier {
 
   /// The lines each subscriber asked for, where it asked for fewer than all.
   final _filters = <String, ClusterLineFilter>{};
+
+  /// The spots each subscriber asked the node to send at least, where it
+  /// asked (docs/design/cluster.md § Node filters).
+  final _spotFilters = <String, ClusterSpotFilter>{};
   Timer? _flushTimer;
   bool _flushing = false;
 
@@ -285,8 +318,44 @@ class ClusterService extends ChangeNotifier {
   ClusterStatus get status => !supported
       ? ClusterStatus(state: ClusterState.failed, node: _node, error: 'unsupported', lastSeq: _lastSeq)
       : !_enabled
-      ? ClusterStatus(state: ClusterState.failed, node: _node, error: 'off', lastSeq: _lastSeq)
-      : ClusterStatus(state: _state, node: _node, call: _session?.call, error: _error, message: _message, lastSeq: _lastSeq);
+      ? ClusterStatus(state: ClusterState.failed, node: _node, nodeInfo: _nodeInfo[_node], error: 'off', lastSeq: _lastSeq)
+      : ClusterStatus(state: _state, node: _node, nodeInfo: _nodeInfo[_node], call: _session?.call, error: _error, message: _message, lastSeq: _lastSeq);
+
+  /// The node filter as [subscriber] reads it: its own ([ClusterSpotFilter]
+  /// `mine`), what the node was set to let through (`node`, which can be
+  /// wider than anyone asked), and `nodeState`:
+  ///  - `off`: the operator turned node filters off; the node sends what
+  ///    the call has set there.
+  ///  - `none`: no subscriber asks for one; the node is left as it is.
+  ///  - `pending`: not set on this session yet.
+  ///  - `set`: `node` is in effect.
+  ///  - `unknownProgram`: the node runs software whose filters the app does
+  ///    not know, so it sets none.
+  ///  - `failed`: the node refused a filter command; `message` quotes it.
+  Map<String, dynamic> nodeFilterJson(String subscriber) {
+    final mine = _spotFilters[subscriber];
+    final wanted = _wantedNodeFilter;
+    final session = _state == ClusterState.connected ? _session : null;
+    final (String state, ClusterSpotFilter? node, String? message) = !_setsNodeFilters
+        ? ('off', null, null)
+        : wanted == null
+        ? ('none', null, null)
+        : session == null
+        ? ('pending', null, null)
+        : session.program == null
+        ? ('unknownProgram', null, null)
+        : session.nodeFilter != wanted
+        ? ('pending', null, null)
+        : session.nodeFilterError != null
+        ? ('failed', null, session.nodeFilterError)
+        : session.nodeFilterApplied != null
+        ? ('set', session.nodeFilterApplied, null)
+        : ('pending', null, null);
+    return {'mine': ?mine?.toJson(), 'node': ?node?.toJson(), 'nodeState': state, 'message': ?message};
+  }
+
+  /// What the node has to send: what every subscriber asked for, together.
+  ClusterSpotFilter? get _wantedNodeFilter => ClusterSpotFilter.union(_spotFilters.values);
 
   Iterable<String> get subscribers => _subscribers.keys;
 
@@ -349,20 +418,29 @@ class ClusterService extends ChangeNotifier {
 
   /// Starts sending [subscriber] every line from now on that [filter] passes
   /// (every line, without one), connecting if need be; it stays subscribed
-  /// until [unsubscribe], across reconnects. Subscribing again changes only
-  /// the filter, from the next line delivered.
-  Future<ClusterStatus> subscribe(String subscriber, {ClusterLineFilter? filter}) {
+  /// until [unsubscribe], across reconnects. [spots] is what it asks the
+  /// node to send at least; without it, it takes what the node sends.
+  /// Subscribing again changes only the filters, from the next line
+  /// delivered.
+  Future<ClusterStatus> subscribe(String subscriber, {ClusterLineFilter? filter, ClusterSpotFilter? spots}) {
     _subscribers.putIfAbsent(subscriber, () => _lastSeq);
     if (filter == null) {
       _filters.remove(subscriber);
     } else {
       _filters[subscriber] = filter;
     }
+    if (spots == null) {
+      _spotFilters.remove(subscriber);
+    } else {
+      _spotFilters[subscriber] = spots;
+    }
+    _scheduleNodeFilter();
     return _keepUp();
   }
 
   void unsubscribe(String subscriber) {
     _filters.remove(subscriber);
+    if (_spotFilters.remove(subscriber) != null) _scheduleNodeFilter();
     if (_subscribers.remove(subscriber) == null) return;
     if (!_wanted) {
       _reconnectTimer?.cancel();
@@ -449,6 +527,60 @@ class ClusterService extends ChangeNotifier {
       if (refusal != null) return ClusterReply.failed('refused', message: refusal.trim(), lines: reply.lines);
       return reply;
     });
+  }
+
+  /// Sets the node filter the subscribers now ask for, after whatever
+  /// command is out: on a session already logged in only, since a login
+  /// sets it on its own.
+  void _scheduleNodeFilter() {
+    if (_setsNodeFilters && _wantedNodeFilter != null && _session != null) unawaited(_serialized(_setNodeFilter));
+  }
+
+  /// Run in turn with the commands, and asks for the union only when it is
+  /// its turn: several subscriptions at once set it once.
+  Future<ClusterReply> _setNodeFilter() async {
+    final session = _session;
+    final wanted = _wantedNodeFilter;
+    final program = session?.program;
+    if (session == null || !session.open || _state != ClusterState.connected || !_setsNodeFilters) return const ClusterReply.ok([]);
+    if (wanted == null || program == null || session.nodeFilter == wanted) return const ClusterReply.ok([]);
+    final built = clusterNodeFilterCommands(program, wanted);
+    session
+      ..nodeFilter = wanted
+      ..nodeFilterApplied = null
+      ..nodeFilterError = null;
+    try {
+      for (final command in built.commands) {
+        // The switch turned off, or the session replaced, between two of them.
+        if (!_setsNodeFilters || !identical(session, _session)) return const ClusterReply.ok([]);
+        // Only a prompt confirms a filter: lines without one can be spots
+        // from the network, and the node's own answer can still be on its
+        // way, to land in the next command's reply.
+        final reply = await session.command(command, replyTimeout, needsPrompt: true);
+        if (reply.error == 'timeout') {
+          // Taken for a dead line, as a command's would be; the login on the
+          // next session sets the filter again.
+          _abandon(session);
+          return reply;
+        }
+        if (!reply.ok) return reply;
+        final refusal = reply.lines.where((line) => !isBroadcast(line) && isFilterRefusal(line)).firstOrNull?.trim();
+        if (refusal != null) {
+          session.nodeFilterError = refusal;
+          _gaveUp(command, ClusterReply.failed('refused', message: refusal, lines: reply.lines));
+          return reply;
+        }
+      }
+      session.nodeFilterApplied = built.applied;
+      return const ClusterReply.ok([]);
+    } on _ClusterFailure catch (failure) {
+      return ClusterReply.failed(failure.code);
+    } finally {
+      // Neither set nor refused — the session dropped, or something threw:
+      // asked for again on the next turn rather than left pending for good.
+      if (session.nodeFilterApplied == null && session.nodeFilterError == null) session.nodeFilter = null;
+      if (!_disposed) notifyListeners();
+    }
   }
 
   Future<ClusterReply> _serialized(Future<ClusterReply> Function() run) {
@@ -629,7 +761,11 @@ class ClusterService extends ChangeNotifier {
     _failures = 0;
     _error = null;
     _message = null;
+    _nodeInfo[node] = ClusterNodeInfo(program: session.program, version: session.version, callsign: session.nodeCall);
     _setState(ClusterState.connected);
+    // On every login, though the node keeps it: the operator's other client
+    // may have set another since.
+    _scheduleNodeFilter();
     return session;
   }
 
@@ -674,6 +810,15 @@ class ClusterService extends ChangeNotifier {
     final node = ClusterSettings.node(settings);
     _trimLines();
     transcript.trim();
+    final setsNodeFilters = ClusterSettings.setsNodeFilters(settings);
+    if (setsNodeFilters != _setsNodeFilters) {
+      _setsNodeFilters = setsNodeFilters;
+      // Set again when turned back on: what was set before may have been
+      // changed meanwhile, from the operator's other client.
+      _session?.nodeFilter = null;
+      _scheduleNodeFilter();
+      notifyListeners();
+    }
     final enabled = ClusterSettings.connects(settings);
     if (enabled != _enabled) {
       final before = status;
@@ -837,6 +982,18 @@ class _Session {
   /// Why the connection ended, when the node or the network ended it.
   String? closeReason;
 
+  /// What the node said about itself while logging in.
+  ClusterProgram? program;
+  String? version;
+  String? nodeCall;
+
+  /// The node filter last asked of this session — every subscriber's,
+  /// together — what the node was set to let through for it once every
+  /// command was answered, and the refusal that stopped it instead.
+  ClusterSpotFilter? nodeFilter;
+  ClusterSpotFilter? nodeFilterApplied;
+  String? nodeFilterError;
+
   bool _callSent = false;
   bool _passwordSent = false;
   Completer<void>? _loggedIn = Completer<void>();
@@ -861,7 +1018,8 @@ class _Session {
     }
   }
 
-  Future<ClusterReply> command(String line, Duration timeout) async {
+  /// [needsPrompt]: lines with no prompt after them are no answer.
+  Future<ClusterReply> command(String line, Duration timeout, {bool needsPrompt = false}) async {
     if (!open) throw const _ClusterFailure('disconnected');
     final reply = _reply = <String>[];
     final prompted = _prompted = Completer<bool>();
@@ -872,7 +1030,7 @@ class _Session {
     } on TimeoutException {
       // A node that answers without a prompt after it — or a user who turned
       // prompts off on this node — still answered.
-      if (reply.isEmpty) return const ClusterReply.failed('timeout');
+      if (reply.isEmpty || needsPrompt) return const ClusterReply.failed('timeout');
     } finally {
       _reply = null;
       _prompted = null;
@@ -948,9 +1106,15 @@ class _Session {
 
   void _take(String text) {
     onLine(text);
+    final loggedIn = _loggedIn;
+    final loggingIn = loggedIn != null && !loggedIn.isCompleted;
+    if (loggingIn) version ??= clusterVersionFrom(text);
     if (isCommandPrompt(text, call)) {
-      final loggedIn = _loggedIn;
-      if (loggedIn != null && !loggedIn.isCompleted) loggedIn.complete();
+      if (loggingIn) {
+        program = clusterProgramFromPrompt(text);
+        nodeCall = clusterNodeCallFromPrompt(text);
+        loggedIn.complete();
+      }
       final prompted = _prompted;
       if (prompted != null && !prompted.isCompleted) prompted.complete(true);
       return;

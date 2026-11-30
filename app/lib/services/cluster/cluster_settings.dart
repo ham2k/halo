@@ -56,6 +56,10 @@ abstract final class ClusterSettings {
   /// already open closes.
   static const connectKey = 'connect';
 
+  /// False keeps the app from setting filters on the node: they belong to
+  /// the call there, so they narrow the operator's other clients too.
+  static const nodeFiltersKey = 'nodeFilters';
+
   static const custom = 'custom';
 
   static const scrollbackOptions = [500, 1000, 2000, 5000];
@@ -76,6 +80,8 @@ abstract final class ClusterSettings {
   }
 
   static bool connects(SettingsService settings) => settings.settingValue(group, connectKey) != false;
+
+  static bool setsNodeFilters(SettingsService settings) => settings.settingValue(group, nodeFiltersKey) != false;
 
   static int scrollback(SettingsService settings) {
     final raw = settings.settingValue(group, scrollbackKey);

@@ -161,7 +161,7 @@ interface ClusterHook {
 ```ts
 host.clusterStatus(): Promise<ClusterStatus>
 host.clusterLines({ after?, limit?, match? }): Promise<ClusterLine[]>
-host.clusterSubscribe({ match? }): Promise<ClusterStatus>  // then onLines, until
+host.clusterSubscribe({ match?, filter? }): Promise<ClusterStatus>  // then onLines, until
 host.clusterUnsubscribe(): Promise<ClusterStatus>   // this
 host.clusterPostSpot({ freq, call, comment? }): Promise<ClusterReply>
 host.clusterSend(command): Promise<ClusterReply>
@@ -189,13 +189,48 @@ stop; two in a row cost about as much as the patterns may, so `.*foo.*bar`
 is admitted and `.*.*.*X`, `a*a*a*b` and `(.+){40}` are not. A repeat the
 next character stops (`\d+\s`) is cheap. A pattern that
 refers back to a group is refused too, and so is one with a modifier group
-such as `(?i:…)`; use the flags instead. Subscribing again changes only the patterns, and
-subscribing without them asks for every line again. `clusterLines` takes
+such as `(?i:…)`; use the flags instead. Subscribing again changes only the patterns and the
+`filter` below, and leaving either out drops it: without patterns you get every line again. `clusterLines` takes
 `match` too. Register the hook under your extension's own key (the default): that
 is the key the app delivers to. A subscription lasts until
 `clusterUnsubscribe()` or the runtime restarts, and keeps the session open
 while it lasts. A reader that only polls `clusterLines({ after })` holds
 nothing open.
+
+**Node filters.** Extension API 32. `filter` asks the node to send at least
+some spots, and fewer of the rest:
+
+```ts
+host.clusterSubscribe({
+  match: [/^DX de /],
+  filter: { bands: ["40m", "20m"], skimmers: ["cw"], spotterContinents: ["NA"] },
+})
+```
+
+`bands` takes the app's band names and `spotterContinents` takes `NA`, `SA`,
+`EU`, `AF`, `AS`, `OC` and `AN`; either one left out means any. `skimmers`
+names the Reverse Beacon Network's spots you want: `cw` (and the CW
+beacons), `digital` (RTTY and PSK) and `ft` (FT8 and FT4). Left out, you get
+none of them. An unknown value refuses the call.
+
+It is a hint. The node is set to what every subscriber asked for together,
+and some node software cannot filter on every field, so **narrow what you
+show yourself**. Without a `filter` you take what the node sends, which
+another extension's filter may narrow. The operator can turn node filters
+off in Settings, because they belong to the operator's call on that node and
+narrow their other cluster programs too.
+
+`clusterStatus()` says what is in effect. `node.program` is `AR-Cluster`,
+`DXSpider` or `CC Cluster`, from the node's prompt, and absent for other
+software. `node.version` and `node.callsign` are there when the node gave
+them. `filters.mine` is your filter, and `filters.node` is what the node was
+set to let through, which can be wider. `filters.nodeState` is one of:
+- `set`
+- `pending` (not set on this session yet)
+- `none` (no extension asks for one)
+- `off` (turned off in Settings)
+- `unknownProgram`
+- `failed` (`filters.message` quotes the node)
 
 **Spotting.** `clusterPostSpot` is how a `spots` hook posts to the cluster:
 the app builds the `DX` command, sends at most 60 characters of comment,

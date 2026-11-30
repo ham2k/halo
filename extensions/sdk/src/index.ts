@@ -64,6 +64,8 @@ import type {
   ClusterReply,
   SuggestedQso,
   ClusterStatus,
+  ClusterFilters,
+  ClusterSpotFilter,
 } from "./types.ts"
 import type { PanelScenePatch } from "./panelScene.ts"
 
@@ -513,10 +515,14 @@ export const host = {
   /**
    * Connects if need be and delivers every new line to this extension's `cluster` hook until
    * `clusterUnsubscribe` — only those `match` finds something in, where given (extension API 21).
-   * Subscribing again changes only which lines. Needs `requiresClusterRead` and extension API 10.
+   * `filter` asks the node to send at least those spots, and fewer of the rest (extension API 32).
+   * Subscribing again replaces `match` and `filter`, leaving out either one dropping it. Needs `requiresClusterRead` and extension API 10.
    */
-  async clusterSubscribe(args: { match?: ClusterMatch } = {}): Promise<ClusterStatus> {
-    return (await hostCallFn()("clusterSubscribe", args.match ? { match: clusterMatchParams(args.match) } : {})) as ClusterStatus
+  async clusterSubscribe(args: { match?: ClusterMatch; filter?: ClusterSpotFilter } = {}): Promise<ClusterStatus> {
+    return (await hostCallFn()("clusterSubscribe", {
+      ...(args.match ? { match: clusterMatchParams(args.match) } : {}),
+      ...(args.filter ? { filter: args.filter } : {}),
+    })) as ClusterStatus
   },
   async clusterUnsubscribe(): Promise<ClusterStatus> {
     return (await hostCallFn()("clusterUnsubscribe", {})) as ClusterStatus

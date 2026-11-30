@@ -8,6 +8,7 @@ import 'dart:io' show SocketException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/services/cluster/cluster_link.dart';
+import 'package:ham2k_logger/services/cluster/cluster_node_filter.dart';
 import 'package:ham2k_logger/services/cluster/cluster_protocol.dart';
 import 'package:ham2k_logger/services/cluster/cluster_service.dart';
 import 'package:ham2k_logger/services/cluster/cluster_settings.dart';
@@ -990,6 +991,99 @@ void main() {
       service.release();
       await Future<void>.delayed(service.idleTimeout + const Duration(seconds: 1));
       expect(nodes.single.closed, isTrue);
+    });
+  });
+
+  group('node filters', () {
+    const forty = ClusterSpotFilter(bands: {'40m'});
+    const twenty = ClusterSpotFilter(bands: {'20m'}, skimmers: {ClusterSkimmers.cw});
+    List<String> filterCommands() => [
+      for (final line in nodes.expand((n) => n.received))
+        if (line.startsWith('SET DX FILTER')) line,
+    ];
+
+    test('a subscriber filter is set after the login, and the status names the program', () {
+      runOnFakeClock((async) async {
+        banner = ['|   Running AR-Cluster Version: 6.6.247.15\nPlease enter your call:\n'];
+        await start();
+        await service.subscribe('spots', spots: forty);
+        await pumpEventQueue();
+        expect(filterCommands(), ['SET DX FILTER ((Freq>=7000 And Freq<=7300)) And (Not Skimmer)']);
+        expect(service.status.toJson()['node'], containsPair('program', 'AR-Cluster'));
+        expect(service.status.toJson()['node'], containsPair('version', '6.6.247.15'));
+        expect(service.status.toJson()['node'], containsPair('callsign', 'FAKE'));
+        final filters = service.nodeFilterJson('spots');
+        expect(filters['nodeState'], 'set');
+        expect(filters['mine'], forty.toJson());
+        expect(filters['node'], forty.toJson());
+      });
+    });
+
+    test('a second subscriber widens the node filter instead of replacing it', () {
+      // Replaced, the first subscriber would stop getting its 40 m spots the
+      // moment the second subscribed.
+      runOnFakeClock((async) async {
+        await start();
+        await service.subscribe('a', spots: forty);
+        await service.subscribe('b', spots: twenty);
+        await pumpEventQueue();
+        expect(
+          filterCommands().last,
+          'SET DX FILTER ((Freq>=7000 And Freq<=7300) Or (Freq>=14000 And Freq<=14350)) And (Not Skimmer Or (Skimmer And Mode=[CW]))',
+        );
+        expect(service.nodeFilterJson('a')['mine'], forty.toJson(), reason: 'each reads its own');
+
+        final sent = filterCommands().length;
+        await service.subscribe('b', spots: twenty);
+        await pumpEventQueue();
+        expect(filterCommands(), hasLength(sent), reason: 'the same union is not sent again');
+      });
+    });
+
+    test('nothing is set while the switch is off, nor for a subscriber with no filter', () {
+      runOnFakeClock((async) async {
+        await start(cluster: {ClusterSettings.nodeFiltersKey: false});
+        await service.subscribe('everything');
+        await service.subscribe('spots', spots: forty);
+        await pumpEventQueue();
+        expect(filterCommands(), isEmpty, reason: "the node filter narrows the operator's other clients too");
+        expect(service.nodeFilterJson('spots')['nodeState'], 'off');
+
+        await settings.setSettingValue(ClusterSettings.group, ClusterSettings.nodeFiltersKey, true);
+        await pumpEventQueue();
+        expect(filterCommands(), hasLength(1));
+        service.unsubscribe('spots');
+        await pumpEventQueue();
+        expect(service.nodeFilterJson('everything')['nodeState'], 'none', reason: 'no subscriber left asks for one');
+      });
+    });
+
+    test('a filter command the node never answers is not taken as set, even with spots arriving meanwhile', () {
+      // A spot interleaved in the wait reads like an answer; taken as one, the
+      // status would report a filter the node may never have taken.
+      runOnFakeClock((async) async {
+        answers = false;
+        await start();
+        await service.subscribe('spots', spots: forty);
+        await pumpEventQueue();
+        nodes.single.broadcast('DX de W3LPL:  7025.0  JA1ABC  cq  0400Z');
+        await Future<void>.delayed(service.replyTimeout + const Duration(seconds: 1));
+        expect(service.nodeFilterJson('spots')['nodeState'], isNot('set'));
+        expect(nodes.first.closed, isTrue, reason: 'a node silent for the whole reply timeout is a dead line');
+      });
+    });
+
+    test('a refused filter command is reported, not taken as set', () {
+      runOnFakeClock((async) async {
+        reply = (command) => command.startsWith('SET DX FILTER') ? ['Error setting filter: bad expression'] : [];
+        await start();
+        await service.subscribe('spots', spots: forty);
+        await pumpEventQueue();
+        final filters = service.nodeFilterJson('spots');
+        expect(filters['nodeState'], 'failed');
+        expect(filters['message'], 'Error setting filter: bad expression');
+        expect(filters, isNot(contains('node')));
+      });
     });
   });
 }

@@ -75,6 +75,7 @@ class ClusterSettingsGroup extends SettingsGroup {
     final s = t.settings.cluster;
     final node = ClusterSettings.node(settings);
     final connects = ClusterSettings.connects(settings);
+    final nodeFilters = ClusterSettings.setsNodeFilters(settings);
     return [
       {
         'type': 'field',
@@ -84,6 +85,16 @@ class ClusterSettingsGroup extends SettingsGroup {
         'icon': 'power-plug-outline',
         'description': connects ? s.connectOn : s.connectOff,
         'value': connects,
+      },
+      {
+        'type': 'field',
+        'fieldType': 'checkbox',
+        'key': ClusterSettings.nodeFiltersKey,
+        'label': s.nodeFilters,
+        'icon': 'filter-outline',
+        'description': nodeFilters ? s.nodeFiltersOn : s.nodeFiltersOff,
+        'value': nodeFilters,
+        'aliases': const ['filter', 'skimmer', 'rbn'],
       },
       {
         'type': 'action',
@@ -143,7 +154,7 @@ class ClusterSettingsGroup extends SettingsGroup {
     switch (fieldKey) {
       case 'password':
         await passwords.write(ClusterSettings.node(settings), value is String ? value : null);
-      case ClusterSettings.connectKey:
+      case ClusterSettings.connectKey || ClusterSettings.nodeFiltersKey:
         await settings.setSettingValue(ClusterSettings.group, fieldKey, value == true);
       case ClusterSettings.scrollbackKey:
         await settings.setSettingValue(ClusterSettings.group, fieldKey, int.tryParse('$value') ?? ClusterSettings.defaultScrollback);
