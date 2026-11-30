@@ -38,9 +38,9 @@
     },
     {
       "key": "ham2k-lookup",
-      "version": "0.3.0",
-      "file": "ham2k-lookup-0.3.0.h2kext",
-      "sha256": "42bf7fb1ca7138f44f92d2f88157bcc0fb03e38807f65037449665093ee999db"
+      "version": "0.3.1",
+      "file": "ham2k-lookup-0.3.1.h2kext",
+      "sha256": "ccf01473cf63582548fbf7640f200822ff52c3e5f02ee312eb5873a34dbad134"
     },
     {
       "key": "ham2k-pota",
