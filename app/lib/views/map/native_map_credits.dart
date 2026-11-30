@@ -40,9 +40,13 @@ class NativeMapCredits extends StatefulWidget {
   /// HaLo's layers, which the style knows nothing about.
   final String? outlines;
 
+  /// The overlays' credits ([mapOverlaysCredits]): their sources carry none,
+  /// as the engine would list them whether or not a layer draws them.
+  final List<String> overlays;
+
   final Alignment alignment;
 
-  const NativeMapCredits({super.key, this.outlines, this.alignment = Alignment.bottomRight});
+  const NativeMapCredits({super.key, this.outlines, this.overlays = const [], this.alignment = Alignment.bottomRight});
 
   @override
   State<NativeMapCredits> createState() => _NativeMapCreditsState();
@@ -56,7 +60,12 @@ class _NativeMapCreditsState extends State<NativeMapCredits> {
     final style = ml.StyleController.maybeOf(context);
     if (style == null) return const SizedBox.shrink();
     // MapLibre first, as the GL map credits the library that draws it.
-    final full = ['MapLibre', for (final html in style.attributions) nativeCreditText(html), ?widget.outlines].where((text) => text.isNotEmpty).toList();
+    final full = [
+      'MapLibre',
+      for (final html in style.attributions) nativeCreditText(html),
+      ...widget.overlays,
+      ?widget.outlines,
+    ].where((text) => text.isNotEmpty).toList();
     final credits = _full ? full : nativeCreditOwners(full);
     final theme = Theme.of(context);
     final t = context.t.map;

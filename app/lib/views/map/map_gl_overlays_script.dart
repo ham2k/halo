@@ -129,52 +129,71 @@ const mapGlOverlaysScript = '''
     // names services.ham2k.net's bundles go by.
     function cellsInView(scale) {
       const size = { field: [20, 10], block: [4, 2], square: [2, 1] }[scale];
+      // The bounds run past ±180 across the antimeridian: the cells past
+      // either edge are those on its far side.
       const bounds = map.getBounds();
-      const west = Math.max(bounds.getWest(), -180), east = Math.min(bounds.getEast(), 179.999);
+      const span = bounds.getEast() - bounds.getWest();
+      const west = ((bounds.getWest() + 180) % 360 + 360) % 360 - 180, east = west + span;
+      const spans = span >= 360 ? [[-180, 179.999]] : east < 180 ? [[west, east]] : [[west, 179.999], [-180, east - 360]];
       const south = Math.max(bounds.getSouth(), -90), north = Math.min(bounds.getNorth(), 89.999);
       const letter = function (n) { return String.fromCharCode(65 + n); };
       const cells = [];
-      for (let x = Math.floor((west + 180) / size[0]); x <= Math.floor((east + 180) / size[0]); x++) {
-        for (let y = Math.floor((south + 90) / size[1]); y <= Math.floor((north + 90) / size[1]); y++) {
-          if (scale === 'field') { cells.push(letter(x) + letter(y)); continue; }
-          const lon = x * size[0], lat = y * size[1];
-          const field = letter(Math.floor(lon / 20)) + letter(Math.floor(lat / 10));
-          const lonDigit = Math.floor((lon % 20) / 2), latDigit = lat % 10;
-          cells.push(scale === 'square' ? field + lonDigit + latDigit : field + lonDigit + latDigit + '-' + (lonDigit + 1) + (latDigit + 1));
+      spans.forEach(function (range) {
+        for (let x = Math.floor((range[0] + 180) / size[0]); x <= Math.floor((range[1] + 180) / size[0]); x++) {
+          for (let y = Math.floor((south + 90) / size[1]); y <= Math.floor((north + 90) / size[1]); y++) {
+            let cell;
+            if (scale === 'field') {
+              cell = letter(x) + letter(y);
+            } else {
+              const lon = x * size[0], lat = y * size[1];
+              const field = letter(Math.floor(lon / 20)) + letter(Math.floor(lat / 10));
+              const lonDigit = Math.floor((lon % 20) / 2), latDigit = lat % 10;
+              cell = scale === 'square' ? field + lonDigit + latDigit : field + lonDigit + latDigit + '-' + (lonDigit + 1) + (latDigit + 1);
+            }
+            if (cells.indexOf(cell) < 0) cells.push(cell);
+          }
         }
-      }
+      });
       return cells;
     }
 
     // Through the host's `window.poloFetchText` where it sets one: the
     // webview's page is served from an origin services.ham2k.net does not
     // answer cross-origin requests for, and the app's own client has no
-    // origin to refuse. Null for a 4xx: a cell with no bundle is a cell with
-    // nothing in it (ocean, a country no dataset covers), not a failure.
+    // origin to refuse. Anything but a 200 fails: services.ham2k.net answers
+    // a cell with nothing in it with an empty collection, so a 4xx is a
+    // refusal (a firewall, a rate limit, a proxy), never an empty cell.
     function fetchText(url) {
       if (window.poloFetchText) return window.poloFetchText(url);
       return fetch(url).then(function (r) {
-        if (r.status >= 400 && r.status < 500) return null;
-        return r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status));
+        return r.status === 200 ? r.text() : Promise.reject(new Error('HTTP ' + r.status));
       });
     }
 
-    function fetchBundle(url) {
-      let fetching = bundleFetches.get(url);
-      if (fetching) {
-        bundleFetches.delete(url);
-      } else {
-        fetching = fetchText(url)
-          .then(function (text) { return text === null ? [] : JSON.parse(text).features || []; })
-          .catch(function (err) {
-            bundleFetches.delete(url);
-            report('overlay-failed', url + ': ' + ((err && err.message) || err));
-            return [];
-          });
-      }
-      bundleFetches.set(url, fetching);
-      while (bundleFetches.size > BUNDLES_KEPT) bundleFetches.delete(bundleFetches.keys().next().value);
-      return fetching;
+    // All of a view's bundles are kept, past BUNDLES_KEPT if need be: a view
+    // holding more cells than that would otherwise drop its own first ones,
+    // and fetch them again on every stop.
+    function fetchBundles(urls) {
+      const all = urls.map(function (url) {
+        let fetching = bundleFetches.get(url);
+        if (fetching) {
+          bundleFetches.delete(url);
+        } else {
+          fetching = fetchText(url)
+            .then(function (text) { return JSON.parse(text).features || []; })
+            .catch(function (err) {
+              // Only its own entry: dropped while it ran and asked for
+              // again, the cell holds a newer fetch.
+              if (bundleFetches.get(url) === fetching) bundleFetches.delete(url);
+              report('overlay-failed', url + ': ' + ((err && err.message) || err));
+              return [];
+            });
+        }
+        bundleFetches.set(url, fetching);
+        return fetching;
+      });
+      while (bundleFetches.size > Math.max(BUNDLES_KEPT, urls.length)) bundleFetches.delete(bundleFetches.keys().next().value);
+      return Promise.all(all);
     }
 
     function setLayerVisible(id, visible) {
@@ -238,7 +257,7 @@ const mapGlOverlaysScript = '''
           return { id: id, type: 'line', source: vector, 'source-layer': 'boundary', minzoom: minzoom, filter: ['all'].concat(filter, land), layout: { 'line-join': 'round', visibility: 'none' }, paint: paint };
         };
         const before = firstLabelLayerId();
-        map.addLayer(line('polo-boundary-counties', [['>=', level, 5], ['<=', level, 6]], zoomed(9, 0.9, 12, 1.5), 9, true), before);
+        map.addLayer(line('polo-boundary-counties', [['>=', level, 5], ['<=', level, 6]], zoomed(9, 1.2, 12, 2.0, 15, 2.6), 9, true), before);
         map.addLayer(line('polo-boundary-states', [['>=', level, 3], ['<=', level, 4]], zoomed(3, 0.8, 8, 1.8, 12, 2.6), 0, false), before);
         map.addLayer(line('polo-boundary-countries', [['==', level, 2]], zoomed(2, 1.6, 6, 2.8, 12, 4.5), 0, false), before);
       }
@@ -250,7 +269,7 @@ const mapGlOverlaysScript = '''
         };
         map.addLayer({ id: 'polo-region-counties', type: 'line', source: 'polo-regions', minzoom: 6, maxzoom: 9, filter: of('boundary', 2),
           layout: { 'line-join': 'round', visibility: 'none' },
-          paint: { 'line-color': colors.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 9, 0.9], 'line-opacity': 0.6, 'line-dasharray': [3, 2] } }, firstLabelLayerId());
+          paint: { 'line-color': colors.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 9, 1.2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 9, 0.8], 'line-dasharray': [3, 2] } }, firstLabelLayerId());
         const labelPaint = { 'text-color': colors.line, 'text-halo-color': colors.halo, 'text-halo-width': 1.5, 'text-opacity': 0.85 };
         map.addLayer({ id: 'polo-region-labels-states', type: 'symbol', source: 'polo-regions', minzoom: 3, filter: of('label', 1),
           layout: Object.assign(text(12), { 'text-transform': 'uppercase', 'text-letter-spacing': 0.08 }), paint: labelPaint }, firstHostLayerId());
@@ -310,7 +329,7 @@ const mapGlOverlaysScript = '''
       if (overlays.boundaries && zoom >= 3) {
         const request = ++regionsRequest;
         const base = overlays.boundaries.base;
-        Promise.all(cellsInView(zoom < 6 ? 'field' : 'block').map(function (cell) { return fetchBundle(base + cell + '.geojson'); })).then(function (all) {
+        fetchBundles(cellsInView(zoom < 6 ? 'field' : 'block').map(function (cell) { return base + cell + '.geojson'; })).then(function (all) {
           if (request !== regionsRequest) return;
           regionFeatures = [].concat.apply([], all);
           const source = map.getSource('polo-regions');
@@ -320,7 +339,7 @@ const mapGlOverlaysScript = '''
       if (overlays.facilities && zoom >= FACILITIES_FROM_ZOOM) {
         const request = ++facilitiesRequest;
         const base = overlays.facilities.base;
-        Promise.all(cellsInView('square').map(function (cell) { return fetchBundle(base + cell + '.geojson'); })).then(function (all) {
+        fetchBundles(cellsInView('square').map(function (cell) { return base + cell + '.geojson'; })).then(function (all) {
           if (request !== facilitiesRequest) return;
           facilityFeatures = [].concat.apply([], all);
           const source = map.getSource('polo-facilities');

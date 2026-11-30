@@ -28,7 +28,7 @@ import '../../services/connectivity_service.dart';
 import '../../services/map_error_reporter.dart';
 import 'map_gl_script.dart' show mapSky, paintMapSpaceBackground;
 import 'map_globe_projection.dart';
-import 'map_overlays.dart' show mapOutlinesCredit;
+import 'map_overlays.dart' show MapOverlays, mapOutlinesCredit, mapOverlaysCredits;
 import 'map_marker_data.dart';
 import 'map_ready_watchdog.dart';
 import 'map_unavailable_state.dart';
@@ -38,6 +38,7 @@ import 'native_map_credits.dart';
 import 'native_map_grayline.dart';
 import 'native_map_images.dart';
 import 'native_map_layers.dart';
+import 'native_map_overlays.dart';
 import 'native_map_poles.dart';
 
 class NativeMapView extends StatefulWidget {
@@ -75,6 +76,9 @@ class NativeMapView extends StatefulWidget {
   /// The marker brought forward, the others stepping back.
   final MapMarkerFocus? focus;
 
+  /// What the map lays over its basemap: imagery, boundaries, facilities.
+  final MapOverlays? overlays;
+
   const NativeMapView({
     super.key,
     required this.markers,
@@ -93,6 +97,7 @@ class NativeMapView extends StatefulWidget {
     this.onMarkerTap,
     this.onMapTap,
     this.focus,
+    this.overlays,
   });
 
   @override
@@ -126,6 +131,8 @@ const _fitPadding = EdgeInsets.all(48);
 class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserver {
   ml.MapController? _controller;
   ml.StyleController? _style;
+
+  late final _overlays = NativeMapOverlays(onChange: _busy);
 
   /// The map alone, without the space behind it: what a snapshot takes, the
   /// postcard painting its own space behind the picture.
@@ -292,10 +299,13 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
 
   StreamSubscription<bool>? _offlineChanges;
 
-  /// Back online after a style that failed: it is tried again at once, and
-  /// soon again if the network isn't quite up yet.
+  /// Back online: the overlays' bundles that failed are asked for again, and
+  /// a style that failed is tried again at once, and soon again if the
+  /// network isn't quite up yet.
   void _onOfflineChange(bool offline) {
-    if (offline || !_styleFailed || !mounted || widget.frame != null) return;
+    if (offline || !mounted) return;
+    _overlays.refetch();
+    if (!_styleFailed || widget.frame != null) return;
     _retryDelay = _firstRetry;
     _retryStyle();
   }
@@ -307,6 +317,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     nativeMapRetryOnReconnect();
     _offlineChanges = ConnectivityService.offlineChanges.listen(_onOfflineChange);
     _initCamera = _startingCamera();
+    _overlays.set(widget.overlays, dark: widget.isDark);
     widget.zoomController
       ..onZoomIn = _zoomIn
       ..onZoomOut = _zoomOut
@@ -329,6 +340,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     unawaited(_offlineChanges?.cancel());
     _retry?.cancel();
     _readyWatchdog.dispose();
+    _overlays.dispose();
     final controller = widget.zoomController;
     if (controller.onZoomIn == _zoomIn) controller.onZoomIn = null;
     if (controller.onZoomOut == _zoomOut) controller.onZoomOut = null;
@@ -500,6 +512,21 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     ));
   }
 
+  /// Where the overlays' bundles are read for.
+  void _overlaysMoved() {
+    final controller = _controller;
+    final camera = controller?.camera;
+    if (controller == null || camera == null || _style == null) return;
+    final box = controller.getVisibleBounds();
+    final view = nativeOverlayView((
+      south: box.min.lat.toDouble(),
+      west: box.min.lon.toDouble(),
+      north: box.max.lat.toDouble(),
+      east: box.max.lon.toDouble(),
+    ), camera.center.lon.toDouble());
+    if (view != null) _overlays.moved(view, camera.zoom);
+  }
+
   static double _wrapped(double longitude) => ((longitude + 180) % 360 + 360) % 360 - 180;
 
   void _onCameraMove(ml.MapEventCameraMove event) => _reportOrientation(event.camera);
@@ -507,6 +534,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
   void _onCameraMoveEnd(ml.MapEventCameraMoveEnd event) {
     _reportOrientation(event.camera);
     _reportCamera();
+    _overlaysMoved();
     // A framed map moved by the operator tells its postcard where to, once
     // per gesture: each report drops the postcard's pictures and renders
     // them again.
@@ -542,6 +570,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     Duration left() => mapSnapshotTimeout - deadline.elapsed;
     await _ready.future.timeout(left(), onTimeout: () => throw const MapSnapshotException('the map never came up'));
     if (_graylinePass case final pass?) await pass.timeout(left(), onTimeout: () => throw const MapSnapshotException(mapSnapshotTimeoutMessage));
+    if (_overlays.pass case final pass?) await pass.timeout(left(), onTimeout: () => throw const MapSnapshotException(mapSnapshotTimeoutMessage));
     if (!_idle) {
       final wait = _idleWait ??= Completer<void>();
       await wait.future.timeout(left(), onTimeout: () => throw const MapSnapshotException(mapSnapshotTimeoutMessage));
@@ -591,6 +620,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     wait?.complete();
     // A camera that moved without reporting its end still settles here.
     _reportCamera();
+    _overlaysMoved();
   }
 
   /// The map is loading a style: HaLo's layers are not on it yet, and a
@@ -601,6 +631,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     // A style setup still running belongs to the style being replaced.
     _styleGeneration++;
     _style = null;
+    _overlays.detach();
     _layers.clear();
     if (_ready.isCompleted) _ready = Completer<void>()..future.ignore();
   }
@@ -742,6 +773,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
   @override
   void didUpdateWidget(NativeMapView old) {
     super.didUpdateWidget(old);
+    _overlays.set(widget.overlays, dark: widget.isDark);
     // Only the style on show reloads the map: a change to the other tone's
     // URL alone loads nothing, and waiting for it would leave the map
     // without its layers for good.
@@ -941,6 +973,8 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     _reportCamera();
     _applyPaint();
     unawaited(_applyGrayline());
+    _overlays.attach(style);
+    _overlaysMoved();
     // The markers are dots until their glyphs and pills are drawn; the first
     // pass of the data draws them, and sends whatever changed meanwhile. The
     // map is ready once it has, so a picture never catches the dots.
@@ -1043,6 +1077,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
                   // A framed map is a picture, whose postcard credits it.
                   if (widget.frame == null)
                     NativeMapCredits(
+                      overlays: mapOverlaysCredits(widget.overlays ?? MapOverlays.none, context.t),
                       outlines: mapOutlinesCredit(context.t, widget.shapes),
                       alignment: widget.creditsLeft ? Alignment.bottomLeft : Alignment.bottomRight,
                     ),

@@ -232,7 +232,6 @@ class MapboxWebviewMapView extends StatefulWidget {
     window.poloSetCreditsSide = handle.setCreditsSide;
     window.poloFetchText = function (url) {
       return window.flutter_inappwebview.callHandler('poloFetchText', url).then(function (answer) {
-        if (answer && answer.missing) return null;
         if (!answer || answer.error) throw new Error((answer && answer.error) || 'no answer');
         return answer.body;
       });
@@ -613,8 +612,6 @@ class _MapboxWebviewMapViewState extends State<MapboxWebviewMapView> with Widget
   static Future<Map<String, String>> _fetchText(String url) async {
     try {
       final response = await http.get(Uri.parse(url), headers: {'User-Agent': await ham2kUserAgent()}).timeout(const Duration(seconds: 30));
-      // The script's fetchText answers a 4xx with null: no bundle for that cell.
-      if (response.statusCode >= 400 && response.statusCode < 500) return {'missing': '${response.statusCode}'};
       if (response.statusCode != 200) return {'error': 'HTTP ${response.statusCode}'};
       return {'body': response.body};
     } catch (e) {

@@ -25,8 +25,8 @@ const esriImageryCredit = 'Powered by Esri';
 
 /// Where the bundles come from, by grid cell: `FN.geojson`, `FN20-31.geojson`
 /// for regions, `FN31.geojson` for facilities.
-const _regionsBase = 'https://services.ham2k.net/lookups/regions/grid/';
-const _facilitiesBase = 'https://services.ham2k.net/lookups/facilities/pota/';
+const mapRegionsBundles = 'https://services.ham2k.net/lookups/regions/grid/';
+const mapFacilitiesBundles = 'https://services.ham2k.net/lookups/facilities/pota/';
 
 /// Who the boundary bundles are drawn from: services.ham2k.net's datasets of
 /// kind "regions" (its scripts/areas/datasets.json), credited as
@@ -63,9 +63,17 @@ class MapOverlays {
 Map<String, dynamic> mapOverlaysPayload(MapOverlays overlays, {required bool dark, required Translations t}) => {
   'dark': dark || overlays.imagery,
   'imagery': overlays.imagery ? {'tiles': esriImageryTiles, 'maxzoom': esriImageryMaxZoom, 'attribution': esriImageryAttribution} : null,
-  'boundaries': overlays.boundaries ? {'base': _regionsBase, 'attribution': t.map.boundariesCredit(sources: _boundariesSources)} : null,
-  'facilities': overlays.facilities ? {'base': _facilitiesBase, 'attribution': t.map.facilitiesCredit(sources: _facilitiesSources)} : null,
+  'boundaries': overlays.boundaries ? {'base': mapRegionsBundles, 'attribution': t.map.boundariesCredit(sources: _boundariesSources)} : null,
+  'facilities': overlays.facilities ? {'base': mapFacilitiesBundles, 'attribution': t.map.facilitiesCredit(sources: _facilitiesSources)} : null,
 };
+
+/// The credits of the overlays that are on, for a map that credits them
+/// itself rather than through its sources (native_map_credits.dart).
+List<String> mapOverlaysCredits(MapOverlays overlays, Translations t) => [
+  if (overlays.imagery) esriImageryAttribution,
+  if (overlays.boundaries) t.map.boundariesCredit(sources: _boundariesSources),
+  if (overlays.facilities) t.map.facilitiesCredit(sources: _facilitiesSources),
+];
 
 /// The credit for the outlines among [shapes] — each source named once — or
 /// null when none of them has one. An activation radius is the program's own
