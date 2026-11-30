@@ -44,6 +44,9 @@ import '../map/ref_shapes.dart';
 import '../map/map_zoom_controller.dart';
 import '../map/mapbox_web_map_view.dart';
 import '../map/mapbox_webview_map_view.dart';
+import '../map/native_map_available.dart';
+import '../map/native_map_credits.dart' show mapCreditsInset;
+import '../map/native_map_view.dart';
 import '../map/osm_map_view.dart';
 import '../map/webview_support_probe.dart';
 export 'activities_map_markers.dart';
@@ -240,6 +243,9 @@ class ActivitiesResultsMap extends StatefulWidget {
 }
 
 class _ActivitiesResultsMapState extends State<ActivitiesResultsMap> with WebviewSupportProbe<ActivitiesResultsMap> {
+  /// The camera the native map moves when the host supplies none.
+  MapZoomController? _ownCamera;
+
   /// Which marker's reveal card is open, by [selectedRefMarkerId] — or the
   /// current-location dot, which reveals nothing and so just closes the
   /// card.
@@ -988,6 +994,26 @@ class _ActivitiesResultsMapState extends State<ActivitiesResultsMap> with Webvie
         creditsLeft: widget.lowerRightControls > 0,
         spreadOverlaps: true,
       );
+    } else if (nativeMapChosen(experimentOn: widget.settings.experimentEnabled('nativemap') /* stored key, see experiments.yaml */)) {
+      // No overlays or marker spreading on it yet: it draws the markers, the
+      // footprints and the focus, and hands taps to the reveal card.
+      map = NativeMapView(
+        markers: allMarkers,
+        lines: const [],
+        shapes: shapes,
+        // The native map always takes one; a host that moves it supplies it.
+        zoomController: widget.camera ?? (_ownCamera ??= MapZoomController()),
+        projection: MapProjection.mercator,
+        isDark: isDark,
+        styleUrl: glStyleUrl,
+        styleUrlDark: glStyleUrlDark,
+        onMarkerTap: _onMarkerTap,
+        onCameraChanged: _onCameraChanged,
+        zoomFades: ActivitiesResultsMap.zoomFades,
+        focus: focus,
+        onMapTap: _onMapTap,
+        creditsLeft: widget.lowerRightControls > 0,
+      );
     } else if ((defaultTargetPlatform == TargetPlatform.macOS || defaultTargetPlatform == TargetPlatform.windows) && webviewSupported) {
       map = MapboxWebviewMapView(
         markers: allMarkers,
@@ -1056,7 +1082,9 @@ class _ActivitiesResultsMapState extends State<ActivitiesResultsMap> with Webvie
           left: Space.sm + safe.left,
           right: Space.sm + math.max(safe.right, widget.lowerRightControls),
           // Above the credit where it has moved to the bottom left.
-          bottom: (widget.lowerRightControls > 0 ? MapInfoBox.bottom : Space.sm) + safe.bottom,
+          // Level with the GL and native maps' credits where they share the
+          // edge; the OSM map's sits flush in its corner.
+          bottom: (widget.lowerRightControls > 0 ? MapInfoBox.bottom : mapCreditsInset) + safe.bottom,
           child: MapOutlinesNotice(
             shapes: shapes,
             camera: _cameraReport,

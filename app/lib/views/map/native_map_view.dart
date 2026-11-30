@@ -7,11 +7,10 @@
 // as it does on the GL JS backends. It covers the basemap, the projection,
 // the markers as dots, glyphs and callsign pills, their popups, lines,
 // reference shapes and their zoom fades, the highlight, the camera's fit and
-// moves, snapshots, the grayline, and the sources' credits, behind the
-// package's own credits button rather than the GL map's line of them. A map
-// that doesn't come up says so as the webview's does (MapReadyWatchdog,
-// MapUnavailableState), and the engine tries the network again as soon as
-// the device is back online.
+// moves, snapshots, the grayline, and the sources' credits, in a line as
+// the GL map's (native_map_credits.dart). A map that doesn't come up says so
+// as the webview's does (MapReadyWatchdog, MapUnavailableState), and the
+// engine tries the network again as soon as the device is back online.
 
 import 'dart:async';
 import 'dart:math' show sqrt2;
@@ -20,6 +19,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:halo_core/halo_core.dart' show GridLocation;
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart' show DockPaneVisibility, Space;
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre/maplibre.dart' as ml;
@@ -28,11 +28,13 @@ import '../../services/connectivity_service.dart';
 import '../../services/map_error_reporter.dart';
 import 'map_gl_script.dart' show mapSky, paintMapSpaceBackground;
 import 'map_globe_projection.dart';
+import 'map_overlays.dart' show mapOutlinesCredit;
 import 'map_marker_data.dart';
 import 'map_ready_watchdog.dart';
 import 'map_unavailable_state.dart';
 import 'map_zoom_controller.dart';
 import 'native_map_available.dart';
+import 'native_map_credits.dart';
 import 'native_map_grayline.dart';
 import 'native_map_images.dart';
 import 'native_map_layers.dart';
@@ -62,6 +64,17 @@ class NativeMapView extends StatefulWidget {
   /// holding the lower right.
   final bool creditsLeft;
 
+  /// A tap on a marker, by its id, for a host that shows its own card: the
+  /// map then opens no popup of its own.
+  final ValueChanged<String>? onMarkerTap;
+
+  /// A tap anywhere else, reported only alongside [onMarkerTap], as the GL
+  /// backends report it.
+  final ValueChanged<GridLocation>? onMapTap;
+
+  /// The marker brought forward, the others stepping back.
+  final MapMarkerFocus? focus;
+
   const NativeMapView({
     super.key,
     required this.markers,
@@ -77,6 +90,9 @@ class NativeMapView extends StatefulWidget {
     this.zoomFades,
     this.graylineAt,
     this.creditsLeft = false,
+    this.onMarkerTap,
+    this.onMapTap,
+    this.focus,
   });
 
   @override
@@ -610,10 +626,20 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     return null;
   }
 
-  /// A tap on a marker opens its popup; anywhere else closes it.
+  /// A tap on a marker opens its popup, or goes to the host that shows its
+  /// own; anywhere else closes the popup, or goes to the host as well.
   Future<void> _onClick(ml.MapEventClick event) async {
     final id = await _markerAt(event.screenPoint);
-    if (mounted && id != _popupId) setState(() => _popupId = id);
+    if (!mounted) return;
+    if (widget.onMarkerTap case final onMarkerTap?) {
+      if (id != null) {
+        onMarkerTap(id);
+      } else {
+        widget.onMapTap?.call(GridLocation(event.point.lat.toDouble(), event.point.lon.toDouble()));
+      }
+      return;
+    }
+    if (id != _popupId) setState(() => _popupId = id);
   }
 
   /// One query at a time while the pointer moves, each for where it went
@@ -736,7 +762,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     if (_popupId != null && _popup == null) _popupId = null;
     final dataChanged = !identical(old.markers, widget.markers) || !identical(old.lines, widget.lines) || !identical(old.shapes, widget.shapes);
     if (dataChanged) _updateData();
-    if (dataChanged || old.zoomFades != widget.zoomFades) _applyPaint();
+    if (dataChanged || old.zoomFades != widget.zoomFades || old.focus != widget.focus) _applyPaint();
   }
 
   static String _shownStyle(NativeMapView view) => view.isDark ? view.styleUrlDark : view.styleUrl;
@@ -748,8 +774,12 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     style.setProjection(.literal(widget.projection == MapProjection.globe ? ml.MapProjection.globe : ml.MapProjection.mercator));
   }
 
-  NativeMapPaint get _paint =>
-      (highlighted: widget.markers.any((marker) => marker.highlight), linesOpacity: nativeLinesOpacity(widget.lines), fades: widget.zoomFades);
+  NativeMapPaint get _paint => (
+    highlighted: widget.markers.any((marker) => marker.highlight),
+    linesOpacity: nativeLinesOpacity(widget.lines),
+    fades: widget.zoomFades,
+    focus: widget.focus,
+  );
 
   /// What the layers' paint was last brought in line with.
   NativeMapPaint? _painted;
@@ -1011,7 +1041,11 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
                     NativePolarLines(arcs: _split.polar, opacity: nativeLinesOpacity(widget.lines), highlighted: _paint.highlighted),
                   if (_popup case final marker? when widget.frame == null) _NativePopup(marker: marker, globe: widget.projection == MapProjection.globe),
                   // A framed map is a picture, whose postcard credits it.
-                  if (widget.frame == null) ml.SourceAttribution(alignment: widget.creditsLeft ? Alignment.bottomLeft : Alignment.bottomRight),
+                  if (widget.frame == null)
+                    NativeMapCredits(
+                      outlines: mapOutlinesCredit(context.t, widget.shapes),
+                      alignment: widget.creditsLeft ? Alignment.bottomLeft : Alignment.bottomRight,
+                    ),
                 ],
               ),
             ),

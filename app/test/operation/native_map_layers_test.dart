@@ -31,6 +31,49 @@ void main() {
     for (final feature in collection['features']! as List) ((feature as Map)['properties'] as Map)['id'] as String,
   ];
 
+  // The few style expressions the focus is written in, evaluated for one
+  // feature's properties.
+  Object? evaluate(Object? expression, Map<String, Object?> properties) {
+    if (expression is! List) return expression;
+    final [op, ...args] = expression;
+    return switch (op) {
+      'get' => properties[args[0]],
+      'literal' => args[0],
+      '==' => evaluate(args[0], properties) == evaluate(args[1], properties),
+      'in' => (evaluate(args[1], properties)! as List).contains(evaluate(args[0], properties)),
+      '*' => (evaluate(args[0], properties)! as num) * (evaluate(args[1], properties)! as num),
+      'case' => evaluate(evaluate(args[0], properties) == true ? args[1] : args[2], properties),
+      _ => throw UnsupportedError('$op'),
+    };
+  }
+
+  test('the focused marker draws over the others, and only the markers off its steady set step back', () {
+    // An id read from the wrong property, or a steady set left out of the
+    // expression, dims every marker or none; a sort key left behind once the
+    // focus clears keeps one marker over the rest for good.
+    const focus = MapMarkerFocus(id: 'k1a', steady: {'k1a', 'ref'}, othersOpacity: 0.3);
+    final layers = {for (final layer in nativeMapLayers((highlighted: false, linesOpacity: 1, fades: null, focus: focus))) layer['id']: layer};
+    Map<String, Object?> feature(String id) => {'id': id, 'steady': true};
+    for (final (id, sortKey) in const [
+      ('halo-markers', 'circle-sort-key'),
+      ('halo-marker-icons', 'symbol-sort-key'),
+      ('halo-marker-pills', 'symbol-sort-key'),
+    ]) {
+      final layout = layers[id]!['layout']! as Map;
+      expect(evaluate(layout[sortKey], feature('k1a')), 1, reason: id);
+      expect(evaluate(layout[sortKey], feature('ref')), 0, reason: id);
+    }
+    final opacity = (layers['halo-markers']!['paint']! as Map)['circle-opacity'];
+    expect(evaluate(opacity, feature('k1a')), 1);
+    expect(evaluate(opacity, feature('ref')), 1);
+    expect(evaluate(opacity, feature('w1aw')), 0.3);
+
+    final unfocused = {for (final layer in nativeMapLayers((highlighted: false, linesOpacity: 1, fades: null, focus: null))) layer['id']: layer};
+    expect((unfocused['halo-markers']!['layout']! as Map).containsKey('circle-sort-key'), isFalse);
+    expect((unfocused['halo-marker-icons']!['layout']! as Map).containsKey('symbol-sort-key'), isFalse);
+    expect(evaluate((unfocused['halo-markers']!['paint']! as Map)['circle-opacity'], feature('w1aw')), 1);
+  });
+
   test('a glyph or pill the map has no image for draws as a dot, not as nothing', () {
     // A symbol whose image is missing draws nothing at all: the contact
     // would vanish from the map while its image is still being drawn, or

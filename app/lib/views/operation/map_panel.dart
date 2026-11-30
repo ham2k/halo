@@ -602,12 +602,6 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
   /// What the map's builder listens to while there is no grayline to move on.
   static final _noTicks = ChangeNotifier();
 
-  /// Whether this build carries MapLibre's engine: a build made without it
-  /// (see packages/maplibre_native_ffi_patched/PATCH.md) keeps EXP nativemap
-  /// on the webview. Asked only once the experiment is on, so a build with
-  /// it off never loads the engine.
-  static final bool _nativeMapAvailable = nativeMapAvailable();
-
   /// Which renderer this platform draws the map with.
   _MapBackend get _backend {
     // The app already runs in a browser — GL JS mounts directly on a
@@ -616,13 +610,7 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
     // Mobile uses the webview: the native engine's C library is built for
     // macOS only so far.
     if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android) return _MapBackend.webview;
-    // MapLibre's own engine in a Flutter texture, when the build carries it:
-    // macOS only while it is an experiment.
-    if (defaultTargetPlatform == TargetPlatform.macOS &&
-        widget.settings.experimentEnabled('nativemap') /* stored key, see experiments.yaml */ &&
-        _nativeMapAvailable) {
-      return _MapBackend.native;
-    }
+    if (nativeMapChosen(experimentOn: widget.settings.experimentEnabled('nativemap') /* stored key, see experiments.yaml */)) return _MapBackend.native;
     // Named platform by platform, and through `defaultTargetPlatform` rather
     // than `dart:io`'s `Platform` (which no test can override), so that the
     // Linux exclusion is a rule a test holds down. Widening this branch to

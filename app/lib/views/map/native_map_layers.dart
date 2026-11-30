@@ -39,8 +39,8 @@ const _color = [
 /// What the layers' paint depends on beyond their data: whether a marker is
 /// highlighted (every other marker and line then steps back, see
 /// [mapDimmedOpacity]), the lines' shared opacity (see [mapLinesPayload]),
-/// and what fades in with the zoom.
-typedef NativeMapPaint = ({bool highlighted, double linesOpacity, MapZoomFades? fades});
+/// what fades in with the zoom, and the marker brought forward.
+typedef NativeMapPaint = ({bool highlighted, double linesOpacity, MapZoomFades? fades, MapMarkerFocus? focus});
 
 /// Every marker shrinks as the map zooms out ([mapMarkerSmallAtZoom]): a zoom
 /// expression, so the size follows a pinch frame by frame.
@@ -72,7 +72,7 @@ Object _fading(MapZoomFade? band, double full) => band == null
 List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
   final highlighted = paint.highlighted;
   // A steady marker keeps its full strength (MapMarkerData.dimsBehindHighlight).
-  final Object strength = highlighted
+  final Object dimming = highlighted
       ? [
           'case',
           [
@@ -84,6 +84,39 @@ List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
           mapDimmedOpacity,
         ]
       : 1;
+  // As the GL script's setFocus: the markers around the focused one keep
+  // their strength, and the rest step back.
+  final focus = paint.focus;
+  final Object strength = focus == null
+      ? dimming
+      : [
+          '*',
+          dimming,
+          [
+            'case',
+            [
+              'in',
+              ['get', 'id'],
+              ['literal', focus.steady.toList()],
+            ],
+            1,
+            focus.othersOpacity,
+          ],
+        ];
+  // The focused marker over the others, by sort key rather than by moving it
+  // to the end of the data, which would be a whole new set.
+  final Object? focusFirst = focus == null
+      ? null
+      : [
+          'case',
+          [
+            '==',
+            ['get', 'id'],
+            focus.id,
+          ],
+          1,
+          0,
+        ];
   // The strength goes inside the interpolate: a zoom expression has to be
   // the outermost one.
   final markerFade = paint.fades?.markers;
@@ -127,6 +160,7 @@ List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
       ['get', 'highlight'],
       true,
     ],
+    'layout': {'circle-sort-key': ?focusFirst},
     'paint': {
       'circle-radius': _scaledWithZoom(['get', 'radius']),
       'circle-color': _color,
@@ -148,6 +182,7 @@ List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
       'symbol-z-order': 'source',
+      'symbol-sort-key': ?focusFirst,
     },
     'paint': {'icon-opacity': opacity},
   };

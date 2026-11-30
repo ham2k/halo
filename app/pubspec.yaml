@@ -92,6 +92,8 @@ dependencies:
   # library for its target falls back to the webview.
   maplibre_native_ffi:
     path: ../packages/maplibre_native_ffi_patched
+  # The native map's credits arrive as the style's HTML (native_map_credits.dart).
+  html: ^0.15.6
   latlong2: ^0.10.1
   # DOM/js interop for the Flutter-web map backend (mapbox_web_map_view).
   web: ^1.1.0
