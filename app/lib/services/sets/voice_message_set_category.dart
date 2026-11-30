@@ -19,6 +19,7 @@ import '../../views/dock_layouts/yaml_writer.dart' as yaml_writer;
 import '../cat/cat_service.dart';
 import '../cat/computer_voice_keyer.dart' show VoiceAudioFailure, isVoiceAudioFailure;
 import '../settings_service.dart';
+import '../zip_entries.dart';
 import 'offered_keyer_sets.dart';
 import 'set_category.dart';
 
@@ -157,13 +158,19 @@ class VoiceMessageSetCategory extends SetCategory with SetTreeInSettingsGroup {
     // What the archive package throws, with `verify`, for bytes that are not
     // a zip, or a zip cut short; without it, it returns what it could read.
     // Anything else is a fault here, not in the file, and goes on to be
-    // reported as one.
+    // reported as one. Listed before decoding, which unpacks a link entry
+    // with only its own declared size to bound it.
     try {
+      switch (firstZipEntryProblem(bytes)) {
+        case (:final name, problem: ZipEntryProblem.encrypted):
+          throw SetFileException(SetFileProblem.unreadable, '$name is encrypted');
+        case (:final name, problem: ZipEntryProblem.symbolicLink):
+          throw SetFileException(SetFileProblem.unreadable, '$name is a symbolic link');
+        case null:
+      }
       archive = ZipDecoder().decodeBytes(bytes, verify: true);
     } on FormatException catch (e) {
       throw SetFileException(SetFileProblem.unreadable, 'not a zip: ${e.message}');
-    } on RangeError catch (e) {
-      throw SetFileException(SetFileProblem.unreadable, 'not a zip: $e');
     }
     // Every entry is inflated by hand, into a buffer that stops at what is
     // left of the file's allowance whatever size its header claims: a header
@@ -178,6 +185,11 @@ class VoiceMessageSetCategory extends SetCategory with SetTreeInSettingsGroup {
       final out = _CappedOutput(math.min(_maxRecordingBytes, left));
       if (entry is! ZipFile) throw SetFileException(SetFileProblem.unreadable, '${file.name} is not a zip entry');
       if (entry.flags & 1 != 0) throw SetFileException(SetFileProblem.unreadable, '${file.name} is encrypted');
+      // An id the archive package does not know reads as `none`, and copying
+      // its data as stored would come out as a checksum failure.
+      if (entry.unsupportedMethod case final method?) {
+        throw SetFileException(SetFileProblem.unreadable, '${file.name} is compressed with method $method');
+      }
       try {
         switch (entry.compressionMethod) {
           case CompressionType.deflate:

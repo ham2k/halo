@@ -24,6 +24,7 @@ import 'package:path/path.dart' as p;
 import 'package:pub_semver/pub_semver.dart';
 
 import '../error_reporting_service.dart';
+import '../zip_entries.dart';
 import 'app_control_host_calls.dart' show AppControlHostCalls;
 import 'bundle_storage.dart';
 import 'extension_relevance.dart';
@@ -172,6 +173,10 @@ final RegExp kSafeKeyPattern = RegExp(r'^[a-z0-9][a-z0-9-]*$');
 enum BundleRejection {
   notAnArchive,
   malformed,
+
+  /// An entry is password-protected. Not damage: the bundle may be whole,
+  /// but the app holds no password to open it with.
+  encrypted,
   missingManifest,
   missingBundle,
   invalidKey,
@@ -228,10 +233,14 @@ class BundleException implements Exception {
   final BundleRejection reason;
   final String message;
 
-  BundleException(this.reason, this.message);
+  /// In English, for a report or the console, never the screen: what
+  /// [message] leaves out because the operator cannot act on it.
+  final String? detail;
+
+  BundleException(this.reason, this.message, {this.detail});
 
   @override
-  String toString() => message;
+  String toString() => detail == null ? message : '$message ($detail)';
 }
 
 /// An install refused because the keychain items the operator chose to
@@ -469,14 +478,30 @@ class InstalledExtensions {
       throw BundleException(BundleRejection.notAnArchive, 'That file is not a Ham2K extension bundle.');
     }
 
+    // Before decoding, which unpacks a link entry with only its own declared
+    // size to bound it.
+    final ({String name, ZipEntryProblem problem})? refused;
+    try {
+      refused = firstZipEntryProblem(bytes);
+    } on FormatException catch (e) {
+      throw _damaged('does not list', e);
+    }
+    switch (refused) {
+      case (name: _, problem: ZipEntryProblem.encrypted):
+        throw BundleException(BundleRejection.encrypted, 'That extension bundle is password-protected, so it cannot be opened.');
+      case (:final name, problem: ZipEntryProblem.symbolicLink):
+        throw BundleException(BundleRejection.unsafeEntry, 'That bundle contains "$name", a link, which is not part of the extension format.');
+      case null:
+    }
+
     final Archive archive;
     try {
       // Without `verify` the decoder gives up quietly: a file cut short reads
       // as an archive missing its manifest, and damaged entry data inflates to
       // whatever it inflates to, which would be installed as the extension.
       archive = ZipDecoder().decodeBytes(bytes, verify: true);
-    } catch (e) {
-      throw BundleException(BundleRejection.malformed, 'That extension bundle is damaged and cannot be opened.');
+    } on FormatException catch (e) {
+      throw _damaged('does not decode', e);
     }
 
     // One entry per name is guaranteed by the decoder, not assumed here:
@@ -512,8 +537,8 @@ class InstalledExtensions {
       for (final file in archive.files) {
         if (file.isFile) file.readBytes();
       }
-    } on ArchiveException {
-      throw BundleException(BundleRejection.malformed, 'That extension bundle is damaged and cannot be opened.');
+    } on ArchiveException catch (e) {
+      throw _damaged('has an entry that does not unpack', e);
     }
     _checkKey(manifest['key'], reservedAllowed: provenance?.isReservedPrefixAllowed ?? false);
     _checkApi(manifest['api']);
@@ -528,6 +553,19 @@ class InstalledExtensions {
       );
     }
     return InspectedBundle(manifest: manifest, archive: archive, provenance: provenance, linkPublisher: provenance == null ? linkPublisher : null);
+  }
+
+  /// The refusal for a zip the archive package cannot read. The operator is
+  /// told only that it is damaged; the package's reason rides along as the
+  /// [BundleException.detail] a report carries.
+  ///
+  /// Only for what the package throws about the data (a [FormatException]):
+  /// anything else is a defect, and a caller decides differently for one —
+  /// the install flow reports it, and the pre-load retries it next launch
+  /// instead of recording the bundle as refused for good.
+  static BundleException _damaged(String what, FormatException error) {
+    debugPrint('[extensions] bundle $what: $error');
+    return BundleException(BundleRejection.malformed, 'That extension bundle is damaged and cannot be opened.', detail: 'bundle $what: ${error.message}');
   }
 
   /// The key checks alone, for a caller that knows the key before it has the

@@ -187,7 +187,9 @@ class BundleIndex {
       if (file is! String) throw BundlesNotBuilt('an entry in ${indexFile.path} names no file: $item');
       final path = '${dir.path}/$file';
       try {
-        final archive = ZipDecoder().decodeBytes(File(path).readAsBytesSync(), verify: true);
+        final bytes = File(path).readAsBytesSync();
+        _refuseLinks(bytes);
+        final archive = ZipDecoder().decodeBytes(bytes, verify: true);
         final manifestEntry = archive.findFile('manifest.json');
         final bundleEntry = archive.findFile('index.js');
         if (manifestEntry == null || bundleEntry == null) throw const FormatException('no manifest.json or index.js inside');
@@ -200,6 +202,27 @@ class BundleIndex {
       } on Exception catch (e) {
         throw BundlesNotBuilt('the pre-loaded extension $path cannot be read: $e');
       }
+    }
+  }
+
+  /// Throws a [FormatException] for a zip with a symbolic link entry, reading
+  /// only its central directory. ZipDecoder unpacks a link while decoding,
+  /// bounded only by the size the entry declares, so the refusal has to come
+  /// first. The app's own check is `firstZipEntryProblem`
+  /// (app/lib/services/zip_entries.dart); this package cannot import it.
+  static void _refuseLinks(List<int> bytes) {
+    try {
+      for (final header in ZipDirectory().headers(InputMemoryStream(bytes), files: false)) {
+        if (header.versionMadeBy >> 8 == 3 && (header.externalFileAttributes >> 16) & 0xf000 == 0xa000) {
+          throw FormatException('it contains "${header.filename}", a link');
+        }
+      }
+    } on RangeError catch (e) {
+      // Listing runs outside the decoder's own guard, so a damaged header
+      // throws an Error that the caller's `on Exception` would let through.
+      throw FormatException('its zip directory does not read: $e');
+    } on TypeError catch (e) {
+      throw FormatException('its zip directory does not read: $e');
     }
   }
 

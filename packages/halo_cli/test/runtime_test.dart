@@ -9,8 +9,10 @@
 // halo_extension_host, an engine library that no longer loads outside
 // `flutter test` — every command fails at once and no unit test would say so.
 
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:halo_cli/src/bundles.dart';
 import 'package:halo_cli/src/config.dart';
 import 'package:halo_cli/src/host_calls.dart';
@@ -108,6 +110,43 @@ void main() {
     );
   });
 
+  List<int> realPreload() => Directory(
+    '${index.directory.parent.path}/preloaded-extensions',
+  ).listSync().whereType<File>().firstWhere((f) => f.path.endsWith('.h2kext')).readAsBytesSync();
+
+  /// Offset of [name]'s central directory header in [zip].
+  int centralHeader(List<int> zip, String name) {
+    final bytes = utf8.encode(name);
+    for (var i = 0; i + 46 + bytes.length <= zip.length; i++) {
+      if (zip[i] == 0x50 &&
+          zip[i + 1] == 0x4b &&
+          zip[i + 2] == 1 &&
+          zip[i + 3] == 2 &&
+          List.generate(bytes.length, (j) => zip[i + 46 + j]).join(',') == bytes.join(',')) {
+        return i;
+      }
+    }
+    throw StateError('no central header for $name');
+  }
+
+  /// A real pre-loaded bundle plus a link entry declaring nearly 2 GB.
+  List<int> linkPreload() {
+    final zip = ZipEncoder().encode(ZipDecoder().decodeBytes(realPreload())..addFile(ArchiveFile.symlink('index.link', '/etc/passwd')));
+    final at = centralHeader(zip, 'index.link');
+    return zip..setRange(at + 24, at + 28, [0xf0, 0xff, 0xff, 0x7f]);
+  }
+
+  /// A real pre-loaded bundle whose index.js header claims a zip64 size, with
+  /// its extra field rewritten to a zip64 field longer than what follows.
+  List<int> unlistablePreload() {
+    final zip = realPreload();
+    final at = centralHeader(zip, 'index.js');
+    final extra = at + 46 + 'index.js'.length;
+    if (zip[at + 30] | zip[at + 31] << 8 != 9) throw StateError('index.js no longer carries a 9-byte extra field');
+    zip.setRange(at + 24, at + 28, [0xff, 0xff, 0xff, 0xff]);
+    return zip..setRange(extra, extra + 4, [1, 0, 8, 0]);
+  }
+
   /// A real pre-loaded bundle with one byte of its index.js data flipped.
   List<int> damagedPreload() {
     final real = Directory('${index.directory.parent.path}/preloaded-extensions').listSync().whereType<File>().firstWhere((f) => f.path.endsWith('.h2kext'));
@@ -127,8 +166,17 @@ void main() {
 
   // A damaged entry is not refused by the decoder unless asked to verify:
   // without that it reads as an empty index.js, and the extension loads with
-  // no code and no error.
-  for (final (what, bytes) in [('not a zip', () => 'not a zip'.codeUnits), ('damaged entry data', damagedPreload)]) {
+  // no code and no error. The link claims far more than it holds, which the
+  // decoder would refuse as damage rather than as a link: only a refusal made
+  // before decoding, which never unpacks it, names the link. The unlistable
+  // header throws an Error from the listing, which `on Exception` lets
+  // through as a crash.
+  for (final (what, bytes, says) in [
+    ('not a zip', () => 'not a zip'.codeUnits, 'cannot be read'),
+    ('damaged entry data', damagedPreload, 'cannot be read'),
+    ('a link entry', linkPreload, '"index.link", a link'),
+    ('a header that does not list', unlistablePreload, 'does not read'),
+  ]) {
     test('a damaged pre-load is named, rather than failing some later command: $what', () {
       // One unreadable bundle in a checkout otherwise breaks every command —
       // core-only ones included — with an error that names no file.
@@ -140,7 +188,10 @@ void main() {
       File('${preloads.path}/index.json').writeAsStringSync('{"preloaded": [{"key": "ham2k-x", "file": "ham2k-x-1.0.0.h2kext"}]}');
       File('${preloads.path}/ham2k-x-1.0.0.h2kext').writeAsBytesSync(bytes());
 
-      expect(() => BundleIndex.load(dir: built), throwsA(isA<BundlesNotBuilt>().having((e) => e.message, 'message', contains('ham2k-x-1.0.0.h2kext'))));
+      expect(
+        () => BundleIndex.load(dir: built),
+        throwsA(isA<BundlesNotBuilt>().having((e) => e.message, 'message', allOf(contains('ham2k-x-1.0.0.h2kext'), contains(says)))),
+      );
     });
   }
 

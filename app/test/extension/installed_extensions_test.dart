@@ -23,6 +23,8 @@ import 'package:ham2k_logger/services/extensions/bundle_storage_io.dart';
 import 'package:ham2k_logger/services/extensions/installed_extensions.dart';
 import 'package:path/path.dart' as p;
 
+import '../support/damaged_zips.dart';
+
 void main() {
   late Directory root;
   late List<int> fixture;
@@ -133,6 +135,48 @@ void main() {
       test('a file cut short', () async {
         await expectLater(store().inspect(fixture.sublist(0, fixture.length ~/ 2)), damaged());
       });
+
+      test('a header that cannot be listed, as damage with its reason, not as a defect', () async {
+        // Listing the zip before decoding runs outside the decoder's guard, so
+        // a read past a damaged header comes out as a RangeError there. Let
+        // through, the install flow would report it as the app's failure.
+        await expectLater(
+          store().inspect(truncatedZip64Extra('manifest.json')),
+          throwsA(
+            isA<BundleException>().having((e) => e.reason, 'reason', BundleRejection.malformed).having((e) => e.detail, 'detail', contains('does not list')),
+          ),
+        );
+      });
+    });
+
+    test('a link entry, before the zip is decoded', () async {
+      // The decoder unpacks a link while decoding, to read its target, bounded
+      // only by the size the entry declares: refused after decoding, a few
+      // kilobytes could already have claimed gigabytes of memory. So the link
+      // here claims far more than it holds, which decoding refuses as damage
+      // first: only a refusal made before decoding names the link.
+      final out = ZipDecoder().decodeBytes(fixture)..addFile(ArchiveFile.symlink('assets/link', '/etc/passwd'));
+      final zip = ZipEncoder().encode(out);
+      final name = utf8.encode('assets/link');
+      for (var i = 0; i + 46 + name.length <= zip.length; i++) {
+        final central = zip[i] == 0x50 && zip[i + 1] == 0x4b && zip[i + 2] == 1 && zip[i + 3] == 2;
+        if (central && List.generate(name.length, (j) => zip[i + 46 + j]).join(',') == name.join(',')) {
+          zip.setRange(i + 24, i + 28, [0xf0, 0xff, 0xff, 0x7f]);
+        }
+      }
+      await expectLater(
+        store().inspect(zip),
+        throwsA(
+          isA<BundleException>().having((e) => e.reason, 'reason', BundleRejection.unsafeEntry).having((e) => e.message, 'message', contains('assets/link')),
+        ),
+      );
+    });
+
+    test('a password-protected bundle, as that rather than as damage', () async {
+      // "Damaged" sends the operator looking for a fresh copy of a file that
+      // may be whole; what it lacks is a password the app cannot supply.
+      final encrypted = ZipEncoder(password: 'secret').encode(ZipDecoder().decodeBytes(fixture));
+      await expectLater(store().inspect(encrypted), throwsA(isA<BundleException>().having((e) => e.reason, 'reason', BundleRejection.encrypted)));
     });
 
     test('a manifest larger than a whole extension may be is refused before it is unpacked', () async {

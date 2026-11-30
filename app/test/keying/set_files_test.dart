@@ -24,6 +24,7 @@ import 'package:ham2k_logger/services/sets/set_category.dart';
 import 'package:ham2k_logger/services/sets/voice_message_set_category.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 
+import '../support/damaged_zips.dart';
 import '../support/fake_voice_audio.dart';
 import '../support/halo_test_support.dart';
 
@@ -94,6 +95,47 @@ void main() {
       await expectLater(category.import(bomb, 'bomb.h2kvoice'), throwsA(isA<SetFileException>().having((e) => e.problem, 'problem', SetFileProblem.malformed)));
       expect(services.settings.voiceMessageSets.length, sets);
     });
+    group('a file refused before its recordings are read', () {
+      Future<Uint8List> exported() async => (await category.export('s1')).content as Uint8List;
+      Matcher unreadable(String detail) =>
+          throwsA(isA<SetFileException>().having((e) => e.problem, 'problem', SetFileProblem.unreadable).having((e) => e.detail, 'detail', contains(detail)));
+
+      test('a link entry, which decoding would unpack with only its own word to bound it', () async {
+        final archive = ZipDecoder().decodeBytes(await exported())..addFile(ArchiveFile.symlink('3.wav', '/dev/zero'));
+        expect(() => VoiceMessageSetCategory.parse(ZipEncoder().encodeBytes(archive)), unreadable('3.wav is a symbolic link'));
+      });
+
+      test('a header that cannot be listed, as an unreadable file rather than a defect', () {
+        // Listing runs outside the decoder's guard, so a read past a damaged
+        // header comes out as a RangeError there; let through, the import
+        // would report the file as the app's failure.
+        expect(() => VoiceMessageSetCategory.parse(truncatedZip64Extra('set.yaml')), unreadable('not a zip'));
+      });
+
+      test('a password-protected file', () async {
+        final encrypted = ZipEncoder(password: 'secret').encodeBytes(ZipDecoder().decodeBytes(await exported()));
+        expect(() => VoiceMessageSetCategory.parse(encrypted), unreadable('is encrypted'));
+      });
+
+      test('a compression method the app cannot unpack, named rather than called damage', () async {
+        // The archive package reads an id it does not know as "stored", so
+        // without the check the entry's packed bytes come out as a checksum
+        // failure, a different problem from the one the file has.
+        final zip = Uint8List.fromList(await exported());
+        var patched = 0;
+        for (var i = 0; i + 4 <= zip.length; i++) {
+          final local = zip[i] == 0x50 && zip[i + 1] == 0x4b && zip[i + 2] == 3 && zip[i + 3] == 4;
+          final central = zip[i] == 0x50 && zip[i + 1] == 0x4b && zip[i + 2] == 1 && zip[i + 3] == 2;
+          if (local || central) {
+            zip[i + (local ? 8 : 10)] = 9;
+            patched++;
+          }
+        }
+        expect(patched, greaterThan(1));
+        expect(() => VoiceMessageSetCategory.parse(zip), unreadable('compressed with method 9'));
+      });
+    });
+
     test('a recording damaged in the file is refused, not imported cut short', () async {
       // The inflater stops quietly at bad data; without the checksum, what it
       // wrote until then would land as the recording, and the import would
