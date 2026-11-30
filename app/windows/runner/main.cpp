@@ -23,6 +23,13 @@
 // Logger (Dev)"). So the three editions never see each other here, which is
 // right: they keep separate data directories and are separate applications
 // that happen to share a codebase.
+//
+// Not by executable path, which is how app_links' `SendAppLinkToInstance`
+// finds the running copy. The log lives in a per-edition folder under
+// %LOCALAPPDATA%, wherever the exe runs from, so a portable copy beside an
+// installed one, or two portable copies in different folders, are the same
+// app on the same SQLite file. An exe-path match would let them run at once;
+// the title, like the data, belongs to the edition.
 
 // Every argument this launch carries, UTF-8 and NUL-separated.
 //
