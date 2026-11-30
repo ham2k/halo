@@ -995,8 +995,6 @@ class _ActivitiesResultsMapState extends State<ActivitiesResultsMap> with Webvie
         spreadOverlaps: true,
       );
     } else if (nativeMapChosen(experimentOn: widget.settings.experimentEnabled('nativemap') /* stored key, see experiments.yaml */)) {
-      // No marker spreading on it yet: it draws the markers, the footprints,
-      // the overlays and the focus, and hands taps to the reveal card.
       map = NativeMapView(
         markers: allMarkers,
         lines: const [],
@@ -1014,6 +1012,7 @@ class _ActivitiesResultsMapState extends State<ActivitiesResultsMap> with Webvie
         onMapTap: _onMapTap,
         overlays: widget.overlays,
         creditsLeft: widget.lowerRightControls > 0,
+        spreadOverlaps: true,
       );
     } else if ((defaultTargetPlatform == TargetPlatform.macOS || defaultTargetPlatform == TargetPlatform.windows) && webviewSupported) {
       map = MapboxWebviewMapView(

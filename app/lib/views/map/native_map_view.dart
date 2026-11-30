@@ -5,12 +5,13 @@
 // drawn into a Flutter texture through the `maplibre` package, with no
 // webview. It draws the style's globe itself, so the projection toggle works
 // as it does on the GL JS backends. It covers the basemap, the projection,
-// the markers as dots, glyphs and callsign pills, their popups, lines,
-// reference shapes and their zoom fades, the highlight, the camera's fit and
-// moves, snapshots, the grayline, and the sources' credits, in a line as
-// the GL map's (native_map_credits.dart). A map that doesn't come up says so
-// as the webview's does (MapReadyWatchdog, MapUnavailableState), and the
-// engine tries the network again as soon as the device is back online.
+// the markers as dots, glyphs and callsign pills, spread apart where they
+// would overlap, their popups, lines, reference shapes and their zoom fades,
+// the highlight, the camera's fit and moves, snapshots, the grayline, and
+// the sources' credits, in a line as the GL map's (native_map_credits.dart).
+// A map that doesn't come up says so as the webview's does
+// (MapReadyWatchdog, MapUnavailableState), and the engine tries the network
+// again as soon as the device is back online.
 
 import 'dart:async';
 import 'dart:math' show sqrt2;
@@ -40,6 +41,7 @@ import 'native_map_images.dart';
 import 'native_map_layers.dart';
 import 'native_map_overlays.dart';
 import 'native_map_poles.dart';
+import 'native_map_spread.dart';
 
 class NativeMapView extends StatefulWidget {
   final List<MapMarkerData> markers;
@@ -79,6 +81,14 @@ class NativeMapView extends StatefulWidget {
   /// What the map lays over its basemap: imagery, boundaries, facilities.
   final MapOverlays? overlays;
 
+  /// Whether markers that would overlap close in are moved apart, each with
+  /// a line back to a dot on its own point (native_map_spread.dart). For a
+  /// map of places, never one of contacts, where a grid square's worth of
+  /// stations on one point is the picture. Only with an [onMarkerTap] of the
+  /// host's own: the built-in popup opens over a marker's own point, not
+  /// where spreading draws it.
+  final bool spreadOverlaps;
+
   const NativeMapView({
     super.key,
     required this.markers,
@@ -98,6 +108,7 @@ class NativeMapView extends StatefulWidget {
     this.onMapTap,
     this.focus,
     this.overlays,
+    this.spreadOverlaps = false,
   });
 
   @override
@@ -177,6 +188,15 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
 
   /// Image pixels per logical pixel for the pills, from the screen.
   double _pillRatio = 2;
+
+  /// The markers moved apart, while [NativeMapView.spreadOverlaps].
+  late final _spreading = NativeSpreading(zoom: () => mounted && _style != null ? _zoom : null, send: () => unawaited(_updateData(placedOnly: true)));
+
+  /// The zoom of the camera's latest move. The controller's camera follows
+  /// the frame on screen, a frame or more behind: placed at that zoom after
+  /// a jump, the spread markers settle where the zoom jumped from.
+  double? _eventZoom;
+  double? get _zoom => _eventZoom ?? _controller?.camera?.zoom;
 
   /// The marker whose popup is open, while it is still on the map.
   String? _popupId;
@@ -270,6 +290,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     }
     // The new map hands over its own.
     _controller = null;
+    _eventZoom = null;
     _rearmWatchdog();
   }
 
@@ -529,7 +550,11 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
 
   static double _wrapped(double longitude) => ((longitude + 180) % 360 + 360) % 360 - 180;
 
-  void _onCameraMove(ml.MapEventCameraMove event) => _reportOrientation(event.camera);
+  void _onCameraMove(ml.MapEventCameraMove event) {
+    _reportOrientation(event.camera);
+    _eventZoom = event.camera.zoom;
+    _spreading.moved();
+  }
 
   void _onCameraMoveEnd(ml.MapEventCameraMoveEnd event) {
     _reportOrientation(event.camera);
@@ -621,6 +646,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     // A camera that moved without reporting its end still settles here.
     _reportCamera();
     _overlaysMoved();
+    _spreading.moved();
   }
 
   /// The map is loading a style: HaLo's layers are not on it yet, and a
@@ -759,14 +785,16 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     }
   }
 
-  /// The markers' four sources' data, each marker in the one that draws it.
+  /// The markers' four sources' data, each marker in the one that draws it
+  /// and where spreading draws it, and the spread markers' leaders.
   List<(String, Map<String, Object?>)> _markerSources(List<MapMarkerData> markers) {
-    final sources = nativeMarkerSources(markers, registered: _images.contains, pillRatio: _pillRatio);
+    final sources = nativeMarkerSources(markers, registered: _images.contains, pillRatio: _pillRatio, placed: _spreading.placed);
     return [
       (nativeMarkersSource, sources.dots),
       (nativeIconsSource, sources.icons),
       (nativePillsSource, sources.pills),
       (nativePillsHighlightSource, sources.highlightPills),
+      (nativeLeadersSource, _spreading.leadersJson),
     ];
   }
 
@@ -792,7 +820,11 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     }
     if (!identical(old.lines, widget.lines)) _split = nativeSplitAtPoles(widget.lines);
     if (_popupId != null && _popup == null) _popupId = null;
-    final dataChanged = !identical(old.markers, widget.markers) || !identical(old.lines, widget.lines) || !identical(old.shapes, widget.shapes);
+    final dataChanged =
+        !identical(old.markers, widget.markers) ||
+        !identical(old.lines, widget.lines) ||
+        !identical(old.shapes, widget.shapes) ||
+        old.spreadOverlaps != widget.spreadOverlaps;
     if (dataChanged) _updateData();
     if (dataChanged || old.zoomFades != widget.zoomFades || old.focus != widget.focus) _applyPaint();
   }
@@ -977,8 +1009,9 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     _overlaysMoved();
     // The markers are dots until their glyphs and pills are drawn; the first
     // pass of the data draws them, and sends whatever changed meanwhile. The
-    // map is ready once it has, so a picture never catches the dots.
-    await _updateData();
+    // map is ready once it has, so a picture never catches the dots; one
+    // that failed was reported, and leaves the map unready.
+    if (!await _updateData()) return;
     if (generation != _styleGeneration || !mounted) return;
     // What was just added draws next; a snapshot waits for that to settle.
     _busy();
@@ -991,28 +1024,59 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     if (_unavailable) setState(() => _unavailable = false);
   }
 
-  /// Whether [_sendData] is running, and whether the data changed since it
-  /// started.
+  /// Whether a pass is running; the callers waiting on the next full pass,
+  /// once one is asked for; and whether the spread markers moved since the
+  /// running pass started.
   bool _updating = false;
-  bool _updateAgain = false;
+  Completer<bool>? _fullPass;
+  bool _placeAgain = false;
 
-  /// Sends the data, one pass at a time, the latest data winning: a pass
-  /// that draws new pills takes longer than one that draws none, and two at
-  /// once would let the older finish last, or release an image the newer
-  /// one draws with.
-  Future<void> _updateData() async {
-    if (_updating) {
-      _updateAgain = true;
-      return;
+  /// Sends the data, or with [placedOnly] only where the spread markers are
+  /// drawn, one pass at a time, the latest data winning: a pass that draws
+  /// new pills takes longer than one that draws none, and two at once would
+  /// let the older finish last, or release an image the newer one draws
+  /// with. A full pass answers whether it sent the data, once it has; a
+  /// placed one at once, since frames come faster than passes, and waiting
+  /// on them would last as long as a pinch does.
+  Future<bool> _updateData({bool placedOnly = false}) {
+    final Future<bool> sent;
+    if (placedOnly) {
+      _placeAgain = true;
+      sent = Future.value(true);
+    } else {
+      sent = (_fullPass ??= Completer<bool>()).future;
     }
+    if (!_updating) unawaited(_runUpdates());
+    return sent;
+  }
+
+  Future<void> _runUpdates() async {
     _updating = true;
     try {
-      do {
-        _updateAgain = false;
-        await _sendData();
-      } while (_updateAgain && mounted);
+      while (mounted && (_fullPass != null || _placeAgain)) {
+        final full = _fullPass;
+        _fullPass = null;
+        _placeAgain = false;
+        final style = _style;
+        try {
+          await (full != null ? _sendData() : _sendPlaced());
+          full?.complete(true);
+        } catch (error, stack) {
+          // As the GL script reports its own; a style taken down mid-pass
+          // cancels what was sent to it, and the next style has its own
+          // pass. Thrown on instead, the data asked for meanwhile is never
+          // sent.
+          if (identical(style, _style) && mounted) {
+            MapErrorReporter.report(backend: 'native', kind: 'deferred-update', message: 'sending the data failed: $error', stack: stack);
+          }
+          full?.complete(false);
+        }
+      }
     } finally {
       _updating = false;
+      // Gone: nothing will be sent.
+      _fullPass?.complete(false);
+      _fullPass = null;
     }
   }
 
@@ -1026,6 +1090,7 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
     _fitToData();
     final markers = widget.markers;
     await _registerImages(style, markers, generation);
+    _spreading.layout(widget.spreadOverlaps ? markers : null);
     for (final (id, json) in [
       (nativeShapesSource, nativeShapesJson(widget.shapes)),
       (nativeLinesSource, nativeLinesJson(_split.tiled)),
@@ -1035,6 +1100,22 @@ class _NativeMapViewState extends State<NativeMapView> with WidgetsBindingObserv
       await style.sources.updateGeoJsonData(id, .json(json));
     }
     if (generation == _styleGeneration && identical(style, _style)) _releaseImages(style, markers);
+  }
+
+  /// Sends where the spread markers are drawn, and their leaders: the
+  /// sources the last [_sendData] sent them in, the current QSO's aside,
+  /// since it is never moved.
+  Future<void> _sendPlaced() async {
+    final style = _style;
+    final markers = _spreading.markers;
+    if (style == null || markers == null) return;
+    final generation = _styleGeneration;
+    _busy();
+    for (final (id, json) in _markerSources(markers)) {
+      if (id == nativePillsHighlightSource) continue;
+      if (generation != _styleGeneration || !identical(style, _style)) return;
+      await style.sources.updateGeoJsonData(id, .json(json));
+    }
   }
 
   // Clipped as the webview's map is at its edges: the popup and the polar

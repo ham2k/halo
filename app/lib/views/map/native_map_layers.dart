@@ -9,6 +9,7 @@
 
 import 'map_marker_data.dart';
 import 'native_map_images.dart' show nativePillImageId;
+import 'native_map_spread.dart' show nativeSpreadFromZoom;
 
 const nativeShapesSource = 'halo-shapes';
 const nativeLinesSource = 'halo-lines';
@@ -22,6 +23,10 @@ const nativeIconsSource = 'halo-marker-icons';
 /// keystroke moves only that one, and a source re-tiles whole when it changes.
 const nativePillsSource = 'halo-marker-pills';
 const nativePillsHighlightSource = 'halo-marker-pills-highlight';
+
+/// A spread marker's own point (native_map_spread.dart): a line from there to
+/// the marker, and a dot on it.
+const nativeLeadersSource = 'halo-leaders';
 
 /// The layers a tap or a hover finds a marker in, topmost first.
 const nativeMarkerLayers = ['halo-marker-icons', 'halo-marker-pills-highlight', 'halo-markers-highlight', 'halo-markers', 'halo-marker-pills'];
@@ -250,6 +255,8 @@ List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
       'paint': {'line-color': _color, 'line-width': 2, 'line-opacity': _fading(paint.fades?.solidShapes, _edgeOpacity)},
     },
     line('halo-lines', highlight: false, width: 1.5, opacity: paint.linesOpacity * (highlighted ? mapDimmedOpacity : 1)),
+    // Under every marker, so a spread marker covers the end of its own line.
+    ..._leaderLayers,
     // Under the dots, so a QTH is never buried under the contacts' pills.
     symbols('halo-marker-pills', nativePillsSource, size: pillSize, opacity: markerOpacity),
     circles('halo-markers', highlight: false, opacity: markerOpacity),
@@ -261,23 +268,87 @@ List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
   ];
 }
 
+/// Shown as the markers part, from the zoom they start to.
+const _leaderShowing = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  nativeSpreadFromZoom,
+  0,
+  nativeSpreadFromZoom + 0.5,
+  0.9,
+];
+
+const _leaderLayers = [
+  {
+    'id': 'halo-leader-lines',
+    'type': 'line',
+    'source': nativeLeadersSource,
+    'filter': [
+      '==',
+      ['geometry-type'],
+      'LineString',
+    ],
+    'layout': {'line-cap': 'round'},
+    'paint': {
+      'line-color': [
+        'coalesce',
+        ['get', 'color'],
+        '#000000',
+      ],
+      'line-width': 3,
+      'line-opacity': _leaderShowing,
+    },
+  },
+  {
+    'id': 'halo-leader-dots',
+    'type': 'circle',
+    'source': nativeLeadersSource,
+    'filter': [
+      '==',
+      ['geometry-type'],
+      'Point',
+    ],
+    'paint': {
+      // With the stroke, native_map_spread.dart's _dot across from the centre.
+      'circle-radius': 3.5,
+      'circle-color': [
+        'coalesce',
+        ['get', 'color'],
+        '#000000',
+      ],
+      'circle-stroke-width': 1,
+      'circle-stroke-color': [
+        'coalesce',
+        ['get', 'strokeColor'],
+        '#ffffff',
+      ],
+      'circle-opacity': _leaderShowing,
+      'circle-stroke-opacity': _leaderShowing,
+    },
+  },
+];
+
 /// The markers, each in the source of the layer that draws it: a glyph's
 /// marker as its image when [registered] says the map has it, a marker with
 /// a label colour as its pill (see [nativePillImageId]) likewise, and the
-/// rest, or a glyph or pill the map has no image for, as a dot.
+/// rest, or a glyph or pill the map has no image for, as a dot. Each where
+/// [placed] says it is drawn, when spreading moved it off its own point.
 ({Map<String, Object?> dots, Map<String, Object?> icons, Map<String, Object?> pills, Map<String, Object?> highlightPills}) nativeMarkerSources(
   List<MapMarkerData> markers, {
   required bool Function(String imageId) registered,
   required double pillRatio,
+  (double, double)? Function(String id)? placed,
 }) {
   final dots = <Map<String, Object?>>[];
   final icons = <Map<String, Object?>>[];
   final pills = <Map<String, Object?>>[];
   final highlightPills = <Map<String, Object?>>[];
   for (final marker in markers) {
+    final (lon, lat) = placed?.call(marker.id) ?? (marker.longitude, marker.latitude);
     final geometry = {
       'type': 'Point',
-      'coordinates': [marker.longitude, marker.latitude],
+      'coordinates': [lon, lat],
     };
     final glyph = marker.glyph?.image;
     if (glyph != null && registered(glyph.id)) {
@@ -302,7 +373,7 @@ List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
       });
       continue;
     }
-    dots.add(_markerFeature(marker));
+    dots.add(_markerFeature(marker, geometry));
   }
   Map<String, Object?> collection(List<Map<String, Object?>> features) => {'type': 'FeatureCollection', 'features': features};
   return (dots: collection(dots), icons: collection(icons), pills: collection(pills), highlightPills: collection(highlightPills));
@@ -312,7 +383,7 @@ List<Map<String, Object?>> nativeMapLayers(NativeMapPaint paint) {
 /// stroke goes outward from the radius, so the radius makes room for it. A
 /// marker that wanted a glyph keeps the glyph's diameter: at the plain size
 /// it would look like a suggestion dot of the same colour.
-Map<String, Object?> _markerFeature(MapMarkerData marker) {
+Map<String, Object?> _markerFeature(MapMarkerData marker, Map<String, Object?> geometry) {
   final image = marker.glyph?.image;
   final glyphSize = image == null ? 0.0 : image.width / image.pixelRatio;
   final qth = marker.kind == MapMarkerKind.qth;
@@ -321,10 +392,7 @@ Map<String, Object?> _markerFeature(MapMarkerData marker) {
   return {
     'type': 'Feature',
     'id': marker.id,
-    'geometry': {
-      'type': 'Point',
-      'coordinates': [marker.longitude, marker.latitude],
-    },
+    'geometry': geometry,
     'properties': {
       'id': marker.id,
       'steady': !marker.dimsBehindHighlight,

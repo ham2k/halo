@@ -4,6 +4,11 @@
 // The part of map_gl_script.dart's `create` that moves overlapping markers
 // apart — spliced into it verbatim, so it runs in the same closure and reads
 // the same `map`, markers and sources.
+//
+// native_map_spread.dart is this in Dart, for the native map, and its tests
+// hold it to a table of where this script draws a crowd, which
+// test/fixtures/native_map_spread/gl_places.js writes: a change here is a
+// change there, and the table written again.
 
 /// See map_gl_script.dart's `mapGlScript`, which includes this text whole.
 const mapGlSpreadScript = '''
