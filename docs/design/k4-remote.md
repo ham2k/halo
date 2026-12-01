@@ -150,7 +150,9 @@ adjustments to that floor.
 
 A1 leaves the PAN version, nested type and declared inner length ambiguous.
 Those fields are preserved without imposing guessed validity rules. Bin
-levels use the documented conversion above and are not calibrated dBm.
+levels use the documented conversion above. Their absolute calibration is
+unverified, but on hardware they share `#REF`'s scale, which is what lets
+that reference serve as the floor.
 
 ## Transmit audio
 

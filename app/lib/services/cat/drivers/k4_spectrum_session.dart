@@ -18,6 +18,10 @@ class K4SpectrumSession extends KenwoodSession implements SpectrumSession {
 
   final K4Spectrum _spectrum;
 
+  /// A reference reply this session cannot read is reported once: the scope
+  /// keeps its estimated floor, and a repeat every read would flood the log.
+  bool _referenceRejected = false;
+
   @override
   String? get spectrumUnavailable => null;
   @override
@@ -36,7 +40,14 @@ class K4SpectrumSession extends KenwoodSession implements SpectrumSession {
   @override
   void _handle(AsciiCatCommand command) {
     if (command.command == '#REF') {
-      if (parseK4SpectrumReference(command.params) case final reference?) _spectrum.heardReference(reference);
+      // Sub's reference: this pairing displays Main only.
+      if (command.params.startsWith(r'$')) return;
+      if (parseK4SpectrumReference(command.params) case final reference?) {
+        _spectrum.heardReference(reference);
+      } else if (!_referenceRejected) {
+        _referenceRejected = true;
+        _sink.reportDiagnostic('K4 #REF reply not understood: "${command.params}"');
+      }
       return;
     }
     super._handle(command);

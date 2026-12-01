@@ -112,11 +112,11 @@ Main uses `A` packets. Each packet's own center and sample rate place its
 bins. The presenter supplies the full sweep to displays by default, as it
 does on the secure connection. Each display can zoom over those bins.
 
-The main receiver's `#REF` sets the displayed floor. PoLo reads it over CAT
+The main receiver's `#REF` sets the displayed floor. HaLo reads it over CAT
 when a display opens and refreshes it while sweeps arrive if the radio
 stops reporting it. The radio's reference already includes its AutoRef
-offset. PoLo estimates the floor from the bins until the radio reports
-a reference. PoLo's reference adjustment offsets the floor locally and its
+offset. HaLo estimates the floor from the bins until the radio reports
+a reference. HaLo's reference adjustment offsets the floor locally and its
 display keeps its own dB range and sweep speed. No spectrum CAT setters are
 sent.
 

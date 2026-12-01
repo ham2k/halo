@@ -27,6 +27,7 @@ class _Sink implements EquipmentSink, SpectrumSink, PassbandSink {
   final transmitting = <bool>[];
   final problems = <String?>[];
   final spectrumProblems = <String?>[];
+  final diagnostics = <String?>[];
   int alive = 0;
   void Function()? onReading;
   @override
@@ -64,7 +65,7 @@ class _Sink implements EquipmentSink, SpectrumSink, PassbandSink {
   @override
   void reportVoiceMemories(List<VoiceMemory> memories) {}
   @override
-  void reportDiagnostic(String? note) {}
+  void reportDiagnostic(String? note) => diagnostics.add(note);
   @override
   void reportChannels(List<EquipmentChannel> channels) {}
   @override
@@ -282,6 +283,22 @@ void main() {
       f.close();
       async.flushMicrotasks();
       expect(async.pendingTimers, isEmpty);
+    });
+  });
+
+  test('an unreadable reference from either receiver is reported once to both panes', () {
+    fakeAsync((async) {
+      final f = _Fixture()
+        ..start()
+        ..ready();
+      Iterable<String?> notes(_Sink sink) => sink.diagnostics.where((note) => note?.contains('#REF') ?? false);
+      f.receive(r'#REF-115;#REF$-104;');
+      expect(notes(f.mainSink), isEmpty);
+      f.receive(r'#REF$-0104;#REF-0115;');
+      expect(notes(f.mainSink), [r'K4 #REF reply not understood: "$-0104"'], reason: 'every 3 s read would repeat the note');
+      expect(notes(f.subSink), notes(f.mainSink));
+      f.close();
+      async.flushMicrotasks();
     });
   });
 

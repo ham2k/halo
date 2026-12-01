@@ -59,6 +59,9 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner {
   final _global = <String, void Function(EquipmentSink)>{};
   StreamSubscription<K4RemotePanPacket>? _panSubscription;
   bool _started = false, _disposed = false, _closing = false, _panEnded = false;
+
+  /// Reported once: the scope keeps its estimated floor without a reference.
+  bool _referenceRejected = false;
   int _panEpoch = 0;
   bool? _diversity, _subOn;
   int? _cwPitchHz;
@@ -270,7 +273,11 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner {
         return;
       case '#REF':
         final reference = parseK4SpectrumReference(params);
-        if (reference == null) return;
+        if (reference == null) {
+          if (!_referenceRejected) reportDiagnostic('K4 #REF reply not understood: "${command.params}"');
+          _referenceRejected = true;
+          return;
+        }
         for (final facade in _facades.toList()) {
           if (facade.receiver == receiver) facade._presenter.heardReference(reference);
         }

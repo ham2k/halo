@@ -30,6 +30,7 @@ class _Sink implements EquipmentSink, SpectrumSink {
   final settings = <SpectrumSettings>[];
   final problems = <String?>[];
   final spectrumProblems = <String?>[];
+  final diagnostics = <String?>[];
 
   @override
   void send(List<int> bytes) => sent.add(ascii.decode(bytes));
@@ -56,7 +57,7 @@ class _Sink implements EquipmentSink, SpectrumSink {
   @override
   void reportCwProgress(CwSendProgress? progress) {}
   @override
-  void reportDiagnostic(String? note) {}
+  void reportDiagnostic(String? note) => diagnostics.add(note);
   @override
   void reportChannels(List<EquipmentChannel> channels) {}
   @override
@@ -302,6 +303,18 @@ void main() {
       isFalse,
       reason: 'CatService still counts the scope as started, so a stop made here is never undone and an open display stays blank',
     );
+  });
+
+  test('an unreadable reference is reported once, and Sub\'s reference is not mistaken for one', () {
+    final sink = _Sink();
+    final session = K4SpectrumSession(
+      sink,
+      spectrum: K4Spectrum(host: '192.0.2.4', sink: sink, transport: _Transport()),
+    );
+    session.handleData(Uint8List.fromList(ascii.encode(r'#REF$-100;')));
+    expect(sink.diagnostics, isEmpty, reason: 'Sub reports its own reference on this link, and that is not a malformed Main reply');
+    session.handleData(Uint8List.fromList(ascii.encode('#REF-0110;#REF-0110;')));
+    expect(sink.diagnostics, ['K4 #REF reply not understood: "-0110"'], reason: 'every 3 s read would repeat the note');
   });
 
   test('K4 scope reference reports do not delay the state poll', () {

@@ -1,8 +1,11 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// Semicolon framing is common to several ASCII CAT dialects. Each framer
-// decides how to split a complete command into its prefix and payload.
+// The framing the ASCII CAT dialects share exactly: a command prefix, a
+// payload, and a `;`. Nothing else terminates a command, and nothing about
+// the payload is common between the families — so this file knows about the
+// envelope, and each framer decides where a frame's prefix ends: two letters
+// for Yaesu and Kenwood, and also `#` display commands such as `#REF` on the K4.
 //
 // Not even the commands that LOOK common. Both families have `AI`, and they
 // disagree about it: Yaesu's useful level is 1 and Kenwood's is 2, so each
