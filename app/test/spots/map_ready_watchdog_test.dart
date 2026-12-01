@@ -273,6 +273,84 @@ void main() {
       });
     });
 
+    group('while the device is offline', () {
+      // A map waits for the network while the device is offline. Counted as
+      // the map's own slowness, an offline spell is filed against the map:
+      // a report raised while offline is stamped offline and kept quiet, but
+      // a late arrival is reported once the device is back, stamped online.
+      //
+      // Each watchdog here is made inside fakeAsync: its offline handler runs
+      // in the zone it subscribed from, and a give-up timer armed there off
+      // the fake clock would never fire.
+      void goOffline(FakeAsync async) {
+        for (var i = 0; i < ConnectivityService.probeFailureThreshold; i++) {
+          ConnectivityService.reportProbe(reached: false);
+        }
+        async.flushMicrotasks();
+        expect(ConnectivityService.isOffline, isTrue);
+      }
+
+      void goOnline(FakeAsync async) {
+        ConnectivityService.reportProbe(reached: true);
+        async.flushMicrotasks();
+      }
+
+      test('a map that waited out an offline spell is counted neither late nor never-ready', () {
+        fakeAsync((async) {
+          final offline = MapReadyWatchdog(onUnavailable: () => unavailableCalls++);
+          addTearDown(offline.dispose);
+          offline.setVisible(true);
+          goOffline(async);
+          async.elapse(MapReadyWatchdog.giveUp * 3);
+          expect(unavailableCalls, 1, reason: 'a blank pane still gets its explanation, offline or not');
+          expect(reported(), isEmpty, reason: 'offline time is not time the map failed to come');
+
+          goOnline(async);
+          async.elapse(const Duration(seconds: 2));
+          offline.markReady();
+          async.elapse(const Duration(minutes: 5));
+
+          expect(reported(), isEmpty);
+        });
+      });
+
+      test('a map slow while online is late, whatever the offline spell before it', () {
+        // Leaving out every arrival after an offline spell would hide a map
+        // that came back to a working network and was slow on it.
+        fakeAsync((async) {
+          final slow = MapReadyWatchdog(onUnavailable: () => unavailableCalls++);
+          addTearDown(slow.dispose);
+          slow.setVisible(true);
+          goOffline(async);
+          async.elapse(MapReadyWatchdog.grace * 2);
+          goOnline(async);
+          async.elapse(MapReadyWatchdog.grace + const Duration(seconds: 1));
+          slow.markReady();
+
+          expect(reported(), hasLength(1));
+          expect(reported().single, contains('ready-late'));
+        });
+      });
+
+      test('the give-up horizon counts only the time online', () {
+        fakeAsync((async) {
+          final broken = MapReadyWatchdog(onUnavailable: () => unavailableCalls++);
+          addTearDown(broken.dispose);
+          broken.setVisible(true);
+          async.elapse(const Duration(seconds: 40));
+          goOffline(async);
+          async.elapse(const Duration(minutes: 10));
+          goOnline(async);
+          async.elapse(const Duration(seconds: 19));
+          expect(reported(), isEmpty, reason: '59 seconds online is not yet the horizon');
+
+          async.elapse(const Duration(seconds: 2));
+          expect(reported(), hasLength(1));
+          expect(reported().single, contains('never-ready'));
+        });
+      });
+    });
+
     test('the operator is told once, not on every return to the tab', () {
       fakeAsync((async) {
         watchdog.setVisible(true);

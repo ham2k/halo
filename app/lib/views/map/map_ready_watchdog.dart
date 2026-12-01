@@ -16,6 +16,7 @@ import 'dart:async';
 
 import 'package:halo_core/halo_core.dart' show realNowMillis;
 
+import '../../services/connectivity_service.dart';
 import '../../services/map_error_reporter.dart';
 
 /// The two horizons, and what separates them.
@@ -37,6 +38,15 @@ import '../../services/map_error_reporter.dart';
 /// but never painted (a dock group's `IndexedStack`, an unselected tab, a
 /// backgrounded app) cannot produce one. A map never given a frame has not
 /// failed at anything.
+///
+/// Nor does a time the device was offline count toward a finding: a map
+/// waits for the network then, and the reports it would file are about the
+/// connection, not the map. The operator is still told at [grace], offline
+/// or not, but [giveUp] counts only time on screen AND online, and a map
+/// that arrives after [grace] is late only if it spent that long waiting
+/// online. Stamped offline, an offline-time report would be quiet; but one
+/// that arrives after the device is back is stamped online, and would count
+/// the spell against the map.
 ///
 /// The native map is owed less: its engine is in the app, and it is ready
 /// once its style and HaLo's layers are in, with no script to fetch first and
@@ -61,7 +71,10 @@ class MapReadyWatchdog {
   /// [MapErrorReporter] names it.
   final String backend;
 
-  MapReadyWatchdog({required this.onUnavailable, this.backend = 'webview'});
+  MapReadyWatchdog({required this.onUnavailable, this.backend = 'webview'}) {
+    _offline = _sawOffline = ConnectivityService.isOffline;
+    _offlineChanges = ConnectivityService.offlineChanges.listen(_setOffline);
+  }
 
   bool get _native => backend == 'native';
   Duration get _grace => _native ? nativeGrace : grace;
@@ -75,13 +88,20 @@ class MapReadyWatchdog {
   Timer? _giveUpTimer;
 
   bool _visible = false;
+  late bool _offline;
+
+  /// Whether the device was offline at any time in the wait. Only then does
+  /// a late arrival need its online time weighed: the count reads the wall
+  /// clock, which can step, while the grace timer does not.
+  late bool _sawOffline;
+  late final StreamSubscription<bool> _offlineChanges;
   bool _ready = false;
   bool _gaveUp = false;
   bool _reported = false;
   bool _disposed = false;
 
-  /// Visible milliseconds already spent, and when the current visible stretch
-  /// began. [giveUp] accumulates across stretches: the page is not torn down
+  /// Milliseconds already counted, on screen and online, and when the current
+  /// counted stretch began. [giveUp] accumulates across stretches: the page is not torn down
   /// when a pane is hidden, so sixty seconds of paint time is the same
   /// evidence however many sittings it took. Without this an operator who
   /// reads the empty state at 15s and leaves — the response the empty state
@@ -98,20 +118,46 @@ class MapReadyWatchdog {
   /// as an ordinary application of the app-clock rule and nothing in the
   /// clock-discipline check would catch it, so a test travels the clock and
   /// pins that the horizon does not follow.
-  int _visibleMillis = 0;
-  int? _visibleSince;
+  int _countedMillis = 0;
+  int? _countedSince;
+
+  bool get _counting => _visible && !_offline;
+
+  int get _counted {
+    final since = _countedSince;
+    return _countedMillis + (since == null ? 0 : realNowMillis() - since);
+  }
 
   void setVisible(bool visible) {
     if (_disposed || visible == _visible) return;
+    final was = _counting;
     _visible = visible;
+    // The count starts first, so that it never trails the grace timer.
+    _countingChanged(was);
     if (visible) {
-      _visibleSince = realNowMillis();
-      _start();
+      _startGrace();
     } else {
-      final now = realNowMillis();
-      _visibleMillis += now - (_visibleSince ?? now);
-      _visibleSince = null;
-      _stop();
+      _stopGrace();
+    }
+  }
+
+  void _setOffline(bool offline) {
+    if (_disposed || offline == _offline) return;
+    final was = _counting;
+    _offline = offline;
+    if (offline) _sawOffline = true;
+    _countingChanged(was);
+  }
+
+  void _countingChanged(bool was) {
+    if (_counting == was) return;
+    if (_counting) {
+      _countedSince = realNowMillis();
+      _startGiveUp();
+    } else {
+      _countedMillis = _counted;
+      _countedSince = null;
+      _stopGiveUp();
     }
   }
 
@@ -122,9 +168,13 @@ class MapReadyWatchdog {
   /// session in both populations.
   void markReady() {
     if (_disposed || _ready) return;
+    final counted = _counted;
     _ready = true;
     _stop();
     if (!_gaveUp || _reported) return;
+    // The pane gave up while the device was offline, and the map came soon
+    // after it was back: the wait was the connection's.
+    if (_sawOffline && counted < _grace.inMilliseconds) return;
     _reported = true;
     // Fixed wording, carrying no elapsed time: the message is what the crash
     // backend titles and GROUPS the issue by, so a number in it would split
@@ -149,22 +199,25 @@ class MapReadyWatchdog {
   void dispose() {
     _disposed = true;
     _stop();
+    unawaited(_offlineChanges.cancel());
   }
 
-  void _start() {
-    if (_ready) return;
-    _stop();
+  void _startGrace() {
     // Not re-armed once it has fired: the operator has already been told, and
     // saying it again on every return to the pane says nothing new.
-    if (!_gaveUp) {
-      _graceTimer = Timer(_grace, () {
-        if (_ready || _disposed) return;
-        _gaveUp = true;
-        onUnavailable();
-      });
-    }
-    if (_reported) return;
-    final remaining = _giveUp - Duration(milliseconds: _visibleMillis);
+    if (_ready || _gaveUp) return;
+    _stopGrace();
+    _graceTimer = Timer(_grace, () {
+      if (_ready || _disposed) return;
+      _gaveUp = true;
+      onUnavailable();
+    });
+  }
+
+  void _startGiveUp() {
+    if (_ready || _reported) return;
+    _stopGiveUp();
+    final remaining = _giveUp - Duration(milliseconds: _countedMillis);
     _giveUpTimer = Timer(remaining.isNegative ? Duration.zero : remaining, () {
       if (_ready || _disposed || _reported) return;
       _reported = true;
@@ -172,10 +225,18 @@ class MapReadyWatchdog {
     });
   }
 
-  void _stop() {
+  void _stopGrace() {
     _graceTimer?.cancel();
     _graceTimer = null;
+  }
+
+  void _stopGiveUp() {
     _giveUpTimer?.cancel();
     _giveUpTimer = null;
+  }
+
+  void _stop() {
+    _stopGrace();
+    _stopGiveUp();
   }
 }
