@@ -17,7 +17,9 @@ In order:
    see a stripped environment, so a variable can't carry it. The hook depends
    on the file whether or not it exists, so writing, changing or deleting it
    reruns the hook; a path that names nothing fails the build.
-3. The release that `hook/native_release.json` pins, downloaded, as upstream.
+3. The release that `hook/native_release.json` pins, downloaded, as upstream
+   does, but from [Ham2K's fork](https://github.com/ham2k/maplibre-native-ffi)
+   (below) rather than from upstream's releases.
 
 A local build with no install for the target falls through to the pinned
 release. A target with neither gets no library instead of a failed build:
@@ -33,3 +35,16 @@ root property, outside the style spec, for a light fixed to the screen over
 the globe, a highlight, a shadow and a glow, drawn under the symbol layers
 (Metal only). The native map sends it with every style, so it needs an
 engine with the patch: one without it rejects the property.
+
+The fork's `halo` branch is upstream at the commit this binding comes from,
+plus the patch as `patches/mln-rs/0002-globe-shading.patch`, which upstream's
+`mise deps` applies with its own. Its *Ham2K engine release* workflow, run by
+hand with a new `halo-*` tag, builds macos-arm64, macos-x64, ios-arm64,
+ios-simulator-arm64, android-arm64, android-x64, linux-gnu-x64 and
+windows-x64 and publishes them with their index,
+`maplibre-native-c-artifacts.json`. That index is `hook/native_release.json`
+here, as downloaded: to move to a new engine, run the workflow, then replace
+the file with the new release's index. The app keeps the webview map on a
+macOS older than the engine's macOS presets' deployment target, so a new
+engine that raises it raises `_engineMinimumMacOS` in
+`app/lib/views/map/native_map_available_io.dart` with it.

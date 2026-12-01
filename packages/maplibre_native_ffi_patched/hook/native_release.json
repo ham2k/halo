@@ -1,0 +1,141 @@
+{
+  "tag": "halo-79dee41-1",
+  "schemaVersion": 0,
+  "version": "0.1.0",
+  "commit": "b8af2b227e3f1bd20e6aa0983097700ad42a4839",
+  "platforms": [
+    {
+      "id": "android-arm64",
+      "rustTarget": "aarch64-linux-android",
+      "zigTarget": "aarch64-linux-android",
+      "android": {
+        "abi": "arm64-v8a",
+        "api": 24
+      },
+      "defaultBackend": "vulkan"
+    },
+    {
+      "id": "android-x64",
+      "rustTarget": "x86_64-linux-android",
+      "zigTarget": "x86_64-linux-android",
+      "android": {
+        "abi": "x86_64",
+        "api": 24
+      },
+      "defaultBackend": "vulkan"
+    },
+    {
+      "id": "ios-arm64",
+      "rustTarget": "aarch64-apple-ios",
+      "zigTarget": "aarch64-ios",
+      "android": null,
+      "defaultBackend": "metal"
+    },
+    {
+      "id": "ios-simulator-arm64",
+      "rustTarget": "aarch64-apple-ios-sim",
+      "zigTarget": "aarch64-ios-simulator",
+      "android": null,
+      "defaultBackend": "metal"
+    },
+    {
+      "id": "linux-gnu-x64",
+      "rustTarget": "x86_64-unknown-linux-gnu",
+      "zigTarget": "x86_64-linux-gnu",
+      "android": null,
+      "defaultBackend": "vulkan"
+    },
+    {
+      "id": "macos-arm64",
+      "rustTarget": "aarch64-apple-darwin",
+      "zigTarget": "aarch64-macos",
+      "android": null,
+      "defaultBackend": "metal"
+    },
+    {
+      "id": "macos-x64",
+      "rustTarget": "x86_64-apple-darwin",
+      "zigTarget": "x86_64-macos",
+      "android": null,
+      "defaultBackend": "metal"
+    },
+    {
+      "id": "windows-x64",
+      "rustTarget": "x86_64-pc-windows-msvc",
+      "zigTarget": "x86_64-windows-msvc",
+      "android": null,
+      "defaultBackend": "vulkan"
+    }
+  ],
+  "artifacts": [
+    {
+      "platform": "android-arm64",
+      "backends": [
+        "vulkan",
+        "opengl"
+      ],
+      "archive": "maplibre-native-c-android-arm64.tar.gz",
+      "sha256": "46beae213ebd0c7859c34c843f7495901dcc32e591aa9a0c4d748c095ca8483e"
+    },
+    {
+      "platform": "android-x64",
+      "backends": [
+        "vulkan",
+        "opengl"
+      ],
+      "archive": "maplibre-native-c-android-x64.tar.gz",
+      "sha256": "f0466938db63afca01a89a14f14a16248848bb1dca3db5ffe2a428d10f173e59"
+    },
+    {
+      "platform": "ios-arm64",
+      "backends": [
+        "metal"
+      ],
+      "archive": "maplibre-native-c-ios-arm64.tar.gz",
+      "sha256": "51c033ba5df9a3a659c9c42b3ea0fde3abea53fcdc5dfbd60296a1cb3c2c2de8"
+    },
+    {
+      "platform": "ios-simulator-arm64",
+      "backends": [
+        "metal"
+      ],
+      "archive": "maplibre-native-c-ios-simulator-arm64.tar.gz",
+      "sha256": "988a990ed558fa412bc5fcd9869650468575feece2495171ea9f8472c939382a"
+    },
+    {
+      "platform": "linux-gnu-x64",
+      "backends": [
+        "vulkan",
+        "opengl"
+      ],
+      "archive": "maplibre-native-c-linux-gnu-x64.tar.gz",
+      "sha256": "0d84748120bacd17e2d8fabd1c2805593d5b4547d4441c34b1f2eadeb0a365c8"
+    },
+    {
+      "platform": "macos-arm64",
+      "backends": [
+        "metal"
+      ],
+      "archive": "maplibre-native-c-macos-arm64.tar.gz",
+      "sha256": "4b2baa4a81ea9955dc4b044e9fb5e6ed69502566e7a2cb51e7e2b5d30ce18257"
+    },
+    {
+      "platform": "macos-x64",
+      "backends": [
+        "metal"
+      ],
+      "archive": "maplibre-native-c-macos-x64.tar.gz",
+      "sha256": "dc84a4daa374b5e7d13bbd194dbd7d091adfc9ba117698902adc4abf97b55a99"
+    },
+    {
+      "platform": "windows-x64",
+      "backends": [
+        "vulkan",
+        "d3d12",
+        "opengl"
+      ],
+      "archive": "maplibre-native-c-windows-x64.tar.gz",
+      "sha256": "6cf531db160335840cec4b5b767d457fbfe0afb9d17bbaf32245999177e88e10"
+    }
+  ]
+}

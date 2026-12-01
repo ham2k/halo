@@ -14,11 +14,13 @@ import 'package:hooks/hooks.dart';
 import 'package:maplibre_native_ffi/src/internal/c/native_asset.dart';
 
 const String _defines = 'hooks.user_defines.maplibre_native_ffi';
+/// Ham2K's fork, whose releases carry the patches/mln-rs that HaLo needs
+/// (PATCH.md); upstream's lack them.
 const String _defaultReleaseUrl =
-    'https://github.com/maplibre/maplibre-native-ffi/releases/download';
+    'https://github.com/ham2k/maplibre-native-ffi/releases/download';
 
-/// The artifact index of the release that a published package downloads. The
-/// release workflow writes this file, and git ignores it.
+/// The artifact index of the pinned release: the fork's
+/// `maplibre-native-c-artifacts.json` asset, committed as published.
 const String _pinPath = 'hook/native_release.json';
 
 Future<void> main(List<String> arguments) async {
