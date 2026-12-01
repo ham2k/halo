@@ -1724,7 +1724,6 @@ class _Translations$operation$layout$zh extends Translations$operation$layout$en
 	@override String get nestedPaneTitle => '更多';
 	@override late final _Translations$operation$layout$layouts$zh layouts = _Translations$operation$layout$layouts$zh._(_root);
 	@override String get editLayout => '编辑布局';
-	@override String get saveLayout => '保存布局';
 	@override String get revertLayout => '放弃布局更改';
 	@override String get done => '完成';
 	@override String get layoutUnreadableTitle => '无法读取布局';
@@ -4899,7 +4898,6 @@ extension on TranslationsZh {
 			'operation.layout.layouts.listRecoveredTitle' => '无法读取布局名称',
 			'operation.layout.layouts.listRecoveredBody' => '无法读取此视图的布局列表。所有布局仍在，以编号代替名称。',
 			'operation.layout.editLayout' => '编辑布局',
-			'operation.layout.saveLayout' => '保存布局',
 			'operation.layout.revertLayout' => '放弃布局更改',
 			'operation.layout.done' => '完成',
 			'operation.layout.layoutUnreadableTitle' => '无法读取布局',
@@ -4916,9 +4914,9 @@ extension on TranslationsZh {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => '${panel} 无法显示：某个场景字符串长度超过 ${max} 个字符',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} 无法显示：其布局嵌套超过 ${max} 层',
 			'operation.layout.panelRenderRetry' => '重试',
+			'operation.layout.panelActionFailed' => '该面板操作失败，请重试。',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => '该面板操作失败，请重试。',
 			'operation.layout.panels.loggingDescription' => '日志和输入字段',
 			'operation.layout.panels.infoDescription' => '关于正在通联电台的信息',
 			'operation.layout.panels.spotsDescription' => '来自 DX 集群和活动项目的信号',
@@ -5430,9 +5428,9 @@ extension on TranslationsZh {
 			'loggingControls.info.noticeRareCounty' => '稀有县！',
 			'loggingControls.info.noticeOurLocation' => '设置我方县',
 			'loggingControls.info.noticeShortGrid' => '网格太短',
+			'formChrome.untitled' => '（无标题）',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '（无标题）',
 			'formChrome.showMore' => '显示更多',
 			'formChrome.showAll' => '全部显示',
 			'formChrome.showFewer' => '显示更少',
@@ -5944,9 +5942,9 @@ extension on TranslationsZh {
 			'settings.peers.screenRefresh' => '刷新列表',
 			'settings.peers.screenUnsupportedPlatform' => '此设备无法共享屏幕。macOS 可以；所有设备都能显示其他设备共享的屏幕。',
 			'settings.peers.screenUnsupportedVersion' => '共享屏幕需要 macOS 12.3 或更高版本。此设备仍可显示其他设备共享的屏幕。',
+			'settings.peers.screenNeedsPermission' => '需要您授予 macOS 屏幕录制权限，此应用才能共享屏幕。',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => '需要您授予 macOS 屏幕录制权限，此应用才能共享屏幕。',
 			'settings.peers.screenGrantPermission' => '请求权限',
 			'settings.peers.screenRelaunchAfterGranting' => '请在 系统设置 → 隐私与安全性 → 屏幕录制 中允许，然后退出并重新打开此应用——macOS 只在应用下次启动时才告知此更改。',
 			'settings.peers.screenProblem' => ({required Object error}) => '屏幕共享：${error}',
@@ -6458,9 +6456,9 @@ extension on TranslationsZh {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} 副天线，${radios} 台电台',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} 副天线，1 台电台',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 副天线，${radios} 台电台',
+			'settings.station.switchCommonPort' => '公共端',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => '公共端',
 			'settings.station.dcnAddress' => '设备地址',
 			'settings.station.dcnAddressDescription' => '模块 DIP 开关上设置的地址。同轴继电器模块出厂为 2。',
 			'settings.station.dcnAddressRequired' => '必须是 1 到 99 之间的设备地址',
@@ -6972,9 +6970,9 @@ extension on TranslationsZh {
 			'offline.retryDisabled' => '同步已关闭，因此没有可用于探测的服务。',
 			'offline.syncService' => 'Ham2K LoFi 同步',
 			'offline.retryInFlight' => '正在尝试——请稍候。',
+			'exportSettings.defaultsDescription' => '所有导出的基本设置，参考活动和其他活动分别使用各自的文件名和标题模板。每种导出类型都可以提供自己的默认设置或自定义设置。',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => '所有导出的基本设置，参考活动和其他活动分别使用各自的文件名和标题模板。每种导出类型都可以提供自己的默认设置或自定义设置。',
 			'exportSettings.referenceActivities' => '参考活动',
 			'exportSettings.otherActivities' => '其他活动',
 			'exportSettings.adifFields' => 'ADIF 字段',

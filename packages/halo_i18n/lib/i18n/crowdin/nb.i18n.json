@@ -576,7 +576,6 @@
         "listRecoveredBody": "Listen over oppsett for denne visningen kunne ikke leses. Alle oppsettene er her fortsatt, nummerert i stedet for navngitt."
       },
       "editLayout": "Rediger oppsett",
-      "saveLayout": "Lagre oppsett",
       "revertLayout": "Forkast endringer i oppsettet",
       "done": "Ferdig",
       "layoutUnreadableTitle": "Oppsettet kunne ikke leses",

@@ -1724,7 +1724,6 @@ class _Translations$operation$layout$ko extends Translations$operation$layout$en
 	@override String get nestedPaneTitle => '더보기';
 	@override late final _Translations$operation$layout$layouts$ko layouts = _Translations$operation$layout$layouts$ko._(_root);
 	@override String get editLayout => '레이아웃 편집';
-	@override String get saveLayout => '레이아웃 저장';
 	@override String get revertLayout => '레이아웃 변경 사항 버리기';
 	@override String get done => '완료';
 	@override String get layoutUnreadableTitle => '레이아웃을 읽을 수 없습니다';
@@ -4899,7 +4898,6 @@ extension on TranslationsKo {
 			'operation.layout.layouts.listRecoveredTitle' => '레이아웃 이름을 읽을 수 없습니다',
 			'operation.layout.layouts.listRecoveredBody' => '이 화면의 레이아웃 목록을 읽을 수 없습니다. 모든 레이아웃은 그대로 있으며, 이름 대신 번호로 표시됩니다.',
 			'operation.layout.editLayout' => '레이아웃 편집',
-			'operation.layout.saveLayout' => '레이아웃 저장',
 			'operation.layout.revertLayout' => '레이아웃 변경 사항 버리기',
 			'operation.layout.done' => '완료',
 			'operation.layout.layoutUnreadableTitle' => '레이아웃을 읽을 수 없습니다',
@@ -4916,9 +4914,9 @@ extension on TranslationsKo {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => '${panel}을(를) 표시할 수 없습니다: 씬 문자열이 ${max}자를 초과합니다',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel}을(를) 표시할 수 없습니다: 레이아웃의 중첩 깊이가 ${max}단계를 초과합니다',
 			'operation.layout.panelRenderRetry' => '다시 시도',
+			'operation.layout.panelActionFailed' => '패널 작업에 실패했습니다. 다시 시도하세요.',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => '패널 작업에 실패했습니다. 다시 시도하세요.',
 			'operation.layout.panels.loggingDescription' => '로그와 입력 필드',
 			'operation.layout.panels.infoDescription' => '교신 중인 무선국에 대한 정보',
 			'operation.layout.panels.spotsDescription' => '클러스터와 활동 프로그램의 스팟',
@@ -5430,9 +5428,9 @@ extension on TranslationsKo {
 			'loggingControls.info.noticeRareCounty' => '희귀 카운티!',
 			'loggingControls.info.noticeOurLocation' => '내 카운티 설정',
 			'loggingControls.info.noticeShortGrid' => '그리드가 너무 짧음',
+			'formChrome.untitled' => '(제목 없음)',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '(제목 없음)',
 			'formChrome.showMore' => '더 보기',
 			'formChrome.showAll' => '모두 보기',
 			'formChrome.showFewer' => '간략히 보기',
@@ -5944,9 +5942,9 @@ extension on TranslationsKo {
 			'settings.peers.screenRefresh' => '목록 새로고침',
 			'settings.peers.screenUnsupportedPlatform' => '이 기기는 화면을 공유할 수 없습니다. macOS는 가능하며, 모든 기기는 다른 기기가 공유한 화면을 표시할 수 있습니다.',
 			'settings.peers.screenUnsupportedVersion' => '화면 공유에는 macOS 12.3 이상이 필요합니다. 이 기기에서도 다른 기기가 공유한 화면은 표시할 수 있습니다.',
+			'settings.peers.screenNeedsPermission' => '이 앱이 화면을 공유하려면 macOS의 화면 기록 권한이 필요합니다.',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => '이 앱이 화면을 공유하려면 macOS의 화면 기록 권한이 필요합니다.',
 			'settings.peers.screenGrantPermission' => '권한 요청',
 			'settings.peers.screenRelaunchAfterGranting' => '시스템 설정의 개인정보 보호 및 보안 → 화면 기록에서 허용한 후, 이 앱을 종료하고 다시 여세요. macOS는 앱을 다시 실행해야 변경 사항을 알려줍니다.',
 			'settings.peers.screenProblem' => ({required Object error}) => '화면 공유: ${error}',
@@ -6458,9 +6456,9 @@ extension on TranslationsKo {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '안테나 ${antennas}개, 무전기 ${radios}대',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '안테나 ${antennas}개, 무전기 1대',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '안테나 1개, 무전기 ${radios}대',
+			'settings.station.switchCommonPort' => '공통',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => '공통',
 			'settings.station.dcnAddress' => '장치 주소',
 			'settings.station.dcnAddressDescription' => '모듈의 DIP 스위치에 설정된 주소. 동축 릴레이 모듈의 출고값은 2입니다.',
 			'settings.station.dcnAddressRequired' => '1에서 99 사이의 장치 주소여야 합니다',
@@ -6972,9 +6970,9 @@ extension on TranslationsKo {
 			'offline.retryDisabled' => '동기화가 꺼져 있어 확인할 대상이 없습니다.',
 			'offline.syncService' => 'Ham2K LoFi 동기화',
 			'offline.retryInFlight' => '이미 시도 중입니다. 잠시 기다리세요.',
+			'exportSettings.defaultsDescription' => '모든 내보내기의 기본 설정이며, 레퍼런스 활동과 기타 활동에 대해 별도의 파일 이름 및 제목 템플릿이 있습니다. 내보내기 유형마다 자체 기본값이나 사용자 정의 설정을 제공할 수 있습니다.',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => '모든 내보내기의 기본 설정이며, 레퍼런스 활동과 기타 활동에 대해 별도의 파일 이름 및 제목 템플릿이 있습니다. 내보내기 유형마다 자체 기본값이나 사용자 정의 설정을 제공할 수 있습니다.',
 			'exportSettings.referenceActivities' => '레퍼런스 활동',
 			'exportSettings.otherActivities' => '기타 활동',
 			'exportSettings.adifFields' => 'ADIF 필드',

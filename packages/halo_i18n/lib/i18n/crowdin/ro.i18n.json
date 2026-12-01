@@ -576,7 +576,6 @@
         "listRecoveredBody": "Lista de aranjamente a acestei vizualizări nu a putut fi citită. Toate aranjamentele sunt încă aici, numerotate în locul numelui."
       },
       "editLayout": "Editează aranjamentul",
-      "saveLayout": "Salvează aranjamentul",
       "revertLayout": "Renunță la modificările de aranjament",
       "done": "Gata",
       "layoutUnreadableTitle": "Aranjamentul nu a putut fi citit",

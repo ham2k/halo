@@ -576,7 +576,6 @@
         "listRecoveredBody": "このビューのレイアウト一覧を読み込めませんでした。レイアウト自体はすべて残っており、名前の代わりに番号が付いています。"
       },
       "editLayout": "レイアウトを編集",
-      "saveLayout": "レイアウトを保存",
       "revertLayout": "レイアウトの変更を破棄",
       "done": "完了",
       "layoutUnreadableTitle": "レイアウトを読み込めませんでした",

@@ -1724,7 +1724,6 @@ class _Translations$operation$layout$nb extends Translations$operation$layout$en
 	@override String get nestedPaneTitle => 'Mer';
 	@override late final _Translations$operation$layout$layouts$nb layouts = _Translations$operation$layout$layouts$nb._(_root);
 	@override String get editLayout => 'Rediger oppsett';
-	@override String get saveLayout => 'Lagre oppsett';
 	@override String get revertLayout => 'Forkast endringer i oppsettet';
 	@override String get done => 'Ferdig';
 	@override String get layoutUnreadableTitle => 'Oppsettet kunne ikke leses';
@@ -4899,7 +4898,6 @@ extension on TranslationsNb {
 			'operation.layout.layouts.listRecoveredTitle' => 'Oppsettnavnene kunne ikke leses',
 			'operation.layout.layouts.listRecoveredBody' => 'Listen over oppsett for denne visningen kunne ikke leses. Alle oppsettene er her fortsatt, nummerert i stedet for navngitt.',
 			'operation.layout.editLayout' => 'Rediger oppsett',
-			'operation.layout.saveLayout' => 'Lagre oppsett',
 			'operation.layout.revertLayout' => 'Forkast endringer i oppsettet',
 			'operation.layout.done' => 'Ferdig',
 			'operation.layout.layoutUnreadableTitle' => 'Oppsettet kunne ikke leses',
@@ -4916,9 +4914,9 @@ extension on TranslationsNb {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => '${panel} kunne ikke vises: en scenestreng er lengre enn ${max} tegn',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} kunne ikke vises: oppsettet er nøstet mer enn ${max} nivåer dypt',
 			'operation.layout.panelRenderRetry' => 'Prøv igjen',
+			'operation.layout.panelActionFailed' => 'Panelhandlingen mislyktes. Prøv igjen.',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => 'Panelhandlingen mislyktes. Prøv igjen.',
 			'operation.layout.panels.loggingDescription' => 'Loggen og registreringsfeltene',
 			'operation.layout.panels.infoDescription' => 'Det vi vet om stasjonen vi har kontakt med',
 			'operation.layout.panels.spotsDescription' => 'Spotter fra clusterne og aktivitetsprogrammene',
@@ -5430,9 +5428,9 @@ extension on TranslationsNb {
 			'loggingControls.info.noticeRareCounty' => 'Sjeldent fylke!',
 			'loggingControls.info.noticeOurLocation' => 'Angi vårt fylke',
 			'loggingControls.info.noticeShortGrid' => 'Rutenett for kort',
+			'formChrome.untitled' => '(uten tittel)',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '(uten tittel)',
 			'formChrome.showMore' => 'Vis mer',
 			'formChrome.showAll' => 'Vis alle',
 			'formChrome.showFewer' => 'Vis færre',
@@ -5944,9 +5942,9 @@ extension on TranslationsNb {
 			'settings.peers.screenRefresh' => 'Oppdater listen',
 			'settings.peers.screenUnsupportedPlatform' => 'Denne enheten kan ikke dele skjermen sin. macOS kan det; alle enheter kan vise en skjerm som deles av en annen.',
 			'settings.peers.screenUnsupportedVersion' => 'Skjermdeling krever macOS 12.3 eller nyere. Denne enheten kan likevel vise en skjerm som deles av en annen.',
+			'settings.peers.screenNeedsPermission' => 'macOS trenger tillatelsen din til å ta opp skjermen før denne appen kan dele en.',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => 'macOS trenger tillatelsen din til å ta opp skjermen før denne appen kan dele en.',
 			'settings.peers.screenGrantPermission' => 'Be om tillatelse',
 			'settings.peers.screenRelaunchAfterGranting' => 'Tillat det i Systeminnstillinger under Personvern og sikkerhet → Skjermopptak, og avslutt og åpne denne appen på nytt — macOS forteller bare en app om endringen neste gang den starter.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Skjermdeling: ${error}',
@@ -6458,9 +6456,9 @@ extension on TranslationsNb {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} antenner, ${radios} radioer',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antenner, 1 radio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenne, ${radios} radioer',
+			'settings.station.switchCommonPort' => 'Felles',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => 'Felles',
 			'settings.station.dcnAddress' => 'Enhetsadresse',
 			'settings.station.dcnAddressDescription' => 'Adressen som er satt med DIP-bryterne på modulen. En koaksrelémodul leveres fra fabrikken med 2.',
 			'settings.station.dcnAddressRequired' => 'Må være en enhetsadresse fra 1 til 99',
@@ -6972,9 +6970,9 @@ extension on TranslationsNb {
 			'offline.retryDisabled' => 'Synkronisering er slått av, så det finnes ingenting å teste med.',
 			'offline.syncService' => 'Ham2K LoFi-synkronisering',
 			'offline.retryInFlight' => 'Prøver allerede — vent litt.',
+			'exportSettings.defaultsDescription' => 'Grunninnstillinger for alle eksporter, med egne maler for filnavn og tittel for referanseaktiviteter og andre aktiviteter. Hver eksporttype kan ha sine egne standarder eller tilpassede innstillinger.',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => 'Grunninnstillinger for alle eksporter, med egne maler for filnavn og tittel for referanseaktiviteter og andre aktiviteter. Hver eksporttype kan ha sine egne standarder eller tilpassede innstillinger.',
 			'exportSettings.referenceActivities' => 'Referanseaktiviteter',
 			'exportSettings.otherActivities' => 'Andre aktiviteter',
 			'exportSettings.adifFields' => 'ADIF-felt',

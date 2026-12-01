@@ -576,7 +576,6 @@
         "listRecoveredBody": "La liste des dispositions de cette vue n'a pas pu être lue. Toutes les dispositions sont encore là, numérotées à la place de leur nom."
       },
       "editLayout": "Modifier la disposition",
-      "saveLayout": "Enregistrer la disposition",
       "revertLayout": "Abandonner les modifications de disposition",
       "done": "Terminé",
       "layoutUnreadableTitle": "Disposition illisible",

@@ -1724,7 +1724,6 @@ class _Translations$operation$layout$de extends Translations$operation$layout$en
 	@override String get nestedPaneTitle => 'Mehr';
 	@override late final _Translations$operation$layout$layouts$de layouts = _Translations$operation$layout$layouts$de._(_root);
 	@override String get editLayout => 'Layout bearbeiten';
-	@override String get saveLayout => 'Layout speichern';
 	@override String get revertLayout => 'Layout-Änderungen verwerfen';
 	@override String get done => 'Fertig';
 	@override String get layoutUnreadableTitle => 'Layout konnte nicht gelesen werden';
@@ -4899,7 +4898,6 @@ extension on TranslationsDe {
 			'operation.layout.layouts.listRecoveredTitle' => 'Layoutnamen konnten nicht gelesen werden',
 			'operation.layout.layouts.listRecoveredBody' => 'Die Layoutliste dieser Ansicht konnte nicht gelesen werden. Alle Layouts sind noch da, nummeriert statt benannt.',
 			'operation.layout.editLayout' => 'Layout bearbeiten',
-			'operation.layout.saveLayout' => 'Layout speichern',
 			'operation.layout.revertLayout' => 'Layout-Änderungen verwerfen',
 			'operation.layout.done' => 'Fertig',
 			'operation.layout.layoutUnreadableTitle' => 'Layout konnte nicht gelesen werden',
@@ -4916,9 +4914,9 @@ extension on TranslationsDe {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => '${panel} konnte nicht angezeigt werden: ein Text in der Szene ist länger als ${max} Zeichen',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} konnte nicht angezeigt werden: sein Layout ist mehr als ${max} Stufen tief verschachtelt',
 			'operation.layout.panelRenderRetry' => 'Erneut versuchen',
+			'operation.layout.panelActionFailed' => 'Diese Panel-Aktion ist fehlgeschlagen. Versuche es erneut.',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => 'Diese Panel-Aktion ist fehlgeschlagen. Versuche es erneut.',
 			'operation.layout.panels.loggingDescription' => 'Das Log und die Eingabefelder',
 			'operation.layout.panels.infoDescription' => 'Was wir über die gearbeitete Station wissen',
 			'operation.layout.panels.spotsDescription' => 'Spots von Clustern und Aktivitätsprogrammen',
@@ -5430,9 +5428,9 @@ extension on TranslationsDe {
 			'loggingControls.info.noticeRareCounty' => 'Seltener Landkreis!',
 			'loggingControls.info.noticeOurLocation' => 'Unseren Landkreis setzen',
 			'loggingControls.info.noticeShortGrid' => 'Locator zu kurz',
+			'formChrome.untitled' => '(ohne Titel)',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '(ohne Titel)',
 			'formChrome.showMore' => 'Mehr anzeigen',
 			'formChrome.showAll' => 'Alle anzeigen',
 			'formChrome.showFewer' => 'Weniger anzeigen',
@@ -5944,9 +5942,9 @@ extension on TranslationsDe {
 			'settings.peers.screenRefresh' => 'Liste aktualisieren',
 			'settings.peers.screenUnsupportedPlatform' => 'Dieses Gerät kann seinen Bildschirm nicht teilen. macOS kann das; jedes Gerät kann einen von einem anderen geteilten Bildschirm anzeigen.',
 			'settings.peers.screenUnsupportedVersion' => 'Bildschirmfreigabe erfordert macOS 12.3 oder neuer. Dieses Gerät kann aber einen von einem anderen geteilten Bildschirm anzeigen.',
+			'settings.peers.screenNeedsPermission' => 'macOS braucht deine Erlaubnis zur Bildschirmaufnahme, bevor diese App einen Bildschirm teilen kann.',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => 'macOS braucht deine Erlaubnis zur Bildschirmaufnahme, bevor diese App einen Bildschirm teilen kann.',
 			'settings.peers.screenGrantPermission' => 'Um Erlaubnis bitten',
 			'settings.peers.screenRelaunchAfterGranting' => 'Erlaube es in den Systemeinstellungen unter Datenschutz & Sicherheit → Bildschirmaufnahme, beende dann diese App und öffne sie neu — macOS teilt einer App die Änderung erst beim nächsten Start mit.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Bildschirmfreigabe: ${error}',
@@ -6458,9 +6456,9 @@ extension on TranslationsDe {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} Antennen, ${radios} Funkgeräte',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} Antennen, 1 Funkgerät',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 Antenne, ${radios} Funkgeräte',
+			'settings.station.switchCommonPort' => 'Gemeinsam',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => 'Gemeinsam',
 			'settings.station.dcnAddress' => 'Geräteadresse',
 			'settings.station.dcnAddressDescription' => 'Die an den DIP-Schaltern des Moduls eingestellte Adresse. Ein Koax-Relaismodul ist ab Werk auf 2 eingestellt.',
 			'settings.station.dcnAddressRequired' => 'Muss eine Geräteadresse von 1 bis 99 sein',
@@ -6972,9 +6970,9 @@ extension on TranslationsDe {
 			'offline.retryDisabled' => 'Sync ist ausgeschaltet, daher gibt es nichts zum Prüfen.',
 			'offline.syncService' => 'Ham2K LoFi Sync',
 			'offline.retryInFlight' => 'Versuche bereits — einen Moment.',
+			'exportSettings.defaultsDescription' => 'Grundeinstellungen für alle Exporte, mit getrennten Vorlagen für Dateiname und Titel für Referenzaktivitäten und andere Aktivitäten. Jede Exportart kann eigene Standardwerte oder benutzerdefinierte Einstellungen haben.',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => 'Grundeinstellungen für alle Exporte, mit getrennten Vorlagen für Dateiname und Titel für Referenzaktivitäten und andere Aktivitäten. Jede Exportart kann eigene Standardwerte oder benutzerdefinierte Einstellungen haben.',
 			'exportSettings.referenceActivities' => 'Referenzaktivitäten',
 			'exportSettings.otherActivities' => 'Andere Aktivitäten',
 			'exportSettings.adifFields' => 'ADIF-Felder',

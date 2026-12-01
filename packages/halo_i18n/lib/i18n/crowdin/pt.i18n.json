@@ -576,7 +576,6 @@
         "listRecoveredBody": "Não foi possível ler a lista de disposições desta vista. Todas as disposições continuam aqui, numeradas em vez de nomeadas."
       },
       "editLayout": "Editar Disposição",
-      "saveLayout": "Guardar Disposição",
       "revertLayout": "Descartar alterações à disposição",
       "done": "Concluído",
       "layoutUnreadableTitle": "Não foi possível ler a disposição",

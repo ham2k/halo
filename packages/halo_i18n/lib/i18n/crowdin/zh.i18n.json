@@ -576,7 +576,6 @@
         "listRecoveredBody": "无法读取此视图的布局列表。所有布局仍在，以编号代替名称。"
       },
       "editLayout": "编辑布局",
-      "saveLayout": "保存布局",
       "revertLayout": "放弃布局更改",
       "done": "完成",
       "layoutUnreadableTitle": "无法读取布局",

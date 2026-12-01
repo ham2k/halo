@@ -4480,9 +4480,6 @@ class Translations$operation$layout$en {
 	/// en: 'Editing'
 	String get editingLayoutShort => 'Editing';
 
-	/// en: 'Save Layout'
-	String get saveLayout => 'Save Layout';
-
 	/// en: 'Discard layout changes'
 	String get revertLayout => 'Discard layout changes';
 
@@ -13487,7 +13484,6 @@ extension on Translations {
 			'operation.layout.editLayout' => 'Edit Layout',
 			'operation.layout.editingLayout' => 'Editing Layout',
 			'operation.layout.editingLayoutShort' => 'Editing',
-			'operation.layout.saveLayout' => 'Save Layout',
 			'operation.layout.revertLayout' => 'Discard layout changes',
 			'operation.layout.done' => 'Done',
 			'operation.layout.layoutUnreadableTitle' => 'Layout couldn\'t be read',
@@ -13901,9 +13897,9 @@ extension on Translations {
 			'map.postcard.saveToPhotos' => 'Save to Photos',
 			'map.postcard.saveToGallery' => 'Save to Gallery',
 			'map.postcard.saveToFiles' => 'Save to Files…',
+			'map.postcard.savedToPhotos' => 'Saved to Photos',
 			_ => null,
 		} ?? switch (path) {
-			'map.postcard.savedToPhotos' => 'Saved to Photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'Saved ${count} images to Photos',
 			'map.postcard.savedToGallery' => 'Saved to the gallery',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'Saved ${count} images to the gallery',
@@ -14415,9 +14411,9 @@ extension on Translations {
 			'settings.radio.units.kHzPerSecond' => 'kHz/s',
 			'settings.radio.units.hz' => 'Hz',
 			'settings.radio.pttKey.title' => 'Control PTT with Keyboard',
+			'settings.radio.pttKey.modes.off' => 'No',
 			_ => null,
 		} ?? switch (path) {
-			'settings.radio.pttKey.modes.off' => 'No',
 			'settings.radio.pttKey.modes.toggle' => 'Toggle',
 			'settings.radio.pttKey.modes.hold' => 'Hold',
 			'settings.radio.pttKey.descriptions.off' => 'The keyboard does not key the radio.',
@@ -14929,9 +14925,9 @@ extension on Translations {
 			'settings.station.reportModel' => 'Model',
 			'settings.station.reportModelDescription' => 'The model, as the radio itself calls it — "IC-7300", "FT-991A".',
 			'settings.station.reportModelRequired' => 'A model is required',
+			'settings.station.reportOutcome' => 'How did it go?',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.reportOutcome' => 'How did it go?',
 			'settings.station.reportOutcomeWorks' => 'Worked well',
 			'settings.station.reportOutcomeIssues' => 'Worked, with issues',
 			'settings.station.reportOutcomeFails' => 'Didn\'t work at all',
@@ -15443,9 +15439,9 @@ extension on Translations {
 			'settings.station.midi.codings.absolute' => 'Absolute knob',
 			'settings.station.midi.step' => 'Step',
 			'settings.station.midi.stepCw' => 'CW step',
+			'settings.station.midi.pttHold' => 'Hold',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.midi.pttHold' => 'Hold',
 			'settings.station.midi.pttToggle' => 'Toggle',
 			'settings.station.midi.pttMode' => 'PTT mode',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} settings',
@@ -15957,9 +15953,9 @@ extension on Translations {
 			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
+			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			_ => null,
 		} ?? switch (path) {
-			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'Imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
 			'sets.problemUnreadable' => 'it is not a set file',

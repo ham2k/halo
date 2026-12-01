@@ -1724,7 +1724,6 @@ class _Translations$operation$layout$ca extends Translations$operation$layout$en
 	@override String get nestedPaneTitle => 'Més';
 	@override late final _Translations$operation$layout$layouts$ca layouts = _Translations$operation$layout$layouts$ca._(_root);
 	@override String get editLayout => 'Edita la disposició';
-	@override String get saveLayout => 'Desa la disposició';
 	@override String get revertLayout => 'Descarta els canvis de disposició';
 	@override String get done => 'Fet';
 	@override String get layoutUnreadableTitle => 'No s\'ha pogut llegir la disposició';
@@ -4899,7 +4898,6 @@ extension on TranslationsCa {
 			'operation.layout.layouts.listRecoveredTitle' => 'No s\'han pogut llegir els noms de les disposicions',
 			'operation.layout.layouts.listRecoveredBody' => 'No s\'ha pogut llegir la llista de disposicions d\'aquesta vista. Totes les disposicions encara hi són, numerades en lloc del nom.',
 			'operation.layout.editLayout' => 'Edita la disposició',
-			'operation.layout.saveLayout' => 'Desa la disposició',
 			'operation.layout.revertLayout' => 'Descarta els canvis de disposició',
 			'operation.layout.done' => 'Fet',
 			'operation.layout.layoutUnreadableTitle' => 'No s\'ha pogut llegir la disposició',
@@ -4916,9 +4914,9 @@ extension on TranslationsCa {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => 'No s\'ha pogut mostrar ${panel}: una cadena de l\'escena té més de ${max} caràcters',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => 'No s\'ha pogut mostrar ${panel}: la seva disposició té més de ${max} nivells d\'imbricació',
 			'operation.layout.panelRenderRetry' => 'Torna-ho a provar',
+			'operation.layout.panelActionFailed' => 'L\'acció del panell ha fallat. Torna-ho a provar.',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => 'L\'acció del panell ha fallat. Torna-ho a provar.',
 			'operation.layout.panels.loggingDescription' => 'El registre i els camps d\'entrada',
 			'operation.layout.panels.infoDescription' => 'El que sabem de l\'estació amb qui contactem',
 			'operation.layout.panels.spotsDescription' => 'Anuncis dels clústers i dels programes d\'activitats',
@@ -5430,9 +5428,9 @@ extension on TranslationsCa {
 			'loggingControls.info.noticeRareCounty' => 'Comtat rar!',
 			'loggingControls.info.noticeOurLocation' => 'Defineix el nostre comtat',
 			'loggingControls.info.noticeShortGrid' => 'Graella massa curta',
+			'formChrome.untitled' => '(sense títol)',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '(sense títol)',
 			'formChrome.showMore' => 'Mostra\'n més',
 			'formChrome.showAll' => 'Mostra-ho tot',
 			'formChrome.showFewer' => 'Mostra\'n menys',
@@ -5944,9 +5942,9 @@ extension on TranslationsCa {
 			'settings.peers.screenRefresh' => 'Actualitza la llista',
 			'settings.peers.screenUnsupportedPlatform' => 'Aquest dispositiu no pot compartir la seva pantalla. macOS sí que pot; qualsevol dispositiu pot mostrar-ne una compartida per un altre.',
 			'settings.peers.screenUnsupportedVersion' => 'Compartir una pantalla requereix macOS 12.3 o posterior. Aquest dispositiu encara pot mostrar una pantalla compartida per un altre.',
+			'settings.peers.screenNeedsPermission' => 'macOS necessita el teu permís per gravar la pantalla abans que aquesta aplicació en pugui compartir una.',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => 'macOS necessita el teu permís per gravar la pantalla abans que aquesta aplicació en pugui compartir una.',
 			'settings.peers.screenGrantPermission' => 'Demana permís',
 			'settings.peers.screenRelaunchAfterGranting' => 'Permet-ho a Configuració del Sistema, a Privacitat i seguretat → Gravació de pantalla, i després surt i torna a obrir aquesta aplicació: macOS només informa una aplicació del canvi en el següent inici.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Compartició de pantalla: ${error}',
@@ -6458,9 +6456,9 @@ extension on TranslationsCa {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} antenes, ${radios} ràdios',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antenes, 1 ràdio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antena, ${radios} ràdios',
+			'settings.station.switchCommonPort' => 'Comú',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => 'Comú',
 			'settings.station.dcnAddress' => 'Adreça del dispositiu',
 			'settings.station.dcnAddressDescription' => 'L\'adreça configurada als interruptors DIP del mòdul. Un mòdul de relé coaxial surt de fàbrica amb el 2.',
 			'settings.station.dcnAddressRequired' => 'Ha de ser una adreça de dispositiu de l\'1 al 99',
@@ -6972,9 +6970,9 @@ extension on TranslationsCa {
 			'offline.retryDisabled' => 'La sincronització està desactivada, així que no hi ha res amb què comprovar-ho.',
 			'offline.syncService' => 'Sincronització LoFi de Ham2K',
 			'offline.retryInFlight' => 'Ja s\'està provant — espera.',
+			'exportSettings.defaultsDescription' => 'Configuració base per a totes les exportacions, amb plantilles de nom de fitxer i de títol separades per a activitats de referència i altres activitats. Cada tipus d\'exportació pot tenir els seus propis valors per defecte o una configuració personalitzada.',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => 'Configuració base per a totes les exportacions, amb plantilles de nom de fitxer i de títol separades per a activitats de referència i altres activitats. Cada tipus d\'exportació pot tenir els seus propis valors per defecte o una configuració personalitzada.',
 			'exportSettings.referenceActivities' => 'Activitats de referència',
 			'exportSettings.otherActivities' => 'Altres activitats',
 			'exportSettings.adifFields' => 'Camps ADIF',

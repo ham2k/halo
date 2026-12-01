@@ -576,7 +576,6 @@
         "listRecoveredBody": "Seznam rozložení tohoto zobrazení nelze přečíst. Všechna rozložení jsou stále k dispozici, místo názvu mají číslo."
       },
       "editLayout": "Upravit rozložení",
-      "saveLayout": "Uložit rozložení",
       "revertLayout": "Zahodit změny rozložení",
       "done": "Hotovo",
       "layoutUnreadableTitle": "Rozložení nelze přečíst",

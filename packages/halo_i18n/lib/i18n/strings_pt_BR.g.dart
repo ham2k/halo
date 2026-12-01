@@ -1725,7 +1725,6 @@ class _Translations$operation$layout$pt_BR extends Translations$operation$layout
 	@override String get nestedPaneTitle => 'Mais';
 	@override late final _Translations$operation$layout$layouts$pt_BR layouts = _Translations$operation$layout$layouts$pt_BR._(_root);
 	@override String get editLayout => 'Editar layout';
-	@override String get saveLayout => 'Salvar layout';
 	@override String get revertLayout => 'Descartar alterações do layout';
 	@override String get done => 'Concluído';
 	@override String get layoutUnreadableTitle => 'Não foi possível ler o layout';
@@ -4900,7 +4899,6 @@ extension on TranslationsPtBr {
 			'operation.layout.layouts.listRecoveredTitle' => 'Não foi possível ler os nomes dos layouts',
 			'operation.layout.layouts.listRecoveredBody' => 'Não foi possível ler a lista de layouts desta visualização. Todos os layouts continuam aqui, numerados no lugar do nome.',
 			'operation.layout.editLayout' => 'Editar layout',
-			'operation.layout.saveLayout' => 'Salvar layout',
 			'operation.layout.revertLayout' => 'Descartar alterações do layout',
 			'operation.layout.done' => 'Concluído',
 			'operation.layout.layoutUnreadableTitle' => 'Não foi possível ler o layout',
@@ -4917,9 +4915,9 @@ extension on TranslationsPtBr {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => 'Não foi possível exibir ${panel}: uma string da cena tem mais de ${max} caracteres',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => 'Não foi possível exibir ${panel}: o layout dele aninha mais de ${max} níveis',
 			'operation.layout.panelRenderRetry' => 'Tentar novamente',
+			'operation.layout.panelActionFailed' => 'A ação do painel falhou. Tente novamente.',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => 'A ação do painel falhou. Tente novamente.',
 			'operation.layout.panels.loggingDescription' => 'O log e os campos de entrada',
 			'operation.layout.panels.infoDescription' => 'O que sabemos sobre a estação contatada',
 			'operation.layout.panels.spotsDescription' => 'Spots dos clusters e dos programas de atividades',
@@ -5431,9 +5429,9 @@ extension on TranslationsPtBr {
 			'loggingControls.info.noticeRareCounty' => 'Condado raro!',
 			'loggingControls.info.noticeOurLocation' => 'Defina nosso condado',
 			'loggingControls.info.noticeShortGrid' => 'Grid muito curto',
+			'formChrome.untitled' => '(sem título)',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '(sem título)',
 			'formChrome.showMore' => 'Mostrar mais',
 			'formChrome.showAll' => 'Mostrar tudo',
 			'formChrome.showFewer' => 'Mostrar menos',
@@ -5945,9 +5943,9 @@ extension on TranslationsPtBr {
 			'settings.peers.screenRefresh' => 'Atualizar a lista',
 			'settings.peers.screenUnsupportedPlatform' => 'Este dispositivo não pode compartilhar a tela. O macOS pode; qualquer dispositivo pode mostrar uma tela compartilhada por outro.',
 			'settings.peers.screenUnsupportedVersion' => 'Compartilhar uma tela requer macOS 12.3 ou posterior. Este dispositivo ainda pode mostrar uma tela compartilhada por outro.',
+			'settings.peers.screenNeedsPermission' => 'O macOS precisa da sua permissão para gravar a tela antes que este app possa compartilhar uma.',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => 'O macOS precisa da sua permissão para gravar a tela antes que este app possa compartilhar uma.',
 			'settings.peers.screenGrantPermission' => 'Pedir permissão',
 			'settings.peers.screenRelaunchAfterGranting' => 'Permita em Ajustes do Sistema, em Privacidade e Segurança → Gravação de Tela, depois feche e reabra este app — o macOS só informa a mudança a um app na próxima vez que ele é aberto.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Compartilhamento de tela: ${error}',
@@ -6459,9 +6457,9 @@ extension on TranslationsPtBr {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} antenas, ${radios} rádios',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antenas, 1 rádio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antena, ${radios} rádios',
+			'settings.station.switchCommonPort' => 'Comum',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => 'Comum',
 			'settings.station.dcnAddress' => 'Endereço do dispositivo',
 			'settings.station.dcnAddressDescription' => 'O endereço definido nas chaves DIP do módulo. Um módulo de relé coaxial sai de fábrica com 2.',
 			'settings.station.dcnAddressRequired' => 'Deve ser um endereço de dispositivo de 1 a 99',
@@ -6973,9 +6971,9 @@ extension on TranslationsPtBr {
 			'offline.retryDisabled' => 'A sincronização está desligada, então não há com o que testar.',
 			'offline.syncService' => 'Sincronização Ham2K LoFi',
 			'offline.retryInFlight' => 'Já está tentando — aguarde.',
+			'exportSettings.defaultsDescription' => 'Configurações base para todas as exportações, com modelos separados de nome de arquivo e título para atividades de referência e outras atividades. Cada tipo de exportação pode fornecer seus próprios padrões ou configurações personalizadas.',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => 'Configurações base para todas as exportações, com modelos separados de nome de arquivo e título para atividades de referência e outras atividades. Cada tipo de exportação pode fornecer seus próprios padrões ou configurações personalizadas.',
 			'exportSettings.referenceActivities' => 'Atividades de referência',
 			'exportSettings.otherActivities' => 'Outras atividades',
 			'exportSettings.adifFields' => 'Campos ADIF',

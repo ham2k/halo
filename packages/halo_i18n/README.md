@@ -16,8 +16,8 @@ taking label bags), and the packages the app's services are being moved into.
 
 | Files | Owner |
 | --- | --- |
-| `lib/i18n/en.i18n.json` | Developers. The only file edited by hand. |
-| `lib/i18n/crowdin/<code>.i18n.json` | [Crowdin](https://crowdin.com). Every other language, Spanish included; never edited here. |
+| `lib/i18n/en.i18n.json` | Developers. The only file edited by hand, apart from removing a string. |
+| `lib/i18n/crowdin/<code>.i18n.json` | [Crowdin](https://crowdin.com). Every other language, Spanish included; never edited here, apart from removing a string. |
 | `lib/i18n/hidden/{cw,qrp,qro}.i18n.json` | `tool/generate_hidden_locales.dart`, from English. |
 
 A string missing from a language reads in English, so a new English string
@@ -41,6 +41,12 @@ That writes the hidden locales and runs `dart run slang`. The generated
 run that loads them regenerates first, and the full gate fails when the files
 on disk were behind their sources, so a source edit without the regeneration
 cannot reach `main`.
+
+Removing a string is the one edit that reaches past English: delete its key
+from `en.i18n.json` and from every `crowdin/<code>.i18n.json` in the same
+change. A translation that still has the key generates an override of a
+getter English no longer declares, which `dart analyze` flags for each
+language, and the next Crowdin pull drops it again anyway.
 
 ## Crowdin
 

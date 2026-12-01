@@ -1724,7 +1724,6 @@ class _Translations$operation$layout$sk extends Translations$operation$layout$en
 	@override String get nestedPaneTitle => 'Viac';
 	@override late final _Translations$operation$layout$layouts$sk layouts = _Translations$operation$layout$layouts$sk._(_root);
 	@override String get editLayout => 'Upraviť rozloženie';
-	@override String get saveLayout => 'Uložiť rozloženie';
 	@override String get revertLayout => 'Zahodiť zmeny rozloženia';
 	@override String get done => 'Hotovo';
 	@override String get layoutUnreadableTitle => 'Rozloženie sa nepodarilo prečítať';
@@ -4899,7 +4898,6 @@ extension on TranslationsSk {
 			'operation.layout.layouts.listRecoveredTitle' => 'Názvy rozložení sa nepodarilo prečítať',
 			'operation.layout.layouts.listRecoveredBody' => 'Zoznam rozložení tohto zobrazenia sa nepodarilo prečítať. Všetky rozloženia tu stále sú, namiesto názvu majú číslo.',
 			'operation.layout.editLayout' => 'Upraviť rozloženie',
-			'operation.layout.saveLayout' => 'Uložiť rozloženie',
 			'operation.layout.revertLayout' => 'Zahodiť zmeny rozloženia',
 			'operation.layout.done' => 'Hotovo',
 			'operation.layout.layoutUnreadableTitle' => 'Rozloženie sa nepodarilo prečítať',
@@ -4916,9 +4914,9 @@ extension on TranslationsSk {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => '${panel} sa nepodarilo zobraziť: reťazec scény je dlhší ako ${max} znakov',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} sa nepodarilo zobraziť: jeho rozloženie je vnorené hlbšie ako ${max} úrovní',
 			'operation.layout.panelRenderRetry' => 'Skúsiť znova',
+			'operation.layout.panelActionFailed' => 'Akcia panelu zlyhala. Skúste to znova.',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => 'Akcia panelu zlyhala. Skúste to znova.',
 			'operation.layout.panels.loggingDescription' => 'Denník a vstupné polia',
 			'operation.layout.panels.infoDescription' => 'Čo vieme o protistanici',
 			'operation.layout.panels.spotsDescription' => 'Spoty z clustrov a aktivačných programov',
@@ -5430,9 +5428,9 @@ extension on TranslationsSk {
 			'loggingControls.info.noticeRareCounty' => 'Vzácny kraj!',
 			'loggingControls.info.noticeOurLocation' => 'Nastavte náš kraj',
 			'loggingControls.info.noticeShortGrid' => 'Lokátor je príliš krátky',
+			'formChrome.untitled' => '(bez názvu)',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '(bez názvu)',
 			'formChrome.showMore' => 'Zobraziť viac',
 			'formChrome.showAll' => 'Zobraziť všetko',
 			'formChrome.showFewer' => 'Zobraziť menej',
@@ -5944,9 +5942,9 @@ extension on TranslationsSk {
 			'settings.peers.screenRefresh' => 'Obnoviť zoznam',
 			'settings.peers.screenUnsupportedPlatform' => 'Toto zariadenie nemôže zdieľať svoju obrazovku. macOS to dokáže; každé zariadenie môže zobraziť obrazovku zdieľanú iným.',
 			'settings.peers.screenUnsupportedVersion' => 'Zdieľanie obrazovky vyžaduje macOS 12.3 alebo novší. Toto zariadenie môže stále zobraziť obrazovku zdieľanú iným.',
+			'settings.peers.screenNeedsPermission' => 'macOS potrebuje vaše povolenie na nahrávanie obrazovky, aby ju táto aplikácia mohla zdieľať.',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => 'macOS potrebuje vaše povolenie na nahrávanie obrazovky, aby ju táto aplikácia mohla zdieľať.',
 			'settings.peers.screenGrantPermission' => 'Požiadať o povolenie',
 			'settings.peers.screenRelaunchAfterGranting' => 'Povoľte to v Systémových nastaveniach v časti Súkromie a bezpečnosť → Nahrávanie obrazovky, potom túto aplikáciu ukončite a znova otvorte — macOS informuje aplikáciu o zmene až pri ďalšom spustení.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Zdieľanie obrazovky: ${error}',
@@ -6458,9 +6456,9 @@ extension on TranslationsSk {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => 'Antény: ${antennas}, rádiostanice: ${radios}',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => 'Antény: ${antennas}, 1 rádiostanica',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 anténa, rádiostanice: ${radios}',
+			'settings.station.switchCommonPort' => 'Spoločný',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => 'Spoločný',
 			'settings.station.dcnAddress' => 'Adresa zariadenia',
 			'settings.station.dcnAddressDescription' => 'Adresa nastavená na DIP prepínačoch modulu. Modul koaxiálneho relé sa z výroby dodáva s adresou 2.',
 			'settings.station.dcnAddressRequired' => 'Musí byť adresa zariadenia od 1 do 99',
@@ -6972,9 +6970,9 @@ extension on TranslationsSk {
 			'offline.retryDisabled' => 'Synchronizácia je vypnutá, takže nie je čím otestovať.',
 			'offline.syncService' => 'Synchronizácia Ham2K LoFi',
 			'offline.retryInFlight' => 'Už sa to skúša — vydržte.',
+			'exportSettings.defaultsDescription' => 'Základné nastavenia pre všetky exporty so samostatnými šablónami názvu súboru a titulu pre referenčné aktivity a ostatné aktivity. Každý typ exportu môže mať vlastné predvolené alebo vlastné nastavenia.',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => 'Základné nastavenia pre všetky exporty so samostatnými šablónami názvu súboru a titulu pre referenčné aktivity a ostatné aktivity. Každý typ exportu môže mať vlastné predvolené alebo vlastné nastavenia.',
 			'exportSettings.referenceActivities' => 'Referenčné aktivity',
 			'exportSettings.otherActivities' => 'Ostatné aktivity',
 			'exportSettings.adifFields' => 'Polia ADIF',

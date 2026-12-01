@@ -576,7 +576,6 @@
         "listRecoveredBody": "Die Layoutliste dieser Ansicht konnte nicht gelesen werden. Alle Layouts sind noch da, nummeriert statt benannt."
       },
       "editLayout": "Layout bearbeiten",
-      "saveLayout": "Layout speichern",
       "revertLayout": "Layout-Änderungen verwerfen",
       "done": "Fertig",
       "layoutUnreadableTitle": "Layout konnte nicht gelesen werden",

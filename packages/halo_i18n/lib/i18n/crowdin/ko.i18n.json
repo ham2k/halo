@@ -576,7 +576,6 @@
         "listRecoveredBody": "이 화면의 레이아웃 목록을 읽을 수 없습니다. 모든 레이아웃은 그대로 있으며, 이름 대신 번호로 표시됩니다."
       },
       "editLayout": "레이아웃 편집",
-      "saveLayout": "레이아웃 저장",
       "revertLayout": "레이아웃 변경 사항 버리기",
       "done": "완료",
       "layoutUnreadableTitle": "레이아웃을 읽을 수 없습니다",

@@ -576,7 +576,6 @@
         "listRecoveredBody": "No s'ha pogut llegir la llista de disposicions d'aquesta vista. Totes les disposicions encara hi són, numerades en lloc del nom."
       },
       "editLayout": "Edita la disposició",
-      "saveLayout": "Desa la disposició",
       "revertLayout": "Descarta els canvis de disposició",
       "done": "Fet",
       "layoutUnreadableTitle": "No s'ha pogut llegir la disposició",

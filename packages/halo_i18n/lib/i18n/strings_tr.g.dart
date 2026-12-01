@@ -1724,7 +1724,6 @@ class _Translations$operation$layout$tr extends Translations$operation$layout$en
 	@override String get nestedPaneTitle => 'Diğer';
 	@override late final _Translations$operation$layout$layouts$tr layouts = _Translations$operation$layout$layouts$tr._(_root);
 	@override String get editLayout => 'Düzeni Düzenle';
-	@override String get saveLayout => 'Düzeni Kaydet';
 	@override String get revertLayout => 'Düzen değişikliklerinden vazgeç';
 	@override String get done => 'Tamamlandı';
 	@override String get layoutUnreadableTitle => 'Düzen okunamadı';
@@ -4899,7 +4898,6 @@ extension on TranslationsTr {
 			'operation.layout.layouts.listRecoveredTitle' => 'Düzen adları okunamadı',
 			'operation.layout.layouts.listRecoveredBody' => 'Bu görünümün düzen listesi okunamadı. Tüm düzenler hâlâ burada, adları yerine numaralandırılmış.',
 			'operation.layout.editLayout' => 'Düzeni Düzenle',
-			'operation.layout.saveLayout' => 'Düzeni Kaydet',
 			'operation.layout.revertLayout' => 'Düzen değişikliklerinden vazgeç',
 			'operation.layout.done' => 'Tamamlandı',
 			'operation.layout.layoutUnreadableTitle' => 'Düzen okunamadı',
@@ -4916,9 +4914,9 @@ extension on TranslationsTr {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => '${panel} görüntülenemedi: bir sahne metni ${max} karakterden uzun',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} görüntülenemedi: düzeni ${max} seviyeden derin iç içe geçiyor',
 			'operation.layout.panelRenderRetry' => 'Tekrar dene',
+			'operation.layout.panelActionFailed' => 'Bu panel eylemi başarısız oldu. Tekrar deneyin.',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => 'Bu panel eylemi başarısız oldu. Tekrar deneyin.',
 			'operation.layout.panels.loggingDescription' => 'Günlük ve giriş alanları',
 			'operation.layout.panels.infoDescription' => 'Çalışılan istasyon hakkında bildiklerimiz',
 			'operation.layout.panels.spotsDescription' => 'DX cluster\'lardan ve aktivite programlarından gelen spotlar',
@@ -5430,9 +5428,9 @@ extension on TranslationsTr {
 			'loggingControls.info.noticeRareCounty' => 'Nadir İlçe!',
 			'loggingControls.info.noticeOurLocation' => 'İlçemizi Ayarla',
 			'loggingControls.info.noticeShortGrid' => 'Grid Çok Kısa',
+			'formChrome.untitled' => '(başlıksız)',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '(başlıksız)',
 			'formChrome.showMore' => 'Daha fazla göster',
 			'formChrome.showAll' => 'Tümünü göster',
 			'formChrome.showFewer' => 'Daha az göster',
@@ -5944,9 +5942,9 @@ extension on TranslationsTr {
 			'settings.peers.screenRefresh' => 'Listeyi yenile',
 			'settings.peers.screenUnsupportedPlatform' => 'Bu cihaz ekranını paylaşamaz. macOS paylaşabilir; her cihaz başka bir cihazın paylaştığı ekranı gösterebilir.',
 			'settings.peers.screenUnsupportedVersion' => 'Ekran paylaşmak için macOS 12.3 veya üstü gerekir. Bu cihaz yine de başka bir cihazın paylaştığı ekranı gösterebilir.',
+			'settings.peers.screenNeedsPermission' => 'Bu uygulamanın ekran paylaşabilmesi için macOS\'in ekranı kaydetme izninize ihtiyacı var.',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => 'Bu uygulamanın ekran paylaşabilmesi için macOS\'in ekranı kaydetme izninize ihtiyacı var.',
 			'settings.peers.screenGrantPermission' => 'İzin iste',
 			'settings.peers.screenRelaunchAfterGranting' => 'Sistem Ayarları\'nda Gizlilik ve Güvenlik → Ekran Kaydı altında izin verin, ardından bu uygulamadan çıkıp yeniden açın — macOS değişikliği uygulamaya yalnızca bir sonraki açılışta bildirir.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Ekran paylaşımı: ${error}',
@@ -6458,9 +6456,9 @@ extension on TranslationsTr {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} Anten, ${radios} Radyo',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} Anten, 1 Radyo',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 Anten, ${radios} Radyo',
+			'settings.station.switchCommonPort' => 'Ortak',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => 'Ortak',
 			'settings.station.dcnAddress' => 'Cihaz adresi',
 			'settings.station.dcnAddressDescription' => 'Modülün DIP anahtarlarında ayarlanan adres. Koaksiyel röle modülü fabrikadan 2 olarak çıkar.',
 			'settings.station.dcnAddressRequired' => '1 ile 99 arasında bir cihaz adresi olmalı',
@@ -6972,9 +6970,9 @@ extension on TranslationsTr {
 			'offline.retryDisabled' => 'Senkronizasyon kapalı, bu yüzden yoklama yapılacak bir şey yok.',
 			'offline.syncService' => 'Ham2K LoFi senkronizasyonu',
 			'offline.retryInFlight' => 'Zaten deneniyor — bekleyin.',
+			'exportSettings.defaultsDescription' => 'Tüm dışa aktarımlar için temel ayarlar; referans aktiviteleri ve diğer aktiviteler için ayrı dosya adı ve başlık şablonlarıyla. Her dışa aktarma türü kendi varsayılanlarını veya özel ayarlarını sağlayabilir.',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => 'Tüm dışa aktarımlar için temel ayarlar; referans aktiviteleri ve diğer aktiviteler için ayrı dosya adı ve başlık şablonlarıyla. Her dışa aktarma türü kendi varsayılanlarını veya özel ayarlarını sağlayabilir.',
 			'exportSettings.referenceActivities' => 'Referans Aktiviteleri',
 			'exportSettings.otherActivities' => 'Diğer Aktiviteler',
 			'exportSettings.adifFields' => 'ADIF Alanları',

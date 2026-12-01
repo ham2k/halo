@@ -1724,7 +1724,6 @@ class _Translations$operation$layout$ja extends Translations$operation$layout$en
 	@override String get nestedPaneTitle => 'その他';
 	@override late final _Translations$operation$layout$layouts$ja layouts = _Translations$operation$layout$layouts$ja._(_root);
 	@override String get editLayout => 'レイアウトを編集';
-	@override String get saveLayout => 'レイアウトを保存';
 	@override String get revertLayout => 'レイアウトの変更を破棄';
 	@override String get done => '完了';
 	@override String get layoutUnreadableTitle => 'レイアウトを読み込めませんでした';
@@ -4899,7 +4898,6 @@ extension on TranslationsJa {
 			'operation.layout.layouts.listRecoveredTitle' => 'レイアウト名を読み込めませんでした',
 			'operation.layout.layouts.listRecoveredBody' => 'このビューのレイアウト一覧を読み込めませんでした。レイアウト自体はすべて残っており、名前の代わりに番号が付いています。',
 			'operation.layout.editLayout' => 'レイアウトを編集',
-			'operation.layout.saveLayout' => 'レイアウトを保存',
 			'operation.layout.revertLayout' => 'レイアウトの変更を破棄',
 			'operation.layout.done' => '完了',
 			'operation.layout.layoutUnreadableTitle' => 'レイアウトを読み込めませんでした',
@@ -4916,9 +4914,9 @@ extension on TranslationsJa {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => '${panel}を表示できませんでした：シーンの文字列が${max}文字を超えています',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel}を表示できませんでした：レイアウトのネストが${max}階層を超えています',
 			'operation.layout.panelRenderRetry' => '再試行',
+			'operation.layout.panelActionFailed' => 'パネルの操作に失敗しました。再試行してください。',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => 'パネルの操作に失敗しました。再試行してください。',
 			'operation.layout.panels.loggingDescription' => 'ログと入力フィールド',
 			'operation.layout.panels.infoDescription' => '交信中の局について分かっている情報',
 			'operation.layout.panels.spotsDescription' => 'クラスターとアクティビティプログラムからのスポット',
@@ -5430,9 +5428,9 @@ extension on TranslationsJa {
 			'loggingControls.info.noticeRareCounty' => 'レアな郡！',
 			'loggingControls.info.noticeOurLocation' => '自局の郡を設定',
 			'loggingControls.info.noticeShortGrid' => 'グリッドが短すぎます',
+			'formChrome.untitled' => '（無題）',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '（無題）',
 			'formChrome.showMore' => 'さらに表示',
 			'formChrome.showAll' => 'すべて表示',
 			'formChrome.showFewer' => '表示を減らす',
@@ -5944,9 +5942,9 @@ extension on TranslationsJa {
 			'settings.peers.screenRefresh' => 'リストを更新',
 			'settings.peers.screenUnsupportedPlatform' => 'このデバイスは画面を共有できません。macOSでは共有でき、どのデバイスでも他のデバイスが共有した画面を表示できます。',
 			'settings.peers.screenUnsupportedVersion' => '画面の共有にはmacOS 12.3以降が必要です。このデバイスでも他のデバイスが共有した画面は表示できます。',
+			'settings.peers.screenNeedsPermission' => 'このアプリが画面を共有するには、macOSで画面収録の許可が必要です。',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => 'このアプリが画面を共有するには、macOSで画面収録の許可が必要です。',
 			'settings.peers.screenGrantPermission' => '許可をリクエスト',
 			'settings.peers.screenRelaunchAfterGranting' => 'システム設定の「プライバシーとセキュリティ」→「画面収録」で許可してから、このアプリを終了して開き直してください。macOSは次回起動時にのみ変更をアプリに伝えます。',
 			'settings.peers.screenProblem' => ({required Object error}) => '画面共有：${error}',
@@ -6458,9 +6456,9 @@ extension on TranslationsJa {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => 'アンテナ${antennas}本、無線機${radios}台',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => 'アンテナ${antennas}本、無線機1台',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => 'アンテナ1本、無線機${radios}台',
+			'settings.station.switchCommonPort' => '共通',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => '共通',
 			'settings.station.dcnAddress' => 'デバイスアドレス',
 			'settings.station.dcnAddressDescription' => 'モジュールのDIPスイッチで設定したアドレス。同軸リレーモジュールの出荷時設定は2です。',
 			'settings.station.dcnAddressRequired' => '1〜99のデバイスアドレスを入力してください',
@@ -6972,9 +6970,9 @@ extension on TranslationsJa {
 			'offline.retryDisabled' => '同期がオフのため、確認に使えるものがありません。',
 			'offline.syncService' => 'Ham2K LoFi 同期',
 			'offline.retryInFlight' => 'すでに試行中です。お待ちください。',
+			'exportSettings.defaultsDescription' => 'すべてのエクスポートの基本設定です。リファレンス付きアクティビティとその他のアクティビティで、ファイル名とタイトルのテンプレートを別々に設定できます。エクスポート種別ごとに、独自のデフォルトまたはカスタム設定を提供できます。',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => 'すべてのエクスポートの基本設定です。リファレンス付きアクティビティとその他のアクティビティで、ファイル名とタイトルのテンプレートを別々に設定できます。エクスポート種別ごとに、独自のデフォルトまたはカスタム設定を提供できます。',
 			'exportSettings.referenceActivities' => 'リファレンス付きアクティビティ',
 			'exportSettings.otherActivities' => 'その他のアクティビティ',
 			'exportSettings.adifFields' => 'ADIFフィールド',

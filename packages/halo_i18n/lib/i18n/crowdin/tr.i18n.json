@@ -576,7 +576,6 @@
         "listRecoveredBody": "Bu görünümün düzen listesi okunamadı. Tüm düzenler hâlâ burada, adları yerine numaralandırılmış."
       },
       "editLayout": "Düzeni Düzenle",
-      "saveLayout": "Düzeni Kaydet",
       "revertLayout": "Düzen değişikliklerinden vazgeç",
       "done": "Tamamlandı",
       "layoutUnreadableTitle": "Düzen okunamadı",

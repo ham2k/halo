@@ -576,7 +576,6 @@
         "listRecoveredBody": "De lijst met indelingen van deze weergave kon niet worden gelezen. Alle indelingen zijn er nog, genummerd in plaats van met hun naam."
       },
       "editLayout": "Indeling bewerken",
-      "saveLayout": "Indeling opslaan",
       "revertLayout": "Indelingswijzigingen weggooien",
       "done": "Klaar",
       "layoutUnreadableTitle": "Indeling kon niet worden gelezen",

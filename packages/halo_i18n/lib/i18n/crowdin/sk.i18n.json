@@ -576,7 +576,6 @@
         "listRecoveredBody": "Zoznam rozložení tohto zobrazenia sa nepodarilo prečítať. Všetky rozloženia tu stále sú, namiesto názvu majú číslo."
       },
       "editLayout": "Upraviť rozloženie",
-      "saveLayout": "Uložiť rozloženie",
       "revertLayout": "Zahodiť zmeny rozloženia",
       "done": "Hotovo",
       "layoutUnreadableTitle": "Rozloženie sa nepodarilo prečítať",

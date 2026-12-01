@@ -576,7 +576,6 @@
         "listRecoveredBody": "Não foi possível ler a lista de layouts desta visualização. Todos os layouts continuam aqui, numerados no lugar do nome."
       },
       "editLayout": "Editar layout",
-      "saveLayout": "Salvar layout",
       "revertLayout": "Descartar alterações do layout",
       "done": "Concluído",
       "layoutUnreadableTitle": "Não foi possível ler o layout",

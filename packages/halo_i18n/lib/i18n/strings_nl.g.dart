@@ -1724,7 +1724,6 @@ class _Translations$operation$layout$nl extends Translations$operation$layout$en
 	@override String get nestedPaneTitle => 'Meer';
 	@override late final _Translations$operation$layout$layouts$nl layouts = _Translations$operation$layout$layouts$nl._(_root);
 	@override String get editLayout => 'Indeling bewerken';
-	@override String get saveLayout => 'Indeling opslaan';
 	@override String get revertLayout => 'Indelingswijzigingen weggooien';
 	@override String get done => 'Klaar';
 	@override String get layoutUnreadableTitle => 'Indeling kon niet worden gelezen';
@@ -4899,7 +4898,6 @@ extension on TranslationsNl {
 			'operation.layout.layouts.listRecoveredTitle' => 'Namen van indelingen konden niet worden gelezen',
 			'operation.layout.layouts.listRecoveredBody' => 'De lijst met indelingen van deze weergave kon niet worden gelezen. Alle indelingen zijn er nog, genummerd in plaats van met hun naam.',
 			'operation.layout.editLayout' => 'Indeling bewerken',
-			'operation.layout.saveLayout' => 'Indeling opslaan',
 			'operation.layout.revertLayout' => 'Indelingswijzigingen weggooien',
 			'operation.layout.done' => 'Klaar',
 			'operation.layout.layoutUnreadableTitle' => 'Indeling kon niet worden gelezen',
@@ -4916,9 +4914,9 @@ extension on TranslationsNl {
 			'operation.layout.panelOverStringLength' => ({required Object panel, required Object max}) => '${panel} kon niet worden weergegeven: een tekst in de scène is langer dan ${max} tekens',
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} kon niet worden weergegeven: de indeling is meer dan ${max} niveaus diep genest',
 			'operation.layout.panelRenderRetry' => 'Opnieuw proberen',
+			'operation.layout.panelActionFailed' => 'Die paneelactie is mislukt. Probeer het opnieuw.',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panelActionFailed' => 'Die paneelactie is mislukt. Probeer het opnieuw.',
 			'operation.layout.panels.loggingDescription' => 'Het logboek en de invoervelden',
 			'operation.layout.panels.infoDescription' => 'Wat we weten over het gewerkte station',
 			'operation.layout.panels.spotsDescription' => 'Spots van de clusters en activiteitenprogramma\'s',
@@ -5430,9 +5428,9 @@ extension on TranslationsNl {
 			'loggingControls.info.noticeRareCounty' => 'Zeldzame county!',
 			'loggingControls.info.noticeOurLocation' => 'Stel onze county in',
 			'loggingControls.info.noticeShortGrid' => 'Grid te kort',
+			'formChrome.untitled' => '(zonder titel)',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.untitled' => '(zonder titel)',
 			'formChrome.showMore' => 'Meer tonen',
 			'formChrome.showAll' => 'Alles tonen',
 			'formChrome.showFewer' => 'Minder tonen',
@@ -5944,9 +5942,9 @@ extension on TranslationsNl {
 			'settings.peers.screenRefresh' => 'Lijst verversen',
 			'settings.peers.screenUnsupportedPlatform' => 'Dit apparaat kan zijn scherm niet delen. macOS kan dat wel; elk apparaat kan een scherm tonen dat door een ander wordt gedeeld.',
 			'settings.peers.screenUnsupportedVersion' => 'Schermdelen vereist macOS 12.3 of later. Dit apparaat kan nog steeds een scherm tonen dat door een ander wordt gedeeld.',
+			'settings.peers.screenNeedsPermission' => 'macOS heeft je toestemming nodig om het scherm op te nemen voordat deze app er een kan delen.',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenNeedsPermission' => 'macOS heeft je toestemming nodig om het scherm op te nemen voordat deze app er een kan delen.',
 			'settings.peers.screenGrantPermission' => 'Toestemming vragen',
 			'settings.peers.screenRelaunchAfterGranting' => 'Sta het toe in Systeeminstellingen onder Privacy en beveiliging → Schermopname, en sluit en heropen daarna deze app — macOS meldt de wijziging pas bij de volgende start van een app.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Schermdelen: ${error}',
@@ -6458,9 +6456,9 @@ extension on TranslationsNl {
 			'settings.station.switchLayoutSides' => ({required Object antennas, required Object radios}) => '${antennas} antennes, ${radios} radio\'s',
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antennes, 1 radio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenne, ${radios} radio\'s',
+			'settings.station.switchCommonPort' => 'Gemeenschappelijk',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.switchCommonPort' => 'Gemeenschappelijk',
 			'settings.station.dcnAddress' => 'Apparaatadres',
 			'settings.station.dcnAddressDescription' => 'Het adres dat met de DIP-schakelaars van de module is ingesteld. Een coaxrelaismodule komt af fabriek op 2.',
 			'settings.station.dcnAddressRequired' => 'Moet een apparaatadres van 1 tot 99 zijn',
@@ -6972,9 +6970,9 @@ extension on TranslationsNl {
 			'offline.retryDisabled' => 'Synchronisatie staat uit, dus er is niets om mee te testen.',
 			'offline.syncService' => 'Ham2K LoFi-synchronisatie',
 			'offline.retryInFlight' => 'Al bezig — even geduld.',
+			'exportSettings.defaultsDescription' => 'Basisinstellingen voor alle exports, met aparte sjablonen voor bestandsnaam en titel voor referentieactiviteiten en andere activiteiten. Elk exporttype kan eigen standaardwaarden of aangepaste instellingen hebben.',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.defaultsDescription' => 'Basisinstellingen voor alle exports, met aparte sjablonen voor bestandsnaam en titel voor referentieactiviteiten en andere activiteiten. Elk exporttype kan eigen standaardwaarden of aangepaste instellingen hebben.',
 			'exportSettings.referenceActivities' => 'Referentieactiviteiten',
 			'exportSettings.otherActivities' => 'Andere activiteiten',
 			'exportSettings.adifFields' => 'ADIF-velden',

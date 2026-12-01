@@ -2057,7 +2057,6 @@ class _Translations$operation$layout$qrp extends Translations$operation$layout$e
 	@override String get editLayout => 'edit layout';
 	@override String get editingLayout => 'editing layout';
 	@override String get editingLayoutShort => 'editing';
-	@override String get saveLayout => 'save layout';
 	@override String get revertLayout => 'discard layout changes';
 	@override String get done => 'done';
 	@override String get layoutUnreadableTitle => 'layout couldn\'t be read';
@@ -6406,7 +6405,6 @@ extension on TranslationsQrp {
 			'operation.layout.editLayout' => 'edit layout',
 			'operation.layout.editingLayout' => 'editing layout',
 			'operation.layout.editingLayoutShort' => 'editing',
-			'operation.layout.saveLayout' => 'save layout',
 			'operation.layout.revertLayout' => 'discard layout changes',
 			'operation.layout.done' => 'done',
 			'operation.layout.layoutUnreadableTitle' => 'layout couldn\'t be read',
@@ -6820,9 +6818,9 @@ extension on TranslationsQrp {
 			'map.postcard.saveToPhotos' => 'save to photos',
 			'map.postcard.saveToGallery' => 'save to gallery',
 			'map.postcard.saveToFiles' => 'save to files…',
+			'map.postcard.savedToPhotos' => 'saved to photos',
 			_ => null,
 		} ?? switch (path) {
-			'map.postcard.savedToPhotos' => 'saved to photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'saved ${count} images to photos',
 			'map.postcard.savedToGallery' => 'saved to the gallery',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'saved ${count} images to the gallery',
@@ -7334,9 +7332,9 @@ extension on TranslationsQrp {
 			'settings.radio.units.kHzPerSecond' => 'khz/s',
 			'settings.radio.units.hz' => 'hz',
 			'settings.radio.pttKey.title' => 'control ptt with keyboard',
+			'settings.radio.pttKey.modes.off' => 'no',
 			_ => null,
 		} ?? switch (path) {
-			'settings.radio.pttKey.modes.off' => 'no',
 			'settings.radio.pttKey.modes.toggle' => 'toggle',
 			'settings.radio.pttKey.modes.hold' => 'hold',
 			'settings.radio.pttKey.descriptions.off' => 'the keyboard does not key the radio.',
@@ -7848,9 +7846,9 @@ extension on TranslationsQrp {
 			'settings.station.reportModel' => 'model',
 			'settings.station.reportModelDescription' => 'the model, as the radio itself calls it — "ic-7300", "ft-991a".',
 			'settings.station.reportModelRequired' => 'a model is required',
+			'settings.station.reportOutcome' => 'how did it go?',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.reportOutcome' => 'how did it go?',
 			'settings.station.reportOutcomeWorks' => 'worked well',
 			'settings.station.reportOutcomeIssues' => 'worked, with issues',
 			'settings.station.reportOutcomeFails' => 'didn\'t work at all',
@@ -8362,9 +8360,9 @@ extension on TranslationsQrp {
 			'settings.station.midi.codings.absolute' => 'absolute knob',
 			'settings.station.midi.step' => 'step',
 			'settings.station.midi.stepCw' => 'cw step',
+			'settings.station.midi.pttHold' => 'hold',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.midi.pttHold' => 'hold',
 			'settings.station.midi.pttToggle' => 'toggle',
 			'settings.station.midi.pttMode' => 'ptt mode',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} settings',
@@ -8876,9 +8874,9 @@ extension on TranslationsQrp {
 			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
+			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			_ => null,
 		} ?? switch (path) {
-			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
 			'sets.problemUnreadable' => 'it is not a set file',

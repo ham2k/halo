@@ -718,7 +718,6 @@
       "editLayout": "edit layout",
       "editingLayout": "editing layout",
       "editingLayoutShort": "editing",
-      "saveLayout": "save layout",
       "revertLayout": "discard layout changes",
       "done": "done",
       "layoutUnreadableTitle": "layout couldn't be read",
