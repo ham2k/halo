@@ -11,7 +11,6 @@ upcoming:
     - "Added SPE Expert amplifiers to the equipment list, over USB (tell us how it behaves)"
     - "Added Serial over TCP for rotators, switches, keyers and amplifiers"
     - "Moved N1MM and WSJT-X listening into extensions, installed for you if on"
-    - "Listed QSOs heard under each listener by device, each added on its own"
     - "New: picking a park away from your GPS asks which location to use"
     - "New Live GPS location: stamps each QSO and moves the operation with you"
 
