@@ -131,7 +131,10 @@ MarkdownStyleSheet _houseStyleSheet(ThemeData theme) {
     a: const TextStyle(color: Colors.blue),
     p: body,
     pPadding: EdgeInsets.zero,
-    code: body.copyWith(backgroundColor: theme.cardTheme.color, fontFamily: 'monospace', fontSize: body.fontSize! * 0.85),
+    // The bundled mono face: the generic `monospace` names no font the app
+    // ships, and web draws it in a fallback that is neither fixed-width nor
+    // the size asked for.
+    code: body.copyWith(backgroundColor: theme.cardTheme.color, fontFamily: 'RobotoMono', fontSize: body.fontSize! * 0.85),
     h1: text.headlineSmall,
     h1Padding: EdgeInsets.zero,
     h2: text.titleLarge,

@@ -14,6 +14,7 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
+import 'package:ham2k_logger/services/chase_service.dart' show ChaseSummary;
 import 'package:ham2k_logger/views/operation/information_panel.dart';
 
 /// What ScoringService caches once core and CQ WW have both scored.
@@ -98,12 +99,18 @@ Operation _twoDayOperation() => Operation(
   },
 );
 
-Future<void> _pump(WidgetTester tester, Operation operation, {List<Qso> qsos = const [], List<Map<String, dynamic>> activityControls = const []}) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Operation operation, {
+  List<Qso> qsos = const [],
+  List<Map<String, dynamic>> activityControls = const [],
+  List<ChaseSummary> chaseSummaries = const [],
+}) async {
   await tester.pumpWidget(
     TranslationProvider(
       child: MaterialApp(
         home: Scaffold(
-          body: InformationPanel(operation: operation, qsos: qsos, activityControls: activityControls),
+          body: InformationPanel(operation: operation, qsos: qsos, activityControls: activityControls, chaseSummaries: chaseSummaries),
         ),
       ),
     ),
@@ -329,6 +336,37 @@ void main() {
     final markdown = tester.widgetList<MarkdownBody>(find.byType(MarkdownBody));
     final cqww = markdown.firstWhere((m) => m.data.contains('20m'));
     expect(cqww.styleSheet?.p?.fontFamily, isNot('RobotoMono'));
+  });
+
+  // A checklist's own breakdown (each reference and what it was worked on)
+  // is only in its longSummary: dropped, the section reads as a bare count.
+  testWidgets('a checklist tally draws its longSummary under its one-line sentence', (tester) async {
+    const program = ChasingProgram(key: 'ki2d-12-days', label: '12 Days', version: 1, editions: ChasingEditions.annual);
+    await _pump(
+      tester,
+      _operation(),
+      chaseSummaries: [
+        (
+          program: program,
+          holder: 'N0DEV',
+          edition: '2026',
+          tallies: {
+            'stations': {
+              'key': 'stations',
+              'icon': 'gift',
+              'total': 1,
+              'label': '1 of 12 gifts',
+              'summary': 'Certificate',
+              'longSummary': '`W2P` ✅ 🍐 Partridge\n&emsp;&emsp;SSB 20m',
+            },
+          },
+        ),
+      ],
+    );
+
+    expect(find.text('1 of 12 gifts, Certificate'), findsOneWidget);
+    final markdown = tester.widgetList<MarkdownBody>(find.byType(MarkdownBody));
+    expect(markdown.any((m) => m.data.contains('`W2P` ✅ 🍐 Partridge')), isTrue);
   });
 
   testWidgets('leads with the basic stats block (count/duration, then rate)', (tester) async {

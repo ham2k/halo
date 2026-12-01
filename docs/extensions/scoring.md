@@ -230,7 +230,9 @@ registerHook("chasing", {
   edition to show.
 - **`summarizeClaims`** reads one holder's filled slots
   (`{ ref, band, mode, level, label? }` each) into tallies, a `ScoreTally`
-  without its `for`.
+  without its `for`. The operator's chasing progress shows each tally as
+  one line, its `label` and `summary`, with its `longSummary` markdown
+  beneath it.
 - **`importClaims`** reads one file (`{ name, text }`) the operator picked or
   dropped, for the station they chase as (`station`, as `holdersFor` gets
   it), and answers the claims it makes, each a `QsoClaim` plus `at` (epoch

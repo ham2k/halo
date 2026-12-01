@@ -574,7 +574,8 @@ List<InfoSection> _scorerSections(
 /// A chasing program's tallies, each one sentence of body text beside its
 /// icon: "2 DXCC Entities, 0 confirmed". Scoring's two-column treatment
 /// lines a number up for comparing against the next period; a checklist
-/// has no period, and its `summary` reads as the rest of the sentence.
+/// has no period, and its `summary` reads as the rest of the sentence. A
+/// `longSummary` is drawn in full underneath, as a scoring tally's is.
 List<Widget> _checklistRows(BuildContext context, Map<String, dynamic> tallies, Color iconColor) {
   final theme = Theme.of(context);
   return [
@@ -582,22 +583,29 @@ List<Widget> _checklistRows(BuildContext context, Map<String, dynamic> tallies, 
       if (tally is Map && tally['label'] is String && (tally['label'] as String).isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: Space.sm),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (tally['icon'] is String) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.xxs),
-                  child: Icon(resolveIconName(tally['icon'] as String), size: 16, color: iconColor),
-                ),
-                const SizedBox(width: Space.sm),
-              ],
-              Expanded(
-                child: Text(
-                  [tally['label'], if (tally['summary'] is String && (tally['summary'] as String).isNotEmpty) tally['summary']].join(', '),
-                  style: theme.textTheme.bodyMedium,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (tally['icon'] is String) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.xxs),
+                      child: Icon(resolveIconName(tally['icon'] as String), size: 16, color: iconColor),
+                    ),
+                    const SizedBox(width: Space.sm),
+                  ],
+                  Expanded(
+                    child: Text(
+                      [tally['label'], if (tally['summary'] is String && (tally['summary'] as String).isNotEmpty) tally['summary']].join(', '),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
               ),
+              if (tally['longSummary'] is String && (tally['longSummary'] as String).isNotEmpty)
+                summaryTallyDetail(context, tally['longSummary'] as String, isGrid: tally['grid'] == true, indented: tally['icon'] is String),
             ],
           ),
         ),

@@ -151,6 +151,14 @@ void main() {
     });
   });
 
+  // A family the app does not bundle (the generic `monospace`) leaves web to
+  // a fallback that is neither fixed-width nor the size asked for, so a code
+  // span stops lining up and reads as letter-spaced text.
+  testWidgets('a code span is drawn in the bundled mono face', (tester) async {
+    await _pump(tester, data: '`W2P`');
+    expect(_sheet(tester).code?.fontFamily, 'RobotoMono');
+  });
+
   group('images', () {
     testWidgets('draw as their alt text, and fetch nothing, with no MarkdownImages above', (tester) async {
       await _pump(tester, data: 'Look: ![a pixel](https://tracker.example/p.png)');
