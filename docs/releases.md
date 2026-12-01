@@ -1234,6 +1234,12 @@ fixed name.
 - **Appcast** feed configuration/URLs for desktop auto-update (§3.2), per edition.
 - **Extension OTA** endpoint + signing keys (§6).
 - Store/notary credential references (already env-group based).
+- **Packages only the dist entry point uses** (the crash-reporting SDK),
+  declared in `app_dist/pubspec.yaml` alone, so `app/pubspec.yaml` never names
+  them. A dist build runs `dart app_dist/ci/dist_pub_get.dart` in place of
+  `pub get`, which makes `app` path-depend on `app_dist` for that build. The
+  packages it brings in that `app` does not already resolve are held at
+  `app_dist/pubspec.lock`'s versions.
 
 **What stays public:** every `dev` flavor definition, the optional-include seam
 itself (harmless no-ops), `halo_build_tools`, `version.dart`, edition-aware

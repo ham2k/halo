@@ -14,7 +14,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_secure_storage_windows
   geolocator_windows
   maplibre_native
-  sentry_flutter
   universal_ble
   url_launcher_windows
   share_plus
@@ -24,7 +23,6 @@ list(APPEND FLUTTER_FFI_PLUGIN_LIST
   halo_audio
   halo_quickjs
   halo_sdr_usb
-  jni
 )
 
 set(PLUGIN_BUNDLED_LIBRARIES)

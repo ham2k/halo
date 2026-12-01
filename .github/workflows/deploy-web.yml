@@ -102,7 +102,8 @@ jobs:
         run: |
           cd app
           sha=$(git rev-parse --short HEAD) || { echo "::error::cannot read the commit being built"; exit 1; }
-          flutter pub get
+          # app plus app_dist's dependencies (app_dist/ci/dist_pub_get.dart)
+          dart ../app_dist/ci/dist_pub_get.dart
           flutter build web --release --no-tree-shake-icons \
             --dart-define=HALO_SENTRY_DSN="${HALO_SENTRY_DSN}" \
             --dart-define=HALO_GIT_SHA="$sha" \
