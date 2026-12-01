@@ -322,10 +322,11 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
       locationIsGps = operationLocationIsGps(_operation, deviceGrid: widget.services.location.grid);
       locationIcon = pin.icon;
       locationPin = Icon(locationIcon, color: onLocationColor);
-      // A fix says where the device is, and its locator is
-      // the least of what it holds — the source is what the
-      // operator needs to read off the pill.
-      label = locationIsGps ? 'GPS' : operationGrid!;
+      // A fix reads as its six-character square, whatever Grid
+      // Precision says: the pill's blue says it is GPS, and the
+      // square is what the operator checks against the park's.
+      final gpsAt = locationIsGps ? _operation.location : null;
+      label = gpsAt == null ? operationGrid! : locationToGrid6(gpsAt.latitude, gpsAt.longitude);
       locationColor = pin.color;
     } else {
       if (locStatus == LocationStatus.unknown || locStatus == LocationStatus.determining) {
@@ -336,13 +337,13 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
         locationPin = const PulsingGpsPin(color: onLocationColor);
         label = 'GPS…';
         locationColor = gpsDotColor;
-      } else if (locStatus == LocationStatus.available && widget.services.location.displayGrid != null) {
+      } else if (locStatus == LocationStatus.available && widget.services.location.grid != null) {
         locationIsGps = true;
         locationIcon = gpsPillIcon;
         locationPin = Icon(locationIcon, color: onLocationColor);
-        label = widget.services.location.displayGrid!;
+        label = widget.services.location.grid!;
         locationColor = gpsDotColor;
-      } else if (locStatus == LocationStatus.available && widget.services.location.displayGrid == null) {
+      } else if (locStatus == LocationStatus.available && widget.services.location.grid == null) {
         locationIsGps = true;
         locationIcon = gpsPillIcon;
         locationPin = const PulsingGpsPin(color: onLocationColor);
@@ -384,6 +385,7 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
       locationPin: locationPin,
       locationColor: locationColor,
       onLocationColor: onLocationColor,
+      live: followsGps(_operation),
     );
     final resultRows = _resultRows(theme, refs, rowColor);
 
@@ -474,6 +476,8 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
     );
   }
 
+  static Widget _pulsingWhen(bool live, Widget button) => live ? SlowPulse(child: button) : button;
+
   Widget _searchBand(
     BuildContext context,
     ThemeData theme, {
@@ -483,6 +487,7 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
     required Widget locationPin,
     required Color locationColor,
     required Color onLocationColor,
+    bool live = false,
   }) {
     final t = context.t.activitiesView;
     final searchBorder = OutlineInputBorder(
@@ -613,14 +618,17 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
                             onPressed: _editLocation,
                             child: locationPin,
                           )
-                        : TextButton.icon(
-                            icon: locationPin,
-                            label: Text(
-                              label,
-                              style: const TextStyle(fontFamily: 'RobotoMono', fontWeight: FontWeight.bold),
+                        : _pulsingWhen(
+                            live,
+                            TextButton.icon(
+                              icon: locationPin,
+                              label: Text(
+                                label,
+                                style: const TextStyle(fontFamily: 'RobotoMono', fontWeight: FontWeight.bold),
+                              ),
+                              style: TextButton.styleFrom(backgroundColor: locationColor, foregroundColor: onLocationColor),
+                              onPressed: _editLocation,
                             ),
-                            style: TextButton.styleFrom(backgroundColor: locationColor, foregroundColor: onLocationColor),
-                            onPressed: _editLocation,
                           ),
                   ),
                 ],

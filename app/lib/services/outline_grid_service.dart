@@ -252,6 +252,17 @@ class OutlineGridService {
 
   final _prefetched = <String>{};
 
+  /// How far [point] is from [park]'s outline, in kilometres — 0 inside it —
+  /// or null when the bundles within [radiusKm] of [point] hold none of it,
+  /// with whether every one of those bundles was read: an unsettled null may
+  /// be a park whose outline is simply not on the device. Exact up to
+  /// [radiusKm]; past it, a park crossing out of the bundles read measures
+  /// from its nearest piece inside them.
+  Future<({double? km, bool settled})> distanceKmToPark(String park, GridLocation point, {required double radiusKm}) async {
+    final (:parks, :settled) = await piecesIn(_blocksAround(point, radiusKm));
+    return (km: parks[park]?.distanceKmFrom(point), settled: settled);
+  }
+
   /// The block cells within [radiusKm] of [center].
   static List<String> _blocksAround(GridLocation center, double radiusKm) {
     final latSpan = radiusKm / 111.32;

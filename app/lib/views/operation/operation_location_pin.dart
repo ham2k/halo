@@ -33,6 +33,10 @@ const gpsDotColor = Color(0xFF007AFF);
 /// white on [gpsDotColor], like every other pill's white-on-color icon.
 IconData get gpsPillIcon => MdiIcons.recordCircleOutline;
 
+/// The glyph of a GPS location this device follows ([followsGps]): the
+/// crosshairs a map app shows while it tracks the station.
+IconData get gpsFollowIcon => MdiIcons.crosshairsGps;
+
 /// Whether [operation]'s location came from a GPS fix.
 ///
 /// [deviceGrid] is the device's own 6-character fix, and matters only for an
@@ -50,8 +54,63 @@ bool operationLocationIsGps(Operation operation, {String? deviceGrid}) {
 
 /// The icon and fill for an operation's location on its pill: the GPS dot on
 /// blue for a fix, a pin on slate for a location typed or picked by hand.
-({IconData icon, Color color}) operationLocationPin(Operation operation, {String? deviceGrid}) =>
-    operationLocationIsGps(operation, deviceGrid: deviceGrid) ? (icon: gpsPillIcon, color: gpsDotColor) : (icon: MdiIcons.pin, color: const Color(0xFF455A64));
+({IconData icon, Color color}) operationLocationPin(Operation operation, {String? deviceGrid}) => operationLocationIsGps(operation, deviceGrid: deviceGrid)
+    ? (icon: followsGps(operation) ? gpsFollowIcon : gpsPillIcon, color: gpsDotColor)
+    : (icon: MdiIcons.pin, color: const Color(0xFF455A64));
+
+/// [child] breathing slowly, for as long as it is shown — the location
+/// button while this device follows its GPS, which says the location is
+/// live rather than one fix stored once.
+///
+/// Slower and dimmer than [PulsingGpsPin]'s search for a fix, and with a
+/// rest between breaths: frames are drawn only while it fades, so the
+/// button left open on a web page does not hold a CPU core at the display's
+/// refresh rate the way a continuously repeating controller would.
+class SlowPulse extends StatefulWidget {
+  final Widget child;
+
+  const SlowPulse({super.key, required this.child});
+
+  @override
+  State<SlowPulse> createState() => _SlowPulseState();
+}
+
+class _SlowPulseState extends State<SlowPulse> with SingleTickerProviderStateMixin {
+  static const _breathInterval = Duration(milliseconds: 3200);
+  static const _fade = Duration(milliseconds: 1000);
+  static const _dimmest = 0.55;
+
+  late final AnimationController _controller = AnimationController(vsync: this, value: 1.0);
+  late final Animation<double> _animation = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    final isTest = !kIsWeb && io.Platform.environment.containsKey('FLUTTER_TEST');
+    if (!isTest) _timer = Timer.periodic(_breathInterval, (_) => _breathe());
+  }
+
+  void _breathe() {
+    _controller.animateTo(_dimmest, duration: _fade).whenCompleteOrCancel(() {
+      if (!mounted || _timer == null) return;
+      _controller.animateTo(1.0, duration: _fade);
+    });
+  }
+
+  @override
+  void dispose() {
+    // Null before disposing the controller, which cancels an in-flight fade
+    // and runs its callback while still mounted — see [_PulsingGpsPinState].
+    _timer?.cancel();
+    _timer = null;
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(opacity: _animation, child: widget.child);
+}
 
 /// The GPS glyph pulsing while the device looks for a fix — the pill's
 /// "GPS…" state.

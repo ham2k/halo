@@ -32,6 +32,20 @@ const _parkControl = {
 
 const _parkLocation = GridLocation(41.7135, -74.5278);
 
+/// About 75 km from the park, in another square.
+const _farAway = GridLocation(41.2, -73.8);
+
+const _secondParkSuggestion = {
+  'type': 'pota',
+  'ref': 'US-0002',
+  'label': 'POTA US-0002',
+  'shortLabel': 'POTA US-0002',
+  'name': 'Another Park',
+  'lat': 41.95,
+  'lon': -74.3,
+  'allowsMultiple': true,
+};
+
 const _parkSuggestion = {
   'type': 'pota',
   'ref': 'US-0001',
@@ -40,6 +54,7 @@ const _parkSuggestion = {
   'name': 'Some Park',
   'lat': 41.7135,
   'lon': -74.5278,
+  'allowsMultiple': true,
 };
 
 class _ParkExtensions extends ExtensionServiceWithFakeHost {
@@ -50,7 +65,7 @@ class _ParkExtensions extends ExtensionServiceWithFakeHost {
             {
               'key': 'pota',
               'ok': true,
-              'value': [_parkSuggestion],
+              'value': [_parkSuggestion, _secondParkSuggestion],
             },
           ],
         }),
@@ -137,7 +152,9 @@ void main() {
   group('a live GPS fix', () {
     const fix = GridLocation(41.713456789, -74.527812345);
 
-    testWidgets('places an operation being set up, rounded, and the pill says GPS', (tester) async {
+    testWidgets('places an operation being set up, rounded, and the pill shows its six-character square', (tester) async {
+      GridPrecision.configure(GridPrecision.eight);
+      addTearDown(GridPrecision.reset);
       final gps = FakeGpsLocation()..fix = fix;
       final (services, operation) = await tester.runAsync(() => _harness(location: gps)) as (HaLoServices, Operation);
       Operation? draft;
@@ -145,7 +162,11 @@ void main() {
 
       expect(draft?.data['gridSource'], gpsGridSource);
       expect(draft!.data['lat'], 41.71346);
-      expect(find.text('GPS'), findsOneWidget, reason: 'the source, not the square, is what a fix shows');
+      expect(
+        find.text(locationToGrid6(fix.latitude, fix.longitude)),
+        findsOneWidget,
+        reason: 'six characters at an eight-character Grid Precision: the blue says GPS',
+      );
       expect(find.byIcon(gpsPillIcon), findsOneWidget, reason: 'the map-app dot, not a pin');
 
       await tester.runAsync(sheet.saveAndClose);
@@ -164,11 +185,29 @@ void main() {
       expect(draft, isNull, reason: 'nothing was written to the draft');
     });
 
-    // A park picked before the fix arrived is the operator's statement; the
-    // fix landing a moment later is not a reason to overrule it.
-    testWidgets('never replaces a location the refs placed, and the pill shows its six characters', (tester) async {
+    // A park picked before the fix arrived stands against a fix taken
+    // elsewhere — the operator's home on the way out — and the pill keeps
+    // the park's own six characters.
+    testWidgets('arriving away from the park the refs placed leaves the park', (tester) async {
       GridPrecision.configure(GridPrecision.eight);
       addTearDown(GridPrecision.reset);
+      final gps = FakeGpsLocation();
+      final (services, operation) = await tester.runAsync(() => _harness(location: gps)) as (HaLoServices, Operation);
+      Operation? draft;
+      await _pumpSheetAndAddPark(tester, services, operation, onChanged: (op) => draft = op);
+      expect(draft!.data['gridSource'], refsGridSource);
+
+      gps.setFix(_farAway);
+      await _pumpFrames(tester);
+
+      expect(draft!.data['gridSource'], refsGridSource);
+      final grid = locationToGrid6(_parkLocation.latitude, _parkLocation.longitude);
+      expect(find.text(grid), findsWidgets, reason: 'six characters at an eight-character Grid Precision');
+    });
+
+    // At the park, the fix says where in it the station stands; the park's
+    // published point only says where the park is.
+    testWidgets('arriving at the park the refs placed replaces it', (tester) async {
       final gps = FakeGpsLocation();
       final (services, operation) = await tester.runAsync(() => _harness(location: gps)) as (HaLoServices, Operation);
       Operation? draft;
@@ -178,9 +217,7 @@ void main() {
       gps.setFix(fix);
       await _pumpFrames(tester);
 
-      expect(draft!.data['gridSource'], refsGridSource);
-      final grid = locationToGrid6(_parkLocation.latitude, _parkLocation.longitude);
-      expect(find.text(grid), findsWidgets, reason: 'six characters at an eight-character Grid Precision');
+      expect(draft!.data['gridSource'], gpsGridSource);
     });
 
     // The common real path: the sheet opens, and the fix lands seconds later.
@@ -269,7 +306,7 @@ void main() {
       await _pumpSheet(tester, services, operation, onChanged: (op) => draft = op);
       expect(draft!.data['gridSource'], gpsGridSource);
 
-      await tester.tap(find.text('GPS'));
+      await tester.tap(find.text(locationToGrid6(fix.latitude, fix.longitude)));
       await _pumpFrames(tester);
       await tester.enterText(find.widgetWithText(TextField, gpsLocationData(fix)['grid'] as String), '');
       await tester.tap(find.text(AppLocale.en.buildSync().common.save));
@@ -279,6 +316,91 @@ void main() {
       gps.setFix(const GridLocation(41.72, -74.53), accuracy: 1);
       await _pumpFrames(tester);
       expect(draft!.location, isNull);
+    });
+  });
+
+  // A park picked while a fix is live is checked against it (docs/design/
+  // locations.md, "GPS or the reference"): at the park the fix stands; away
+  // from it the operator chooses, since they may be on their way.
+  group('picking a park with a live fix', () {
+    final t = AppLocale.en.buildSync().activitiesView.gpsOrReference;
+    Finder inDialog(String text) => find.descendant(of: find.byType(Dialog), matching: find.text(text));
+
+    testWidgets('at the park, the fix stays the location and nothing is asked', (tester) async {
+      final gps = FakeGpsLocation()..fix = const GridLocation(41.714, -74.528);
+      final (services, operation) = await tester.runAsync(() => _harness(location: gps)) as (HaLoServices, Operation);
+      Operation? draft;
+      await _pumpSheetAndAddPark(tester, services, operation, onChanged: (op) => draft = op);
+
+      expect(find.text(t.title), findsNothing);
+      expect(draft!.data['gridSource'], gpsGridSource);
+    });
+
+    testWidgets('away from the park, the operator picks the park', (tester) async {
+      final gps = FakeGpsLocation()..fix = _farAway;
+      final (services, operation) = await tester.runAsync(() => _harness(location: gps)) as (HaLoServices, Operation);
+      Operation? draft;
+      await _pumpSheetAndAddPark(tester, services, operation, onChanged: (op) => draft = op);
+      expect(find.text(t.title), findsOneWidget);
+      expect(draft!.data['gridSource'], gpsGridSource, reason: 'nothing moves until the operator answers');
+
+      await tester.tap(inDialog('POTA US-0001'));
+      await _pumpFrames(tester);
+
+      expect(draft!.data['gridSource'], refsGridSource);
+      expect(draft!.location, _parkLocation);
+    });
+
+    testWidgets('away from the park, the operator keeps the fix', (tester) async {
+      final gps = FakeGpsLocation()..fix = _farAway;
+      final (services, operation) = await tester.runAsync(() => _harness(location: gps)) as (HaLoServices, Operation);
+      Operation? draft;
+      await _pumpSheetAndAddPark(tester, services, operation, onChanged: (op) => draft = op);
+
+      await tester.tap(inDialog(t.currentGps));
+      await _pumpFrames(tester);
+
+      expect(draft!.data['gridSource'], gpsGridSource);
+      expect(draft!.data['lat'], _farAway.latitude);
+    });
+  });
+
+  // The refs follow only the first park, so a second one in another square
+  // would otherwise leave the operation in the first without anyone deciding.
+  group('a second park in another square', () {
+    final t = AppLocale.en.buildSync().activitiesView.gpsOrReference;
+    Finder inDialog(String text) => find.descendant(of: find.byType(Dialog), matching: find.text(text));
+
+    testWidgets('picked, it becomes the operator\'s own location, which the refs no longer move', (tester) async {
+      final (services, operation) = await tester.runAsync(_harness) as (HaLoServices, Operation);
+      Operation? draft;
+      await _pumpSheetAndAddPark(tester, services, operation, onChanged: (op) => draft = op);
+      expect(draft!.data['gridSource'], refsGridSource);
+
+      await tester.tap(find.text('POTA US-0002').first);
+      await _pumpFrames(tester);
+      expect(find.text(t.title), findsOneWidget);
+
+      await tester.tap(inDialog('POTA US-0002'));
+      await _pumpFrames(tester);
+
+      expect(draft!.data['gridSource'], 'manual', reason: 'as refs, the next refs edit would put it back on the first park');
+      expect(draft!.location, const GridLocation(41.95, -74.3));
+    });
+
+    testWidgets('dismissed, the first park stays', (tester) async {
+      final (services, operation) = await tester.runAsync(_harness) as (HaLoServices, Operation);
+      Operation? draft;
+      await _pumpSheetAndAddPark(tester, services, operation, onChanged: (op) => draft = op);
+
+      await tester.tap(find.text('POTA US-0002').first);
+      await _pumpFrames(tester);
+      await tester.tapAt(Offset.zero);
+      await _pumpFrames(tester);
+
+      expect(find.text(t.title), findsNothing);
+      expect(draft!.data['gridSource'], refsGridSource);
+      expect(draft!.location, _parkLocation);
     });
   });
 }

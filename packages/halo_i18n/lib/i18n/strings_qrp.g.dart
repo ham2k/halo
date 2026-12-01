@@ -69,6 +69,7 @@ class TranslationsQrp extends Translations with BaseTranslations<AppLocale, Tran
 	@override late final _Translations$dataFiles$qrp dataFiles = _Translations$dataFiles$qrp._(_root);
 	@override late final _Translations$updates$qrp updates = _Translations$updates$qrp._(_root);
 	@override late final _Translations$extensionService$qrp extensionService = _Translations$extensionService$qrp._(_root);
+	@override late final _Translations$gpsFollower$qrp gpsFollower = _Translations$gpsFollower$qrp._(_root);
 	@override late final _Translations$operationLocationScreen$qrp operationLocationScreen = _Translations$operationLocationScreen$qrp._(_root);
 	@override late final _Translations$versionLabel$qrp versionLabel = _Translations$versionLabel$qrp._(_root);
 	@override late final _Translations$notices$qrp notices = _Translations$notices$qrp._(_root);
@@ -539,6 +540,7 @@ class _Translations$activitiesView$qrp extends Translations$activitiesView$en {
 	@override String get reference => 'reference';
 	@override String get invalidReference => 'not valid';
 	@override String get duplicateReference => 'already added';
+	@override late final _Translations$activitiesView$gpsOrReference$qrp gpsOrReference = _Translations$activitiesView$gpsOrReference$qrp._(_root);
 	@override String get searchHint => 'search by name, reference or anything else…';
 	@override String get noSuggestions => 'no matches';
 	@override String get noSuggestionsHint => 'search by reference name or number above';
@@ -1243,6 +1245,17 @@ class _Translations$extensionService$qrp extends Translations$extensionService$e
 	@override String timersSuspendedInterrupted({required Object name}) => '${name} got stuck in a timer. its timers are stopped until the extensions restart.';
 }
 
+// Path: gpsFollower
+class _Translations$gpsFollower$qrp extends Translations$gpsFollower$en {
+	_Translations$gpsFollower$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String get noPermissionTitle => 'live gps location is paused';
+	@override String get noPermission => 'this device location cannot be determined. allow location access to keep the operation\'s location live.';
+}
+
 // Path: operationLocationScreen
 class _Translations$operationLocationScreen$qrp extends Translations$operationLocationScreen$en {
 	_Translations$operationLocationScreen$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
@@ -1258,6 +1271,8 @@ class _Translations$operationLocationScreen$qrp extends Translations$operationLo
 	@override String get deviceGps => 'device gps';
 	@override String peerGps({required Object device}) => 'gps from ${device}';
 	@override String receiverGps({required Object receiver}) => 'gps from ${receiver}';
+	@override String get liveGps => 'live gps location';
+	@override String liveGpsNow({required Object grid}) => '${grid} now — updated every 5 minutes';
 	@override String get locating => 'locating…';
 	@override String get gpsUnavailable => 'location unavailable';
 	@override String get permissionDenied => 'location permission denied';
@@ -2381,6 +2396,23 @@ class _Translations$map$postcard$qrp extends Translations$map$postcard$en {
 	@override String get copyFailed => 'the clipboard didn\'t take the image. try again.';
 	@override String get shareFailed => 'could not share the postcard. try again.';
 	@override String get fileName => 'postcard';
+}
+
+// Path: activitiesView.gpsOrReference
+class _Translations$activitiesView$gpsOrReference$qrp extends Translations$activitiesView$gpsOrReference$en {
+	_Translations$activitiesView$gpsOrReference$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'which location should we use?';
+	@override String body({required Object distance, required Object ref}) => 'your gps location is ${distance} from ${ref}';
+	@override String refBody({required Object ref, required Object distance, required Object other}) => '${ref} is ${distance} from ${other}';
+	@override String get gps => 'gps location';
+	@override String get currentGps => 'current gps location';
+	@override String get liveGps => 'live gps location';
+	@override String liveGpsNow({required Object grid}) => '${grid} now — updated every 5 minutes';
+	@override String get liveGpsFailed => 'live gps location could not be changed';
 }
 
 // Path: loggingControls.info
@@ -6844,6 +6876,14 @@ extension on TranslationsQrp {
 			'activitiesView.reference' => 'reference',
 			'activitiesView.invalidReference' => 'not valid',
 			'activitiesView.duplicateReference' => 'already added',
+			'activitiesView.gpsOrReference.title' => 'which location should we use?',
+			'activitiesView.gpsOrReference.body' => ({required Object distance, required Object ref}) => 'your gps location is ${distance} from ${ref}',
+			'activitiesView.gpsOrReference.refBody' => ({required Object ref, required Object distance, required Object other}) => '${ref} is ${distance} from ${other}',
+			'activitiesView.gpsOrReference.gps' => 'gps location',
+			'activitiesView.gpsOrReference.currentGps' => 'current gps location',
+			'activitiesView.gpsOrReference.liveGps' => 'live gps location',
+			'activitiesView.gpsOrReference.liveGpsNow' => ({required Object grid}) => '${grid} now — updated every 5 minutes',
+			'activitiesView.gpsOrReference.liveGpsFailed' => 'live gps location could not be changed',
 			'activitiesView.searchHint' => 'search by name, reference or anything else…',
 			'activitiesView.noSuggestions' => 'no matches',
 			'activitiesView.noSuggestionsHint' => 'search by reference name or number above',
@@ -7294,6 +7334,8 @@ extension on TranslationsQrp {
 			'settings.radio.units.kHzPerSecond' => 'khz/s',
 			'settings.radio.units.hz' => 'hz',
 			'settings.radio.pttKey.title' => 'control ptt with keyboard',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.modes.off' => 'no',
 			'settings.radio.pttKey.modes.toggle' => 'toggle',
 			'settings.radio.pttKey.modes.hold' => 'hold',
@@ -7302,8 +7344,6 @@ extension on TranslationsQrp {
 			'settings.radio.pttKey.descriptions.hold' => 'in phone modes, the radio transmits while the ptt key is held down, for up to a minute.',
 			'settings.radio.pttKey.key' => 'ptt key',
 			'settings.radio.pttKey.pill' => 'tx',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.transmitting' => 'transmitting',
 			'settings.radio.smartVfoSnap.title' => 'smart vfo snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'after you stop turning the dial, rounding the frequency to a sensible step. voice modes only.',
@@ -7808,6 +7848,8 @@ extension on TranslationsQrp {
 			'settings.station.reportModel' => 'model',
 			'settings.station.reportModelDescription' => 'the model, as the radio itself calls it — "ic-7300", "ft-991a".',
 			'settings.station.reportModelRequired' => 'a model is required',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportOutcome' => 'how did it go?',
 			'settings.station.reportOutcomeWorks' => 'worked well',
 			'settings.station.reportOutcomeIssues' => 'worked, with issues',
@@ -7816,8 +7858,6 @@ extension on TranslationsQrp {
 			'settings.station.reportComments' => 'comments',
 			'settings.station.reportCommentsPlaceholder' => 'what worked, what didn\'t, anything that surprised you.',
 			'settings.station.reportHints' => 'troubleshooting hints',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportHintsPlaceholder' => 'want to suggest some troubleshooting hints for other users?',
 			'settings.station.reportSend' => 'send report',
 			'settings.station.reportSending' => 'sending your report…',
@@ -8322,6 +8362,8 @@ extension on TranslationsQrp {
 			'settings.station.midi.codings.absolute' => 'absolute knob',
 			'settings.station.midi.step' => 'step',
 			'settings.station.midi.stepCw' => 'cw step',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.pttHold' => 'hold',
 			'settings.station.midi.pttToggle' => 'toggle',
 			'settings.station.midi.pttMode' => 'ptt mode',
@@ -8330,8 +8372,6 @@ extension on TranslationsQrp {
 			'settings.station.midi.control.note' => ({required Object number, required Object channel}) => 'note ${number} · ch ${channel}',
 			'settings.station.midi.control.pb' => ({required Object channel}) => 'pitch bend · ch ${channel}',
 			'settings.station.midi.targets.vfoCoarse' => 'vfo coarse',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.vfoFine' => 'vfo fine',
 			'settings.station.midi.targets.ptt' => 'ptt',
 			'settings.station.midi.targets.power' => 'power',
@@ -8836,6 +8876,8 @@ extension on TranslationsQrp {
 			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
@@ -8844,8 +8886,6 @@ extension on TranslationsQrp {
 			'sets.problemNewerVersion' => 'it was written by a newer version of the app',
 			'sets.problemMalformed' => 'parts of it are damaged',
 			'sets.extensionsFolder' => 'extensions',
-			_ => null,
-		} ?? switch (path) {
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} comes from the ${extension} extension.\nto make changes, duplicate it in ${manage} and use the copy.',
 			'keyboardShortcuts.title' => 'keyboard shortcuts',
 			'keyboardShortcuts.description' => 'customize key mappings',
@@ -9050,6 +9090,8 @@ extension on TranslationsQrp {
 			'extensionService.timersSuspendedBudget' => ({required Object name}) => '${name} spent too much time in its timers. they\'re stopped until the extensions restart.',
 			'extensionService.timersSuspendedFailures' => ({required Object name}) => '${name}\'s timers kept failing. they\'re stopped until the extensions restart.',
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} got stuck in a timer. its timers are stopped until the extensions restart.',
+			'gpsFollower.noPermissionTitle' => 'live gps location is paused',
+			'gpsFollower.noPermission' => 'this device location cannot be determined. allow location access to keep the operation\'s location live.',
 			'operationLocationScreen.title' => 'operation location',
 			'operationLocationScreen.selectedLocation' => 'selected location',
 			'operationLocationScreen.gridSquare' => 'maidenhead grid square locator',
@@ -9058,6 +9100,8 @@ extension on TranslationsQrp {
 			'operationLocationScreen.deviceGps' => 'device gps',
 			'operationLocationScreen.peerGps' => ({required Object device}) => 'gps from ${device}',
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => 'gps from ${receiver}',
+			'operationLocationScreen.liveGps' => 'live gps location',
+			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} now — updated every 5 minutes',
 			'operationLocationScreen.locating' => 'locating…',
 			'operationLocationScreen.gpsUnavailable' => 'location unavailable',
 			'operationLocationScreen.permissionDenied' => 'location permission denied',

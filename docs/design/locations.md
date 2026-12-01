@@ -176,11 +176,13 @@ rather than part of this rule. While it is open — it starts the location
 service, and starting puts a stopped stream back to `determining` until a new
 position arrives, so `available` there is a live fix — it stores the device's
 position as `gridSource: 'gps'` on an operation being set up: one with no
-location and no contacts. It never replaces a location already stated,
-including one the refs placed a moment before the fix arrived, and never
-touches an operation with contacts, which may be a log reopened far from
-where it was made. Once captured it is a `gps` location, which a park added
-afterwards does not move. The coordinate is rounded to five decimals, about
+location and no contacts. It never replaces a location the operator stated,
+and never touches an operation with contacts, which may be a log reopened far
+from where it was made. A location the refs placed before the fix arrived is
+replaced only by a fix AT that reference (below); away from it, the fix may be
+the operator's home on the way out, and the park stands. Once captured it is a
+`gps` location, which a park added afterwards does not move — the sheet asks
+instead (below). The coordinate is rounded to five decimals, about
 a metre (`gpsLocationData`), and the grid beside it is the rounded point's at
 Grid Precision. Device GPS on the Location screen stores a fix the same way,
 and offers one only while the service is `available`.
@@ -198,12 +200,106 @@ capturing stops for the session; clearing it is their answer, and a capture
 on the next position update would make it impossible to leave a new
 operation unlocated while GPS is allowed.
 
+#### GPS or the reference
+
+While the setup sheet has a fix it may store, a reference picked there is
+checked against it (`_settleLocationAgainstRef`, `activities_view.dart`) —
+the reference that places the operation, and any other while the location is
+the fix. Whether the fix is AT the reference is `refNearness`:
+
+- inside or within 500 m of its outline: a POTA park's from the outline
+  bundles the nearby search already holds (`OutlineGridService`), any other's
+  from `geojsonUrlForRef`, if it arrives within a few seconds. The bundles
+  come first because a park's whole outline can run to megabytes, and timing
+  out to the point below would call a park two towns away near;
+- else within 500 m past its activation radius
+  (`activationRadiusInMeters`/`InFeet`), around its coordinate;
+- else within 10 km of its point, or of its square's center. A park
+  publishing only a point may be large and the point anywhere in it.
+
+  That margin is a guess at the reference's size, so it says "at" only for a
+  reference known to publish no outline. One whose outline could not be read
+  — offline, nothing kept on the device, a fetch that outlasts the wait — is
+  undecided within it, never placed by it.
+
+At the reference, the fix is the location, as the more precise of the two,
+and nothing is asked. Away from it, or undecided, the sheet asks which
+location to use, naming the distance: the fix, or the reference. Either
+answer ends the sheet's capture for the session, and dismissing changes
+nothing. The fix arriving AFTER a park placed the location replaces it only
+when it is at the park; away or undecided, the park stands unasked, since
+nobody is asked from a position update.
+
+Otherwise — no fix, or a location the first park placed — a reference after
+the first is compared with where the operation already is: a different
+six-character square (or one outside a four-character reference's square)
+asks the same question between the current location and the new reference.
+The refs follow only the first, so a two-fer across a grid line would
+otherwise sit in the first park's square without anyone deciding it.
+
+Questions come one at a time, and an answer is applied only if the location
+is still the one asked about: one the operator edited, or whose source
+changed, while the sheet measured or waited makes the answer moot.
+
+Picking a reference other than the first stores it as `manual`, for the same
+reason the Location screen does. A location the operator stated is never
+questioned, and a `largeArea` reference, which places nothing, is never
+offered.
+
 The Activities view runs the rule on its draft, on every refs edit, so the
 nearby search recentres on the park just added while the sheet is still open.
 Its save then passes `followRefs: false`: against the stored row, which
 predates the sheet, the rule would see the refs changed and the location
 empty, and put back a location the operator cleared on the Location screen
 after adding the park.
+
+#### Following GPS
+
+Live GPS location (`follow_gps.dart` in halo_core; `GpsFollower`) keeps a GPS
+location current for a station on the move. It is a choice this DEVICE makes
+for an operation — `localData.followGps`, never synced — offered as a switch
+on the Location screen and as a row in the sheet's "which location" question.
+It holds only while the operation's location is a fix (`followsGps`): a park
+or a grid stated anywhere, on any device, says where the station is, and
+following would move it away. A location the sheet stores other than the fix
+also clears the switch, so choosing the fix again does not quietly resume it.
+
+While the operation is open, following does two things:
+
+- Each NEW contact is stamped with the live fix as `our.grid`/`lat`/`lon`
+  (`qsoWithFix`), rounded the way an operation stores a fix. An edit keeps
+  where it was made, and a contact with an Our grid of its own keeps that.
+- Every five minutes, and at the first fix after the operation opens, the
+  operation moves to the fix if the fix has left its square at Grid
+  Precision. Within the square it stays put: each contact already carries
+  its own fix, and a write per position update would sync the operation
+  every few metres.
+
+A contact with no place of its own is placed by its operation, so before
+every move — and when following is switched on — each such contact is pinned
+to where its segment says it was made (`freezeLocations`), as
+`freezeStationCalls` pins station calls before the list changes. Otherwise a
+move would carry every earlier contact along with it.
+
+The service is started only where permission is already granted
+(`startIfPermitted`): the Location screen asked when the switch was turned
+on, and a prompt appearing mid-log would interrupt the contact being logged.
+Without it, a status-bar notice says Live GPS location is paused rather than
+leaving the crosshairs on a location nothing updates. Nothing follows while
+the operation is closed — there is no background tracking — and the next
+open catches up with the first fix that arrives.
+
+A move re-reads the operation after pinning the contacts and saves over
+THAT: pinning a long log takes a while, and an edit saved meanwhile (the
+setup sheet closing, a sync) would otherwise be written back over. A failed
+move is retried at the next interval and reported once it keeps failing.
+Pinning is not a change to the log the lifecycle follows
+(`followLifecycle: false`): each contact states what was already true of it,
+and a processed log stays processed.
+
+In the "which location" question, Live GPS location is offered beside a GPS
+location with a live fix to follow. Already following, it is the GPS row
+and the only one, so no other GPS choice quietly ends it.
 
 ### Records from another writer
 
@@ -381,9 +477,14 @@ screen is a claim about how well the location is known, so:
   well-formed locator falls back to deriving from the pair. The
   pair is the park's published point, and deriving from it would name a patch
   of the park the station was never said to be in.
-- The setup sheet's location pill names a GPS location by its source —
-  "GPS" — rather than by its square; a location from a ref or typed by hand
-  shows its grid, on the pin.
+- The setup sheet's location pill shows a GPS location, stored or live, as
+  its six-character square on the blue pill, whatever Grid Precision says —
+  the color says it is GPS, and six characters are what the operator compares
+  with a park's square. While this device follows its GPS, the pill wears
+  crosshairs (`gpsFollowIcon`) in place of the dot and breathes slowly
+  (`SlowPulse`), so a live location reads differently from one fix stored
+  once. A location from a ref or typed by hand shows its
+  grid, on the pin.
 - A GPS location, stored or live, looks the way it does in every map app:
   bright blue (`gpsDotColor`), a white ◉ on the blue pill, and on both maps a
   small blue dot in a thin white ring on a dark glow (`gpsMapDot`,

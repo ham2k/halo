@@ -49,6 +49,7 @@ import 'activity_rows.dart';
 import 'activity_search_query.dart';
 import 'activity_search_state.dart';
 import 'operation_location_pin.dart';
+import 'ref_nearness.dart';
 import '../extension_markdown_images.dart';
 
 export 'activity_rows.dart';
@@ -68,11 +69,6 @@ Widget _accentIcon(String? iconName, Color? color) {
   if (color == null) return icon;
   return CircleAvatar(backgroundColor: color.withValues(alpha: 0.6), child: icon);
 }
-
-/// The vaguest fix the setup sheet stores on its own: past this a position
-/// is a Wi-Fi or IP estimate that can name the wrong town, and storing it
-/// would put that town in every export.
-const _maxCaptureAccuracyMeters = 500.0;
 
 /// The operation sheet's body: the activities list and search, plus the
 /// operation's own controls. Driven through its [OperationSheetState] by the
@@ -98,6 +94,9 @@ class OperationSheet extends StatefulWidget {
   @override
   State<OperationSheet> createState() => OperationSheetState();
 }
+
+/// A row of the "which location" question.
+typedef _LocationOption = ({Widget leading, String title, Widget subtitle});
 
 class OperationSheetState extends State<OperationSheet>
     with _ActivitiesHeader, _ActivitiesRefs, _ActivitiesExtensions, _ActivitiesEmptyStates, _ActivitiesSections {
@@ -237,31 +236,273 @@ class OperationSheetState extends State<OperationSheet>
   /// The first fix a device reports is often its worst — a cached position, a
   /// Wi-Fi or IP estimate — so while the sheet stays open, the fix THIS
   /// session captured is replaced by any more accurate one. A fix vaguer than
-  /// [_maxCaptureAccuracyMeters] is never stored. Once the operator edits the
+  /// [maxStoredFixAccuracyMeters] is never stored. Once the operator edits the
   /// location here, capturing stops: clearing it, or picking another, is
   /// their answer.
+  ///
+  /// A location the refs placed before any fix arrived gives way to the fix
+  /// only when the fix is at that reference ([refNearness]); away from it,
+  /// the fix may be the operator's home on the way out, and the park stands.
   void _maybeCaptureFix() {
     if (!mounted || _locationEditedHere) return;
-    final location = widget.services.location;
-    final position = location.position;
-    final fix = location.location;
-    if (location.status != LocationStatus.available || position == null || fix == null) return;
-    // A reading of exactly 0,0 is a receiver with nothing to report yet
-    // ([isPlaceholderLocation]); captured, its `JJ00aa` locator would place
-    // the station at Null Island although the pair itself is refused.
-    if (isPlaceholderLocation(fix)) return;
-    if (_operation.qsoCount > 0) return;
-    // Zero or less is a platform that does not report one, not a perfect fix.
-    final accuracy = position.accuracy > 0 ? position.accuracy : null;
-    if (accuracy != null && accuracy > _maxCaptureAccuracyMeters) return;
-    final refining = _capturedAccuracy != null && _operation.data['gridSource'] == gpsGridSource;
+    final live = widget.services.location.storableFix;
+    if (live == null || _operation.qsoCount > 0) return;
+    final source = _operation.data['gridSource'];
+    final refining = _capturedAccuracy != null && source == gpsGridSource;
     if (refining) {
-      if (accuracy == null || accuracy >= _capturedAccuracy!) return;
+      if (live.accuracy == null || live.accuracy! >= _capturedAccuracy!) return;
     } else if (_operation.location != null) {
+      if (source == refsGridSource) unawaited(_captureIfAtPlacingRef(live));
       return;
     }
-    _capturedAccuracy = accuracy ?? double.infinity;
-    _saveOperationData(gpsLocationData(fix));
+    _storeFix(live);
+  }
+
+  void _storeFix(({GridLocation fix, double? accuracy}) live) {
+    _capturedAccuracy = live.accuracy ?? double.infinity;
+    _saveOperationData(gpsLocationData(live.fix));
+  }
+
+  /// Set while [_captureIfAtPlacingRef] measures, so the position updates
+  /// arriving meanwhile do not each start another measurement.
+  bool _measuringPlacingRef = false;
+
+  /// The placing reference and fix square last found not to be at each
+  /// other, so a fix wandering within one square does not measure again —
+  /// each measurement can parse a whole outline on this thread.
+  String? _awayFromPlacingRef;
+
+  /// Set when measuring failed, which ends this background check for the
+  /// sheet: a lasting fault would otherwise report on every position update.
+  bool _placingRefCheckFailed = false;
+
+  Future<void> _captureIfAtPlacingRef(({GridLocation fix, double? accuracy}) live) async {
+    final ref = placingRef(_operation.refs);
+    if (ref == null || _measuringPlacingRef || _placingRefCheckFailed) return;
+    final key = '${ref['type']}/${ref['ref']}@${locationToGrid6(live.fix.latitude, live.fix.longitude)}';
+    if (key == _awayFromPlacingRef) return;
+    _measuringPlacingRef = true;
+    try {
+      final nearness = await refNearness(ref, live.fix, outlineGrid: widget.services.outlineGrid, geoshapes: widget.services.geoshapes);
+      if (!mounted) return;
+      // Undecided counts as away here: replacing a park unasked needs the
+      // fix to be AT it, and nobody is asked from a position update.
+      if (nearness?.near != true) {
+        _awayFromPlacingRef = key;
+        return;
+      }
+      // The refs may have changed, or the operator answered, while it measured.
+      if (_locationEditedHere || _operation.data['gridSource'] != refsGridSource || !_sameRef(placingRef(_operation.refs), ref)) return;
+      _storeFix(live);
+    } catch (e, stack) {
+      _placingRefCheckFailed = true;
+      ErrorReportingService.report(e, stack, context: 'activities:gps-at-placing-ref');
+    } finally {
+      _measuringPlacingRef = false;
+    }
+  }
+
+  static bool _sameRef(Map<String, dynamic>? a, Map<String, dynamic> b) => a != null && a['type'] == b['type'] && a['ref'] == b['ref'];
+
+  /// Settles the operation's location against a reference just picked.
+  ///
+  /// Only over a location GPS or the refs stated — one the operator set
+  /// stands — and only for a reference that can place one (`largeArea` and
+  /// location-less ones cannot).
+  ///
+  /// With a live fix, on an operation still being set up, for the reference
+  /// that places the operation or any other while the location is the fix: a
+  /// reference the fix is at ([refNearness]) leaves the fix as the location,
+  /// the more precise of the two. One it is away from, or that nothing could
+  /// decide, is the operator's call, since they may be on their way, or the
+  /// fix may be stale.
+  ///
+  /// Otherwise — no fix, or a location the first park placed — a reference
+  /// after the first is compared with where the operation already is, and a
+  /// different square is the operator's call: the refs follow only the
+  /// first, so a two-fer across a grid line would otherwise sit in the first
+  /// park's square without anyone deciding it.
+  ///
+  /// One at a time: two parks picked in quick succession would otherwise
+  /// stack two questions, and the one answered last would undo the other.
+  @override
+  Future<void> _settleLocationAgainstRef(Map<String, dynamic> ref) {
+    final settled = _settling.then((_) => _settleAgainst(ref));
+    // The queue only orders; the caller hears about a failure through
+    // [settled], and the next pick must still get its turn.
+    _settling = settled.then((_) {}, onError: (Object _) {});
+    return settled;
+  }
+
+  Future<void> _settling = Future.value();
+
+  /// Who the operation's location belongs to, to tell whether that changed
+  /// while a measurement or a question was waiting: after the operator edits
+  /// it, or its source changes, an answer to the old one is moot. A GPS fix
+  /// refining itself meanwhile is not such a change.
+  (Object?, int) _locationStamp() => (_operation.data['gridSource'], _locationEdits);
+
+  /// How many times the operator has edited the location on the Location
+  /// screen from this sheet.
+  int _locationEdits = 0;
+
+  Future<void> _settleAgainst(Map<String, dynamic> ref) async {
+    if (!mounted || !_operation.refs.any((r) => _sameRef(r, ref))) return;
+    final refData = refsLocationData([ref]);
+    if (refData == null) return;
+    final source = _operation.data['gridSource'];
+    if (_operation.location != null && source != gpsGridSource && source != refsGridSource) return;
+    final stamp = _locationStamp();
+    bool stillAsAsked() => mounted && _locationStamp() == stamp && _operation.refs.any((r) => _sameRef(r, ref));
+    final placing = _sameRef(placingRef(_operation.refs), ref);
+    // A reference after the first is stored as the operator's own pick: as
+    // `refs` it would be moved back to the first at the refs' next edit.
+    final chosenRefData = placing ? refData : {...refData, 'gridSource': 'manual'};
+    final refGrid = refData['grid'] as String;
+    final t = context.t.activitiesView.gpsOrReference;
+    final miles = widget.services.settings.distanceUnits == DistanceUnits.miles;
+    Widget mono(String grid) => Text(grid, style: const TextStyle(fontFamily: 'RobotoMono'));
+    final refOption = (leading: activityRefIcon(_controls, ref['type'] as String?, code: refCodeOf(ref)), title: _refLabel(ref), subtitle: mono(refGrid));
+    Widget gpsLeading(IconData icon) => CircleAvatar(
+      backgroundColor: gpsDotColor,
+      child: Icon(icon, color: Colors.white),
+    );
+    String square(GridLocation at) => locationToGrid6(at.latitude, at.longitude);
+    // Live is offered beside a GPS location only, with a fix to follow:
+    // following keeps the location the fix, made to stay current. Already
+    // following, it is the GPS row, and the only one — a fix stored once
+    // would be one more choice that quietly ends it.
+    final following = followsGps(_operation);
+    _LocationOption currentGps(GridLocation at) => (leading: gpsLeading(gpsPillIcon), title: t.currentGps, subtitle: mono(square(at)));
+    _LocationOption liveGps(GridLocation at) => (leading: gpsLeading(gpsFollowIcon), title: t.liveGps, subtitle: Text(t.liveGpsNow(grid: square(at))));
+    _LocationOption stillLive(GridLocation at) => (leading: gpsLeading(gpsFollowIcon), title: t.liveGps, subtitle: mono(square(at)));
+
+    // Each row and what picking it does, asked once the location is still
+    // the one asked about.
+    Future<void> ask(String body, List<(_LocationOption, void Function()?)> rows) async {
+      final choice = await _askLocation(body: body, options: [for (final (option, _) in rows) option]);
+      if (choice == null || !stillAsAsked()) return;
+      final pick = rows[choice].$2;
+      if (pick == null) return;
+      _locationEditedHere = true;
+      pick();
+    }
+
+    void follow(({GridLocation fix, double? accuracy}) live) {
+      if (_operation.data['gridSource'] != gpsGridSource) _storeFix(live);
+      unawaited(_setFollowGps(true));
+    }
+
+    final live = _operation.qsoCount == 0 ? widget.services.location.storableFix : null;
+    if (live != null && (placing || source == gpsGridSource)) {
+      final nearness = await refNearness(ref, live.fix, outlineGrid: widget.services.outlineGrid, geoshapes: widget.services.geoshapes);
+      if (nearness == null || !stillAsAsked()) return;
+      if (nearness.near == true) {
+        // An answer the operator already gave here is not overridden.
+        if (_operation.data['gridSource'] != gpsGridSource && !_locationEditedHere) _storeFix(live);
+        return;
+      }
+      await ask(
+        t.body(
+          ref: _refLabel(ref),
+          distance: fmtDistance(nearness.km, miles: miles),
+        ),
+        [
+          if (following)
+            (liveGps(live.fix), null)
+          else ...[
+            (
+              currentGps(live.fix),
+              () {
+                if (_operation.data['gridSource'] != gpsGridSource) _storeFix(live);
+              },
+            ),
+            (liveGps(live.fix), () => follow(live)),
+          ],
+          (refOption, () => _saveOperationData(chosenRefData)),
+        ],
+      );
+      return;
+    }
+
+    if (placing) return;
+    final current = _operation.location;
+    if (current == null) return;
+    final currentGrid = locationToGrid6(current.latitude, current.longitude);
+    // A reference that names only a four-character square holds every
+    // six-character one inside it.
+    if (currentGrid.startsWith(refGrid)) return;
+    final placedBy = source == refsGridSource ? placingRef(_operation.refs) : null;
+    final fix = placedBy == null && !following ? widget.services.location.storableFix : null;
+    final refPoint = refLocation(ref)!;
+    await ask(
+      t.refBody(
+        ref: _refLabel(ref),
+        other: placedBy == null ? t.gps : _refLabel(placedBy),
+        distance: fmtDistance(distanceOnEarthKm(current, refPoint), miles: miles),
+      ),
+      [
+        if (placedBy != null)
+          (
+            (
+              leading: activityRefIcon(_controls, placedBy['type'] as String?, code: refCodeOf(placedBy)),
+              title: _refLabel(placedBy),
+              subtitle: mono(currentGrid),
+            ),
+            null,
+          )
+        else if (following)
+          (stillLive(current), null)
+        else
+          (currentGps(current), null),
+        if (fix != null) (liveGps(fix.fix), () => follow(fix)),
+        (refOption, () => _saveOperationData(chosenRefData)),
+      ],
+    );
+  }
+
+  /// What a reference is called in the question: its `label` ("POTA
+  /// US-1234"), else its shorter forms. Read, not cast — an extension wrote it.
+  static String _refLabel(Map<String, dynamic> ref) =>
+      [ref['label'], ref['shortLabel'], ref['ref']].whereType<String>().where((label) => label.isNotEmpty).firstOrNull ?? '?';
+
+  /// Asks which of [options] is the operation's location, under [body].
+  /// The index of the one picked, or null when dismissed.
+  Future<int?> _askLocation({required String body, required List<_LocationOption> options}) {
+    return showHaloDialog<int>(
+      context: context,
+      builder: (context) => HaloDialog(
+        title: Text(context.t.activitiesView.gpsOrReference.title),
+        // Rows to the card's edges, the way the Location screen lists the
+        // same places; the sentence above them takes the inset the dialog
+        // would otherwise have given it.
+        list: true,
+        // The band starts right under the title, not after the list's top gap.
+        contentPadding: const EdgeInsets.only(bottom: Space.md),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // The lighter category ground, so the sentence stays apart from
+            // the title band directly above it.
+            ColoredBox(
+              color: haloCategoryBandColor(context),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: haloDialogSideInset(context), vertical: Space.md),
+                child: Text(body),
+              ),
+            ),
+            for (final (index, option) in options.indexed)
+              ListTile(
+                leading: option.leading,
+                title: Text(option.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: option.subtitle,
+                onTap: () => Navigator.of(context).pop(index),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// The accuracy radius of the fix this session captured, or null when it
@@ -429,9 +670,10 @@ class OperationSheetState extends State<OperationSheet>
   Future<void> _editLocation() async {
     final patch = await showHaloDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => OperationLocationScreen(services: widget.services, operation: _operation),
+      builder: (_) => OperationLocationScreen(services: widget.services, operation: _operation, offerFollowGps: true),
     );
     if (patch == null) return;
+    final follow = patch.remove(followGpsKey) == true;
     if (!mounted) {
       // Not the same as cancelling: the operator entered a location and it is
       // going nowhere. Takes a route popping out from under the open editor.
@@ -439,6 +681,7 @@ class OperationSheetState extends State<OperationSheet>
       return;
     }
     _locationEditedHere = true;
+    _locationEdits++;
     final updated = Operation(
       uuid: _operation.uuid,
       data: {..._operation.data, ...patch},
@@ -449,6 +692,68 @@ class OperationSheetState extends State<OperationSheet>
     );
     // A location arriving here re-runs the search — see
     // [_researchIfLocationChanged].
+    updateOperation(updated);
+    widget.onOperationChanged?.call(updated);
+    await _setFollowGps(follow);
+  }
+
+  /// Switches Live GPS location for this device, in `localData` at once
+  /// rather than when the sheet saves: it is no part of the operation the
+  /// sheet edits.
+  ///
+  /// Switching on pins every contact without a place of its own to where
+  /// the operation STORED is ([QsosRepository.freezeLocations]) — the place
+  /// they were logged at — before the sheet's save moves it to the fix.
+  ///
+  /// One at a time, and decided against the stored row rather than this
+  /// sheet's copy: the copy can be stale (Edit Details hands back the one it
+  /// was opened with), and a switch-off skipped over a stale "off" leaves
+  /// following to resume the next time the fix is chosen.
+  @override
+  Future<void> _setFollowGps(bool on) {
+    final set = _followSwitching.then((_) => _switchFollowGps(on));
+    _followSwitching = set.then((_) {}, onError: (Object _) {});
+    return set;
+  }
+
+  Future<void> _followSwitching = Future.value();
+
+  Future<void> _switchFollowGps(bool on) async {
+    final uuid = _operation.uuid;
+    final operations = widget.services.operations;
+    try {
+      final stored = await operations.get(uuid);
+      if (stored == null || (stored.localData[followGpsKey] == true) == on) {
+        if (stored != null) _takeFollowGps(on);
+        return;
+      }
+      if (on) await widget.services.qsos.freezeLocations(uuid, stored.data);
+      await operations.updateLocalData(uuid, {followGpsKey: on});
+    } catch (e, stack) {
+      ErrorReportingService.report(
+        e,
+        stack,
+        context: 'activities:follow-gps',
+        notice: ErrorNotice(widget.services.statusBar, key: 'activities:follow-gps', title: t.activitiesView.gpsOrReference.liveGpsFailed),
+      );
+      return;
+    }
+    _takeFollowGps(on);
+  }
+
+  /// This sheet's copy, and the view's draft through [OperationSheet.onOperationChanged],
+  /// told that the device now follows its GPS or not.
+  void _takeFollowGps(bool on) {
+    if (!mounted || (_operation.localData[followGpsKey] == true) == on) return;
+    final operation = _operation;
+    final updated = Operation(
+      uuid: operation.uuid,
+      data: operation.data,
+      qsoCount: operation.qsoCount,
+      startAtMillisMin: operation.startAtMillisMin,
+      startAtMillisMax: operation.startAtMillisMax,
+      localData: {...operation.localData, followGpsKey: on},
+    );
     updateOperation(updated);
     widget.onOperationChanged?.call(updated);
   }

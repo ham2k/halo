@@ -12,6 +12,8 @@ mixin _ActivitiesRefs on State<OperationSheet> {
   Future<void> _loadControls();
   void _reloadControlsIfRefsChanged(Operation before, Operation after);
   void _researchIfLocationChanged(Operation before, Operation after);
+  Future<void> _settleLocationAgainstRef(Map<String, dynamic> ref);
+  Future<void> _setFollowGps(bool on);
 
   static const _flashDuration = Duration(milliseconds: 900);
 
@@ -31,6 +33,9 @@ mixin _ActivitiesRefs on State<OperationSheet> {
     // park just added while the sheet is still open — and [saveAndClose]
     // tells the repository not to decide it again.
     locationFollowsRefs(_operation.data, data);
+    // A location chosen other than the fix ends following on this device,
+    // which would otherwise pick up again the next time the fix is chosen.
+    if (data['gridSource'] != gpsGridSource) unawaited(_setFollowGps(false));
     final updated = Operation(
       uuid: _operation.uuid,
       data: data,
@@ -167,6 +172,14 @@ mixin _ActivitiesRefs on State<OperationSheet> {
     }
     _saveRefs([..._refsKeeping(type, suggestion: suggestion), suggestion]);
     widget.services.track('activity_added', {'activity': type});
+    // Best-effort: a failure measuring the park must not cost the operator
+    // the setup form below, which a contest needs before it can be logged.
+    try {
+      await _settleLocationAgainstRef(suggestion);
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'activities:settle-location');
+    }
+    if (!mounted) return;
 
     // SAVE FIRST, then configure — the opposite order from [_addFormActivity],
     // and deliberately so. That path runs the form as the act of adding, with

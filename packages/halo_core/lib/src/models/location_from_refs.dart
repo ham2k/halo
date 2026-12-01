@@ -39,21 +39,33 @@ bool locationFollowsRefs(Map<String, dynamic>? before, Map<String, dynamic> afte
   final following = after['gridSource'] == refsGridSource;
   if (!following && operation.location != null) return false;
 
-  final placing = operation.refs.where((ref) => ref['largeArea'] != true).map(_refLocation).nonNulls.firstOrNull;
-  if (placing == null) {
+  final placed = refsLocationData(operation.refs);
+  if (placed == null) {
     if (!following) return false;
     for (final key in _locationKeys) {
       after.remove(key);
     }
     return true;
   }
-  final placed = {'grid': placing.grid, 'gridSource': refsGridSource, 'lat': placing.location.latitude, 'lon': placing.location.longitude};
   final changed = _locationKeys.any((key) => after[key] != placed[key]);
   after.addAll(placed);
   return changed;
 }
 
 const _locationKeys = ['grid', 'gridSource', 'lat', 'lon'];
+
+/// The ref among [refs] that places an operation: the first with a location
+/// that is not `largeArea`, or null when none can.
+Map<String, dynamic>? placingRef(Iterable<Map<String, dynamic>> refs) => refs.where((ref) => ref['largeArea'] != true && _refLocation(ref) != null).firstOrNull;
+
+/// The operation fields that state [refs]' location as the operation's — the
+/// write [locationFollowsRefs] makes — or null when no ref can place it.
+Map<String, dynamic>? refsLocationData(Iterable<Map<String, dynamic>> refs) {
+  final ref = placingRef(refs);
+  if (ref == null) return null;
+  final placing = _refLocation(ref)!;
+  return {'grid': placing.grid, 'gridSource': refsGridSource, 'lat': placing.location.latitude, 'lon': placing.location.longitude};
+}
 
 ({GridLocation location, String grid})? _refLocation(Map<String, dynamic> ref) {
   final location = refLocation(ref);

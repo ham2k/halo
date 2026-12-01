@@ -1350,6 +1350,16 @@
     "reference": "Reference",
     "invalidReference": "Not valid",
     "duplicateReference": "Already added",
+    "gpsOrReference": {
+      "title": "Which location should we use?",
+      "body": "Your GPS location is ${distance} from ${ref}",
+      "refBody": "${ref} is ${distance} from ${other}",
+      "gps": "GPS location",
+      "currentGps": "Current GPS location",
+      "liveGps": "Live GPS location",
+      "liveGpsNow": "${grid} now — updated every 5 minutes",
+      "liveGpsFailed": "Live GPS location could not be changed"
+    },
     "searchHint": "Search by name, reference or anything else…",
     "noSuggestions": "No matches",
     "noSuggestionsHint": "Search by reference name or number above",
@@ -3858,6 +3868,10 @@
     "timersSuspendedFailures": "${name}'s timers kept failing. They're stopped until the extensions restart.",
     "timersSuspendedInterrupted": "${name} got stuck in a timer. Its timers are stopped until the extensions restart."
   },
+  "gpsFollower": {
+    "noPermissionTitle": "Live GPS location is paused",
+    "noPermission": "This device location cannot be determined. Allow location access to keep the operation's location live."
+  },
   "operationLocationScreen": {
     "title": "Operation Location",
     "selectedLocation": "Selected Location",
@@ -3867,6 +3881,8 @@
     "deviceGps": "Device GPS",
     "peerGps": "GPS from ${device}",
     "receiverGps": "GPS from ${receiver}",
+    "liveGps": "Live GPS location",
+    "liveGpsNow": "${grid} now — updated every 5 minutes",
     "locating": "Locating…",
     "gpsUnavailable": "Location unavailable",
     "permissionDenied": "Location permission denied",

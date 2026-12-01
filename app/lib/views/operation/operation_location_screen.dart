@@ -26,7 +26,13 @@ class OperationLocationScreen extends StatefulWidget {
   final HaLoServices services;
   final Operation operation;
 
-  const OperationLocationScreen({super.key, required this.services, required this.operation});
+  /// Whether to offer Follow GPS, for an operation this device logs. The
+  /// answer comes back in the result under [followGpsKey] — a device-local
+  /// choice the caller writes to `localData`, never into the operation's
+  /// data the rest of the result is spread over.
+  final bool offerFollowGps;
+
+  const OperationLocationScreen({super.key, required this.services, required this.operation, this.offerFollowGps = false});
 
   @override
   State<OperationLocationScreen> createState() => _OperationLocationScreenState();
@@ -43,6 +49,11 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
   static final _twoLetterState = RegExp(r'^[A-Za-z]{2}$');
 
   String? _gridSource;
+
+  /// Whether Follow GPS is switched on here. Any location chosen other than
+  /// the fix switches it off: a park or a typed grid says where the station
+  /// is, and following would move it away at the next square.
+  late bool _followGps = followsGps(widget.operation);
 
   /// The coordinate behind whatever is in the grid field, when it was adopted
   /// from something that knew one — the device's own fix, or a ref carrying
@@ -128,10 +139,11 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
     // complaint goes away as soon as they act on it rather than surviving
     // until the next Save.
     if (_gridRejected) setState(() => _gridRejected = false);
-    if (_gridSource != 'manual' || _adoptedLocation != null) {
+    if (_gridSource != 'manual' || _adoptedLocation != null || _followGps) {
       setState(() {
         _gridSource = 'manual';
         _adoptedLocation = null;
+        _followGps = false;
       });
     }
   }
@@ -163,6 +175,7 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
   void _adoptGrid(String grid, String source, {GridLocation? location}) {
     setState(() {
       _gridSource = source;
+      if (source != gpsGridSource) _followGps = false;
       _adoptedLocation = location;
       // Detached so the assignment doesn't read as manual typing — which also
       // means the listener's own clearing of [_gridRejected] doesn't run, and
@@ -222,8 +235,18 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
       'lon': location?.longitude,
       'state': state,
       'county': county,
+      if (widget.offerFollowGps) followGpsKey: _followGps && _gridSource == gpsGridSource,
     });
   }
+
+  /// A section on its filled category band, pinned over its rows while they
+  /// scroll.
+  static Widget _section(String title, {required List<Widget> children}) => SliverMainAxisGroup(
+    slivers: [
+      CategoryBand(title).asPinnedSliver,
+      SliverList(delegate: SliverChildListDelegate(children)),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -283,13 +306,16 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
       // Rows and bands to the card's edges, contents inset — the same list
       // every other settings-shaped surface is (SettingsList).
       list: true,
+      // The first band starts right under the title, not after the list's
+      // top gap.
+      contentPadding: const EdgeInsets.only(bottom: Space.md),
       content: CustomScrollView(
         shrinkWrap: true,
         slivers: [
-          SectionHeader.section(
-            context,
+          _section(
             t.selectedLocation,
             children: [
+              const SizedBox(height: Space.md),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: haloDialogSideInset(context)),
                 child: TextField(
@@ -306,8 +332,7 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
               const SizedBox(height: Space.md),
             ],
           ),
-          SectionHeader.section(
-            context,
+          _section(
             t.suggestedLocations,
             children: [
               ListTile(
@@ -332,6 +357,24 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
                 // hours old.
                 onTap: location.status != LocationStatus.available || fix == null ? null : () => _adoptFix(fix),
               ),
+              if (widget.offerFollowGps)
+                SwitchListTile(
+                  secondary: CircleAvatar(
+                    backgroundColor: gpsDotColor,
+                    child: Icon(gpsFollowIcon, color: Colors.white),
+                  ),
+                  title: Text(t.liveGps),
+                  subtitle: Text(fixData == null ? gpsSubtitle : t.liveGpsNow(grid: locationToGrid6(fixData['lat'] as double, fixData['lon'] as double))),
+                  value: _followGps,
+                  // Switching on takes the fix as the location, so it needs
+                  // one; switching off leaves the location where it is.
+                  onChanged: !_followGps && (location.status != LocationStatus.available || fix == null)
+                      ? null
+                      : (on) {
+                          if (on) _adoptFix(fix!);
+                          setState(() => _followGps = on);
+                        },
+                ),
               for (final (index, suggestion) in refsWithGrid.indexed)
                 ListTile(
                   tileColor: !_controlsUnreliable && isUnknownRefType(_controls, suggestion.ref['type'] as String?, code: refCodeOf(suggestion.ref))
@@ -368,10 +411,10 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
               const SizedBox(height: Space.md),
             ],
           ),
-          SectionHeader.section(
-            context,
+          _section(
             t.moreDetails,
             children: [
+              const SizedBox(height: Space.md),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: haloDialogSideInset(context)),
                 child: Column(

@@ -71,6 +71,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$dataFiles$en dataFiles = Translations$dataFiles$en.internal(_root);
 	late final Translations$updates$en updates = Translations$updates$en.internal(_root);
 	late final Translations$extensionService$en extensionService = Translations$extensionService$en.internal(_root);
+	late final Translations$gpsFollower$en gpsFollower = Translations$gpsFollower$en.internal(_root);
 	late final Translations$operationLocationScreen$en operationLocationScreen = Translations$operationLocationScreen$en.internal(_root);
 	late final Translations$versionLabel$en versionLabel = Translations$versionLabel$en.internal(_root);
 	late final Translations$notices$en notices = Translations$notices$en.internal(_root);
@@ -1174,6 +1175,8 @@ class Translations$activitiesView$en {
 
 	/// en: 'Already added'
 	String get duplicateReference => 'Already added';
+
+	late final Translations$activitiesView$gpsOrReference$en gpsOrReference = Translations$activitiesView$gpsOrReference$en.internal(_root);
 
 	/// en: 'Search by name, reference or anything else…'
 	String get searchHint => 'Search by name, reference or anything else…';
@@ -2819,6 +2822,21 @@ class Translations$extensionService$en {
 	String timersSuspendedInterrupted({required Object name}) => '${name} got stuck in a timer. Its timers are stopped until the extensions restart.';
 }
 
+// Path: gpsFollower
+class Translations$gpsFollower$en {
+	Translations$gpsFollower$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Live GPS location is paused'
+	String get noPermissionTitle => 'Live GPS location is paused';
+
+	/// en: 'This device location cannot be determined. Allow location access to keep the operation's location live.'
+	String get noPermission => 'This device location cannot be determined. Allow location access to keep the operation\'s location live.';
+}
+
 // Path: operationLocationScreen
 class Translations$operationLocationScreen$en {
 	Translations$operationLocationScreen$en.internal(this._root);
@@ -2850,6 +2868,12 @@ class Translations$operationLocationScreen$en {
 
 	/// en: 'GPS from ${receiver}'
 	String receiverGps({required Object receiver}) => 'GPS from ${receiver}';
+
+	/// en: 'Live GPS location'
+	String get liveGps => 'Live GPS location';
+
+	/// en: '${grid} now — updated every 5 minutes'
+	String liveGpsNow({required Object grid}) => '${grid} now — updated every 5 minutes';
 
 	/// en: 'Locating…'
 	String get locating => 'Locating…';
@@ -5185,6 +5209,39 @@ class Translations$map$postcard$en {
 
 	/// en: 'postcard'
 	String get fileName => 'postcard';
+}
+
+// Path: activitiesView.gpsOrReference
+class Translations$activitiesView$gpsOrReference$en {
+	Translations$activitiesView$gpsOrReference$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Which location should we use?'
+	String get title => 'Which location should we use?';
+
+	/// en: 'Your GPS location is ${distance} from ${ref}'
+	String body({required Object distance, required Object ref}) => 'Your GPS location is ${distance} from ${ref}';
+
+	/// en: '${ref} is ${distance} from ${other}'
+	String refBody({required Object ref, required Object distance, required Object other}) => '${ref} is ${distance} from ${other}';
+
+	/// en: 'GPS location'
+	String get gps => 'GPS location';
+
+	/// en: 'Current GPS location'
+	String get currentGps => 'Current GPS location';
+
+	/// en: 'Live GPS location'
+	String get liveGps => 'Live GPS location';
+
+	/// en: '${grid} now — updated every 5 minutes'
+	String liveGpsNow({required Object grid}) => '${grid} now — updated every 5 minutes';
+
+	/// en: 'Live GPS location could not be changed'
+	String get liveGpsFailed => 'Live GPS location could not be changed';
 }
 
 // Path: loggingControls.info
@@ -13900,6 +13957,14 @@ extension on Translations {
 			'activitiesView.reference' => 'Reference',
 			'activitiesView.invalidReference' => 'Not valid',
 			'activitiesView.duplicateReference' => 'Already added',
+			'activitiesView.gpsOrReference.title' => 'Which location should we use?',
+			'activitiesView.gpsOrReference.body' => ({required Object distance, required Object ref}) => 'Your GPS location is ${distance} from ${ref}',
+			'activitiesView.gpsOrReference.refBody' => ({required Object ref, required Object distance, required Object other}) => '${ref} is ${distance} from ${other}',
+			'activitiesView.gpsOrReference.gps' => 'GPS location',
+			'activitiesView.gpsOrReference.currentGps' => 'Current GPS location',
+			'activitiesView.gpsOrReference.liveGps' => 'Live GPS location',
+			'activitiesView.gpsOrReference.liveGpsNow' => ({required Object grid}) => '${grid} now — updated every 5 minutes',
+			'activitiesView.gpsOrReference.liveGpsFailed' => 'Live GPS location could not be changed',
 			'activitiesView.searchHint' => 'Search by name, reference or anything else…',
 			'activitiesView.noSuggestions' => 'No matches',
 			'activitiesView.noSuggestionsHint' => 'Search by reference name or number above',
@@ -14350,6 +14415,8 @@ extension on Translations {
 			'settings.radio.units.kHzPerSecond' => 'kHz/s',
 			'settings.radio.units.hz' => 'Hz',
 			'settings.radio.pttKey.title' => 'Control PTT with Keyboard',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.modes.off' => 'No',
 			'settings.radio.pttKey.modes.toggle' => 'Toggle',
 			'settings.radio.pttKey.modes.hold' => 'Hold',
@@ -14358,8 +14425,6 @@ extension on Translations {
 			'settings.radio.pttKey.descriptions.hold' => 'In Phone modes, the radio transmits while the PTT key is held down, for up to a minute.',
 			'settings.radio.pttKey.key' => 'PTT Key',
 			'settings.radio.pttKey.pill' => 'TX',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.transmitting' => 'Transmitting',
 			'settings.radio.smartVfoSnap.title' => 'Smart VFO Snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.',
@@ -14864,6 +14929,8 @@ extension on Translations {
 			'settings.station.reportModel' => 'Model',
 			'settings.station.reportModelDescription' => 'The model, as the radio itself calls it — "IC-7300", "FT-991A".',
 			'settings.station.reportModelRequired' => 'A model is required',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportOutcome' => 'How did it go?',
 			'settings.station.reportOutcomeWorks' => 'Worked well',
 			'settings.station.reportOutcomeIssues' => 'Worked, with issues',
@@ -14872,8 +14939,6 @@ extension on Translations {
 			'settings.station.reportComments' => 'Comments',
 			'settings.station.reportCommentsPlaceholder' => 'What worked, what didn\'t, anything that surprised you.',
 			'settings.station.reportHints' => 'Troubleshooting hints',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportHintsPlaceholder' => 'Want to suggest some troubleshooting hints for other users?',
 			'settings.station.reportSend' => 'Send report',
 			'settings.station.reportSending' => 'Sending your report…',
@@ -15378,6 +15443,8 @@ extension on Translations {
 			'settings.station.midi.codings.absolute' => 'Absolute knob',
 			'settings.station.midi.step' => 'Step',
 			'settings.station.midi.stepCw' => 'CW step',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.pttHold' => 'Hold',
 			'settings.station.midi.pttToggle' => 'Toggle',
 			'settings.station.midi.pttMode' => 'PTT mode',
@@ -15386,8 +15453,6 @@ extension on Translations {
 			'settings.station.midi.control.note' => ({required Object number, required Object channel}) => 'Note ${number} · ch ${channel}',
 			'settings.station.midi.control.pb' => ({required Object channel}) => 'Pitch bend · ch ${channel}',
 			'settings.station.midi.targets.vfoCoarse' => 'VFO Coarse',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.vfoFine' => 'VFO Fine',
 			'settings.station.midi.targets.ptt' => 'PTT',
 			'settings.station.midi.targets.power' => 'Power',
@@ -15892,6 +15957,8 @@ extension on Translations {
 			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'Imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
@@ -15900,8 +15967,6 @@ extension on Translations {
 			'sets.problemNewerVersion' => 'it was written by a newer version of the app',
 			'sets.problemMalformed' => 'parts of it are damaged',
 			'sets.extensionsFolder' => 'Extensions',
-			_ => null,
-		} ?? switch (path) {
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} comes from the ${extension} extension.\nTo make changes, duplicate it in ${manage} and use the copy.',
 			'keyboardShortcuts.title' => 'Keyboard Shortcuts',
 			'keyboardShortcuts.description' => 'Customize key mappings',
@@ -16106,6 +16171,8 @@ extension on Translations {
 			'extensionService.timersSuspendedBudget' => ({required Object name}) => '${name} spent too much time in its timers. They\'re stopped until the extensions restart.',
 			'extensionService.timersSuspendedFailures' => ({required Object name}) => '${name}\'s timers kept failing. They\'re stopped until the extensions restart.',
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} got stuck in a timer. Its timers are stopped until the extensions restart.',
+			'gpsFollower.noPermissionTitle' => 'Live GPS location is paused',
+			'gpsFollower.noPermission' => 'This device location cannot be determined. Allow location access to keep the operation\'s location live.',
 			'operationLocationScreen.title' => 'Operation Location',
 			'operationLocationScreen.selectedLocation' => 'Selected Location',
 			'operationLocationScreen.gridSquare' => 'Maidenhead Grid Square Locator',
@@ -16114,6 +16181,8 @@ extension on Translations {
 			'operationLocationScreen.deviceGps' => 'Device GPS',
 			'operationLocationScreen.peerGps' => ({required Object device}) => 'GPS from ${device}',
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => 'GPS from ${receiver}',
+			'operationLocationScreen.liveGps' => 'Live GPS location',
+			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} now — updated every 5 minutes',
 			'operationLocationScreen.locating' => 'Locating…',
 			'operationLocationScreen.gpsUnavailable' => 'Location unavailable',
 			'operationLocationScreen.permissionDenied' => 'Location permission denied',

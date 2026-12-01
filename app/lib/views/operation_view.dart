@@ -37,6 +37,7 @@ import '../settings/settings_target_dialog.dart';
 import 'dock_host.dart';
 import 'header_action_button.dart';
 import 'operation/everyware_steering.dart';
+import 'operation/gps_follower.dart';
 import 'keyer_area.dart' show cwKeyerOrSay, keyerOrSay;
 import 'dock_layouts/layout_menu.dart' show showLayoutsSheet;
 import 'operation_dialogs.dart';
@@ -120,6 +121,10 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
 
   @override
   Operation? _operation;
+
+  /// Stamps contacts with the live fix and moves the operation, while this
+  /// device follows its GPS for it.
+  late final _gpsFollower = GpsFollower(services: widget.services);
   late bool _showRSTFields = widget.services.settings.showRSTFields;
   late bool _showStateField = widget.services.settings.showStateField;
   late bool _showGridField = widget.services.settings.showGridField;
@@ -791,6 +796,7 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
     HardwareKeyboard.instance.removeHandler(_onVfoKeyEvent);
     HardwareKeyboard.instance.removeHandler(_onSpotKeyEvent);
     _wakeHold.release();
+    _gpsFollower.dispose();
     widget.services.settings.removeListener(_onSettingsChanged);
     widget.services.extensions.runtimeGeneration.removeListener(_onRuntimeGenerationChanged);
     // Only clear if it's still ours — a newer OperationView may have taken over.
@@ -844,6 +850,7 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
       }
     }
     setState(() => _operation = patched);
+    _gpsFollower.update(operation);
     _setCommandContext(patched);
     if (patched != null) _spotBoardView.show(patched, _runtime.latestQsos, logRevision: logFingerprintFor(_runtime.latestQsos));
     if (operation == null) return;
@@ -1044,6 +1051,7 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
                 suggestionSettledSerial: _suggestionSettledSerial,
                 onCallEdited: _onCallEdited,
                 onQsoLogged: _wakeHold.touch,
+                stampQso: _gpsFollower.stamp,
                 // Gated like the drafts: with sharing off the panel's own fallback
                 // is the same answer, and touching the field would construct the
                 // peer service on an install that never turned the experiment on.

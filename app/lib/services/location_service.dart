@@ -46,6 +46,11 @@ LocationStatus? parseDevLocationStatus(String raw) {
   return null;
 }
 
+/// The vaguest fix the app stores as where the station is: past this a
+/// position is a Wi-Fi or IP estimate that can name the wrong town, and
+/// storing it would put that town in every export.
+const maxStoredFixAccuracyMeters = 500.0;
+
 class LocationService extends ChangeNotifier {
   // `DEV_LOCATION=FN21rq` mocks the device GPS with a fixed grid locator, so
   // dev/testing doesn't need to grant OS location permissions or wait on a
@@ -238,6 +243,25 @@ class LocationService extends ChangeNotifier {
   GridLocation? get location {
     final resolved = position;
     return resolved == null ? null : GridLocation(resolved.latitude, resolved.longitude);
+  }
+
+  /// The live fix, when it is one the app may store as where the station
+  /// is: available, not a placeholder, and no vaguer than
+  /// [maxStoredFixAccuracyMeters].
+  ///
+  /// A reading of exactly 0,0 is a receiver with nothing to report yet
+  /// ([isPlaceholderLocation]); stored, its `JJ00aa` locator would place the
+  /// station at Null Island although the pair itself is refused. An accuracy
+  /// of zero or less is a platform that does not report one, not a perfect
+  /// fix, and comes back null.
+  ({GridLocation fix, double? accuracy})? get storableFix {
+    final position = this.position;
+    final fix = location;
+    if (status != LocationStatus.available || position == null || fix == null) return null;
+    if (isPlaceholderLocation(fix)) return null;
+    final accuracy = position.accuracy > 0 ? position.accuracy : null;
+    if (accuracy != null && accuracy > maxStoredFixAccuracyMeters) return null;
+    return (fix: fix, accuracy: accuracy);
   }
 
   // [start] and [getCurrentPosition] can both ask for permission at once (the

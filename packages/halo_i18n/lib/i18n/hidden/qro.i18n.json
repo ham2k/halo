@@ -1350,6 +1350,16 @@
     "reference": "REFERENCE",
     "invalidReference": "NOT VALID",
     "duplicateReference": "ALREADY ADDED",
+    "gpsOrReference": {
+      "title": "WHICH LOCATION SHOULD WE USE?",
+      "body": "YOUR GPS LOCATION IS ${distance} FROM ${ref}",
+      "refBody": "${ref} IS ${distance} FROM ${other}",
+      "gps": "GPS LOCATION",
+      "currentGps": "CURRENT GPS LOCATION",
+      "liveGps": "LIVE GPS LOCATION",
+      "liveGpsNow": "${grid} NOW — UPDATED EVERY 5 MINUTES",
+      "liveGpsFailed": "LIVE GPS LOCATION COULD NOT BE CHANGED"
+    },
     "searchHint": "SEARCH BY NAME, REFERENCE OR ANYTHING ELSE…",
     "noSuggestions": "NO MATCHES",
     "noSuggestionsHint": "SEARCH BY REFERENCE NAME OR NUMBER ABOVE",
@@ -3858,6 +3868,10 @@
     "timersSuspendedFailures": "${name}'S TIMERS KEPT FAILING. THEY'RE STOPPED UNTIL THE EXTENSIONS RESTART.",
     "timersSuspendedInterrupted": "${name} GOT STUCK IN A TIMER. ITS TIMERS ARE STOPPED UNTIL THE EXTENSIONS RESTART."
   },
+  "gpsFollower": {
+    "noPermissionTitle": "LIVE GPS LOCATION IS PAUSED",
+    "noPermission": "THIS DEVICE LOCATION CANNOT BE DETERMINED. ALLOW LOCATION ACCESS TO KEEP THE OPERATION'S LOCATION LIVE."
+  },
   "operationLocationScreen": {
     "title": "OPERATION LOCATION",
     "selectedLocation": "SELECTED LOCATION",
@@ -3867,6 +3881,8 @@
     "deviceGps": "DEVICE GPS",
     "peerGps": "GPS FROM ${device}",
     "receiverGps": "GPS FROM ${receiver}",
+    "liveGps": "LIVE GPS LOCATION",
+    "liveGpsNow": "${grid} NOW — UPDATED EVERY 5 MINUTES",
     "locating": "LOCATING…",
     "gpsUnavailable": "LOCATION UNAVAILABLE",
     "permissionDenied": "LOCATION PERMISSION DENIED",

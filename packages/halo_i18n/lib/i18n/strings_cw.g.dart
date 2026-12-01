@@ -69,6 +69,7 @@ class TranslationsCw extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$dataFiles$cw dataFiles = _Translations$dataFiles$cw._(_root);
 	@override late final _Translations$updates$cw updates = _Translations$updates$cw._(_root);
 	@override late final _Translations$extensionService$cw extensionService = _Translations$extensionService$cw._(_root);
+	@override late final _Translations$gpsFollower$cw gpsFollower = _Translations$gpsFollower$cw._(_root);
 	@override late final _Translations$operationLocationScreen$cw operationLocationScreen = _Translations$operationLocationScreen$cw._(_root);
 	@override late final _Translations$versionLabel$cw versionLabel = _Translations$versionLabel$cw._(_root);
 	@override late final _Translations$notices$cw notices = _Translations$notices$cw._(_root);
@@ -539,6 +540,7 @@ class _Translations$activitiesView$cw extends Translations$activitiesView$en {
 	@override String get reference => '·—· · ··—· · ·—· · —· —·—· ·';
 	@override String get invalidReference => '—· ——— — / ···— ·— ·—·· ·· —··';
 	@override String get duplicateReference => '·— ·—·· ·—· · ·— —·· —·—— / ·— —·· —·· · —··';
+	@override late final _Translations$activitiesView$gpsOrReference$cw gpsOrReference = _Translations$activitiesView$gpsOrReference$cw._(_root);
 	@override String get searchHint => '··· · ·— ·—· —·—· ···· / —··· —·—— / —· ·— —— · ——··—— / ·—· · ··—· · ·—· · —· —·—· · / ——— ·—· / ·— —· —·—— — ···· ·· —· ——· / · ·—·· ··· · …';
 	@override String get noSuggestions => '—· ——— / —— ·— — —·—· ···· · ···';
 	@override String get noSuggestionsHint => '··· · ·— ·—· —·—· ···· / —··· —·—— / ·—· · ··—· · ·—· · —· —·—· · / —· ·— —— · / ——— ·—· / —· ··— —— —··· · ·—· / ·— —··· ——— ···— ·';
@@ -1243,6 +1245,17 @@ class _Translations$extensionService$cw extends Translations$extensionService$en
 	@override String timersSuspendedInterrupted({required Object name}) => '${name} / ——· ——— — / ··· — ··— —·—· —·— / ·· —· / ·— / — ·· —— · ·—· ·—·—·— / ·· — ··· / — ·· —— · ·—· ··· / ·— ·—· · / ··· — ——— ·——· ·——· · —·· / ··— —· — ·· ·—·· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·—· · ··· — ·— ·—· — ·—·—·—';
 }
 
+// Path: gpsFollower
+class _Translations$gpsFollower$cw extends Translations$gpsFollower$en {
+	_Translations$gpsFollower$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get noPermissionTitle => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·· ··· / ·——· ·— ··— ··· · —··';
+	@override String get noPermission => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·—·· ——— —·—· ·— — ·· ——— —· / —·—· ·— —· —· ——— — / —··· · / —·· · — · ·—· —— ·· —· · —·· ·—·—·— / ·— ·—·· ·—·· ——— ·—— / ·—·· ——— —·—· ·— — ·· ——— —· / ·— —·—· —·—· · ··· ··· / — ——— / —·— · · ·——· / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· ·————· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·—·· ·· ···— · ·—·—·—';
+}
+
 // Path: operationLocationScreen
 class _Translations$operationLocationScreen$cw extends Translations$operationLocationScreen$en {
 	_Translations$operationLocationScreen$cw._(TranslationsCw root) : this._root = root, super.internal(root);
@@ -1258,6 +1271,8 @@ class _Translations$operationLocationScreen$cw extends Translations$operationLoc
 	@override String get deviceGps => '—·· · ···— ·· —·—· · / ——· ·——· ···';
 	@override String peerGps({required Object device}) => '——· ·——· ··· / ··—· ·—· ——— —— / ${device}';
 	@override String receiverGps({required Object receiver}) => '——· ·——· ··· / ··—· ·—· ——— —— / ${receiver}';
+	@override String get liveGps => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·';
+	@override String liveGpsNow({required Object grid}) => '${grid} / —· ——— ·—— / — / ··— ·——· —·· ·— — · —·· / · ···— · ·—· —·—— / ····· / —— ·· —· ··— — · ···';
 	@override String get locating => '·—·· ——— —·—· ·— — ·· —· ——· …';
 	@override String get gpsUnavailable => '·—·· ——— —·—· ·— — ·· ——— —· / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·';
 	@override String get permissionDenied => '·—·· ——— —·—· ·— — ·· ——— —· / ·——· · ·—· —— ·· ··· ··· ·· ——— —· / —·· · —· ·· · —··';
@@ -2381,6 +2396,23 @@ class _Translations$map$postcard$cw extends Translations$map$postcard$en {
 	@override String get copyFailed => '— ···· · / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —·· / —·· ·· —·· —· ·————· — / — ·— —·— · / — ···· · / ·· —— ·— ——· · ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—';
 	@override String get shareFailed => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ···· ·— ·—· · / — ···· · / ·——· ——— ··· — —·—· ·— ·—· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—';
 	@override String get fileName => '·——· ——— ··· — —·—· ·— ·—· —··';
+}
+
+// Path: activitiesView.gpsOrReference
+class _Translations$activitiesView$gpsOrReference$cw extends Translations$activitiesView$gpsOrReference$en {
+	_Translations$activitiesView$gpsOrReference$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '·—— ···· ·· —·—· ···· / ·—·· ——— —·—· ·— — ·· ——— —· / ··· ···· ——— ··— ·—·· —·· / ·—— · / ··— ··· · ··——··';
+	@override String body({required Object distance, required Object ref}) => '—·—— ——— ··— ·—· / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·· ··· / ${distance} / ··—· ·—· ——— —— / ${ref}';
+	@override String refBody({required Object ref, required Object distance, required Object other}) => '${ref} / ·· ··· / ${distance} / ··—· ·—· ——— —— / ${other}';
+	@override String get gps => '——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·';
+	@override String get currentGps => '—·—· ··— ·—· ·—· · —· — / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·';
+	@override String get liveGps => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·';
+	@override String liveGpsNow({required Object grid}) => '${grid} / —· ——— ·—— / — / ··— ·——· —·· ·— — · —·· / · ···— · ·—· —·—— / ····· / —— ·· —· ··— — · ···';
+	@override String get liveGpsFailed => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / —·—· ···· ·— —· ——· · —··';
 }
 
 // Path: loggingControls.info
@@ -6844,6 +6876,14 @@ extension on TranslationsCw {
 			'activitiesView.reference' => '·—· · ··—· · ·—· · —· —·—· ·',
 			'activitiesView.invalidReference' => '—· ——— — / ···— ·— ·—·· ·· —··',
 			'activitiesView.duplicateReference' => '·— ·—·· ·—· · ·— —·· —·—— / ·— —·· —·· · —··',
+			'activitiesView.gpsOrReference.title' => '·—— ···· ·· —·—· ···· / ·—·· ——— —·—· ·— — ·· ——— —· / ··· ···· ——— ··— ·—·· —·· / ·—— · / ··— ··· · ··——··',
+			'activitiesView.gpsOrReference.body' => ({required Object distance, required Object ref}) => '—·—— ——— ··— ·—· / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·· ··· / ${distance} / ··—· ·—· ——— —— / ${ref}',
+			'activitiesView.gpsOrReference.refBody' => ({required Object ref, required Object distance, required Object other}) => '${ref} / ·· ··· / ${distance} / ··—· ·—· ——— —— / ${other}',
+			'activitiesView.gpsOrReference.gps' => '——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·',
+			'activitiesView.gpsOrReference.currentGps' => '—·—· ··— ·—· ·—· · —· — / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·',
+			'activitiesView.gpsOrReference.liveGps' => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·',
+			'activitiesView.gpsOrReference.liveGpsNow' => ({required Object grid}) => '${grid} / —· ——— ·—— / — / ··— ·——· —·· ·— — · —·· / · ···— · ·—· —·—— / ····· / —— ·· —· ··— — · ···',
+			'activitiesView.gpsOrReference.liveGpsFailed' => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / —·—· ···· ·— —· ——· · —··',
 			'activitiesView.searchHint' => '··· · ·— ·—· —·—· ···· / —··· —·—— / —· ·— —— · ——··—— / ·—· · ··—· · ·—· · —· —·—· · / ——— ·—· / ·— —· —·—— — ···· ·· —· ——· / · ·—·· ··· · …',
 			'activitiesView.noSuggestions' => '—· ——— / —— ·— — —·—· ···· · ···',
 			'activitiesView.noSuggestionsHint' => '··· · ·— ·—· —·—· ···· / —··· —·—— / ·—· · ··—· · ·—· · —· —·—· · / —· ·— —— · / ——— ·—· / —· ··— —— —··· · ·—· / ·— —··· ——— ···— ·',
@@ -7294,6 +7334,8 @@ extension on TranslationsCw {
 			'settings.radio.units.kHzPerSecond' => '—·— ···· ——·· —··—· ···',
 			'settings.radio.units.hz' => '···· ——··',
 			'settings.radio.pttKey.title' => '—·—· ——— —· — ·—· ——— ·—·· / ·——· — — / ·—— ·· — ···· / —·— · —·—— —··· ——— ·— ·—· —··',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.modes.off' => '—· ———',
 			'settings.radio.pttKey.modes.toggle' => '— ——— ——· ——· ·—·· ·',
 			'settings.radio.pttKey.modes.hold' => '···· ——— ·—·· —··',
@@ -7302,8 +7344,6 @@ extension on TranslationsCw {
 			'settings.radio.pttKey.descriptions.hold' => '·· —· / ·——· ···· ——— —· · / —— ——— —·· · ··· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / — ·—· ·— —· ··· —— ·· — ··· / ·—— ···· ·· ·—·· · / — ···· · / ·——· — — / —·— · —·—— / ·· ··· / ···· · ·—·· —·· / —·· ——— ·—— —· ——··—— / ··—· ——— ·—· / ··— ·——· / — ——— / ·— / —— ·· —· ··— — · ·—·—·—',
 			'settings.radio.pttKey.key' => '·——· — — / —·— · —·——',
 			'settings.radio.pttKey.pill' => '— —··—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.transmitting' => '— ·—· ·— —· ··· —— ·· — — ·· —· ——·',
 			'settings.radio.smartVfoSnap.title' => '··· —— ·— ·—· — / ···— ··—· ——— / ··· —· ·— ·——·',
 			'settings.radio.smartVfoSnap.descriptionOn' => '·— ··—· — · ·—· / —·—— ——— ··— / ··· — ——— ·——· / — ··— ·—· —· ·· —· ——· / — ···· · / —·· ·· ·— ·—·· ——··—— / ·—· ——— ··— —· —·· ·· —· ——· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / — ——— / ·— / ··· · —· ··· ·· —··· ·—·· · / ··· — · ·——· ·—·—·— / ···— ——— ·· —·—· · / —— ——— —·· · ··· / ——— —· ·—·· —·—— ·—·—·—',
@@ -7808,6 +7848,8 @@ extension on TranslationsCw {
 			'settings.station.reportModel' => '—— ——— —·· · ·—··',
 			'settings.station.reportModelDescription' => '— ···· · / —— ——— —·· · ·—·· ——··—— / ·— ··· / — ···· · / ·—· ·— —·· ·· ——— / ·· — ··· · ·—·· ··—· / —·—· ·— ·—·· ·—·· ··· / ·· — / — / ·—··—· ·· —·—· —····— ——··· ···—— ————— ————— ·—··—· ——··—— / ·—··—· ··—· — —····— ————· ————· ·———— ·— ·—··—· ·—·—·—',
 			'settings.station.reportModelRequired' => '·— / —— ——— —·· · ·—·· / ·· ··· / ·—· · ——·— ··— ·· ·—· · —··',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportOutcome' => '···· ——— ·—— / —·· ·· —·· / ·· — / ——· ——— ··——··',
 			'settings.station.reportOutcomeWorks' => '·—— ——— ·—· —·— · —·· / ·—— · ·—·· ·—··',
 			'settings.station.reportOutcomeIssues' => '·—— ——— ·—· —·— · —·· ——··—— / ·—— ·· — ···· / ·· ··· ··· ··— · ···',
@@ -7816,8 +7858,6 @@ extension on TranslationsCw {
 			'settings.station.reportComments' => '—·—· ——— —— —— · —· — ···',
 			'settings.station.reportCommentsPlaceholder' => '·—— ···· ·— — / ·—— ——— ·—· —·— · —·· ——··—— / ·—— ···· ·— — / —·· ·· —·· —· ·————· — ——··—— / ·— —· —·—— — ···· ·· —· ——· / — ···· ·— — / ··· ··— ·—· ·——· ·—· ·· ··· · —·· / —·—— ——— ··— ·—·—·—',
 			'settings.station.reportHints' => '— ·—· ——— ··— —··· ·—·· · ··· ···· ——— ——— — ·· —· ——· / ···· ·· —· — ···',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportHintsPlaceholder' => '·—— ·— —· — / — ——— / ··· ··— ——· ——· · ··· — / ··· ——— —— · / — ·—· ——— ··— —··· ·—·· · ··· ···· ——— ——— — ·· —· ——· / ···· ·· —· — ··· / ··—· ——— ·—· / ——— — ···· · ·—· / ··— ··· · ·—· ··· ··——··',
 			'settings.station.reportSend' => '··· · —· —·· / ·—· · ·——· ——— ·—· —',
 			'settings.station.reportSending' => '··· · —· —·· ·· —· ——· / —·—— ——— ··— ·—· / ·—· · ·——· ——— ·—· — …',
@@ -8322,6 +8362,8 @@ extension on TranslationsCw {
 			'settings.station.midi.codings.absolute' => '·— —··· ··· ——— ·—·· ··— — · / —·— —· ——— —···',
 			'settings.station.midi.step' => '··· — · ·——·',
 			'settings.station.midi.stepCw' => '—·—· ·—— / ··· — · ·——·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.pttHold' => '···· ——— ·—·· —··',
 			'settings.station.midi.pttToggle' => '— ——— ——· ——· ·—·· ·',
 			'settings.station.midi.pttMode' => '·——· — — / —— ——— —·· ·',
@@ -8330,8 +8372,6 @@ extension on TranslationsCw {
 			'settings.station.midi.control.note' => ({required Object number, required Object channel}) => '—· ——— — · / ${number} / · / —·—· ···· / ${channel}',
 			'settings.station.midi.control.pb' => ({required Object channel}) => '·——· ·· — —·—· ···· / —··· · —· —·· / · / —·—· ···· / ${channel}',
 			'settings.station.midi.targets.vfoCoarse' => '···— ··—· ——— / —·—· ——— ·— ·—· ··· ·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.vfoFine' => '···— ··—· ——— / ··—· ·· —· ·',
 			'settings.station.midi.targets.ptt' => '·——· — —',
 			'settings.station.midi.targets.power' => '·——· ——— ·—— · ·—·',
@@ -8836,6 +8876,8 @@ extension on TranslationsCw {
 			'sets.exportedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'sets.exportFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / · —··— ·——· ——— ·—· — ———··· / ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			'sets.imported' => ({required Object name}) => '·· —— ·——· ——— ·—· — · —·· / ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} / ·· ··· / —· ——— — / ·— / ··· · — / — ···· ·· ··· / ·— ·——· ·——· / —·—· ·— —· / ·—· · ·— —·· ———··· / ${problem}',
@@ -8844,8 +8886,6 @@ extension on TranslationsCw {
 			'sets.problemNewerVersion' => '·· — / ·—— ·— ··· / ·—— ·—· ·· — — · —· / —··· —·—— / ·— / —· · ·—— · ·—· / ···— · ·—· ··· ·· ——— —· / ——— ··—· / — ···· · / ·— ·——· ·——·',
 			'sets.problemMalformed' => '·——· ·— ·—· — ··· / ——— ··—· / ·· — / ·— ·—· · / —·· ·— —— ·— ——· · —··',
 			'sets.extensionsFolder' => '· —··— — · —· ··· ·· ——— —· ···',
-			_ => null,
-		} ?? switch (path) {
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} / —·—· ——— —— · ··· / ··—· ·—· ——— —— / — ···· · / ${extension} / · —··— — · —· ··· ·· ——— —· ·—·—·—\n— ——— / —— ·— —·— · / —·—· ···· ·— —· ——· · ··· ——··—— / —·· ··— ·——· ·—·· ·· —·—· ·— — · / ·· — / ·· —· / ${manage} / ·— —· —·· / ··— ··· · / — ···· · / —·—· ——— ·——· —·—— ·—·—·—',
 			'keyboardShortcuts.title' => '—·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — ···',
 			'keyboardShortcuts.description' => '—·—· ··— ··· — ——— —— ·· ——·· · / —·— · —·—— / —— ·— ·——· ·——· ·· —· ——· ···',
@@ -9050,6 +9090,8 @@ extension on TranslationsCw {
 			'extensionService.timersSuspendedBudget' => ({required Object name}) => '${name} / ··· ·——· · —· — / — ——— ——— / —— ··— —·—· ···· / — ·· —— · / ·· —· / ·· — ··· / — ·· —— · ·—· ··· ·—·—·— / — ···· · —·—— ·————· ·—· · / ··· — ——— ·——· ·——· · —·· / ··— —· — ·· ·—·· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·—· · ··· — ·— ·—· — ·—·—·—',
 			'extensionService.timersSuspendedFailures' => ({required Object name}) => '${name} ·————· ··· / — ·· —— · ·—· ··· / —·— · ·——· — / ··—· ·— ·· ·—·· ·· —· ——· ·—·—·— / — ···· · —·—— ·————· ·—· · / ··· — ——— ·——· ·——· · —·· / ··— —· — ·· ·—·· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·—· · ··· — ·— ·—· — ·—·—·—',
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} / ——· ——— — / ··· — ··— —·—· —·— / ·· —· / ·— / — ·· —— · ·—· ·—·—·— / ·· — ··· / — ·· —— · ·—· ··· / ·— ·—· · / ··· — ——— ·——· ·——· · —·· / ··— —· — ·· ·—·· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·—· · ··· — ·— ·—· — ·—·—·—',
+			'gpsFollower.noPermissionTitle' => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·· ··· / ·——· ·— ··— ··· · —··',
+			'gpsFollower.noPermission' => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·—·· ——— —·—· ·— — ·· ——— —· / —·—· ·— —· —· ——— — / —··· · / —·· · — · ·—· —— ·· —· · —·· ·—·—·— / ·— ·—·· ·—·· ——— ·—— / ·—·· ——— —·—· ·— — ·· ——— —· / ·— —·—· —·—· · ··· ··· / — ——— / —·— · · ·——· / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· ·————· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·—·· ·· ···— · ·—·—·—',
 			'operationLocationScreen.title' => '——— ·——· · ·—· ·— — ·· ——— —· / ·—·· ——— —·—· ·— — ·· ——— —·',
 			'operationLocationScreen.selectedLocation' => '··· · ·—·· · —·—· — · —·· / ·—·· ——— —·—· ·— — ·· ——— —·',
 			'operationLocationScreen.gridSquare' => '—— ·— ·· —·· · —· ···· · ·— —·· / ——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· · / ·—·· ——— —·—· ·— — ——— ·—·',
@@ -9058,6 +9100,8 @@ extension on TranslationsCw {
 			'operationLocationScreen.deviceGps' => '—·· · ···— ·· —·—· · / ——· ·——· ···',
 			'operationLocationScreen.peerGps' => ({required Object device}) => '——· ·——· ··· / ··—· ·—· ——— —— / ${device}',
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => '——· ·——· ··· / ··—· ·—· ——— —— / ${receiver}',
+			'operationLocationScreen.liveGps' => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·',
+			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} / —· ——— ·—— / — / ··— ·——· —·· ·— — · —·· / · ···— · ·—· —·—— / ····· / —— ·· —· ··— — · ···',
 			'operationLocationScreen.locating' => '·—·· ——— —·—· ·— — ·· —· ——· …',
 			'operationLocationScreen.gpsUnavailable' => '·—·· ——— —·—· ·— — ·· ——— —· / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
 			'operationLocationScreen.permissionDenied' => '·—·· ——— —·—· ·— — ·· ——— —· / ·——· · ·—· —— ·· ··· ··· ·· ——— —· / —·· · —· ·· · —··',

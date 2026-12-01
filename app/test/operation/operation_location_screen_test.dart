@@ -228,7 +228,7 @@ void main() {
   group('coordinates', () {
     Map<String, dynamic>? popped;
 
-    Future<void> open(WidgetTester tester, Operation operation, {GridPrecision? gridPrecision, LocationService? location}) async {
+    Future<void> open(WidgetTester tester, Operation operation, {GridPrecision? gridPrecision, LocationService? location, bool offerFollowGps = false}) async {
       popped = null;
       final HaLoHarness(:services) = await makeHaLoServices(location: location);
       // The operator's setting, not the global it resolves into: every
@@ -243,7 +243,7 @@ void main() {
                 onPressed: () async {
                   popped = await showDialog<Map<String, dynamic>>(
                     context: context,
-                    builder: (_) => OperationLocationScreen(services: services, operation: operation),
+                    builder: (_) => OperationLocationScreen(services: services, operation: operation, offerFollowGps: offerFollowGps),
                   );
                 },
                 child: const Text('open'),
@@ -459,6 +459,44 @@ void main() {
       );
 
       expect(find.text('US-4567'), findsNothing);
+    });
+
+    // Following is this device's choice, kept in localData: carried in the
+    // data patch the caller spreads over the operation, it would sync to
+    // every device and move the operation to wherever each of them is.
+    group('Live GPS location', () {
+      final live = AppLocale.en.buildSync().operationLocationScreen.liveGps;
+
+      testWidgets('switching it on takes the fix as the location', (tester) async {
+        final gps = FakeGpsLocation()..fix = const GridLocation(41.713456789, -72.727812345);
+        await open(tester, withPark(), location: gps, offerFollowGps: true);
+        await tester.tap(find.text(live));
+        await tester.pumpAndSettle();
+        await save(tester);
+
+        expect(popped![followGpsKey], isTrue);
+        expect(popped!['gridSource'], gpsGridSource, reason: 'following keeps a fix as the location; any other is not followed');
+        expect(popped!['lat'], 41.71346);
+      });
+
+      testWidgets('picking a park switches it off', (tester) async {
+        final gps = FakeGpsLocation()..fix = const GridLocation(41.71, -72.73);
+        await open(tester, withPark(lat: 41.7135, lon: -72.7278), location: gps, offerFollowGps: true);
+        await tester.tap(find.text(live));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('US-1234'));
+        await tester.pumpAndSettle();
+        await save(tester);
+
+        expect(popped![followGpsKey], isFalse, reason: 'a park says where the station is, and following would move it away');
+      });
+
+      testWidgets('is not offered, nor answered, unless asked for', (tester) async {
+        await open(tester, withPark(), location: FakeGpsLocation()..fix = const GridLocation(41.71, -72.73));
+        expect(find.text(live), findsNothing);
+        await save(tester);
+        expect(popped!.containsKey(followGpsKey), isFalse);
+      });
     });
   });
 }
