@@ -17,8 +17,9 @@ import 'package:ham2k_logger/services/cat/drivers/k4_shared_session.dart';
 import 'package:ham2k_logger/services/cat/drivers/kenwood_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/spectrum.dart';
+import 'package:ham2k_logger/services/cat/transports/k4_remote_connection.dart' show K4AudioNotSent;
 
-class _Sink implements EquipmentSink, SpectrumSink, PassbandSink, K4DiversitySink {
+class _Sink implements EquipmentSink, SpectrumSink, PassbandSink {
   final readings = <VfoReading>[];
   final frames = <SpectrumFrame>[];
   final settings = <SpectrumSettings>[];
@@ -26,7 +27,6 @@ class _Sink implements EquipmentSink, SpectrumSink, PassbandSink, K4DiversitySin
   final meters = <RadioMeter, num>{};
   final powers = <num>[];
   final transmitting = <bool>[];
-  final diversity = <bool>[];
   final channels = <List<EquipmentChannel>>[];
   final problems = <String?>[];
   final spectrumProblems = <String?>[];
@@ -45,8 +45,6 @@ class _Sink implements EquipmentSink, SpectrumSink, PassbandSink, K4DiversitySin
   void reportPower(num watts) => powers.add(watts);
   @override
   void reportTransmitting(bool value) => transmitting.add(value);
-  @override
-  void reportK4Diversity(bool enabled) => diversity.add(enabled);
   @override
   void reportMeter(RadioMeter meter, num value) => meters[meter] = value;
   @override
@@ -88,6 +86,9 @@ class _AudioSink extends _Sink implements ReceiveAudioSink, TalkAudioSink, Audio
   final audioProblems = <String?>[];
   int opened = 0, closed = 0, released = 0;
 
+  /// Why [hear] makes no route; null makes one.
+  String? unheard;
+
   @override
   RadioAudioLink? get receiveAudio => listen ? this : null;
 
@@ -98,7 +99,13 @@ class _AudioSink extends _Sink implements ReceiveAudioSink, TalkAudioSink, Audio
   TalkAudioLink? get talkAudio => talk ? this : null;
 
   @override
-  AudioRoute hear(AudioEndpoint source, {required void Function(String reason) why}) => engine.connect(source, ears, start: Duration.zero);
+  AudioRoute? hear(AudioEndpoint source, {required void Function(String reason) why}) {
+    if (unheard case final reason?) {
+      why(reason);
+      return null;
+    }
+    return engine.connect(source, ears, start: Duration.zero);
+  }
 
   @override
   TalkRoute speak(AudioEndpoint sink, {required void Function(String reason) why}) {
@@ -126,17 +133,24 @@ class _TestTalkRoute implements TalkRoute {
 }
 
 class _AudioFixture {
+  _AudioFixture({this.config = const {}});
+  final Map<String, dynamic> config;
   final engine = AudioEngine();
   final sent = <String>[];
   final packets = <Uint8List>[];
+  bool sendFails = false, _closed = false;
   int listens = 0, cancels = 0;
+
+  /// What the connection holds unsent.
+  int backlog = 0;
   late final audio = StreamController<K4RemoteAudioPacket>.broadcast(sync: true, onListen: () => listens++, onCancel: () => cancels++);
   late final owner = K4SharedSession(
     send: (bytes) => sent.add(ascii.decode(bytes)),
     pan: const Stream.empty(),
-    config: const {},
+    config: config,
     audio: audio.stream,
-    sendAudio: packets.add,
+    sendAudio: (packet) => sendFails ? throw const K4AudioNotSent('the connection is closed') : packets.add(packet),
+    audioBacklog: () => backlog,
   );
 
   TalkPttSession attach(_Sink sink, String receiver) => (owner.attach(sink, receiver: receiver) as TalkPttSession)..startUpdates();
@@ -158,6 +172,8 @@ class _AudioFixture {
   List<String> get controls => sent.join().split(';').where((command) => command.startsWith('EM') || command == 'TX' || command == 'RX').toList();
 
   void close() {
+    if (_closed) return;
+    _closed = true;
     owner.teardown();
     engine.close();
     unawaited(audio.close());
@@ -262,6 +278,7 @@ void main() {
     test("operator PTT shares the listeners' EM setting and a sibling cannot unkey it", () {
       fakeAsync((async) {
         final f = _AudioFixture();
+        addTearDown(f.close);
         final mic = _AudioSink(f.engine, talk: true);
         final main = f.attach(mic, 'main'), sub = f.attach(_AudioSink(f.engine, listen: true), 'sub');
         expect(main.setPttTalking(true), isTrue);
@@ -281,6 +298,8 @@ void main() {
         async.elapse(const Duration(milliseconds: 180));
         expect(f.packets, hasLength(2));
         sub.stopUpdates();
+        expect(f.controls, ['EM', 'EM1', 'EM'], reason: 'EM stays raw for the next over');
+        async.elapse(const Duration(seconds: 10));
         expect(f.controls, ['EM', 'EM1', 'EM', 'EM3', 'EM']);
         f.close();
       });
@@ -289,12 +308,13 @@ void main() {
     test('release before EM replies cannot key later and still restores the original mode', () {
       fakeAsync((async) {
         final f = _AudioFixture();
+        addTearDown(f.close);
         final sink = _AudioSink(f.engine, talk: true);
         final session = f.attach(sink, 'main');
         expect(session.setPttTalking(true), isTrue);
         session.setPttTalking(false);
-        f.receive('EM3;EM1;EM3;');
-        async.elapse(const Duration(milliseconds: 180));
+        f.receive('EM3;EM1;');
+        async.elapse(const Duration(seconds: 10));
         expect(f.controls, ['EM', 'EM1', 'EM', 'EM3', 'EM']);
         expect(f.packets, isEmpty);
         expect((sink.opened, sink.closed, sink.released), (1, 1, 0));
@@ -302,18 +322,292 @@ void main() {
       });
     });
 
-    test('an unanswered EM verification cancels live PTT without keying the radio', () {
+    test('an EM check answered at the second asking keys the microphone', () {
       fakeAsync((async) {
         final f = _AudioFixture();
+        addTearDown(f.close);
         final sink = _AudioSink(f.engine, talk: true);
         final session = f.attach(sink, 'main');
         expect(session.setPttTalking(true), isTrue);
         f.receive('EM3;');
         async.elapse(const Duration(seconds: 2));
-        expect(f.controls, ['EM', 'EM1', 'EM', 'EM3', 'EM']);
+        expect(f.controls, ['EM', 'EM1', 'EM', 'EM1', 'EM'], reason: 'one answer lost on a slow link is not the radio refusing');
+        expect(sink.released, 0);
+        f.receive('EM1;');
+        async.elapse(const Duration(milliseconds: 60));
+        expect(f.packets, hasLength(1));
+        session.setPttTalking(false);
+        f.close();
+      });
+    });
+
+    test('late answers to an unanswered EM check are not taken as the radio refusing', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final sink = _AudioSink(f.engine, talk: true);
+        final session = f.attach(sink, 'main');
+        expect(session.setPttTalking(true), isTrue);
+        async.elapse(const Duration(seconds: 2));
+        // Asked again whole: a set and check alone would take the first
+        // read's late EM3 as the check's answer, and the radio as refusing.
+        expect(f.controls, ['EM', 'EM1', 'EM', 'EM', 'EM1', 'EM']);
+        f.receive('EM3;EM1;');
+        async.elapse(const Duration(milliseconds: 60));
+        expect(f.packets, hasLength(1));
+        f.receive('EM1;EM1;');
+        session.setPttTalking(false);
+        async.elapse(const Duration(seconds: 10));
+        expect(f.controls.sublist(6), ['EM3', 'EM'], reason: 'the encoding before the switch, learned from the late answer');
+        expect(sink.audioProblems, isNot(contains(t.settings.station.audioProblemTalkStream)));
+      });
+    });
+
+    test('EM stays raw between overs, so the next one keys without a check holding its start back', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final sink = _AudioSink(f.engine, talk: true);
+        final session = f.attach(sink, 'main');
+        expect(session.setPttTalking(true), isTrue);
+        f.receive('EM3;EM1;');
+        async.elapse(const Duration(milliseconds: 60));
+        session.setPttTalking(false);
+        async.elapse(const Duration(seconds: 9));
+        final sent = f.packets.length;
+        expect(session.setPttTalking(true), isTrue);
+        async.elapse(const Duration(milliseconds: 60));
+        expect(f.packets, hasLength(sent + 1));
+        session.setPttTalking(false);
+        expect(f.controls, ['EM', 'EM1', 'EM']);
+        async.elapse(const Duration(seconds: 10));
+        expect(f.controls, ['EM', 'EM1', 'EM', 'EM3', 'EM'], reason: 'put back once the exchange is over');
+      });
+    });
+
+    test('the microphone does not key over a tune HaLo has just started', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final mic = _AudioSink(f.engine, talk: true);
+        final main = f.attach(mic, 'main'), sub = f.attach(_Sink(), 'sub');
+        f.receive('SB1;AT1;TU0;TQ0;');
+        (sub as AntennaTunerSession).startTune();
+        expect(f.sent.join(), contains('TU3;'));
+        // The secure link has yet to say the transmitter is taken.
+        expect(main.setPttTalking(true), isFalse);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(f.packets, isEmpty);
+        expect(mic.diagnostics, contains('K4 microphone key refused: a tune is running'));
+      });
+    });
+
+    test('a receiver whose route will not open says why', () {
+      final f = _AudioFixture();
+      addTearDown(f.close);
+      final sink = _AudioSink(f.engine, listen: true)..unheard = 'Not heard here: the output Phones is not connected';
+      f.attach(sink, 'main');
+      expect(sink.audioProblems.last, 'Not heard here: the output Phones is not connected');
+    });
+
+    test('an EM check unanswered twice cancels live PTT without keying the radio, and says it went unanswered', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final sink = _AudioSink(f.engine, talk: true);
+        final session = f.attach(sink, 'main');
+        expect(session.setPttTalking(true), isTrue);
+        f.receive('EM3;');
+        async.elapse(const Duration(seconds: 4));
         expect(f.packets, isEmpty);
         expect((sink.closed, sink.released), (1, 1));
-        expect(sink.audioProblems.last, t.settings.station.audioProblemTalkStream);
+        expect(sink.audioProblems.last, t.settings.station.audioProblemTalkNotReady, reason: 'the radio refused nothing');
+        f.close();
+      });
+    });
+
+    test('listening whose EM check goes unanswered twice says so, not that the radio refused', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final sink = _AudioSink(f.engine, listen: true);
+        f.attach(sink, 'main');
+        f.receive('SB1;EM3;');
+        async.elapse(const Duration(seconds: 4));
+        expect(sink.audioProblems.last, t.settings.station.audioProblemStreamUnanswered);
+        f.close();
+      });
+    });
+
+    test('EM moved off raw 16 after setup stops listening and says why', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final sink = _AudioSink(f.engine, listen: true);
+        f.attach(sink, 'main');
+        f.receive('SB1;EM3;EM1;');
+        f.receiveAudio(sequence: 0);
+        expect(sink.ears.pull(2400)[1200], closeTo(.5, .01));
+        f.receive('EM3;');
+        expect(sink.audioProblems.last, t.settings.station.audioProblemStream, reason: 'what arrives now is no longer what HaLo decodes');
+        expect(sink.diagnostics.whereType<String>(), contains(contains('EM3')));
+        f.close();
+      });
+    });
+
+    test('a closed connection stops listening without blaming the radio or sending EM into it', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final sink = _AudioSink(f.engine, listen: true);
+        f.attach(sink, 'main');
+        f.receive('SB1;EM3;EM1;');
+        final sent = f.controls.length;
+        unawaited(f.audio.close());
+        expect(sink.audioProblems.last, isNull, reason: 'the connection’s own state tells the operator');
+        expect(f.controls, hasLength(sent), reason: 'the restore stays owed to the next session');
+        f.close();
+      });
+    });
+
+    test('a microphone packet the connection cannot send releases the key without blaming the audio engine', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final sink = _AudioSink(f.engine, talk: true);
+        final session = f.attach(sink, 'main');
+        expect(session.setPttTalking(true), isTrue);
+        f.receive('EM3;EM1;');
+        f.sendFails = true;
+        async.elapse(const Duration(milliseconds: 60));
+        expect(sink.released, 1);
+        expect(sink.audioProblems, isNot(contains(t.settings.station.audioProblemEngine)));
+        f.close();
+      });
+    });
+
+    group('a keyed microphone', () {
+      /// The microphone keyed on Main, its packets flowing.
+      (_AudioFixture, _AudioSink, TalkPttSession, EquipmentSession) keyed(FakeAsync async) {
+        final f = _AudioFixture(config: const {'voiceDialect': 'k4', 'voiceMemories': 8});
+        addTearDown(f.close);
+        final mic = _AudioSink(f.engine, talk: true);
+        final main = f.attach(mic, 'main'), sub = f.attach(_Sink(), 'sub');
+        expect(main.setPttTalking(true), isTrue);
+        f.receive('SB1;EM3;EM1;');
+        async.elapse(const Duration(milliseconds: 60));
+        expect(f.packets, hasLength(1));
+        return (f, mic, main, sub);
+      }
+
+      // Packets themselves key the K4: one more after any of these keeps
+      // the radio on the air under another key.
+      final preemptors = <String, void Function(EquipmentSession sub)>{
+        'CW': (sub) => (sub as CwKeyerSession).sendCw('TEST'),
+        'a voice memory played': (sub) => (sub as VoiceKeyerSession).playVoiceMemory(1),
+        'a voice memory recorded': (sub) => (sub as VoiceKeyerSession).recordVoiceMemory(1),
+        'a tune': (sub) => (sub as AntennaTunerSession).startTune(),
+        'the other receiver’s key': (sub) => (sub as PttSession).setPtt(true),
+        'the computer’s voice keyer': (sub) => (sub as NetworkTransmitAudioSession).setPttWithComputerAudio(true),
+      };
+      for (final MapEntry(key: what, value: preempt) in preemptors.entries) {
+        test('stops at once for $what, and lets go of the operator’s key', () {
+          fakeAsync((async) {
+            final (f, mic, _, sub) = keyed(async);
+            preempt(sub);
+            async.elapse(const Duration(milliseconds: 300));
+            expect(f.packets, hasLength(1));
+            expect(mic.released, 1);
+            f.close();
+          });
+        });
+      }
+
+      test('is read back once its packets have played, and unkeyed when the K4 held the key', () {
+        fakeAsync((async) {
+          final (f, mic, main, _) = keyed(async);
+          main.setPttTalking(false);
+          async.elapse(const Duration(milliseconds: 400));
+          expect(f.sent.join(), isNot(contains('TQ;')), reason: 'read before the last packet has played, it still reads TQ1');
+          async.elapse(const Duration(milliseconds: 100));
+          expect(f.sent.last, 'TQ;');
+          f.receive('TQ1;');
+          expect(f.controls.last, 'RX');
+          expect(mic.diagnostics, contains('the K4 stayed on the air after the microphone stopped: sending RX'));
+        });
+      });
+
+      test('leaves a K4 that came off the air alone, and a key someone in HaLo took since', () {
+        fakeAsync((async) {
+          var (f, _, main, sub) = keyed(async);
+          main.setPttTalking(false);
+          async.elapse(const Duration(milliseconds: 500));
+          f.receive('TQ0;');
+          expect(f.controls, isNot(contains('RX')));
+
+          (f, _, main, sub) = keyed(async);
+          main.setPttTalking(false);
+          async.elapse(const Duration(milliseconds: 500));
+          (sub as PttSession).setPtt(true);
+          f.receive('TQ1;');
+          expect(f.controls.where((command) => command == 'RX'), isEmpty, reason: 'the transmitter is HaLo PTT\'s now');
+        });
+      });
+
+      test('unkeys the K4 when the connection tears down mid-over, as nothing reads it back after', () {
+        fakeAsync((async) {
+          final (f, _, _, _) = keyed(async);
+          f.owner.teardown();
+          expect(f.controls, contains('RX'));
+        });
+      });
+
+      test('stops at once when its receiver stops updates or the connection tears down', () {
+        fakeAsync((async) {
+          var (f, _, main, _) = keyed(async);
+          main.stopUpdates();
+          async.elapse(const Duration(milliseconds: 300));
+          expect(f.packets, hasLength(1));
+          f.close();
+          (f, _, _, _) = keyed(async);
+          f.owner.teardown();
+          async.elapse(const Duration(milliseconds: 300));
+          expect(f.packets, hasLength(1));
+          f.close();
+        });
+      });
+    });
+
+    test('a key from outside HaLo while the EM check is out cancels the microphone before it keys', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final mic = _AudioSink(f.engine, talk: true);
+        final main = f.attach(mic, 'main');
+        expect(main.setPttTalking(true), isTrue);
+        f.receive('TX;');
+        f.receive('EM3;EM1;');
+        async.elapse(const Duration(milliseconds: 300));
+        expect(f.packets, isEmpty);
+        expect(mic.released, 1);
+        f.close();
+      });
+    });
+
+    test('the microphone takes over as soon as HaLo lets go of a key, but not from the radio’s own', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final mic = _AudioSink(f.engine, talk: true);
+        final main = f.attach(mic, 'main'), sub = f.attach(_Sink(), 'sub') as PttSession;
+        sub.setPtt(true);
+        f.receive('TQ1;');
+        sub.setPtt(false);
+        expect(main.setPttTalking(true), isTrue, reason: 'AI4 never reports HaLo’s own unkey; the TQ answer is a round trip away');
+        main.setPttTalking(false);
+        f.receive('TQ0;TX;');
+        expect(main.setPttTalking(true), isFalse, reason: 'a foot switch or another client holds the transmitter');
+        expect(mic.diagnostics, contains('K4 microphone key refused: the radio is already transmitting'));
         f.close();
       });
     });
@@ -392,116 +686,24 @@ void main() {
     expect(f.sent.single, r'BW$0230;BW$;IS$;');
   });
 
-  group('diversity control', () {
-    test('operator requests read DV and Sub without predicting their response', () {
-      final f = _Fixture()
-        ..start()
-        ..ready();
-      addTearDown(f.close);
-      f.receive('SB0;');
-      f.sent.clear();
-      (f.sub as K4DiversitySession).setDiversity(true);
-      expect(f.sent, ['DV1;DV;SB;']);
-      expect(f.mainSink.diversity, [false]);
-      expect(f.subSink.diversity, [false]);
-      expect(f.mainSink.channels.last.last.inUse, isFalse);
-      f.receive('DV1;');
-      expect(f.mainSink.diversity, [false, true]);
-      expect(f.subSink.diversity, [false, true]);
-      expect(f.mainSink.channels.last.last.inUse, isFalse, reason: 'DV does not stand in for the Sub readback');
-      f.receive('SB3;');
-      expect(f.mainSink.channels.last.last.inUse, isTrue);
-      expect(f.subSink.readings.last.freqKHz, 14074);
-      f.sent.clear();
-      (f.main as K4DiversitySession).setDiversity(false);
-      expect(f.sent, ['DV0;DV;SB;']);
-      expect(f.mainSink.diversity.last, isTrue);
-      f.receive('DV0;SB1;');
-      expect(f.mainSink.diversity.last, isFalse);
-      expect(f.subSink.diversity.last, isFalse);
-      expect(f.subSink.readings.last.freqKHz, 7045, reason: 'the request never rewrites the split holding frequency');
-      expect(f.sent.join(), isNot(matches(r'(?:FA|FB)\d')));
-    });
-
-    test('a refused mode request leaves the confirmed state unchanged', () {
-      final f = _Fixture()
-        ..start()
-        ..ready();
-      addTearDown(f.close);
-      f.receive('SB0;');
-      f.sent.clear();
-      (f.main as K4DiversitySession).setDiversity(true);
-      f.receive('DV?;DV0;SB0;');
-      expect(f.sent, ['DV1;DV;SB;']);
-      expect(f.mainSink.diversity, everyElement(isFalse));
-      expect(f.subSink.diversity, everyElement(isFalse));
-      expect(f.subSink.channels.last.last.inUse, isFalse);
-      expect(f.subSink.problems.last, t.settings.station.k4SubReceiverOff);
-    });
-
-    test('unknown or unsupported replies cannot authorize a mode write', () {
-      final f = _Fixture()..start();
-      addTearDown(f.close);
-      f.receive(r'DV?;DV2;DV01;DV$1;');
-      f.sent.clear();
-      (f.main as K4DiversitySession).setDiversity(true);
-      (f.sub as K4DiversitySession).setDiversity(false);
-      expect(f.sent, ['DV;SB;', 'DV;SB;']);
-      expect(f.mainSink.diversity, isEmpty);
-      expect(f.subSink.diversity, isEmpty);
-      f.receive('DV0;');
-      f.sent.clear();
-      (f.main as K4DiversitySession).setDiversity(true);
-      expect(f.sent, ['DV1;DV;SB;']);
-    });
-
-    test('front-panel pushes reach both receivers and replay to late attachments', () {
-      final f = _Fixture()
-        ..start()
-        ..ready();
-      addTearDown(f.close);
-      f.receive('DV1;');
-      expect(f.mainSink.diversity, [false, true]);
-      expect(f.subSink.diversity, [false, true]);
-      final lateSink = _Sink();
-      final lateSession = f.owner.attach(lateSink, receiver: 'sub')..startUpdates();
-      addTearDown(lateSession.teardown);
-      expect(lateSink.diversity, [true]);
-      f.sub.stopUpdates();
-      f.receive('DV0;');
-      expect(f.mainSink.diversity.last, isFalse);
-      expect(lateSink.diversity, [true, false]);
-      expect(f.subSink.diversity.last, isTrue, reason: 'stopped facades receive no callbacks');
-      f.sub.startUpdates();
-      expect(f.subSink.diversity.last, isFalse);
-      f.sent.clear();
-      f.main.stopUpdates();
-      (f.main as K4DiversitySession).setDiversity(true);
-      lateSession.teardown();
-      (lateSession as K4DiversitySession).setDiversity(true);
-      expect(f.sent, isEmpty, reason: 'stopped and disposed facades cannot change shared diversity');
-    });
-
-    test('SB3 enables Sub independently of diversity and invalid replies preserve it', () {
-      final f = _Fixture()
-        ..start()
-        ..ready();
-      addTearDown(f.close);
-      f.receive('SB0;');
-      expect(f.subSink.channels.last.last.inUse, isFalse);
-      f.receive('SB3;');
-      expect(f.subSink.channels.last.last.inUse, isTrue);
-      expect(f.subSink.problems.last, isNull);
-      expect(f.subSink.readings.last, const VfoReading(freqKHz: 7045, mode: 'CW'));
-      expect(f.subSink.diversity, [false], reason: 'the Sub mini-pan flag does not imply diversity');
-      f.sent.clear();
-      (f.sub as ReadBackSession).readBack();
-      expect(f.sent, [r'FB;MD$;DT$;']);
-      f.receive(r'SB2;SB4;SB30;SB$0;');
-      expect(f.subSink.channels.last.last.inUse, isTrue);
-      f.receive('SB1;SB0;');
-      expect(f.subSink.channels.last.last.inUse, isFalse);
-    });
+  test('SB3 enables Sub independently of diversity and invalid replies preserve it', () {
+    final f = _Fixture()
+      ..start()
+      ..ready();
+    addTearDown(f.close);
+    f.receive('SB0;');
+    expect(f.subSink.channels.last.last.inUse, isFalse);
+    f.receive('SB3;');
+    expect(f.subSink.channels.last.last.inUse, isTrue);
+    expect(f.subSink.problems.last, isNull);
+    expect(f.subSink.readings.last, const VfoReading(freqKHz: 7045, mode: 'CW'));
+    f.sent.clear();
+    (f.sub as ReadBackSession).readBack();
+    expect(f.sent, [r'FB;MD$;DT$;']);
+    f.receive(r'SB2;SB4;SB30;SB$0;');
+    expect(f.subSink.channels.last.last.inUse, isTrue);
+    f.receive('SB1;SB0;');
+    expect(f.subSink.channels.last.last.inUse, isFalse);
   });
 
   test('diversity binds Sub RX to A without touching B split register', () {

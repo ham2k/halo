@@ -21,7 +21,7 @@ class K4AudioNotSent implements Exception {
 /// Multiplexes CAT, spectrum and audio over an authenticated TLS stream.
 /// Every transmitted audio packet keys the K4: [sendAudio] is for an
 /// active microphone over or recorded voice message.
-class K4RemoteConnection implements EquipmentConnection, ExplainsClose {
+class K4RemoteConnection implements EquipmentConnection, ExplainsClose, OutputBacklog {
   final EquipmentConnection _secure;
   final _decoder = K4RemoteDecoder();
   late final _data = StreamController<Uint8List>(
@@ -112,6 +112,12 @@ class K4RemoteConnection implements EquipmentConnection, ExplainsClose {
       unawaited(_drop('a write failed (${e.runtimeType})'));
     }
   }
+
+  @override
+  int get outputBacklog => switch (_secure) {
+    final OutputBacklog secure => secure.outputBacklog,
+    _ => 0,
+  };
 
   /// An audio envelope from [encodeK4RemoteAudio]. Throws [K4AudioNotSent]
   /// when the link will not take it, so the message stops rather than

@@ -17,6 +17,7 @@ typedef K4SharedSessionFactory =
       required Map<String, dynamic> config,
       Stream<K4RemoteAudioPacket>? audio,
       void Function(Uint8List envelope)? sendAudio,
+      int Function()? audioBacklog,
     });
 
 typedef K4ReceiverConnection = SharedReceiverConnection;
@@ -38,6 +39,7 @@ class K4SharedConnectionPool extends SharedConnectionPool {
           // Kept out of the traffic log, which records CAT. A closed
           // connection refuses it ([K4RemoteConnection.sendAudio]).
           sendAudio: connection is K4RemoteConnection ? connection.sendAudio : null,
+          audioBacklog: connection is K4RemoteConnection ? () => connection.outputBacklog : null,
         ),
       );
 }

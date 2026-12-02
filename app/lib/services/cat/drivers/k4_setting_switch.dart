@@ -76,7 +76,9 @@ class K4SettingSwitch {
   int? _current;
 
   /// What each read still unanswered asked for, oldest first.
-  final _reads = <({_Read reason, void Function(bool)? result})>[];
+  /// A verify's [result] is true when the set took, false when the radio
+  /// read something else, and null when no answer came.
+  final _reads = <({_Read reason, void Function(bool?)? result})>[];
 
   int _tries = 0;
   Timer? _retry;
@@ -95,7 +97,7 @@ class K4SettingSwitch {
   String get _query => '$command;';
   String _set(int to) => '$command$to;';
 
-  String _ask(_Read reason, {void Function(bool)? result}) {
+  String _ask(_Read reason, {void Function(bool?)? result}) {
     _reads.add((reason: reason, result: result));
     _awaitAnswers();
     return _query;
@@ -113,7 +115,7 @@ class K4SettingSwitch {
     _reads.clear();
     if ((_restoreWhenKnown || unanswered.any((read) => read.reason == _Read.restore)) && _switched) _restore();
     for (final read in unanswered) {
-      read.result?.call(false);
+      read.result?.call(null);
     }
   }
 
@@ -147,7 +149,10 @@ class K4SettingSwitch {
       _switched = true;
       _owed = earlier;
     }
-    if (_switched) return _set(value);
+    // Still not knowing what to put back, after a check that went
+    // unanswered: asked again, so a late answer to the first read lands on
+    // a read rather than on this set's check.
+    if (_switched) return '${_owed == null ? _ask(_Read.plain) : ''}${_set(value)}';
     if (_known && _current == value) return '';
     _switched = true;
     _owed = _known ? _current : null;
@@ -157,7 +162,7 @@ class K4SettingSwitch {
 
   /// The read to follow the key, checking the set took; empty when nothing
   /// was set.
-  String verify({void Function(bool)? result}) => _switched ? _ask(_Read.verify, result: result) : '';
+  String verify({void Function(bool?)? result}) => _switched ? _ask(_Read.verify, result: result) : '';
 
   /// Puts the setting back after the unkey, and reads it to see it took.
   void afterUnkey() {

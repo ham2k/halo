@@ -10,13 +10,12 @@ extension _RadioAudioLinks on CatService {
   /// The engine's link for [node]'s receive audio, while the operator hears
   /// it in HaLo: the experiment on, an engine on this device, and the node
   /// asking. A change takes effect at the next connect.
-  RadioAudioLink? _receiveAudioLink(EquipmentNode node) {
+  RadioAudioLink? _receiveAudioLink(EquipmentNode node, EquipmentDriver driver) {
     bool selected() => _inASet(node.uuid) && hearsInHalo(node.uuid) && radioAudioAvailable(_settings);
     if (!selected()) return null;
-    final delay = node.config[receiveAudioDelayConfigKey];
     return _engineAudio.link(
       radio: node.uuid,
-      delayMs: delay is num && receiveAudioDelays.contains(delay.toInt()) ? delay.toInt() : receiveAudioDelayDefault,
+      delayMs: receiveAudioDelayFor(node.config[receiveAudioDelayConfigKey], shortest: driver.shortestReceiveAudioDelay),
       selectedForListening: selected,
     );
   }

@@ -37,6 +37,15 @@ const talkAudioConfigKey = 'talkAudio';
 const receiveAudioDelayConfigKey = 'receiveAudioDelay';
 const receiveAudioDelays = [40, 100, 250, 500];
 const receiveAudioDelayDefault = 250;
+
+/// The buffering [delay] is heard at, when [shortest] is the driver's
+/// `shortestReceiveAudioDelay`: the next choice up from one the driver
+/// cannot hold to, and the default for anything not a choice.
+int receiveAudioDelayFor(Object? delay, {required int shortest}) {
+  if (delay is! num || !receiveAudioDelays.contains(delay.toInt())) return receiveAudioDelayDefault;
+  return receiveAudioDelays.firstWhere((choice) => choice >= delay.toInt() && choice >= shortest, orElse: () => receiveAudioDelays.last);
+}
+
 const _receiveStart = Duration(milliseconds: 20);
 
 /// How far behind its card a radio on a sound card may fall: both ends are

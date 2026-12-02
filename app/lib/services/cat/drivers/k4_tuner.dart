@@ -17,6 +17,10 @@ extension K4Tuning on KenwoodSession {
   }
 
   void stopK4Tune(Object owner) => _k4Tuner?.stop(owner);
+
+  /// A tune HaLo started, or the radio reads as running: the transmitter is
+  /// taken, though the secure link may not have said so yet.
+  bool get k4Tuning => _k4Tuner?.busy ?? false;
 }
 
 /// The built-in KAT4 and the transmitter's TUNE state are shared by both receivers.
@@ -52,6 +56,7 @@ class _K4Tuner {
   static const _confirmWithin = Duration(seconds: 3);
 
   bool get canStart => _installed;
+  bool get busy => _owner != null || _tune == 3 || _tune == 4;
   bool get _installed => _mode == 1 || _mode == 2;
 
   /// The secure link leaves out this client's own changes, its own TUNE

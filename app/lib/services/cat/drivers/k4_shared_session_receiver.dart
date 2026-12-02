@@ -12,7 +12,6 @@ class _K4ReceiverSession
         PassbandSession,
         NetworkTransmitAudioSession,
         TalkPttSession,
-        K4DiversitySession,
         CwKeyerSession,
         VoiceKeyerSession,
         RawCommandSession,
@@ -74,18 +73,6 @@ class _K4ReceiverSession
   void readBack() {
     final target = _target;
     if (target != null) _refresh(target);
-  }
-
-  @override
-  void setDiversity(bool enabled) {
-    if (!_usable) return;
-    if (owner._diversity == null) {
-      owner._send('DV;SB;');
-      return;
-    }
-    // AI4 omits our changes. DV can also enable Sub, so read both settings
-    // without assuming the radio accepted the requested mode.
-    owner._send('DV${enabled ? 1 : 0};DV;SB;');
   }
 
   @override
@@ -171,7 +158,9 @@ class _K4ReceiverSession
     }
     owner._pttOwner = on ? this : null;
     owner._radio.setPtt(on);
-    if (!on) owner._restoreAudioEncoding();
+    if (on) return;
+    owner._ownOverEnding = true;
+    owner._restoreAudioEncoding();
   }
 
   @override

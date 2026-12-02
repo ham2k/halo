@@ -16,6 +16,7 @@ class PskTlsConnection {
 
   Stream<Uint8List> get data => const Stream.empty();
   Future<void> get closed => Future.value();
+  int get pendingOutputBytes => 0;
   void send(List<int> bytes) {}
   Future<void> close() => Future.value();
 }

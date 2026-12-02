@@ -91,6 +91,9 @@ class K4RemoteDiagnostics {
   final int invalidFooters;
   final int invalidPayloads;
   final int unsupportedVersions;
+
+  /// Audio in an encoding other than EM0 or EM1, dropped.
+  final int unsupportedEncodings;
   final int discardedBytes;
 
   const K4RemoteDiagnostics._({
@@ -104,6 +107,7 @@ class K4RemoteDiagnostics {
     required this.invalidFooters,
     required this.invalidPayloads,
     required this.unsupportedVersions,
+    required this.unsupportedEncodings,
     required this.discardedBytes,
   });
 }
@@ -130,6 +134,7 @@ class K4RemoteDecoder {
   int _invalidFooters = 0;
   int _invalidPayloads = 0;
   int _unsupportedVersions = 0;
+  int _unsupportedEncodings = 0;
   int _discardedBytes = 0;
 
   int get pendingBytes => _pending;
@@ -145,6 +150,7 @@ class K4RemoteDecoder {
     invalidFooters: _invalidFooters,
     invalidPayloads: _invalidPayloads,
     unsupportedVersions: _unsupportedVersions,
+    unsupportedEncodings: _unsupportedEncodings,
     discardedBytes: _discardedBytes,
   );
 
@@ -274,7 +280,10 @@ class K4RemoteDecoder {
       1 => 2,
       _ => null,
     };
-    if (bytesPerSample == null) return null;
+    if (bytesPerSample == null) {
+      _unsupportedEncodings++;
+      return null;
+    }
     final data = ByteData.sublistView(payload);
     final frames = data.getUint16(4, Endian.little);
     if (frames == 0 || payload[6] != 0 || payload.length != _audioHeaderLength + frames * 2 * bytesPerSample) {
@@ -331,6 +340,7 @@ class K4RemoteDecoder {
     _invalidFooters = 0;
     _invalidPayloads = 0;
     _unsupportedVersions = 0;
+    _unsupportedEncodings = 0;
     _discardedBytes = 0;
   }
 }
@@ -360,8 +370,8 @@ const _audioHeaderLength = 7;
 /// The header is type 1, version 1, the [sequence] (0-255, from 0 for each
 /// transmission), the encode mode, the frames per channel as a little-endian
 /// u16, and the rate code. Every packet that arrives keys the K4, so this is
-/// written only while a message plays (docs/design/k4-remote.md § Transmit
-/// audio).
+/// written only while a message plays or the microphone is keyed
+/// (docs/design/k4-remote.md § Transmit audio).
 Uint8List encodeK4RemoteAudio({required int sequence, required int frames, required Int16List samples}) {
   if (samples.length != frames * 2) throw ArgumentError.value(samples.length, 'samples.length', 'not $frames stereo frames');
   final length = _audioHeaderLength + samples.length * 2;

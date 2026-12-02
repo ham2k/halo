@@ -108,7 +108,11 @@ the right trade on Wi-Fi. How far it may go is the radio's Receive Audio Max
 Buffering, on its equipment node under More: 40, 100, 250 (the default) or
 500 ms, the route's maximum twice that. It is per radio because it is set
 by the network the radio is reached over, and the operator is the one who
-hears whether the delay or the dropouts are worse.
+hears whether the delay or the dropouts are worse. A radio whose packets
+outlast the shortest choice offers only the ones it holds to (its driver's
+`shortestReceiveAudioDelay`): a K4's 60 ms packet lands on a 40 ms target
+past its 80 ms maximum, and the route would cut into every one. A choice
+saved below that is heard at the next one up.
 
 **Samples are dropped or inserted only at a fault, and never with a
 click.** An empty ring holds the last value and fades it out over a
@@ -229,7 +233,7 @@ into the operator's mix, and never waits for the radio's monitor to come back
 | --- | --- | --- | --- | --- |
 | FlexRadio, `dax_rx` / `dax_tx` | per slice, a DAX channel | `dax_tx` stream owned by HaLo | 24 kHz stereo float32 BE, 128 frames; RX VITA type 3, TX type 1 | TX on air, RX captured over Wi-Fi (FLEX-6600) |
 | FlexRadio, `remote_audio_rx` / `_tx` | the radio's own headphone mix | the mic through the radio's TX chain | Opus, or uncompressed | not captured |
-| Elecraft K4, remote (9204) | Main = left, Sub = right, stereo for one listening set in diversity | mono microphone copied to both channels | EM1 S16LE stereo, 12 kHz; TX 720 frames | QK4 source and protocol observations, live audio unverified on hardware |
+| Elecraft K4, remote (9204) | Main = left, Sub = right, each heard on its own | mono microphone copied to both channels | EM1 S16LE stereo, 12 kHz; TX 720 frames | QK4 source and protocol observations, live audio unverified on hardware |
 | Icom, LAN audio (50003) | the audio session's stream | the same | 48 kHz 16-bit LE mono, 480 frames | from wfview's source, not met on hardware |
 | Any radio, USB codec | a sound device | a sound device | the device's | miniaudio |
 
@@ -305,9 +309,8 @@ delivers, and whether the radio's speech processor and transmit EQ apply to
 
 **K4 live audio uses the secure connection.** Under **EXP AUDIO**, Main and
 Sub use the same per-receiver choices, engine, operator devices and
-logging-set gate as Flex. Each set normally hears its selected receiver.
-With diversity enabled and Sub on, a single set listening to this K4 hears
-Main on the left and Sub on the right. The shared session selects and
+logging-set gate as Flex. Each set hears its selected receiver, Main
+from the stream's left channel and Sub from its right. The shared session selects and
 verifies `EM1` for listening or talking and holds it while any receiver,
 microphone or voice-keyer message uses it. It restores the connection's
 previous encoding after the last user ends.

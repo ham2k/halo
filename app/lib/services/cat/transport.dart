@@ -162,6 +162,12 @@ abstract class EquipmentConnection {
   Future<void> close();
 }
 
+/// A connection that queues writes ahead of the wire, and says how much.
+abstract interface class OutputBacklog {
+  /// Bytes written and not yet taken by the wire.
+  int get outputBacklog;
+}
+
 /// A connection whose protocol frames its own messages and carries binary
 /// ones beside the text — a WebSocket, where TCI sends its commands as text
 /// and its IQ as binary frames.

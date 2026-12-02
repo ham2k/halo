@@ -3223,6 +3223,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get audioProblemReceiveCardOpen => 'not heard here: its sound card would not open';
 	@override String get audioProblemDaxChannels => 'not heard here: every dax channel on the radio is taken';
 	@override String get audioProblemStream => 'not heard here: the radio refused its audio stream';
+	@override String get audioProblemStreamUnanswered => 'not heard here: the radio did not answer when asked for its audio';
 	@override String audioProblemMicrophone({required Object name}) => 'can\'t talk here: the microphone ${name} is not connected';
 	@override String get audioProblemMicrophoneOpen => 'can\'t talk here: the microphone would not open';
 	@override String get audioProblemTalkStream => 'can\'t talk here: the radio refused the microphone stream';
@@ -3401,9 +3402,6 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get k4RemoteNotes => 'enable remote access on your k4 and enter its network password. main and sub share one encrypted connection for radio control and spectrum. the default port is 9204; enter your forwarded port when connecting remotely.\n\naudio playback and microphone streaming are not supported.';
 	@override String get k4ReceiverMain => 'main';
 	@override String get k4ReceiverSub => 'sub';
-	@override String get k4Diversity => 'diversity reception (div)';
-	@override String get k4DiversityFollowing => 'sub follows main frequency, mode and bandwidth.';
-	@override String get k4DiversityIndependent => 'main and sub tune independently.';
 	@override String get k4SubReceiverOff => 'the k4 sub receiver is off';
 	@override String get k4RemotePasswordRequired => 'enter the k4’s network password to connect securely.';
 	@override String get k4RemoteHandshakeFailed => 'the k4 could not establish a secure connection. check its network password and remote access settings.';
@@ -7914,6 +7912,7 @@ extension on TranslationsQrp {
 			'settings.station.audioProblemReceiveCardOpen' => 'not heard here: its sound card would not open',
 			'settings.station.audioProblemDaxChannels' => 'not heard here: every dax channel on the radio is taken',
 			'settings.station.audioProblemStream' => 'not heard here: the radio refused its audio stream',
+			'settings.station.audioProblemStreamUnanswered' => 'not heard here: the radio did not answer when asked for its audio',
 			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'can\'t talk here: the microphone ${name} is not connected',
 			'settings.station.audioProblemMicrophoneOpen' => 'can\'t talk here: the microphone would not open',
 			'settings.station.audioProblemTalkStream' => 'can\'t talk here: the radio refused the microphone stream',
@@ -8199,9 +8198,6 @@ extension on TranslationsQrp {
 			'settings.station.k4RemoteNotes' => 'enable remote access on your k4 and enter its network password. main and sub share one encrypted connection for radio control and spectrum. the default port is 9204; enter your forwarded port when connecting remotely.\n\naudio playback and microphone streaming are not supported.',
 			'settings.station.k4ReceiverMain' => 'main',
 			'settings.station.k4ReceiverSub' => 'sub',
-			'settings.station.k4Diversity' => 'diversity reception (div)',
-			'settings.station.k4DiversityFollowing' => 'sub follows main frequency, mode and bandwidth.',
-			'settings.station.k4DiversityIndependent' => 'main and sub tune independently.',
 			'settings.station.k4SubReceiverOff' => 'the k4 sub receiver is off',
 			'settings.station.k4RemotePasswordRequired' => 'enter the k4’s network password to connect securely.',
 			'settings.station.k4RemoteHandshakeFailed' => 'the k4 could not establish a secure connection. check its network password and remote access settings.',
@@ -8364,10 +8360,10 @@ extension on TranslationsQrp {
 			'settings.station.midi.codings.offset64' => 'relative (offset 64)',
 			'settings.station.midi.codings.sign' => 'relative (sign bit)',
 			'settings.station.midi.codings.absolute' => 'absolute knob',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.step' => 'step',
 			'settings.station.midi.stepCw' => 'cw step',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.pttHold' => 'hold',
 			'settings.station.midi.pttToggle' => 'toggle',
 			'settings.station.midi.pttMode' => 'ptt mode',
@@ -8878,10 +8874,10 @@ extension on TranslationsQrp {
 			'sets.empty' => 'empty folder',
 			'sets.exported' => ({required Object location}) => 'saved to ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',

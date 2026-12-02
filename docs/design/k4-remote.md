@@ -111,10 +111,9 @@ controls follow that receiver binding and wait for diversity state before
 writing. Each panadapter’s frequency window comes from its PAN header,
 independently of tuning.
 
-Under **EXP AUDIO**, the **Diversity reception (DIV)** control in the
-station's configuration details follows the radio's `DV` reply. It sends
-`DV1;` or `DV0;` and reads back `DV;` and `SB;`. The K4 turns Sub on
-when diversity is enabled.
+HaLo reads diversity from the radio and does not set it: turning it on is
+a position's second receiver following its first, kept by the radio
+([station-model.md § 5.3](station-model.md#53-who-keeps-a-link-in-step)).
 Connecting a Sub entry alone leaves the receiver's enable state to the radio.
 `SB0` means off, `SB1` means on, and
 [`SB3`](https://github.com/mikeg-dal/QK4/blob/8e9a705af6ed725cbb0d818b9043109276d671db/docs/k4-protocol-quirks.md#12-mini-pan-state-mp--mp-is-pushed-by-the-radio)
@@ -178,31 +177,52 @@ pairings have no network-audio capability. Recording a voice-keyer message
 continues through its existing recording path.
 
 The inbound stereo stream carries physical Main on the left and Sub on the
-right. A listening logging set normally gets its chosen receiver in both
-ears. In diversity, when only one logging set listens to this K4 and
-Sub is confirmed on, that set gets Main left and Sub right. Two sets
-listening to the same K4 keep their own receiver feeds so the station
-mixer can route them. A disabled Sub is silent.
+right. Each listening receiver gets its own channel in both ears, in
+diversity too, so the station mixer routes each as it routes any radio's
+audio; hearing Main and Sub in two ears is a position's second receiver
+(station-model.md § 5.2), not this stream's layout. A disabled Sub is
+silent.
 
 The shared session applies the raw stream's source-derived gain of 32,
 clamps samples, and interpolates 12 kHz to the engine's 48 kHz rate. The
 engine route handles playback, jitter and clock drift. Interpolation
-history resets at sequence gaps and when the listening layout changes.
+history resets at sequence gaps. Its packets are 60 ms, so its Receive
+Audio Max Buffering starts at 100 ms ([audio.md § 3](audio.md#3-the-clocking-rule)).
 
 One shared owner reads the connection's encoding, selects `EM1;` and verifies
 the setting before playing received audio or keying the live microphone.
 Main, Sub, microphone and voice-keyer messages share that ownership. The
-prior encoding is restored after the last user ends. A format refusal ends
-the affected audio route and reports an audio problem.
+prior encoding is restored after the last user ends: 10 s after a
+microphone over, so the next over in an exchange keys at once rather than
+one EM check later. A format refusal ends the affected audio route and
+reports an audio problem. A check with no answer is asked once more before
+it ends them, the read with it when the first read went unanswered too, so
+its late answer lands on a read rather than on the check; a check
+unanswered twice says so rather than that the radio refused; an EM other than `EM1` heard after setup ends them too, since
+the stream is no longer what HaLo decodes. A closed connection ends listening
+without an audio problem, the connection's own state saying so, and its EM
+restore stays owed to the next session.
 
 Live microphone audio comes from the engine's mono 48 kHz route. A 63-tap
 low-pass FIR filters it before decimation to 12 kHz. The sender duplicates
 mono into the two EM1 channels, starts a fresh sequence at each key, and
-sends one 720-frame packet every 60 ms. The packets themselves key the K4
-from the streamed input. The microphone sends neither CAT `TX;` (which
-selects the radio's own input) nor `RX;`. On release it stops sending, so
-the radio can finish the last frame and return to receive. It sends no
-catch-up burst after a scheduler pause.
+sends one 720-frame packet every 60 ms. The packets alone key the K4 from
+the streamed input, QK4's streamed route; the microphone sends neither CAT
+`TX;` nor `RX;` while it talks. On release it stops sending, so the radio
+can finish the last frame and return to receive. Half a second later it
+reads `TQ;`: a K4 still transmitting with nothing in HaLo holding a key,
+one that holds the key on streamed audio as QK4's XMIT route does, gets
+`RX;` and a developer note. A teardown mid-over sends `RX;` outright, as
+nothing reads the radio back after it. It sends no catch-up burst after a
+scheduler pause, and skips a packet rather than queue it while the
+connection holds more than two unsent: each one still queued at the
+release would keep the K4 on the air after it. A CW, voice-memory, tune or
+other key, the computer's voice keyer, or a transmit report while the EM
+check is out stops it at once and lets go of the operator's key. It does
+not take a transmitter already keyed from elsewhere, or a tune HaLo has
+started and the radio has yet to report, but takes over at once from a key
+HaLo has just released, whose end AI4 never reports. Each refusal is noted
+in the developer readout.
 
 This path differs from Flex's native UDP audio endpoint. K4 CAT, PAN and
 audio share the existing Dart-owned TLS stream, so audio decoding,
@@ -237,10 +257,15 @@ remains unverified on hardware.
 720 frames is 60 ms, what the K4 bundles at its default streaming latency
 (SL3; SL0 is 240, SL1–2 480, SL6–7 1440). The connection's encoding is EM3,
 Opus, unless set. A message acquires the shared EM1 setting before `TX;`
-and releases it after `RX;`. Listening keeps EM1 selected between messages.
+and releases it after `RX;`. Listening keeps EM1 selected between messages,
+and the microphone for 10 s after an over.
 
 Every audio packet keys the K4. For the existing recorded-message path,
-`TX;` goes before the first packet and the stream ends before `RX;`. Unconfirmed until a K4
+`TX;` goes before the first packet and the stream ends before `RX;`: QK4's
+other route, `TX;` plus stream (its XMIT), where the live microphone takes
+its streamed route of packets alone. QK4's notes give both without having
+re-confirmed either on a live connection, and so are they here: whether each
+transmits the streamed audio rather than the radio's own input. Also unconfirmed until a K4
 tries it: whether EM changed mid-connection takes effect, whether a frame size
 other than the SL tier's is accepted, and whether the K4 needs stereo (QK4
 sends stereo for the raw modes and mono Opus).

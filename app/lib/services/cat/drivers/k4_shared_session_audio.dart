@@ -3,6 +3,13 @@
 
 part of 'k4_shared_session.dart';
 
+/// EM stays raw this long after a microphone over, so the next over in an
+/// exchange keys at once rather than one EM check later.
+const _talkEncodingHold = Duration(seconds: 10);
+
+/// Past the last microphone packet's playing on the K4.
+const _overDrains = Duration(milliseconds: 500);
+
 extension _K4SharedLiveAudio on K4SharedSession {
   void _startLiveAudio(_K4ReceiverSession facade) {
     if (facade.sink case final TalkAudioSink sink) {
@@ -19,6 +26,7 @@ extension _K4SharedLiveAudio on K4SharedSession {
             facade._reportAudioProblem();
           },
           onAirRefused: () => _releaseFailedTalk(facade),
+          backlog: _audioBacklog,
         );
       }
     }
@@ -35,9 +43,16 @@ extension _K4SharedLiveAudio on K4SharedSession {
     try {
       final receive = _K4ReceiveAudio(link.engine.addPushed(channels: 2), facade.receiver, link);
       facade._receiveAudio = receive;
-      final route = link.hear(receive.source, why: reportDiagnostic);
+      String? unheard;
+      final route = link.hear(
+        receive.source,
+        why: (why) {
+          unheard = why;
+          reportDiagnostic(why);
+        },
+      );
       if (route == null || !facade._usable) {
-        _stopHearing(facade, problem: route == null ? t.settings.station.audioProblemOutputOpen : null);
+        _stopHearing(facade, problem: route == null ? unheard ?? t.settings.station.audioProblemOutputOpen : null);
         return;
       }
     } on HaloAudioException catch (e) {
@@ -45,6 +60,7 @@ extension _K4SharedLiveAudio on K4SharedSession {
       _stopHearing(facade, problem: t.settings.station.audioProblemEngine);
       return;
     } on StateError {
+      reportDiagnostic('the audio engine closed before K4 receive audio opened');
       _stopHearing(facade, problem: t.settings.station.audioProblemEngine);
       return;
     }
@@ -54,8 +70,6 @@ extension _K4SharedLiveAudio on K4SharedSession {
 
   void _hearAudio(K4RemoteAudioPacket packet) {
     if (!_rawAudioReady) return;
-    final listeners = _facades.where((facade) => facade._receiveAudio?.link.selectedForListening ?? false).length;
-    final stereo = listeners == 1 && _diversity == true && _subOn == true;
     for (final facade in _facades.toList()) {
       final receive = facade._receiveAudio;
       if (receive == null) continue;
@@ -64,20 +78,20 @@ extension _K4SharedLiveAudio on K4SharedSession {
         continue;
       }
       try {
-        // A lone diversity listener hears both physical receivers. With
-        // separate listening links the mix keeps each receiver's own mono
-        // source, so SO2R can place them without duplicating the pair.
-        receive.push(packet, stereo: stereo);
+        receive.push(packet);
       } on StateError {
+        reportDiagnostic('the audio engine closed while K4 receive audio played');
         _stopHearing(facade, problem: t.settings.station.audioProblemEngine);
       }
     }
   }
 
+  /// The connection closed; its own state tells the operator so.
   void _receiveStreamEnded() {
     _audioSubscription = null;
+    _audioStreamEnded = true;
     for (final facade in _facades.toList()) {
-      if (facade._receiveAudio != null) _stopHearing(facade, problem: t.settings.station.audioProblemStream);
+      if (facade._receiveAudio != null) _stopHearing(facade);
     }
   }
 
@@ -102,11 +116,17 @@ extension _K4SharedLiveAudio on K4SharedSession {
       result: (accepted) {
         if (_closing || _disposed || epoch != _audioEncodingEpoch) return;
         _checkingRawAudio = false;
-        if (accepted) {
+        if (accepted == true) {
           _rawAudioReady = true;
           _keyTalk();
+        } else if (accepted == null && !_encodingRetried) {
+          // One answer lost on a slow link is not the radio refusing.
+          _encodingRetried = true;
+          reportDiagnostic('the K4 did not answer the EM check: asking again');
+          _configureRawAudio();
         } else {
-          _liveEncodingFailed();
+          if (accepted == null) reportDiagnostic('the K4 did not answer the EM check twice: live audio stops until it reconnects');
+          _liveEncodingFailed(unanswered: accepted == null);
         }
       },
     );
@@ -121,25 +141,27 @@ extension _K4SharedLiveAudio on K4SharedSession {
 
   /// One EM setting is shared by Main, Sub, the microphone and recordings.
   void _restoreAudioEncoding() {
-    if (_closing || _audioSubscription != null || _talkOwner != null || _pttOwner != null) return;
+    if (_closing || _audioStreamEnded || _encodingHold != null || _audioSubscription != null || _talkOwner != null || _pttOwner != null) return;
     _resetRawAudio();
     _encoding.afterUnkey();
   }
 
   void _resetRawAudio() {
     _audioEncodingEpoch++;
-    _rawAudioReady = _checkingRawAudio = false;
+    _rawAudioReady = _checkingRawAudio = _encodingRetried = false;
   }
 
-  void _liveEncodingFailed() {
+  void _liveEncodingFailed({bool unanswered = false}) {
     _resetRawAudio();
     if (_talkOwner case final talking?) {
-      talking._talkProblem = t.settings.station.audioProblemTalkStream;
+      talking._talkProblem = unanswered ? t.settings.station.audioProblemTalkNotReady : t.settings.station.audioProblemTalkStream;
       talking._reportAudioProblem();
       _releaseFailedTalk(talking);
     }
     for (final facade in _facades.toList()) {
-      if (facade._receiveAudio != null) _stopHearing(facade, problem: t.settings.station.audioProblemStream);
+      if (facade._receiveAudio != null) {
+        _stopHearing(facade, problem: unanswered ? t.settings.station.audioProblemStreamUnanswered : t.settings.station.audioProblemStream);
+      }
     }
   }
 
@@ -157,7 +179,19 @@ extension _K4SharedLiveAudio on K4SharedSession {
     }
     // Only one transmitter. The microphone cannot take over a key already
     // held by the radio, a client, CW, or either phone keyer.
-    if (_talkOwner != null || _transmitting || _pttOwner != null || _cwOwner != null || _voiceOwner != null) return false;
+    final holder = switch (this) {
+      _ when _talkOwner != null => 'the other receiver’s microphone is on the air',
+      _ when _pttOwner != null => 'HaLo holds a key',
+      _ when _cwOwner != null => 'CW is going out',
+      _ when _voiceOwner != null => 'a voice memory is playing',
+      _ when _radio.k4Tuning => 'a tune is running',
+      _ when _transmitting && !_ownOverEnding => 'the radio is already transmitting',
+      _ => null,
+    };
+    if (holder != null) {
+      reportDiagnostic('K4 microphone key refused: $holder');
+      return false;
+    }
     if (!talk.prepare() || !facade._usable) return false;
     _talkOwner = facade;
     if (_rawAudioReady) {
@@ -172,8 +206,9 @@ extension _K4SharedLiveAudio on K4SharedSession {
     final facade = _talkOwner;
     if (facade == null || _talkKeyed) return;
     if (!facade._talk!.keyed()) return _releaseFailedTalk(facade);
-    // A tunnel packet keys the K4 with the streamed input. A CAT TX
-    // would key the radio's own input (QK4 protocol quirks §4).
+    // Packets alone key the K4 with the streamed input, as QK4's streamed
+    // route does (protocol quirks §4); the voice keyer's TX; plus packets is
+    // QK4's other route. Neither is yet confirmed on a K4.
     _pttOwner = facade;
     _talkKeyed = true;
   }
@@ -185,11 +220,41 @@ extension _K4SharedLiveAudio on K4SharedSession {
     facade._talk?.unkey();
     if (_talkKeyed) {
       _talkKeyed = false;
+      _ownOverEnding = true;
       // The K4 comes off the air when the stream stops. An RX here could
       // cut off audio the radio is still playing from the final frame.
       _pttOwner = null;
+      _checkUnkeyed();
     }
-    _restoreAudioEncoding();
+    _encodingHold?.cancel();
+    _encodingHold = Timer(_talkEncodingHold, () {
+      _encodingHold = null;
+      _restoreAudioEncoding();
+    });
+  }
+
+  bool get _holdsTransmitter => _talkOwner != null || _pttOwner != null || _cwOwner != null || _voiceOwner != null || _radio.k4Tuning;
+
+  /// A K4 that holds the key on streamed audio, as QK4's XMIT route does,
+  /// stays on the air once the packets stop: read once they have played,
+  /// and unkeyed when nothing in HaLo holds the transmitter.
+  void _checkUnkeyed() {
+    _unkeyCheck?.cancel();
+    _unkeyCheckAsked = false;
+    _unkeyCheck = Timer(_overDrains, () {
+      _unkeyCheck = null;
+      if (_closing || _disposed || _holdsTransmitter) return;
+      _unkeyCheckAsked = true;
+      _send('TQ;');
+    });
+  }
+
+  void _heardUnkeyCheck(String params) {
+    if (!_unkeyCheckAsked) return;
+    _unkeyCheckAsked = false;
+    if (params != '1' || _holdsTransmitter) return;
+    reportDiagnostic('the K4 stayed on the air after the microphone stopped: sending RX');
+    _radio.setPtt(false);
   }
 
   void _releaseFailedTalk(_K4ReceiverSession facade) {
@@ -216,27 +281,36 @@ extension _K4SharedLiveAudio on K4SharedSession {
 
   void _closeLiveAudio() {
     // Stop the stream before KenwoodSession tears down CAT and EM is put back.
+    final overEnding = _talkKeyed || _unkeyCheck != null || _unkeyCheckAsked;
+    _unkeyCheck?.cancel();
+    _encodingHold?.cancel();
+    _unkeyCheck = _encodingHold = null;
+    _unkeyCheckAsked = false;
     _talkOwner = null;
     _talkKeyed = false;
     for (final facade in _facades.toList()) {
       _detachLiveAudio(facade);
     }
+    // Nothing reads the K4 back after this to see the over end.
+    if (overEnding) {
+      _pttOwner = null;
+      _radio.setPtt(false);
+    }
     _resetRawAudio();
   }
 }
 
-/// Interpolates 12 kHz audio to the engine's 48 kHz rate. The endpoint stays
-/// stereo: normally the selected receiver in both ears, or Main left/Sub
-/// right for a lone diversity listener. The route still owns gain and pan.
-/// Reset at gaps and layout changes so unrelated samples cannot blend.
+/// Interpolates one receiver's 12 kHz channel to the engine's 48 kHz rate,
+/// in both ears. The fixed gain brings the raw stream to full scale; the
+/// route sets the mix level and pan. Reset at gaps so unrelated samples
+/// cannot blend.
 class _K4ReceiveAudio {
   _K4ReceiveAudio(this.source, this.receiver, this.link);
 
   final AudioEndpoint source;
   final K4Receiver receiver;
   final RadioAudioLink link;
-  double? _lastLeft, _lastRight;
-  bool? _stereo;
+  double? _last;
   int? _sequence;
   Float32List? _buffer;
 
@@ -245,29 +319,25 @@ class _K4ReceiveAudio {
   static const _factor = AudioEngine.rate ~/ k4RemoteAudioRate;
 
   void reset() {
-    _lastLeft = _lastRight = null;
-    _stereo = null;
+    _last = null;
     _sequence = null;
   }
 
-  void push(K4RemoteAudioPacket packet, {required bool stereo}) {
-    if (_sequence != ((packet.sequence - 1) & 0xff) || _stereo != stereo) _lastLeft = _lastRight = null;
+  void push(K4RemoteAudioPacket packet) {
+    if (_sequence != ((packet.sequence - 1) & 0xff)) _last = null;
     _sequence = packet.sequence;
-    _stereo = stereo;
     final count = packet.frames * _factor * 2;
     final output = _buffer?.length == count ? _buffer! : (_buffer = Float32List(count));
-    final channel = receiver == K4Receiver.main ? 0 : 1;
     var at = 0;
-    for (var input = 0; input < packet.samples.length; input += 2) {
-      final left = (packet.samples[input + (stereo ? 0 : channel)] * _gain).clamp(-1.0, 1.0);
-      final right = (packet.samples[input + (stereo ? 1 : channel)] * _gain).clamp(-1.0, 1.0);
-      final lastLeft = _lastLeft ?? left, lastRight = _lastRight ?? right;
+    for (var input = receiver == K4Receiver.main ? 0 : 1; input < packet.samples.length; input += 2) {
+      final sample = (packet.samples[input] * _gain).clamp(-1.0, 1.0);
+      final last = _last ?? sample;
       for (var step = 1; step <= _factor; step++) {
-        output[at++] = lastLeft + (left - lastLeft) * (step / _factor);
-        output[at++] = lastRight + (right - lastRight) * (step / _factor);
+        final value = last + (sample - last) * (step / _factor);
+        output[at++] = value;
+        output[at++] = value;
       }
-      _lastLeft = left;
-      _lastRight = right;
+      _last = sample;
     }
     source.push(output);
   }

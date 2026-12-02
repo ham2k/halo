@@ -15,18 +15,26 @@ import 'dart:typed_data';
 import 'package:halo_audio/halo_audio.dart' show AudioEndpoint, AudioEngine, HaloAudioException;
 import 'package:halo_i18n/halo_i18n.dart';
 
+import '../../error_reporting_service.dart';
 import '../driver.dart' show TalkAudioLink, TalkRoute;
 import 'k4_remote_audio.dart' show k4RemoteAudioFrames;
+import '../transports/k4_remote_connection.dart' show K4AudioNotSent;
 import 'k4_remote_codec.dart';
 
 const _packetInterval = Duration(microseconds: 1000000 * k4RemoteAudioFrames ~/ k4RemoteAudioRate);
 const _inputFrames = k4RemoteAudioFrames * AudioEngine.rate ~/ k4RemoteAudioRate;
 
+/// Packets the connection may hold unsent before the next is skipped.
+const _packetsBehind = 2;
+
 class K4RemoteTalk {
-  K4RemoteTalk({required this.link, required this.send, required this.diagnose, this.problem, this.onAirRefused});
+  K4RemoteTalk({required this.link, required this.send, required this.diagnose, this.problem, this.onAirRefused, this.backlog});
 
   final TalkAudioLink link;
   final void Function(Uint8List envelope) send;
+
+  /// Bytes the connection holds unsent; null where it cannot say.
+  final int Function()? backlog;
   final void Function(String what) diagnose;
   final void Function(String? why)? problem;
   final void Function()? onAirRefused;
@@ -34,7 +42,7 @@ class K4RemoteTalk {
   AudioEndpoint? _endpoint;
   TalkRoute? _route;
   Timer? _timer;
-  bool _stopped = false;
+  bool _stopped = false, _skipNoted = false;
   int _sequence = 0;
   final _resampler = _Downsample();
 
@@ -81,6 +89,7 @@ class K4RemoteTalk {
       return false;
     }
     _sequence = 0;
+    _skipNoted = false;
     _resampler.reset();
     _timer = Timer.periodic(_packetInterval, (_) => _pump());
     return true;
@@ -98,9 +107,25 @@ class K4RemoteTalk {
       }
       // One packet per tick: after a scheduler pause the engine supplies
       // current microphone audio, never a burst to catch up with the clock.
-      send(encodeK4RemoteAudio(sequence: _sequence++, frames: k4RemoteAudioFrames, samples: stereo));
-    } on Exception catch (e) {
-      _failed('the microphone stream stopped: ${e.runtimeType}');
+      final envelope = encodeK4RemoteAudio(sequence: _sequence, frames: k4RemoteAudioFrames, samples: stereo);
+      // A link slower than the stream queues the over behind the socket,
+      // and every packet still queued at the release keeps the K4 on the
+      // air after it. Skipped instead, while the microphone stays current.
+      if ((backlog?.call() ?? 0) > _packetsBehind * envelope.length) {
+        if (!_skipNoted) diagnose('the connection is slower than the microphone stream: packets are skipped until it catches up');
+        _skipNoted = true;
+        return;
+      }
+      send(envelope);
+      _sequence++;
+    } on K4AudioNotSent catch (e) {
+      // The connection is going; its own state tells the operator so.
+      _failed('the microphone stream could not be sent: ${e.why}', engine: false);
+    } on Exception catch (e, st) {
+      // Not the engine nor the radio: ErrorPolicy says what the operator
+      // hears of it.
+      ErrorReportingService.report(e, st, context: 'k4:remote-talk');
+      _failed('the microphone stream stopped: ${e.runtimeType}', engine: false);
     } on StateError {
       _failed('the audio engine closed while the microphone stream was keyed');
     }
@@ -111,11 +136,11 @@ class K4RemoteTalk {
     problem?.call(why);
   }
 
-  void _failed(String what) {
+  void _failed(String what, {bool engine = true}) {
     final wasActive = active;
     unkey();
     diagnose(what);
-    problem?.call(t.settings.station.audioProblemEngine);
+    problem?.call(engine ? t.settings.station.audioProblemEngine : null);
     if (wasActive) onAirRefused?.call();
   }
 

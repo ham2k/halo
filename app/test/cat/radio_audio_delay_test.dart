@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_audio/halo_audio.dart';
 import 'package:ham2k_logger/services/audio/radio_audio.dart';
+import 'package:ham2k_logger/services/cat/drivers/kenwood_driver.dart';
 
 /// The route's target after a 200 ms stall, for a radio heard with
 /// [delayMs] on the null backend's output, which pulls in real time.
@@ -43,5 +44,15 @@ void main() {
     // radio drops out at every stall.
     expect(await targetAfterStall(40), lessThanOrEqualTo(40));
     expect(await targetAfterStall(receiveAudioDelayDefault), greaterThan(150));
+  });
+
+  test('a radio whose packets outlast the shortest buffering is heard at the next choice up', () {
+    // A 60 ms K4 packet lands on a 40 ms target past its 80 ms ceiling:
+    // the route cuts into every one.
+    final k4 = const KenwoodDriver.k4(remote: true).shortestReceiveAudioDelay;
+    expect(receiveAudioDelayFor(40, shortest: k4), 100);
+    expect(receiveAudioDelayFor(250, shortest: k4), 250);
+    expect(receiveAudioDelayFor(40, shortest: 0), 40, reason: 'small packets hold to 40 ms');
+    expect(receiveAudioDelayFor(null, shortest: k4), receiveAudioDelayDefault);
   });
 }

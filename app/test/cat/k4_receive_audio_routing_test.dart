@@ -87,7 +87,7 @@ void main() {
   setUp(K4SettingSwitch.forgetOwed);
 
   for (final receiver in ['main', 'sub']) {
-    test('one $receiver listener switches from its own mono audio to stereo diversity and back without a new route', () {
+    test('a $receiver listener hears its own receiver in both ears, whatever the radio’s diversity', () {
       final f = _Fixture();
       addTearDown(f.close);
       final (listener, _) = f.attach(receiver);
@@ -96,97 +96,54 @@ void main() {
       final own = receiver == 'main' ? .5 : -.25;
       _expect(listener.read(), (own, own));
 
+      // Main and Sub in two ears is a position's second receiver, panned by
+      // the mixer; done here, it would bypass the operator's routing.
       f.cat('DV1;SB3;');
       f.packet();
-      _expect(listener.read(), (.5, -.25));
-      f.cat('DV0;');
-      f.packet();
       _expect(listener.read(), (own, own));
-      expect(listener.routes, 1, reason: 'DV changes the samples, not the operator\'s route or headphones');
+      expect(listener.routes, 1);
       expect(f.sent.join(), isNot(contains('SB1;')), reason: 'listening never enables Sub behind the operator');
     });
   }
 
-  test('diversity needs confirmed Sub enabled, including SB3, and falls back when Sub is off', () {
-    final f = _Fixture();
-    addTearDown(f.close);
-    final (listener, _) = f.attach('main');
-    f.cat('EM3;EM1;DV1;');
-    f.packet();
-    _expect(listener.read(), (.5, .5));
-    f.cat('SB3;');
-    f.packet();
-    _expect(listener.read(), (.5, -.25));
-    f.cat('SB0;');
-    f.packet();
-    _expect(listener.read(), (.5, .5));
-    f.cat('SB1;');
-    f.packet();
-    _expect(listener.read(), (.5, -.25));
-    expect(listener.routes, 1);
-  });
-
-  test('a disabled Sub listener stays silent and can resume stereo diversity once enabled', () {
+  test('a disabled Sub listener stays silent until the radio reports Sub on, SB3 included', () {
     final f = _Fixture();
     addTearDown(f.close);
     final (listener, _) = f.attach('sub');
-    f.cat('EM3;EM1;DV1;SB0;');
+    f.cat('EM3;EM1;SB0;');
     f.packet();
     _expect(listener.read(), (0, 0));
     f.cat('SB3;');
     f.packet();
-    _expect(listener.read(), (.5, -.25));
+    _expect(listener.read(), (-.25, -.25));
   });
 
-  test('two receiver routes retain their own mono samples for ordinary SO2R gains', () {
+  test('two receiver routes keep their own samples for ordinary SO2R gains', () {
     final f = _Fixture();
     addTearDown(f.close);
     final (main, _) = f.attach('main');
-    final (sub, subSession) = f.attach('sub');
-    f.cat('EM3;EM1;DV1;SB3;');
+    final (sub, _) = f.attach('sub');
+    f.cat('EM3;EM1;SB1;');
     main.route!.setGain(.5, 0);
     sub.route!.setGain(0, .25);
     f.packet();
     _expect(main.read(), (.25, 0));
     _expect(sub.read(), (0, -.0625));
-
-    subSession.stopUpdates();
-    main.route!.setGain(.5, .25);
-    f.packet(gap: true);
-    _expect(main.read(), (.25, -.0625));
-    expect(main.routes, 1, reason: 'the remaining route can carry the pair without being replaced');
   });
 
-  test('a Sub link left connected after leaving its logging set no longer blocks Main stereo', () {
+  test('a link that stopped listening goes silent while the other keeps its own receiver', () {
     final f = _Fixture();
     addTearDown(f.close);
     final (main, _) = f.attach('main');
     final (sub, _) = f.attach('sub');
-    f.cat('EM3;EM1;DV1;SB3;');
-    f.packet();
-    _expect(main.read(), (.5, .5));
-    _expect(sub.read(), (-.25, -.25));
-
-    sub.selectedForListening = false;
-    f.packet();
-    _expect(main.read(), (.5, -.25));
-    _expect(sub.read(), (0, 0));
-    sub.selectedForListening = true;
-    f.packet();
-    _expect(main.read(), (.5, .5));
-    _expect(sub.read(), (-.25, -.25));
-    expect((main.routes, sub.routes), (1, 1));
-  });
-
-  test('a connected Main link that stopped listening leaves stereo to the selected Sub link', () {
-    final f = _Fixture();
-    addTearDown(f.close);
-    final (main, _) = f.attach('main');
-    final (sub, _) = f.attach('sub');
-    f.cat('EM3;EM1;DV1;SB1;');
+    f.cat('EM3;EM1;SB1;');
     main.selectedForListening = false;
     f.packet();
     _expect(main.read(), (0, 0));
-    _expect(sub.read(), (.5, -.25));
+    _expect(sub.read(), (-.25, -.25));
+    main.selectedForListening = true;
+    f.packet();
+    _expect(main.read(), (.5, .5));
+    expect((main.routes, sub.routes), (1, 1));
   });
 }

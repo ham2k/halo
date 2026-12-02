@@ -87,6 +87,7 @@ void main() {
     expect((packets.last as K4RemoteAudioPacket).samples, [32767 / 32768, -1]);
     expect(decoder.diagnostics.invalidPayloads, 4);
     expect(decoder.diagnostics.unsupportedVersions, 1);
+    expect(decoder.diagnostics.unsupportedEncodings, 1, reason: 'an EM the decoder cannot read is dropped, not lost from sight');
     expect(decoder.pendingBytes, 0);
   });
 

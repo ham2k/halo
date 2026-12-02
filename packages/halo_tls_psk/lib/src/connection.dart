@@ -133,6 +133,10 @@ class PskTlsConnection {
     _updateBackpressure();
   }
 
+  /// Bytes sent and still queued behind the socket: what a writer that
+  /// would rather skip than fall behind reads.
+  int get pendingOutputBytes => _outputBytes;
+
   /// Writes are copied because callers may reuse their byte buffers. A full
   /// queue closes the stream and reports an error instead of growing memory.
   void send(List<int> bytes) {

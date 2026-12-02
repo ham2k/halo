@@ -3223,6 +3223,7 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get audioProblemReceiveCardOpen => 'NOT HEARD HERE: ITS SOUND CARD WOULD NOT OPEN';
 	@override String get audioProblemDaxChannels => 'NOT HEARD HERE: EVERY DAX CHANNEL ON THE RADIO IS TAKEN';
 	@override String get audioProblemStream => 'NOT HEARD HERE: THE RADIO REFUSED ITS AUDIO STREAM';
+	@override String get audioProblemStreamUnanswered => 'NOT HEARD HERE: THE RADIO DID NOT ANSWER WHEN ASKED FOR ITS AUDIO';
 	@override String audioProblemMicrophone({required Object name}) => 'CAN\'T TALK HERE: THE MICROPHONE ${name} IS NOT CONNECTED';
 	@override String get audioProblemMicrophoneOpen => 'CAN\'T TALK HERE: THE MICROPHONE WOULD NOT OPEN';
 	@override String get audioProblemTalkStream => 'CAN\'T TALK HERE: THE RADIO REFUSED THE MICROPHONE STREAM';
@@ -3401,9 +3402,6 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get k4RemoteNotes => 'ENABLE REMOTE ACCESS ON YOUR K4 AND ENTER ITS NETWORK PASSWORD. MAIN AND SUB SHARE ONE ENCRYPTED CONNECTION FOR RADIO CONTROL AND SPECTRUM. THE DEFAULT PORT IS 9204; ENTER YOUR FORWARDED PORT WHEN CONNECTING REMOTELY.\n\nAUDIO PLAYBACK AND MICROPHONE STREAMING ARE NOT SUPPORTED.';
 	@override String get k4ReceiverMain => 'MAIN';
 	@override String get k4ReceiverSub => 'SUB';
-	@override String get k4Diversity => 'DIVERSITY RECEPTION (DIV)';
-	@override String get k4DiversityFollowing => 'SUB FOLLOWS MAIN FREQUENCY, MODE AND BANDWIDTH.';
-	@override String get k4DiversityIndependent => 'MAIN AND SUB TUNE INDEPENDENTLY.';
 	@override String get k4SubReceiverOff => 'THE K4 SUB RECEIVER IS OFF';
 	@override String get k4RemotePasswordRequired => 'ENTER THE K4’S NETWORK PASSWORD TO CONNECT SECURELY.';
 	@override String get k4RemoteHandshakeFailed => 'THE K4 COULD NOT ESTABLISH A SECURE CONNECTION. CHECK ITS NETWORK PASSWORD AND REMOTE ACCESS SETTINGS.';
@@ -7914,6 +7912,7 @@ extension on TranslationsQro {
 			'settings.station.audioProblemReceiveCardOpen' => 'NOT HEARD HERE: ITS SOUND CARD WOULD NOT OPEN',
 			'settings.station.audioProblemDaxChannels' => 'NOT HEARD HERE: EVERY DAX CHANNEL ON THE RADIO IS TAKEN',
 			'settings.station.audioProblemStream' => 'NOT HEARD HERE: THE RADIO REFUSED ITS AUDIO STREAM',
+			'settings.station.audioProblemStreamUnanswered' => 'NOT HEARD HERE: THE RADIO DID NOT ANSWER WHEN ASKED FOR ITS AUDIO',
 			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'CAN\'T TALK HERE: THE MICROPHONE ${name} IS NOT CONNECTED',
 			'settings.station.audioProblemMicrophoneOpen' => 'CAN\'T TALK HERE: THE MICROPHONE WOULD NOT OPEN',
 			'settings.station.audioProblemTalkStream' => 'CAN\'T TALK HERE: THE RADIO REFUSED THE MICROPHONE STREAM',
@@ -8199,9 +8198,6 @@ extension on TranslationsQro {
 			'settings.station.k4RemoteNotes' => 'ENABLE REMOTE ACCESS ON YOUR K4 AND ENTER ITS NETWORK PASSWORD. MAIN AND SUB SHARE ONE ENCRYPTED CONNECTION FOR RADIO CONTROL AND SPECTRUM. THE DEFAULT PORT IS 9204; ENTER YOUR FORWARDED PORT WHEN CONNECTING REMOTELY.\n\nAUDIO PLAYBACK AND MICROPHONE STREAMING ARE NOT SUPPORTED.',
 			'settings.station.k4ReceiverMain' => 'MAIN',
 			'settings.station.k4ReceiverSub' => 'SUB',
-			'settings.station.k4Diversity' => 'DIVERSITY RECEPTION (DIV)',
-			'settings.station.k4DiversityFollowing' => 'SUB FOLLOWS MAIN FREQUENCY, MODE AND BANDWIDTH.',
-			'settings.station.k4DiversityIndependent' => 'MAIN AND SUB TUNE INDEPENDENTLY.',
 			'settings.station.k4SubReceiverOff' => 'THE K4 SUB RECEIVER IS OFF',
 			'settings.station.k4RemotePasswordRequired' => 'ENTER THE K4’S NETWORK PASSWORD TO CONNECT SECURELY.',
 			'settings.station.k4RemoteHandshakeFailed' => 'THE K4 COULD NOT ESTABLISH A SECURE CONNECTION. CHECK ITS NETWORK PASSWORD AND REMOTE ACCESS SETTINGS.',
@@ -8364,10 +8360,10 @@ extension on TranslationsQro {
 			'settings.station.midi.codings.offset64' => 'RELATIVE (OFFSET 64)',
 			'settings.station.midi.codings.sign' => 'RELATIVE (SIGN BIT)',
 			'settings.station.midi.codings.absolute' => 'ABSOLUTE KNOB',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.step' => 'STEP',
 			'settings.station.midi.stepCw' => 'CW STEP',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.pttHold' => 'HOLD',
 			'settings.station.midi.pttToggle' => 'TOGGLE',
 			'settings.station.midi.pttMode' => 'PTT MODE',
@@ -8878,10 +8874,10 @@ extension on TranslationsQro {
 			'sets.empty' => 'EMPTY FOLDER',
 			'sets.exported' => ({required Object location}) => 'SAVED TO ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'SAVED ${names}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.exportFailed' => ({required Object error}) => 'COULD NOT EXPORT: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'COULD NOT OPEN THE FILE: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'IMPORTED ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} IS NOT A SET THIS APP CAN READ: ${problem}',

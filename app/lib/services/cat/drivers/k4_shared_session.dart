@@ -42,9 +42,18 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
   /// none.
   final void Function(Uint8List envelope)? _sendAudio;
 
-  K4SharedSession({required void Function(List<int>) send, required this._pan, required Map<String, dynamic> config, this._audio, this._sendAudio})
-    : _sendBytes = send,
-      _config = Map.of(config);
+  /// Bytes the connection holds unsent, which the microphone keeps short.
+  final int Function()? _audioBacklog;
+
+  K4SharedSession({
+    required void Function(List<int>) send,
+    required this._pan,
+    required Map<String, dynamic> config,
+    this._audio,
+    this._sendAudio,
+    this._audioBacklog,
+  }) : _sendBytes = send,
+       _config = Map.of(config);
 
   late final _radio = KenwoodSession(
     this,
@@ -74,11 +83,33 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
   _K4ReceiverSession? _cwOwner, _voiceOwner;
   _K4ReceiverSession? _talkOwner;
   bool _talkKeyed = false, _transmitting = false;
+
+  /// HaLo has just unkeyed and the radio has not reported since: AI4 leaves
+  /// out this client's own unkey, so the transmitting it last reported is
+  /// HaLo's over draining, not someone else's key the microphone must not
+  /// take over.
+  bool _ownOverEnding = false;
+
+  /// The EM check was asked again after one went unanswered.
+  bool _encodingRetried = false;
+
+  /// The connection closed: a restore sent now would go nowhere, and stays
+  /// owed to the next session instead.
+  bool _audioStreamEnded = false;
   StreamSubscription<K4RemoteAudioPacket>? _audioSubscription;
   bool _rawAudioReady = false, _checkingRawAudio = false;
+
+  /// EM kept raw between microphone overs ([_talkEncodingHold]).
+  Timer? _encodingHold;
+
+  /// The transmit-state read after a microphone over ([_checkUnkeyed]),
+  /// waiting to go out, then waiting on its answer.
+  Timer? _unkeyCheck;
+  bool _unkeyCheckAsked = false;
   int _audioEncodingEpoch = 0;
 
-  /// The connection's audio encoding, raw 16-bit while a message plays.
+  /// The connection's audio encoding: raw 16-bit while HaLo plays a
+  /// message, listens, or talks over the connection.
   late final _encoding = K4SettingSwitch(
     command: 'EM',
     value: k4EncodeRaw16,
@@ -91,8 +122,8 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
     },
   );
 
-  /// The EM set did not take on this connection: the radio is no longer
-  /// offered as the voice keyer's output.
+  /// The EM set did not take on this connection: no network audio on it
+  /// until it reconnects — no voice keyer output, listening, or microphone.
   bool _audioRefused = false;
 
   @override
@@ -183,6 +214,7 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
     final output = facade._output;
     if (!on) {
       _radio.setPtt(false);
+      _ownOverEnding = true;
       return _restoreAudioEncoding();
     }
     // One transmitter: the other receiver's message stops as this one keys,
@@ -208,7 +240,8 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
   void _encodingRefused(int read) {
     _audioRefused = true;
     reportDiagnostic('the radio read EM$read after EM$k4EncodeRaw16: network audio is not offered again on this connection');
-    // The Phone Keyer pane says the radio is not taking the audio.
+    // The Phone Keyer pane, or the receiver's audio row, says the radio is
+    // not taking the audio.
     ErrorReportingService.report(K4SettingRefused('EM', read), StackTrace.current, context: 'k4:encoding-refused', told: true);
     _loseOutputs();
     _liveEncodingFailed();
@@ -270,7 +303,7 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
       case 'DV':
         if (sub || (params != '0' && params != '1')) return;
         final changed = _diversity != null && _diversity != (params == '1');
-        final enabled = _diversity = params == '1';
+        _diversity = params == '1';
         if (changed) {
           // Diversity copies mode/filter settings into B. AI4 omits our own
           // coupled changes, so cached B settings cannot describe the result.
@@ -279,9 +312,6 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
           secondary.widthHz = secondary.centerHz = null;
           _readReceivers();
         }
-        _remember('diversity', (sink) {
-          if (sink case final K4DiversitySink diversity) diversity.reportK4Diversity(enabled);
-        });
       case 'SB':
         if (sub || (params != '0' && params != '1' && params != '3')) return;
         // The radio reports SB3 while the enabled Sub's mini-pan runs.
@@ -301,8 +331,18 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
         final pitch = parseElecraftPitchParams(params);
         if (pitch == null) return;
         _cwPitchHz = pitch;
+      case 'TQ':
+        _heardUnkeyCheck(params);
+        return;
       case 'EM':
         _encoding.heard(params);
+        // EM belongs to this client, so only something outside HaLo moves it
+        // once set: what arrives after is no longer what HaLo decodes or
+        // sends.
+        if (_rawAudioReady && params != '$k4EncodeRaw16') {
+          reportDiagnostic('the radio moved this connection to EM$params: live audio stops');
+          _liveEncodingFailed();
+        }
         return;
       case '#REF':
         final reference = parseK4SpectrumReference(params);
@@ -474,6 +514,7 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
   @override
   void reportTransmitting(bool transmitting) {
     _transmitting = transmitting;
+    _ownOverEnding = false;
     if (transmitting && !_talkKeyed && _talkOwner != null) _preemptTalk();
     _remember('tx', (sink) => sink.reportTransmitting(transmitting));
   }

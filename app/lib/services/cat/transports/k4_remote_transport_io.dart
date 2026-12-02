@@ -63,9 +63,12 @@ class K4RemoteTransport extends EquipmentTransport with TcpTransportConfig, K4Re
   }
 }
 
-class _SecureConnection implements EquipmentConnection {
+class _SecureConnection implements EquipmentConnection, OutputBacklog {
   final PskTlsConnection _tls;
   _SecureConnection(this._tls);
+
+  @override
+  int get outputBacklog => _tls.pendingOutputBytes;
 
   @override
   Stream<Uint8List> get data => _tls.data;

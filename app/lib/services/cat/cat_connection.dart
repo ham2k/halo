@@ -219,7 +219,7 @@ extension _Connection on CatService {
     String? droppedBecause;
     final sink = _NodeSink(
       connection: connection,
-      receiveAudioLink: () => _receiveAudioLink(node),
+      receiveAudioLink: () => _receiveAudioLink(node, type.driver),
       talkAudioLink: () => _talkAudioLink(node),
       linkedVfo: () => _linkedVfoHz(uuid),
       onDropConnection: (why) {
@@ -450,10 +450,6 @@ extension _Connection on CatService {
         if (runtime.connection != connection) return;
         runtime.tuneCarrier = on;
         if (on) _noteTuneOnAir(uuid, runtime);
-      },
-      onK4Diversity: (enabled) {
-        if (runtime.connection != connection || stateFor(uuid).k4Diversity == enabled) return;
-        _setState(uuid, stateFor(uuid).copyWith(k4Diversity: enabled));
       },
       onPassband: (passband) {
         if (runtime.connection != connection || stateFor(uuid).passband == passband) return;

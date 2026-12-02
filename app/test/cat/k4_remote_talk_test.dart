@@ -61,6 +61,7 @@ void main() {
   late List<String?> problems;
   late int releases;
   var failSend = false;
+  var backlog = 0;
 
   setUp(() {
     engine = AudioEngine();
@@ -70,6 +71,7 @@ void main() {
     problems = [];
     releases = 0;
     failSend = false;
+    backlog = 0;
     talk = K4RemoteTalk(
       link: link,
       send: (packet) {
@@ -79,6 +81,7 @@ void main() {
       diagnose: diagnostics.add,
       problem: problems.add,
       onAirRefused: () => releases++,
+      backlog: () => backlog,
     );
   });
 
@@ -157,6 +160,22 @@ void main() {
     });
   });
 
+  test('a connection behind the stream skips packets rather than queue the over past its release', () {
+    fakeAsync((async) {
+      expect(talk.prepare(), isTrue);
+      expect(talk.keyed(), isTrue);
+      feed(async, milliseconds: 120);
+      expect(packets, hasLength(2));
+      backlog = 3 * packets.first.length;
+      feed(async, milliseconds: 180);
+      expect(packets, hasLength(2), reason: 'each packet still queued at the release keeps the K4 on the air after it');
+      backlog = 0;
+      feed(async, milliseconds: 120);
+      expect(packets, hasLength(4));
+      expect(diagnostics.where((note) => note.contains('slower than the microphone stream')), hasLength(1));
+    });
+  });
+
   test('a broken audio write closes the microphone and asks the app to release its key once', () {
     fakeAsync((async) {
       expect(talk.prepare(), isTrue);
@@ -167,7 +186,7 @@ void main() {
       async.elapse(const Duration(seconds: 1));
       expect(releases, 1);
       expect(diagnostics.single, contains('stream stopped'));
-      expect(problems.last, isNotNull);
+      expect(problems.last, isNull, reason: 'neither the engine nor the radio failed: ErrorPolicy words what the operator hears');
     });
   });
 

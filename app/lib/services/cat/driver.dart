@@ -496,16 +496,6 @@ abstract class PassbandSession implements EquipmentSession {
   void setPassband(Passband passband);
 }
 
-/// A secure K4 connection whose receivers share the radio's diversity mode.
-abstract interface class K4DiversitySession implements EquipmentSession {
-  void setDiversity(bool enabled);
-}
-
-/// The K4's confirmed diversity readback, shared by Main and Sub.
-abstract interface class K4DiversitySink {
-  void reportK4Diversity(bool enabled);
-}
-
 /// Which receive levels a [ReceiveLevelSession] takes.
 typedef ReceiveLevels = ({bool af, bool rf, bool mute});
 
@@ -1051,6 +1041,10 @@ abstract class EquipmentDriver {
   /// what its `audio` capability lists as coming in. Zero for a driver
   /// whose sessions carry none.
   int get receiveAudioChannels => 0;
+
+  /// The shortest receive buffering, in milliseconds, this driver's audio
+  /// holds to without cuts: a packet with room for the next one late.
+  int get shortestReceiveAudioDelay => 0;
 
   /// How many channels of the station's microphone this driver's sessions
   /// carry to their radio themselves ([TalkPttSession]): what its `audio`

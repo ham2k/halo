@@ -28,10 +28,12 @@ import '../services/halo_services.dart';
 class RadioAudioEditorFields {
   RadioAudioEditorFields(HaLoServices services, EquipmentDriver driver, this._config) {
     hears = radioAudioAvailable(services.settings) && driver.carriesReceiveAudio;
+    _shortest = driver.shortestReceiveAudioDelay;
   }
 
   final Map<String, dynamic> _config;
   late final bool hears;
+  late final int _shortest;
 
   /// Under More: rarely touched once it suits the network the radio is
   /// reached over.
@@ -46,17 +48,21 @@ class RadioAudioEditorFields {
           'label': st.receiveAudioDelay,
           'description': st.receiveAudioDelayDescription,
           'options': [
-            {'value': 40, 'label': st.receiveAudioDelay40},
-            {'value': 100, 'label': st.receiveAudioDelay100},
-            {'value': 250, 'label': st.receiveAudioDelay250},
-            {'value': 500, 'label': st.receiveAudioDelay500},
+            for (final (value, label) in [
+              (40, st.receiveAudioDelay40),
+              (100, st.receiveAudioDelay100),
+              (250, st.receiveAudioDelay250),
+              (500, st.receiveAudioDelay500),
+            ])
+              if (value >= _shortest) {'value': value, 'label': label},
           ],
         },
     ];
   }
 
-  /// The delay shown as what an unset one does, rather than as no choice.
-  Map<String, dynamic> get initial => {if (hears && _config[receiveAudioDelayConfigKey] == null) receiveAudioDelayConfigKey: receiveAudioDelayDefault};
+  /// The delay shown as the one heard: what an unset one does, rather than
+  /// as no choice, and the next one up from one this radio cannot hold to.
+  Map<String, dynamic> get initial => {if (hears) receiveAudioDelayConfigKey: receiveAudioDelayFor(_config[receiveAudioDelayConfigKey], shortest: _shortest)};
 }
 
 /// The station's audio mixing in Current Configuration, once any radio's
