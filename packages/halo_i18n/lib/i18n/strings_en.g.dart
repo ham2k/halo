@@ -10859,8 +10859,8 @@ class Translations$settings$logging$trackOpStyleDescription$en {
 	/// en: 'Not tracking whether you run or search and pounce'
 	String get never => 'Not tracking whether you run or search and pounce';
 
-	/// en: 'Tracking once you key a message, or pick Run or S&P yourself, in an operation'
-	String get keyer => 'Tracking once you key a message, or pick Run or S&P yourself, in an operation';
+	/// en: 'Tracking once you key a message or pick Run or S&P while logging'
+	String get keyer => 'Tracking once you key a message or pick Run or S&P while logging';
 
 	/// en: 'Tracking whether you run or search and pounce, and recording it on each contact'
 	String get always => 'Tracking whether you run or search and pounce, and recording it on each contact';
@@ -14295,7 +14295,7 @@ extension on Translations {
 			'settings.logging.trackOpStyle.keyer' => 'When using a Keyer',
 			'settings.logging.trackOpStyle.always' => 'Always',
 			'settings.logging.trackOpStyleDescription.never' => 'Not tracking whether you run or search and pounce',
-			'settings.logging.trackOpStyleDescription.keyer' => 'Tracking once you key a message, or pick Run or S&P yourself, in an operation',
+			'settings.logging.trackOpStyleDescription.keyer' => 'Tracking once you key a message or pick Run or S&P while logging',
 			'settings.logging.trackOpStyleDescription.always' => 'Tracking whether you run or search and pounce, and recording it on each contact',
 			'settings.logging.alwaysShowStyle.title' => 'Always show Run/S&P indicator',
 			'settings.logging.alwaysShowStyle.descriptionOn' => 'Show when running or S&P',

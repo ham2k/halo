@@ -1756,7 +1756,7 @@
       },
       "trackOpStyleDescription": {
         "never": "Not tracking whether you run or search and pounce",
-        "keyer": "Tracking once you key a message, or pick Run or S&P yourself, in an operation",
+        "keyer": "Tracking once you key a message or pick Run or S&P while logging",
         "always": "Tracking whether you run or search and pounce, and recording it on each contact"
       },
       "alwaysShowStyle": {
