@@ -1,9 +1,8 @@
 # Shared operations
 
-> Status: **contract; LoFi serves steps 1–3 of §9 but 3's intake (LOFI-88),
-> HaLo nothing yet** — [HALO-711](https://cabo.ham2k.com/halo/c/711). §4
-> marks what LoFi already serves (LOFI-69, LOFI-70, LOFI-71) and what is
-> still to come. §7 is what the
+> Status: **contract; LoFi serves steps 1–3 of §9, HaLo nothing yet** —
+> [HALO-711](https://cabo.ham2k.com/halo/c/711). §4 marks what LoFi already
+> serves (LOFI-69, LOFI-70, LOFI-71, LOFI-88) and what is still to come. §7 is what the
 > operator sees.
 
 An operator shares one of their operations with other operators' devices.
@@ -401,8 +400,15 @@ viewer is given by a person after the device is in.
 
 | | |
 |---|---|
-| `POST operations/:uuid/sync` | **Exists** (LOFI-18), with these changes. Member rows ride it beside the operation and its contacts, as `members: [row]` each naming its `deviceTag`, in both directions: a pull returns every row, and any other round returns the rows it carried, so a device whose change was refused, lost to a newer one or had its stamp clamped takes LoFi's row at once. A refusal also comes back under `errors.members[deviceTag]`. `watch` may **pull** (step 4). A **contact LoFi has never held** is taken from any device holding a live grant at `log` or above (LOFI-71), and from any signed-in client, whatever its grant, level or status (LOFI-88), with the `createdBy` it carries (§6.4): a device that signed in again as a new client still hands over what it held. When a device that wrote the sharing or a member row, the owner's or a manager's, was lost before syncing it (§6.4), a member's device carries it up after a 404, and LoFi keeps it from any signed-in client too (LOFI-88): an **operation LoFi has never held**, a **`sharing`** for an operation whose own is null, and **member rows LoFi has never held**. It keeps them as **proposed**, filed under the account whose tag is `sharing.ownerTag`, and acts on nothing in them until one of that account's own devices syncs and confirms them: no grant is written, and nothing is attached to an operation LoFi already holds. A tag travels in the clear, so it may only ever route data to an owner, never grant anyone access to the owner's account. Every contact carried up for a proposed operation is kept with it, so none is lost while the owner is away; once confirmed, it is an operation like any other, and the member rows' grants are written. A `sharing` carried up this way has no join code, since members never hold it: `join` through LoFi refuses until one of the owner's devices syncs its code, and joins in the room go on as before. One of the owner's devices that holds a shared operation with no code, because none survived, mints one, as a rotation. Every **change** to a record LoFi holds is held to §2 for the device's current level, one record at a time (LOFI-71), except member rows, judged by the levels they carry (§4.3). A contact the device carries up as never held that LoFi already holds is a no-op, with nothing to refuse. A **sharing change** carried up by anyone but the owner's own devices is kept as proposed the same way, until one of them confirms it. Even with a 404, LoFi's answer confirms each record it took, so a device with no grant learns what landed. The payload carries the device's current `call` and `deviceName`, as `device: {call, deviceName}`, which update its row. |
+| `POST operations/:uuid/sync` | **Exists** (LOFI-18), with these changes. Member rows ride it beside the operation and its contacts, as `members: [row]` each naming its `deviceTag`, in both directions: a pull returns every row, and any other round returns the rows it carried, so a device whose change was refused, lost to a newer one or had its stamp clamped takes LoFi's row at once. A refusal also comes back under `errors.members[deviceTag]`. `watch` may **pull** (step 4). A **contact LoFi has never held** is taken from any device holding a live grant at `log` or above (LOFI-71), and from any signed-in client, whatever its grant, level or status (LOFI-88), with the `createdBy` it carries (§6.4): a device that signed in again as a new client still hands over what it held. When a device that wrote the sharing or a member row, the owner's or a manager's, was lost before syncing it (§6.4), a member's device carries it up after a 404, and LoFi keeps it from any signed-in client too (LOFI-88): an **operation LoFi has never held**, a **`sharing`** for an operation whose own is null, and **member rows LoFi has never held**. It keeps them as **proposed**, filed under the account whose tag is `sharing.ownerTag`, and acts on nothing in them until one of that account's own devices confirms them by uploading the operation in account sync, which it does once its operator accepts them (below) or when it held the operation all along: no grant is written, and nothing is attached to an operation LoFi already holds. A tag travels in the clear, so it may only ever route data to an owner, never grant anyone access to the owner's account. Every contact carried up for a proposed operation is kept with it, so none is lost while the owner is away; once confirmed, it is an operation like any other, and the member rows' grants are written. A `sharing` carried up this way has no join code, since members never hold it: `join` through LoFi refuses until one of the owner's devices syncs its code, and joins in the room go on as before. One of the owner's devices that holds a shared operation with no code, because none survived, mints one, as a rotation. Every **change** to a record LoFi holds is held to §2 for the device's current level, one record at a time (LOFI-71), except member rows, judged by the levels they carry (§4.3). A contact the device carries up as never held that LoFi already holds is a no-op, with nothing to refuse. A `sharing` carried up for an operation that already has one changes nothing: the owner's devices make that change themselves, through the sharing endpoints, once they hold it (§6.6). **The intake** runs for a device with no live grant at `log` or above on the operation (LOFI-88): a viewer, a device whose row is pending, declined, left or removed, or a new client with no grant at all. Its records go to the account its own grant on the operation is on, whatever the grant's status, and failing that to the account `sharing.ownerTag` names, so a device with no grant sends the operation, with its `sharing`, beside its contacts. The answer is the 404 such a device always gets, or 403 for one with a grant below `log`, carrying `taken: {qsos: [uuid], members: [deviceTag]}` and `proposed: {operation, sharing, qsos: [uuid], members: [deviceTag]}`. The device treats both as records LoFi holds: a proposed contact is kept, and is not carried up again. `taken.qsos` lists every contact LoFi holds once it answers, stored by this request or before. A contact LoFi would refuse comes back under `errors.qsos[uuid]` instead, and a contact in neither list stays with the device, which carries it up again: none is dropped on a guess. The payload carries the device's current `call` and `deviceName`, as `device: {call, deviceName}`, which update its row. |
 | `GET`/`PUT operations/:uuid`, `…/qsos` | **Exist.** The same rules. |
+
+**What waits on the owner — the owner's devices**
+
+| | |
+|---|---|
+| `POST sync` (account sync) | **Exists**, with this change, served (LOFI-88): every answer to one of the owner's own devices carries `proposed_operations: [ {uuid, title, stationCall, held, sharing, qsos, members} ]` while members' devices have carried up records for an operation of that account that are waiting to be confirmed. `held` says whether LoFi holds the operation itself; `qsos` and `members` count what waits. Uploading the operation confirms them, whether LoFi takes the upload or finds it no newer than its own: the newest copy of each contact LoFi never held is added to it, or an older copy should LoFi refuse the newest, the carried `sharing` with the latest `since` is adopted if the operation has none, and the member rows are judged by the levels they carry (§4.3) and their grants written. What LoFi cannot take yet stays waiting for the next upload. |
+| `GET proposed_operations/:uuid` | **New**, served (LOFI-88). The owner's own devices only. `{uuid, operation, sharing, members, qsos}`: the newest copy of the operation and of each contact, the `sharing` a confirmation would adopt, and every carrier's copy of each member row, since rows merge field by field. What the app shows its operator before uploading the operation. |
 
 A device with no grant on the operation gets 404 there, as LOFI-69 answers
 today, so it learns nothing about whether the operation exists.
@@ -714,11 +720,14 @@ LoFi, as long as some device holding it ever gets online.
   LoFi judges a contact change by the device that sends it, and would
   refuse a logger relaying an editor's fix.
 - **Member rows and sharing changes are carried up by every device that
-  holds them** and knows LoFi lacks them, whoever made them. They carry
-  their own judgment (§4.3, §4.4), so the carrier does not matter. A
-  manager's approval in the room, or the owner's end of the sharing, reaches
-  LoFi through any device that saw it, even if the device that made it dies
-  first.
+  holds them** and knows LoFi lacks them, whoever made them. Rows carry
+  their own judgment (§4.3, §4.4), so the carrier does not matter: a
+  manager's approval in the room reaches LoFi through any device that saw
+  it, even if the device that made it dies first. A sharing LoFi has never
+  held waits for one of the owner's devices to confirm it (§4.4); a change
+  to one it holds, such as the owner's end of the sharing, reaches LoFi
+  from the owner's devices, any of which can take it from the room
+  (§6.6).
 - **A change LoFi refuses** costs only that change (§4.4). A logger demoted
   to viewer while offline loses the edits it made to contacts, never the
   contacts it logged.
@@ -1101,11 +1110,12 @@ LoFi first, since HaLo has nothing to call until it exists.
    `OWNER_ONLY_DATA_FIELDS` with the end-of-lifecycle statuses as
    owner-only and a manager floor for everything else.
 
-   Still to come, the intake from every other device (LOFI-88): a contact
+   The intake from every other device is done too (LOFI-88): a contact
    LoFi has never held taken from any signed-in client, a viewer's or one
    with no live grant, with its `createdBy`; and the intake after a 404,
    which keeps an operation, its `sharing` and member rows LoFi never held
-   as proposed until one of the owner's devices confirms them (§4.4).
+   as proposed under the owner's account tag until one of the owner's
+   devices confirms them by uploading the operation (§4.4).
 4. **LoFi — watch pull, end, copy, and the §4.7 guard.**
 5. **HaLo — the transport calls, `SharedOperations` and `SharedMembers`,
    `createdBy` on every new contact, the write gate.**
