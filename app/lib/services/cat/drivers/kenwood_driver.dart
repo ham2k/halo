@@ -104,7 +104,7 @@ class KenwoodSession
   bool get _transmitting => remote ? _remoteTransmitting == true : _telemetry.transmitting;
 
   bool _noteTransmitting(bool value) {
-    if (isK4 && !value) _clearK4TxMeter();
+    if (isK4 && !value) _endK4Transmission();
     if (!remote) return _telemetry.noteTransmitting(value);
     final changed = _remoteTransmitting != value;
     _remoteTransmitting = value;
@@ -739,7 +739,7 @@ class KenwoodSession
               _sink.reportProblem(t.settings.station.k4PowerRange);
             } else {
               _sink.reportProblem(null);
-              _clearK4TxMeter();
+              _noteK4PowerWrite();
               _send(write);
               _send('PCX;');
             }

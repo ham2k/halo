@@ -113,7 +113,12 @@ secure receivers see the same measured transmit power and SWR. The K4's
 The app reports SWR only when the radio reports forward power. The
 transverter `TM` scale and ALC full scale are unspecified. Signed `SMH`
 readback in the app's CAT mode and `TM` delivery on all three connections
-still need a live radio check.
+still need a live radio check, as does whether `TM` is per connection: the
+session sends `TM0` when it stops, which would also end transmit meter
+updates for other clients if the setting is the radio's. Until then, an `SM`
+or `TM` reply in another shape, and a transmission that ends with a `PCX`
+unanswered for over a second, are each noted once per connection in the
+developer readout.
 
 ## LAN spectrum
 

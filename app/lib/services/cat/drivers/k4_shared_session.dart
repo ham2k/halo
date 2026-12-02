@@ -60,8 +60,9 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner {
   StreamSubscription<K4RemotePanPacket>? _panSubscription;
   bool _started = false, _disposed = false, _closing = false, _panEnded = false;
 
-  /// Reported once: the scope keeps its estimated floor without a reference.
-  bool _referenceRejected = false;
+  /// Reported once each: the scope keeps its estimated floor without a
+  /// reference, and a pane its empty signal meter without a reading.
+  bool _referenceRejected = false, _signalRejected = false;
   int _panEpoch = 0;
   bool? _diversity, _subOn;
   int? _cwPitchHz;
@@ -289,7 +290,11 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner {
         return;
       case 'SM':
         final signal = parseK4Signal(command.params);
-        if (signal == null) return;
+        if (signal == null) {
+          if (!_signalRejected) reportDiagnostic('K4 SM reply not read as dBm: "${command.params}"');
+          _signalRejected = true;
+          return;
+        }
         for (final facade in _facades.toList()) {
           if (facade._active && facade.receiver == signal.receiver) facade.sink.reportMeter(RadioMeter.signalDbm, signal.dbm);
         }

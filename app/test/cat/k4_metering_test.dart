@@ -18,6 +18,7 @@ class _Sink implements EquipmentSink {
   final sent = <String>[];
   final meters = <(RadioMeter, num)>[];
   final power = <num>[];
+  final diagnostics = <String?>[];
   @override
   void send(List<int> bytes) => sent.add(ascii.decode(bytes));
   @override
@@ -39,7 +40,7 @@ class _Sink implements EquipmentSink {
   @override
   void reportVoiceMemories(List<VoiceMemory> memories) {}
   @override
-  void reportDiagnostic(String? note) {}
+  void reportDiagnostic(String? note) => diagnostics.add(note);
   @override
   void reportProblem(String? message) {}
   @override
@@ -122,6 +123,81 @@ void main() {
       _receive(session.handleData, '${_info(tx: false)}${_info(tx: true)}TM001002050025;PC050H;');
       expect(sink.meters.skip(6), [(RadioMeter.powerOut, 50), (RadioMeter.swr, 2.5)]);
       session.teardown();
+    });
+  });
+
+  test('a meter reply HaLo cannot read is noted once per connection', () {
+    fakeAsync((async) {
+      final sink = _Sink();
+      final session = const KenwoodDriver.k4(lanSpectrum: true).createSession(sink, const {'host': '192.0.2.4'}) as KenwoodSession;
+      session.startUpdates();
+      _receive(session.handleData, r'SMH$-083;SM0032;SM0033;');
+      _receive(session.handleData, '${_info(tx: true)}TM0010020500;TM0010020500;TM001002050025;${_info(tx: false)}');
+      expect(sink.diagnostics, hasLength(2), reason: 'an over shorter than the PCX round trip says nothing about PCX');
+      _receive(session.handleData, '${_info(tx: true)}TM001002050025;');
+      async.elapse(const Duration(seconds: 1));
+      _receive(session.handleData, 'TM001002050025;');
+      expect(sink.sent.last, 'PCX;');
+      _receive(session.handleData, _info(tx: false));
+      expect(sink.diagnostics, [
+        'K4 SM reply not read as dBm: "0032"',
+        'K4 TM reply not in the ALC, CMP, FWD, SWR layout: "0010020500"',
+        'K4 power and SWR not shown: no PCX power range while transmitting',
+      ], reason: "Sub's reading is not a malformed Main one, and a repeat every poll would flood the readout");
+      _receive(session.handleData, '${_info(tx: true)}TM001002050025;${_info(tx: false)}');
+      expect(sink.diagnostics, hasLength(3));
+
+      session.stopUpdates();
+      session.startUpdates();
+      _receive(session.handleData, 'SM0032;');
+      expect(sink.diagnostics, hasLength(4), reason: 'a new connection may be a radio in another CAT mode');
+      session.teardown();
+    });
+  });
+
+  test('a reading from before a power write is not scaled by the range the write sets', () {
+    fakeAsync((async) {
+      final sink = _Sink();
+      final session = const KenwoodDriver.k4(lanSpectrum: true).createSession(sink, const {'host': '192.0.2.4'}) as KenwoodSession;
+      session.startUpdates();
+      _receive(session.handleData, '${_info(tx: true)}PC080L;TM001002080015;');
+      expect(sink.meters, [(RadioMeter.powerOut, 8), (RadioMeter.swr, 1.5)]);
+      session.setPower(20);
+      _receive(session.handleData, 'PC080L;');
+      expect(sink.sent.sublist(sink.sent.length - 2), ['PC020H;', 'PCX;']);
+      final sent = sink.sent.length;
+      _receive(session.handleData, 'TM001002080015;');
+      expect(sink.sent, hasLength(sent), reason: 'the readback is already on its way');
+      _receive(session.handleData, 'PC020H;TM001002020012;');
+      expect(sink.meters.skip(2), [(RadioMeter.powerOut, 20), (RadioMeter.swr, 1.2)], reason: '8 W read on the L scale is not 80 W');
+      session.teardown();
+    });
+  });
+
+  test('bare power pushes while transmitting ask for the range once per retry window', () {
+    fakeAsync((async) {
+      final sink = _Sink();
+      final session = const KenwoodDriver.k4(lanSpectrum: true).createSession(sink, const {'host': '192.0.2.4'}) as KenwoodSession;
+      session.startUpdates();
+      _receive(session.handleData, _info(tx: true));
+      sink.sent.clear();
+      _receive(session.handleData, 'PC050;PC050;TM001002050025;PC050;');
+      expect(sink.sent, ['PCX;'], reason: 'a radio answering PCX with a bare PC must not loop');
+      async.elapse(const Duration(seconds: 1));
+      _receive(session.handleData, 'PC050;');
+      expect(sink.sent.where((command) => command == 'PCX;'), hasLength(2));
+      session.teardown();
+    });
+  });
+
+  test('secure K4 notes an unreadable receive level once', () {
+    fakeAsync((async) {
+      final wire = _Sink(), main = _Sink();
+      final owner = K4SharedSession(send: wire.send, pan: const Stream.empty(), config: const {});
+      owner.attach(main, receiver: 'main').startUpdates();
+      _receive(owner.handleData, r'SM0032;SMH$0091;');
+      expect(main.diagnostics.where((note) => note?.startsWith('K4 SM') ?? false), ['K4 SM reply not read as dBm: "0032"']);
+      owner.teardown();
     });
   });
 
