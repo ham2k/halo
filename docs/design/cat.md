@@ -4524,7 +4524,7 @@ edges. Each display can zoom and pan over that sweep. An explicit
 shared sweep around the packet center, bounded by the available samples.
 When a Band Scope zoom or pan reaches beyond that coverage, a panel with
 radio write access can widen the K4's shared panadapter span. A zoom in can
-narrow it for finer bin spacing when only one PoLo display uses the sweep.
+narrow it for finer bin spacing when no other HaLo display asks for a width of the sweep.
 The radio still places the sweep center. See [k4-cat.md](k4-cat.md#app-integration).
 
 HaLo uses the radio's `#REF` readback as its display floor and estimates

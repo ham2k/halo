@@ -125,9 +125,12 @@ The LAN pairing sends it on the CAT connection. The secure pairing sends it
 on the secure CAT connection with the selected receiver's suffix. Both use
 the received PAN bin frequencies to determine what is covered. At the end
 of a zoom in, HaLo can switch to a narrower PAN tier for finer bin spacing
-when only one HaLo display is using that sweep. A double tap on the axis
-brings back the sweep from before zooming in. Following the dial leaves
-the hardware span alone.
+when no other HaLo display asks for a width of that sweep; a display that
+defers to another, such as a band map, asks for none. A double tap on the
+axis brings back the sweep from before zooming in, and so does closing that
+display or moving it to another radio. Following the dial leaves the
+hardware span alone. A tier that has not arrived 3 s after its `#SPN` is
+noted once in the developer readout.
 
 Verification covers the captured wire fixtures, crop coordinates, cancellation,
 reconnect and a stalled Main stream. The band scope

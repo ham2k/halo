@@ -46,12 +46,12 @@ class K4Spectrum {
 
   SpectrumCapabilities get capabilities => _presenter.capabilities;
 
-  void start({void Function()? readReference}) {
+  void start({void Function()? readReference, void Function(String)? diagnose}) {
     if (_disposed || _wanted) return;
     _wanted = true;
     final epoch = _epoch;
     _retryDelay = _firstRetryDelay;
-    _presenter.start(readReference: readReference);
+    _presenter.start(readReference: readReference, diagnose: diagnose);
     if (!_current(epoch)) return;
     if (_retry == null) unawaited(_open());
   }

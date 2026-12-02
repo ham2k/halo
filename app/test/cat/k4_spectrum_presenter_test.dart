@@ -236,6 +236,30 @@ void main() {
     });
   });
 
+  test('a span the radio does not take is noted once', () {
+    fakeAsync((async) {
+      final writes = <int>[], notes = <String>[];
+      final levels = Float32List.fromList(List.filled(1024, -120));
+      void sweep(int rate) => presenter.add(centerHz: 14045000, sampleRateHz: rate, levels: levels);
+      bool widen(int width) => presenter.set(SpectrumRequest(hardwareWidthHz: width), writeHardwareSpan: writes.add);
+
+      presenter.start(diagnose: notes.add);
+      sweep(24000);
+      expect(widen(50000), isTrue);
+      async.elapse(const Duration(seconds: 2));
+      sweep(24000);
+      expect(notes, isEmpty, reason: 'the radio may still be switching tiers');
+      async.elapse(const Duration(seconds: 1));
+      sweep(24000);
+      expect(notes, ['K4 PAN stayed at 24 kHz after #SPN40000, not 96 kHz']);
+      expect(widen(50000), isTrue);
+      async.elapse(const Duration(seconds: 3));
+      sweep(24000);
+      expect(notes, hasLength(1), reason: 'a radio that keeps refusing would repeat the note on every gesture');
+      expect(writes, [40000, 40000]);
+    });
+  });
+
   test('a committed zoom can narrow the hardware, and only new PAN data changes the sweep', () {
     fakeAsync((async) {
       final writes = <int>[];

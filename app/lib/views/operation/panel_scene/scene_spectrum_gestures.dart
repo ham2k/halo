@@ -376,6 +376,7 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
         _releaseAt = null;
         _toReport.add('zoom');
         _viewWidth = w;
+        _panHeldWidth = false;
         _zoomedOverSpan = _number(_spec.span);
         _coverGestureWindow = !_secondary && !_sweepless && _home == null && _hardwareMaxWidthHz != null;
         if (_coverGestureWindow) _zoomStartedAtWidth ??= grip.width;
@@ -403,6 +404,7 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
         // A pan moves the window without changing its width, even when a wider sweep arrives.
         if (_frame case final frame? when _coverGestureWindow && _viewWidth == null && _number(_spec.span) == null) {
           _viewWidth = (frame.highHz - frame.lowHz).toDouble();
+          _panHeldWidth = true;
           _zoomedOverSpan = null;
         }
         _moveTo(center, gesture: true);
@@ -570,6 +572,8 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
     if (source case final SceneSpectrumHardwareSpan hardware when _hardwareMaxWidthHz != null) {
       if (_coverGestureWindow && hardware.fitHardwareSpan(uuid, this, width.ceil(), offCenterHz: offset.ceil(), allowNarrowing: allowHardwareNarrowing)) {
         if (allowHardwareNarrowing && covering < swept) _sweepBeforeNarrowing ??= swept;
+        // Widened past it, the sweep from before narrowing is nothing left to restore.
+        if (!allowHardwareNarrowing && covering >= (_sweepBeforeNarrowing ?? double.infinity)) _sweepBeforeNarrowing = null;
         _lastFitMillis = now;
       }
       return;
@@ -580,12 +584,30 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
     if (source.fitSpan(uuid, width.round(), centerHz: center.round(), offCenterHz: (center - middle).abs().round())) _lastFitMillis = now;
   }
 
-  /// A double tap on the axis restores the scene's width and reports a zoom
-  /// to 0 so a scene keeping the operator's width in `span` puts its own back.
-  /// A radio's scope this control's zoom narrowed is widened back to what it
-  /// swept before — left narrow, the
-  /// reset would only crop the narrowed sweep — and not fitted to the scene's
-  /// `span`, which at this point may still be the zoom being undone.
+  /// A K4 sweep this display narrowed goes back to its width when the display
+  /// lets go of it — closing, or moving to another radio — or the radio's own
+  /// screen and its other clients stay narrow with nothing left to restore it.
+  /// A quit or a dropped link sends nothing.
+  void _restoreNarrowedSweep(SceneSpectrumSource? source, String? uuid) {
+    final back = _sweepBeforeNarrowing;
+    _sweepBeforeNarrowing = null;
+    if (back == null || uuid == null) return;
+    if (source case final SceneSpectrumHardwareSpan hardware when hardware.hardwareMaxWidthHz(uuid) != null) {
+      hardware.fitHardwareSpan(uuid, this, back.ceil(), offCenterHz: 0);
+    }
+  }
+
+  /// A double tap on the axis: the scene's width again, centred on the dial,
+  /// and the scene told so as a zoom to 0 — a scene keeping the operator's
+  /// width in its `span` puts its own back. A radio that places its own
+  /// sweep's middle (the K4, [SceneSpectrumHardwareSpan]) shows that middle
+  /// instead. A radio's scope this control's zoom narrowed is widened back to
+  /// what it swept before — left narrow, the reset would only crop the
+  /// narrowed sweep — and not fitted to the scene's `span`, which at this
+  /// point may still be the zoom being undone. On the K4 that sweep is kept
+  /// until the request goes out or the radio already sweeps that wide, so a
+  /// double tap that could not send it (no sweep yet after a reconnect) can
+  /// be repeated.
   void _reset() {
     _toReport.clear();
     if (widget.source?.nativeGestures ?? true) widget.onGesture?.call('zoom', 'commit', 0);
@@ -597,10 +619,11 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
     _showWidth();
     final uuid = _uuid;
     if (_sweepBeforeNarrowing case final back?) {
-      _sweepBeforeNarrowing = null;
       if ((widget.source, uuid) case (final SceneSpectrumHardwareSpan hardware, final radio?) when !_secondary && _hardwareMaxWidthHz != null) {
-        hardware.fitHardwareSpan(radio, this, back.ceil(), offCenterHz: 0);
+        final sweep = _sweep, wide = sweep != null && sweep.highHz - sweep.lowHz >= back;
+        if (hardware.fitHardwareSpan(radio, this, back.ceil(), offCenterHz: 0) || wide) _sweepBeforeNarrowing = null;
       } else {
+        _sweepBeforeNarrowing = null;
         _fitSpan(back, last: true, narrow: true);
       }
     }
@@ -948,6 +971,7 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
   void _glideTo(double hz, {bool jump = false, int? ms, Curve curve = Curves.easeOutCubic}) {
     final frame = _frame;
     if (frame == null) return;
+    if (_coverGestureWindow && _panHeldWidth) _viewWidth = null;
     _coverGestureWindow = false;
     final from = (frame.lowHz + frame.highHz) / 2;
     // A window that was the radio's sweep becomes the radio's again once the

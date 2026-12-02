@@ -270,6 +270,7 @@ extension _SpectrumFollow on _SceneSpectrumViewState {
     if (_coverGestureWindow) {
       _coverGestureWindow = false;
       _viewCenter = (frame.lowHz + frame.highHz) / 2;
+      if (_panHeldWidth) _viewWidth = null;
     }
     _vfoMovedMillis = now;
     _spinning = (vfo - was).abs() <= _spinStepShare * width;

@@ -30,6 +30,9 @@ class K4SpectrumPresenter {
     (rateHz: 384000, spanHz: 200000),
   ];
   static const _hardwareRetryMillis = 1000;
+  // A PAN tier still missing this long after #SPN was not taken: the radio
+  // refused or ignored it, or this firmware's tiers differ from [_panTiers].
+  static const _hardwareUntakenMillis = 3000;
 
   bool _wanted = false;
   int _epoch = 0;
@@ -41,7 +44,9 @@ class K4SpectrumPresenter {
   void Function()? _readReference;
   int? _lastReferenceMillis;
   int? _radioReferenceDbm;
-  ({int rate, int atMillis})? _pendingHardwareSpan;
+  ({int rate, int spanHz, int atMillis})? _pendingHardwareSpan;
+  void Function(String)? _diagnose;
+  bool _untakenSpanNoted = false;
 
   /// An explicit scope span survives a change in sample rate. Without one,
   /// every display can choose its own view over the full sweep.
@@ -68,10 +73,14 @@ class K4SpectrumPresenter {
     );
   }
 
-  void start({void Function()? readReference}) {
+  /// [diagnose] hears, once per start, that a span written for a display
+  /// did not reach the radio's sweep.
+  void start({void Function()? readReference, void Function(String)? diagnose}) {
     if (_wanted) return;
     _wanted = true;
     _readReference = readReference;
+    _diagnose = diagnose;
+    _untakenSpanNoted = false;
     final epoch = _epoch;
     _reportSettings(force: true);
     if (_wanted && _epoch == epoch) _refreshReference(realNowMillis());
@@ -80,6 +89,7 @@ class K4SpectrumPresenter {
   void stop() {
     _wanted = false;
     _readReference = null;
+    _diagnose = null;
     reset();
   }
 
@@ -149,7 +159,7 @@ class K4SpectrumPresenter {
     if (target.rateHz < minimumRate || (target.rateHz == currentRate && pendingRate == currentRate)) return false;
     if (pendingIsRecent && pendingRate == target.rateHz) return false;
     writeSpan(target.spanHz);
-    _pendingHardwareSpan = (rate: target.rateHz, atMillis: now);
+    _pendingHardwareSpan = (rate: target.rateHz, spanHz: target.spanHz, atMillis: now);
     return true;
   }
 
@@ -185,8 +195,15 @@ class K4SpectrumPresenter {
     }
     // Reversing a pending command can target the rate already arriving. Old
     // packets at that rate alone do not confirm the reversal right away.
-    if (_pendingHardwareSpan case (:final rate, :final atMillis) when sampleRateHz == rate) {
-      if (previousRate != rate || !_awaitingHardwareSpan(atMillis, realNowMillis())) _pendingHardwareSpan = null;
+    if (_pendingHardwareSpan case (:final rate, :final spanHz, :final atMillis)) {
+      final now = realNowMillis();
+      if (sampleRateHz == rate) {
+        if (previousRate != rate || !_awaitingHardwareSpan(atMillis, now)) _pendingHardwareSpan = null;
+      } else if (now < atMillis || now - atMillis >= _hardwareUntakenMillis) {
+        _pendingHardwareSpan = null;
+        if (!_untakenSpanNoted) _diagnose?.call('K4 PAN stayed at ${sampleRateHz ~/ 1000} kHz after #SPN$spanHz, not ${rate ~/ 1000} kHz');
+        _untakenSpanNoted = true;
+      }
     }
     _reportSettings(force: sourceChanged);
     if (!_wanted || epoch != _epoch) return;

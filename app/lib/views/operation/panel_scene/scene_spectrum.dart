@@ -304,8 +304,9 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
   double? _viewWidth, _viewCenter;
 
   /// An explicit pan or zoom can wait for a wider sweep while the view draws
-  /// only what has arrived. Follow takes over once the dial moves.
-  bool _coverGestureWindow = false;
+  /// only what has arrived. Follow takes over once the dial moves. A width a
+  /// pan holds only for that wait ([_panHeldWidth]) goes with it.
+  bool _coverGestureWindow = false, _panHeldWidth = false;
 
   /// The displayed width at the start of a hardware span zoom.
   double? _zoomStartedAtWidth;
@@ -582,6 +583,7 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
     // A scene that moves the window's middle takes it back from the operator's pan.
     if (was.centerHz != _spec.centerHz) {
       _viewCenter = null;
+      if (_coverGestureWindow && _panHeldWidth) _viewWidth = null;
       _coverGestureWindow = false;
     }
     // A dial held for one radio is not another's.
@@ -627,6 +629,7 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
     final identity = (source: widget.source, uuid: resolved);
     final changed = identity != _historyIdentity;
     if (changed) {
+      if (_historyIdentity case (:final source, :final uuid)) _restoreNarrowedSweep(source, uuid);
       _historyIdentity = identity;
       _clearHistory();
     }
@@ -909,6 +912,7 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
   @override
   void dispose() {
     _subscriptionEpoch++;
+    if (_historyIdentity case (:final source, :final uuid)) _restoreNarrowedSweep(source, uuid);
     widget.source?.changes.removeListener(_onSourceChanged);
     _subscription?.cancel();
     if (_shown case (final source, final uuid, _, _)) source.showWidth(uuid, this, null);

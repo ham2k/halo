@@ -297,7 +297,10 @@ class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpa
     return true;
   }
 
-  /// Fit the scope to the widest display, including those drawing the whole sweep.
+  /// The widest display drawing the scope sets its span: one display's zoom
+  /// in must not cut off another's wider window, and one naming no width
+  /// draws the whole sweep, so it holds the span at least where it is. A
+  /// radio whose sweep [fitHardwareSpan] sizes is not fitted here.
   @override
   bool fitSpan(String uuid, int widthHz, {int? centerHz, int offCenterHz = 0}) {
     final caps = cat.spectrumCapabilitiesFor(uuid);

@@ -131,8 +131,11 @@ class _Radio extends ChangeNotifier implements SceneSpectrumSource, SceneSpectru
     final width = widthHz + 2 * offCenterHz;
     hardwareFits.add((width: width, allowNarrowing: allowNarrowing));
     if (commands) fitted.add(width);
-    return commands;
+    return commands && !hardwareUnreachable;
   }
+
+  /// Answers every hardware fit with no, as the K4 presenter does before a sweep arrives.
+  bool hardwareUnreachable = false;
 }
 
 /// 14.000–14.100 MHz in a thousand bins: fine enough to zoom well in.
@@ -881,6 +884,89 @@ void main() {
     radio.controller.add(_sweep());
     await tester.pump();
     expect((_shownFrame(tester).lowHz, _shownFrame(tester).highHz), (14000000, 14100000));
+  });
+
+  Future<void> narrowByZoom(WidgetTester tester, _Radio radio) async {
+    final drag = await tester.startGesture(_onAxis(tester, .75));
+    await drag.moveBy(const Offset(150, 0));
+    await drag.up();
+    await tester.pump();
+    expect(radio.hardwareFits.last, (width: 40000, allowNarrowing: true));
+    radio.controller.add(_sweep(lowHz: 14026000, width: 48000));
+    await tester.pump();
+  }
+
+  Future<void> doubleTapAxis(WidgetTester tester) async {
+    await tester.tapAt(_onAxis(tester, .9));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(_onAxis(tester, .9));
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  testWidgets('a narrowed hardware sweep is widened back when its display closes', (tester) async {
+    final radio = _Radio(hardwareMaxWidth: 200000);
+    await _show(tester, radio);
+    await narrowByZoom(tester, radio);
+    await tester.pumpWidget(const SizedBox());
+    expect(radio.hardwareFits.last, (width: 100000, allowNarrowing: false), reason: "the radio's own screen and its other clients would stay narrow");
+  });
+
+  testWidgets('a reset the radio cannot take yet keeps the sweep to widen back to', (tester) async {
+    final radio = _Radio(hardwareMaxWidth: 200000);
+    await _show(tester, radio);
+    await narrowByZoom(tester, radio);
+    radio.hardwareUnreachable = true;
+    await doubleTapAxis(tester);
+    final fits = radio.hardwareFits.length;
+    radio.hardwareUnreachable = false;
+    await doubleTapAxis(tester);
+    expect(radio.hardwareFits.length, greaterThan(fits));
+    expect(radio.hardwareFits.last, (width: 100000, allowNarrowing: false), reason: 'a second double tap has the prior sweep to ask for');
+  });
+
+  testWidgets('a narrowed hardware sweep is widened back when the display moves to another radio', (tester) async {
+    final radio = _Radio(hardwareMaxWidth: 200000);
+    await _show(tester, radio);
+    await narrowByZoom(tester, radio);
+    radio.designated = 'radio-2';
+    radio.notifyListeners();
+    await tester.pump();
+    expect(radio.hardwareFits.last, (width: 100000, allowNarrowing: false), reason: 'the radio left behind would stay narrow');
+  });
+
+  testWidgets('a sweep already as wide as before narrowing leaves nothing to widen back', (tester) async {
+    final radio = _Radio(hardwareMaxWidth: 200000);
+    await _show(tester, radio);
+    await narrowByZoom(tester, radio);
+    radio.controller.add(_sweep(lowHz: 13950000, width: 200000));
+    await tester.pump();
+    radio.hardwareUnreachable = true;
+    await doubleTapAxis(tester);
+    final fits = radio.hardwareFits.length;
+    await tester.pumpWidget(const SizedBox());
+    expect(radio.hardwareFits, hasLength(fits), reason: 'closing would otherwise override a span set on the radio since');
+  });
+
+  testWidgets('a width a pan held while waiting for coverage goes when the dial moves', (tester) async {
+    final radio = _Radio(hardwareMaxWidth: 200000);
+    await _show(tester, radio, spectrum: const {'follow': .15});
+    await tester.dragFrom(_onPan(tester, .8), const Offset(-1000, 0));
+    await tester.pump();
+    radio.controller.add(_sweep(lowHz: 13950000, width: 200000));
+    await tester.pump();
+    expect(_shownFrame(tester).highHz - _shownFrame(tester).lowHz, 100000, reason: 'the pan keeps its width while the wider sweep arrives');
+
+    radio.vfo = 14010000;
+    radio.notifyListeners();
+    radio.controller.add(_sweep(lowHz: 13950000, width: 200000));
+    await tester.pump();
+    radio.controller.add(_sweep(lowHz: 13950000, width: 200000));
+    await tester.pump();
+    expect(
+      _shownFrame(tester).highHz - _shownFrame(tester).lowHz,
+      200000,
+      reason: 'held on, the view stays cropped to the old width whatever the radio sweeps',
+    );
   });
 
   testWidgets('zooming out asks for coverage even if the current sweep still covers the view', (tester) async {

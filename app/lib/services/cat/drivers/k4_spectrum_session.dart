@@ -27,7 +27,7 @@ class K4SpectrumSession extends KenwoodSession implements SpectrumSession {
   @override
   SpectrumCapabilities get spectrumCapabilities => _spectrum.capabilities;
   @override
-  void startSpectrum() => _spectrum.start(readReference: () => _send('#REF;'));
+  void startSpectrum() => _spectrum.start(readReference: () => _send('#REF;'), diagnose: _sink.reportDiagnostic);
   @override
   void stopSpectrum() => _spectrum.stop();
   @override
