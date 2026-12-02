@@ -298,6 +298,8 @@ implements directly.
   owner's account and over peer links, never into a member's own account.
   [docs/design/shared-operations.md](docs/design/shared-operations.md) is the
   contract between LoFi and HaLo for it.
+  [docs/design/peer-network.md](docs/design/peer-network.md) is how devices
+  find each other and which links they keep.
 
 ---
 

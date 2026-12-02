@@ -144,6 +144,22 @@ joins again, and a logger cannot edit what they logged before reinstalling.
 The tag is not the operator either. `our.operatorCall` says who was at the
 key; `createdBy` says which device entered the row.
 
+### Which device changed a contact
+
+A change can reach a device through others: peer links pass along what they
+receive ([peer-network.md](peer-network.md) §5.1). So every version of a
+contact names the device that made it in **`data.changedBy`**, its device tag
+(§1), and a receiving device holds the change to that device's level, not
+to the level of the device it arrived from (§6.6).
+
+- A HaLo device stamps its own device tag in `changedBy` on every change it
+  makes, the creation included. A device passing a contact along keeps the
+  `changedBy` it received.
+- A version with no `changedBy` is the owner's, as with `createdBy`.
+- LoFi does not read it. It judges a change by the client that uploads it,
+  and only the device that made a change, or one of the owner's devices,
+  uploads it (§6.4).
+
 ## 3. The life of a sharing
 
 ```
@@ -587,9 +603,10 @@ device and an owner's or manager's device share a peer link, LAN or BLE.
    row}` over the link, or the next time the two meet. A refusal before any
    decision (code no longer current, own operation, removed) says so
    instead. The joining device takes `joined` from the device it sent
-   `join` to, for that operation, and takes its own row from any of the
-   owner's devices or an active manager's, so a join does not stall when the
-   device it asked leaves the room. An admitted device gets a
+   `join` to, for that operation, and takes its own row from any peer,
+   judged by the writer the row carries (§4.3), so a join does not stall
+   when the device it asked leaves the room, and a row passed along by a
+   device of any level still counts. An admitted device gets a
    `SharedOperations` row from it and is served the operation at its level
    (§6.6).
 5. The row travels to the owner's and managers' other devices over peer
@@ -715,7 +732,7 @@ LoFi, as long as some device holding it ever gets online.
 - **Changes are carried up by the device that made them**, and by the
   owner's devices, which carry up everything they received from peers,
   exactly as the owner's own devices relay for each other today. That is why
-  the owner's device holds every change to its sender's level on the way in
+  the owner's device holds every change to its maker's level on the way in
   (§6.6). A member's device does not carry up others' changes to contacts:
   LoFi judges a contact change by the device that sends it, and would
   refuse a logger relaying an editor's fix.
@@ -789,7 +806,7 @@ One that is not, removed, departed or ended, still sends what LoFi lacks
 (§6.7) and takes nothing. On **any device the owner is signed in to**, a
 peer holding records of an operation whose `sharing.ownerTag` is this
 account's is taken from, with no row needed, for records this device has
-never held; changes are still held to the sender's level. That is how a
+never held; changes are still held to their maker's level. That is how a
 replacement for a lost owner's device gets the log back (§6.4). Since any
 peer can name an account tag, the device asks its operator once per
 operation ("Recover <title> from <device>?") before it takes any of it.
@@ -817,12 +834,15 @@ operation ("Recover <title> from <device>?") before it takes any of it.
   row in X, whatever its status, with the `createdBy` it carries. That is how a
   new member is seeded, and how a contact outlives the device that logged it
   (§6.4).
-- **A change to a record the receiver holds is held to the sending peer's
-  level** (§2), exactly as LoFi holds a device's writes. This matters most
-  on the owner's device: what it takes from a peer goes up through the
-  owner's own account, and LoFi accepts anything from there (§6.4). A
-  logger's edit to someone else's contact is dropped where it first lands,
-  and no later hop can launder it.
+- **A change to a record the receiver holds is held to the level of the
+  device that made it** (§2), named by its `changedBy`, as this
+  device's member rows give that device's level. The peer it arrived from
+  only passed it along, and may sit at a lower level than its maker. This
+  matters most on the owner's device: what it takes from a peer goes up
+  through the owner's own account, and LoFi accepts anything from there
+  (§6.4). A logger's edit to someone else's contact is dropped where it
+  first lands, and every later device would drop it too, so no hop
+  launders it.
 - **What a member's device receives** over a peer is merged clean, except a
   contact LoFi has never held, which it carries up too (§6.4). On the
   owner's device everything is merged dirty, as today, and goes up through
@@ -861,6 +881,12 @@ both hold with no per-record check, merges them dirty and uploads them
 through the owner's account. That is the laundering the rule above exists to
 stop, and an older peer's fallback being wider than the new behavior is what
 `peerProtocolVersion` says forces a bump.
+
+The same bump carries the ring and its relaying
+([peer-network.md](peer-network.md) §5). Holding a change to its maker's level
+is only sound where every device does it, so the two land as one version: no
+version holds changes to the sender's level on a full mesh and to the maker's
+on a ring. A device links to a peer on an older version directly, as today.
 
 ### 6.7 Ending, removal and the copy
 
@@ -1044,8 +1070,9 @@ calls `copy`; **No thanks** lets the purge go ahead.
 - **A modified app is not defended against.** Tags, callsigns and the owner
   claim in a `hello` are each device's own word, and peer links are not
   encrypted. Someone who changes the app can pose as another device or as
-  the owner's, feed a joiner a log that isn't the owner's, read the log off
-  the LAN, or carry made-up contacts up as anyone's. The stock app does
+  the owner's, name another device as a change's maker, feed a joiner a log
+  that isn't the owner's, read the log off the LAN, or carry made-up
+  contacts up as anyone's. The stock app does
   none of it, and there is nothing in an amateur radio log worth the cost
   of stopping it (the introduction).
 - **An offline join takes the joiner's word** for its callsign and name
@@ -1118,7 +1145,8 @@ LoFi first, since HaLo has nothing to call until it exists.
    devices confirms them by uploading the operation (§4.4).
 4. **LoFi — watch pull, end, copy, and the §4.7 guard.**
 5. **HaLo — the transport calls, `SharedOperations` and `SharedMembers`,
-   `createdBy` on every new contact, the write gate.**
+   `createdBy` on every new contact and `changedBy` on every change, the
+   write gate.**
 6. **HaLo — sync routing, push subscriptions, membership refresh, carrying
    up every contact LoFi lacks, refused changes, the 7-day rule, and the
    owner's device running the contact-driven lifecycle for contacts it
@@ -1127,7 +1155,7 @@ LoFi first, since HaLo has nothing to call until it exists.
    the beacon, the `hello` and the `sharing` message; `join`/`joined`; member
    rows and `sharing` before confirmation; the session state that admits a
    peer by membership; taking every new record, and holding changes to the
-   sender's level; clean merges on a member's device.**
+   maker's level; clean merges on a member's device.**
 8. **HaLo — end, removal, and the purge that waits for LoFi.**
 
 Then the screens (§7).
