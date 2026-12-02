@@ -1773,11 +1773,10 @@ Anything a position needs in order not to collide with another position must
 therefore cross **every** transport a session can run on. The claims below do;
 drafts and screen sharing stay LAN-only because they are streams, and a
 position that cannot see the others' drafts is a nuisance where a position
-that cannot see their claims is a duplicate serial on the air. What the peer
-link does NOT yet do for a team of that size — pairing is confirmed per pair
-of devices, every device re-serves what it receives to every other, and every
-session is a direct link with no relay — is a scaling limit to lift, not a
-scope boundary.
+that cannot see their claims is a duplicate serial on the air. A team that
+size runs its peer links as a ring of about four per device, with trust held
+by the group rather than by each pair ([peer-network.md](peer-network.md)
+§5); claims keep direct links between the positions that need them (below).
 
 **The rule that keeps this simple: a number the operator has been shown is
 never changed.** Everything below is arranged so that any negotiation happens
@@ -1807,8 +1806,9 @@ machinery.
   sync alone is not seen here: the idle number is the local `peek`, and a
   number the other device already logged and synced in is caught at commit
   (`isIssued`) and the contact marked `serialConflict`, as any duplicate is.
-- **Chosen locally** as the smallest number above the local `peek` that no live
-  peer currently claims on the same label, then announced on the ephemeral
+- **Chosen locally** as the smallest number above the local `peek` that no
+  position currently claims on the same label, whether its claims came over
+  a direct link or relayed, then announced on the ephemeral
   channel as its own `serialClaims` message beside the draft — the draft goes
   out on the keystroke, the claim only once the database has answered, so
   they cannot share a message. Every message carries the sender's whole
@@ -1830,8 +1830,10 @@ machinery.
   allocate-at-commit treats the number on the ref as authoritative and raises
   the counter past it. Nothing in `halo_core` learns what a claim is.
 - **Survives sleep.** A claim stands as long as the draft does: the phone that
-  slept mid-QSO usually wakes up and logs it. A claim whose session drops stays
-  blocked on the other devices until the peer re-establishes, when its
+  slept mid-QSO usually wakes up and logs it. A claim whose position drops
+  stays blocked on the other devices until the position is back: its claims
+  are relayed state, dropped only when it leaves the group's ring or says
+  `bye` ([peer-network.md](peer-network.md) §5.1), and when it is back its
   snapshot — one message per operation it has ever held in, an empty set
   included — replaces whatever was on its books. Switching sharing off lets
   every hold go locally without telling anyone: the sessions drop with it,
@@ -1843,10 +1845,11 @@ machinery.
 claim the same number inside one round trip each hear the other's claim and
 apply the same tie-break — lowest client id wins, the loser redraws. No ack is
 needed for that to be correct. Acks answer a different question: *have I heard
-from every live peer, so no crossing claim is still in flight?* — and that is
+from every live position competing on this label, so no crossing claim is
+still in flight?* — and that is
 the only thing the pre-display wait is for.
 
-- **Show after every live peer has acked, capped at ~500 ms.** The cap is set
+- **Show after every live competing position has acked, capped at ~500 ms.** The cap is set
   by the human, not the network: the claim is taken on the first keystroke of
   the call, and nobody reads the number aloud before finishing the call and
   reaching for the exchange. On a LAN the acks arrive in tens of milliseconds
@@ -1866,10 +1869,26 @@ the only thing the pre-display wait is for.
   prevented. A peer whose acks are *always* late would cost the cap on every
   round; nothing on Bluetooth is expected to be that slow, and if one turns
   out to be, the fix is to stop letting a late ack un-quiet.
-- **Every peer sharing the operation competes.** Should peers ever carry a
-  role — a position that logs, against a bridge or a spectator that never
-  will — only the logging ones need consulting, and the roster a claim is
-  announced to is the one place to narrow.
+- **Only positions claiming on the same label compete.** A claim set names
+  its labels, and it is relayed to the whole group like any other
+  information ([peer-network.md](peer-network.md) §5.1), so every device
+  knows which positions claim on which label, and skips their numbers. The
+  positions claiming on one label keep a **direct link** with each other,
+  ring neighbours or not, and the ack round runs over those links alone.
+  **A position that has claimed on a label stays a competitor there** until
+  it leaves the operation: its claim set lists the labels it competes on,
+  held numbers or not, so a quiet minute does not let two positions skip
+  each other. Only the very first claims on a label can still cross, and
+  those are flagged as duplicates (below). A position put on the wrong label
+  by a setup mistake comes off it: its operator takes it off from the
+  serial field's menu, and a change to the operation's sequence or its
+  scopes starts every position's list afresh. That is
+  usually two devices, a run and a mult position: sponsors that allow
+  several transmitters at once mostly give each band or transmitter its own
+  sequence, which the scopes above make separate labels. A position whose
+  first claim on a label finds others there opens its links to them, and
+  waits for them as for any live peer, up to the cap. A viewer never claims
+  (shared-operations.md §2), so it is never waited on.
 - **Needing the number settles it.** A commit inside the window waits for the
   claim (at most the cap) rather than writing a blank the allocator would
   fill from the local counter alone, blind to the peers' holds.

@@ -50,7 +50,7 @@ outbox, and a relay that can skip a record loses it.
 
 ## 3. Liveness
 
-Control links ping, like media links, every 15 s. A link whose peer roamed,
+Control links ping, like media links, every 10 s. A link whose peer roamed,
 slept or left the network closes, and the peer is redialled when it is heard
 again.
 
@@ -64,12 +64,19 @@ kind:
 | Kind | What it is |
 |---|---|
 | `lan` | A private address on a local interface |
-| `vpn` | Tailscale (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`), or an interface named like WireGuard (`wg*`) |
+| `vpn` | An address on a VPN interface: on Android and Linux `tun*`, `wg*` or `tailscale*`; on Apple platforms `utun*`; on Windows one whose adapter names Tailscale or WireGuard |
 | `pop` | A relay room (§8) |
 | `other` | Anything else, including a typed hostname |
 
 A device dials a peer's addresses in that order: `lan`, `vpn`, `other`,
-`pop`.
+`pop`. A `lan` address outside every subnet of this device's own interfaces
+goes after the `vpn` ones: it is the peer's home network, and dialling it
+from elsewhere only waits out a timeout.
+
+The kind comes from the interface, never from the address alone. Tailscale's
+`100.64.0.0/10` is also the range carriers give phones on a cellular network,
+where an address in it reaches nothing. Addresses are IPv4 only, since both
+sockets bind IPv4.
 
 The **link port** is TCP 7373 when it is free and one the OS picks
 otherwise. A fixed port is what lets an address be typed, and what VPN access
@@ -78,10 +85,17 @@ over BLE or over a link it did not dial can dial back.
 
 ### 4.2 Beacons
 
-The broadcast beacon stays as it is. A device that hears a beacon also
-**answers it** with its own beacon, sent to that sender only. A packet sent
-to one address is acknowledged and retried on Wi-Fi; a broadcast is not. A
-device that can be heard but cannot hear is then still found.
+The broadcast beacon stays as it is, and also carries the device tag
+(`dev`, shared-operations.md §1) of a signed-in device. A device that hears
+a beacon also **answers it** with its own beacon, sent to that sender only.
+A packet sent to one address is acknowledged and retried on Wi-Fi; a
+broadcast is not. A device that can be heard but cannot hear is then still
+found.
+
+- **An answer is marked as one** (`reply: true`), and is never answered, so
+  two devices do not answer each other's answers forever. A received packet
+  does not say whether it was broadcast, so the mark is the only way to tell.
+- **Each sender is answered at most once per beacon interval.**
 
 ### 4.3 A typed address
 
@@ -91,15 +105,26 @@ The operator can type an address or a hostname (`10.0.0.5`,
 as for any beacon. A host that does not reply is dialled at TCP 7373 anyway,
 for networks that pass TCP and not UDP.
 
-### 4.4 The address book
+### 4.4 Several instances on one machine
+
+Two HaLo instances on one machine, such as the Dev and Release editions,
+share UDP 7373, and a packet sent to one address reaches only one of them;
+the second one's link port is not TCP 7373 either. So a typed address or an
+answering beacon finds one instance, the one the system picks. The rest are
+found through it: each instance hears the others' broadcast beacons on its
+own machine, and lists them in its address book (§4.5).
+
+### 4.5 The address book
 
 Once a session is past `hello`, each side sends a `peers` message, and sends
-it again whenever its contents change. It lists every device this one knows:
+it again whenever a device or an address is added to it or dropped from it.
+It lists every device this one knows:
 
-- its id and name, and the operation it is sharing, as in its beacon;
+- its id, name and device tag, as in its beacon, and its account tag;
+- the shared operations it carries (§5);
 - its addresses (§4.1);
-- how many seconds ago it was last heard. An age, not a time, so clock skew
-  between devices does not matter.
+- how many seconds ago it was last heard, as of sending. An age, not a time,
+  so clock skew between devices does not matter.
 
 What goes in:
 
@@ -113,13 +138,27 @@ What a device does with one:
 
 - **An entry is a lead, not a peer.** It joins the list of known devices
   marked as hearsay, and admission happens on the link as for any other
-  peer. A lead that fails three dials is dropped, and leads expire as
-  beacons do.
-- **It crosses before device confirmation.** LAN addresses are already on the
-  air in every beacon, and are of no use to a device that is not on that
-  network.
+  peer. A lead lasts as long as a link to a device that listed it is up and
+  that device's last `peers` still lists it. A lead that fails three dials
+  in a row is tried again after a minute, doubling to fifteen. Leads do not
+  expire as beacons do: one dial can take longer than a beacon's 15 s. A
+  lead that is dialled becomes a peer, and outlives the device that listed
+  it.
 
-### 4.5 Who dials
+**What goes to whom.** `vpn` and `other` addresses work from anywhere, so
+they go only where the device would be dialled anyway:
+
+| The peer is | It is sent |
+|---|---|
+| in a group with this device (§5.2) | every entry, every address |
+| otherwise, an active member or one of the owner's devices, of a shared operation both carry | the entries of that operation's devices, every address |
+| anything else | `lan` addresses only, and no account tags |
+
+`lan` addresses are already on the air in every beacon, and are of no use to
+a device that is not on that network, so the address book crosses before
+any trust (shared-operations.md §6.6).
+
+### 4.6 Who dials
 
 **Either side may dial.** A pair that ends up with two links keeps the one
 the lower device id opened and closes the other. A device learns of some
@@ -128,19 +167,48 @@ other.
 
 ## 5. The ring
 
-Each device keeps links to about four others, not to every device.
+Each device keeps links to about four others per operation, not to every
+device.
 
-- **Who to link to:** the devices admitted to the operation this device has
-  open, sorted by device id into a ring. For a shared operation that is the
-  owner's devices and the `active` member rows (shared-operations.md §4.3),
-  which every device holds, so every device computes the same ring. For an
-  unshared one it is the operator's own confirmed devices. A device asking
-  to join gets a direct link to the device whose code it holds, outside the
-  ring. Each device dials the next two ids after
-  its own, and is dialled by the two before it. Any one device can fail
-  without splitting the group. With five devices or fewer, this is every
-  device.
-- **A neighbour that cannot be reached is skipped** for the next id in the
+- **A device carries every shared operation it holds,** open or not: as the
+  owner, or with its own row `active`. Its outbox holds each one, and its
+  sessions pull and serve each one. A member who switches to their own log
+  keeps passing the shared one on, and one link carries every operation
+  both ends carry. An unshared operation is carried while it is open, as
+  today.
+- **Who to link to, for a shared operation X:** the devices that carry X,
+  sorted by device tag into a ring. They are the `active` member rows
+  (shared-operations.md §4.3), which every device holds, and the owner's
+  devices: those whose `hello` or address-book entry carries X's
+  `ownerTag` as its account tag and says it carries X. Two
+  devices that know of different owner's devices order the ring
+  differently until the address book reaches both; the skip rule below
+  covers the gap. Each device dials the next two tags after its own, and
+  is dialled by the two before it. Any one device can fail without
+  splitting the group. With five devices or fewer, this is every device.
+- **For an unshared operation,** the ring is the devices of this device's
+  own account that have it open, as their `sharing` message says, or, for
+  a device with no account, the devices of its group (§5.2); never a guest
+  from another account, since an unshared operation does not cross
+  accounts (shared-operations.md §6.6). A device with no account has no
+  device tag, so this ring is sorted by device id.
+- **Besides the ring:**
+  - a device asking to join gets a direct link to the device whose code it
+    holds;
+  - the owner's and managers' devices of X keep direct links to each other,
+    since the join code and the details of rows that are not `active` go
+    only to them (shared-operations.md §6.6). There are seldom more than a
+    few;
+  - a device that holds what LoFi lacks for X and no longer carries it
+    (removed, departed, or the sharing ended) dials X's devices in ring
+    order until one takes it, and sends what LoFi lacks. It takes nothing.
+    No ring includes it, and its contacts must not wait for it to reach the
+    internet (shared-operations.md §6.4);
+  - a device on X's owner's account that does not carry X yet, such as a
+    replacement for a lost one, is dialled by the first device of X's ring,
+    in tag order, that hears it, and offered X: its operator is asked to
+    recover it (shared-operations.md §6.6).
+- **A neighbour that cannot be reached is skipped** for the next tag in the
   ring, so a pair that cannot connect costs nothing.
 - **BLE links count** toward the four. A BLE-only device links to whoever it
   can reach.
@@ -157,25 +225,90 @@ Each device keeps links to about four others, not to every device.
   (shared-operations.md §2, §6.6). Held to the sending peer's level
   instead, an editor's change passed along by a logger would be dropped. A
   relaying device could misstate who made a change only with a modified app
-  (shared-operations.md §8). Relaying and that rule land in one peer
-  protocol version.
-- **Ephemeral messages split in two.** What goes to every peer (a GPS fix,
-  where each radio is) is relayed: each carries its origin and a sequence
-  number, and a device passes on only what is newer than what it last
-  passed on from that origin. What goes to one peer (a tune request, radio
-  control, screen sharing, drafts) gets its own direct link to that peer,
-  opened when needed, as media links are today.
-- **Delay.** Each hop adds up to the outbox's debounce, and 20 devices is
-  about three hops. A version merged from a peer is relayed without the
-  debounce.
+  (shared-operations.md §8). Two versions with the same stamp are settled
+  the same way on every device and on LoFi (shared-operations.md §6.4), or
+  each device would keep whichever reached it first and the room would stay
+  split. Relaying and those rules land in one peer protocol version.
+- **Ephemeral messages split in two.** Information (a GPS fix, where each
+  radio is, a draft, a serial-number claim) is relayed within the group it
+  belongs to (§5.2), since every device in it trusts every other: each
+  message carries its origin and a sequence number, and a device passes on
+  only what is newer than what it last passed on from that origin. The
+  sequence starts from the time the app started, in millis, so an origin
+  that restarts is never taken for an old one. A new link is handed the
+  latest message held from each origin, and what a device holds from an
+  origin is dropped when the origin leaves its groups' rings or says `bye`. Drafts
+  are never relayed over BLE, where a few hundred bytes per keystroke would
+  hold everything else up. The ack round for serial-number claims runs
+  over direct links between the positions claiming on the same label,
+  not through the ring ([contests.md](contests.md) §5.8.1). Control (a
+  tune request, radio control, screen sharing) goes from the device using
+  a resource straight to the device that has it, over a link opened when needed, as media links are today,
+  and only where the resource's rules allow (§5.2).
+- **Delay.** A version written on a device waits for the outbox's debounce;
+  one merged from a peer is passed on without it. Each hop then adds a pull
+  round trip. With two neighbours each way, 20 devices is up to five hops.
+
+### 5.2 Groups
+
+**Trust belongs to a group, not to a pair.** Today each device confirms
+each other device, both ways, so 20 devices take up to 380 prompts. Instead,
+devices in the same group trust each other, and a device joins a group
+once:
+
+- **An account's group** is every device signed in to the account, with no
+  prompt. A stock app shows an account's tag only once signed in to it, and
+  a device signed in already gets the whole log from LoFi. Signing a device
+  out takes it out.
+- **Guests.** Any other device, signed in to another account or to none,
+  joins an account's group when one of the account's own devices approves
+  it and its own operator agrees to join. Either side may start: the
+  account's device offers it a place, or the new device asks; the other
+  side's operator confirms. Every other device in the group then trusts it
+  with no prompt of its own. A guest never approves another: it would pass
+  the account's radios to a device the account never saw.
+- **Devices signed in to no account** form a group the same way, where any
+  device in it approves. The first approval makes a group of the two, under an id the approving device
+  mints. A device with no account is a guest in at most one group; joining
+  another leaves the first.
+- **The guest list** (each guest's device id, name, who approved it and
+  when, and `removed`) travels over peer links between the group's devices,
+  merged like member rows (shared-operations.md §4.3): a stamp per field,
+  last write wins, and a removal sticks until a device that may approve
+  guests approves it again, with a later write. Any device in the group
+  removes a guest. The list also goes to the guests themselves, so a
+  removed guest learns it is out; and a guest that leaves, or joins another
+  group, writes its own entry `left`, which reaches the group it left the
+  same way. It never goes through LoFi.
+- **A shared operation's members are a group for that operation only**
+  (shared-operations.md §6.6). The join request is the device's consent, and
+  the owner's or a manager's approval the group's. Its members trust each
+  other with the operation's log and its information, not with anything
+  else.
+
+Within an account's group, guests included, every device may use every
+other's radios and screen, as a pairing allows today. Between members of a
+shared operation, a resource is used only where its device offered it and
+the owner or a manager allowed the user (shared-operations.md §6.9); the
+devices of its own account keep using it regardless.
+
+**Confirmed**, in shared-operations.md, means being in a group together
+other than a shared operation's: an account's group, guests included, or a
+group of devices with no account.
+
+**Pairings made today** (`PeerTrust`) were one device's own decision, so
+none of them widens on its own: a paired device on the same account needs
+nothing, and any other is offered a place in the group the first time it is
+seen, with the two prompts above.
 
 ## 6. VPNs
 
 Tailscale and WireGuard carry traffic between two addresses only, so no
 beacon crosses them. A device across a VPN is found by a typed address or
-hostname (§4.3), or through the address book (§4.4), which carries its `vpn`
-addresses. Nothing else is needed: on every platform, traffic to a VPN
-address goes through the system's VPN.
+hostname (§4.3), or through the address book (§4.5), which carries its `vpn`
+addresses to a device in its group or a fellow member. Nothing else is
+needed: on every platform, traffic to a VPN address goes through the
+system's VPN.
 
 ## 7. A hub on the LAN (deferred)
 
@@ -203,8 +336,10 @@ A **POP** is a relay on the internet that holds nothing.
 - A device on the LAN that also has a POP link joins the room's two halves
   with no extra rule: relaying (§5.1) carries everything across.
 - **The room key** is generated by the owner and travels only to active
-  members, in the sharing record. The operation uuid cannot be the key,
-  since it is in every beacon. A Ham2K-run POP also takes a LoFi token.
+  members, in each one's grant (`shared_operations`), never in `sharing`,
+  which every read of the operation carries. The operation uuid cannot be
+  the key, since it is in every beacon. A Ham2K-run POP also takes a LoFi
+  token.
 - **The web build** cannot open raw sockets, so a POP is its only way into a
   peer group.
 - **Screen sharing** stays off POP links unless the operator turns it on.
@@ -235,16 +370,11 @@ It waits because:
 
 ## 10. Open
 
-- **Contest serial numbers** ([contests.md](contests.md) §5.8.1,
-  `serial_claims.dart`) send each claim to every peer and wait for every
-  peer's ack. In a ring, claims need relaying with acks routed back to the
-  claimant, or a direct link to every logging position, or numbers reserved
-  in blocks per position.
 - **Devices that share nothing.** Today every discovered device is dialled,
   which is also how a pairing prompt reaches a new device. In the ring, a
-  device sharing no operation with this one is dialled only when something
-  needs it: pairing, or a peer the operator picks.
-- **Device confirmation per pair.** Membership admits a device to the log
-  without a prompt, but every ephemeral channel still needs both devices to
-  confirm each other. In a ring, only pairs with a direct link (§5.1) need
-  it.
+  device sharing no group or operation with this one is dialled only when
+  something needs it: joining a group (§5.2), or a peer the operator picks.
+- **BLE identity.** A device learns who a BLE advertiser is only by
+  connecting to it, so the ring does not lower how many BLE connections a
+  device opens while looking. An advertisement carrying the device tag
+  would.

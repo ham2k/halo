@@ -144,21 +144,43 @@ joins again, and a logger cannot edit what they logged before reinstalling.
 The tag is not the operator either. `our.operatorCall` says who was at the
 key; `createdBy` says which device entered the row.
 
-### Which device changed a contact
+### Which device changed a record
 
 A change can reach a device through others: peer links pass along what they
 receive ([peer-network.md](peer-network.md) §5.1). So every version of a
-contact names the device that made it in **`data.changedBy`**, its device tag
-(§1), and a receiving device holds the change to that device's level, not
-to the level of the device it arrived from (§6.6).
+contact, and of the operation record, names its maker in
+**`data.changedBy`**, and a receiving device holds the change to the
+maker's level, not to the level of the device it arrived from (§6.6):
 
-- A HaLo device stamps its own device tag in `changedBy` on every change it
-  makes, the creation included. A device passing a contact along keeps the
+```json
+"changedBy": { "dev": "9c1e…", "acct": "3f9a…", "level": "edit", "at": 1764518400000 }
+```
+
+- `dev` and `acct` are the maker's device tag and account tag (§1).
+- `level` is the maker's level in the operation when it made the change, as
+  its own member row gave it, or `owner` on the owner's devices. Like a
+  member row's `by` (§4.3), the change is judged against that level alone,
+  not against what the receiver holds about the maker when it arrives, so
+  every receiver judges it alike, whatever order changes and rows reach it
+  in. `owner` counts only when `acct` is the operation's `ownerTag`.
+- `at` is the `updatedAtMillis` of the version it made. A `changedBy` whose
+  `at` is not the version's own stamp was left there by a client that does
+  not stamp one, such as PoLo, which saves and resends the whole contact.
+  Those clients write only on the owner's account, so the version is the
+  owner's. A HaLo device that meets such a version logs the mismatch, so a
+  HaLo bug that restamps without it shows up.
+- A HaLo device stamps `changedBy` on every change it makes, the creation
+  included, shared or not. A device passing a record along keeps the
   `changedBy` it received.
 - A version with no `changedBy` is the owner's, as with `createdBy`.
+- A change its maker made before it heard it was demoted counts, as for
+  member rows (§8).
 - LoFi does not read it. It judges a change by the client that uploads it,
   and only the device that made a change, or one of the owner's devices,
   uploads it (§6.4).
+
+Member rows name their writers in `by` instead (§4.3), and `sharing` is
+written only on the owner's devices.
 
 ## 3. The life of a sharing
 
@@ -435,10 +457,10 @@ sync, and in a batch route's per-row error, that is `current`, beside the
 reason under `errors.qsos[uuid]` or `errors.operations[uuid]`; the single
 REST routes answer 403 with it under the key they answer with on success,
 `operation` or `qso`. An upload at the revision LoFi holds but with other
-data is two edits in one millisecond: sync answers it the same way, with
-`same_revision` (§6.4). The device takes LoFi's version whatever the
-stamps, since its own refused copy is always the later one, and marks it
-synced; for a refusal it says so to the operator with
+data is two edits in one millisecond: when LoFi's copy wins the tie (§6.4),
+sync answers it the same way, with `same_revision`. The device takes
+LoFi's version whatever the stamps, since its own refused copy is always
+the later one or the tie's loser, and marks it synced; for a refusal it says so to the operator with
 `ErrorReportingService.report(notice:)`, since an edit they made did not
 stand. Nothing stays dirty forever, and nothing refused is ever a contact
 LoFi did not have.
@@ -768,9 +790,15 @@ upload equal to the revision it holds as a no-op, not a rewrite, so the
 extra copies cost a request and nothing else. Without that, every duplicate
 would re-stamp the row, send a push, and make every other device pull it
 again. An upload at that revision with other data is a second edit made in
-the same millisecond: LoFi keeps the copy it took first and answers the
-other with its own, `same_revision` (§4.4), since the device holding it
-would otherwise skip LoFi's copy on every pull as no newer than its own.
+the same millisecond. **Every device and LoFi settle such a tie the same
+way:** the version whose `changedBy.dev` sorts higher wins, a missing
+`changedBy` sorting lowest, and between two from the same device the one
+whose data sorts higher as canonical JSON. Keeping whichever arrived first
+instead would leave the room split for good once versions are relayed
+([peer-network.md](peer-network.md) §5.1). When LoFi's copy wins, it
+answers the upload with its own, `same_revision` (§4.4), since the device
+holding the other would otherwise skip LoFi's copy on every pull as no
+newer than its own; when the upload wins, LoFi takes it as a change.
 
 ### 6.5 Push
 
@@ -793,8 +821,8 @@ and its current profile callsign (`call`), all its own word. For a shared
 operation X, a peer is a member when its `dev` names an `active` row in X's
 member list, and **one of the owner's devices**:
 
-- on one of the owner's own devices, when it is a confirmed peer on the
-  same account, as today;
+- on one of the owner's own devices, when it is on the same account
+  ([peer-network.md](peer-network.md) §5.2);
 - on a member's device, when its `acct` is X's `ownerTag`.
 
 | This device takes from the peer | This device serves X to the peer when |
@@ -811,12 +839,16 @@ replacement for a lost owner's device gets the log back (§6.4). Since any
 peer can name an account tag, the device asks its operator once per
 operation ("Recover <title> from <device>?") before it takes any of it.
 
-- **Membership, not the device confirmation, admits a member to X.** A member
-  device approved by the owner or a manager, on LoFi or in the room, is
-  served X without a pairing prompt, and a member's device takes X from the
-  owner's devices without one. The device confirmation stays in front of
-  everything else: the owner's devices recognizing each other, account sync
-  between them, and every ephemeral channel (§10).
+- **Membership is the confirmation for X** ([peer-network.md](peer-network.md)
+  §5.2). A member device approved by the owner or a manager, on LoFi or in
+  the room, is served X without a pairing prompt, and a member's device
+  takes X from the owner's devices without one. The request was the
+  device's consent, and the approval the room's decision, so every active
+  member and every one of the owner's devices trusts every other for X: its
+  log, and its ephemeral information (GPS fixes, radio state, drafts,
+  serial-number claims). Control of a device's radio or screen follows §6.9.
+  Everything else stays with the account: the owner's devices recognizing
+  each other, and account sync between them.
 - **A member's other devices are strangers to X.** A member device never
   serves X to a peer on its own account unless that peer is itself a member:
   access belongs to the device (§1).
@@ -835,8 +867,8 @@ operation ("Recover <title> from <device>?") before it takes any of it.
   new member is seeded, and how a contact outlives the device that logged it
   (§6.4).
 - **A change to a record the receiver holds is held to the level of the
-  device that made it** (§2), named by its `changedBy`, as this
-  device's member rows give that device's level. The peer it arrived from
+  device that made it** (§2), the level its `changedBy` carries. The peer it
+  arrived from
   only passed it along, and may sit at a lower level than its maker. This
   matters most on the owner's device: what it takes from a peer goes up
   through the owner's own account, and LoFi accepts anything from there
@@ -852,7 +884,9 @@ operation ("Recover <title> from <device>?") before it takes any of it.
 messages, and their changes are held to §4.3. Every device gets every row,
 so a member's device hears of a removal, its own or another member's, with
 no internet. `code`, and the `call`, `deviceName` and `note` of rows that
-are not `active`, go only to the owner's and managers' devices.
+are not `active`, go only to the owner's and managers' devices, which keep
+direct links to each other for them ([peer-network.md](peer-network.md)
+§5); a device below `manage` passes the rest of the row on without them.
 
 **What crosses before the device confirmation**: `hello`; the `sharing` message
 with its `share`; `join` and `joined` (§5.3); and member rows and `sharing` for
@@ -861,18 +895,25 @@ end or a departure reaches a device that is no longer admitted to the log
 itself; records the receiver has never held, from a peer with a row in that
 operation at any status; and, on any device the owner is signed in to, every
 record it has never held of an operation whose `ownerTag` is its own account's
-(§6.4). Every other message from an unconfirmed peer is dropped, as today.
+(§6.4); the `peers` address book, holding only what
+[peer-network.md](peer-network.md) §4.5 lets it carry to that peer; and the
+messages that let a device join a group, and the group's guest list, which
+goes to its guests too (peer-network.md §5.2). Every other message from an
+unconfirmed peer is dropped, as today, and counted where the Peers panel
+shows it. A peer on another protocol version is refused at `hello`, and the
+Peers panel names it and says which of the two needs updating.
 
 **What the session needs for this**, none of which it has today:
 
 - a session state between "untrusted" and "established": admitted for a set
-  of operations by membership, carrying durable sync for those operations
-  only, and nothing ephemeral;
+  of operations by membership, carrying those operations' durable sync and
+  ephemeral information, and control only as §6.9 allows;
 - the routes above that come before confirmation, in `_dispatch`;
-- no pairing prompt for a peer that is only a member, or only exchanging
-  `share`, `join` and rows before it is one, on either side. Accepting a
-  pairing prompt grants full device trust, CAT control of the station
-  included; a joining stranger must never be offered it by mistake;
+- no group prompt for a peer that is only a member, or only exchanging
+  `share`, `join` and rows before it is one, on either side. Joining a
+  group grants full device trust, CAT control of the station included
+  ([peer-network.md](peer-network.md) §5.2); a joining stranger must never
+  be offered it by mistake;
 - `share` in the `sharing` message, since a second `hello` changes nothing.
 
 **This bumps the peer protocol to v4.** An older build on the owner's
@@ -886,7 +927,8 @@ The same bump carries the ring and its relaying
 ([peer-network.md](peer-network.md) §5). Holding a change to its maker's level
 is only sound where every device does it, so the two land as one version: no
 version holds changes to the sender's level on a full mesh and to the maker's
-on a ring. A device links to a peer on an older version directly, as today.
+on a ring. A device refuses a peer on any other version, as today, so a v4
+device and an older one never link.
 
 ### 6.7 Ending, removal and the copy
 
@@ -932,6 +974,51 @@ New `syncTransport` calls, all optional so older transports keep compiling:
 The core names an operation, and the transport works out the route and the
 `prefer=` it needs.
 
+### 6.9 Resources
+
+A **resource** is something on one device that another device can operate:
+a radio (tune requests, radio control) or the screen (screen sharing). In a
+shared operation, membership lets devices see each other's radios and
+positions (§6.6), never operate them. Operating one takes two decisions:
+
+- **Its device offers it.** When a device with a resource becomes active in
+  X, or is one of the owner's devices sharing X, its operator is asked once:
+  "Offer this device's radios and screen to <title>?" The answer can be
+  changed on the Sharing panel at any time (§7.2). Only the device itself
+  writes its offers.
+- **The owner and managers say who may use it**, per device and per
+  resource: a manager may let any member below `manage` use it, and the
+  owner any member or any of the owner's devices. The level that counts is
+  the user's, on its own member row; the owner's devices have none and
+  rank above every member.
+
+The devices of the resource's own account keep using it whatever managers
+decide: membership adds access, never takes it away
+([peer-network.md](peer-network.md) §5.2).
+
+**Resource rows** hold both, one per offered resource:
+
+| Field | Written by |
+|---|---|
+| `dev`, `id`, `kind` (`radio`, `screen`), `name` | the offering device |
+| `offered` | the offering device |
+| `users`: the device tags that may use it | the owner and managers |
+
+They travel over peer links only, between X's devices, merged and judged
+like member rows (§4.3): a stamp per field, last write wins, and for
+`users` a writer with its level (`by: {dev, level}`), judged against that
+level alone. LoFi never sees them, since a resource can only be used over a
+peer link. Withdrawing an offer ends every use of it at once. A device
+removed from X, or leaving it, is dropped from every `users` list, so
+letting it back in does not give it back a radio.
+
+**A use that is not allowed is answered**, never dropped: the device with
+the resource refuses a tune request or a control message it may not take,
+saying why (not offered, not allowed), and the device that sent it tells
+its operator (error-reporting.md, `told:`). A grant or a withdrawn offer
+that has not reached one side yet then shows as a refusal, not as a button
+that does nothing.
+
 ## 7. Screens
 
 What the operator sees. Every action is a write on this device, which takes
@@ -970,6 +1057,9 @@ From the top:
   controls.
 - **Removed**, owner only: the devices removed so far, each with **Let back
   in**, which approves it again at a level the owner picks.
+- **Resources** (§6.9): this device's own, each with an **Offer** switch;
+  and, for the owner and managers, every resource offered in X, each with
+  the member devices that may use it, picked from the members.
 - **Owner only**: the **Let anyone with the code watch** switch, which is
   auto-admit, with a line underneath saying that anyone nearby can then
   watch the log; **New code**, which rotates it; and **End sharing**, behind
@@ -1089,7 +1179,10 @@ calls `copy`; **No thanks** lets the purge go ahead.
 - **A manager demoted or removed while offline** keeps admitting and
   removing on its own device until it hears of it, and those changes count
   everywhere, LoFi included, since they carry the level the manager held.
-  The owner reverses them.
+  The owner reverses them. An editor demoted while offline is the same for
+  contacts: its edits carry its old level and count on every peer, and reach
+  LoFi through the owner's devices even where LoFi refused them from the
+  editor's own.
 - **Changes made apart meet late.** Until two devices have exchanged rows,
   directly or through LoFi, they can show a device differently. After that,
   last write wins field by field, except that a removal sticks (§4.3), and
@@ -1110,6 +1203,13 @@ calls `copy`; **No thanks** lets the purge go ahead.
   someone who guessed it inside the rate limit (§5.1). A code that travels
   further than meant admits viewers until the owner rotates it or turns
   auto-admit off. Rotating removes nobody already in.
+- **Any device of an account vouches for a guest** (peer-network.md §5.2),
+  and every device in the group then trusts it, radios included. Every
+  device lists the group, any of them can remove a guest, and a removal
+  sticks.
+- **A device's account tag admits it to the account's group** with no
+  prompt. The tag is in every `hello`, before any trust, so a modified app
+  could replay it and gain that trust. The stock app shows only its own.
 - **Last write wins**, as between any two devices today. On the operation
   record that is between the owner and managers; on a contact, between its
   author, editors, managers and the owner.
@@ -1143,7 +1243,8 @@ LoFi first, since HaLo has nothing to call until it exists.
    which keeps an operation, its `sharing` and member rows LoFi never held
    as proposed under the owner's account tag until one of the owner's
    devices confirms them by uploading the operation (§4.4).
-4. **LoFi — watch pull, end, copy, and the §4.7 guard.**
+4. **LoFi — watch pull, end, copy, the §4.7 guard, and settling an
+   equal-stamp tie by `changedBy` (§6.4).**
 5. **HaLo — the transport calls, `SharedOperations` and `SharedMembers`,
    `createdBy` on every new contact and `changedBy` on every change, the
    write gate.**
@@ -1155,7 +1256,11 @@ LoFi first, since HaLo has nothing to call until it exists.
    the beacon, the `hello` and the `sharing` message; `join`/`joined`; member
    rows and `sharing` before confirmation; the session state that admits a
    peer by membership; taking every new record, and holding changes to the
-   maker's level; clean merges on a member's device.**
+   maker's level; clean merges on a member's device; and, in the same
+   version, the ring, relaying through the outbox and carrying every shared
+   operation a device holds; groups in place of per-pair pairing; and
+   resource rows (§6.9); the same tie rule as LoFi (§6.4)
+   ([peer-network.md](peer-network.md) §5).**
 8. **HaLo — end, removal, and the purge that waits for LoFi.**
 
 Then the screens (§7).
@@ -1166,9 +1271,3 @@ Then the screens (§7).
   all operations, not only shared ones. `sharing.ownerTag` answers it for
   shared operations. Whether unshared ones should carry the same tag is
   HALO-460's call.
-- **What a member device gets besides the log.** A peer admitted by
-  membership (§6.6) receives that operation's data and nothing else. Live
-  fields, the peer panel and serial-number claims are ephemeral channels that
-  today follow the device confirmation. A logger in a contest needs claims,
-  and probably the others too. HALO-714 settles which ones follow membership
-  instead, starting from none.
