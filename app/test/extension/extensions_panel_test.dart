@@ -935,6 +935,69 @@ void main() {
     expect(find.byKey(const ValueKey('pending-one')), findsOneWidget);
   });
 
+  testWidgets('disabled buttons on the Pending Updates band stay legible in the dark theme', (tester) async {
+    // The notice yellow is the same in both themes, but Material's disabled
+    // colours come from the theme's onSurface: a light grey in the dark theme,
+    // which is all but invisible on the yellow.
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsService(await SharedPreferences.getInstance());
+    final db = HaLoDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final extensions = _HeldToggles(FakeExtensionHost({}))..settings = settings;
+    addTearDown(() => extensions.held.isCompleted ? null : extensions.held.complete());
+    extensions.debugSetAvailableExtensions(const [
+      ExtensionInfo(key: 'one', file: 'index.js', core: false, name: 'One', category: 'activity', source: ExtensionSource.installed, version: '1.0.0'),
+      ExtensionInfo(key: 'two', file: 'index.js', core: false, name: 'Two', category: 'activity', source: ExtensionSource.installed, version: '1.0.0'),
+    ]);
+    final catalog = _catalog(
+      (_) async => http.Response(
+        jsonEncode({
+          'extensions': [_entry('one', 'One', version: '1.1.0')],
+        }),
+        200,
+      ),
+    );
+    final services = HaLoServices(db, settings, extensions: extensions, catalog: catalog);
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          theme: buildHaLoTheme(Brightness.dark),
+          home: Scaffold(body: ExtensionsPanel(services: services)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // A toggle still applying disables every action on the band.
+    await tester.tap(find.descendant(of: find.byKey(const ValueKey('extension-two')), matching: find.byType(Switch)));
+    await tester.pump();
+    // The buttons' ink fades between states.
+    await tester.pump(const Duration(seconds: 1));
+
+    final onNotice = HaLoColors.dark.onNotice;
+    Color labelOf(Finder button) => tester.renderObject<RenderParagraph>(find.descendant(of: button, matching: find.byType(RichText))).text.style!.color!;
+
+    final updateAll = find.widgetWithText(OutlinedButton, 'Update all');
+    expect(tester.widget<OutlinedButton>(updateAll).onPressed, isNull);
+    expect(labelOf(updateAll).withValues(alpha: 1), onNotice, reason: 'the label is the notice ink, dimmed, never the theme grey');
+    expect(labelOf(updateAll).a, lessThan(1), reason: 'disabled still reads as disabled');
+    final border = (tester.widget<Material>(find.descendant(of: updateAll, matching: find.byType(Material))).shape! as OutlinedBorder).side.color;
+    expect(border, labelOf(updateAll), reason: 'a full-strength outline round a dimmed label reads as enabled');
+
+    final update = find.descendant(of: find.byKey(const ValueKey('pending-one')), matching: find.byType(FilledButton));
+    expect(tester.widget<FilledButton>(update).onPressed, isNull);
+    expect(labelOf(update).withValues(alpha: 1), onNotice, reason: 'the row button is on the same yellow');
+    expect(labelOf(update).a, lessThan(1));
+
+    extensions.held.complete();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('an update under way shows on its Pending Updates row, which stays once it lands', (tester) async {
     // Update all takes the list one extension at a time, and each landing
     // stops that one being pending. A list recomputed on every rebuild drops
@@ -2286,4 +2349,15 @@ void main() {
       expect(find.text('More available (2)'), findsOneWidget, reason: 'it counts what is still on offer');
     });
   });
+}
+
+/// Holds every enable/disable until [held] completes, so the panel stays in
+/// the state it is in while one applies.
+class _HeldToggles extends ExtensionServiceWithFakeHost {
+  _HeldToggles(super.host);
+
+  final held = Completer<void>();
+
+  @override
+  Future<void> setExtensionsEnabled(Map<String, bool> changes) => held.future;
 }

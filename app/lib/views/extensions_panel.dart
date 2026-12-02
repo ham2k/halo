@@ -728,19 +728,26 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
           // offering something to browse.
           final notice = HaLoColors.of(context).notice;
           final onNotice = HaLoColors.of(context).onNotice;
+          // Disabled, the band's buttons dim the notice's own ink: Material's
+          // disabled colours come from the theme's onSurface, which in the
+          // dark theme is a light grey that vanishes on the yellow.
+          final disabledInk = onNotice.withValues(alpha: 0.38);
+          final rowButtonStyle = FilledButton.styleFrom(disabledForegroundColor: disabledInk, disabledBackgroundColor: onNotice.withValues(alpha: 0.12));
+          final updateAllEnabled = !_applying && pending.isNotEmpty;
           rows.add(
             SectionHeader(
               t.extensionsPanel.pendingUpdatesSection,
               background: notice,
               color: onNotice,
               trailing: OutlinedButton(
-                onPressed: _applying || pending.isEmpty ? null : () => unawaited(_updateAll(pending)),
+                onPressed: updateAllEnabled ? () => unawaited(_updateAll(pending)) : null,
                 // Outlined, so the verb reads as a button on a ground that is
                 // already a colour: a bare label on the notice yellow is one
                 // more piece of the sentence around it.
                 style: OutlinedButton.styleFrom(
                   foregroundColor: onNotice,
-                  side: BorderSide(color: onNotice),
+                  disabledForegroundColor: disabledInk,
+                  side: BorderSide(color: updateAllEnabled ? onNotice : disabledInk),
                 ),
                 child: Text(t.extensionsPanel.updateAllAction),
               ),
@@ -781,6 +788,7 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
                         height: _trailingControlHeight,
                         child: FilledButton(
                           onPressed: _applying ? null : () => unawaited(_installFromCatalog(entry)),
+                          style: rowButtonStyle,
                           child: Text(t.extensionsPanel.updateAction),
                         ),
                       ),
@@ -813,6 +821,7 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
                         height: _trailingControlHeight,
                         child: FilledButton(
                           onPressed: _applying ? null : () => unawaited(_replace(info, redirect)),
+                          style: rowButtonStyle,
                           child: Text(replacementInstalled ? t.extensionsPanel.uninstallAction : t.extensionsPanel.replaceAction),
                         ),
                       ),
