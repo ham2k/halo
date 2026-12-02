@@ -84,6 +84,10 @@ extension StyleImageOptionsExt on StyleImageOptions {
     },
     textFitWidth: textFitWidth?.toMln(),
     textFitHeight: textFitHeight?.toMln(),
+    // As on the web, an image the app adds stays until the app removes it.
+    // Without this, an image that a tile asked for before the app added it
+    // goes whenever the map reduces its memory use while no layer shows it.
+    keepUnused: true,
   );
 }
 

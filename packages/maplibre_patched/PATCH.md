@@ -23,7 +23,9 @@ built from mln-rs, the Rust port, which draws the style spec's globe:
   properties (`style_controller.dart`). The camera deltas carry no gesture
   phase or momentum, so a release glides on as an animated delta of its own,
   with GL JS's inertia (`map_state.dart`), and the offline manager has no
-  tile-limit event.
+  tile-limit event. The map lets go of the tiles it keeps for views it left
+  once the camera rests for a second (`map_state.dart`), and keeps the images
+  the app adds until the app removes them (`extensions.dart`).
 - The Android and desktop render targets are stubs that throw
   `UnsupportedError`: the backend runs on macOS only so far. The Android
   plugin's Dart side and `jni` are gone (`jni` 1.x conflicted with

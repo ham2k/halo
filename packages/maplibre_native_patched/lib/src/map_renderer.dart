@@ -281,6 +281,18 @@ final class MapRenderer implements FrameTargetHost {
     if (!paused) demandFrame();
   }
 
+  /// Lets go of the tiles kept for views the map left and of the GPU buffers
+  /// nothing uses. Tiles that come back into view then load again.
+  void reduceMemoryUse() {
+    unawaited(
+      onGpuQueue(() async {
+        if (!_disposed) await _session.reduceMemoryUse();
+      }).catchError((Object error) {
+        debugPrint('maplibre_native: reducing memory use failed: $error');
+      }),
+    );
+  }
+
   /// Arms a demand that renders the map's next update, and waits for one
   /// when there is none yet.
   @override

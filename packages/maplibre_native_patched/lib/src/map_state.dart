@@ -47,6 +47,15 @@ class MapLibreMapStateNative extends MapLibreMapState {
   var _gestureActive = false;
   var _cameraMoving = false;
 
+  /// How long the camera rests before the map lets go of the tiles it keeps
+  /// for views it left. Kept, they pile up with every zoom level a moving
+  /// camera visits, and the allocator holds that high-water mark in the
+  /// app's footprint until it quits. Caching stays on while the camera
+  /// moves, so a tile that leaves the view while it loads finishes loading
+  /// for a view that turns back.
+  static const _trimAfterRest = Duration(seconds: 1);
+  Timer? _trimTimer;
+
   /// The running camera animation, to jump to its target when the map
   /// pauses and to report whether it was cancelled.
   _CameraAnimationRun? _animation;
@@ -239,6 +248,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
   @override
   void dispose() {
     _disposed = true;
+    _trimTimer?.cancel();
     _animation?.end(CameraAnimationResult.cancelled);
     _animation = null;
     // Pending annotation work must not reach the map once it is gone.
@@ -259,6 +269,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     if (_disposed) return;
     switch (event.type) {
       case mln.RuntimeEventType.mapCameraWillChange:
+        _trimTimer?.cancel();
         if (_cameraMoving) return;
         _cameraMoving = true;
         final reason =
@@ -453,6 +464,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
   void _onCameraIdle() {
     if (!_cameraMoving) return;
     _cameraMoving = false;
+    _trimTimer?.cancel();
+    _trimTimer = Timer(_trimAfterRest, () => _renderer?.reduceMemoryUse());
     final onCameraMoveEnd = effectiveWidget.onCameraMoveEnd;
     final camera = _readCamera();
     if (onCameraMoveEnd == null || camera == null) return;
