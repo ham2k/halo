@@ -59,13 +59,29 @@ Set<String> stationCallsOffFor(Operation operation) => {...?_callList(operation.
 /// the calls still in it — a call taken off the list and typed back later
 /// joins on the air, not silently off. The key goes away when nothing is off,
 /// and with a single call there is nothing to be off.
+///
+/// An operation app-polo made ([poloStationCallKeys]) gets its list back in
+/// app-polo's shape, as app-polo writes it: in HaLo's one field, app-polo
+/// would read the list as a single call named "K8ERS, W8BKS" — in its
+/// exports, its spots and its titles.
 Map<String, dynamic> withStationCalls(Map<String, dynamic> data, List<String> calls, {Iterable<String>? off}) {
   final listed = {for (final call in calls) call.trim().toUpperCase()};
   final keptOff = [
     for (final call in off ?? stationCallsOffFor(Operation(uuid: '', data: data)))
       if (listed.contains(call)) call,
   ];
-  final result = {...data, 'stationCall': calls.join(', ')}..remove(stationCallsOffKey);
+  final polo = poloStationCallKeys.any((key) => data[key] != null);
+  final first = calls.firstOrNull ?? '';
+  final result = {
+    ...data,
+    if (!polo) 'stationCall': calls.join(', '),
+    if (polo) ...{
+      'stationCall': first,
+      'stationCallPlusArray': calls.length > 1 ? calls.sublist(1) : null,
+      'allStationCalls': calls.join(', '),
+      'stationCallPlus': calls.length > 1 ? '$first+${calls.length - 1}' : first,
+    },
+  }..remove(stationCallsOffKey);
   if (listed.length > 1 && keptOff.isNotEmpty && keptOff.length < listed.length) result[stationCallsOffKey] = keptOff;
   return result;
 }
@@ -135,7 +151,7 @@ Map<String, dynamic> qsoWithStationCalls(Map<String, dynamic> qso, Operation ope
   if (qso['band'] == 'event') return qso;
   if ((asQsonString(qso['uuid']) ?? '').isNotEmpty) return qso;
   if (operation.stationCalls.length < 2) return qso;
-  if (segment != null && splitStationCalls(asQsonString(segment['stationCall']) ?? '').join(',') != operation.stationCalls.join(',')) return qso;
+  if (segment != null && stationCallsOfData(segment).join(',') != operation.stationCalls.join(',')) return qso;
   final our = {...?asQsonMap(qso['our'])};
   if (stationCallsOfOur(our) != null) return qso;
   final named = (asQsonString(our['call']) ?? '').trim().toUpperCase();
@@ -199,7 +215,7 @@ List<Qso> freezeStationCallsUpdates(Map<String, dynamic> operationData, List<Qso
   return [
     for (final qso in qsos)
       if (qso.isRealContact && stationCallsOfOur(asQsonMap(qso.data['our'])) == null)
-        if (splitStationCalls(asQsonString(segmented.effectiveAt(qso.startAtMillis)['stationCall']) ?? '') case final calls when calls.first.isNotEmpty)
+        if (stationCallsOfData(segmented.effectiveAt(qso.startAtMillis)) case final calls when calls.first.isNotEmpty)
           Qso(
             uuid: qso.uuid,
             operationUuid: qso.operationUuid,

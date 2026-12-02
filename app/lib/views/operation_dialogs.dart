@@ -8,6 +8,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:halo_core/halo_core.dart';
@@ -403,8 +404,13 @@ Future<Operation?> editOperationDetails(BuildContext context, HaLoServices servi
   final updated = Operation(
     uuid: operation.uuid,
     data: {
-      ...withStationCalls(operation.data, splitStationCalls(newStationCall)),
-      'stationCall': newStationCall,
+      // Only an edited list is written, and as parsed. Respaced, an unchanged
+      // list reads as a changed segment and the save restamps the log; as
+      // typed, "N0DEW, " would store a trailing comma that segments and the
+      // exporter's STATION_CALLSIGN repeat.
+      ...listEquals(splitStationCalls(newStationCall), operation.stationCalls)
+          ? operation.data
+          : withStationCalls(operation.data, splitStationCalls(newStationCall)),
       'userTitle': result.userTitle.trim(),
       'notes': result.notes.trim(),
       if (writeOperator) operatorCallKeyFor(newMultiIdentifier): newOperatorCall,

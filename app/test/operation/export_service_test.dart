@@ -215,20 +215,27 @@ void main() {
       return (await operations.get(created.uuid))!;
     }
 
-    // Claiming and filtering is a MULTI-operator rule. Applied to an ordinary
-    // single-station log it would silently drop a QSO the operator made with
-    // their own other rig — from every file, the whole-log backup included.
-    test('a single-callsign operation is passed through untouched', () async {
+    // Claiming is a MULTI-operator rule: a single-station log keeps the call
+    // each contact was logged under. Leaving out a QSO with the station's own
+    // call is not — a one-call log that worked itself from a second rig owes
+    // no submission for it either, as in polo.
+    test('a single-callsign operation keeps its calls and still drops a QSO with itself', () async {
       final operations = OperationsRepository(db);
       final qsos = QsosRepository(db);
       final created = await operations.create(stationCall: 'N0CALL', userTitle: 'Solo');
       await qsos.add(created.uuid, {
-        // Worked their own callsign — a second rig at the same station.
         'our': {'call': 'OTHERCALL'},
-        'their': {'call': 'N0CALL'},
+        'their': {'call': 'K1ABC'},
         'band': '20m',
         'mode': 'SSB',
         'startAtMillis': DateTime.utc(2026, 7, 15, 12).millisecondsSinceEpoch,
+      });
+      await qsos.add(created.uuid, {
+        'our': {'call': 'N0CALL'},
+        'their': {'call': 'n0call'},
+        'band': '2m',
+        'mode': 'FM',
+        'startAtMillis': DateTime.utc(2026, 7, 15, 13).millisecondsSinceEpoch,
       });
       final op = (await operations.get(created.uuid))!;
 
@@ -237,8 +244,28 @@ void main() {
       await service.getExportOptions(op);
 
       final sent = extensions.optionRequests.single['qsos'] as List;
-      expect(sent, hasLength(1), reason: 'nothing is dropped when there is only one callsign');
+      expect(sent.map((q) => ((q as Map)['their'] as Map)['call']), [
+        'K1ABC',
+      ], reason: 'N0CALL cannot submit a QSO with itself, whatever the case it was typed in');
       expect(((sent.single as Map)['our'] as Map)['call'], 'OTHERCALL', reason: 'the logged operator call is left alone, not rewritten');
+    });
+
+    // Left to the hooks, a log of nothing but checks with itself gets a
+    // submission file holding no contact at all.
+    test('a single-callsign operation with only QSOs with itself is offered no file', () async {
+      final operations = OperationsRepository(db);
+      final qsos = QsosRepository(db);
+      final created = await operations.create(stationCall: 'N0CALL', userTitle: 'Checks');
+      await qsos.add(created.uuid, {
+        'their': {'call': 'N0CALL'},
+        'band': '2m',
+        'mode': 'FM',
+        'startAtMillis': DateTime.utc(2026, 7, 15, 13).millisecondsSinceEpoch,
+      });
+      final extensions = _ExtensionsWithHost(_CapturingHost());
+      final service = ExportService(extensions: extensions, qsos: qsos, settings: settings);
+      expect(await service.getExportOptions((await operations.get(created.uuid))!), isEmpty);
+      expect(extensions.optionRequests, isEmpty);
     });
 
     test('the comma-separated field parses into one call per submission', () async {
@@ -339,6 +366,39 @@ void main() {
 
       expect((extensions.optionRequests[0]['qsos'] as List), hasLength(2), reason: 'N0CALL worked both');
       expect((extensions.optionRequests[1]['qsos'] as List), hasLength(1), reason: 'W1AW cannot have worked itself');
+    });
+
+    // app-polo keeps the first call in `stationCall` and the rest beside it.
+    // Read as `stationCall` alone, W1AW is offered no files at all and
+    // N0CALL's claim the contact W1AW logged with N0CALL.
+    test("an operation app-polo made owes each of its calls their own files", () async {
+      final created = await operations.createFromData({
+        'stationCall': 'N0CALL',
+        'stationCallPlusArray': ['W1AW'],
+        'allStationCalls': 'N0CALL,W1AW',
+      });
+      for (final (our, their, hour) in [('N0CALL', 'DL1ABC', 12), ('N0CALL', 'W1AW', 13), ('W1AW', 'N0CALL', 13)]) {
+        await qsos.add(created.uuid, {
+          'our': {'call': our},
+          'their': {'call': their},
+          'band': '2m',
+          'mode': 'FM',
+          'startAtMillis': DateTime.utc(2026, 7, 15, hour).millisecondsSinceEpoch,
+        });
+      }
+      final extensions = _ExtensionsWithHost(_CapturingHost());
+      final service = ExportService(extensions: extensions, qsos: qsos, settings: settings);
+
+      await service.getExportOptions((await operations.get(created.uuid))!);
+
+      final byCall = {
+        for (final request in extensions.optionRequests)
+          ((request['operation'] as Map)['stationCall'] as String): ((request['qsos'] as List).map((qso) => ((qso as Map)['their'] as Map)['call']).toList()),
+      };
+      expect(byCall, {
+        'N0CALL': ['DL1ABC', 'W1AW'],
+        'W1AW': ['DL1ABC', 'N0CALL'],
+      });
     });
 
     test("each call's file carries only its own stretches' events", () async {

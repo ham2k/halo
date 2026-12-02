@@ -384,9 +384,6 @@ class ExportService {
   /// only the segments naming it. Claiming the whole log for each would put
   /// contacts into a submission by a station that was not on the air for them.
   ///
-  /// The exception is two of them working each other: after the rewrite that
-  /// QSO says N0DEV worked N0DEV, which no program will accept and which polo
-  /// drops for the same reason.
   /// [stationCall] null means the log is already one station's: nothing is
   /// reassigned and nothing is left out, and the pass runs only to stamp the
   /// segments below.
@@ -397,11 +394,9 @@ class ExportService {
           if (stationCall != null && !contactUsesStationCall(qso, segmented, stationCall)) return null;
           final data = {...qso.data};
           final our = {...?asQsonMap(data['our'])};
-          final theirCall = asQsonString(asQsonMap(data['their'])?['call'])?.toUpperCase();
           if (stationCall != null) our['call'] = stationCall;
           if (segmented.isSegmented) _stampSegment(our, segmented.effectiveAt(qso.startAtMillis));
           data['our'] = our;
-          if (stationCall != null && theirCall == stationCall.toUpperCase()) return null;
           return data;
         }(),
     ].whereType<Map<String, dynamic>>().toList();
@@ -437,11 +432,16 @@ class ExportService {
 
   /// The QSON payload for one station callsign.
   ///
-  /// With ONE callsign — the overwhelming case — this is exactly
-  /// [qsonPayloadFor] and nothing else: the log is already that station's, so
-  /// there is nothing to reassign and nothing to leave out. Claiming and
-  /// filtering here would mean a QSO the operator made with their own other
-  /// rig silently vanishing from every file, the whole-log backup included.
+  /// With ONE callsign — the overwhelming case — the contacts are
+  /// [qsonPayloadFor]'s: the log is already that station's, so there is
+  /// nothing to reassign.
+  ///
+  /// Whatever the count, a contact whose `their.call` is [stationCall] is
+  /// left out of that call's files: a station cannot submit a QSO with
+  /// itself. Under several calls it is the operators working each other, on
+  /// VHF/UHF between their own rigs, which after the claim reads N0DEV worked
+  /// N0DEV; with one, the same contact from a second rig. Polo drops it from
+  /// every export the same way (`generateExports.js`).
   ///
   /// With SEVERAL, the operation is cloned to carry only the one call so the
   /// hooks see a single-station operation — every filename, ADIF
@@ -484,6 +484,13 @@ class ExportService {
       // exchange — lives on a REF the segments restate, and only the resolved
       // timeline lets a hook read that per contact.
       if (segmented.isSegmented) payload['segments'] = segmented.payload;
+    }
+    final ownCall = stationCall.trim().toUpperCase();
+    if (ownCall.isNotEmpty) {
+      payload['qsos'] = [
+        for (final qso in (payload['qsos'] as List).cast<Map<String, dynamic>>())
+          if (asQsonString(asQsonMap(qso['their'])?['call'])?.trim().toUpperCase() != ownCall) qso,
+      ];
     }
     _stampSpan(payload);
     if (events.isNotEmpty) {
@@ -559,8 +566,9 @@ class ExportService {
         final payload = _payloadAs(call, operation, log.qsos, log.segmented, events: log.events, perCall: severalCalls);
         // One of several calls that no contact lists — never on the air, or
         // unchecked for the whole log — owes no submission, and an empty file
-        // under it would be one.
-        if (severalCalls && (payload['qsos'] as List).isEmpty) return <Map<String, dynamic>>[];
+        // under it would be one. Nor does a call whose every contact is with
+        // itself, the only call or not.
+        if ((payload['qsos'] as List).isEmpty) return <Map<String, dynamic>>[];
 
         // Hooks are asked about every ref ANY segment carries, not just the base's.
         // Each contest's `suggestExportOptions` opens with

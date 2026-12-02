@@ -97,18 +97,19 @@ class Operation {
     this.localData = const {},
   });
 
-  String get stationCall => asQsonString(data['stationCall']) ?? '';
+  /// The station call field as HaLo writes it: every call, comma-separated —
+  /// app-polo's several calls ([stationCallsOfData]) joined the same way.
+  String get stationCall => _poloStationCalls(data)?.join(', ') ?? asQsonString(data['stationCall']) ?? '';
 
   /// The station callsigns this operation was run under, in the order they
   /// were entered. Usually one; several when a multi-operator station logs
-  /// everything in a single operation and each call owes its own submission
-  /// (app-polo splits the same idea across `stationCall` +
-  /// `stationCallPlusArray`; here it is one comma-separated field).
+  /// everything in a single operation and each call owes its own submission.
+  /// Read by [stationCallsOfData], which takes app-polo's shape as well.
   ///
   /// Always at least one entry — an operation with no callsign at all yields
   /// `['']` rather than an empty list, so callers that fan out over this
   /// still produce their one set of results instead of silently none.
-  List<String> get stationCalls => splitStationCalls(stationCall);
+  List<String> get stationCalls => stationCallsOfData(data);
 
   /// True when any of [stationCalls] is a test call — the operator's own
   /// signal that this operation is for testing, not a real activation.
@@ -264,6 +265,56 @@ List<String> splitStationCalls(String raw) {
       if (seen.add(call)) call,
   ];
   return unique.isEmpty ? const [''] : unique;
+}
+
+/// The station calls an operation's (or a segment's) [data] lists — the
+/// contract of [Operation.stationCalls].
+///
+/// HaLo writes them all into `stationCall`, comma-separated. app-polo writes
+/// the first there and the rest in `stationCallPlusArray`, with the whole
+/// list as typed in `allStationCalls`, and an operation it created reaches
+/// HaLo that way through sync. Read as `stationCall` alone, that operation is
+/// the first call's only: the other calls get no files, and the first call's
+/// files claim the contacts the operators made with each other, as QSOs with
+/// itself.
+List<String> stationCallsOfData(Map<String, dynamic>? data) => _poloStationCalls(data) ?? splitStationCalls(asQsonString(data?['stationCall']) ?? '');
+
+/// app-polo's several calls, or null when [data] is not in its shape.
+///
+/// Only while `stationCall` holds one call and `allStationCalls` still
+/// starts with it, as app-polo writes the three keys together. A segment
+/// inherits the base operation's keys it does not restate, and a
+/// `stationCallPlusArray` read under a segment's own call would put the
+/// base's calls on a stretch run under another.
+List<String>? _poloStationCalls(Map<String, dynamic>? data) {
+  final plus = asQsonList(data?['stationCallPlusArray']);
+  if (plus == null || plus.isEmpty) return null;
+  final first = splitStationCalls(asQsonString(data?['stationCall']) ?? '');
+  if (first.length != 1 || first.single.isEmpty) return null;
+  final all = splitStationCalls((asQsonString(data?['allStationCalls']) ?? '').replaceAll(' ', ','));
+  if (all.first != first.single) return null;
+  return splitStationCalls([first.single, ...plus.whereType<String>()].join(','));
+}
+
+/// The keys app-polo keeps beside `stationCall` for an operation's station
+/// calls ([stationCallsOfData]). It writes them on every change to the calls,
+/// one call included, and HaLo never writes them to an operation of its own:
+/// an operation holding one is app-polo's, and [withStationCalls] writes its
+/// list back in app-polo's shape.
+const poloStationCallKeys = ['stationCallPlusArray', 'allStationCalls', 'stationCallPlus'];
+
+/// [data] with every station call in `stationCall`, as HaLo writes the field,
+/// and app-polo's keys gone: the one shape a hook reads, whichever app made
+/// the operation. With app-polo's keys left in, a hook splitting
+/// `stationCall` sees its first call alone, and one reading both shapes
+/// counts the others twice.
+Map<String, dynamic> withJoinedStationCalls(Map<String, dynamic> data) {
+  if (!poloStationCallKeys.any(data.containsKey)) return data;
+  return {
+    for (final MapEntry(:key, :value) in data.entries)
+      if (!poloStationCallKeys.contains(key)) key: value,
+    'stationCall': stationCallsOfData(data).join(', '),
+  };
 }
 
 /// One contact. QSON shape (same as app-polo):

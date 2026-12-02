@@ -178,14 +178,15 @@ void main() {
   group('what reaches the log and the operation', () {
     testWidgets('the restamp writes the parsed call, not the raw field text', (tester) async {
       // One backspace away from a two-call operation: the field reads
-      // "N0DEV, ". Writing it verbatim would put a trailing comma on every
+      // "N0DEW, ". Writing it verbatim would put a trailing comma on every
       // contact, and into every export and sync record after it.
-      await logContact('W1AW', ourCall: 'W2XYZ');
+      await logContact('W1AW');
       await openDialog(tester);
-      await tester.enterText(stationField(), 'N0DEV, ');
+      await tester.enterText(stationField(), 'N0DEW, ');
       await save(tester);
 
-      expect((await storedContacts()).single.ourCall, 'N0DEV');
+      expect((await storedContacts()).single.ourCall, 'N0DEW');
+      expect((await operations.get(operation.uuid))!.data['stationCall'], 'N0DEW', reason: 'the exporter writes it as STATION_CALLSIGN');
     });
 
     testWidgets('a second station callsign clears the operation\'s operator', (tester) async {
@@ -223,6 +224,33 @@ void main() {
       await save(tester);
 
       expect(services.statusBar.activeNotices.map((notice) => notice.text), contains(t.dialogs.callChange.restampShortfall(written: 1, planned: 2)));
+    });
+
+    // The field opens on app-polo's several calls joined. Rewritten on every
+    // save, a title edit would leave the operation one app-polo reads as a
+    // single call named "N0DEV, K1ABC", with no files for K1ABC.
+    testWidgets("saving other details leaves app-polo's several calls as app-polo wrote them", (tester) async {
+      const polo = {
+        'stationCall': 'N0DEV',
+        'stationCallPlusArray': ['K1ABC'],
+        'allStationCalls': 'N0DEV K1ABC',
+        'stationCallPlus': 'N0DEV+1',
+      };
+      operation = await operations.createFromData({...polo, 'userTitle': 'Field day'});
+      await openDialog(tester);
+      await tester.enterText(find.widgetWithText(TextField, t.home.titleOptional), 'Weekend activation');
+      await save(tester);
+
+      final data = (await operations.get(operation.uuid))!.data;
+      expect(data['userTitle'], 'Weekend activation');
+      expect({for (final key in polo.keys) key: data[key]}, polo);
+
+      await openDialog(tester);
+      await tester.enterText(stationField(), 'N0DEV, K1ABC, W1AW');
+      await save(tester);
+      final edited = (await operations.get(operation.uuid))!;
+      expect(edited.data['stationCall'], 'N0DEV');
+      expect(edited.data['stationCallPlusArray'], ['K1ABC', 'W1AW'], reason: "an edited list goes back in app-polo's shape");
     });
 
     testWidgets('Enter with an empty station callsign discards nothing', (tester) async {

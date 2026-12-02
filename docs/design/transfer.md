@@ -232,7 +232,9 @@ destination holds the contact, so it was sent.
 callsign takes the contacts made under it, each written as that call's log
 writes it, the way the Exports panel files them per call. One that names
 none takes every contact in the scope, each written under its own call.
-Operator calls never decide where a contact goes.
+Operator calls never decide where a contact goes, and a contact never goes
+under the call it worked: the export leaves a QSO with the station itself
+out of that call's log, as app-polo does, so there is no record to send.
 
 **The app drives the push in chunks**, each a bounded bridge call with
 progress shown, so an interrupted push keeps what already landed. A chunk
@@ -254,7 +256,8 @@ interface TransferDestination { id: string; label?: string; stationCall?: string
 
 - The app asks `suggestDestinations` with the scope (the operation itself,
   in the Exports panel) and `stationCalls`, every station callsign its
-  contacts were made under, segments included. The hook offers none, one or
+  contacts were made under, segments included, less the call each one
+  worked (§5). The hook offers none, one or
   several: QRZ offers each logbook it holds a key for whose callsign is one
   of them.
 - Each destination is a push row of its own, and the operator pushes each

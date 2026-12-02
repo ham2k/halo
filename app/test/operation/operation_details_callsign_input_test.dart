@@ -60,7 +60,7 @@ void main() {
     await tester.tap(find.text(t.common.save));
     await tester.pumpAndSettle();
 
-    expect((await operations.get(operation.uuid))!.stationCall, 'N0DEV,K1ABC');
+    expect((await operations.get(operation.uuid))!.stationCalls, ['N0DEV', 'K1ABC']);
   });
 
   testWidgets('two calls pasted into the one-call Operator field are warned about, not run together', (tester) async {

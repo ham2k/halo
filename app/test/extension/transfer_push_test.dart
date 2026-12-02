@@ -173,6 +173,54 @@ void main() {
     expect(asQsonMap(asQsonMap((await stored()).data[qsoTransferKey])?['echo:n0dev'])?['sentCount'], 2);
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  // The export leaves a contact with the file's own call out of that call's
+  // file, so it has no record there. Owed to that call anyway, it fails on
+  // every push and the operation is never marked exported.
+  test("a contact with the station's own call is owed nowhere under that call, and the push neither sends nor fails it", () async {
+    await log('W1AW');
+    final self = await log('n0dev');
+    expect((await echo()).toSend, 1);
+    final outcome = await push((await suggestion('new'))!);
+    expect(outcome.sent, 1);
+    expect(outcome.failures, isEmpty, reason: 'filed under N0DEV, it would have no record there');
+    expect((await stored()).status, OperationStatus.processed, reason: 'nothing owed failed');
+    expect((await services.qsos.get(self.uuid))!.data[qsoTransferKey], isNull);
+
+    // app-polo's two calls: the contact one operator logged with the other
+    // is owed to the logbook of the call that made it, and only that one.
+    operation = await services.operations.createFromData({
+      'stationCall': 'N0DEV',
+      'stationCallPlusArray': ['K1ABC'],
+      'allStationCalls': 'N0DEV K1ABC',
+    });
+    await log('W1AW');
+    await log('K1ABC');
+    expect([for (final r in await rows()) (r.destination!.id, r.toSend)], [('N0DEV', 2), ('K1ABC', 1)]);
+    final k1abc = (await rows()).last;
+    expect((await pushTo(k1abc.due.single, k1abc.destination!)).failures, isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  // Counted while the panel was open, then corrected into the station's own
+  // call: the push builds from the row as stored, which the export leaves
+  // out, and reporting that as a failure would keep the log unsent forever.
+  test("a contact edited into the station's own call after it was counted is skipped, not failed", () async {
+    final typo = await log('N0DEX');
+    final counted = (await suggestion('new'))!;
+    await services.qsos.update(
+      Qso(
+        uuid: typo.uuid,
+        operationUuid: operation.uuid,
+        data: {
+          ...typo.data,
+          'their': {'call': 'N0DEV'},
+        },
+      ),
+    );
+    final outcome = await push(counted);
+    expect(outcome.failures, isEmpty);
+    expect(outcome.sent, 0);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   // The panel's one Push runs every suggestion due in turn, each counted
   // when the panel opened: one reading the contacts as they were then sends
   // again what the push before it just sent, with no id, and the service

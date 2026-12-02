@@ -452,7 +452,10 @@ scope's contacts were made under, segments included. Offer as many as fit:
 none hides the push, and each one you offer is a push of its own, which the
 operator sends separately. Name a `stationCall` when only that call's
 contacts belong there, which is the usual case for a logbook; leave it out
-to take every contact in the scope. Throw to say why you cannot offer any,
+to take every contact in the scope. A contact with the station's own call
+goes to no destination under that call, and to none at all when it is the
+only call it was made under: a station cannot submit a QSO with itself, so
+it is no call's to send. Throw to say why you cannot offer any,
 and the operator sees your message. The app asks each time and saves
 nothing, so answer from what the scope says. A destination is a name, never
 a secret: look up the key it needs from your account.

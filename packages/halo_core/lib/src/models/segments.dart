@@ -24,7 +24,6 @@
 import 'dart:convert';
 
 import 'models.dart';
-import 'qson_values.dart';
 
 /// What a `start`/`break` row restates about the operation — polo's
 /// `captureOperationParameters`, plus the location keys HaLo carries
@@ -50,6 +49,12 @@ const segmentOverrideKeys = ['stationCall', 'refs', 'grid', 'gridSource', 'lat',
 /// of what was true, and an omitted key would fall back to the base
 /// operation — which is exactly what a stretch "with a grid but no exact
 /// fix" must not do.
+///
+/// The station call goes in as stored. In an operation app-polo made that is
+/// its first call alone, and the segment still reads the other calls from the
+/// base operation (`stationCallsOfData`); app-polo merges this row over the
+/// operation, so a joined list here would be one malformed call in its
+/// exports.
 Map<String, dynamic> segmentOverrideOf(Map<String, dynamic> operationData) => {for (final key in segmentOverrideKeys) key: operationData[key]};
 
 /// Whether an edit from [before] to [after] changes anything a segment
@@ -209,7 +214,7 @@ class SegmentedOperation {
     final seen = <String>{};
     final calls = [
       for (final segment in segments)
-        for (final call in splitStationCalls(asQsonString(segment.operation['stationCall']) ?? ''))
+        for (final call in stationCallsOfData(segment.operation))
           if (call.isNotEmpty && seen.add(call)) call,
     ];
     return calls.isEmpty ? const [''] : calls;
@@ -222,7 +227,7 @@ class SegmentedOperation {
   bool segmentUses(int? startAtMillis, String stationCall) {
     final call = stationCall.trim().toUpperCase();
     if (call.isEmpty) return false;
-    return splitStationCalls(asQsonString(effectiveAt(startAtMillis)['stationCall']) ?? '').contains(call);
+    return stationCallsOfData(effectiveAt(startAtMillis)).contains(call);
   }
 
   /// The QSOs belonging to segments carrying [ref] — an export's default view.

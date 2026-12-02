@@ -114,7 +114,7 @@ class OperatorControlModel extends ChangeNotifier with PanelModel {
       _segmentedOperation = config.operation;
       _segmented = SegmentedOperation.from(operation: config.operation.data, qsos: config.log);
     }
-    final calls = splitStationCalls(asQsonString(_segmented!.effectiveAt(config.editingQso?.startAtMillis)['stationCall']) ?? '');
+    final calls = stationCallsOfData(_segmented!.effectiveAt(config.editingQso?.startAtMillis));
     return calls.first.isEmpty ? config.operation.stationCalls : calls;
   }
 

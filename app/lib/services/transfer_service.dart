@@ -323,12 +323,16 @@ class TransferService {
     // Deleted contacts too: a delete still owed goes to a station call's
     // destination after its last live contact is gone.
     final callsOf = <String, List<String>>{};
+    // Worked under its own call alone, a contact is owed nowhere — not even
+    // to a destination that names no call.
+    final owedNowhere = <String>{};
     final hashOf = <String, String?>{};
     final refsByOperation = <String, List<Map<String, dynamic>>>{};
     for (final qso in contacts) {
       if (qso.isEvent) continue;
       final log = await logOf(qso.operationUuid);
-      callsOf[qso.uuid] = _stationCallsOf(qso, log);
+      final owed = callsOf[qso.uuid] = _owedCallsOf(qso, log);
+      if (owed.isEmpty && !qso.deleted && _stationCallsOf(qso, log).isNotEmpty) owedNowhere.add(qso.uuid);
       hashOf[qso.operationUuid] = log.hash;
       refsByOperation[qso.operationUuid] ??= log.segmented.allRefs;
     }
@@ -359,7 +363,7 @@ class TransferService {
         final recordKey = transferKey(service, destination.id);
         final goes = [
           for (final qso in contacts)
-            if (destination.stationCall == null || (callsOf[qso.uuid]?.contains(destination.stationCall) ?? false)) qso,
+            if (!owedNowhere.contains(qso.uuid) && (destination.stationCall == null || (callsOf[qso.uuid]?.contains(destination.stationCall) ?? false))) qso,
         ];
         final due = <PushSuggestion>[];
         for (final offer in offers) {
@@ -623,6 +627,21 @@ class TransferService {
     return (offers: result, problems: [...problems.values]);
   }
 
+  /// The calls [qso] is owed to: those it was made under ([_stationCallsOf])
+  /// less the one it worked. The export leaves a contact with its own station
+  /// out of that call's file, so filed there it would have no record to send
+  /// and fail on every push. A deleted contact keeps them all: a record sent
+  /// there before still has to be withdrawn.
+  List<String> _owedCallsOf(Qso qso, _PushLog log) {
+    final calls = _stationCallsOf(qso, log);
+    if (qso.deleted) return calls;
+    final worked = qso.theirCall.trim().toUpperCase();
+    return [
+      for (final call in calls)
+        if (call.toUpperCase() != worked) call,
+    ];
+  }
+
   /// The station callsigns a contact was made under, as the exporter files
   /// it ([contactUsesStationCall]): the calls it lists, else its segment's.
   /// A contact outside any operation has its own.
@@ -631,7 +650,7 @@ class TransferService {
     if (listed != null) return listed;
     if (log.operation.uuid.isNotEmpty) {
       final calls = [
-        for (final call in splitStationCalls(asQsonString(log.segmented.effectiveAt(qso.startAtMillis)['stationCall']) ?? ''))
+        for (final call in stationCallsOfData(log.segmented.effectiveAt(qso.startAtMillis)))
           if (call.isNotEmpty) call,
       ];
       if (calls.isNotEmpty) return calls;
@@ -773,7 +792,7 @@ class TransferService {
   ) async {
     final byCall = <String, List<Qso>>{};
     for (final qso in contacts) {
-      final call = destination.stationCall ?? _stationCallsOf(qso, await logOf(qso.operationUuid)).firstOrNull ?? '';
+      final call = destination.stationCall ?? _owedCallsOf(qso, await logOf(qso.operationUuid)).firstOrNull ?? '';
       byCall.putIfAbsent(call, () => []).add(qso);
     }
     for (final MapEntry(key: call, value: contacts) in byCall.entries) {
@@ -848,6 +867,9 @@ class TransferService {
       );
       for (final qso in contacts) {
         final lines = adif[qso.uuid];
+        // Edited since it was counted into a contact with [call] itself: the
+        // export leaves it out, and it is no longer owed here ([_owedCallsOf]).
+        if (lines == null && errors[qso.uuid] == null && qso.theirCall.trim().toUpperCase() == call.toUpperCase()) continue;
         if (lines == null) {
           outcome.failures[qso.uuid] = errors[qso.uuid] ?? 'No ADIF record could be written for this contact';
           continue;

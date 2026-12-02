@@ -246,7 +246,7 @@ class CliHostCalls {
         return [
           contestMarkedOperation({
             'uuid': operation['uuid'] ?? '',
-            'stationCall': asQsonString(operation['stationCall']) ?? '',
+            'stationCall': stationCallsOfData(operation).join(', '),
             'title': userTitle.isNotEmpty ? userTitle : (asQsonString(operation['title']) ?? ''),
             'refs': [...?asQsonList(operation['refs'])?.whereType<Map<dynamic, dynamic>>()],
             'grid': asQsonString(operation['grid']),

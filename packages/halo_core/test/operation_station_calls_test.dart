@@ -250,5 +250,104 @@ void main() {
     test('drops the off-list for a single call', () {
       expect(withStationCalls(operation('N0A, N0B', off: ['N0B']).data, ['N0A']).containsKey(stationCallsOffKey), isFalse);
     });
+
+    // In HaLo's one field, app-polo would read the list as a single call
+    // named "K8ERS, W8BKS, N0ABC": no files for W8BKS or N0ABC, and that
+    // string as STATION_CALLSIGN in K8ERS's.
+    test("writes an operation app-polo made back in app-polo's shape", () {
+      final data = withStationCalls(_polo, ['K8ERS', 'W8BKS', 'N0ABC']);
+      expect(data, containsPair('stationCall', 'K8ERS'));
+      expect(data, containsPair('stationCallPlusArray', ['W8BKS', 'N0ABC']));
+      expect(data, containsPair('stationCallPlus', 'K8ERS+2'), reason: 'app-polo titles the operation from it');
+      expect(Operation(uuid: 'op', data: data).stationCalls, ['K8ERS', 'W8BKS', 'N0ABC']);
+
+      final one = withStationCalls(_polo, ['K8ERS']);
+      expect(one, containsPair('stationCallPlusArray', null), reason: 'null, not absent, so a call taken off stays off on every device');
+      expect(Operation(uuid: 'op', data: one).stationCalls, ['K8ERS']);
+      expect(withStationCalls(one, ['K8ERS', 'W8BKS']), containsPair('stationCallPlusArray', ['W8BKS']), reason: 'still app-polo\'s with one call');
+    });
+
+    test('never gives an operation of its own app-polo\'s keys', () {
+      final data = withStationCalls(operation('N0A').data, ['N0A', 'N0B']);
+      expect(data['stationCall'], 'N0A, N0B');
+      expect(data.keys, isNot(contains('stationCallPlusArray')));
+    });
+  });
+
+  // An operation app-polo made reaches HaLo with its first call in
+  // `stationCall` and the others beside it. Read as `stationCall` alone, the
+  // other calls owe no files, and the first call's files carry the contacts
+  // the operators made with each other as QSOs with itself.
+  group("app-polo's several calls", () {
+    // A hook splitting `stationCall` would see the first call alone, and one
+    // reading both shapes would count the others twice.
+    test('reach a hook in the one field, without the keys beside it', () {
+      final data = withJoinedStationCalls(_polo);
+      expect(data['stationCall'], 'K8ERS, W8BKS');
+      expect(data.keys.toSet().intersection(poloStationCallKeys.toSet()), isEmpty);
+      expect(withJoinedStationCalls(operation('N0A,N0B').data)['stationCall'], 'N0A,N0B', reason: "HaLo's own field is passed as stored");
+    });
+
+    test('are read as the operation\'s calls, the first one first', () {
+      final operation = Operation(uuid: 'op', data: _polo);
+      expect(operation.stationCalls, ['K8ERS', 'W8BKS']);
+      expect(operation.stationCall, 'K8ERS, W8BKS', reason: 'the field as HaLo writes it, for every reader of the raw string');
+    });
+
+    test('give way to a segment run under a call of its own', () {
+      // The segment inherits the base operation's other keys; reading them
+      // under its own call would hand that stretch to calls not on the air.
+      final segmented = SegmentedOperation.from(
+        operation: _polo,
+        qsos: [
+          Qso(
+            uuid: 'b',
+            operationUuid: 'op',
+            data: {
+              'band': 'event',
+              'startAtMillis': 2000,
+              'event': {
+                'event': 'break',
+                'operation': {'stationCall': 'N0X'},
+              },
+            },
+          ),
+        ],
+      );
+      expect(segmented.allStationCalls, ['K8ERS', 'W8BKS', 'N0X']);
+      expect(segmented.segmentUses(3000, 'W8BKS'), isFalse);
+      expect(segmented.segmentUses(1000, 'W8BKS'), isTrue);
+    });
+
+    test('stay whole in a segment opened under them, which restates only the first', () {
+      // app-polo merges a segment row over the operation: a joined list there
+      // is one malformed call in its Cabrillo. Restated as stored, the
+      // segment has to read the other calls off the base instead.
+      final override = segmentOverrideOf(_polo);
+      expect(override['stationCall'], 'K8ERS');
+      final segmented = SegmentedOperation.from(
+        operation: _polo,
+        qsos: [
+          Qso(
+            uuid: 'b',
+            operationUuid: 'op',
+            data: {
+              'band': 'event',
+              'startAtMillis': 2000,
+              'event': {'event': 'break', 'operation': override},
+            },
+          ),
+        ],
+      );
+      expect(segmented.segmentUses(3000, 'W8BKS'), isTrue, reason: 'W8BKS was still on the air after the break');
+    });
   });
 }
+
+/// An operation as app-polo stores two station calls.
+const _polo = <String, dynamic>{
+  'stationCall': 'K8ERS',
+  'stationCallPlusArray': ['W8BKS'],
+  'allStationCalls': 'K8ERS,W8BKS',
+  'stationCallPlus': 'K8ERS+1',
+};
