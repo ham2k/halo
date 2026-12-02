@@ -4066,20 +4066,22 @@ and `.antennas`.
 |---|---|---|---|
 | Icom CI-V | `0x1C 0x01` | `0x1A` filter-width index, SSB/CW/RTTY and AM tables | `0x12`, for an entry that pins its port count |
 | Yaesu (FT-891 driver) | `AC` | `SH` with `IS` and `NA`, tables chosen by the radio's `ID` answer | `AN`, ports by `ID` |
-| Kenwood | `AC` (TS-480/590/890/990); the K3's `DS` icon byte under `K31`, set by holding its ATU key | per a dialect the entry pins: the TS-590SG's `SL`/`SH`, `FW` and `IS`; Elecraft's (the K4 included) `BW` and `IS` | `AN`, per a dialect the entry pins (one port of two, or the TS-590's with its RX ANT jack); never the K4's |
+| Kenwood | `AC` (TS-480/590/890/990); the K3's `DS` icon byte under `K31`, set by holding its ATU key; the K4's `AT` and `TU` ([k4-cat.md](k4-cat.md#built-in-antenna-tuner)) | per a dialect the entry pins: the TS-590SG's `SL`/`SH`, `FW` and `IS`; Elecraft's (the K4 included) `BW` and `IS` | `AN`, per a dialect the entry pins (one port of two, or the TS-590's with its RX ANT jack); never the K4's |
 | FlexRadio | `atu` | the slice's `filter_lo`/`filter_hi` | the slice's `rxant`/`txant`, chosen separately |
 
 - **Switching a tuner never transmits; a tune is its own act, and only ever the operator's.** On
   Icom, Yaesu and Kenwood "in line" puts the tuner in on the setting it remembers, without
   transmitting. Each protocol's start-a-tune value (CI-V's `0x02`, Yaesu's `AC002;`, Kenwood's P3
-  `1`, sent with P2 `1` so the tune goes through the tuner) goes out only from
+  `1`, sent with P2 `1` so the tune goes through the tuner; the K4's `TU3`, after `AT2` from Bypass) goes out only from
   `AntennaTunerSession.startTune`, whose one caller is an extension's `setRadio({startTune: true})`
   — an operator pressing a button. Nothing in the app starts a tune on its own. The driver refuses
   one while the radio transmits, while its tuner reads as tuning, and on a radio that has not yet
   answered its tuner read, where a carrier would go into an antenna nothing matches; `CatService`
-  also drops a second start within three seconds, before the first shows in the radio's reports.
+  also drops a second start within three seconds, before the first shows in the radio's reports,
+  and one while the app's own CW or voice message is going, whose gaps read as receiving.
   Escape (`stopKeying`) ends a tune the app started — `AntennaTunerSession.stopTune`, which puts
-  the tuner in line and is sent even while transmitting — but not one started at the radio, which
+  the tuner in line (on the K4, `TU0`), is sent even while transmitting, and goes again on the next press while the
+  radio still reads it as tuning, since a stop it dropped leaves the carrier on — but not one started at the radio, which
   is the operator's there. The start and stop values come from the CAT manuals, not a capture. A FlexRadio has no in-line switch: its tuner
   engages only by TUNING, so there "in line" is a carrier on the air, briefly, from its memory for
   the frequency when it has one, and `canStartTune` is false — a separate tune would be the same

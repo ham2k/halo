@@ -98,7 +98,7 @@ class _FakeTransport extends EquipmentTransport {
 
 /// Records what the manager asked the radio to do, and can push readings
 /// back the way a real radio's status stream would.
-class _FakeSession implements ReadBackSession, AntennaTunerSession {
+class _FakeSession implements ReadBackSession, AntennaTunerSession, CwKeyerSession {
   final EquipmentSink sink;
   final List<String> commands = [];
   var throwOnSet = false;
@@ -127,6 +127,21 @@ class _FakeSession implements ReadBackSession, AntennaTunerSession {
   void startTune() => commands.add('tune');
   @override
   void stopTune() => commands.add('stop-tune');
+
+  @override
+  var cwSending = false;
+  @override
+  void sendCw(String text) => commands.add('cw:$text');
+  @override
+  void stopCw() {}
+  @override
+  void dropQueuedCw(int id) {}
+  @override
+  void setKeyerSpeed(int wpm) {}
+  @override
+  ({int min, int max}) get keyerSpeedRange => (min: 5, max: 50);
+  @override
+  void refreshKeyerSpeed() {}
 
   @override
   void handleData(Uint8List chunk) {}
@@ -173,6 +188,10 @@ class _FakeDriver extends EquipmentDriver {
 
   /// What the manager actually handed the driver — not what the user typed.
   final configs = <Map<String, dynamic>>[];
+
+  /// Only a node configured as one is a CW key, so a radio is not.
+  @override
+  bool canKeyCwWith(Map<String, dynamic> config) => config['keys'] == true;
 
   @override
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) {
@@ -1482,15 +1501,54 @@ void main() {
       expect(session().commands.where((c) => c == 'tune'), hasLength(1));
     });
 
-    test('Escape ends it, once, and is claimed for it', () async {
+    test('it never goes out between the words of the app’s own CW or voice message', () async {
+      // The radio reads as receiving between words, and nothing else stops
+      // the press keying a carrier into the QSO.
       final node = await connectedRadio();
+      session().cwSending = true;
       cat.startNodeTune(node.uuid);
-      session().tunerReports(TunerStatus.tuning);
-      expect(cat.stopKeying(), isTrue, reason: 'claimed, so the same Escape does not also end a QSO edit');
-      expect(session().commands, contains('stop-tune'));
-      session().commands.clear();
-      expect(cat.stopKeying(), isFalse);
-      expect(session().commands, isEmpty);
+      expect(session().commands, isNot(contains('tune')));
+      session().cwSending = false;
+      session().sink.reportVoiceActivity(const VoiceActivity(memory: 1));
+      cat.startNodeTune(node.uuid);
+      expect(session().commands, isNot(contains('tune')));
+      session().sink.reportVoiceActivity(null);
+      cat.startNodeTune(node.uuid);
+      expect(session().commands, contains('tune'));
+    });
+
+    test('nor while the app’s CW goes out through a key on another node', () async {
+      final node = await connectedRadio();
+      final key = await cat.addNode(typeKey: 'fake-type', config: {'host': 'key.local', 'keys': true});
+      await cat.connect(key.uuid);
+      await cat.setDesignated(kCategoryKey, key.uuid);
+      final (radio, keyer) = (driver.sessions.first, driver.sessions.last);
+      cat.keyer('A').sendCw('CQ');
+      expect(keyer.commands, contains('cw:CQ'), reason: 'the key in use sends it, not the radio');
+      keyer.cwSending = true;
+      cat.startNodeTune(node.uuid);
+      expect(radio.commands, isNot(contains('tune')), reason: 'the radio reads as receiving between the words');
+      keyer.cwSending = false;
+      cat.startNodeTune(node.uuid);
+      expect(radio.commands, contains('tune'));
+    });
+
+    test('Escape ends it, again while it still reads as one, and is claimed for it', () {
+      runOnFakeClock((async) async {
+        final node = await connectedRadio();
+        cat.startNodeTune(node.uuid);
+        session().tunerReports(TunerStatus.tuning);
+        expect(cat.stopKeying(), isTrue, reason: 'claimed, so the same Escape does not also end a QSO edit');
+        expect(session().commands, contains('stop-tune'));
+        await Future<void>.delayed(const Duration(seconds: 5));
+        session().commands.clear();
+        expect(cat.stopKeying(), isTrue, reason: 'a stop the radio dropped leaves the carrier on');
+        expect(session().commands, ['stop-tune']);
+        session().tunerReports(TunerStatus.inline);
+        session().commands.clear();
+        expect(cat.stopKeying(), isFalse);
+        expect(session().commands, isEmpty);
+      });
     });
 
     test('Escape leaves alone a tune started at the radio', () async {

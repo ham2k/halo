@@ -18,6 +18,7 @@ mixin _RadioControls {
   Map<String, _NodeRuntime> get _runtimes;
   EquipmentSession? connectedSession(String uuid);
   EquipmentState stateFor(String uuid);
+  Map<String, CatKeying> get _keyers;
 
   /// Writes an extension's raw commands (`host.sendRadioRaw`) to [uuid]'s
   /// radio. Nothing about them is checked — they may key the transmitter or
@@ -153,6 +154,11 @@ mixin _RadioControls {
     // it does a second press would go out into it.
     final started = _tunesStarted[uuid];
     if (started != null && realNowMillis() - started < _tuneShowsWithinMillis) return;
+    // Between the words of the app's own CW or voice message the radio reads
+    // as receiving, and a tune there keys a carrier into the QSO.
+    if (session case CwKeyerSession(cwSending: true)) return;
+    if (_keyers.values.any((keyer) => keyer.cwSending)) return;
+    if (_keyers.values.any((keyer) => keyer.voiceActivityFor(uuid) != null)) return;
     try {
       session.startTune();
       _tunesStarted[uuid] = realNowMillis();
@@ -164,23 +170,25 @@ mixin _RadioControls {
   /// Ends every tune this app started that is still running, or too new to
   /// show yet — Escape's, and a panel's stop. True when it ended one. A tune
   /// started on the radio itself is the operator's at the radio, and left
-  /// alone.
+  /// alone. A tune stopped stays listed while it still is one: a stop the
+  /// radio dropped leaves the carrier on, and the next press sends it again.
   bool stopNodeTunes() {
     final now = realNowMillis();
     var stopped = false;
-    for (final MapEntry(key: uuid, value: started) in _tunesStarted.entries) {
+    _tunesStarted.removeWhere((uuid, started) {
       final age = now - started;
-      if (age >= _tuneOutlastsMillis || (stateFor(uuid).tuner != TunerStatus.tuning && age >= _tuneShowsWithinMillis)) continue;
+      if (age >= _tuneOutlastsMillis || (stateFor(uuid).tuner != TunerStatus.tuning && age >= _tuneShowsWithinMillis)) return true;
       if (connectedSession(uuid) case final AntennaTunerSession session) {
         try {
           session.stopTune();
           stopped = true;
+          return false;
         } catch (e, st) {
           ErrorReportingService.report(e, st, context: 'cat:stop-tune');
         }
       }
-    }
-    _tunesStarted.clear();
+      return true;
+    });
     return stopped;
   }
 

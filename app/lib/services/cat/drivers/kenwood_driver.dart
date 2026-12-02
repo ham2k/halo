@@ -100,6 +100,7 @@ class KenwoodSession
   @override
   final bool remote;
   bool? _remoteTransmitting;
+  late final _K4Tuner? _k4Tuner = isK4 ? _K4Tuner(_sink, _send, remote: remote) : null;
 
   @override
   bool get _transmitting => remote ? _remoteTransmitting == true : _telemetry.transmitting;
@@ -401,8 +402,6 @@ class KenwoodSession
       _reportTuner(null);
     },
   );
-
-  late final _K4Tuner? _k4Tuner = isK4 ? _K4Tuner(_sink, _send) : null;
 
   /// Every [kenwoodTunerReadEvery]th poll, first thing on a connection. The
   /// previous read is judged when the next falls due — by then its answer
@@ -817,10 +816,8 @@ class KenwoodSession
         final activity = _voice.activity;
         if (state == null || activity == null) return;
         _voicePollSays(going: activity.recording ? state.recording : state.playing);
-      case 'AT' when isK4:
-        _k4Tuner!.heardMode(command.params);
-      case 'TU' when isK4:
-        _k4Tuner!.heardTune(command.params);
+      case 'AT' || 'TU' when isK4 && _started:
+        _k4Tuner!.heard(command.command, command.params);
       case 'AC':
         // Never asked of the K4, whose command set is its own.
         if (isK4) return;
@@ -1119,10 +1116,7 @@ class KenwoodSession
   @override
   void setTuner({required bool inline}) {
     if (k3) return _setK3Tuner(inline);
-    if (_k4Tuner case final tuner?) {
-      if (_started && !_transmitting && !_keyedByUs) tuner.setInline(inline);
-      return;
-    }
+    if (isK4) return _setK4Tuner(inline);
     final flags = _tunerFlags;
     if (flags == null) return;
     _send(buildKenwoodSetTunerCommand(rxInline: flags.rxInline, inline: inline));
@@ -1148,21 +1142,9 @@ class KenwoodSession
   /// it does nothing.
   @override
   void stopTune() {
-    if (isK4) {
-      stopK4Tune(this);
-    } else if (!k3) {
-      setTuner(inline: true);
-    }
+    if (isK4) return stopK4Tune(this);
+    if (!k3) setTuner(inline: true);
   }
-
-  /// [owner] distinguishes the two secure receiver facades on a shared CAT link.
-  void startK4Tune(Object owner) {
-    final transmitting = remote ? _remoteTransmitting : _telemetry.known;
-    if (!_started || transmitting != false || _keyedByUs) return;
-    _k4Tuner?.start(owner);
-  }
-
-  void stopK4Tune(Object owner) => _k4Tuner?.stop(owner);
 
   /// Writes nothing until the radio has answered `AN` in [antennaDialect]'s
   /// shape, nothing while it is transmitting — no antenna relay moves under

@@ -56,17 +56,36 @@ has; the refusal stays up until the next power answer after that read.
 
 The USB, LAN and secure CAT pairings use `AT` to detect a KAT4 and read its
 Auto/Bypass mode. On R39 the mode remains in effect across band changes.
-PoLo keeps the last reported mode as the band or antenna changes. On a
+HaLo keeps the last reported mode as the band or antenna changes. On a
 secure connection Main and Sub share the transmitter's mode. The radio
 stores antenna matches separately by band and antenna.
 
-Switching between bypass and auto only changes `AT`. An explicit Tune
-uses `TU3` after the radio confirms auto mode and an idle transmitter.
-Stop and disconnect use `TU0` for a tune started by that session. The radio
-reports an ATU search separately from a plain TUNE or TUNE LP carrier, so
-PoLo can classify both kinds of transmission without taking control of a
-tune started at the radio. Tune start and stop still need verification on a
-physical K4.
+Switching between bypass and auto only changes `AT`, and the tuner keeps
+the mode the radio last reported until the radio answers the switch. An
+explicit Tune is offered whenever a KAT4 is fitted and uses `TU3` once the
+radio confirms an idle transmitter; from Bypass it sends `AT2` first, as the
+other Kenwoods' Tune puts their tuner in line. It is refused while HaLo's own
+CW or voice message is going, whose gaps read as receiving. Stop and
+disconnect use `TU0` for a tune started by that session, sent again on each
+Stop until the radio reads idle. The radio reports an ATU search separately
+from a plain TUNE or TUNE LP carrier, so HaLo can classify both kinds of
+transmission without taking control of a tune started at the radio.
+
+Each `TU3` and `TU0` is followed at once by a `TU` read, since the secure
+connection's AI4 never reports this client's own change; there the read adds
+`TQ`, as the radio does not report its own TUNE keying either. While any tune
+is requested or reported, HaLo reads again every three seconds until it reads
+idle, so a missed push cannot leave a tune, and the transmissions classed by
+it, running until disconnect. `TU` replies carry no request ID. Reads and
+commands are numbered as they go out; a reply that repeats the last state
+(or the first, at connecting) answers the oldest read still out, while one
+that changes it may be a push and answers none. A read unanswered for ten
+seconds counts as lost. The read sent with `TU3` may be answered before the
+radio acts on it, so only an idle answer to a later read releases a tune the
+radio never showed running. Tune start and stop, and
+`TU3` straight after `AT2`, still need verification on a physical K4. Until
+then, an `AT` or `TU` reply in another shape, and a `TU3` never read as
+tuning, are each noted once per connection in the developer readout.
 
 ## Keyers
 
