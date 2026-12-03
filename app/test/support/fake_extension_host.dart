@@ -165,7 +165,7 @@ class ExtensionServiceWithFakeHost extends ExtensionService {
 
   ExtensionServiceWithFakeHost([ExtensionHost? host]) : fakeHost = host ?? FakeExtensionHost() {
     // What the service sets on the host it starts.
-    if (fakeHost case final FakeExtensionHost fake) fake.argsFilter = markOperationArgs;
+    if (fakeHost case final FakeExtensionHost fake) fake.argsFilter = extensionOperationArgs;
   }
 
   @override

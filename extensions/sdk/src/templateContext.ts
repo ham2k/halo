@@ -56,9 +56,10 @@ export function dateValues(millis: number): Record<string, JSONValue> {
 
 /// The `op` namespace: the operation a template is rendering for.
 ///
-/// `station` is the field as the operator typed it, which may hold several
-/// comma-separated callsigns (halo_core's `Operation.stationCalls` splits the
-/// same field); `stations` is that list, so a template can name one or all.
+/// `station` is every station callsign, comma-separated as the host hands
+/// them over (halo_core's `operationForExtensions` joins app-polo's
+/// `stationCallPlusArray` into it); `stations` is that list, so a template can
+/// name one or all.
 /// `startAtMillisMin`/`startAtMillisMax` are COLUMNS on the operation row,
 /// not keys in its QSON `data`, and hooks are handed `data` (plus `uuid`) —
 /// so they are present only where a caller adds them deliberately. Callers

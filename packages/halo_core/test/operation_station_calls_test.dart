@@ -319,30 +319,78 @@ void main() {
       expect(segmented.segmentUses(1000, 'W8BKS'), isTrue);
     });
 
-    test('stay whole in a segment opened under them, which restates only the first', () {
-      // app-polo merges a segment row over the operation: a joined list there
-      // is one malformed call in its Cabrillo. Restated as stored, the
-      // segment has to read the other calls off the base instead.
+    test('stay with the segment opened under them when the operation moves on', () {
+      // app-polo merges a segment row over the operation, so the row states
+      // them in its shape: a joined list there is one malformed call in its
+      // Cabrillo. Restating only the first, the segment would read the
+      // others off the base, which lists the calls on the air NOW.
       final override = segmentOverrideOf(_polo);
       expect(override['stationCall'], 'K8ERS');
+      expect(override['stationCallPlusArray'], ['W8BKS']);
+      final later = {
+        ..._polo,
+        'stationCallPlusArray': ['N0ABC'],
+        'allStationCalls': 'K8ERS, N0ABC',
+        'stationCallPlus': 'K8ERS+1',
+      };
+      final segmented = SegmentedOperation.from(operation: later, qsos: [_break(2000, override)]);
+      expect(segmented.segmentUses(3000, 'W8BKS'), isTrue, reason: 'W8BKS was on the air in that stretch');
+      expect(segmented.segmentUses(3000, 'N0ABC'), isFalse, reason: 'N0ABC joined after it');
+    });
+
+    test("take the others off the operation in a segment that names its first call alone", () {
+      // Older builds restate only `stationCall` on an app-polo operation, and
+      // devices still running them keep writing such rows. Read as the whole
+      // list, every stretch after one would drop W8BKS from its files.
       final segmented = SegmentedOperation.from(
         operation: _polo,
         qsos: [
-          Qso(
-            uuid: 'b',
-            operationUuid: 'op',
-            data: {
-              'band': 'event',
-              'startAtMillis': 2000,
-              'event': {'event': 'break', 'operation': override},
-            },
-          ),
+          _break(2000, {'stationCall': 'K8ERS'}),
         ],
       );
-      expect(segmented.segmentUses(3000, 'W8BKS'), isTrue, reason: 'W8BKS was still on the air after the break');
+      expect(segmented.segmentUses(3000, 'W8BKS'), isTrue);
+    });
+
+    // An extension reads `stationCall` alone: handed app-polo's shape, it
+    // sees the first call, so a panel lists one station and a scorer counts
+    // the other operators' contacts as a guest's.
+    test('reach every hook joined, in the operation and in each segment', () {
+      final args = {
+        'operation': _polo,
+        'segments': [
+          {'fromMillis': 0, 'operation': _polo},
+        ],
+      };
+      final handed = operationArgsForExtensions(args, (_) => false);
+      expect((handed['operation'] as Map)['stationCall'], 'K8ERS, W8BKS');
+      expect((handed['segments'] as List).single['operation']['stationCall'], 'K8ERS, W8BKS');
+      final halo = operation('N0A,N0B').data;
+      final joined = {
+        'operation': halo,
+        'segments': [
+          {'fromMillis': 0, 'operation': halo},
+          {
+            'fromMillis': 1000,
+            'operation': {...halo, ...segmentOverrideOf(halo)},
+          },
+        ],
+      };
+      // A segment row states app-polo's keys as nulls; read as app-polo's
+      // shape, HaLo's own calls would be rebuilt on every hook call.
+      expect(identical(operationArgsForExtensions(joined, (_) => false), joined), isTrue, reason: 'the filter runs on every hook call');
     });
   });
 }
+
+Qso _break(int at, Map<String, dynamic> override) => Qso(
+  uuid: 'b$at',
+  operationUuid: 'op',
+  data: {
+    'band': 'event',
+    'startAtMillis': at,
+    'event': {'event': 'break', 'operation': override},
+  },
+);
 
 /// An operation as app-polo stores two station calls.
 const _polo = <String, dynamic>{

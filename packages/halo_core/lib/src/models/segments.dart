@@ -28,7 +28,8 @@ import 'models.dart';
 /// What a `start`/`break` row restates about the operation — polo's
 /// `captureOperationParameters`, plus the location keys HaLo carries
 /// (docs/design/locations.md: a grid without a coordinate must clear the
-/// pair, so `lat`/`lon` travel with `grid`) and the STATION CALL.
+/// pair, so `lat`/`lon` travel with `grid`) and the STATION CALLS: `stationCall`
+/// and the keys app-polo's shape keeps beside it ([poloStationCallKeys]).
 ///
 /// The call is here and not on the operation alone because a log that changes
 /// it has changed what is true from that point on, which is what a segment
@@ -42,7 +43,7 @@ import 'models.dart';
 /// segment, hands the key over and takes it back, none of which is a
 /// statement about the stretch. It lives on the operation, per position, and
 /// a contact records it as it is logged (`operation_operator.dart`).
-const segmentOverrideKeys = ['stationCall', 'refs', 'grid', 'gridSource', 'lat', 'lon', 'state', 'county'];
+const segmentOverrideKeys = ['stationCall', ...poloStationCallKeys, 'refs', 'grid', 'gridSource', 'lat', 'lon', 'state', 'county'];
 
 /// The override a new segment row carries for [operationData]. Every key is
 /// present, absent ones as explicit nulls: a segment is a complete statement
@@ -50,11 +51,11 @@ const segmentOverrideKeys = ['stationCall', 'refs', 'grid', 'gridSource', 'lat',
 /// operation — which is exactly what a stretch "with a grid but no exact
 /// fix" must not do.
 ///
-/// The station call goes in as stored. In an operation app-polo made that is
-/// its first call alone, and the segment still reads the other calls from the
-/// base operation (`stationCallsOfData`); app-polo merges this row over the
-/// operation, so a joined list here would be one malformed call in its
-/// exports.
+/// The station calls go in as stored, app-polo's keys with them: app-polo
+/// merges this row over the operation, so a joined list here would be one
+/// malformed call in its exports. A row naming `stationCall` without those
+/// keys, as older builds write on an app-polo operation, holds its first call
+/// alone and reads the others off the base operation.
 Map<String, dynamic> segmentOverrideOf(Map<String, dynamic> operationData) => {for (final key in segmentOverrideKeys) key: operationData[key]};
 
 /// Whether an edit from [before] to [after] changes anything a segment
@@ -202,8 +203,7 @@ class SegmentedOperation {
   ///
   /// A log that changed call at a `break` owes each call its own files, and
   /// reading only the base operation would offer the last one's alone. Within
-  /// ONE segment several calls are a multi-operator station (one comma-
-  /// separated field), and each of those still claims that segment's whole
+  /// ONE segment several calls are a multi-operator station, and each of those still claims that segment's whole
   /// log; ACROSS segments they are different stretches, and each call takes
   /// only the segments naming it.
   ///

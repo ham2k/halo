@@ -223,7 +223,7 @@ class CliHostCalls {
         // ruled out is answering as one the operator did NOT supply.
         final ours = operation['uuid'];
         if (ours != null && ours != uuid) return null;
-        return contestMarkedOperation({...operation, 'uuid': uuid}, isContestRefType);
+        return operationForExtensions({...operation, 'uuid': uuid}, isContestRefType);
 
       case 'listOperations':
         // The one operation the CLI was handed, as the app lists one; it is
@@ -244,7 +244,7 @@ class CliHostCalls {
         final starts = [for (final qso in qsos) ?asQsonNum(qso['startAtMillis'])?.toInt()]..sort();
         final userTitle = asQsonString(operation['userTitle']) ?? '';
         return [
-          contestMarkedOperation({
+          operationForExtensions({
             'uuid': operation['uuid'] ?? '',
             'stationCall': stationCallsOfData(operation).join(', '),
             'title': userTitle.isNotEmpty ? userTitle : (asQsonString(operation['title']) ?? ''),

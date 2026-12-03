@@ -738,7 +738,11 @@ mixin _ExtensionHookApi {
     var spotQso = qso;
     if (qso == null) {
       final spotCall = spotCallForSelfSpot(operation);
-      if (spotCall != operation['stationCall']) spotOperation = {...operation, 'stationCall': spotCall};
+      // Compared with the calls joined, and swapped in over them: beside
+      // app-polo's other calls, a spot call that is the first one alone — the
+      // others off the air — reads as all of them again.
+      final joined = withJoinedStationCalls(operation);
+      if (spotCall != joined['stationCall']) spotOperation = {...joined, 'stationCall': spotCall};
     } else {
       // Probed, not cast, like [spotCallForSelfSpot] above: this QSO blob
       // crossed the extension bridge, and a cast that throws here is outside
@@ -1291,20 +1295,22 @@ mixin _ExtensionHookApi {
     return memo.byType[type] ??= _refTypeOwnerInfo(type)?.category == 'contest';
   }
 
-  /// [operation] with each ref whose type a running `contest` extension
-  /// handles marked `contest: true`, and no other ([contestMarkedOperation]).
-  Map<String, dynamic> markContestRefs(Map<String, dynamic> operation) => contestMarkedOperation(operation, _isContestRefType);
+  /// [operation] as an extension is handed it ([operationForExtensions]),
+  /// with the contest refs of the extensions running here.
+  Map<String, dynamic> extensionOperation(Map<String, dynamic> operation) => operationForExtensions(operation, _isContestRefType);
 
-  /// A hook call's [args] with their operations' contest refs marked
-  /// ([contestMarkedArgs]) — the [ExtensionHost.argsFilter] every hook call
-  /// passes through.
-  Object? markOperationArgs(Object? args) {
+  /// A hook call's [args] with their operations as an extension is handed
+  /// them ([operationArgsForExtensions]) — the [ExtensionHost.argsFilter]
+  /// every hook call passes through.
+  Object? extensionOperationArgs(Object? args) {
     if (args is! Map<String, dynamic>) return args;
-    // A mark that cannot be made costs the call its mark, never the call.
+    // An operation that cannot be prepared reaches the hook as stored — its
+    // contest refs unmarked and app-polo's other calls unjoined — and never
+    // costs the call.
     try {
-      return contestMarkedArgs(args, _isContestRefType);
+      return operationArgsForExtensions(args, _isContestRefType);
     } catch (e, st) {
-      ErrorReportingService.report(e, st, context: 'extensions:contest-mark');
+      ErrorReportingService.report(e, st, context: 'extensions:operation-args');
       return args;
     }
   }

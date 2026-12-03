@@ -33,8 +33,8 @@ test("the At fields are ISO UTC, ready for the date filter", () => {
   assert.notEqual(renderTemplate("{{ ms | date: '%Y' }}", { ms: LATE_JULY_27 }), "2026")
 })
 
-// One comma-separated field here, `stationCall` + `stationCallPlusArray` in
-// app-polo (halo_core's Operation.stationCalls splits the same way). A
+// One comma-separated field, as the host hands it over whichever shape the
+// operation is stored in (halo_core's `operationForExtensions`). A
 // template that names one station and one that fans out over all of them both
 // have to work.
 test("op.call is op.station under the name qso.call has", () => {

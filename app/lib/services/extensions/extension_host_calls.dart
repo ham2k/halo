@@ -326,7 +326,7 @@ class _ExtensionHostCalls {
     final operation = await _service.operations?.get(uuid);
     // Same shape as qsonPayloadFor's `operation`: the QSON with `uuid`
     // folded in.
-    return operation == null ? null : _service.markContestRefs({...operation.data, 'uuid': operation.uuid});
+    return operation == null ? null : _service.extensionOperation({...operation.data, 'uuid': operation.uuid});
   }
 
   /// How many operations one `listOperations` call answers at most.
@@ -359,7 +359,7 @@ class _ExtensionHostCalls {
         : await operations.watchAll().first;
     return [
       for (final operation in list.take(limit))
-        _service.markContestRefs({
+        _service.extensionOperation({
           'uuid': operation.uuid,
           'stationCall': operation.stationCall,
           'title': operation.userTitle.isNotEmpty ? operation.userTitle : operation.title,

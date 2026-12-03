@@ -644,8 +644,8 @@ class ExtensionService
         developerMode: developerModeAtBoot,
       );
       // Every hook call's operation, whichever hook it goes to, carries its
-      // contest refs marked.
-      host.argsFilter = markOperationArgs;
+      // contest refs marked and every station call in `stationCall`.
+      host.argsFilter = extensionOperationArgs;
       // The quit began while this boot was in flight: install it now and the
       // VM's teardown gets a live isolate — and the exit's own wait for this
       // boot may already have timed out, so nothing else would dispose it.

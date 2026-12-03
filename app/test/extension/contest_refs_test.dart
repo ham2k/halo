@@ -94,7 +94,7 @@ void main() {
   test("each segment's operation has them marked too", () async {
     final extensions = _Installed(FakeExtensionHost())..debugLoadedExtensionKeys = {'ham2k-cqww', 'ham2k-pota'};
     final args =
-        extensions.markOperationArgs({
+        extensions.extensionOperationArgs({
               'segments': [
                 {
                   'fromMillis': 1,
@@ -125,14 +125,14 @@ void main() {
         {'fromMillis': 1, 'operation': operation},
       ],
     };
-    expect(identical(extensions.markOperationArgs(args), args), isTrue);
+    expect(identical(extensions.extensionOperationArgs(args), args), isTrue);
   });
 
   // Which types are a contest's is remembered between calls; an extension
   // started since must not be answered from what was running before.
   test('a contest extension started since is marked from then on', () {
     final extensions = _Installed(FakeExtensionHost())..debugLoadedExtensionKeys = {'ham2k-cqww', 'ham2k-pota'};
-    List<Object?> refs() => ((extensions.markOperationArgs({'operation': operation}) as Map)['operation'] as Map)['refs'] as List;
+    List<Object?> refs() => ((extensions.extensionOperationArgs({'operation': operation}) as Map)['operation'] as Map)['refs'] as List;
     expect(refs().last, {'type': 'naqp'});
     extensions.debugLoadedExtensionKeys = {'ham2k-cqww', 'ham2k-pota', 'ham2k-naqp'};
     expect(refs().last, {'type': 'naqp', 'contest': true});
@@ -143,7 +143,7 @@ void main() {
   test('a mark nothing running stands behind is taken away', () {
     final extensions = _Installed(FakeExtensionHost())..debugLoadedExtensionKeys = {'ham2k-pota'};
     final args =
-        extensions.markOperationArgs({
+        extensions.extensionOperationArgs({
               'operation': {
                 'refs': [
                   {'type': 'naqp', 'contest': true},
@@ -163,7 +163,7 @@ void main() {
   test('an untyped operation with nothing to mark comes back as itself', () {
     final extensions = _Installed(FakeExtensionHost())..debugLoadedExtensionKeys = {'ham2k-pota'};
     final args = <String, dynamic>{'operation': Map<dynamic, dynamic>.of(operation)};
-    expect(identical(extensions.markOperationArgs(args), args), isTrue);
+    expect(identical(extensions.extensionOperationArgs(args), args), isTrue);
   });
 
   // Every hook call passes through the filter: one that throws would cost
@@ -178,7 +178,7 @@ void main() {
         ],
       },
     };
-    expect(identical(extensions.markOperationArgs(args), args), isTrue);
+    expect(identical(extensions.extensionOperationArgs(args), args), isTrue);
   });
 
   // An extension reading the operation back must not find a park where it was

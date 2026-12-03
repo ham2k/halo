@@ -305,11 +305,13 @@ const poloStationCallKeys = ['stationCallPlusArray', 'allStationCalls', 'station
 
 /// [data] with every station call in `stationCall`, as HaLo writes the field,
 /// and app-polo's keys gone: the one shape a hook reads, whichever app made
-/// the operation. With app-polo's keys left in, a hook splitting
+/// the operation. [data] itself when those keys hold nothing, as a segment's
+/// explicit nulls do: rebuilt, HaLo's own list would come back re-spaced and
+/// a missing call as `''`. With app-polo's keys left in, a hook splitting
 /// `stationCall` sees its first call alone, and one reading both shapes
 /// counts the others twice.
 Map<String, dynamic> withJoinedStationCalls(Map<String, dynamic> data) {
-  if (!poloStationCallKeys.any(data.containsKey)) return data;
+  if (!poloStationCallKeys.any((key) => data[key] != null)) return data;
   return {
     for (final MapEntry(:key, :value) in data.entries)
       if (!poloStationCallKeys.contains(key)) key: value,
