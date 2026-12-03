@@ -195,8 +195,10 @@ class LoggingPanel extends StatefulWidget {
   final int findRequest;
 
   /// Bumped when message 1, the CQ, is keyed from its key on [radio]'s set:
-  /// that set's entry is wiped, with the wipe button's undo, and the keyboard
-  /// put in its Call (`LoggingControlsController.startCq`).
+  /// an empty entry there takes the keyboard to its Call, and while Run and
+  /// S&P are tracked at all (any `opStyleTracking` but never) so does a
+  /// spot's, wiped with the wipe button's undo
+  /// (`LoggingControlsController.startCq`).
   final ({int serial, String radio})? cqRequest;
 
   const LoggingPanel({
@@ -442,7 +444,9 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
       // After the frame: the wipe sets the controls' state, which may not
       // change while this panel builds.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) (cq.radio == 'B' ? _loggingControllerB : _loggingController).startCq();
+        if (!mounted) return;
+        final wipe = widget.services.settings.opStyleTracking != OpStyleTracking.never;
+        (cq.radio == 'B' ? _loggingControllerB : _loggingController).startCq(wipe: wipe);
       });
     }
     if (!identical(widget.suggestedQso, oldWidget.suggestedQso)) _suggestionSet = _so2r ? _so2rLink.active : 'A';

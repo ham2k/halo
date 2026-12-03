@@ -210,16 +210,16 @@ extension _WipeAndUndo on _LoggingControlsState {
   }
 
   /// Message 1 keyed from its key (F1): a CQ, so whoever answers is a new
-  /// contact. An entry a spot filled that the operator has not changed is
-  /// wiped as the wipe button does, undo and all, and an empty one just takes
-  /// the keyboard to Call. Anything the operator typed or changed is theirs:
-  /// the entry, and where the keyboard is, are left as they are. So is a
-  /// logged contact open for editing.
-  void _startCq() {
+  /// contact. With [wipe], an entry a spot filled that the operator has not
+  /// changed is wiped as the wipe button does, undo and all; an empty one
+  /// just takes the keyboard to Call. Anything the operator typed or changed
+  /// is theirs: the entry, and where the keyboard is, are left as they are.
+  /// So is a logged contact open for editing.
+  void _startCq({required bool wipe}) {
     if (widget.session.editingQso != null || _fieldsLocked) return;
     if (!_draft.hasComposedValues) {
       _callFocus.requestFocus();
-    } else if (_isUntouchedSuggestion) {
+    } else if (wipe && _isUntouchedSuggestion) {
       _handleWipeTap();
     }
   }

@@ -1218,8 +1218,9 @@ A change of the tracking is a change of style to whatever listens for one.
   - **Message 1 keyed is Run**: a CQ, from F1, ESM, a repeat or a voice
     memory 1, CW or Phone. Where it is keyed becomes the *run frequency*,
     taken again on every CQ so a run nudged off QRM keeps up.
-  - **Leaving the run frequency is S&P** — the same QSY that wipes an entry
-    (`Vfo.movedOffOf`: another mode or band, or more than 200 Hz in CW and
+  - **Leaving the run frequency is S&P** — the same move that wipes an
+    entry (`Vfo.movedOffOf`, FM channels above 6 m included, which an entry
+    follows: another mode or band, or more than 200 Hz in CW and
     digital and 1 kHz in phone), measured from the run frequency so a run
     walked off in steps adds up to one turn of the knob. A radio's readings
     while it transmits are not read: working split, a rig reports where it
@@ -1791,8 +1792,13 @@ through the CAT server, a frequency, band or mode command typed into the call
 field. The entry's own surfaces are the exception — the Radio control's
 Frequency, Band and Mode and the More pane edit the contact, so they move
 where it is measured from instead, as does a spot that fills the entry and
-tunes the radio for it. Like the operator's own wipe it leaves manual time
-entry, back to the live clock, and its undo goes back into it; unlike it, it
+tunes the radio for it. A move from one FM channel above 6 m to another is
+no QSY either: an FM contact there starts on a calling frequency and moves to
+a working channel, both stations together, so the new channel becomes the
+start. SSB, CW and digital above 6 m keep the rule, being worked as HF is, and
+so does a move out of FM or down onto 6 m or HF. Like the operator's own wipe
+it leaves manual time entry, back to the live clock, and its undo goes back
+into it; unlike it, it
 leaves the command line's message alone. Focus goes back to the callsign
 field only from another of the set's main fields, where the next station is
 what the operator will type: anywhere else — the other SO2R set, the log, an
@@ -1801,10 +1807,12 @@ radio, not the panel.
 
 **Message 1 keyed from its key starts a new entry.** F1 (or whatever key
 message 1 is bound to, a MIDI controller's included) is a CQ, and whoever
-answers it is a new contact. An entry a spot filled, still exactly as the
-spot left it, is wiped as the set's wipe button wipes it, undo and all, and
-the keyboard goes to its callsign field; an empty entry just takes the
-keyboard there. An entry the operator typed or changed anything in is
+answers it is a new contact. An empty entry takes the keyboard to its
+callsign field. While Run and S&P are tracked at all (the tracking setting
+anything but never), so does an entry a spot filled, still exactly as the
+spot left it, wiped as the set's wipe button wipes it, undo and all; with
+tracking off it is left as it is, the keyboard with it, since F1 then calls
+the spotted station rather than starting a run. An entry the operator typed or changed anything in is
 theirs, and is left as it is, the keyboard with it: what a lookup or a
 guess filled in after the spot does not count as a change, anything the
 operator did does. A logged contact open for editing is left as it is. Only the key does this: a

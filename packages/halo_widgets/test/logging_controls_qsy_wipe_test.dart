@@ -95,7 +95,7 @@ void main() {
       field(tester, 'Rcvd').focusNode!.requestFocus();
       await tester.pump();
 
-      controller.startCq();
+      controller.startCq(wipe: true);
       await tester.pump();
       // Left standing, whoever answers the CQ is typed beside a station the operator has moved on from.
       expect(field(tester, 'Their call').controller!.text, isEmpty);
@@ -105,13 +105,25 @@ void main() {
       expect(field(tester, 'Their call').controller!.text, 'W1AW', reason: 'a CQ keyed by mistake costs nothing');
     });
 
+    testWidgets('leaves a spotted entry standing while Run and S&P are not tracked, keyboard and all', (tester) async {
+      await spotted(tester, 'W1AW');
+      field(tester, 'Rcvd').focusNode!.requestFocus();
+      await tester.pump();
+
+      controller.startCq(wipe: false);
+      await tester.pump();
+      // An operator who never asked for Run tracking keys F1 to call the spotted station, not to start a run.
+      expect(field(tester, 'Their call').controller!.text, 'W1AW');
+      expect(field(tester, 'Rcvd').focusNode!.hasFocus, isTrue);
+    });
+
     testWidgets('leaves an entry the operator typed, and the keyboard where it is', (tester) async {
       await tester.pumpWidget(host(session: LoggingSession(controller: controller)));
       await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
       field(tester, 'Rcvd').focusNode!.requestFocus();
       await tester.pump();
 
-      controller.startCq();
+      controller.startCq(wipe: true);
       await tester.pump();
       // What the operator typed is theirs: a CQ keyed over it never costs them the call being copied.
       expect(field(tester, 'Their call').controller!.text, 'W1AW');
@@ -123,7 +135,7 @@ void main() {
       await tester.enterText(find.widgetWithText(TextField, 'Rcvd'), '57');
       await tester.pump();
 
-      controller.startCq();
+      controller.startCq(wipe: true);
       await tester.pump();
       // The call alone still reads as the spot's: a check on the call only wipes a copied report.
       expect(field(tester, 'Their call').controller!.text, 'W1AW');
@@ -135,7 +147,8 @@ void main() {
       field(tester, 'Rcvd').focusNode!.requestFocus();
       await tester.pump();
 
-      controller.startCq();
+      // Not wiping: Call is where the CQ's answer goes whether or not Run and S&P are tracked.
+      controller.startCq(wipe: false);
       await tester.pump();
       expect(field(tester, 'Their call').focusNode!.hasFocus, isTrue);
       expect(find.byIcon(MdiIcons.undo), findsNothing, reason: 'an empty entry leaves nothing to undo');
@@ -170,6 +183,48 @@ void main() {
 
     // 500 Hz is inside a phone tolerance, so this fails if CW is held to it.
     await tune(tester, freq: 14030.5);
+    expect(textOf(tester, 'Their call'), isEmpty);
+  });
+
+  testWidgets('FM above 6 m moves to a working channel with the entry, and leaving FM or VHF is a QSY again', (tester) async {
+    tunedRadio.setVfo('vfoA', freq: 146520, mode: 'FM');
+    await tester.pumpWidget(host());
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+    await tester.pump();
+
+    // The calling frequency to a simplex channel: the stations moved together, and the contact is the same one.
+    await tune(tester, freq: 146550);
+    expect(textOf(tester, 'Their call'), 'W1AW');
+    await tune(tester, freq: 446000);
+    expect(textOf(tester, 'Their call'), 'W1AW');
+
+    // Down to HF the station is not on the channel: logged as it stands, the contact goes on 20 m.
+    await tune(tester, freq: 14074, mode: 'USB');
+    expect(textOf(tester, 'Their call'), isEmpty);
+    await tester.tap(find.byIcon(MdiIcons.undo));
+    await tester.pump();
+    expect(tunedRadio.vfoA.freq, 446000, reason: 'undo goes back to the working channel, not the calling frequency');
+  });
+
+  testWidgets('SSB above 6 m is held to the QSY rule', (tester) async {
+    tunedRadio.setVfo('vfoA', freq: 144200, mode: 'USB');
+    await tester.pumpWidget(host());
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+    await tester.pump();
+
+    // Weak-signal search and pounce works the band as HF does: the next station is another contact.
+    await tune(tester, freq: 144230);
+    expect(textOf(tester, 'Their call'), isEmpty);
+  });
+
+  testWidgets('an FM entry above 6 m switched to SSB on its channel is wiped', (tester) async {
+    tunedRadio.setVfo('vfoA', freq: 146550, mode: 'FM');
+    await tester.pumpWidget(host());
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+    await tester.pump();
+
+    // Both ends must be FM channels: a check on the start alone lets the entry ride into SSB.
+    await tune(tester, mode: 'USB');
     expect(textOf(tester, 'Their call'), isEmpty);
   });
 

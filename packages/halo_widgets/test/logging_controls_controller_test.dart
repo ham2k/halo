@@ -28,7 +28,7 @@ void main() {
     expect(() => controller.openControl('radio'), returnsNormally);
     expect(controller.takeEntry(), isNull);
     expect(() => controller.putEntry(const LoggingEntry(data: {}, guesses: (forCall: null, guessed: []))), returnsNormally);
-    expect(() => controller.startCq(), returnsNormally);
+    expect(() => controller.startCq(wipe: true), returnsNormally);
 
     String? field;
     String? value;
@@ -57,7 +57,7 @@ void main() {
       openControl: (key) => opened = key,
       takeEntry: () => entry,
       putEntry: (e) => put = e,
-      startCq: () => cq = true,
+      startCq: ({required wipe}) => cq = wipe,
     );
 
     expect(controller.isAttached, isTrue);
@@ -90,8 +90,11 @@ void main() {
     controller.putEntry(entry);
     expect(put, same(entry));
     // F1's CQ, which the host sends to the set the operator keyed it on.
-    controller.startCq();
+    controller.startCq(wipe: true);
     expect(cq, isTrue);
+    // Forwarded as given: a host that never tracks Run must not have its spot entries wiped.
+    controller.startCq(wipe: false);
+    expect(cq, isFalse);
 
     controller.detach();
     expect(controller.isAttached, isFalse);

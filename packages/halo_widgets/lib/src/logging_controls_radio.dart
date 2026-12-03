@@ -187,8 +187,9 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
   /// The VFO the entry being composed was started on — what a QSY is
   /// measured from ([qsyFromStart]), and what undoing the wipe it causes
   /// tunes back to. Taken again whenever nothing is composed, whenever the
-  /// panel seeds from the VFO ([adoptVfo]), and on every write the entry
-  /// makes itself ([_writeVfo]).
+  /// panel seeds from the VFO ([adoptVfo]), on every write the entry makes
+  /// itself ([_writeVfo]), and on every move between FM channels above 6 m
+  /// ([_fmChannel]).
   Vfo? _startVfo;
 
   /// True while the entry is writing the VFO itself, whose notification
@@ -636,8 +637,9 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
   /// The VFO the entry was started on, when the VFO has since moved off it
   /// ([Vfo.movedOffOf]) — a QSY, which takes the operator to another
   /// station. Null when it has not. With nothing [composing], while the
-  /// entry is writing the VFO itself, or while the rig is settling
-  /// ([_settling]), the VFO is taken as the start instead. While
+  /// entry is writing the VFO itself, while the rig is settling
+  /// ([_settling]), or on a move from one FM channel above 6 m to another
+  /// ([_fmChannel]), the VFO is taken as the start instead. While
   /// transmitting it is neither: working split, a rig reports the frequency
   /// it is sending on, and the reading after it unkeys says where it went.
   ///
@@ -651,12 +653,27 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
     if (status.connected && !radio.radioConnected) settle();
     if (vfo == null || status.transmitting) return null;
     final start = _startVfo;
-    if (!composing || _writingVfo || _settling != null || start == null) {
+    if (!composing || _writingVfo || _settling != null || start == null || (_fmChannel(start) && _fmChannel(vfo))) {
       _startVfo = vfo;
       return null;
     }
     return vfo.movedOffOf(start) ? start : null;
   }
+
+  /// Whether [vfo] is on an FM channel above 6 m, where a contact starts on a
+  /// calling frequency and finishes on a working channel the two stations
+  /// move to together: a move between two such channels is the same contact.
+  /// SSB, CW and digital work above 6 m is held to the QSY rule, as a move
+  /// out of FM or down to 6 m and HF is.
+  static bool _fmChannel(Vfo vfo) {
+    if (bandModeFamily(vfo.mode) != 'FM') return false;
+    final freq = vfo.freq;
+    if (freq != null) return freq > _sixMetres.maxKHz;
+    // An unknown band (-1) is held to the QSY rule.
+    return bands.indexWhere((b) => b.name == vfo.band) > bands.indexOf(_sixMetres);
+  }
+
+  static final _sixMetres = bands.firstWhere((b) => b.name == '6m');
 
   /// Re-baselines the frequency edit detector. Call wherever the field is
   /// written by something other than the operator, or the next bare cursor
