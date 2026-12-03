@@ -25,7 +25,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import 'udp_datagram.dart';
@@ -33,9 +32,9 @@ import 'udp_datagram.dart';
 /// Datagrams arriving on [port], for as long as the subscription lives,
 /// joining each of [groups] that is a multicast group
 /// (224.0.0.0–239.255.255.255) as it arrives — a unicast or broadcast
-/// address is received by the plain bind alone. A group joined stays joined
-/// until the subscription ends, and is joined again on the device's
-/// networks each time they change (checked every [networkCheck]).
+/// address is received by the plain bind alone. Until the subscription ends,
+/// each group follows the device's networks, retrying missing memberships
+/// every [networkCheck].
 ///
 /// Errors are reported on the stream rather than thrown — same contract as
 /// [udpBroadcastDatagrams] in udp_broadcast_io.dart, and for the same
@@ -54,6 +53,7 @@ Stream<UdpDatagram> udpMulticastDatagrams({
   bool unicast = false,
   @visibleForTesting Duration networkCheck = const Duration(seconds: 10),
   @visibleForTesting Future<List<NetworkInterface>> Function() listInterfaces = _listInterfaces,
+  @visibleForTesting Future<RawDatagramSocket> Function(int) bindSocket = _bind,
 }) {
   RawDatagramSocket? socket;
   StreamSubscription<String>? joins;
@@ -66,7 +66,7 @@ Stream<UdpDatagram> udpMulticastDatagrams({
       final RawDatagramSocket bound;
       try {
         final alone = !unicast || await _isFree(port);
-        bound = await _bind(port);
+        bound = await bindSocket(port);
         if (!alone) {
           bound.close();
           throw PortShared(port);
@@ -105,62 +105,62 @@ Stream<UdpDatagram> udpMulticastDatagrams({
         onError: controller.addError,
         onDone: controller.close,
       );
-      Future<List<NetworkInterface>>? interfaces;
-      final joined = <InternetAddress>[];
-      void join(InternetAddress group, List<NetworkInterface> listed) {
+      Map<_InterfaceKey, NetworkInterface>? interfaces;
+      final memberships = <InternetAddress, _MulticastMemberships>{};
+      void reconcile(_MulticastMemberships group, Map<_InterfaceKey, NetworkInterface> desired, {bool requested = false, bool networksChanged = false}) {
+        final reportFailure = requested || networksChanged || group.isJoined;
         try {
-          joinMulticastOnEach(bound, group, listed);
+          group.reconcile(desired, networksChanged: networksChanged);
         } catch (e, st) {
-          if (!controller.isClosed) controller.addError(MulticastJoinRefused(group.address, e), st);
+          if (reportFailure) controller.addError(MulticastJoinRefused(group.address.address, e), st);
         }
       }
 
-      // A membership is made on the networks there are when it is joined:
-      // one the device joins later (another Wi-Fi, a cable, a VPN) hears
-      // nothing sent to the group until it is joined there too, and nothing
-      // says when that happens. Memberships are dropped and made again
-      // rather than added to, since a network that came back may still hold
-      // the old one, which refuses a second join.
+      // Group requests and polling reconcile synchronously once a snapshot
+      // is available. A slow enumeration cannot overlap another one.
       var checking = false;
-      Future<void> rejoinOnNewNetworks() async {
+      Future<void> checkNetworks() async {
         if (checking) return;
         checking = true;
         try {
-          final List<NetworkInterface> now;
+          final before = interfaces;
+          List<NetworkInterface> listed;
           try {
-            now = await listInterfaces();
+            listed = await listInterfaces();
           } on SocketException catch (e) {
             debugPrint('[udp-multicast] cannot list interfaces: $e');
-            return;
+            // An initial failure still allows the default-interface join.
+            // A failed poll says nothing about memberships already in use.
+            if (before != null) return;
+            listed = const [];
           }
-          final before = await interfaces;
-          if (cancelled || before == null || _sameNetworks(before, now)) return;
-          debugPrint('[udp-multicast] networks changed: joining ${joined.map((group) => group.address).join(', ')} again');
-          interfaces = Future.value(now);
-          for (final group in joined) {
-            _leaveEach(bound, group, before);
-            join(group, now);
+          if (cancelled || controller.isClosed) return;
+          final now = {for (final interface in listed) _interfaceKey(interface): interface};
+          final networksChanged = before != null && (before.length != now.length || !before.keys.every(now.containsKey));
+          interfaces = now;
+          for (final group in memberships.values) {
+            reconcile(group, now, requested: before == null, networksChanged: networksChanged);
           }
         } finally {
           checking = false;
         }
       }
 
-      joins = groups.where(isMulticastAddress).listen((address) async {
+      joins = groups.where(isMulticastAddress).listen((address) {
+        if (cancelled || controller.isClosed) return;
         // Unlike a broadcast or unicast bind, multicast delivers nothing
         // until the socket explicitly joins the group.
-        try {
-          final listed = await (interfaces ??= _interfacesToJoin(listInterfaces));
-          // Cancelled during the enumeration: `onCancel` has closed the socket.
-          if (cancelled) return;
-          final group = InternetAddress(address);
-          // Kept even when the join is refused: a network that comes up
-          // later is where it may succeed.
-          joined.add(group);
-          networkWatch ??= Timer.periodic(networkCheck, (_) => unawaited(rejoinOnNewNetworks()));
-          joinMulticastOnEach(bound, group, listed);
-        } catch (e, st) {
-          if (!controller.isClosed) controller.addError(MulticastJoinRefused(address, e), st);
+        final group = InternetAddress.tryParse(address);
+        if (group == null) {
+          controller.addError(MulticastJoinRefused(address, FormatException('Invalid Internet address', address)));
+          return;
+        }
+        final membership = memberships.putIfAbsent(group, () => _MulticastMemberships(bound, group));
+        final listed = interfaces;
+        if (listed != null && !membership.isJoined) reconcile(membership, listed, requested: true);
+        if (networkWatch == null) {
+          networkWatch = Timer.periodic(networkCheck, (_) => unawaited(checkNetworks()));
+          unawaited(checkNetworks());
         }
       });
     },
@@ -176,79 +176,114 @@ Stream<UdpDatagram> udpMulticastDatagrams({
   return controller.stream;
 }
 
-/// Every IPv4 interface — the loop-back one and link-local-only ones (a
-/// laptop cabled straight to a radio's network, no DHCP) included. Empty
-/// when the system refuses to enumerate them, which [joinMulticastOnEach]
-/// reads as "the kernel's default interface".
-Future<List<NetworkInterface>> _interfacesToJoin(Future<List<NetworkInterface>> Function() list) async {
-  try {
-    return await list();
-  } on SocketException catch (e) {
-    debugPrint('[udp-multicast] cannot list interfaces: $e');
-    return const [];
-  }
-}
-
+/// Includes loopback and link-local networks, such as a laptop cabled
+/// directly to a radio without DHCP.
 Future<List<NetworkInterface>> _listInterfaces() => NetworkInterface.list(includeLoopback: true, includeLinkLocal: true, type: InternetAddressType.IPv4);
 
-/// Whether two listings show the same networks: the same interfaces, with
-/// the same addresses. A new Wi-Fi network shows as a new address on the
-/// same interface.
-bool _sameNetworks(List<NetworkInterface> a, List<NetworkInterface> b) {
-  List<String> networks(List<NetworkInterface> interfaces) => [
-    for (final interface in interfaces) '${interface.name} ${[for (final address in interface.addresses) address.address].join(',')}',
+typedef _InterfaceKey = ({int index, String addresses});
+
+// An interface can move to another network without changing index.
+_InterfaceKey _interfaceKey(NetworkInterface interface) {
+  final addresses = [
+    for (final address in interface.addresses)
+      if (address.type == InternetAddressType.IPv4) address.address,
   ]..sort();
-  return const ListEquality<String>().equals(networks(a), networks(b));
+  return (index: interface.index, addresses: addresses.join(','));
 }
 
-/// Drops [group]'s memberships on [interfaces], and the default-interface
-/// one. A membership whose network is gone, or that was never made, is
-/// refused, which is what dropping it wanted anyway.
-void _leaveEach(RawDatagramSocket socket, InternetAddress group, List<NetworkInterface> interfaces) {
-  for (final interface in [...interfaces, null]) {
-    try {
-      socket.leaveMulticast(group, interface);
-    } on SocketException {
-      // Not a member there.
-    } on OSError {
-      // Not a member there.
-    }
+void _leaveInterface(RawDatagramSocket socket, InternetAddress group, NetworkInterface interface) {
+  if (Platform.isMacOS || Platform.isIOS) {
+    // Darwin's address-based drop can match another membership once that
+    // address is gone. MCAST_LEAVE_GROUP takes an interface index and
+    // fails if it no longer exists (netinet/in.h, packed struct group_req).
+    const mcastLeaveGroup = 81;
+    const afInet = 2;
+    final request = ByteData(4 + 128)
+      ..setUint32(0, interface.index, Endian.host)
+      ..setUint8(4, 16) // sockaddr_in length
+      ..setUint8(5, afInet);
+    final bytes = request.buffer.asUint8List();
+    bytes.setRange(8, 12, group.rawAddress);
+    socket.setRawOption(RawSocketOption(RawSocketOption.levelIPv4, mcastLeaveGroup, bytes));
+  } else {
+    socket.leaveMulticast(group, interface);
   }
 }
 
-/// Joins [group] on each of [interfaces]. Membership is per interface: a
-/// datagram the sender puts on lo0 (the interface WSJT-X's "Outgoing
-/// interfaces" list ticks by default, and the one multicast path macOS's
-/// Local Network privacy never gates) reaches only a socket joined on lo0,
-/// and one sent on the LAN interface only a socket joined there. So the
-/// listener joins every attached network, where a bare `joinMulticast(group)`
-/// covers the default route's alone — a stranger's WSJT-X on a club LAN or a
-/// VPN is thereby heard too, which is acceptable because no device's
-/// contacts reach a log until the operator switches that device on
-/// (`InboundQsoListenerService.addingTo`). An interface that
-/// refuses (a VPN tunnel, a Linux `lo` without multicast enabled) is
-/// skipped. When none
-/// accepted — or there were none to try — the bare join is the fallback, and
-/// its failure is the one that propagates: that error says something about
-/// the platform (iOS without the multicast entitlement), not about whichever
-/// interface happened to be listed last.
-@visibleForTesting
-void joinMulticastOnEach(RawDatagramSocket socket, InternetAddress group, List<NetworkInterface> interfaces) {
-  var joined = 0;
-  void refused(NetworkInterface interface, Object e) => debugPrint('[udp-multicast] join ${group.address} on ${interface.name} refused: $e');
-  for (final interface in interfaces) {
-    // The native join throws OSError; the Dart side throws SocketException
-    // (an interface with no address of the group's family, a closed socket).
+/// A loopback send (WSJT-X's default outgoing interface) and a LAN send
+/// each need membership on their own interface. Joining only the kernel's
+/// default route can miss one of them even though the join succeeded.
+class _MulticastMemberships {
+  final RawDatagramSocket socket;
+  final InternetAddress address;
+  final _joined = <_InterfaceKey, NetworkInterface>{};
+  var _defaultJoined = false;
+  var _refreshDefault = false;
+
+  _MulticastMemberships(this.socket, this.address);
+
+  bool get isJoined => _joined.isNotEmpty || _defaultJoined;
+
+  void reconcile(Map<_InterfaceKey, NetworkInterface> desired, {required bool networksChanged}) {
+    if (_defaultJoined) {
+      _refreshDefault = _refreshDefault || networksChanged || desired.values.any(_probeInterface);
+      if (!_refreshDefault || !_leave()) return;
+      _defaultJoined = false;
+      _refreshDefault = false;
+    }
+    _joined.removeWhere((key, interface) {
+      if (desired.containsKey(key)) return false;
+      _leave(interface);
+      return true;
+    });
+    for (final MapEntry(:key, value: interface) in desired.entries) {
+      if (!_joined.containsKey(key) && _join(interface)) _joined[key] = interface;
+    }
+    // With no explicit membership, the default route may still work.
+    // Its error is the one that matters when the whole group is refused.
+    if (_joined.isEmpty) {
+      socket.joinMulticast(address);
+      _defaultJoined = true;
+    }
+  }
+
+  bool _probeInterface(NetworkInterface interface) {
+    if (!_join(interface)) return false;
+    // A bare leave can drop any membership for the group. Undo the probe
+    // first so the fallback is the sole membership when we drop it.
+    _leave(interface);
+    return true;
+  }
+
+  bool _join(NetworkInterface interface) {
     try {
-      socket.joinMulticast(group, interface);
-      joined++;
+      socket.joinMulticast(address, interface);
+      return true;
     } on SocketException catch (e) {
-      refused(interface, e);
+      debugPrint('[udp-multicast] join ${address.address} on ${interface.name} refused: $e');
     } on OSError catch (e) {
-      refused(interface, e);
+      debugPrint('[udp-multicast] join ${address.address} on ${interface.name} refused: $e');
     }
+    return false;
   }
-  if (joined == 0) socket.joinMulticast(group);
+
+  bool _leave([NetworkInterface? interface]) {
+    try {
+      if (interface == null) {
+        socket.leaveMulticast(address);
+      } else {
+        _leaveInterface(socket, address, interface);
+      }
+    } on SocketException {
+      // The network may already be gone.
+    } on OSError catch (e) {
+      // Linux can refuse to drop a default membership while there is no
+      // route, even if that membership is still on the socket.
+      const noDevice = 19; // ENODEV
+      if (interface == null && e.errorCode == noDevice) return false;
+    }
+    return true;
+  }
 }
 
 /// Whether no other socket is bound to [port]: one that shares it refuses
