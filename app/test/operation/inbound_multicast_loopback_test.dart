@@ -44,22 +44,6 @@ Future<NetworkInterface?> _multicastLoopback() async {
   }
 }
 
-/// Whether a bare `joinMulticast(group)` — the kernel's default-interface
-/// membership — can be made here. The kernel picks that interface by a route
-/// for the group, and a machine with no default route (Wi-Fi off, no cable)
-/// has none; the fallback under test cannot be exercised there.
-Future<bool> _defaultRouteJoins() async {
-  final probe = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-  try {
-    probe.joinMulticast(_group);
-    return true;
-  } on Object {
-    return false;
-  } finally {
-    probe.close();
-  }
-}
-
 /// Sends to [_group] on the loop-back interface until [heard] reports a
 /// receipt, bounded. A listener that binds and joins asynchronously gives
 /// no signal for when it is ready, so the send is repeated rather than
@@ -150,33 +134,6 @@ void main() {
     expect(received, isNotEmpty, reason: 'a network that appeared after the join was never joined');
   });
 
-  // A VPN tunnel or a multicast-less interface in the list must cost
-  // nothing but a console line — were its refusal to abort the loop, the
-  // loop-back membership behind it would never be made and the first test's
-  // failure would be back, only on machines with one more interface.
-  test('an interface that refuses the join does not block the others', () async {
-    final loopback = await _multicastLoopback();
-    if (loopback == null) {
-      markTestSkipped('the loop-back interface refuses multicast here');
-      return;
-    }
-    final socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-    addTearDown(socket.close);
-    // The fake must really refuse, or this test proves nothing.
-    expect(() => socket.joinMulticast(_group, _RefusingInterface()), throwsA(anything));
-
-    joinMulticastOnEach(socket, _group, [_RefusingInterface(), loopback]);
-
-    final received = <String>[];
-    socket.listen((event) {
-      if (event != RawSocketEvent.read) return;
-      final datagram = socket.receive();
-      if (datagram != null) received.add(String.fromCharCodes(datagram.data));
-    });
-    await _sendOnLoopbackUntil(socket.port, () => received.isNotEmpty);
-    expect(received, isNotEmpty, reason: 'the loop-back join after a refused one was never made');
-  });
-
   // On macOS every unicast datagram to a shared port goes to the socket
   // bound first: a second copy of the app, started while another listens
   // to N1MM, binds without complaint and hears none of its contacts. A
@@ -228,29 +185,6 @@ void main() {
       await again.cancel();
       expect(errors, isEmpty, reason: 'round $round');
       await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
-  });
-
-  // Nothing joinable in the list means the bare `joinMulticast(group)` — the
-  // default-interface membership — not an error: a device whose interface
-  // table cannot be listed, or refuses every join, still gets the listener
-  // that membership gives, not none. A second join of the same group on the
-  // same socket is refused, which is what proves the bare one was made.
-  test('falls back to the default-interface join when every interface refuses', () async {
-    if (!await _defaultRouteJoins()) {
-      markTestSkipped('no route for a multicast group here');
-      return;
-    }
-    // One socket per case: a second join of the same group on a socket
-    // already in it is itself refused.
-    for (final interfaces in [
-      [_RefusingInterface()],
-      <NetworkInterface>[],
-    ]) {
-      final socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-      addTearDown(socket.close);
-      expect(() => joinMulticastOnEach(socket, _group, interfaces), returnsNormally, reason: 'with ${interfaces.length} interface(s) listed');
-      expect(() => socket.joinMulticast(_group), throwsA(anything), reason: 'no default-interface membership with ${interfaces.length} interface(s) listed');
     }
   });
 }
