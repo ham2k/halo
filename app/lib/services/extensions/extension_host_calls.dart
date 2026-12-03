@@ -212,10 +212,7 @@ class _ExtensionHostCalls {
       // experiment ships ungated check per-call, rather than hiding at
       // the whole-extension `manifest.experiments` grain (which would
       // also gate every other hook the same extension registers).
-      'enabledExperiments': [
-        for (final entry in (_service.settings?.experimentStates ?? const {}).entries)
-          if (entry.value is Map && (entry.value as Map)['enabled'] == true) entry.key,
-      ],
+      'enabledExperiments': _service.settings?.enabledExperiments ?? const <String>[],
       // The catalog itself, so a hook can resolve a typed key-or-alias
       // to one of those keys (the EXP preview says "Enable"/"Disable"
       // rather than "Toggle"). Private entries included: EXP accepts them.

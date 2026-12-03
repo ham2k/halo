@@ -7,6 +7,10 @@
 #     aliases: [spot, light]  # extra words the EXP command accepts
 #     private: true           # optional — EXP still works, but the entry is
 #                             # not listed in the Experiments screen
+#     default: true           # optional — on until the operator turns it
+#                             # off; a stored on/off always wins. List it
+#                             # (not private), or the Experiments screen
+#                             # hides the switch that turns it off.
 #
 # Removing an entry here does NOT delete its persisted state — a user who
 # had it enabled gets it back if the entry returns.
@@ -56,12 +60,12 @@ experiments:
     aliases: [hunt]
     private: true
   # MapLibre's own engine for the Map tab on macOS, drawn into a Flutter
-  # texture instead of GL JS in a webview. Needs a local build of the
-  # MapLibre C library beside the repo, so private while it is a spike.
+  # texture instead of GL JS in a webview. On by default, and still an
+  # experiment so that turning it off brings the webview back.
   - key: nativemap
     name: Native Map
     description: Draw the map with MapLibre's own engine instead of a web view.
-    private: true
+    default: true
   # Direct device-to-device sync over the local network (HALO-310): the Peer
   # Devices settings panel, and everything under it. With this off nothing
   # binds a socket, nothing is announced, and this device is invisible to

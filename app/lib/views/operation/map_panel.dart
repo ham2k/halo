@@ -8,8 +8,8 @@
 // black circle per station QTH, and a great-circle line connecting each QSO
 // back to its QTH — then picks a rendering backend:
 //   - macOS/Windows/iOS/Android: MapboxWebviewMapView (MapLibre GL JS in a
-//     webview). On macOS, EXP nativemap swaps in NativeMapView, MapLibre's
-//     own engine, whose C library is built for macOS only so far.
+//     webview). On macOS, NativeMapView draws instead, MapLibre's own
+//     engine, unless EXP nativemap (on by default) is turned off.
 //   - Web: MapboxWebMapView (MapLibre GL JS on a platform-view div)
 //   - Linux, or Windows where no WebView2 environment can be created:
 //     OsmMapView (flutter_map/OSM), the backend every platform can render.

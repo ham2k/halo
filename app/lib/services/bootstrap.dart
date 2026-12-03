@@ -54,6 +54,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 
 import '../config/dev_flags.dart';
 import '../config/device_identity.dart';
+import '../config/experiments.dart' show loadExperimentsOnByDefault;
 import '../config/navigation.dart';
 import 'app_exit.dart';
 import 'halo_services.dart';
@@ -168,7 +169,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
       return (name: '', description: '');
     },
   );
-  final settings = await SettingsService.load();
+  final settings = await SettingsService.load(experimentsOnByDefault: await loadExperimentsOnByDefault());
   unawaited(earlyForceDisabled.then((early) => keepForceDisabledFromBoot(settings, early)));
   // The previous run's database close, if it left a mark: the quit itself has
   // no time to report one, so this boot is the first moment it can be told.

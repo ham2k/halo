@@ -61,4 +61,35 @@ void main() {
     expect(settings.enabledExperimentCount(['layouts']), 1);
     expect(settings.enabledExperimentCount(['layouts', 'retired']), 2);
   });
+
+  group('an experiment on by default', () {
+    late SettingsService withDefault;
+
+    setUp(() async {
+      withDefault = SettingsService(await SharedPreferences.getInstance(), experimentsOnByDefault: {'nativemap'});
+    });
+
+    test('is on for an operator who never touched it, everywhere that asks', () {
+      // The EXP command flips what experimentEnabled says, and the Developer
+      // menu counts and extensions read the other two: reading the stored
+      // state alone would show the switch off while the feature runs.
+      expect(withDefault.experimentEnabled('nativemap'), isTrue);
+      expect(withDefault.enabledExperimentCount(['nativemap']), 1);
+      expect(withDefault.enabledExperiments, ['nativemap']);
+    });
+
+    test('stays off once the operator turns it off, and comes back when they turn it on', () async {
+      // The way back from a default that misbehaves: the stored off must
+      // outrank the default for good, not just until the next launch.
+      await withDefault.setExperimentEnabled('nativemap', false);
+      expect(withDefault.experimentEnabled('nativemap'), isFalse);
+      expect(withDefault.enabledExperimentCount(['nativemap']), 0);
+      expect(withDefault.enabledExperiments, isEmpty);
+      final relaunched = SettingsService(await SharedPreferences.getInstance(), experimentsOnByDefault: {'nativemap'});
+      expect(relaunched.experimentEnabled('nativemap'), isFalse);
+
+      await withDefault.setExperimentEnabled('nativemap', true);
+      expect(withDefault.experimentEnabled('nativemap'), isTrue);
+    });
+  });
 }

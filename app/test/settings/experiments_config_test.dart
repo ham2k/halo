@@ -21,6 +21,9 @@ void main() {
     expect(definitions, isNotEmpty);
     // Remote Screens is not ready for the list: reachable by EXP only.
     expect(findExperiment(definitions, 'REMOTE')?.private, isTrue);
+    // A `default:` that is not a bool (`yes`, `on`) drops the whole entry,
+    // and with it the native map and the switch that turns it off.
+    expect(findExperiment(definitions, 'nativemap')?.onByDefault, isTrue);
   });
 
   test('parses full and minimal entries with defaults', () {
@@ -31,6 +34,7 @@ experiments:
     description: Drag panes around.
     aliases: [layout, dock]
     private: false
+    default: true
   - key: bare
 ''');
     expect(definitions, hasLength(2));
@@ -40,11 +44,22 @@ experiments:
     expect(layouts.description, 'Drag panes around.');
     expect(layouts.aliases, ['layout', 'dock']);
     expect(layouts.private, isFalse);
+    expect(layouts.onByDefault, isTrue);
     final bare = definitions[1];
     expect(bare.name, 'bare', reason: 'name falls back to the key');
     expect(bare.description, isNull);
     expect(bare.aliases, isEmpty);
     expect(bare.private, isFalse);
+    expect(bare.onByDefault, isFalse, reason: 'an experiment is off until something turns it on');
+  });
+
+  test('every experiment that is on by default is listed in the SHIPPED catalog', () {
+    // A private one hides its switch from the Experiments screen, so an
+    // operator who never typed EXP has no way to turn it off.
+    final definitions = parseExperimentsYaml(File('experiments.yaml').readAsStringSync());
+    for (final definition in definitions.where((d) => d.onByDefault)) {
+      expect(definition.private, isFalse, reason: '${definition.key} is on by default');
+    }
   });
 
   test('skips malformed entries without losing the rest', () {

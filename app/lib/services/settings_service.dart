@@ -140,7 +140,7 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   bool get secureStorageUnavailable => _secureStorageUnavailable;
   bool _secureStorageUnavailable = false;
 
-  SettingsService(this._prefs, {FlutterSecureStorage? secureStorage})
+  SettingsService(this._prefs, {FlutterSecureStorage? secureStorage, this.experimentsOnByDefault = const {}})
     : _secureStorage =
           secureStorage ??
           // macOS: this edition's own FILE keychain service (edition_keychain.dart).
@@ -169,8 +169,8 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
     super.notifyListeners();
   }
 
-  static Future<SettingsService> load() async {
-    final settings = SettingsService(await SharedPreferences.getInstance());
+  static Future<SettingsService> load({Set<String> experimentsOnByDefault = const {}}) async {
+    final settings = SettingsService(await SharedPreferences.getInstance(), experimentsOnByDefault: experimentsOnByDefault);
     await settings.settingsGroupsReady;
     // The very first frame formats locators correctly, rather than repainting
     // once something happens to change a setting.
@@ -678,10 +678,19 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   /// KEPT (never pruned) — a returning experiment picks its old state up.
   Map<String, dynamic> get experimentStates => jsonMapPref(_experimentsKey);
 
-  bool experimentEnabled(String key) {
-    final state = experimentStates[key];
-    return state is Map && state['enabled'] == true;
-  }
+  /// The experiments on until the operator turns them off (`default: true` in
+  /// experiments.yaml), fixed for the session so a screen never swaps midway.
+  final Set<String> experimentsOnByDefault;
+
+  bool experimentEnabled(String key) => _experimentOn(key, experimentStates[key]);
+
+  bool _experimentOn(String key, Object? state) => state is Map && state['enabled'] is bool ? state['enabled'] as bool : experimentsOnByDefault.contains(key);
+
+  /// Every experiment that is on, stored or by default.
+  List<String> get enabledExperiments => [
+    for (final MapEntry(:key, :value) in {for (final key in experimentsOnByDefault) key: null, ...experimentStates}.entries)
+      if (_experimentOn(key, value)) key,
+  ];
 
   /// Whether [key] has been enabled at some point, on or off now — what
   /// admits a private experiment to the Experiments list: EXP revealed it
@@ -696,10 +705,7 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   /// experiments doesn't inflate it. One state read, not one per key.
   int enabledExperimentCount(Iterable<String> keys) {
     final states = experimentStates;
-    return keys.where((key) {
-      final state = states[key];
-      return state is Map && state['enabled'] == true;
-    }).length;
+    return keys.where((key) => _experimentOn(key, states[key])).length;
   }
 
   Future<void> setExperimentEnabled(String key, bool enabled) async {

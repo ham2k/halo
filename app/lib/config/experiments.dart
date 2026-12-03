@@ -46,7 +46,18 @@ class ExperimentDefinition {
   /// SettingsService.experimentEverEnabled).
   final bool private;
 
-  const ExperimentDefinition({required this.key, required this.name, this.description, this.aliases = const [], this.private = false});
+  /// On for an operator who never turned it on or off (`default: true`). A
+  /// stored state always wins, so turning it off keeps it off.
+  final bool onByDefault;
+
+  const ExperimentDefinition({
+    required this.key,
+    required this.name,
+    this.description,
+    this.aliases = const [],
+    this.private = false,
+    this.onByDefault = false,
+  });
 
   /// Whether [token] names this experiment — its key or any alias.
   ///
@@ -90,6 +101,7 @@ List<ExperimentDefinition> parseExperimentsYaml(String yamlSource) {
           description: entry['description'] as String?,
           aliases: [for (final alias in (entry['aliases'] as YamlList?) ?? YamlList()) alias as String],
           private: (entry['private'] as bool?) ?? false,
+          onByDefault: (entry['default'] as bool?) ?? false,
         ),
       );
     } catch (_) {
@@ -120,6 +132,13 @@ Future<List<ExperimentDefinition>> loadExperiments() {
   // strip every hook of its settings for the rest of the session.
   return _experimentsFuture ??= rootBundle.loadString('experiments.yaml').then(parseExperimentsYaml).catchError((Object _) => const <ExperimentDefinition>[]);
 }
+
+/// The keys of the experiments that are on by default, for
+/// SettingsService.load at startup.
+Future<Set<String>> loadExperimentsOnByDefault() async => {
+  for (final definition in await loadExperiments())
+    if (definition.onByDefault) definition.key,
+};
 
 /// Resolves [loadExperiments] synchronously to [definitions] from then on
 /// (same rationale as setReleaseNotesForTesting). Call from `setUp()`.
