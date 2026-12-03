@@ -289,6 +289,9 @@ const CONTACT_IDENTITY_FIELDS = new Set([
 /// the other operator did not necessarily publish.
 function baseFieldsFor(
   qso: Record<string, unknown>,
+  /// The operation as it stood for THIS contact (`operationForQso`), never
+  /// the base of a segmented log: every `our.x ?? operation.x` below would
+  /// otherwise hand a segment that left `x` blank the value set last.
   operation: Record<string, unknown>,
   stationCall: string,
   timeOffsetMillis: number,
@@ -480,7 +483,7 @@ function baseFieldsFor(
   // coordinate are two statements about one place, and a contact that names a
   // location at all replaces BOTH (`OperationLocationScreen`) — so coalescing
   // them apart pairs a contact's own grid, or a segment's, with whatever
-  // coordinate the base operation last held. A rover exports MY_GRIDSQUARE in
+  // coordinate the operation last held. A rover exports MY_GRIDSQUARE in
   // California beside MY_LAT/MY_LON in Nevada, and locations.md's rule says
   // the coordinate wins, so the record reads as a place the operator never
   // claimed.
@@ -854,7 +857,8 @@ const ExportHandler = {
       // rover's county or a contest's setup lives on a ref the segments
       // restate, and a hook handed the base operation would write the last
       // county onto every record of the log.
-      const perHook = await fieldSetsPerHook(qso, operationForQso(operation, qso, segments), mainHandler, includeFieldsFrom, exportSettings)
+      const operationAtQso = operationForQso(operation, qso, segments)
+      const perHook = await fieldSetsPerHook(qso, operationAtQso, mainHandler, includeFieldsFrom, exportSettings)
       // One record per QSO unless a program's own file expands it. In practice
       // at most one hook does — you are not activating an n-fer in two
       // programs at once — so the record count is simply the largest any hook
@@ -878,10 +882,16 @@ const ExportHandler = {
         // section a Field Day station SENT, a QSO party's name from the
         // exchange, a satellite's downlink band. [CONTACT_IDENTITY_FIELDS]
         // are the exception, filtered out of the hooks' answers above.
+        //
+        // The segment's operation, not the base, for the same reason as the
+        // hooks': a segment that left our state, county or location blank
+        // restates it as null, and the host stamps only the values present
+        // onto `our`. Read against the base, a rover who set them at a break
+        // writes them onto every contact made before it.
         fields.push(
           ...baseFieldsFor(
             qso,
-            operation,
+            operationAtQso,
             stationCall,
             n * 1000,
             includePrivateData === true,

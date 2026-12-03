@@ -90,6 +90,7 @@ void main() {
     Map<String, dynamic>? operationOverrides,
     List<Map<String, dynamic>>? qsos,
     List<Map<String, dynamic>>? events,
+    List<Map<String, dynamic>>? segments,
   }) async {
     final host = await sharedHost(['adif'], cacheKey: 'adif-fields');
     final result =
@@ -101,6 +102,7 @@ void main() {
                 'operation': operation()..addAll(operationOverrides ?? const {}),
                 'qsos': qsos ?? [qso()..addAll(qsoOverrides ?? const {})],
                 'events': ?events,
+                'segments': ?segments,
                 'exportType': 'adif',
                 'includePrivateData': includePrivateData,
               },
@@ -484,6 +486,74 @@ void main() {
     expect(content, contains('<MODE:3>SSB'));
     expect(content, contains('<SUBMODE:3>LSB'));
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // A rover that started with no state, county or location and set them at a
+  // `break`. The base operation holds what was set LAST; the first segment
+  // restates each of them as null. The host stamps a segment's values onto
+  // the contacts it covers, but only the present ones, so the first contact
+  // reaches the writer with none, and a writer that fills the gap from the
+  // base operation states a county the contact was never made in — and LoTW
+  // accepts it.
+  group('a rover segment that left its location blank exports none', () {
+    final noon = DateTime.utc(2026, 7, 1, 12).millisecondsSinceEpoch;
+    const blank = {'state': null, 'county': null, 'grid': null, 'lat': null, 'lon': null};
+    // A coordinate as well as a grid: it outranks the grid (locations.md), so
+    // it is the half of the location a leak would actually be read from.
+    const fix = {'lat': 37.97, 'lon': -122.53};
+    List<Map<String, dynamic>> segments() => [
+      // Segment 0 is the base from the dawn of time, as the host sends it.
+      {'fromMillis': -1 << 62, 'operation': operation()..addAll(fix)},
+      {'fromMillis': noon - 3600000, 'operation': operation()..addAll(blank)},
+      {'fromMillis': noon + 10 * 60000, 'operation': operation()..addAll(fix)},
+    ];
+    // What the host sends: the later contact stamped with its segment's
+    // values, the earlier one with nothing to stamp.
+    List<Map<String, dynamic>> contacts({Map<String, dynamic> firstOur = const {}}) => [
+      qso()..['our'] = {'call': 'N0DEV', 'sent': '59', ...firstOur},
+      qso()
+        ..['uuid'] = 'q1'
+        ..['their'] = {'call': 'K2ABC'}
+        ..['our'] = {'call': 'N0DEV', 'sent': '59', 'state': 'CA', 'county': 'Marin', 'grid': 'CM87ss', ...fix}
+        ..['startAtMillis'] = noon + 20 * 60000,
+    ];
+    String recordOf(String content, String call) => content.split('<EOR>').firstWhere((r) => r.contains('<CALL:${call.length}>$call'));
+
+    test('the earlier contact states no state or county, the later one its own', () async {
+      final content = await export(includePrivateData: true, qsos: contacts(), segments: segments(), operationOverrides: fix);
+
+      final before = recordOf(content, 'W1AW');
+      expect(before, isNot(contains('<MY_STATE:')));
+      expect(before, isNot(contains('<MY_CNTY:')));
+      final after = recordOf(content, 'K2ABC');
+      expect(after, contains('<MY_STATE:2>CA'));
+      expect(after, contains('<MY_CNTY:8>CA,Marin'));
+    }, timeout: const Timeout(Duration(seconds: 60)));
+
+    test('the earlier contact states no location either', () async {
+      final content = await export(includePrivateData: true, qsos: contacts(), segments: segments(), operationOverrides: fix);
+
+      final before = recordOf(content, 'W1AW');
+      expect(before, isNot(contains('<MY_GRIDSQUARE:')));
+      expect(before, isNot(contains('<MY_LAT:')));
+      expect(before, isNot(contains('<MY_LON:')));
+      final after = recordOf(content, 'K2ABC');
+      expect(after, contains('<MY_GRIDSQUARE:6>CM87'));
+      expect(after, contains('<MY_LAT:'));
+    }, timeout: const Timeout(Duration(seconds: 60)));
+
+    test('a state and county the contact recorded still outrank its blank segment', () async {
+      final content = await export(
+        includePrivateData: true,
+        qsos: contacts(firstOur: {'state': 'NV', 'county': 'Washoe'}),
+        segments: segments(),
+        operationOverrides: fix,
+      );
+
+      final before = recordOf(content, 'W1AW');
+      expect(before, contains('<MY_STATE:2>NV'));
+      expect(before, contains('<MY_CNTY:9>NV,Washoe'));
+    }, timeout: const Timeout(Duration(seconds: 60)));
+  });
 
   group('the log around the contacts', () {
     final noon = DateTime.utc(2026, 7, 1, 12).millisecondsSinceEpoch;

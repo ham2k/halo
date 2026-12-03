@@ -542,8 +542,17 @@ air, and a file withholding it claims nothing the event scores on.
 An export reads our own location off the CONTACT before the operation, and a
 segmented log stamps each contact with its segment's answer on the way out
 (`ExportService._stampSegment`). A hook is handed one operation for the whole
-file, so that is the only way a rover's second county reaches the records it
+file, so the stamp is how a rover's second county reaches the records it
 belongs to. The stamp never covers a location the contact recorded itself.
+
+The stamp writes only what a segment states: a segment that left the state,
+county or location blank leaves the contact without them. So a hook falling
+back from the contact falls back to the operation as it stood for that
+contact (`ExportRequest.segments` through the SDK's `operationForQso`), not
+the operation it was handed. That one holds what was set last, and a rover
+who set a county at a break would claim it for every contact before it. A
+contact from before the log's first segment row resolves to the base itself,
+on both sides.
 
 Peer sync and backups carry everything unconditionally — that is the user's own
 data moving between the user's own devices.
