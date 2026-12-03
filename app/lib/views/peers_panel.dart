@@ -185,12 +185,10 @@ class _PeersPanelState extends State<PeersPanel> {
             _DeviceList(
               services: widget.services,
               onForget: _forget,
-              // Clears a previous decline or forget and dials if there is no
-              // session; the prompt itself is raised by the app-wide listener in
-              // main.dart, which fires on the notification this causes. Raising
-              // one here too would stack two dialogs over one request, and
-              // answering them differently would record trust and then refuse it.
-              onAllow: _peers.offerPairingAgain,
+              // Both Allow and Link: either tap is this operator's answer, so
+              // it accepts a waiting request, or dials and accepts the one it
+              // opens, with no prompt of its own on top.
+              onAllow: _peers.requestLink,
             ),
           ],
         ),
@@ -269,7 +267,9 @@ String _statusLabel(BuildContext context, PeerRuntime? runtime) {
     // operator has not confirmed — saying it "wants to share" again would
     // read as this operator's own answer having been lost.
     PeerSessionState.needsPairing => runtime?.session?.localTrusts == true ? t.waitingForThem : '${runtime?.beacon.deviceName ?? ''} ${t.wantsToPair}'.trim(),
-    _ => t.notConnected,
+    // A Link tapped and still dialling, or retrying a dial that failed:
+    // "Not connected" under it would read as the tap having done nothing.
+    _ => runtime?.linkRequested == true ? t.connecting : t.notConnected,
   };
   // Which pipe carries the pair matters in the field: "connected via
   // Bluetooth" at a WiFi-less park is working as intended, the same words
@@ -406,14 +406,31 @@ class _DeviceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t.settings.peers;
-    // Asking us right now, and this operator has not answered.
-    final wantsPairing = onAllow != null && runtime?.session?.state == PeerSessionState.needsPairing && runtime?.session?.localTrusts != true;
+    // Asking us right now, and this operator has not answered. Only for the
+    // device this row names: a dial to its address that another device
+    // answered is filed here too, and Allow does not trust that one.
+    final wantsPairing =
+        onAllow != null &&
+        runtime?.session?.state == PeerSessionState.needsPairing &&
+        runtime?.session?.localTrusts != true &&
+        runtime?.session?.peer?.deviceId == deviceId;
     // Present but not linked, with no request in flight — the operator
     // starts one. Without this a device forgotten while it keeps beaconing
     // is an inert row forever: nothing re-dials a peer that has not moved,
     // nothing sweeps one still being heard, and the Allow button needs a
     // session that no longer exists.
-    final canLink = onAllow != null && !linked && !wantsPairing && runtime != null;
+    // Not while a session is up, or a Link is still dialling: either already
+    // is the link a tap would ask for. Nor for a device known only from a
+    // link it opened, which left no address to dial.
+    final canLink =
+        onAllow != null &&
+        !linked &&
+        !wantsPairing &&
+        runtime != null &&
+        !runtime!.isConnected &&
+        !runtime!.linkRequested &&
+        runtime!.beacon.address != null &&
+        runtime!.beacon.port != 0;
     return ListTile(
       leading: _statusDot(context, runtime),
       title: Row(

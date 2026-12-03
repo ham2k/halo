@@ -260,10 +260,14 @@ class PeerSession {
 
   /// The operator confirmed the peer shown in [peer]. Records the trust so
   /// this never asks again, then lets the session proceed.
-  Future<void> acceptPairing() async {
+  ///
+  /// With [remember] false nothing is recorded: this side answers for this
+  /// session only, and the caller records the trust once the far side has
+  /// answered too. Trust recorded before then outlives a refusal.
+  Future<void> acceptPairing({bool remember = true}) async {
     final peer = _peer;
     if (peer == null || _closed) return;
-    await trust.trust(peer.deviceId, name: peer.deviceName);
+    if (remember) await trust.trust(peer.deviceId, name: peer.deviceName);
     await _enqueue(() => _declareTrust());
   }
 

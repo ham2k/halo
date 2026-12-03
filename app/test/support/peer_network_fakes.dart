@@ -86,6 +86,9 @@ class FakeLan {
   /// closes the other, so a leaked pair counts as two.
   int get openLinks => _links.where((l) => !l._isClosed).length;
 
+  /// Links dialled so far, open or closed, across every host.
+  int get linksDialled => _links.length ~/ 2;
+
   final List<_FakeLink> _links = [];
 
   /// A device on this segment. The address is what its beacons arrive
@@ -117,7 +120,7 @@ class FakeLan {
 
   void _deliverTo(List<int> payload, int port, InternetAddress from, int fromPort) {
     for (final socket in _bound.toList()) {
-      if (socket.port != port || socket._closed) continue;
+      if (socket.port != port || socket._closed || socket.host.deaf) continue;
       socket._enqueue(Datagram(Uint8List.fromList(payload), from, fromPort));
     }
   }
@@ -152,6 +155,11 @@ class FakeHost {
   /// The bind SUCCEEDS and the attach fails, which is the half a held port
   /// cannot reach.
   bool broadcastRefused = false;
+
+  /// No datagram reaches this host, while its own still go out: announcements
+  /// that travel one way only, as a broadcast that leaves its sender by an
+  /// interface the listener is not on. Links are untouched.
+  bool deaf = false;
 
   /// When set, every dial FROM this host throws it instead of connecting —
   /// a firewall between the two devices (`SocketException`), or a bug in

@@ -23,7 +23,12 @@ app.
   beacon (`peer_link_io.dart`). BLE is a second transport with its own
   discovery (`peer_ble_transport.dart`).
 - **Every device links to every other**, and the one with the lower device id
-  dials.
+  dials. The higher id dials too: at once a device its operator taps Link
+  on (that tap is also this side's Allow, recorded once the far side has
+  allowed it too), and a device it trusts once it
+  has heard it for 30 s with no link from it. A pair left with two links
+  keeps the one each end filed first; if the ends chose differently both
+  close, and the lower id's retry comes first.
 - **The log travels** from each device's outbox (`PeerOutbox`), pulled by
   each peer from its own cursor.
 
@@ -32,8 +37,9 @@ What that costs:
 - **Broadcast is unreliable on Wi-Fi.** It is sent unacknowledged at the
   lowest rate; access points filter it, Android drops it in power-save
   without a multicast lock, and it never crosses a subnet or a VPN. A pair in
-  which the dialling side cannot hear the other never connects, even when the
-  other can hear it.
+  which only the higher id hears the other connects once that side's operator
+  taps Link, and from then on redials from that side, half a minute after a
+  drop.
 - **A link that dies without a FIN stays up.** Only media links ping.
 - **A full mesh grows as N²:** 190 links and up to 380 deliveries of every
   change at 20 devices, and more concurrent BLE connections than a phone

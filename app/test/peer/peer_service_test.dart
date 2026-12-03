@@ -12,6 +12,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,7 +24,7 @@ import '../support/peer_network_fakes.dart';
 import '../support/wait_for.dart';
 
 class _Device {
-  _Device(this.deviceId, this.name, this.host) {
+  _Device(this.deviceId, this.name, this.host, {Duration dialFallback = const Duration(seconds: 30)}) {
     db = HaLoDatabase(NativeDatabase.memory());
     outbox = PeerOutbox(db);
     // Wired exactly as HaLoServices._onLocalWrite does. Without this the
@@ -40,6 +41,7 @@ class _Device {
       localDeviceName: name,
       beaconPort: fakeBeaconPort,
       network: host.network,
+      dialFallback: dialFallback,
     );
     // One operator's own devices, which is what lets an operation the other
     // has never seen cross at all (`PeerSession`'s header). Wired here the
@@ -326,6 +328,222 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 2));
     expect(deviceB.service.pendingPairing, isNull);
     expect(await deviceB.qsos.watchForOperation(op).first, isEmpty);
+  });
+
+  group('Link', () {
+    /// B is the higher id, so by the dial rule it waits for A. With A hearing
+    /// no announcements, A never learns B is there: B lists A, and only B's
+    /// Link can join them.
+    Future<String> bHearsAOnly() async {
+      final op = await sharedOperation();
+      deviceA.host.deaf = true;
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('B to hear A', () => deviceB.service.peers.containsKey('device-a'));
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect(deviceB.service.peers['device-a']!.session, isNull, reason: 'precondition: nothing dials B, and B does not dial the lower id');
+      return op;
+    }
+
+    test('dials from the higher id, which the lower one cannot hear', () async {
+      await bHearsAOnly();
+
+      deviceB.service.requestLink('device-a');
+
+      await waitFor('A to be asked', () => deviceA.service.pendingPairing != null);
+      await deviceA.service.acceptPairing('device-b');
+      await waitFor('the link to go live', () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live);
+      // A request that outlives its link has both sides dial after a drop
+      // wherever they hear each other, and each closes the link the other
+      // opened.
+      expect(deviceB.service.peers['device-a']!.linkRequested, isFalse, reason: 'the dial rule takes back over once linked');
+    });
+
+    test('is this side\'s answer: its operator is not asked as well', () async {
+      await bHearsAOnly();
+      var askedB = false;
+      // Every notification, not just the end state: the prompt is raised by
+      // a listener (peer_pairing_prompt.dart), so a pending request for one
+      // notification already puts a dialog on screen.
+      deviceB.service.addListener(() => askedB |= deviceB.service.pendingPairing != null);
+
+      deviceB.service.requestLink('device-a');
+      await waitFor('A to be asked', () => deviceA.service.pendingPairing != null);
+      await waitFor('B to declare trust', () => deviceB.service.peers['device-a']?.session?.localTrusts == true);
+
+      expect(askedB, isFalse);
+      // Recorded only once A answers too. Recorded now, a refusal that comes
+      // after B restarts, or after B sweeps A, finds nothing to say the trust
+      // was provisional, and A stays linked here having said no.
+      expect(await deviceB.service.trust.isTrusted('device-a'), isFalse);
+
+      await deviceA.service.acceptPairing('device-b');
+      await waitFor('B to record the trust', () async => await deviceB.service.trust.isTrusted('device-a'));
+      await waitFor('B to list A as linked', () => deviceB.service.linkedDeviceIds.contains('device-a'));
+    });
+
+    test('keeps dialling until it reaches the peer', () async {
+      await bHearsAOnly();
+      deviceB.host.dialFailure = const SocketException('Connection refused');
+
+      deviceB.service.requestLink('device-a');
+      await waitFor('the first dial to fail', () => deviceB.service.peers['device-a']!.failures > 0);
+      deviceB.host.dialFailure = null;
+
+      // The ordinary retry after a failure goes through the dial rule, which
+      // on its own leaves this pair to the side that cannot hear B.
+      await waitFor('A to be asked', () => deviceA.service.pendingPairing != null, timeout: const Duration(seconds: 10));
+    });
+
+    test('accepts a request already waiting, without a prompt of its own', () async {
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('B to be asked', () => deviceB.service.pendingPairing != null);
+      var askedAfter = false;
+      deviceB.service.addListener(() => askedAfter |= deviceB.service.pendingPairing != null);
+
+      deviceB.service.requestLink('device-a');
+
+      await waitFor('B to declare trust', () => deviceB.service.peers['device-a']?.session?.localTrusts == true);
+      expect(askedAfter, isFalse);
+    });
+
+    test('accepts only the device the row names', () async {
+      // A beacon naming device-x at A's address: B dials it, and A answers.
+      // The session is filed under both rows, and device-x's shows A's
+      // request; Link there must not trust A.
+      final op = await sharedOperation();
+      deviceA.host.deaf = true;
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('A to listen', () => deviceA.service.linkServerPort != null);
+      lan.sendRaw(
+        utf8.encode(jsonEncode(PeerBeacon(deviceId: 'device-x', deviceName: 'Laptop', port: deviceA.service.linkServerPort!).toJson())),
+        port: fakeBeaconPort,
+        from: deviceA.host.address,
+      );
+      await waitFor('B to reach A by device-x\'s address', () => deviceB.service.peers['device-x']?.session?.peer?.deviceId == 'device-a');
+      await waitFor('the request to be waiting', () => deviceB.service.peers['device-x']?.session?.state == PeerSessionState.needsPairing);
+
+      deviceB.service.requestLink('device-x');
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+
+      expect(await deviceB.service.trust.isTrusted('device-a'), isFalse);
+    });
+
+    test('turned down, leaves no trust behind', () async {
+      await bHearsAOnly();
+
+      deviceB.service.requestLink('device-a');
+      await waitFor('A to be asked', () => deviceA.service.pendingPairing != null);
+      await waitFor('B to declare trust', () => deviceB.service.peers['device-a']?.session?.localTrusts == true);
+      await deviceA.service.rejectPairing('device-b');
+
+      // Otherwise B lists A among its linked devices, trusted, after A said
+      // no, and with no Link button left to try again.
+      await waitFor('B to hear the refusal', () => deviceB.service.peers['device-a']?.session == null);
+      expect(await deviceB.service.trust.isTrusted('device-a'), isFalse);
+      expect(deviceB.service.linkedDeviceIds, isNot(contains('device-a')));
+    });
+
+    test('on a row whose address another device answers, does not trust that one', () async {
+      // A beacon naming device-0, below B, at A's address: B dials it only on
+      // Link, and A answers. The tap answers for device-0, not for A.
+      final op = await sharedOperation();
+      deviceA.host.deaf = true;
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('A to listen', () => deviceA.service.linkServerPort != null);
+      lan.sendRaw(
+        utf8.encode(jsonEncode(PeerBeacon(deviceId: 'device-0', deviceName: 'Laptop', port: deviceA.service.linkServerPort!).toJson())),
+        port: fakeBeaconPort,
+        from: deviceA.host.address,
+      );
+      await waitFor('B to hear device-0', () => deviceB.service.peers.containsKey('device-0'));
+
+      deviceB.service.requestLink('device-0');
+      await waitFor('A to be asked', () => deviceA.service.pendingPairing != null);
+      await deviceA.service.acceptPairing('device-b');
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+
+      expect(deviceB.service.peers['device-a']?.session?.localTrusts, isFalse);
+      expect(await deviceB.service.trust.isTrusted('device-a'), isFalse);
+    });
+
+    test('a pair it joined reconnects after a drop, from the side that hears', () async {
+      await deviceB.dispose();
+      deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: const Duration(milliseconds: 500));
+      await bHearsAOnly();
+      deviceB.service.requestLink('device-a');
+      await waitFor('A to be asked', () => deviceA.service.pendingPairing != null);
+      await deviceA.service.acceptPairing('device-b');
+      await waitFor('the link to go live', () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live);
+
+      // A cannot dial back: it has never heard B announce. Only B can, as
+      // the fallback for a peer it trusts; the Link request ended with the
+      // link.
+      await deviceB.service.peers['device-a']!.session!.link.close();
+      await waitFor('B to see the drop', () => deviceB.service.peers['device-a']?.session?.state != PeerSessionState.live);
+      await waitFor(
+        'the link to come back',
+        () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live,
+        timeout: const Duration(seconds: 20),
+      );
+    });
+
+    test('pairs again with a device this side declined', () async {
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('B to be asked', () => deviceB.service.pendingPairing != null);
+      await deviceB.service.rejectPairing('device-a');
+      await waitFor('the refusal to reach A', () => deviceA.service.peers['device-b']?.session == null);
+
+      deviceB.service.requestLink('device-a');
+
+      await waitFor('A to be asked', () => deviceA.service.pendingPairing != null);
+      await deviceA.service.acceptPairing('device-b');
+      await waitFor('the link to go live', () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live);
+    });
+  });
+
+  test('the higher id\'s fallback dials only a device it trusts', () async {
+    // Untrusted, A gets no dial from B however long B hears it: the fallback
+    // is how a linked pair finds each other again, not a way to put a
+    // pairing prompt on every device on the segment.
+    await deviceB.dispose();
+    deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: const Duration(milliseconds: 200));
+    final op = await sharedOperation();
+    deviceA.host.deaf = true;
+    await deviceA.service.setOpenOperation(op);
+    await deviceB.service.setOpenOperation(op);
+    await waitFor('B to hear A', () => deviceB.service.peers.containsKey('device-a'));
+
+    await Future<void>.delayed(const Duration(seconds: 2));
+
+    expect(lan.linksDialled, 0);
+    expect(deviceA.service.pendingPairing, isNull);
+  });
+
+  test('a trusted higher id does not dial a peer whose link is up and waiting on its operator', () async {
+    // B trusts A, so B answers A's link at once, and then waits for A's
+    // operator; the session changes no state meanwhile and is filed under no
+    // peer. Dialling A then only opens a link A closes as its second, again
+    // on every retry.
+    await deviceB.dispose();
+    deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: Duration.zero);
+    final op = await sharedOperation();
+    await deviceB.service.trust.trust('device-a', name: 'Laptop');
+    await deviceB.service.refreshLinkedDevices();
+    await deviceA.service.setOpenOperation(op);
+    await deviceB.service.setOpenOperation(op);
+    await waitFor('A to be asked', () => deviceA.service.pendingPairing != null);
+    await waitFor('B to hear A', () => deviceB.service.peers.containsKey('device-a'));
+
+    await Future<void>.delayed(const Duration(seconds: 4));
+
+    expect(lan.linksDialled, 1);
   });
 
   test('revoking trust drops the live session instead of syncing until it happens to drop', () async {

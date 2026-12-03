@@ -75,6 +75,12 @@ class PeerRuntime {
   /// declined (or simply left unanswered) is not re-prompted on every beacon.
   bool promptDismissed = false;
 
+  /// The operator asked to link this peer (`PeerService.requestLink`): this
+  /// side dials it whichever id is lower, and answers its own side of the
+  /// pairing, until a session establishes or the peer refuses. The trust is
+  /// recorded only once the session establishes.
+  bool linkRequested = false;
+
   bool get isConnected => session != null && session!.state != PeerSessionState.closed;
 }
 
@@ -90,6 +96,7 @@ class PeerService extends ChangeNotifier {
     this.bleGateway,
     this.bleHeadStart = const Duration(seconds: 5),
     this.bleJitter = true,
+    this.dialFallback = const Duration(seconds: 30),
     this.network = const RealPeerNetwork(),
   }) : cursors = PeerCursorStore(db),
        trust = PeerTrustStore(db) {
@@ -154,6 +161,11 @@ class PeerService extends ChangeNotifier {
   final Duration bleHeadStart;
   final bool bleJitter;
 
+  /// How long the higher id hears a device it trusts with no link from it
+  /// before dialling it itself. Long against the lower id's first retry, so
+  /// a pair that both dial at once settles on the lower id's next attempt.
+  final Duration dialFallback;
+
   /// Whether this platform has a BLE transport at all — what the panel
   /// keys the sub-switch row on, so web never shows a switch that would
   /// silently do nothing.
@@ -175,8 +187,9 @@ class PeerService extends ChangeNotifier {
   /// this live is the status bar, which is mounted for the app's whole life,
   /// and a drift subscription there leaves a pending timer behind at every
   /// widget teardown. Kept true by refreshing wherever trust is written —
-  /// this service's [acceptPairing] and [revokeTrust], which are the only
-  /// paths that write it ([PeerSession] writes only through the first).
+  /// this service's [acceptPairing], [revokeTrust] and [_recordLink], which
+  /// are the only paths that write it ([PeerSession] writes only through the
+  /// first).
   Set<String> get linkedDeviceIds => _linkedDeviceIds;
   Set<String> _linkedDeviceIds = const {};
 
@@ -348,7 +361,10 @@ class PeerService extends ChangeNotifier {
   PeerRuntime? get pendingPairing {
     for (final runtime in _peers.values) {
       final session = runtime.session;
-      if (session != null && session.state == PeerSessionState.needsPairing && !session.localTrusts && !runtime.promptDismissed) {
+      // Not one the operator asked to link: [_onSessionChanged] accepts that
+      // one itself, and a prompt raised in between would ask a question
+      // already answered.
+      if (session != null && session.state == PeerSessionState.needsPairing && !session.localTrusts && !runtime.promptDismissed && !runtime.linkRequested) {
         return runtime;
       }
     }
@@ -607,30 +623,72 @@ class PeerService extends ChangeNotifier {
     runtime!.promptDismissed = false;
     await runtime.session!.acceptPairing();
     await refreshLinkedDevices();
+    // Guarded: a Link's accept runs unawaited, and the service can be
+    // disposed while it awaits the trust store.
+    if (!_disposed) notifyListeners();
+  }
+
+  /// The operator asked to link [peerDeviceId], from the Peers panel: the
+  /// tap is this side's Allow, so only the far operator is asked.
+  ///
+  /// This side dials whichever id is lower. Waiting for the lower one is not
+  /// enough: it dials only a device whose beacon it hears, and announcements
+  /// can reach one way only, which leaves a device listed here that nothing
+  /// will ever dial. It also clears [PeerRuntime.promptDismissed], which must
+  /// not be permanent: without that, a device the operator forgot or declined
+  /// could not be paired again short of restarting the app.
+  void requestLink(String peerDeviceId) {
+    final runtime = _peers[peerDeviceId];
+    if (runtime == null) return;
+    final session = runtime.session;
+    if (session != null && session.state == PeerSessionState.needsPairing && !session.localTrusts) {
+      // Only the device the row names. A dial to its address that another
+      // device answered is filed under this row too, and accepting it would
+      // trust whichever device that was.
+      if (session.peer?.deviceId != peerDeviceId) return;
+      runtime.linkRequested = true;
+      unawaited(_answerForLink(runtime));
+    } else if (!runtime.isConnected) {
+      runtime.promptDismissed = false;
+      runtime.linkRequested = true;
+      // Now, not after whatever backoff earlier failures built up: the
+      // operator is watching the row.
+      runtime.retryTimer?.cancel();
+      runtime.failures = 0;
+      unawaited(_maybeDial(runtime));
+    }
     notifyListeners();
   }
 
-  /// Offers a previously-declined (or forgotten) device again.
-  ///
-  /// [PeerRuntime.promptDismissed] stops a refused device re-asking on every
-  /// beacon, but it must not be permanent: without a way to clear it, an
-  /// operator who taps Forget can never pair that device again short of
-  /// restarting the app, because `pendingPairing` skips it and the panel's
-  /// Allow button reads `pendingPairing`.
-  void offerPairingAgain(String peerDeviceId) {
-    final runtime = _peers[peerDeviceId];
-    if (runtime == null || !runtime.promptDismissed) return;
+  /// This side's yes to the session filed under [runtime], for a Link: given
+  /// for this session only, since the far operator has not answered. The
+  /// trust is recorded once the session establishes ([_recordLink]); written
+  /// now, it would outlast a refusal that comes after a restart, or after
+  /// the peer was swept, with nothing left to say it was provisional.
+  Future<void> _answerForLink(PeerRuntime runtime) async {
     runtime.promptDismissed = false;
-    // A refused session is terminal, so a fresh one has to be dialled or
-    // accepted before anything can be allowed.
-    if (runtime.session == null) unawaited(_maybeDial(runtime));
-    notifyListeners();
+    await runtime.session?.acceptPairing(remember: false);
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Records the trust a Link answered with, now that the far side has too.
+  /// Reported, not thrown: the session is up either way, and a write that
+  /// failed only means the next session asks again.
+  Future<void> _recordLink(String peerDeviceId, String name) async {
+    try {
+      await trust.trust(peerDeviceId, name: name);
+    } catch (e, st) {
+      debugPrint('[peer] could not record the link to $peerDeviceId: $e');
+      ErrorReportingService.report(e, st, context: 'PeerService:recordLink');
+    }
+    await refreshLinkedDevices();
   }
 
   Future<void> rejectPairing(String peerDeviceId) async {
     final runtime = _peers[peerDeviceId];
     if (runtime == null) return;
     runtime.promptDismissed = true;
+    runtime.linkRequested = false;
     await runtime.session?.rejectPairing();
     notifyListeners();
   }
@@ -669,6 +727,7 @@ class PeerService extends ChangeNotifier {
       runtime.retryTimer?.cancel();
       runtime.session = null;
       runtime.promptDismissed = true;
+      runtime.linkRequested = false;
     }
     // After the teardown: dropping the link is what this method is FOR, and
     // the count is a label on the chrome.
@@ -875,21 +934,43 @@ class PeerService extends ChangeNotifier {
     if (moved && !existing.isConnected) unawaited(_maybeDial(existing));
   }
 
-  /// Who dials, deterministically: the lexicographically lower device id.
+  /// Who dials: the lexicographically lower device id.
   ///
   /// Both sides announce and both listen, so either could dial — and if both
   /// did, each would open a link the other also opened, leaving two
   /// half-sessions per pair to reconcile. Picking a side by comparing ids
-  /// costs nothing, needs no negotiation, and removes that race outright.
-  /// The cost is a pair where the lower id can dial out but the higher
-  /// cannot accept (a one-sided firewall) never connects, where a
-  /// both-sides-dial design might have. That is worth revisiting only if it
-  /// shows up in the field.
+  /// costs nothing and needs no negotiation.
+  ///
+  /// The lower id dials only a device it hears, though, and announcements
+  /// can travel one way only. So the higher id dials too: at once for a
+  /// device the operator tapped Link on ([requestLink]), and after
+  /// [dialFallback] for one it trusts and hears but that has not dialled
+  /// it. Two links that result anyway are settled as any duplicate is: each
+  /// end keeps the session it filed first, and if the ends chose
+  /// differently both close, and the lower id's retry comes first.
   bool _weDial(String peerDeviceId) => localDeviceId.compareTo(peerDeviceId) < 0;
 
-  Future<void> _maybeDial(PeerRuntime runtime) async {
+  /// [fallback]: the higher id's wait on a trusted peer has run out.
+  Future<void> _maybeDial(PeerRuntime runtime, {bool fallback = false}) async {
     if (!_running) return;
-    if (!_weDial(runtime.beacon.deviceId)) return;
+    final peerId = runtime.beacon.deviceId;
+    if (!_weDial(peerId)) {
+      if (!runtime.linkRequested) {
+        if (!_linkedDeviceIds.contains(peerId)) return;
+        if (!fallback) {
+          runtime.retryTimer?.cancel();
+          runtime.retryTimer = Timer(dialFallback, () {
+            if (_peers.containsValue(runtime)) unawaited(_maybeDial(runtime, fallback: true));
+          });
+          return;
+        }
+      }
+      // The peer's own link may already be up and not yet filed: a session
+      // files itself on its first change of state, and one this side trusted
+      // on its hello has none while it waits on the far side's trust. A dial
+      // now only opens a link the far side closes, on every retry.
+      if (_unidentifiedSessions.any((s) => s.peer?.deviceId == peerId && s.state != PeerSessionState.closed)) return;
+    }
     if (runtime.isConnected) return;
     // A runtime synthesized from an inbound session (rather than a beacon)
     // has no address to dial. Retrying it would fail on `address!` forever,
@@ -909,6 +990,13 @@ class PeerService extends ChangeNotifier {
         return;
       }
       debugPrint('[peer] dialled ${beacon.deviceId} at ${beacon.address}:${beacon.port}');
+      // The peer's own link may have arrived and been filed here while this
+      // one was dialling. Kept, as a duplicate always is: attaching over it
+      // would leave it open with nothing tracking it.
+      if (runtime.isConnected) {
+        await link.close();
+        return;
+      }
       _attach(runtime, link);
       runtime.failures = 0;
     } catch (e) {
@@ -980,6 +1068,16 @@ class PeerService extends ChangeNotifier {
         onSessionEstablished?.call(session);
         final peer = session.peer;
         if (peer == null) return;
+        // Linked: a Link's answer is recorded now that both sides have
+        // given one. Only for the device the hello names, the one the Link
+        // answered for.
+        if (_peers[peer.deviceId]?.linkRequested == true) unawaited(_recordLink(peer.deviceId, peer.deviceName));
+        // Every runtime holding the session, not only the one its hello
+        // names: a Link on a row whose address answered as another device
+        // is done too, or it would redial that address after every drop.
+        for (final runtime in _peers.values) {
+          if (identical(runtime.session, session) || runtime.beacon.deviceId == peer.deviceId) runtime.linkRequested = false;
+        }
         // A second session for a peer that already has one — a BLE link
         // racing an established LAN session — reaches here before
         // _onSessionChanged closes it, and the operator must not be told
@@ -1016,11 +1114,18 @@ class PeerService extends ChangeNotifier {
       if (runtime.session == null) {
         runtime.session = session;
       } else if (!identical(runtime.session, session)) {
-        // Both sides opened one after all (a duplicate id, or a peer that
-        // ignores the dial rule). Keep the established one and close this,
-        // rather than leaving a live link nothing tracks or tears down.
+        // Both sides opened one after all (a duplicate id, or the higher id
+        // dialling on a Link or its fallback as the lower id did). Keep the
+        // one filed first and close this, rather than leaving a live link
+        // nothing tracks or tears down.
         unawaited(session.close());
         return;
+      }
+      // By the id the hello gave, which is the one the operator tapped Link
+      // on only if this runtime carries the request: a dialled address that
+      // answers as some other device gets no trust from that tap.
+      if (runtime.linkRequested && session.state == PeerSessionState.needsPairing && !session.localTrusts) {
+        unawaited(_answerForLink(runtime));
       }
     }
 
@@ -1044,6 +1149,7 @@ class PeerService extends ChangeNotifier {
         }
         // A refusal is a decision, not a fault — retrying it would just
         // re-refuse in a loop. A plain close is worth reconnecting for.
+        if (session.state == PeerSessionState.refused) runtime.linkRequested = false;
         if (session.state == PeerSessionState.closed && _running) {
           runtime.failures++;
           _scheduleRetry(runtime);
