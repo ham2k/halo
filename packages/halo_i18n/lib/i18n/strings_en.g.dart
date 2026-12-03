@@ -9699,6 +9699,9 @@ class Translations$home$logs$import$en {
 		other: 'Callsigns: ${calls}',
 	);
 
+	/// en: 'No Station Callsign'
+	String get noStationCall => 'No Station Callsign';
+
 	/// en: 'Date: ${date}'
 	String date({required Object date}) => 'Date: ${date}';
 
@@ -13201,6 +13204,7 @@ extension on Translations {
 			'home.logs.panels.map' => 'Map',
 			'home.logs.panels.mapDescription' => 'The selected QSO\'s location.',
 			'home.logs.import.fileCallsigns' => ({required num count, required Object calls}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Callsign: ${calls}', other: 'Callsigns: ${calls}', ), 
+			'home.logs.import.noStationCall' => 'No Station Callsign',
 			'home.logs.import.date' => ({required Object date}) => 'Date: ${date}',
 			'home.logs.import.dateRange' => ({required Object range}) => 'Date range: ${range}',
 			'home.logs.import.skippedOne' => '1 record could not be read',
@@ -13395,9 +13399,9 @@ extension on Translations {
 			'operation.menu.loggingSettingsTitle' => 'Logging Settings',
 			'operation.menu.mapSettingsTitle' => 'Map Settings',
 			'operation.menu.actionsSection' => 'Actions',
-			'operation.layout.title' => 'Add a Panel',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.title' => 'Add a Panel',
 			'operation.layout.availableSection' => 'Available panels',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
 			'operation.layout.panelSettingsAction' => 'Panel Settings',
@@ -13909,9 +13913,9 @@ extension on Translations {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'Save to Photos',
-			'map.postcard.saveToGallery' => 'Save to Gallery',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.saveToGallery' => 'Save to Gallery',
 			'map.postcard.saveToFiles' => 'Save to Files…',
 			'map.postcard.savedToPhotos' => 'Saved to Photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'Saved ${count} images to Photos',
@@ -14423,9 +14427,9 @@ extension on Translations {
 			'settings.radio.units.ms' => 'ms',
 			'settings.radio.units.kHz' => 'kHz',
 			'settings.radio.units.kHzPerSecond' => 'kHz/s',
-			'settings.radio.units.hz' => 'Hz',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.units.hz' => 'Hz',
 			'settings.radio.pttKey.title' => 'Control PTT with Keyboard',
 			'settings.radio.pttKey.modes.off' => 'No',
 			'settings.radio.pttKey.modes.toggle' => 'Toggle',
@@ -14937,9 +14941,9 @@ extension on Translations {
 			'settings.station.reportManufacturerDescription' => 'Who makes it — Icom, Yaesu, Kenwood, Elecraft…',
 			'settings.station.reportManufacturerRequired' => 'A manufacturer is required',
 			'settings.station.reportModel' => 'Model',
-			'settings.station.reportModelDescription' => 'The model, as the radio itself calls it — "IC-7300", "FT-991A".',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.reportModelDescription' => 'The model, as the radio itself calls it — "IC-7300", "FT-991A".',
 			'settings.station.reportModelRequired' => 'A model is required',
 			'settings.station.reportOutcome' => 'How did it go?',
 			'settings.station.reportOutcomeWorks' => 'Worked well',
@@ -15451,9 +15455,9 @@ extension on Translations {
 			'settings.station.midi.codings.twos' => 'Relative (two’s complement)',
 			'settings.station.midi.codings.offset64' => 'Relative (offset 64)',
 			'settings.station.midi.codings.sign' => 'Relative (sign bit)',
-			'settings.station.midi.codings.absolute' => 'Absolute knob',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.codings.absolute' => 'Absolute knob',
 			'settings.station.midi.step' => 'Step',
 			'settings.station.midi.stepCw' => 'CW step',
 			'settings.station.midi.pttHold' => 'Hold',
@@ -15965,9 +15969,9 @@ extension on Translations {
 			'sets.actions' => ({required Object name}) => 'Actions for ${name}',
 			'sets.empty' => 'Empty folder',
 			'sets.exported' => ({required Object location}) => 'Saved to ${location}',
-			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
 			_ => null,
 		} ?? switch (path) {
+			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',

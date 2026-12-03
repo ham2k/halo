@@ -4295,6 +4295,7 @@ class _Translations$home$logs$import$qrp extends Translations$home$logs$import$e
 		one: 'callsign: ${calls}',
 		other: 'callsigns: ${calls}',
 	);
+	@override String get noStationCall => 'no station callsign';
 	@override String date({required Object date}) => 'date: ${date}';
 	@override String dateRange({required Object range}) => 'date range: ${range}';
 	@override String get skippedOne => '1 record could not be read';
@@ -6116,6 +6117,7 @@ extension on TranslationsQrp {
 			'home.logs.panels.map' => 'map',
 			'home.logs.panels.mapDescription' => 'the selected qso\'s location.',
 			'home.logs.import.fileCallsigns' => ({required num count, required Object calls}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'callsign: ${calls}', other: 'callsigns: ${calls}', ), 
+			'home.logs.import.noStationCall' => 'no station callsign',
 			'home.logs.import.date' => ({required Object date}) => 'date: ${date}',
 			'home.logs.import.dateRange' => ({required Object range}) => 'date range: ${range}',
 			'home.logs.import.skippedOne' => '1 record could not be read',
@@ -6310,9 +6312,9 @@ extension on TranslationsQrp {
 			'operation.menu.loggingSettingsTitle' => 'logging settings',
 			'operation.menu.mapSettingsTitle' => 'map settings',
 			'operation.menu.actionsSection' => 'actions',
-			'operation.layout.title' => 'add a panel',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.title' => 'add a panel',
 			'operation.layout.availableSection' => 'available panels',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
 			'operation.layout.panelSettingsAction' => 'panel settings',
@@ -6824,9 +6826,9 @@ extension on TranslationsQrp {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'save to photos',
-			'map.postcard.saveToGallery' => 'save to gallery',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.saveToGallery' => 'save to gallery',
 			'map.postcard.saveToFiles' => 'save to files…',
 			'map.postcard.savedToPhotos' => 'saved to photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'saved ${count} images to photos',
@@ -7338,9 +7340,9 @@ extension on TranslationsQrp {
 			'settings.radio.units.ms' => 'ms',
 			'settings.radio.units.kHz' => 'khz',
 			'settings.radio.units.kHzPerSecond' => 'khz/s',
-			'settings.radio.units.hz' => 'hz',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.units.hz' => 'hz',
 			'settings.radio.pttKey.title' => 'control ptt with keyboard',
 			'settings.radio.pttKey.modes.off' => 'no',
 			'settings.radio.pttKey.modes.toggle' => 'toggle',
@@ -7852,9 +7854,9 @@ extension on TranslationsQrp {
 			'settings.station.reportManufacturerDescription' => 'who makes it — icom, yaesu, kenwood, elecraft…',
 			'settings.station.reportManufacturerRequired' => 'a manufacturer is required',
 			'settings.station.reportModel' => 'model',
-			'settings.station.reportModelDescription' => 'the model, as the radio itself calls it — "ic-7300", "ft-991a".',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.reportModelDescription' => 'the model, as the radio itself calls it — "ic-7300", "ft-991a".',
 			'settings.station.reportModelRequired' => 'a model is required',
 			'settings.station.reportOutcome' => 'how did it go?',
 			'settings.station.reportOutcomeWorks' => 'worked well',
@@ -8366,9 +8368,9 @@ extension on TranslationsQrp {
 			'settings.station.midi.codings.twos' => 'relative (two’s complement)',
 			'settings.station.midi.codings.offset64' => 'relative (offset 64)',
 			'settings.station.midi.codings.sign' => 'relative (sign bit)',
-			'settings.station.midi.codings.absolute' => 'absolute knob',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.codings.absolute' => 'absolute knob',
 			'settings.station.midi.step' => 'step',
 			'settings.station.midi.stepCw' => 'cw step',
 			'settings.station.midi.pttHold' => 'hold',
@@ -8880,9 +8882,9 @@ extension on TranslationsQrp {
 			'sets.actions' => ({required Object name}) => 'actions for ${name}',
 			'sets.empty' => 'empty folder',
 			'sets.exported' => ({required Object location}) => 'saved to ${location}',
-			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
 			_ => null,
 		} ?? switch (path) {
+			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',

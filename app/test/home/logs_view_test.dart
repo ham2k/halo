@@ -1097,6 +1097,28 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets('a file with no station call says so in the summary', (tester) async {
+      // Without the import vault nothing asks for the call, so the summary
+      // is where the operator learns the rows carry none; an empty
+      // "Callsigns: " line reads as a rendering fault.
+      adifImportInFlight = false;
+      final h = await _harness();
+      await _seed(h.services);
+      await _pumpLogs(tester, h);
+      const row = '<CALL:4>W9ZZ<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<EOR>';
+      unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode('<eoh>$row')), name: 'log.adi', path: 'log.adi')));
+      for (var i = 0; i < 40 && find.text(t.adifImport.confirm).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.text(t.home.logs.import.noStationCall), findsOneWidget);
+      expect(find.text(t.home.logs.import.fileCallsigns(count: 0, calls: '')), findsNothing);
+      await tester.tap(find.text(t.common.cancel));
+      await settleFrames(tester, frames: 6);
+      await _unmount(tester);
+    });
+
     testWidgets('an ADIF drop runs in one dialog that shows every step from the start', (tester) async {
       // The operator sees how much of the import is left, and each step's
       // own bar: one bar shared by every step sits full from the step before

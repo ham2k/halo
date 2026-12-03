@@ -374,7 +374,7 @@ mixin _LogsAdifDrop on State<LogsView> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(importT.fileCallsigns(count: calls.length, calls: calls.join(', '))),
+          Text(calls.isEmpty ? importT.noStationCall : importT.fileCallsigns(count: calls.length, calls: calls.join(', '))),
           if (datesLabel != null) Text(datesLabel),
           const SizedBox(height: Space.sm),
           // Three separate counts, not one combined figure — a re-import

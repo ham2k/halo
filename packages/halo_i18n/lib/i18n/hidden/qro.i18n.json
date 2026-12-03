@@ -365,6 +365,7 @@
           "one": "CALLSIGN: ${calls}",
           "other": "CALLSIGNS: ${calls}"
         },
+        "noStationCall": "NO STATION CALLSIGN",
         "date": "DATE: ${date}",
         "dateRange": "DATE RANGE: ${range}",
         "skippedOne": "1 RECORD COULD NOT BE READ",

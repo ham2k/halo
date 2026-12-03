@@ -4295,6 +4295,7 @@ class _Translations$home$logs$import$cw extends Translations$home$logs$import$en
 		one: '—·—· ·— ·—·· ·—·· ··· ·· ——· —· ———··· / ${calls}',
 		other: '—·—· ·— ·—·· ·—·· ··· ·· ——· —· ··· ———··· / ${calls}',
 	);
+	@override String get noStationCall => '—· ——— / ··· — ·— — ·· ——— —· / —·—· ·— ·—·· ·—·· ··· ·· ——· —·';
 	@override String date({required Object date}) => '—·· ·— — · ———··· / ${date}';
 	@override String dateRange({required Object range}) => '—·· ·— — · / ·—· ·— —· ——· · ———··· / ${range}';
 	@override String get skippedOne => '·———— / ·—· · —·—· ——— ·—· —·· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —··';
@@ -6116,6 +6117,7 @@ extension on TranslationsCw {
 			'home.logs.panels.map' => '—— ·— ·——·',
 			'home.logs.panels.mapDescription' => '— ···· · / ··· · ·—·· · —·—· — · —·· / ——·— ··· ——— ·————· ··· / ·—·· ——— —·—· ·— — ·· ——— —· ·—·—·—',
 			'home.logs.import.fileCallsigns' => ({required num count, required Object calls}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—·—· ·— ·—·· ·—·· ··· ·· ——· —· ———··· / ${calls}', other: '—·—· ·— ·—·· ·—·· ··· ·· ——· —· ··· ———··· / ${calls}', ), 
+			'home.logs.import.noStationCall' => '—· ——— / ··· — ·— — ·· ——— —· / —·—· ·— ·—·· ·—·· ··· ·· ——· —·',
 			'home.logs.import.date' => ({required Object date}) => '—·· ·— — · ———··· / ${date}',
 			'home.logs.import.dateRange' => ({required Object range}) => '—·· ·— — · / ·—· ·— —· ——· · ———··· / ${range}',
 			'home.logs.import.skippedOne' => '·———— / ·—· · —·—· ——— ·—· —·· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —··',
@@ -6310,9 +6312,9 @@ extension on TranslationsCw {
 			'operation.menu.loggingSettingsTitle' => '·—·· ——— ——· ——· ·· —· ——· / ··· · — — ·· —· ——· ···',
 			'operation.menu.mapSettingsTitle' => '—— ·— ·——· / ··· · — — ·· —· ——· ···',
 			'operation.menu.actionsSection' => '·— —·—· — ·· ——— —· ···',
-			'operation.layout.title' => '·— —·· —·· / ·— / ·——· ·— —· · ·—··',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.title' => '·— —·· —·· / ·— / ·——· ·— —· · ·—··',
 			'operation.layout.availableSection' => '·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·——· ·— —· · ·—·· ···',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} / ··· · — — ·· —· ——· ···',
 			'operation.layout.panelSettingsAction' => '·——· ·— —· · ·—·· / ··· · — — ·· —· ——· ···',
@@ -6824,9 +6826,9 @@ extension on TranslationsCw {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} / — / ${names} / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${error} / — / — ···· · / ··—· ·· ·—· ··· — / ·——· ·— ——· · / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··', other: '${error} / — / — ···· · / ··—· ·· ·—· ··· — / ${count} / ·——· ·— ——· · ··· / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··', ), 
 			'map.postcard.saveToPhotos' => '··· ·— ···— · / — ——— / ·——· ···· ——— — ——— ···',
-			'map.postcard.saveToGallery' => '··· ·— ···— · / — ——— / ——· ·— ·—·· ·—·· · ·—· —·——',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.saveToGallery' => '··· ·— ···— · / — ——— / ——· ·— ·—·· ·—·· · ·—· —·——',
 			'map.postcard.saveToFiles' => '··· ·— ···— · / — ——— / ··—· ·· ·—·· · ··· …',
 			'map.postcard.savedToPhotos' => '··· ·— ···— · —·· / — ——— / ·——· ···· ——— — ——— ···',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => '··· ·— ···— · —·· / ${count} / ·· —— ·— ——· · ··· / — ——— / ·——· ···· ——— — ——— ···',
@@ -7338,9 +7340,9 @@ extension on TranslationsCw {
 			'settings.radio.units.ms' => '—— ···',
 			'settings.radio.units.kHz' => '—·— ···· ——··',
 			'settings.radio.units.kHzPerSecond' => '—·— ···· ——·· —··—· ···',
-			'settings.radio.units.hz' => '···· ——··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.units.hz' => '···· ——··',
 			'settings.radio.pttKey.title' => '—·—· ——— —· — ·—· ——— ·—·· / ·——· — — / ·—— ·· — ···· / —·— · —·—— —··· ——— ·— ·—· —··',
 			'settings.radio.pttKey.modes.off' => '—· ———',
 			'settings.radio.pttKey.modes.toggle' => '— ——— ——· ——· ·—·· ·',
@@ -7852,9 +7854,9 @@ extension on TranslationsCw {
 			'settings.station.reportManufacturerDescription' => '·—— ···· ——— / —— ·— —·— · ··· / ·· — / — / ·· —·—· ——— —— ——··—— / —·—— ·— · ··· ··— ——··—— / —·— · —· ·—— ——— ——— —·· ——··—— / · ·—·· · —·—· ·—· ·— ··—· — …',
 			'settings.station.reportManufacturerRequired' => '·— / —— ·— —· ··— ··—· ·— —·—· — ··— ·—· · ·—· / ·· ··· / ·—· · ——·— ··— ·· ·—· · —··',
 			'settings.station.reportModel' => '—— ——— —·· · ·—··',
-			'settings.station.reportModelDescription' => '— ···· · / —— ——— —·· · ·—·· ——··—— / ·— ··· / — ···· · / ·—· ·— —·· ·· ——— / ·· — ··· · ·—·· ··—· / —·—· ·— ·—·· ·—·· ··· / ·· — / — / ·—··—· ·· —·—· —····— ——··· ···—— ————— ————— ·—··—· ——··—— / ·—··—· ··—· — —····— ————· ————· ·———— ·— ·—··—· ·—·—·—',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.reportModelDescription' => '— ···· · / —— ——— —·· · ·—·· ——··—— / ·— ··· / — ···· · / ·—· ·— —·· ·· ——— / ·· — ··· · ·—·· ··—· / —·—· ·— ·—·· ·—·· ··· / ·· — / — / ·—··—· ·· —·—· —····— ——··· ···—— ————— ————— ·—··—· ——··—— / ·—··—· ··—· — —····— ————· ————· ·———— ·— ·—··—· ·—·—·—',
 			'settings.station.reportModelRequired' => '·— / —— ——— —·· · ·—·· / ·· ··· / ·—· · ——·— ··— ·· ·—· · —··',
 			'settings.station.reportOutcome' => '···· ——— ·—— / —·· ·· —·· / ·· — / ——· ——— ··——··',
 			'settings.station.reportOutcomeWorks' => '·—— ——— ·—· —·— · —·· / ·—— · ·—·· ·—··',
@@ -8366,9 +8368,9 @@ extension on TranslationsCw {
 			'settings.station.midi.codings.twos' => '·—· · ·—·· ·— — ·· ···— · / —·——· — ·—— ——— ’ ··· / —·—· ——— —— ·——· ·—·· · —— · —· — —·——·—',
 			'settings.station.midi.codings.offset64' => '·—· · ·—·· ·— — ·· ···— · / —·——· ——— ··—· ··—· ··· · — / —···· ····— —·——·—',
 			'settings.station.midi.codings.sign' => '·—· · ·—·· ·— — ·· ···— · / —·——· ··· ·· ——· —· / —··· ·· — —·——·—',
-			'settings.station.midi.codings.absolute' => '·— —··· ··· ——— ·—·· ··— — · / —·— —· ——— —···',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.codings.absolute' => '·— —··· ··· ——— ·—·· ··— — · / —·— —· ——— —···',
 			'settings.station.midi.step' => '··· — · ·——·',
 			'settings.station.midi.stepCw' => '—·—· ·—— / ··· — · ·——·',
 			'settings.station.midi.pttHold' => '···· ——— ·—·· —··',
@@ -8880,9 +8882,9 @@ extension on TranslationsCw {
 			'sets.actions' => ({required Object name}) => '·— —·—· — ·· ——— —· ··· / ··—· ——— ·—· / ${name}',
 			'sets.empty' => '· —— ·——· — —·—— / ··—· ——— ·—·· —·· · ·—·',
 			'sets.exported' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
-			'sets.exportedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			_ => null,
 		} ?? switch (path) {
+			'sets.exportedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'sets.exportFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / · —··— ·——· ——— ·—· — ———··· / ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
