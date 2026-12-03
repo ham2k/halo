@@ -2293,8 +2293,10 @@ class _Translations$operation$import$qrp extends Translations$operation$import$e
 		other: '${count} qsos waiting',
 	);
 	@override String get senderAddToOperation => 'add to operation';
+	@override String get senderAddToChasing => 'add to chasing';
 	@override String get senderStopAdding => 'stop adding';
 	@override String stationMismatch({required Object call}) => 'logged as ${call}, not this operation\'s station';
+	@override String stationMismatchChasing({required Object call}) => 'logged as ${call}, not the chasing station';
 	@override String get discardAction => 'discard';
 	@override String waitingStatus({required num count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
 		one: '${count} new qso from ${programs}',
@@ -6737,8 +6739,10 @@ extension on TranslationsQrp {
 			'operation.import.senderAdded' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso added', other: '${count} qsos added', ), 
 			'operation.import.senderWaiting' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso waiting', other: '${count} qsos waiting', ), 
 			'operation.import.senderAddToOperation' => 'add to operation',
+			'operation.import.senderAddToChasing' => 'add to chasing',
 			'operation.import.senderStopAdding' => 'stop adding',
 			'operation.import.stationMismatch' => ({required Object call}) => 'logged as ${call}, not this operation\'s station',
+			'operation.import.stationMismatchChasing' => ({required Object call}) => 'logged as ${call}, not the chasing station',
 			'operation.import.discardAction' => 'discard',
 			'operation.import.waitingStatus' => ({required num count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} new qso from ${programs}', other: '${count} new qsos from ${programs}', ), 
 			'operation.import.gapDialogTitle' => 'include earlier captures?',
@@ -6800,10 +6804,10 @@ extension on TranslationsQrp {
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'saved ${count} images to the gallery',
 			'map.postcard.photosDenied' => 'photos access is off for this app — allow add photos only in settings',
 			'map.postcard.photosRestricted' => 'adding to photos is restricted on this device, by screen time or a device profile',
-			'map.postcard.downloadedMany' => ({required Object count}) => 'downloading ${count} images — allow them if the browser asks',
-			'map.postcard.mapLeftOut' => 'the map didn\'t load, so it was left out',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.downloadedMany' => ({required Object count}) => 'downloading ${count} images — allow them if the browser asks',
+			'map.postcard.mapLeftOut' => 'the map didn\'t load, so it was left out',
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} — the map didn\'t load, so it was left out',
 			'map.postcard.continued' => ({required Object title}) => '${title} (continued)',
 			'map.postcard.previousPage' => 'previous page',
@@ -7314,10 +7318,10 @@ extension on TranslationsQrp {
 			'settings.radio.pttKey.key' => 'ptt key',
 			'settings.radio.pttKey.pill' => 'tx',
 			'settings.radio.pttKey.transmitting' => 'transmitting',
-			'settings.radio.smartVfoSnap.title' => 'smart vfo snap',
-			'settings.radio.smartVfoSnap.descriptionOn' => 'after you stop turning the dial, rounding the frequency to a sensible step. voice modes only.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.smartVfoSnap.title' => 'smart vfo snap',
+			'settings.radio.smartVfoSnap.descriptionOn' => 'after you stop turning the dial, rounding the frequency to a sensible step. voice modes only.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'staying exactly where you tuned it.',
 			'settings.radio.snapDebounce.title' => 'smart snap: settle delay',
 			'settings.radio.snapDebounce.description' => 'how long the dial has to stop before the frequency is rounded. shorter feels immediate; longer leaves room for a slow move.',
@@ -7828,10 +7832,10 @@ extension on TranslationsQrp {
 			'settings.station.serialPortDescription' => 'the port the radio\'s cat interface appears on.',
 			'settings.station.serialPortRequired' => 'choose a serial port',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} of ${total}',
-			'settings.station.serialPortSuggested' => 'suggested',
-			'settings.station.serialPortJustNow' => 'recently connected',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.serialPortSuggested' => 'suggested',
+			'settings.station.serialPortJustNow' => 'recently connected',
 			'settings.station.serialPortNoDriver' => 'no driver',
 			'settings.station.serialDeviceRequest' => 'add a usb device…',
 			'settings.station.bleDevice' => 'bluetooth le device',
@@ -8342,10 +8346,10 @@ extension on TranslationsQrp {
 			'settings.station.midi.targets.rfGain' => 'rf gain',
 			'settings.station.midi.targets.mute' => 'mute',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'message ${n}',
-			'settings.station.midi.targets.stop' => 'stop transmitting',
-			'settings.station.midi.ignored.noRadio' => 'no radio',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.targets.stop' => 'stop transmitting',
+			'settings.station.midi.ignored.noRadio' => 'no radio',
 			'settings.station.midi.ignored.so2rOff' => 'so2r is off',
 			'settings.station.midi.ignored.dataMode' => 'not tuned in a digital mode',
 			'settings.station.midi.ignored.noPtt' => 'this radio has no ptt the app can key',
@@ -8856,10 +8860,10 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.resetAll' => 'reset all',
 			'keyboardShortcuts.resetAllTitle' => 'reset every shortcut?',
 			'keyboardShortcuts.resetAllBody' => 'every command goes back to its default keys, and the keys bound to typed commands are removed.',
-			'keyboardShortcuts.resetAllKeepsMidi' => 'commands keep the midi controls bound to them.',
-			'keyboardShortcuts.reset' => 'reset',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.resetAllKeepsMidi' => 'commands keep the midi controls bound to them.',
+			'keyboardShortcuts.reset' => 'reset',
 			'keyboardShortcuts.noKey' => 'no key',
 			'keyboardShortcuts.changed' => 'changed',
 			'keyboardShortcuts.conflict' => ({required Object keys, required Object commands}) => '${keys} is also bound to ${commands}',

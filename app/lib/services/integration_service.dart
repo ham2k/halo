@@ -312,8 +312,11 @@ class IntegrationService extends WatcherService {
   static List<String> _onIn(Operation? operation) => _idsIn(operation?.localData);
 
   /// Whether [integration] is on for [operation]. Never a listener, whatever
-  /// the operation holds: it listens for the whole app.
-  static bool isOnIn(WatcherDefinition integration, Operation? operation) => !integration.listener && _onIn(operation).contains(integration.id);
+  /// the operation holds: it listens for the whole app. Nor, in Chasing's
+  /// stand-in (no uuid), one that works only in an operation, switched on
+  /// there before it said so.
+  static bool isOnIn(WatcherDefinition integration, Operation? operation) =>
+      !integration.listener && (integration.chasing || (operation?.uuid.isNotEmpty ?? false)) && _onIn(operation).contains(integration.id);
 
   /// On for [feed] only when it is the oldest view open on its operation: a
   /// second view of the same operation (the command bar's, or the Logs

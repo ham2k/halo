@@ -33,7 +33,7 @@ interface IntegrationHook {
   describe?(args: IntegrationDescribeArgs, ctx): Promise<string | null>
   listen?(args: IntegrationListenArgs, ctx): Promise<void>
 }
-// IntegrationDescriptor:   { key, title, description?, icon?, on?, form?, listener? }
+// IntegrationDescriptor:   { key, title, description?, icon?, on?, form?, listener?, chasing? }
 // IntegrationObserveArgs:  { integrationKey, operation, qsoCount, config, reasons, clock, changes }
 // IntegrationChanges:      { logged: QSO[], updated: QSO[], deleted: string[] }
 // IntegrationDescribeArgs: { integrationKey, operation, config }
@@ -54,11 +54,15 @@ your extension.
   like any other, so an operation logged on several devices needs it on in
   only one of them.
 - **Chasing has a switch of its own.** The Chasing view's Integrations
-  dialog lists the integrations alone. Switched on there, an integration is
-  handed Chasing as an operation whose `uuid` is empty: the chasing station
-  and location, with the contacts logged in Chasing in `changes`. There is no
-  log for `ctx.getQsos` to read for it, which answers null. It is called
-  only while the Chasing view is on screen.
+  dialog lists the integrations, without Import ADIF. Switched on there, an
+  integration is handed Chasing as an operation whose `uuid` is empty: the
+  chasing station and location, with the contacts logged in Chasing in
+  `changes`. There is no log for `ctx.getQsos` to read for it, which
+  answers null. It is called only while the Chasing view is on screen. One
+  that works only in an operation, a contest's or a live log's, declares
+  `chasing: false`: Chasing then neither lists it nor calls it, even where
+  an earlier version was switched on there, and a listener's senders cannot
+  add to Chasing's log. Extension API 33.
 - **The settings are the same in every operation.** The app keeps them
   under `integration:<hook key>:<key>`, so renaming a `key` loses them.
   Credentials belong in an [account](accounts.md), not in the `form`.
@@ -191,13 +195,13 @@ what `changes` reports on the FYI line.
 
 A listener hears another logging program on the network, N1MM Logger+ or
 WSJT-X, and hands the contacts it logs to the app's captured QSOs. From
-there they join the operation the
-operator has receiving them, or wait for the operator. A listener is for the
-whole app, not one operation: declare `listener: true` in its descriptor.
+there they join the operation the operator has receiving them, or wait for
+the operator. A listener is for the whole app, not one operation: declare
+`listener: true` in its descriptor.
 
-- **Its row is in every operation's Integrations dialog**, among the
-  others, with its `title`, its `description` and a button to its `form`
-  when it has one. Under it, while it is on, each address it heard from in
+- **Its row is in every operation's Integrations dialog**, and in
+  Chasing's unless it declares `chasing: false`, among the others, with its
+  `title`, its `description` and a button to its `form` when it has one. Under it, while it is on, each address it heard from in
   the last hour has a row, with the contacts waiting from it and a light
   that is green for a minute after it last heard from there; with none,
   one row says nothing was heard. Its switch is the same in every operation, and
@@ -219,7 +223,9 @@ whole app, not one operation: declare `listener: true` in its descriptor.
   over one contact, as QSON with `their.call` and `startAtMillis` at least.
   Give `sender`, the address of the device that sent it, `from.address` of a
   protocol message: the operator switches each of your listener's senders
-  on in the operation its contacts go to, and until then they wait. Your
+  on in the operation its contacts go to, or in Chasing, whose log they
+  then join with the chasing station and location, and until then they
+  wait. A sender adds to one place at a time. Your
   contacts without `sender` share one switch. A contact handed over twice
   is one capture: the app keys it by `dedupeKey`, or by its station call,
   their call, band, mode and start time. Key an N1MM contact `n1mm:` and

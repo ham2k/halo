@@ -6,8 +6,9 @@
 // operation on this device, among them the listeners, switched for the whole
 // app, each with the senders it heard under it and the QSOs it holds from
 // each, until the operator adds what one sent to this operation. The
-// Chasing view opens it
-// on its stand-in operation, with the integrations alone.
+// Chasing view opens it on its stand-in operation, without Import ADIF or
+// the integrations that work only in an operation, adding what a sender
+// sent to the Chasing log.
 //
 // A Modal Pane like the Exports panel (operation_export_panel.dart), for the
 // same reason: a picker the operator visits briefly, not a place, presenting
@@ -67,8 +68,8 @@ Future<void> showOperationIntegrationsPanel(BuildContext context, {required HaLo
 /// The Chasing view's: its integrations, switched on for Chasing on this
 /// device. [standIn] is its stand-in operation as it stands now, read again
 /// as the settings change; [setOn] writes a switch where Chasing keeps them.
-/// Chasing imports through its own sheet, and captures from other apps go
-/// to an operation, so neither is offered here.
+/// Chasing imports through its own sheet, so Import ADIF is not offered
+/// here, nor an integration that works only in an operation.
 Future<void> showChasingIntegrationsPanel(
   BuildContext context, {
   required HaLoServices services,
@@ -132,7 +133,7 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     _describe();
     // Web has no UDP sockets, so the listen feature is hidden there
     // entirely — nothing to react to.
-    if (!isWebPlatform && widget.standIn == null) {
+    if (!isWebPlatform) {
       widget.services.settings.addListener(_onChanged);
       widget.services.inboundQsos.addListener(_onChanged);
       final captures = widget.services.inboundCaptures;
@@ -140,7 +141,7 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
         captures.watchPending().listen((rows) {
           if (mounted) setState(() => _pending = [...rows]..sort((a, b) => b.receivedAtMillis.compareTo(a.receivedAtMillis)));
         }),
-        captures.watchAddedTo(widget.operation.uuid).listen((rows) {
+        captures.watchAddedTo(_target).listen((rows) {
           if (mounted) setState(() => _addedHere = rows);
         }),
       ]);
@@ -174,7 +175,7 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     }
     if (widget.standIn != null) widget.services.settings.removeListener(_onStandInMoved);
     widget.services.integrations.removeListener(_onIntegrationsChanged);
-    if (!isWebPlatform && widget.standIn == null) {
+    if (!isWebPlatform) {
       widget.services.settings.removeListener(_onChanged);
       widget.services.inboundQsos.removeListener(_onChanged);
     }
@@ -238,9 +239,12 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     }
   }
 
-  /// Whether [listener]'s contacts from [sender] are added to this
-  /// operation.
-  bool _adding(String listener, String? sender) => widget.services.inboundQsos.addingTo(listener, sender) == widget.operation.uuid;
+  /// Where a sender switched on here adds its contacts: this operation, or
+  /// for Chasing's stand-in, the Chasing log.
+  String get _target => widget.standIn != null ? InboundCaptureRepository.chasing : widget.operation.uuid;
+
+  /// Whether [listener]'s contacts from [sender] are added here.
+  bool _adding(String listener, String? sender) => widget.services.inboundQsos.addingTo(listener, sender) == _target;
 
   /// Whether [row] is one of [listener]'s contacts from [sender].
   static bool _from(InboundCaptureRow row, String listener, String? sender) => row.sender == sender && listenerIdOf(row.source) == listener;
@@ -260,8 +264,8 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     // Switched on BEFORE the backlog is added: a contact arriving mid-await
     // is then already added as it lands, rather than landing in a buffer
     // this call is about to snapshot past.
-    await inboundQsos.startAdding(listener, sender, widget.operation.uuid);
-    if (toAddNow.isNotEmpty) await inboundQsos.addToOperation(widget.operation.uuid, toAddNow);
+    await inboundQsos.startAdding(listener, sender, _target);
+    if (toAddNow.isNotEmpty) await inboundQsos.addToOperation(_target, toAddNow);
   }
 
   /// Splits [pending] at its most recent gap over [_captureGapThreshold] and,
@@ -418,10 +422,8 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     );
 
     final integrations = widget.services.integrations;
-    // Listeners are the whole app's, and hear over sockets the web has none
-    // of: an operation's own list, as Chasing shows it, and the web's, are
-    // without them.
-    final withListeners = widget.standIn == null && !isWebPlatform;
+    // Listeners hear over sockets the web has none of.
+    final withListeners = !isWebPlatform;
     // Installed from the catalog, or served while it is being worked on.
     final present = {
       for (final info in widget.services.extensions.availableExtensions)
@@ -430,31 +432,34 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     final integrationRows = [
       for (final (_, offered) in watchersByExtension(integrations.catalog, widget.services.extensions))
         for (final integration in offered)
-          if (!integration.listener)
-            _IntegrationTile(
-              integration: integration,
-              described: _described[integration.id],
-              on: IntegrationService.isOnIn(integration, _operation),
-              onChanged: (on) => unawaited(widget.setOn?.call(integration, on) ?? integrations.setOn(integration, _operation.uuid, on)),
-              onSettings: integration.formFields.isEmpty ? null : () => unawaited(_showIntegrationSettings(integration)),
-            )
-          else if (withListeners) ...[
-            _listenerTile(context, integration),
-            // Off, it hears nothing, and what it heard is out of the way
-            // until it is on again.
-            if (integrations.isListenerOn(integration)) ..._heardRows(context, integration),
-          ],
+          if (widget.standIn == null || integration.chasing)
+            if (integration.listener) ...[
+              if (withListeners) ...[
+                _listenerTile(context, integration),
+                // Off, it hears nothing, and what it heard is out of the way
+                // until it is on again.
+                if (integrations.isListenerOn(integration)) ..._heardRows(context, integration),
+              ],
+            ] else
+              _IntegrationTile(
+                integration: integration,
+                described: _described[integration.id],
+                on: IntegrationService.isOnIn(integration, _operation),
+                onChanged: (on) => unawaited(widget.setOn?.call(integration, on) ?? integrations.setOn(integration, _operation.uuid, on)),
+                onSettings: integration.formFields.isEmpty ? null : () => unawaited(_showIntegrationSettings(integration)),
+              ),
       // N1MM and WSJT-X, whose extensions the app no longer listens without.
       if (withListeners)
         for (final (:extension, integration: _, :name) in kRetiredListeners.values)
           if (!present.contains(extension)) _OfferTile(services: widget.services, extensionKey: extension, program: name),
     ];
 
-    if (widget.standIn != null) return integrationRows;
+    // Chasing imports through its own sheet.
+    final importRows = [if (widget.standIn == null) importAdifRow];
 
     // UDP sockets don't exist on web — there is nothing this feature could
     // ever do there, so it doesn't offer to.
-    if (isWebPlatform) return [importAdifRow, ...integrationRows];
+    if (isWebPlatform) return [...importRows, ...integrationRows];
 
     final theme = Theme.of(context);
     // Contacts held for a listener no longer listed, its extension removed:
@@ -463,7 +468,7 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     final unlisted = {for (final row in _pending) listenerIdOf(row.source)}.difference(listed);
 
     return [
-      importAdifRow,
+      ...importRows,
       ...integrationRows,
       // A capture insert failure means a QSO the source program will never
       // resend is sitting in a memory-only retry queue — the loudest thing
@@ -519,7 +524,7 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
         for (final MapEntry(key: sender, value: heard) in inboundQsos.heard.entries)
           if (heard.contains(heardBy)) sender,
     };
-    final operationStationCall = widget.operation.stationCalls.length == 1 ? widget.operation.stationCalls.first : null;
+    final operationStationCall = _operation.stationCalls.length == 1 ? _operation.stationCalls.first : null;
     return [
       for (final sender in senders) ...[
         Padding(
@@ -534,6 +539,7 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
             waiting: _pending.where((row) => _from(row, listener, sender)).length,
             added: _addedHere.where((row) => _from(row, listener, sender)).length,
             adding: _adding(listener, sender),
+            addLabel: widget.standIn != null ? context.t.operation.import.senderAddToChasing : context.t.operation.import.senderAddToOperation,
             folded: _folded.contains(_senderKey(listener, sender)),
             onAdding: (value) => unawaited(_setAdding(listener, sender, value)),
             onFold: () => setState(() {
@@ -547,7 +553,12 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
             if (_from(row, listener, sender))
               Padding(
                 padding: EdgeInsetsDirectional.only(start: indent + _captureIndent),
-                child: _CaptureTile(row: row, operationStationCall: operationStationCall, onDiscard: () => unawaited(_discard(row))),
+                child: _CaptureTile(
+                  row: row,
+                  operationStationCall: operationStationCall,
+                  chasing: widget.standIn != null,
+                  onDiscard: () => unawaited(_discard(row)),
+                ),
               ),
       ],
     ];
@@ -639,6 +650,9 @@ class _SenderTile extends StatelessWidget {
   /// The listener its contacts came through, for a row not under it.
   final String? app;
   final bool adding;
+
+  /// The button that switches [adding] on: to this operation, or to Chasing.
+  final String addLabel;
   final bool folded;
   final ValueChanged<bool> onAdding;
   final VoidCallback onFold;
@@ -652,6 +666,7 @@ class _SenderTile extends StatelessWidget {
     required this.added,
     required this.app,
     required this.adding,
+    required this.addLabel,
     required this.folded,
     required this.onAdding,
     required this.onFold,
@@ -701,7 +716,7 @@ class _SenderTile extends StatelessWidget {
             onTap: waiting == 0 ? null : onFold,
             trailing: adding
                 ? TextButton.icon(onPressed: () => onAdding(false), icon: const Icon(MdiIcons.stopCircleOutline), label: Text(t.senderStopAdding))
-                : TextButton.icon(onPressed: () => onAdding(true), icon: const Icon(MdiIcons.plusCircleOutline), label: Text(t.senderAddToOperation)),
+                : TextButton.icon(onPressed: () => onAdding(true), icon: const Icon(MdiIcons.plusCircleOutline), label: Text(addLabel)),
           ),
         );
         return hears == null ? tile(null) : _HeardLight(heard: hears.heard, heardAtMillis: hears.heardAtMillis, builder: tile);
@@ -713,9 +728,13 @@ class _SenderTile extends StatelessWidget {
 class _CaptureTile extends StatelessWidget {
   final InboundCaptureRow row;
   final String? operationStationCall;
+
+  /// Whether [operationStationCall] is the chasing station's, not an
+  /// operation's.
+  final bool chasing;
   final VoidCallback onDiscard;
 
-  const _CaptureTile({required this.row, required this.operationStationCall, required this.onDiscard});
+  const _CaptureTile({required this.row, required this.operationStationCall, required this.chasing, required this.onDiscard});
 
   @override
   Widget build(BuildContext context) {
@@ -733,7 +752,11 @@ class _CaptureTile extends StatelessWidget {
     return ListTile(
       leading: mismatch ? Icon(MdiIcons.alertCircleOutline, color: Theme.of(context).colorScheme.error) : const Icon(MdiIcons.radio),
       title: Text([call, band, mode].whereType<String>().join(' · ')),
-      subtitle: Text(mismatch ? t.stationMismatch(call: asQsonString(our['call']) ?? '?') : fmtTimeBetween(row.receivedAtMillis, nowMillis())),
+      subtitle: Text(
+        mismatch
+            ? (chasing ? t.stationMismatchChasing : t.stationMismatch)(call: asQsonString(our['call']) ?? '?')
+            : fmtTimeBetween(row.receivedAtMillis, nowMillis()),
+      ),
       trailing: IconButton(
         icon: Icon(MdiIcons.closeCircleOutline, semanticLabel: t.discardAction),
         onPressed: onDiscard,

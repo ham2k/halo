@@ -19,10 +19,10 @@ import 'package:halo_widgets/halo_widgets.dart';
 import '../services/cat/vfo_keys.dart';
 import '../services/cat/zero_beat.dart';
 import '../services/chase_service.dart';
+import '../services/chase_station.dart';
 import '../services/command_actions.dart';
 import '../services/halo_services.dart';
 import '../services/panel_service.dart';
-import '../services/integration_service.dart';
 import '../services/logging_scope.dart';
 import '../services/settings_service.dart';
 import '../services/spot_board_service.dart' show SpotBoardSubscription;
@@ -119,42 +119,6 @@ List<Map<String, dynamic>> chaseLoggingControls(List<Map<String, dynamic>> contr
   for (final control in controls)
     if (!_isHuntingControl(control)) control,
 ];
-
-/// The location keys the Chasing view keeps, in the shape the location
-/// editor returns and an operation stores. The first four are one statement
-/// about one place (docs/design/locations.md) and are only ever written
-/// together.
-const _chaseLocationPlaceKeys = ['grid', 'gridSource', 'lat', 'lon'];
-const _chaseLocationKeys = [..._chaseLocationPlaceKeys, 'state', 'county'];
-
-/// [qso] carrying the chasing [location] on its own side — `our.grid`,
-/// `our.lat`/`lon` and the rest — for a contact that has no operation to
-/// inherit one from.
-///
-/// Only a NEW contact, the rule [qsoWithOperator] keeps: re-saving an edit
-/// to an earlier one must not move it to wherever the operator is now. Nor
-/// over a grid the contact already states — the Edit QSO pane's Our grid,
-/// typed for this one contact, which always brings its own pair. And
-/// the place is written whole or not at all — a grid stamped beside a
-/// coordinate it did not come with is outranked by that coordinate
-/// everywhere it is read.
-Map<String, dynamic> qsoWithChaseLocation(Map<String, dynamic> qso, Map<String, dynamic> location) {
-  if (qso['band'] == 'event') return qso;
-  if ((asQsonString(qso['uuid']) ?? '').isNotEmpty) return qso;
-  bool present(String key) => location[key] != null && location[key] != '';
-  final hasPlace = present('grid') || (present('lat') && present('lon'));
-  if (!hasPlace && !present('state') && !present('county')) return qso;
-  final our = {...?asQsonMap(qso['our'])};
-  if (hasPlace && our['grid'] == null) {
-    for (final key in _chaseLocationPlaceKeys) {
-      present(key) ? our[key] = location[key] : our.remove(key);
-    }
-  }
-  for (final key in const ['state', 'county']) {
-    if (present(key)) our[key] = location[key];
-  }
-  return {...qso, 'our': our};
-}
 
 class ChaseView extends StatefulWidget {
   static const layoutPolicy = ViewLayoutPolicy.customizable;
@@ -311,30 +275,14 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
   Map<String, dynamic> get _station => asQsonMap(asQsonMap(_options['stations'])?[widget.services.settings.activeProfileId]) ?? const {};
 
   /// The chasing location, as the sheet's Location pill set it — the keys of
-  /// [_chaseLocationKeys]. Stamped on every new contact (see
+  /// [chaseLocationKeys]. Stamped on every new contact (see
   /// [qsoWithChaseLocation]).
   Map<String, dynamic> get _location => asQsonMap(_options['location']) ?? const {};
 
-  /// The stand-in operation everything here logs and renders against: no
-  /// uuid — so a contact lands with no operation — and the chasing station
-  /// and location, read afresh each time so a change to either reaches the
-  /// next contact. Its local data holds Chasing's integrations
+  /// The stand-in operation everything here logs and renders against
+  /// ([chasingStandIn]). Its local data holds Chasing's integrations
   /// (chase_integrations.dart).
-  Operation get _operation {
-    final stationCall = (asQsonString(_station['stationCall']) ?? '').trim();
-    final operatorCall = (asQsonString(_station['operatorCall']) ?? '').trim();
-    final location = _location;
-    return Operation(
-      uuid: '',
-      data: {
-        'stationCall': stationCall.isNotEmpty ? stationCall : widget.services.settings.activeProfile.operatorCall,
-        if (operatorCall.isNotEmpty) operatorCallKey: operatorCall,
-        for (final key in _chaseLocationKeys)
-          if (location[key] != null) key: location[key],
-      },
-      localData: {IntegrationService.localDataKey: chaseIntegrationsOn(widget.services.settings)},
-    );
-  }
+  Operation get _operation => chasingStandIn(widget.services.settings);
 
   late final WatcherFeed _integrationFeed = widget.services.integrations.openFeed();
 
@@ -1051,7 +999,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
     if (patch == null) return;
     await _setOptions({
       'location': {
-        for (final key in _chaseLocationKeys)
+        for (final key in chaseLocationKeys)
           if (patch[key] != null && patch[key] != '') key: patch[key],
       },
     });

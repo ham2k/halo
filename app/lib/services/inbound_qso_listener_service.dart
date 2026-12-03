@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
+import 'chase_station.dart';
 import 'error_reporting_service.dart';
 import 'extensions/retired_listeners.dart' show listenerIdOf;
 import 'lookup_queue_service.dart';
@@ -157,11 +158,12 @@ class InboundQsoListenerService extends ChangeNotifier {
 
   /// The operation the contacts captured under [source] from [sender] are
   /// added to as they arrive, or null while they wait for the operator; a
-  /// null [sender] is one that came without saying who sent it. The
-  /// operator switches each listener's sender on in one operation's
-  /// Integrations panel (`listenerIdOf` names the listener of a [source]),
-  /// and it stays on, whichever operation is open, until a new operation is
-  /// created or [addingLapse] passes with nothing added.
+  /// null [sender] is one that came without saying who sent it, and
+  /// [InboundCaptureRepository.chasing] the Chasing log. The operator
+  /// switches each listener's sender on in one operation's Integrations
+  /// panel, or Chasing's (`listenerIdOf` names the listener of a [source]),
+  /// and it stays on, whichever is open, until it is switched on in another,
+  /// a new operation is created, or [addingLapse] passes with nothing added.
   String? addingTo(String source, String? sender) {
     final listener = listenerIdOf(source);
     final adding = settings.inboundAdding.firstWhereOrNull((adding) => adding.listener == listener && adding.sender == sender);
@@ -317,7 +319,7 @@ class InboundQsoListenerService extends ChangeNotifier {
       if (operationUuid != null && operationUuid != InboundCaptureRepository.dropped) {
         final logged = await qsos.get(row.uuid);
         if (logged != null && !logged.deleted) {
-          final operation = await operations.get(operationUuid);
+          final operation = await _target(operationUuid);
           var data = mergeConcurrentEdit(
             base: _forOperation(row.uuid, row.qso, operation),
             current: logged.data,
@@ -518,7 +520,8 @@ class InboundQsoListenerService extends ChangeNotifier {
     });
   }
 
-  /// Adds [rows] to [operationUuid]'s log, applying the operation's own
+  /// Adds [rows] to [operationUuid]'s log, or with
+  /// [InboundCaptureRepository.chasing] to the Chasing log, applying the operation's own
   /// station call regardless of what each capture recorded (the same policy
   /// ADIF import uses — `qsoForStation` in `qso_merge.dart`), stamping the
   /// operator and position the way the logging panel does for a hand-logged
@@ -545,7 +548,7 @@ class InboundQsoListenerService extends ChangeNotifier {
     final added = <Qso>[];
     final addedUuids = <String>[];
     try {
-      final operation = await operations.get(operationUuid);
+      final operation = await _target(operationUuid);
       for (final row in pending) {
         final data = _forOperation(row.uuid, row.qso, operation);
         // A travelled clock may not log into a real operation. The capture
@@ -560,7 +563,7 @@ class InboundQsoListenerService extends ChangeNotifier {
         // typed a contact, not for a program that sent one.
         final Qso qso;
         try {
-          qso = await qsos.add(operationUuid, data, origin: QsoChangeSource(row.source));
+          qso = await qsos.add(operation?.uuid ?? operationUuid, data, origin: QsoChangeSource(row.source));
         } on WriteRefused catch (refusal) {
           debugPrint('[inbound-qso] refused into $operationUuid, left pending: $refusal');
           break;
@@ -584,9 +587,16 @@ class InboundQsoListenerService extends ChangeNotifier {
     return added;
   }
 
+  /// The operation the captures marked [operationUuid] went to: Chasing's
+  /// stand-in, as it stands now, for [InboundCaptureRepository.chasing].
+  Future<Operation?> _target(String operationUuid) async =>
+      operationUuid == InboundCaptureRepository.chasing ? chasingStandIn(settings) : await operations.get(operationUuid);
+
   /// Capture [uuid]'s [qso] as it is logged into [operation]: under the
   /// capture's own uuid, which is how an edit the program sends later finds
-  /// the QSO, with the operation's station call and its operator.
+  /// the QSO, with the operation's station call and its operator, and in
+  /// Chasing's stand-in (no uuid) the chasing location, as a contact logged
+  /// there by hand carries it.
   Map<String, dynamic> _forOperation(String uuid, Map<String, dynamic> qso, Operation? operation) {
     final stationCall = operation != null && operation.stationCalls.length == 1 ? operation.stationCalls.first : null;
     var data = (stationCall == null || stationCall.isEmpty) ? qso : qsoForStation(qso, stationCall);
@@ -595,6 +605,7 @@ class InboundQsoListenerService extends ChangeNotifier {
     // block this stamp on every capture, since `qsoWithOperator` reads a
     // value already present as a fact it must not overwrite.
     if (operation != null) data = qsoWithOperator(data, operation);
+    if (operation != null && operation.uuid.isEmpty) data = qsoWithChaseLocation(data, operation.data);
     return {...data, 'uuid': uuid};
   }
 

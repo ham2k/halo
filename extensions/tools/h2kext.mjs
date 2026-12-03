@@ -98,7 +98,8 @@ import yazl from "yazl"
 /// descriptor's `listener`, the hook's `listen`, `host.captures` with
 /// its `requiresCapture` grant, and a cluster subscription's `filter`,
 /// with the node's `program` and the `filters` in `clusterStatus`; 33
-/// `sendSpots`' `call` target and `findInLog`'s `focus`.
+/// `sendSpots`' `call` target and `findInLog`'s `focus`, and an integration
+/// descriptor's `chasing`.
 export const H2KEXT_API_VERSION = 33
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/services/chase_service.dart';
+import 'package:ham2k_logger/services/chase_station.dart';
 import 'package:ham2k_logger/views/chase_view.dart';
 
 Map<String, dynamic> _hunting(String extension, {String label = ''}) => {

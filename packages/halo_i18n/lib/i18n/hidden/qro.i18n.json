@@ -1211,8 +1211,10 @@
         "other": "${count} QSOS WAITING"
       },
       "senderAddToOperation": "ADD TO OPERATION",
+      "senderAddToChasing": "ADD TO CHASING",
       "senderStopAdding": "STOP ADDING",
       "stationMismatch": "LOGGED AS ${call}, NOT THIS OPERATION'S STATION",
+      "stationMismatchChasing": "LOGGED AS ${call}, NOT THE CHASING STATION",
       "discardAction": "DISCARD",
       "waitingStatus": {
         "one": "${count} NEW QSO FROM ${programs}",

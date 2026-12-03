@@ -185,4 +185,44 @@ void main() {
     expect(await listener.replaceFromListener(_source, _key, _contact('W1AW'), following: {'n1mm'}), isTrue);
     expect(await listener.deleteFromListener(_source, _key, following: {'n1mm'}), isTrue);
   });
+
+  // Chasing has no operation: what a sender switched on there sends joins
+  // the loose log as a contact logged by hand in Chasing would, under the
+  // chasing station and location. Looked up as an operation by its marker,
+  // it would land in a log nothing shows, under no station.
+  test('a contact added to Chasing joins its log with the chasing station and location, and its edits follow it there', () async {
+    await listener.settings.setLayoutData(LayoutKeys.chaseOptions, {
+      'stations': {
+        listener.settings.activeProfileId: {'stationCall': 'N0CHS'},
+      },
+      'location': {'grid': 'FN20', 'gridSource': 'manual'},
+    });
+    await listener.startAdding(_source, _here, InboundCaptureRepository.chasing);
+    await listener.captureFromListener(_source, _contact('K3TN'), dedupeKey: _key, sender: _here);
+
+    final added = (await logged('')).single;
+    expect((added.data['our'] as Map)['call'], 'N0CHS');
+    expect((added.data['our'] as Map)['grid'], 'FN20');
+    expect((await db.select(db.inboundCaptures).get()).single.addedToOperation, InboundCaptureRepository.chasing);
+
+    // The program's edit names its own station, and the chasing station has
+    // moved since: read through anything but the stand-in, the edit would
+    // carry KI2D into the log.
+    await listener.settings.setLayoutData(LayoutKeys.chaseOptions, {
+      'stations': {
+        listener.settings.activeProfileId: {'stationCall': 'N0NEW'},
+      },
+      'location': {'grid': 'FN20', 'gridSource': 'manual'},
+    });
+    expect(
+      await listener.replaceFromListener(_source, _key, {
+        ..._contact('W1AW'),
+        'our': {'call': 'KI2D'},
+      }),
+      isTrue,
+    );
+    final edited = (await logged('')).single;
+    expect((edited.data['their'] as Map)['call'], 'W1AW');
+    expect((edited.data['our'] as Map)['call'], 'N0CHS', reason: 'an edit keeps the station the contact was logged under');
+  });
 }

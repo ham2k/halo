@@ -5227,6 +5227,11 @@ export interface IntegrationDescriptor {
   /// `observe`d.
   /// Extension API 32.
   listener?: boolean
+  /// False for one that works only in an operation, which the Chasing view
+  /// then neither offers nor runs: contacts logged while chasing belong to
+  /// no operation. Left out, Chasing offers it as an operation does.
+  /// Extension API 33.
+  chasing?: boolean
 }
 
 /// The contacts that changed in an operation since an integration's previous

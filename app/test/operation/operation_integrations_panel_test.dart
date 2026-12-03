@@ -27,35 +27,42 @@ import '../support/halo_test_support.dart';
 /// One extension offering two integrations, whose `describe` answers come
 /// from [describe].
 class _ClubIntegrations extends ExtensionServiceWithFakeHost {
-  _ClubIntegrations(Object? Function(Map<dynamic, dynamic> args) describe, {bool withListener = false, this.alsoServed = const []})
-    : super(
-        FakeExtensionHost({
-          'integration:*:getIntegrations': [
-            {
-              'key': 'k1abc',
-              'extensionKey': 'k1abc',
-              'ok': true,
-              'value': [
-                {'key': 'stream', 'title': 'Club Stream', 'description': 'Streams contacts to the club'},
-                {'key': 'score', 'title': 'Club Score', 'description': 'Posts the score to the club'},
-                if (withListener)
-                  {
-                    'key': 'hears',
-                    'title': 'Club Logger',
-                    'description': 'Captures what the club logger logs',
-                    'listener': true,
-                    'form': [
-                      {'type': 'field', 'fieldType': 'number', 'key': 'port', 'label': 'Port', 'value': 12060},
-                      {'type': 'header', 'title': 'How To'},
-                      {'type': 'markdown', 'text': r'Point the club logger at ${thisDevice}.'},
-                    ],
-                  },
-              ],
-            },
-          ],
-          'integration:k1abc:describe': (Object? args) => describe(args! as Map),
-        }),
-      );
+  _ClubIntegrations(
+    Object? Function(Map<dynamic, dynamic> args) describe, {
+    bool withListener = false,
+    bool withOperationOnly = false,
+    bool listenerInChasing = true,
+    this.alsoServed = const [],
+  }) : super(
+         FakeExtensionHost({
+           'integration:*:getIntegrations': [
+             {
+               'key': 'k1abc',
+               'extensionKey': 'k1abc',
+               'ok': true,
+               'value': [
+                 {'key': 'stream', 'title': 'Club Stream', 'description': 'Streams contacts to the club'},
+                 {'key': 'score', 'title': 'Club Score', 'description': 'Posts the score to the club'},
+                 if (withOperationOnly) {'key': 'board', 'title': 'Club Board', 'description': 'Posts the run rate to the club', 'chasing': false},
+                 if (withListener)
+                   {
+                     'key': 'hears',
+                     'title': 'Club Logger',
+                     'description': 'Captures what the club logger logs',
+                     'listener': true,
+                     if (!listenerInChasing) 'chasing': false,
+                     'form': [
+                       {'type': 'field', 'fieldType': 'number', 'key': 'port', 'label': 'Port', 'value': 12060},
+                       {'type': 'header', 'title': 'How To'},
+                       {'type': 'markdown', 'text': r'Point the club logger at ${thisDevice}.'},
+                     ],
+                   },
+               ],
+             },
+           ],
+           'integration:k1abc:describe': (Object? args) => describe(args! as Map),
+         }),
+       );
 
   /// Other extensions being served while they are worked on.
   final List<String> alsoServed;
@@ -69,6 +76,7 @@ class _ClubIntegrations extends ExtensionServiceWithFakeHost {
 
 const _stream = 'integration:k1abc:stream';
 const _score = 'integration:k1abc:score';
+const _board = 'integration:k1abc:board';
 
 Future<void> _switchOn(HaLoHarness h, String operationUuid, List<String> ids) =>
     h.services.operations.updateLocalData(operationUuid, {IntegrationService.localDataKey: ids});
@@ -297,7 +305,7 @@ void main() {
   testWidgets('an address heard with nothing logged yet has its row, and Add to operation starts adding it here', (tester) async {
     _tall(tester);
     const neighbour = '192.0.2.35';
-    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true));
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true, withOperationOnly: true));
     await tester.runAsync(() => h.settings.setListenerIntegrationOn('integration:k1abc:hears', true));
     final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
     h.services.inboundQsos.heardFrom('k1abc', neighbour);
@@ -313,6 +321,7 @@ void main() {
     await _settle(tester);
 
     final strings = t.operation.import;
+    expect(find.text('Club Board'), findsOneWidget, reason: 'what works only in an operation is offered in one');
     final row = find.ancestor(of: find.text(neighbour), matching: find.byType(ListTile));
     expect(find.descendant(of: row, matching: find.text(strings.senderWaiting(count: 0))), findsOneWidget);
     await tester.tap(find.descendant(of: row, matching: find.widgetWithText(TextButton, strings.senderAddToOperation)));
@@ -432,7 +441,7 @@ void main() {
   // own options and hands the dialog a stand-in operation carrying them. A
   // dialog that watched the stand-in by its empty uuid would never see a
   // switch it wrote.
-  testWidgets("Chasing's dialog lists the integrations alone, and a switch it writes reaches its stand-in operation", (tester) async {
+  testWidgets("Chasing's dialog lists the integrations without Import ADIF, and a switch it writes reaches its stand-in operation", (tester) async {
     final asked = <String>[];
     final h = await makeHaLoServices(
       extensions: _ClubIntegrations((args) {
@@ -470,6 +479,91 @@ void main() {
     expect(on(), [_stream]);
     expect(asked, ['stream in N0DEV']);
     expect(find.text('stream answers'), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  // A listener hears for the whole app, so Chasing offers it as an
+  // operation does, its senders switched on there adding to the Chasing log.
+  // An integration that works only in an operation is neither listed nor
+  // run there, even switched on there before it said so.
+  testWidgets("Chasing's dialog lists the listeners, adds a sender to Chasing, and leaves out what works only in an operation", (tester) async {
+    _tall(tester);
+    const neighbour = '192.0.2.36';
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true, withOperationOnly: true));
+    await tester.runAsync(() => h.settings.setListenerIntegrationOn('integration:k1abc:hears', true));
+    await tester.runAsync(
+      () => h.services.inboundCaptures.capture(
+        source: 'integration:k1abc:hears',
+        dedupeKey: 'K3TN',
+        qsoData: {
+          'their': {'call': 'K3TN'},
+          'our': {'call': 'KI2D'},
+          'band': '20m',
+          'mode': 'CW',
+        },
+        sender: neighbour,
+      ),
+    );
+    h.services.inboundQsos.heardFrom('k1abc', neighbour);
+    // The sweep that drops a quiet address runs for the app's life.
+    addTearDown(h.services.inboundQsos.closeForExit);
+    Operation standIn() => Operation(
+      uuid: '',
+      data: const {'stationCall': 'N0DEV'},
+      localData: const {
+        IntegrationService.localDataKey: [_board],
+      },
+    );
+    await pumpHaLo(
+      tester,
+      (services) => Scaffold(
+        body: OperationIntegrationsPanel(services: services, operation: standIn(), standIn: standIn, setOn: (_, _) async {}),
+      ),
+      harness: h,
+    );
+    await _settle(tester);
+
+    final strings = t.operation.import;
+    expect(find.text('Club Stream'), findsOneWidget);
+    expect(find.text('Club Board'), findsNothing);
+    final board = h.services.integrations.catalog.singleWhere((integration) => integration.id == _board);
+    expect(IntegrationService.isOnIn(board, standIn()), isFalse, reason: 'Chasing must not run it either');
+    expect(find.text(strings.listenFor(program: 'Club Logger')), findsOneWidget);
+
+    // Chasing has no operation for the contact to belong to.
+    expect(find.text(strings.stationMismatchChasing(call: 'KI2D')), findsOneWidget);
+    final row = find.ancestor(of: find.text(neighbour), matching: find.byType(ListTile)).first;
+    expect(find.descendant(of: row, matching: find.widgetWithText(TextButton, strings.senderAddToOperation)), findsNothing);
+    await tester.tap(find.descendant(of: row, matching: find.widgetWithText(TextButton, strings.senderAddToChasing)));
+    await _settle(tester);
+    expect(h.services.inboundQsos.addingTo('integration:k1abc:hears', neighbour), InboundCaptureRepository.chasing);
+    expect(find.descendant(of: row, matching: find.widgetWithText(TextButton, strings.senderStopAdding)), findsOneWidget);
+    final logged = (await tester.runAsync(() => h.services.qsos.forOperation('')))!;
+    expect(logged.map((q) => (q.data['their'] as Map)['call']), ['K3TN'], reason: 'the waiting contact joins the Chasing log');
+
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await _unmount(tester);
+  });
+
+  // A contest's listener left in Chasing would let its senders' contacts
+  // into a log that belongs to no operation.
+  testWidgets("a listener that works only in operations has no row in Chasing's dialog", (tester) async {
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true, listenerInChasing: false));
+    await tester.runAsync(() => h.settings.setListenerIntegrationOn('integration:k1abc:hears', true));
+    Operation standIn() => const Operation(uuid: '', data: {'stationCall': 'N0DEV'});
+    await pumpHaLo(
+      tester,
+      (services) => Scaffold(
+        body: OperationIntegrationsPanel(services: services, operation: standIn(), standIn: standIn, setOn: (_, _) async {}),
+      ),
+      harness: h,
+    );
+    await _settle(tester);
+
+    expect(find.text('Club Stream'), findsOneWidget);
+    expect(find.text(t.operation.import.listenFor(program: 'Club Logger')), findsNothing);
     await _unmount(tester);
   });
 

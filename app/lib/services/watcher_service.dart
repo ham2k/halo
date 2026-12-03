@@ -43,6 +43,10 @@ class WatcherDefinition {
   /// so through its hook's `listen` (docs/extensions/integrations.md).
   final bool listener;
 
+  /// False for an integration that works only in an operation: Chasing
+  /// neither offers nor runs it (docs/extensions/integrations.md).
+  final bool chasing;
+
   const WatcherDefinition({
     required this.kind,
     required this.hookKey,
@@ -54,6 +58,7 @@ class WatcherDefinition {
     this.formFields = const [],
     this.enabledByDefault = true,
     this.listener = false,
+    this.chasing = true,
   });
 
   /// Where its switch and its settings are stored. Renaming the hook key or
@@ -99,6 +104,7 @@ class WatcherDefinition {
       ],
       enabledByDefault: entry['enabledByDefault'] != false,
       listener: entry['listener'] == true,
+      chasing: entry['chasing'] != false,
     );
   }
 }

@@ -100,6 +100,11 @@ class InboundCaptureRepository {
   /// deleted before it reached a log: no operation, and not pending either.
   static const dropped = '';
 
+  /// What [InboundCaptureRow.addedToOperation] holds for a capture added to
+  /// the Chasing log, whose contacts belong to no operation; and the target
+  /// a sender adds to while it is switched on in Chasing.
+  static const chasing = 'chasing';
+
   /// Marks [uuid] [dropped]. Kept rather than deleted, as an added capture
   /// is, so a late copy of the contact is not captured again.
   Future<void> drop(String uuid) async {

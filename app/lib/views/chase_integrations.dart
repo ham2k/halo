@@ -13,17 +13,13 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
+import '../services/chase_station.dart';
 import '../services/halo_services.dart';
 import '../services/integration_service.dart';
 import '../services/settings_service.dart';
 import '../services/watcher_service.dart' show WatcherDefinition;
 import 'header_action_button.dart';
 import 'operation/operation_integrations_panel.dart' show showChasingIntegrationsPanel;
-
-/// The ids of the integrations switched on for Chasing.
-List<String> chaseIntegrationsOn(SettingsService settings) => [
-  ...?asQsonList(settings.layoutData(LayoutKeys.chaseOptions)?[IntegrationService.localDataKey])?.whereType<String>(),
-];
 
 /// Switches [integration] on or off for Chasing, leaving its other options
 /// as they are.
