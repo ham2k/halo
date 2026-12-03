@@ -44,6 +44,22 @@ Future<NetworkInterface?> _multicastLoopback() async {
   }
 }
 
+/// Whether a bare `joinMulticast(group)` — the kernel's default-interface
+/// membership — can be made here. The kernel picks that interface by a route
+/// for the group, and a machine with no default route (Wi-Fi off, no cable)
+/// has none; the fallback under test cannot be exercised there.
+Future<bool> _defaultRouteJoins() async {
+  final probe = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+  try {
+    probe.joinMulticast(_group);
+    return true;
+  } on Object {
+    return false;
+  } finally {
+    probe.close();
+  }
+}
+
 /// Sends to [_group] on the loop-back interface until [heard] reports a
 /// receipt, bounded. A listener that binds and joins asynchronously gives
 /// no signal for when it is ready, so the send is repeated rather than
@@ -132,6 +148,79 @@ void main() {
     await _sendOnLoopbackUntil(port, () => received.isNotEmpty);
     expect(listings, greaterThan(1), reason: 'the networks were never listed again');
     expect(received, isNotEmpty, reason: 'a network that appeared after the join was never joined');
+  });
+
+  // A VPN tunnel or a multicast-less interface in the list must cost
+  // nothing but a console line — were its refusal to abort the joins, the
+  // loop-back membership behind it would never be made and the first test's
+  // failure would be back, only on machines with one more interface.
+  test('an interface that refuses the join does not block the others', () async {
+    final loopback = await _multicastLoopback();
+    if (loopback == null) {
+      markTestSkipped('the loop-back interface refuses multicast here');
+      return;
+    }
+    final probe = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+    addTearDown(probe.close);
+    // The fake must really refuse, or this test proves nothing.
+    expect(() => probe.joinMulticast(_group, _RefusingInterface()), throwsA(anything));
+
+    final port = await _freePort();
+    final received = <String>[];
+    Object? listenError;
+    final subscription = udpMulticastDatagrams(
+      port: port,
+      groups: Stream.value(_group.address),
+      listInterfaces: () async => [_RefusingInterface(), loopback],
+    ).listen((datagram) => received.add(String.fromCharCodes(datagram.data)), onError: (Object e) => listenError = e);
+    addTearDown(subscription.cancel);
+
+    await _sendOnLoopbackUntil(port, () => received.isNotEmpty || listenError != null);
+    expect(listenError, isNull);
+    expect(received, isNotEmpty, reason: 'the loop-back join after a refused one was never made');
+  });
+
+  // Nothing joinable in the list — or no list at all — means the bare
+  // `joinMulticast(group)`, the default-interface membership, not an error:
+  // a device whose interface table cannot be read, or refuses every join,
+  // still gets the listener that membership gives, not none. A second join
+  // of the same group on the same socket is refused, which is what proves
+  // the bare one was made — on the real kernel, not on a fake's idea of it.
+  test('falls back to the default-interface join when every interface refuses', () async {
+    if (!await _defaultRouteJoins()) {
+      markTestSkipped('no route for a multicast group here');
+      return;
+    }
+    final listings = <String, Future<List<NetworkInterface>> Function()>{
+      'a refusing interface': () async => [_RefusingInterface()],
+      'no interfaces': () async => [],
+      'a listing that fails': () async => throw const SocketException('cannot list interfaces'),
+    };
+    for (final MapEntry(key: listing, value: listInterfaces) in listings.entries) {
+      RawDatagramSocket? socket;
+      var listed = false;
+      final errors = <Object>[];
+      final subscription = udpMulticastDatagrams(
+        port: await _freePort(),
+        groups: Stream.value(_group.address),
+        listInterfaces: () {
+          listed = true;
+          return listInterfaces();
+        },
+        bindSocket: (port) async => socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, port),
+      ).listen((_) {}, onError: errors.add);
+      addTearDown(subscription.cancel);
+      for (var wait = 0; wait < 100 && !listed; wait++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      // The joins follow the listing within the same event-loop turn.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(errors, isEmpty, reason: 'with $listing');
+      // A null socket would throw too, and pass the check below vacuously.
+      expect(socket, isNotNull, reason: 'with $listing');
+      expect(() => socket!.joinMulticast(_group), throwsA(anything), reason: 'no default-interface membership with $listing');
+    }
   });
 
   // On macOS every unicast datagram to a shared port goes to the socket

@@ -3,9 +3,9 @@
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/services/udp_datagram.dart';
 import 'package:ham2k_logger/services/udp_multicast_io.dart';
@@ -211,6 +211,27 @@ void main() {
       listener.groups.add(_group);
       async.flushMicrotasks();
       expect(socket.joins, isEmpty, reason: 'a repeated request for a healthy group does not join it again');
+      listener.close();
+    });
+  });
+
+  // A VPN tunnel, or a Linux `lo` without multicast, refuses every join for
+  // as long as it is listed: a console line on every poll would bury
+  // everything else printed there.
+  test('prints a refusing interface once, however many polls retry it', () {
+    final printed = <String>[];
+    final original = debugPrint;
+    debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+    addTearDown(() => debugPrint = original);
+    fakeAsync((async) {
+      final listener = _Listener(() async => [_Interface(1, _loopback), _Interface(2, _wifi)]);
+      final socket = listener.socket;
+      socket.refusals.add((_group, _wifi));
+      listener.groups.add(_group);
+      async.flushMicrotasks();
+      async.elapse(_poll * 3);
+      expect(socket.joins.where((join) => join == (_group, _wifi)), hasLength(4), reason: 'still retried on every poll');
+      expect(printed.where((line) => line.contains('refused')), hasLength(1));
       listener.close();
     });
   });

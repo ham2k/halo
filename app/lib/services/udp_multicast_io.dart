@@ -210,9 +210,23 @@ void _leaveInterface(RawDatagramSocket socket, InternetAddress group, NetworkInt
   }
 }
 
-/// A loopback send (WSJT-X's default outgoing interface) and a LAN send
-/// each need membership on their own interface. Joining only the kernel's
-/// default route can miss one of them even though the join succeeded.
+/// One group's memberships on a socket. Membership is per interface: a
+/// datagram the sender puts on lo0 (the interface WSJT-X's "Outgoing
+/// interfaces" list ticks by default, and the one multicast path macOS's
+/// Local Network privacy never gates) reaches only a socket joined on lo0,
+/// and one sent on the LAN interface only a socket joined there. A bare
+/// `joinMulticast(group)` covers the default route's alone, and looks
+/// healthy all the same, so the group is joined on every attached network —
+/// a stranger's WSJT-X on a club LAN or a VPN is thereby heard too, which is
+/// acceptable because no device's contacts reach a log until the operator
+/// switches that device on (`InboundQsoListenerService.addingTo`).
+///
+/// An interface that refuses (a VPN tunnel, a Linux `lo` without multicast
+/// enabled) is skipped, and tried again on the next poll. When none
+/// accepts — or there are none to try — the bare join is the fallback, and
+/// its failure is the one that propagates: that error says something about
+/// the platform (iOS without the multicast entitlement), not about
+/// whichever interface happened to be listed last.
 class _MulticastMemberships {
   final RawDatagramSocket socket;
   final InternetAddress address;
@@ -220,11 +234,16 @@ class _MulticastMemberships {
   var _defaultJoined = false;
   var _refreshDefault = false;
 
+  /// An interface that refuses is retried on every poll for as long as it
+  /// is listed: its refusal is printed once, not once per poll.
+  final _refusalsPrinted = <_InterfaceKey>{};
+
   _MulticastMemberships(this.socket, this.address);
 
   bool get isJoined => _joined.isNotEmpty || _defaultJoined;
 
   void reconcile(Map<_InterfaceKey, NetworkInterface> desired, {required bool networksChanged}) {
+    _refusalsPrinted.retainWhere(desired.containsKey);
     if (_defaultJoined) {
       _refreshDefault = _refreshDefault || networksChanged || desired.values.any(_probeInterface);
       if (!_refreshDefault || !_leave()) return;
@@ -239,8 +258,6 @@ class _MulticastMemberships {
     for (final MapEntry(:key, value: interface) in desired.entries) {
       if (!_joined.containsKey(key) && _join(interface)) _joined[key] = interface;
     }
-    // With no explicit membership, the default route may still work.
-    // Its error is the one that matters when the whole group is refused.
     if (_joined.isEmpty) {
       socket.joinMulticast(address);
       _defaultJoined = true;
@@ -250,19 +267,25 @@ class _MulticastMemberships {
   bool _probeInterface(NetworkInterface interface) {
     if (!_join(interface)) return false;
     // A bare leave can drop any membership for the group. Undo the probe
-    // first so the fallback is the sole membership when we drop it.
+    // first so the fallback is the sole membership when it is dropped.
     _leave(interface);
     return true;
   }
 
   bool _join(NetworkInterface interface) {
+    final key = _interfaceKey(interface);
+    void refused(Object e) {
+      if (_refusalsPrinted.add(key)) debugPrint('[udp-multicast] join ${address.address} on ${interface.name} refused: $e');
+    }
+
     try {
       socket.joinMulticast(address, interface);
+      _refusalsPrinted.remove(key);
       return true;
     } on SocketException catch (e) {
-      debugPrint('[udp-multicast] join ${address.address} on ${interface.name} refused: $e');
+      refused(e);
     } on OSError catch (e) {
-      debugPrint('[udp-multicast] join ${address.address} on ${interface.name} refused: $e');
+      refused(e);
     }
     return false;
   }
