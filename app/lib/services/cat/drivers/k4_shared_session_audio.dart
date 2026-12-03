@@ -182,7 +182,7 @@ extension _K4SharedLiveAudio on K4SharedSession {
     final holder = switch (this) {
       _ when _talkOwner != null => 'the other receiver’s microphone is on the air',
       _ when _pttOwner != null => 'HaLo holds a key',
-      _ when _cwOwner != null => 'CW is going out',
+      _ when _cwOwner != null || _liveCwOwner != null => 'CW is going out',
       _ when _voiceOwner != null => 'a voice memory is playing',
       _ when _radio.k4Tuning => 'a tune is running',
       _ when _transmitting && !_ownOverEnding => 'the radio is already transmitting',
@@ -233,7 +233,7 @@ extension _K4SharedLiveAudio on K4SharedSession {
     });
   }
 
-  bool get _holdsTransmitter => _talkOwner != null || _pttOwner != null || _cwOwner != null || _voiceOwner != null || _radio.k4Tuning;
+  bool get _holdsTransmitter => _talkOwner != null || _pttOwner != null || _cwOwner != null || _liveCwOwner != null || _voiceOwner != null || _radio.k4Tuning;
 
   /// A K4 that holds the key on streamed audio, as QK4's XMIT route does,
   /// stays on the air once the packets stop: read once they have played,

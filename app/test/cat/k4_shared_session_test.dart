@@ -322,6 +322,39 @@ void main() {
       });
     });
 
+    test('a microphone waiting for EM owns the transmitter before its first packet', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final mic = f.attach(_AudioSink(f.engine, talk: true), 'main');
+        final live = f.attach(_Sink(), 'sub') as LiveCwSession;
+        f.receive(r'SB1;DV0;MD$3;');
+        expect(mic.setPttTalking(true), isTrue);
+        expect(f.packets, isEmpty);
+        expect(live.sendLiveCwEdge(down: true, atMicros: 0), isFalse);
+        expect(f.sent.join(), isNot(contains('KZ')));
+        f.receive('EM3;EM1;');
+        async.elapse(const Duration(milliseconds: 60));
+        expect(f.packets, hasLength(1), reason: 'the paddle press did not take over the pending over');
+      });
+    });
+
+    test('a live CW mark keeps the microphone from opening a route', () {
+      fakeAsync((async) {
+        final f = _AudioFixture();
+        addTearDown(f.close);
+        final micSink = _AudioSink(f.engine, talk: true);
+        final mic = f.attach(micSink, 'main');
+        final live = f.attach(_Sink(), 'sub') as LiveCwSession;
+        f.receive(r'SB1;DV0;MD$3;');
+        expect(live.sendLiveCwEdge(down: true, atMicros: 0), isTrue);
+        expect(mic.setPttTalking(true), isFalse);
+        expect(micSink.opened, 0);
+        expect(live.sendLiveCwEdge(down: false, atMicros: 60000), isTrue);
+        expect(f.sent.join(), contains('KZD0000;KZU0060;'));
+      });
+    });
+
     test('an EM check answered at the second asking keys the microphone', () {
       fakeAsync((async) {
         final f = _AudioFixture();
@@ -551,6 +584,21 @@ void main() {
           (sub as PttSession).setPtt(true);
           f.receive('TQ1;');
           expect(f.controls.where((command) => command == 'RX'), isEmpty, reason: 'the transmitter is HaLo PTT\'s now');
+        });
+      });
+
+      test('the delayed microphone unkey check leaves a live CW mark on the air', () {
+        fakeAsync((async) {
+          final (f, _, main, sub) = keyed(async);
+          final live = sub as LiveCwSession;
+          f.receive(r'DV0;MD$3;');
+          main.setPttTalking(false);
+          async.elapse(const Duration(milliseconds: 500));
+          expect(f.sent.last, 'TQ;');
+          expect(live.sendLiveCwEdge(down: true, atMicros: 560000), isTrue);
+          f.receive('TQ1;');
+          expect(f.controls, isNot(contains('RX')), reason: 'the delayed TX report may now describe live CW');
+          expect(live.sendLiveCwEdge(down: false, atMicros: 620000), isTrue);
         });
       });
 
@@ -923,6 +971,82 @@ void main() {
       voice.close();
       async.flushMicrotasks();
       expect(async.pendingTimers, isEmpty);
+    });
+  });
+
+  test('live CW sends captured gaps and marks through one physical owner', () {
+    fakeAsync((async) {
+      final f = _Fixture()
+        ..start()
+        ..ready();
+      final main = f.main as LiveCwSession;
+      final sub = f.sub as LiveCwSession;
+      f.sent.clear();
+      expect(sub.sendLiveCwEdge(down: true, atMicros: 1000000), isTrue);
+      expect(sub.sendLiveCwEdge(down: true, atMicros: 1000100), isFalse);
+      expect(main.sendLiveCwEdge(down: false, atMicros: 1060000), isFalse);
+      expect(sub.sendLiveCwEdge(down: false, atMicros: 999000), isFalse);
+      main.stopLiveCw();
+      expect(sub.sendLiveCwEdge(down: false, atMicros: 1060000), isTrue);
+      expect(sub.sendLiveCwEdge(down: true, atMicros: 1120000), isTrue);
+      expect(sub.sendLiveCwEdge(down: false, atMicros: 1300000), isTrue);
+      expect(f.sent, ['KZD0000;', 'KZU0060;', 'KZD0060;', 'KZU0180;'], reason: 'radio playout follows the captured dit and dah, even when delivered together');
+      sub.stopLiveCw();
+      expect(f.sent.last, 'RX;', reason: 'the completed dah may still be buffered on the radio');
+      f.close();
+      async.flushMicrotasks();
+      expect(async.pendingTimers, isEmpty);
+    });
+  });
+
+  test('live CW releases a missing key-up and stays released through detach', () {
+    fakeAsync((async) {
+      final f = _Fixture()..start();
+      final live = f.sub as LiveCwSession;
+      f.sent.clear();
+      expect(live.sendLiveCwEdge(down: true, atMicros: 0), isTrue);
+      async.elapse(const Duration(milliseconds: 2399));
+      expect(f.sent, ['KZD0000;']);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(f.sent, ['KZD0000;', 'KZU0000;RX;']);
+      expect(live.sendLiveCwEdge(down: false, atMicros: 2400000), isFalse, reason: 'a release after abort cannot go back into the radio buffer');
+      expect(live.sendLiveCwEdge(down: true, atMicros: 2500000), isTrue);
+      f.main.teardown();
+      expect(f.sent.last, 'KZD0000;', reason: 'the other receiver does not release a live mark');
+      f.sub.teardown();
+      expect(f.sent.last, 'KZU0000;RX;', reason: 'the paddle owner releases before its lease closes');
+      expect(live.sendLiveCwEdge(down: true, atMicros: 3000000), isFalse);
+      f.close();
+      async.flushMicrotasks();
+      expect(async.pendingTimers, isEmpty);
+    });
+  });
+
+  test('keying a competing PTT ends live CW before starting transmit', () {
+    fakeAsync((async) {
+      final f = _Fixture()..start();
+      final live = f.sub as LiveCwSession;
+      f.sent.clear();
+      expect(live.sendLiveCwEdge(down: true, atMicros: 0), isTrue);
+      (f.main as PttSession).setPtt(true);
+      expect(f.sent.take(3), ['KZD0000;', 'KZU0000;RX;', 'TX;']);
+      expect(live.sendLiveCwEdge(down: false, atMicros: 60000), isFalse);
+      expect(live.sendLiveCwEdge(down: true, atMicros: 120000), isFalse, reason: 'live CW cannot key over HaLo’s active CAT PTT');
+      f.close();
+      async.flushMicrotasks();
+      expect(async.pendingTimers, isEmpty);
+    });
+  });
+
+  test('a tune awaiting radio confirmation already holds the transmitter against live CW', () {
+    fakeAsync((async) {
+      final f = _Fixture()..start();
+      addTearDown(f.close);
+      f.receive('MD3;SB1;AT1;TU0;TQ0;');
+      (f.sub as AntennaTunerSession).startTune();
+      expect(f.sent.join(), contains('TU3;'));
+      expect((f.main as LiveCwSession).sendLiveCwEdge(down: true, atMicros: 0), isFalse);
+      expect(f.sent.join(), isNot(contains('KZ')));
     });
   });
 }

@@ -12428,6 +12428,39 @@ class Translations$settings$station$midi$en {
 	/// en: '${name} (not connected)'
 	String deviceMissing({required Object name}) => '${name} (not connected)';
 
+	/// en: 'Input Type'
+	String get inputType => 'Input Type';
+
+	/// en: 'Mapped controls'
+	String get controllerInput => 'Mapped controls';
+
+	/// en: 'Live CW'
+	String get liveCw => 'Live CW';
+
+	/// en: 'Use one local Radio A on the K4’s Secure Network connection in CW mode.'
+	String get liveCwK4 => 'Use one local Radio A on the K4’s Secure Network connection in CW mode.';
+
+	/// en: 'Live CW requires HaLo for macOS with the CW keyer experiment enabled.'
+	String get liveCwUnavailable => 'Live CW requires HaLo for macOS with the CW keyer experiment enabled.';
+
+	/// en: 'Pair TinyMIDI in macOS Audio MIDI Setup. Its USB-C connector supplies power.'
+	String get tinyMidiPairing => 'Pair TinyMIDI in macOS Audio MIDI Setup. Its USB-C connector supplies power.';
+
+	/// en: 'Paddle Mode'
+	String get paddleMode => 'Paddle Mode';
+
+	/// en: 'Iambic A'
+	String get iambicA => 'Iambic A';
+
+	/// en: 'Iambic B'
+	String get iambicB => 'Iambic B';
+
+	/// en: 'Sidetone Pitch'
+	String get sidetonePitch => 'Sidetone Pitch';
+
+	/// en: 'Enter a pitch from ${min} to ${max} Hz.'
+	String sidetonePitchRange({required Object min, required Object max}) => 'Enter a pitch from ${min} to ${max} Hz.';
+
 	/// en: 'Connected'
 	String get statusConnected => 'Connected';
 
@@ -15413,6 +15446,17 @@ extension on Translations {
 			'settings.station.midi.device' => 'Device',
 			'settings.station.midi.deviceNone' => 'Choose a device',
 			'settings.station.midi.deviceMissing' => ({required Object name}) => '${name} (not connected)',
+			'settings.station.midi.inputType' => 'Input Type',
+			'settings.station.midi.controllerInput' => 'Mapped controls',
+			'settings.station.midi.liveCw' => 'Live CW',
+			'settings.station.midi.liveCwK4' => 'Use one local Radio A on the K4’s Secure Network connection in CW mode.',
+			'settings.station.midi.liveCwUnavailable' => 'Live CW requires HaLo for macOS with the CW keyer experiment enabled.',
+			'settings.station.midi.tinyMidiPairing' => 'Pair TinyMIDI in macOS Audio MIDI Setup. Its USB-C connector supplies power.',
+			'settings.station.midi.paddleMode' => 'Paddle Mode',
+			'settings.station.midi.iambicA' => 'Iambic A',
+			'settings.station.midi.iambicB' => 'Iambic B',
+			'settings.station.midi.sidetonePitch' => 'Sidetone Pitch',
+			'settings.station.midi.sidetonePitchRange' => ({required Object min, required Object max}) => 'Enter a pitch from ${min} to ${max} Hz.',
 			'settings.station.midi.statusConnected' => 'Connected',
 			'settings.station.midi.statusWaiting' => 'Not connected — plug it in or turn it on',
 			'settings.station.midi.statusNoDevice' => 'Choose the device this controller is',
@@ -15432,6 +15476,8 @@ extension on Translations {
 			'settings.station.midi.learning' => 'Move a control…',
 			'settings.station.midi.clear' => 'Clear',
 			'settings.station.midi.unmapped' => '—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.needsButton' => 'Needs a button or pad — try another',
 			'settings.station.midi.needsEncoder' => 'Needs a knob sending CC — try another',
 			'settings.station.midi.needsFader' => 'Needs a knob or slider — try another',
@@ -15443,8 +15489,6 @@ extension on Translations {
 			'settings.station.midi.codings.absolute' => 'Absolute knob',
 			'settings.station.midi.step' => 'Step',
 			'settings.station.midi.stepCw' => 'CW step',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttHold' => 'Hold',
 			'settings.station.midi.pttToggle' => 'Toggle',
 			'settings.station.midi.pttMode' => 'PTT mode',
@@ -15946,6 +15990,8 @@ extension on Translations {
 			'sets.topLevel' => 'Top level',
 			'sets.export' => 'Export…',
 			'sets.import' => 'Import…',
+			_ => null,
+		} ?? switch (path) {
 			'sets.delete' => 'Delete…',
 			'sets.deleteSet' => 'Delete Set',
 			'sets.deleteConfirm' => ({required Object name}) => 'Delete ${name}? This cannot be undone.',
@@ -15957,8 +16003,6 @@ extension on Translations {
 			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'Imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',

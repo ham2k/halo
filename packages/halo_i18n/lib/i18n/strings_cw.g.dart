@@ -5582,6 +5582,17 @@ class _Translations$settings$station$midi$cw extends Translations$settings$stati
 	@override String get device => '—·· · ···— ·· —·—· ·';
 	@override String get deviceNone => '—·—· ···· ——— ——— ··· · / ·— / —·· · ···— ·· —·—· ·';
 	@override String deviceMissing({required Object name}) => '${name} / —·——· —· ——— — / —·—· ——— —· —· · —·—· — · —·· —·——·—';
+	@override String get inputType => '·· —· ·——· ··— — / — —·—— ·——· ·';
+	@override String get controllerInput => '—— ·— ·——· ·——· · —·· / —·—· ——— —· — ·—· ——— ·—·· ···';
+	@override String get liveCw => '·—·· ·· ···— · / —·—· ·——';
+	@override String get liveCwK4 => '··— ··· · / ——— —· · / ·—·· ——— —·—· ·— ·—·· / ·—· ·— —·· ·· ——— / ·— / ——— —· / — ···· · / —·— ····— ’ ··· / ··· · —·—· ··— ·—· · / —· · — ·—— ——— ·—· —·— / —·—· ——— —· —· · —·—· — ·· ——— —· / ·· —· / —·—· ·—— / —— ——— —·· · ·—·—·—';
+	@override String get liveCwUnavailable => '·—·· ·· ···— · / —·—· ·—— / ·—· · ——·— ··— ·· ·—· · ··· / ···· ·— ·—·· ——— / ··—· ——— ·—· / —— ·— —·—· ——— ··· / ·—— ·· — ···· / — ···· · / —·—· ·—— / —·— · —·—— · ·—· / · —··— ·——· · ·—· ·· —— · —· — / · —· ·— —··· ·—·· · —·· ·—·—·—';
+	@override String get tinyMidiPairing => '·——· ·— ·· ·—· / — ·· —· —·—— —— ·· —·· ·· / ·· —· / —— ·— —·—· ——— ··· / ·— ··— —·· ·· ——— / —— ·· —·· ·· / ··· · — ··— ·——· ·—·—·— / ·· — ··· / ··— ··· —··· —····— —·—· / —·—· ——— —· —· · —·—· — ——— ·—· / ··· ··— ·——· ·——· ·—·· ·· · ··· / ·——· ——— ·—— · ·—· ·—·—·—';
+	@override String get paddleMode => '·——· ·— —·· —·· ·—·· · / —— ——— —·· ·';
+	@override String get iambicA => '·· ·— —— —··· ·· —·—· / ·—';
+	@override String get iambicB => '·· ·— —— —··· ·· —·—· / —···';
+	@override String get sidetonePitch => '··· ·· —·· · — ——— —· · / ·——· ·· — —·—· ····';
+	@override String sidetonePitchRange({required Object min, required Object max}) => '· —· — · ·—· / ·— / ·——· ·· — —·—· ···· / ··—· ·—· ——— —— / ${min} / — ——— / ${max} / ···· ——·· ·—·—·—';
 	@override String get statusConnected => '—·—· ——— —· —· · —·—· — · —··';
 	@override String get statusWaiting => '—· ——— — / —·—· ——— —· —· · —·—· — · —·· / — / ·——· ·—·· ··— ——· / ·· — / ·· —· / ——— ·—· / — ··— ·—· —· / ·· — / ——— —·';
 	@override String get statusNoDevice => '—·—· ···· ——— ——— ··· · / — ···· · / —·· · ···— ·· —·—· · / — ···· ·· ··· / —·—· ——— —· — ·—· ——— ·—·· ·—·· · ·—· / ·· ···';
@@ -8332,6 +8343,17 @@ extension on TranslationsCw {
 			'settings.station.midi.device' => '—·· · ···— ·· —·—· ·',
 			'settings.station.midi.deviceNone' => '—·—· ···· ——— ——— ··· · / ·— / —·· · ···— ·· —·—· ·',
 			'settings.station.midi.deviceMissing' => ({required Object name}) => '${name} / —·——· —· ——— — / —·—· ——— —· —· · —·—· — · —·· —·——·—',
+			'settings.station.midi.inputType' => '·· —· ·——· ··— — / — —·—— ·——· ·',
+			'settings.station.midi.controllerInput' => '—— ·— ·——· ·——· · —·· / —·—· ——— —· — ·—· ——— ·—·· ···',
+			'settings.station.midi.liveCw' => '·—·· ·· ···— · / —·—· ·——',
+			'settings.station.midi.liveCwK4' => '··— ··· · / ——— —· · / ·—·· ——— —·—· ·— ·—·· / ·—· ·— —·· ·· ——— / ·— / ——— —· / — ···· · / —·— ····— ’ ··· / ··· · —·—· ··— ·—· · / —· · — ·—— ——— ·—· —·— / —·—· ——— —· —· · —·—· — ·· ——— —· / ·· —· / —·—· ·—— / —— ——— —·· · ·—·—·—',
+			'settings.station.midi.liveCwUnavailable' => '·—·· ·· ···— · / —·—· ·—— / ·—· · ——·— ··— ·· ·—· · ··· / ···· ·— ·—·· ——— / ··—· ——— ·—· / —— ·— —·—· ——— ··· / ·—— ·· — ···· / — ···· · / —·—· ·—— / —·— · —·—— · ·—· / · —··— ·——· · ·—· ·· —— · —· — / · —· ·— —··· ·—·· · —·· ·—·—·—',
+			'settings.station.midi.tinyMidiPairing' => '·——· ·— ·· ·—· / — ·· —· —·—— —— ·· —·· ·· / ·· —· / —— ·— —·—· ——— ··· / ·— ··— —·· ·· ——— / —— ·· —·· ·· / ··· · — ··— ·——· ·—·—·— / ·· — ··· / ··— ··· —··· —····— —·—· / —·—· ——— —· —· · —·—· — ——— ·—· / ··· ··— ·——· ·——· ·—·· ·· · ··· / ·——· ——— ·—— · ·—· ·—·—·—',
+			'settings.station.midi.paddleMode' => '·——· ·— —·· —·· ·—·· · / —— ——— —·· ·',
+			'settings.station.midi.iambicA' => '·· ·— —— —··· ·· —·—· / ·—',
+			'settings.station.midi.iambicB' => '·· ·— —— —··· ·· —·—· / —···',
+			'settings.station.midi.sidetonePitch' => '··· ·· —·· · — ——— —· · / ·——· ·· — —·—· ····',
+			'settings.station.midi.sidetonePitchRange' => ({required Object min, required Object max}) => '· —· — · ·—· / ·— / ·——· ·· — —·—· ···· / ··—· ·—· ——— —— / ${min} / — ——— / ${max} / ···· ——·· ·—·—·—',
 			'settings.station.midi.statusConnected' => '—·—· ——— —· —· · —·—· — · —··',
 			'settings.station.midi.statusWaiting' => '—· ——— — / —·—· ——— —· —· · —·—· — · —·· / — / ·——· ·—·· ··— ——· / ·· — / ·· —· / ——— ·—· / — ··— ·—· —· / ·· — / ——— —·',
 			'settings.station.midi.statusNoDevice' => '—·—· ···· ——— ——— ··· · / — ···· · / —·· · ···— ·· —·—· · / — ···· ·· ··· / —·—· ——— —· — ·—· ——— ·—·· ·—·· · ·—· / ·· ···',
@@ -8351,6 +8373,8 @@ extension on TranslationsCw {
 			'settings.station.midi.learning' => '—— ——— ···— · / ·— / —·—· ——— —· — ·—· ——— ·—·· …',
 			'settings.station.midi.clear' => '—·—· ·—·· · ·— ·—·',
 			'settings.station.midi.unmapped' => '—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.needsButton' => '—· · · —·· ··· / ·— / —··· ··— — — ——— —· / ——— ·—· / ·——· ·— —·· / — / — ·—· —·—— / ·— —· ——— — ···· · ·—·',
 			'settings.station.midi.needsEncoder' => '—· · · —·· ··· / ·— / —·— —· ——— —··· / ··· · —· —·· ·· —· ——· / —·—· —·—· / — / — ·—· —·—— / ·— —· ——— — ···· · ·—·',
 			'settings.station.midi.needsFader' => '—· · · —·· ··· / ·— / —·— —· ——— —··· / ——— ·—· / ··· ·—·· ·· —·· · ·—· / — / — ·—· —·—— / ·— —· ——— — ···· · ·—·',
@@ -8362,8 +8386,6 @@ extension on TranslationsCw {
 			'settings.station.midi.codings.absolute' => '·— —··· ··· ——— ·—·· ··— — · / —·— —· ——— —···',
 			'settings.station.midi.step' => '··· — · ·——·',
 			'settings.station.midi.stepCw' => '—·—· ·—— / ··· — · ·——·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttHold' => '···· ——— ·—·· —··',
 			'settings.station.midi.pttToggle' => '— ——— ——· ——· ·—·· ·',
 			'settings.station.midi.pttMode' => '·——· — — / —— ——— —·· ·',
@@ -8865,6 +8887,8 @@ extension on TranslationsCw {
 			'sets.topLevel' => '— ——— ·——· / ·—·· · ···— · ·—··',
 			'sets.export' => '· —··— ·——· ——— ·—· — …',
 			'sets.import' => '·· —— ·——· ——— ·—· — …',
+			_ => null,
+		} ?? switch (path) {
 			'sets.delete' => '—·· · ·—·· · — · …',
 			'sets.deleteSet' => '—·· · ·—·· · — · / ··· · —',
 			'sets.deleteConfirm' => ({required Object name}) => '—·· · ·—·· · — · / ${name} ··——·· / — ···· ·· ··· / —·—· ·— —· —· ——— — / —··· · / ··— —· —·· ——— —· · ·—·—·—',
@@ -8876,8 +8900,6 @@ extension on TranslationsCw {
 			'sets.exportedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'sets.exportFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / · —··— ·——· ——— ·—· — ———··· / ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			'sets.imported' => ({required Object name}) => '·· —— ·——· ——— ·—· — · —·· / ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} / ·· ··· / —· ——— — / ·— / ··· · — / — ···· ·· ··· / ·— ·——· ·——· / —·—· ·— —· / ·—· · ·— —·· ———··· / ${problem}',
