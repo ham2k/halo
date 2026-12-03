@@ -34,11 +34,11 @@ constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme"
 
 /// Registry location where the window's placement (position, size, and
 /// maximized state) is remembered between launches, stored as the raw
-/// WINDOWPLACEMENT struct. Keyed per edition (HALO_PRODUCT_NAME_W) so separate
+/// WINDOWPLACEMENT struct. Keyed per edition (HALO_REGISTRY_NAME_W) so separate
 /// editions don't share — and clobber — each other's window geometry, matching
 /// the per-bundle-id (macOS) and per-APPLICATION_ID (Linux) stores.
 constexpr const wchar_t kWindowPlacementRegKey[] =
-  L"Software\\Ham2K\\Halo\\" HALO_PRODUCT_NAME_W;
+  L"Software\\Ham2K\\Halo\\" HALO_REGISTRY_NAME_W;
 constexpr const wchar_t kWindowPlacementRegValue[] = L"WindowPlacement";
 
 /// The window's actual rect, in screen coordinates, when it was closed neither

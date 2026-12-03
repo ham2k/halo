@@ -16,8 +16,6 @@
     "collapse": "Restrânge"
   },
   "onboarding": {
-    "welcomeTitle": "Bun venit în Ham2K Portable Logger!",
-    "welcomeTitleDesktop": "Bun venit în Ham2K Power Logger!",
     "welcomeBody": "Avem câteva întrebări care ne ajută să ne adaptăm mai bine nevoilor dvs.",
     "skip": "Omite",
     "continue": "Continuă",
@@ -100,7 +98,6 @@
     "installAction": "Instalează",
     "updateAction": "Actualizează",
     "installFailed": "Extensia nu a putut fi instalată",
-    "installedBadge": "Instalată",
     "uninstallAction": "Elimină",
     "uninstallTitle": "Eliminați ${name}?",
     "uninstallBody": "Această extensie și setările ei vor fi eliminate. Jurnalele dvs. rămân neatinse.",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} a returnat ${status} pentru această extensie.",
     "downloadTooLarge": "Descărcarea este mult prea mare pentru a fi o extensie.",
     "downloadNotSecure": "Descărcarea a fost redirecționată către o adresă nesigură.",
-    "catalogSection": "Catalog",
     "catalogLoading": "Se încarcă catalogul…",
     "catalogUnreachable": "Catalogul nu poate fi accesat",
     "builtIn": "Integrată",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "Mai multe disponibile (${count})"
   },
   "home": {
-    "title": "Jurnal Portabil",
     "newOperation": "Operațiune nouă",
     "stationCallsign": "Indicativul stației",
     "titleOptional": "Titlu (opțional)",
@@ -459,11 +454,8 @@
       "panelTitle": "Poziții",
       "panelDescription": "Ce înregistrează chiar acum fiecare poziție de operare care partajează această operațiune."
     },
-    "stationCallsignNone": "Fără indicativ de stație",
-    "titleNone": "Fără titlu",
     "deleteOperation": "Șterge operațiunea",
     "loggingControlsStale": "Câmpurile activităților pot fi neactualizate — redeschideți operațiunea pentru a le reîmprospăta",
-    "locationNone": "Nesetată",
     "generalOperation": "Operațiune generală",
     "titleFor": "pentru ${value}",
     "titleAt": "la ${value}",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "Afișează numerele QSO",
       "lookupAllQsos": "Caută toate QSO-urile",
       "loggingSettingsTitle": "Setări de înregistrare",
-      "mapSettingsTitle": "Setări hartă",
       "actionsSection": "Acțiuni"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "Acel dispozitiv nu poate accepta conexiuni — verificați-i firewall-ul.",
         "remoteScreenNoLan": "Ecranele se partajează doar prin rețeaua locală, nu prin Bluetooth.",
         "remoteScreenRefused": "Acel dispozitiv a refuzat să partajeze acest ecran.",
-        "remoteScreenSettings": "Setări panou",
         "remoteScreenAdjust": "Ajustare vizualizare",
         "remoteScreenDetail": "Detaliu",
         "remoteScreenDetailStandard": "Standard",
@@ -764,7 +754,6 @@
       "noOptions": "Niciun format de export disponibil (mediul de extensii încă pornește?)",
       "nothingLogged": "Nimic de exportat încă — această operațiune nu are QSO-uri.",
       "share": "Partajează",
-      "nothingSelected": "Nimic selectat",
       "saveFiles": {
         "one": "Salvează ${n} fișier",
         "other": "Salvează ${n} fișiere"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "Statistici operațiune",
     "scoring": "Punctaj",
-    "dxccEntities": "Entități DXCC",
-    "statesWorked": "State",
-    "provincesWorked": "Provincii",
     "duplicates": "Duplicate"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "Viteza keyer-ului",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "Mesaje keyer CW",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n s",
         "emptyOnRadio": "Goală",
         "notMeasured": "Durată necunoscută",
-        "playButton": "Redă",
         "recordButton": "Înregistrează",
         "stopButton": "Stop",
         "repeat": "Repetă mesajul 1",
@@ -1936,15 +1920,6 @@
       "loginFailed": "Autentificarea a eșuat: ${error}",
       "lookupFailed": "Conturile nu sunt disponibile acum — încercați din nou peste un moment",
       "browserLoginTitle": "Finalizați autentificarea în browser",
-      "browserLoginSteps": "Când terminați, browserul va încerca să deschidă un link care începe cu \"${prefix}\". Cel mai probabil calculatorul dvs. nu are nimic înregistrat pentru a-l deschide, așa că copiați acel link (din bara de adrese sau din pagina de eroare afișată de browser) și lipiți-l aici.",
-      "browserLoginNotOpened": "Ham2K Logger nu a putut deschide browserul. Copiați linkul de autentificare de mai jos și deschideți-l singuri, apoi copiați linkul către care vă trimite (începe cu \"${prefix}\") și lipiți-l aici.",
-      "copyLoginLink": "Copiază linkul de autentificare",
-      "pastedLinkLabel": "Lipiți linkul aici",
-      "finishLogin": "Finalizează autentificarea",
-      "pastedLinkNotARedirect": "Acesta nu este linkul de autentificare — ar trebui să înceapă cu \"${prefix}\".",
-      "pastedLinkWrongLogin": "Acest link aparține altei încercări de autentificare. Închideți această pagină și conectați-vă din nou.",
-      "pastedLinkNoCode": "Acest link nu are cod de autentificare. Finalizați mai întâi autentificarea, apoi copiați linkul către care vă trimite.",
-      "pastedLinkMalformed": "Linkul pare trunchiat. Copiați-l integral și lipiți-l din nou.",
       "relayLoginWaiting": "Se așteaptă finalizarea autentificării — procesul continuă automat după aceea.",
       "loginNoResponse": "Acest dispozitiv nu a primit încă răspuns de la autentificare. Dacă ați terminat deja în browser, anulați și încercați din nou conectarea.",
       "relayLoginNotOpened": "Ham2K Logger nu a putut deschide automat browserul. Folosiți butonul de mai jos pentru a deschide singuri pagina de autentificare.",
@@ -2004,10 +1979,8 @@
       "reportFailed": "Raportul nu a fost trimis: ${error}",
       "troubleshootingNotes": "Note de depanare",
       "mainVfo": "VFO principal",
-      "useAsMainVfo": "Folosește ca VFO principal",
       "serialPort": "Port serial",
       "serialPortDescription": "Portul pe care apare interfața CAT a stației radio.",
-      "serialPortNone": "Nu s-au găsit porturi seriale",
       "serialPortRequired": "Alegeți un port serial",
       "serialPortOrdinal": "portul $n din $total",
       "serialPortSuggested": "sugerat",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "Se deconectează…",
       "statusError": "Conectarea a eșuat",
       "currentRadioSettings": "Setările curente ale stației",
-      "voiceKeyerAvailable": "Keyer vocal: $count memorii în stație",
       "antennaBands": "Benzi",
       "antennaType": "Tip de antenă",
       "antennaTypeRequired": "Alegeți un tip de antenă",
@@ -2526,7 +2498,6 @@
         "other": "Se servesc ${count} extensii: ${keys}"
       },
       "extDevServerDisconnected": "Neconectat",
-      "extDevServerReconnect": "Reconectare la pornire",
       "extDevServerLastReload": "Ultima reîncărcare: ${key} la ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} extensie nu se compilează",
@@ -2650,7 +2621,6 @@
     "goHome": "Acasă",
     "goSettings": "Setări",
     "goNewOperation": "Operațiune nouă",
-    "runTyped": "Rulează „${text}”",
     "sectionSuggestions": "Încercați",
     "lookingUp": "Se caută indicativul…",
     "blockedByPane": "Comenzile nu pot fi folosite cât timp un panou sau un dialog este deschis"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "Notițe ADIF QSO",
     "adifCommentTemplate": "Comentarii ADIF QSO",
     "adifQslMessageTemplate": "Mesaj ADIF QSL",
-    "shared": "Setările se aplică fiecărei extensii care folosește acest tip de export.",
-    "defaultTemplates": "Activați Șabloane personalizate pentru a edita șabloanele acestui tip."
+    "shared": "Setările se aplică fiecărei extensii care folosește acest tip de export."
   },
   "templateEditor": {
     "previewLabel": "Previzualizare:",

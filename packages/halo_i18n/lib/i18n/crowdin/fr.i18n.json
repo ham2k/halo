@@ -16,8 +16,6 @@
     "collapse": "Réduire"
   },
   "onboarding": {
-    "welcomeTitle": "Bienvenue dans Ham2K Portable Logger !",
-    "welcomeTitleDesktop": "Bienvenue dans Ham2K Power Logger !",
     "welcomeBody": "Quelques questions pour mieux adapter l'application à vos besoins.",
     "skip": "Passer",
     "continue": "Continuer",
@@ -100,7 +98,6 @@
     "installAction": "Installer",
     "updateAction": "Mettre à jour",
     "installFailed": "Impossible d'installer cette extension",
-    "installedBadge": "Installée",
     "uninstallAction": "Retirer",
     "uninstallTitle": "Retirer ${name} ?",
     "uninstallBody": "Cette extension et ses paramètres seront retirés. Vos journaux ne seront pas modifiés.",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} a renvoyé ${status} pour cette extension.",
     "downloadTooLarge": "Ce téléchargement est bien trop volumineux pour être une extension.",
     "downloadNotSecure": "Ce téléchargement a été redirigé vers une adresse non sécurisée.",
-    "catalogSection": "Catalogue",
     "catalogLoading": "Chargement du catalogue…",
     "catalogUnreachable": "Catalogue injoignable",
     "builtIn": "Intégrée",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "Autres disponibles (${count})"
   },
   "home": {
-    "title": "Logger portable",
     "newOperation": "Nouvelle opération",
     "stationCallsign": "Indicatif de la station",
     "titleOptional": "Titre (facultatif)",
@@ -459,11 +454,8 @@
       "panelTitle": "Positions",
       "panelDescription": "Ce que chaque position d'opération partageant cette opération saisit en ce moment."
     },
-    "stationCallsignNone": "Aucun indicatif de station",
-    "titleNone": "Sans titre",
     "deleteOperation": "Supprimer l'opération",
     "loggingControlsStale": "Les champs d'activité ne sont peut-être pas à jour — rouvrez l'opération pour les rafraîchir",
-    "locationNone": "Non défini",
     "generalOperation": "Opération générale",
     "titleFor": "pour ${value}",
     "titleAt": "à ${value}",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "Afficher les numéros de QSO",
       "lookupAllQsos": "Rechercher tous les QSOs",
       "loggingSettingsTitle": "Paramètres de saisie",
-      "mapSettingsTitle": "Paramètres de la carte",
       "actionsSection": "Actions"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "Cet appareil n'accepte pas les connexions — vérifiez son pare-feu.",
         "remoteScreenNoLan": "Les écrans ne sont partagés que sur le réseau local, pas en Bluetooth.",
         "remoteScreenRefused": "Cet appareil a refusé de partager cet écran.",
-        "remoteScreenSettings": "Paramètres du panneau",
         "remoteScreenAdjust": "Ajuster la vue",
         "remoteScreenDetail": "Détail",
         "remoteScreenDetailStandard": "Standard",
@@ -764,7 +754,6 @@
       "noOptions": "Aucun format d'export disponible (le moteur d'extensions démarre encore ?)",
       "nothingLogged": "Rien à exporter pour l'instant — cette opération n'a aucun QSO.",
       "share": "Partager",
-      "nothingSelected": "Aucune sélection",
       "saveFiles": {
         "one": "Enregistrer ${n} fichier",
         "other": "Enregistrer ${n} fichiers"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "Statistiques de l'opération",
     "scoring": "Score",
-    "dxccEntities": "Entités DXCC",
-    "statesWorked": "États",
-    "provincesWorked": "Provinces",
     "duplicates": "Doublons"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "Vitesse du manipulateur",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "Messages CW du manipulateur",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n s",
         "emptyOnRadio": "Vide",
         "notMeasured": "Durée inconnue",
-        "playButton": "Lire",
         "recordButton": "Enregistrer",
         "stopButton": "Arrêter",
         "repeat": "Répéter le message 1",
@@ -1936,15 +1920,6 @@
       "loginFailed": "Échec de la connexion : ${error}",
       "lookupFailed": "Les comptes sont indisponibles pour le moment — réessayez dans un instant",
       "browserLoginTitle": "Terminez la connexion dans votre navigateur web",
-      "browserLoginSteps": "Une fois terminé, le navigateur tentera d'ouvrir un lien commençant par « ${prefix} ». Votre ordinateur n'a très probablement rien pour l'ouvrir : copiez donc ce lien (depuis la barre d'adresse, ou depuis la page d'erreur affichée par le navigateur) et collez-le ici.",
-      "browserLoginNotOpened": "Ham2K Logger n'a pas pu ouvrir votre navigateur. Copiez le lien de connexion ci-dessous et ouvrez-le vous-même, puis copiez le lien vers lequel il vous redirige (il commence par « ${prefix} ») et collez-le ici.",
-      "copyLoginLink": "Copier le lien de connexion",
-      "pastedLinkLabel": "Collez le lien ici",
-      "finishLogin": "Terminer la connexion",
-      "pastedLinkNotARedirect": "Ce n'est pas le lien de connexion — il doit commencer par « ${prefix} ».",
-      "pastedLinkWrongLogin": "Ce lien appartient à une autre tentative de connexion. Fermez cette page et connectez-vous à nouveau.",
-      "pastedLinkNoCode": "Ce lien ne contient pas de code de connexion. Terminez d'abord la connexion, puis copiez le lien vers lequel elle vous redirige.",
-      "pastedLinkMalformed": "Ce lien semble tronqué. Copiez-le en entier et collez-le à nouveau.",
       "relayLoginWaiting": "En attente de la fin de votre connexion — la suite se fera automatiquement.",
       "loginNoResponse": "Cet appareil n'a pas encore reçu de réponse de la connexion. Si vous l'avez déjà terminée dans votre navigateur, annulez et essayez de vous connecter à nouveau.",
       "relayLoginNotOpened": "Ham2K Logger n'a pas pu ouvrir votre navigateur automatiquement. Utilisez le bouton ci-dessous pour ouvrir vous-même la page de connexion.",
@@ -2004,10 +1979,8 @@
       "reportFailed": "Le signalement n'a pas été envoyé : ${error}",
       "troubleshootingNotes": "Notes de dépannage",
       "mainVfo": "VFO principal",
-      "useAsMainVfo": "Utiliser comme VFO principal",
       "serialPort": "Port série",
       "serialPortDescription": "Le port sur lequel apparaît l'interface CAT de la radio.",
-      "serialPortNone": "Aucun port série trouvé",
       "serialPortRequired": "Choisissez un port série",
       "serialPortOrdinal": "port $n sur $total",
       "serialPortSuggested": "suggéré",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "Déconnexion…",
       "statusError": "Échec de la connexion",
       "currentRadioSettings": "Réglages actuels de la radio",
-      "voiceKeyerAvailable": "Messages vocaux : $count mémoires dans la radio",
       "antennaBands": "Bandes",
       "antennaType": "Type d'antenne",
       "antennaTypeRequired": "Choisissez un type d'antenne",
@@ -2526,7 +2498,6 @@
         "other": "${count} extensions servies : ${keys}"
       },
       "extDevServerDisconnected": "Non connecté",
-      "extDevServerReconnect": "Se reconnecter au lancement",
       "extDevServerLastReload": "Dernier rechargement : ${key} à ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} extension en échec de compilation",
@@ -2650,7 +2621,6 @@
     "goHome": "Accueil",
     "goSettings": "Paramètres",
     "goNewOperation": "Nouvelle opération",
-    "runTyped": "Exécuter « ${text} »",
     "sectionSuggestions": "Essayez",
     "lookingUp": "Recherche de l'indicatif…",
     "blockedByPane": "Impossible d'utiliser les commandes quand un panneau ou une boîte de dialogue est ouvert"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "Notes QSO ADIF",
     "adifCommentTemplate": "Commentaires QSO ADIF",
     "adifQslMessageTemplate": "Message QSL ADIF",
-    "shared": "Les paramètres s'appliquent à toutes les extensions utilisant ce type d'export.",
-    "defaultTemplates": "Activez Modèles personnalisés pour modifier les modèles de ce type."
+    "shared": "Les paramètres s'appliquent à toutes les extensions utilisant ce type d'export."
   },
   "templateEditor": {
     "previewLabel": "Aperçu :",

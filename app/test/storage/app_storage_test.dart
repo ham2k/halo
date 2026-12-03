@@ -10,7 +10,9 @@
 // aren't in the main file yet, so a database that arrives without it is a
 // database missing its most recent QSOs.
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -271,6 +273,100 @@ void main() {
 
       expect(await migratePreferencesFile(legacy: prefsLegacy, target: target), isTrue);
       expect(await prefsIn(target).readAsString(), '{"live":true}');
+    });
+  });
+
+  // The Windows exe's product name names the directory the operator's
+  // account secrets live in, so the rename that moves it must carry them
+  // across. A secret left behind is an operator signed out of every account
+  // on the first launch of the new build, with nothing telling them why.
+  group('renamed support directory', () {
+    late Directory former;
+    late Directory renamed;
+    const secretsFile = 'flutter_secure_storage.dat';
+
+    // DPAPI only runs on Windows; the merge needs only that what goes in
+    // comes back out, so plain JSON stands in for it.
+    Map<String, String> decrypt(Uint8List bytes) => (jsonDecode(utf8.decode(bytes)) as Map).cast<String, String>();
+    Uint8List encrypt(Map<String, String> secrets) => utf8.encode(jsonEncode(secrets));
+
+    Future<void> writeSecrets(Directory dir, Map<String, String> secrets) async {
+      await File(p.join(dir.path, secretsFile)).create(recursive: true);
+      await File(p.join(dir.path, secretsFile)).writeAsBytes(encrypt(secrets));
+    }
+
+    Future<Map<String, String>> readSecrets(Directory dir) async => decrypt(await File(p.join(dir.path, secretsFile)).readAsBytes());
+
+    Future<List<RecordedException>> migrate({Map<String, String> Function(Uint8List)? decryptWith}) async {
+      final backend = FakeErrorReportingBackend();
+      await withErrorHooks(backend: backend, () async {
+        await migrateRenamedSupportDirectory(
+          legacy: former,
+          target: renamed,
+          decryptSecrets: decryptWith ?? decrypt,
+          encryptSecrets: encrypt,
+          retryDelay: Duration.zero,
+        );
+      });
+      return backend.exceptions;
+    }
+
+    setUp(() {
+      former = Directory(p.join(root.path, 'com.ham2k', 'Windows Logger Next'));
+      renamed = Directory(p.join(root.path, 'com.ham2k', 'Power Logger (Next)'));
+    });
+
+    test('carries the secrets across and leaves no old directory behind', () async {
+      await writeSecrets(former, {'account': 'token'});
+
+      expect(await migrate(), isEmpty);
+      expect(await readSecrets(renamed), {'account': 'token'});
+      expect(await former.exists(), isFalse);
+    });
+
+    // A launch that ran while the move was stuck found no secrets, minted a
+    // stand-in sync device key and started a new file around it. Keeping that
+    // file and skipping the old one — the trap — signs the operator out of
+    // everything for good and keeps the device on a new sync account.
+    test('merges a secrets file a stuck launch started into the one it could not reach, the old entries winning', () async {
+      await writeSecrets(former, {'syncDeviceKey': 'original', 'account': 'token'});
+      await File(p.join(former.path, 'maplibre.db')).writeAsString('tiles');
+      await writeSecrets(renamed, {'syncDeviceKey': 'stand-in', 'radio': 'password typed meanwhile'});
+
+      expect(await migrate(), isEmpty);
+      expect(await readSecrets(renamed), {'syncDeviceKey': 'original', 'account': 'token', 'radio': 'password typed meanwhile'});
+      expect(await File(p.join(renamed.path, 'maplibre.db')).readAsString(), 'tiles');
+      expect(await former.exists(), isFalse);
+    });
+
+    test('never replaces any other file the new directory already holds', () async {
+      await File(p.join(former.path, 'shared_preferences.json')).create(recursive: true);
+      await File(p.join(former.path, 'shared_preferences.json')).writeAsString('stale');
+      await File(p.join(renamed.path, 'shared_preferences.json')).create(recursive: true);
+      await File(p.join(renamed.path, 'shared_preferences.json')).writeAsString('live');
+
+      expect(await migrate(), isEmpty);
+      expect(await File(p.join(renamed.path, 'shared_preferences.json')).readAsString(), 'live');
+    });
+
+    // Left behind and reported, the old file is still there for the next
+    // launch to merge; deleted or overwritten, it would be gone for good.
+    test('a secrets file it cannot read stays where it is, reported, and holds back nothing else', () async {
+      await writeSecrets(former, {'account': 'token'});
+      await File(p.join(former.path, 'maplibre.db')).writeAsString('tiles');
+      await writeSecrets(renamed, {'syncDeviceKey': 'stand-in'});
+
+      final reported = await migrate(decryptWith: (_) => throw const FormatException('not DPAPI'));
+
+      expect(reported.map((e) => e.context), ['app-storage:renamed-support-directory']);
+      expect(await readSecrets(former), {'account': 'token'});
+      expect(await readSecrets(renamed), {'syncDeviceKey': 'stand-in'});
+      expect(await File(p.join(renamed.path, 'maplibre.db')).readAsString(), 'tiles');
+    });
+
+    test('a fresh install has nothing to move and creates nothing', () async {
+      expect(await migrate(), isEmpty);
+      expect(await renamed.exists(), isFalse);
     });
   });
 

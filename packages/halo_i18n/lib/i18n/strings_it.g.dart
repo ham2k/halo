@@ -111,8 +111,6 @@ class _Translations$onboarding$it extends Translations$onboarding$en {
 	final TranslationsIt _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'Benvenuto in Ham2K Portable Logger!';
-	@override String get welcomeTitleDesktop => 'Benvenuto in Ham2K Power Logger!';
 	@override String get welcomeBody => 'Abbiamo alcune domande per adattarci meglio alle tue esigenze.';
 	@override String get skip => 'Salta';
 	@override String get kContinue => 'Continua';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$it extends Translations$extensionsPanel$en {
 	@override String get installAction => 'Installa';
 	@override String get updateAction => 'Aggiorna';
 	@override String get installFailed => 'Impossibile installare l\'estensione';
-	@override String get installedBadge => 'Installata';
 	@override String get uninstallAction => 'Rimuovi';
 	@override String uninstallTitle({required Object name}) => 'Rimuovere ${name}?';
 	@override String get uninstallBody => 'Questa estensione e le sue impostazioni verranno rimosse. I tuoi log resteranno intatti.';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$it extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => '${source} ha risposto ${status} per questa estensione.';
 	@override String get downloadTooLarge => 'Il download è troppo grande per essere un\'estensione.';
 	@override String get downloadNotSecure => 'Il download è stato reindirizzato a un indirizzo non sicuro.';
-	@override String get catalogSection => 'Catalogo';
 	@override String get catalogLoading => 'Caricamento del catalogo…';
 	@override String get catalogUnreachable => 'Catalogo non raggiungibile';
 	@override String get builtIn => 'Integrata';
@@ -329,7 +325,6 @@ class _Translations$home$it extends Translations$home$en {
 	final TranslationsIt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Logger Portatile';
 	@override String get newOperation => 'Nuova operazione';
 	@override String get stationCallsign => 'Nominativo di stazione';
 	@override String get titleOptional => 'Titolo (opzionale)';
@@ -415,11 +410,8 @@ class _Translations$operation$it extends Translations$operation$en {
 	@override String get deletedReadOnly => 'Questa operazione è eliminata. Ripristinala per registrare o apportare modifiche.';
 	@override late final _Translations$operation$tabs$it tabs = _Translations$operation$tabs$it._(_root);
 	@override late final _Translations$operation$positions$it positions = _Translations$operation$positions$it._(_root);
-	@override String get stationCallsignNone => 'Nessun nominativo di stazione';
-	@override String get titleNone => 'Nessun titolo';
 	@override String get deleteOperation => 'Elimina operazione';
 	@override String get loggingControlsStale => 'I campi dell\'attività potrebbero non essere aggiornati — riapri l\'operazione per aggiornarli';
-	@override String get locationNone => 'Non impostata';
 	@override String get generalOperation => 'Operazione Generale';
 	@override String titleFor({required Object value}) => 'per ${value}';
 	@override String titleAt({required Object value}) => 'a ${value}';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$it extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Statistiche dell\'operazione';
 	@override String get scoring => 'Punteggio';
-	@override String get dxccEntities => 'Entità DXCC';
-	@override String get statesWorked => 'Stati';
-	@override String get provincesWorked => 'Province';
 	@override String get duplicates => 'Duplicati';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$it extends Translations$commandDialog$en {
 	@override String get goHome => 'Home';
 	@override String get goSettings => 'Impostazioni';
 	@override String get goNewOperation => 'Nuova operazione';
-	@override String runTyped({required Object text}) => 'Esegui “${text}”';
 	@override String get sectionSuggestions => 'Prova';
 	@override String get lookingUp => 'Ricerca del nominativo in corso…';
 	@override String get blockedByPane => 'Impossibile usare i comandi mentre è aperto un pannello o una finestra di dialogo';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$it extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'Commenti ADIF QSO';
 	@override String get adifQslMessageTemplate => 'Messaggio QSL ADIF';
 	@override String get shared => 'Le impostazioni si applicano a ogni estensione che usa questo tipo di esportazione.';
-	@override String get defaultTemplates => 'Attiva Modelli personalizzati per modificare i modelli di questo tipo.';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$it extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'Mostra numeri QSO';
 	@override String get lookupAllQsos => 'Cerca tutti i QSO';
 	@override String get loggingSettingsTitle => 'Impostazioni di Logging';
-	@override String get mapSettingsTitle => 'Impostazioni Mappa';
 	@override String get actionsSection => 'Azioni';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$it extends Translations$operation$export$en
 	@override String get noOptions => 'Nessun formato di esportazione disponibile (le estensioni si stanno ancora avviando?)';
 	@override String get nothingLogged => 'Ancora niente da esportare — questa operazione non ha QSO.';
 	@override String get share => 'Condividi';
-	@override String get nothingSelected => 'Nessuna selezione';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(count,
 		one: 'Salva ${n} file',
 		other: 'Salva ${n} file',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$it extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => 'Accesso non riuscito: ${error}';
 	@override String get lookupFailed => 'Gli account non sono disponibili al momento — riprova tra un momento';
 	@override String get browserLoginTitle => 'Completa l\'accesso con il tuo browser web';
-	@override String browserLoginSteps({required Object prefix}) => 'Al termine, il browser proverà ad aprire un link che inizia con "${prefix}". Probabilmente sul tuo computer non c\'è nulla registrato per aprirlo, quindi copia quel link (dalla barra degli indirizzi, o dalla pagina di errore mostrata dal browser) e incollalo qui.';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger non è riuscito ad aprire il browser. Copia il link di accesso qui sotto e aprilo tu, poi copia il link a cui ti rimanda (inizia con "${prefix}") e incollalo qui.';
-	@override String get copyLoginLink => 'Copia link di accesso';
-	@override String get pastedLinkLabel => 'Incolla qui il link';
-	@override String get finishLogin => 'Completa l\'accesso';
-	@override String pastedLinkNotARedirect({required Object prefix}) => 'Non è il link di accesso — dovrebbe iniziare con "${prefix}".';
-	@override String get pastedLinkWrongLogin => 'Quel link appartiene a un altro tentativo di accesso. Chiudi questa pagina e connettiti di nuovo.';
-	@override String get pastedLinkNoCode => 'Quel link non contiene un codice di accesso. Completa prima l\'accesso, poi copia il link a cui ti rimanda.';
-	@override String get pastedLinkMalformed => 'Quel link sembra troncato. Copialo per intero e incollalo di nuovo.';
 	@override String get relayLoginWaiting => 'In attesa che tu completi l\'accesso — proseguirà automaticamente quando avrai finito.';
 	@override String get loginNoResponse => 'Questo dispositivo non ha ancora ricevuto risposta dall\'accesso. Se hai già completato nel browser, annulla e prova a connetterti di nuovo.';
 	@override String get relayLoginNotOpened => 'Ham2K Logger non è riuscito ad aprire il browser automaticamente. Usa il pulsante qui sotto per aprire tu la pagina di accesso.';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$it extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => 'La segnalazione non è stata inviata: ${error}';
 	@override String get troubleshootingNotes => 'Note per la risoluzione dei problemi';
 	@override String get mainVfo => 'VFO principale';
-	@override String get useAsMainVfo => 'Usa come VFO principale';
 	@override String get serialPort => 'Porta seriale';
 	@override String get serialPortDescription => 'La porta su cui appare l\'interfaccia CAT della radio.';
-	@override String get serialPortNone => 'Nessuna porta seriale trovata';
 	@override String get serialPortRequired => 'Scegli una porta seriale';
 	@override String serialPortOrdinal({required Object n, required Object total}) => 'porta ${n} di ${total}';
 	@override String get serialPortSuggested => 'suggerita';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$it extends Translations$settings$station$en
 	@override String get statusDisconnecting => 'Disconnessione in corso…';
 	@override String get statusError => 'Connessione non riuscita';
 	@override String get currentRadioSettings => 'Impostazioni attuali della radio';
-	@override String voiceKeyerAvailable({required Object count}) => 'Keyer vocale: ${count} memorie nella radio';
 	@override String get antennaBands => 'Bande';
 	@override String get antennaType => 'Tipo di antenna';
 	@override String get antennaTypeRequired => 'Scegli un tipo di antenna';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$it extends Translations$settings$develope
 		other: 'Fornisce ${count} estensioni: ${keys}',
 	);
 	@override String get extDevServerDisconnected => 'Non connesso';
-	@override String get extDevServerReconnect => 'Riconnetti all\'avvio';
 	@override String extDevServerLastReload({required Object key, required Object time}) => 'Ultimo ricaricamento: ${key} alle ${time}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(count,
 		one: '${count} estensione con errori di build',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$it extends Translations$operation$la
 	@override String get remoteScreenNoListener => 'Quel dispositivo non accetta connessioni — controlla il suo firewall.';
 	@override String get remoteScreenNoLan => 'Gli schermi sono condivisi solo sulla rete locale, non via Bluetooth.';
 	@override String get remoteScreenRefused => 'Quel dispositivo non ha voluto condividere questo schermo.';
-	@override String get remoteScreenSettings => 'Impostazioni pannello';
 	@override String get remoteScreenAdjust => 'Regola Vista';
 	@override String get remoteScreenDetail => 'Dettaglio';
 	@override String get remoteScreenDetailStandard => 'Standard';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$it extends Translations$settings$r
 	@override String get title => 'Velocità del keyer';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$it extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n} s';
 	@override String get emptyOnRadio => 'Vuota';
 	@override String get notMeasured => 'Durata sconosciuta';
-	@override String get playButton => 'Riproduci';
 	@override String get recordButton => 'Registra';
 	@override String get stopButton => 'Stop';
 	@override String get repeat => 'Ripeti Messaggio 1';
@@ -4416,8 +4385,6 @@ extension on TranslationsIt {
 			'common.copyDetails' => 'Copia dettagli',
 			'common.expand' => 'Espandi',
 			'common.collapse' => 'Comprimi',
-			'onboarding.welcomeTitle' => 'Benvenuto in Ham2K Portable Logger!',
-			'onboarding.welcomeTitleDesktop' => 'Benvenuto in Ham2K Power Logger!',
 			'onboarding.welcomeBody' => 'Abbiamo alcune domande per adattarci meglio alle tue esigenze.',
 			'onboarding.skip' => 'Salta',
 			'onboarding.kContinue' => 'Continua',
@@ -4494,7 +4461,6 @@ extension on TranslationsIt {
 			'extensionsPanel.installAction' => 'Installa',
 			'extensionsPanel.updateAction' => 'Aggiorna',
 			'extensionsPanel.installFailed' => 'Impossibile installare l\'estensione',
-			'extensionsPanel.installedBadge' => 'Installata',
 			'extensionsPanel.uninstallAction' => 'Rimuovi',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => 'Rimuovere ${name}?',
 			'extensionsPanel.uninstallBody' => 'Questa estensione e le sue impostazioni verranno rimosse. I tuoi log resteranno intatti.',
@@ -4511,7 +4477,6 @@ extension on TranslationsIt {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} ha risposto ${status} per questa estensione.',
 			'extensionsPanel.downloadTooLarge' => 'Il download è troppo grande per essere un\'estensione.',
 			'extensionsPanel.downloadNotSecure' => 'Il download è stato reindirizzato a un indirizzo non sicuro.',
-			'extensionsPanel.catalogSection' => 'Catalogo',
 			'extensionsPanel.catalogLoading' => 'Caricamento del catalogo…',
 			'extensionsPanel.catalogUnreachable' => 'Catalogo non raggiungibile',
 			'extensionsPanel.builtIn' => 'Integrata',
@@ -4595,7 +4560,6 @@ extension on TranslationsIt {
 			'extensionsPanel.hookActivating' => ({required Object program}) => 'Attivazione ${program}',
 			'extensionsPanel.suggestedSection' => 'Suggerite',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => 'Altre disponibili (${count})',
-			'home.title' => 'Logger Portatile',
 			'home.newOperation' => 'Nuova operazione',
 			'home.stationCallsign' => 'Nominativo di stazione',
 			'home.titleOptional' => 'Titolo (opzionale)',
@@ -4785,11 +4749,8 @@ extension on TranslationsIt {
 			'operation.positions.nameIn' => ' in ',
 			'operation.positions.panelTitle' => 'Postazioni',
 			'operation.positions.panelDescription' => 'Cosa sta registrando in questo momento ogni postazione operativa che condivide questa operazione.',
-			'operation.stationCallsignNone' => 'Nessun nominativo di stazione',
-			'operation.titleNone' => 'Nessun titolo',
 			'operation.deleteOperation' => 'Elimina operazione',
 			'operation.loggingControlsStale' => 'I campi dell\'attività potrebbero non essere aggiornati — riapri l\'operazione per aggiornarli',
-			'operation.locationNone' => 'Non impostata',
 			'operation.generalOperation' => 'Operazione Generale',
 			'operation.titleFor' => ({required Object value}) => 'per ${value}',
 			'operation.titleAt' => ({required Object value}) => 'a ${value}',
@@ -4803,7 +4764,6 @@ extension on TranslationsIt {
 			'operation.menu.showQsoNumbers' => 'Mostra numeri QSO',
 			'operation.menu.lookupAllQsos' => 'Cerca tutti i QSO',
 			'operation.menu.loggingSettingsTitle' => 'Impostazioni di Logging',
-			'operation.menu.mapSettingsTitle' => 'Impostazioni Mappa',
 			'operation.menu.actionsSection' => 'Azioni',
 			'operation.layout.title' => 'Aggiungi un Pannello',
 			'operation.layout.availableSection' => 'Pannelli disponibili',
@@ -4914,8 +4874,6 @@ extension on TranslationsIt {
 			'operation.layout.panelRenderRetry' => 'Riprova',
 			'operation.layout.panelActionFailed' => 'L\'azione del pannello non è riuscita. Riprova.',
 			'operation.layout.panels.loggingDescription' => 'Il log e i campi di inserimento',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => 'Cosa sappiamo della stazione collegata',
 			'operation.layout.panels.spotsDescription' => 'Spot dai cluster e dai programmi di attività',
 			'operation.layout.panels.mapDescription' => 'Dove si trovano i contatti',
@@ -4925,6 +4883,8 @@ extension on TranslationsIt {
 			'operation.layout.panels.summariesReset' => 'Mostra tutto',
 			'operation.layout.panels.summariesAllHidden' => 'Tutte le sezioni sono nascoste. Scegli quelle da mostrare nelle impostazioni di questo pannello.',
 			'operation.layout.panels.clockDescription' => 'Un orologio, in qualsiasi fuso orario',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => 'Quadrante',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => 'Analogico',
@@ -5002,7 +4962,6 @@ extension on TranslationsIt {
 			'operation.layout.panels.remoteScreenNoListener' => 'Quel dispositivo non accetta connessioni — controlla il suo firewall.',
 			'operation.layout.panels.remoteScreenNoLan' => 'Gli schermi sono condivisi solo sulla rete locale, non via Bluetooth.',
 			'operation.layout.panels.remoteScreenRefused' => 'Quel dispositivo non ha voluto condividere questo schermo.',
-			'operation.layout.panels.remoteScreenSettings' => 'Impostazioni pannello',
 			'operation.layout.panels.remoteScreenAdjust' => 'Regola Vista',
 			'operation.layout.panels.remoteScreenDetail' => 'Dettaglio',
 			'operation.layout.panels.remoteScreenDetailStandard' => 'Standard',
@@ -5072,7 +5031,6 @@ extension on TranslationsIt {
 			'operation.export.noOptions' => 'Nessun formato di esportazione disponibile (le estensioni si stanno ancora avviando?)',
 			'operation.export.nothingLogged' => 'Ancora niente da esportare — questa operazione non ha QSO.',
 			'operation.export.share' => 'Condividi',
-			'operation.export.nothingSelected' => 'Nessuna selezione',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(count, one: 'Salva ${n} file', other: 'Salva ${n} file', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(count, one: 'Condividi ${n} file', other: 'Condividi ${n} file', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(count, one: 'Esporta ${n} file', other: 'Esporta ${n} file', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsIt {
 			'loggingControls.info.noticeShortGrid' => 'Locatore troppo corto',
 			'formChrome.untitled' => '(senza titolo)',
 			'formChrome.showMore' => 'Mostra altro',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => 'Mostra tutto',
 			'formChrome.showFewer' => 'Mostra meno',
 			'formChrome.defaults' => 'Predefiniti',
@@ -5441,6 +5397,8 @@ extension on TranslationsIt {
 			'formChrome.manage' => 'Gestisci',
 			'formChrome.connect' => 'Connetti',
 			'formChrome.formTitle' => 'Modulo',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => 'Aggiungi ${label}',
 			'formChrome.editItem' => ({required Object label}) => 'Modifica ${label}',
 			'formChrome.multiselectStatus' => ({required Object shown, required Object total, required Object selected}) => '${shown} visualizzati su ${total} (${selected} selezionati)',
@@ -5488,9 +5446,6 @@ extension on TranslationsIt {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} QSO precedenti',
 			'loggingPanel.stats' => 'Statistiche dell\'operazione',
 			'loggingPanel.scoring' => 'Punteggio',
-			'loggingPanel.dxccEntities' => 'Entità DXCC',
-			'loggingPanel.statesWorked' => 'Stati',
-			'loggingPanel.provincesWorked' => 'Province',
 			'loggingPanel.duplicates' => 'Duplicati',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => 'Mostra immagine',
@@ -5699,7 +5654,6 @@ extension on TranslationsIt {
 			'settings.radio.keyerSpeed.title' => 'Velocità del keyer',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'Messaggi del Keyer CW',
 			'settings.radio.cwMessages.notSupported' => 'La radio attuale non supporta la manipolazione CW',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsIt {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => 'Vuota',
 			'settings.radio.voiceMessages.notMeasured' => 'Durata sconosciuta',
-			'settings.radio.voiceMessages.playButton' => 'Riproduci',
 			'settings.radio.voiceMessages.recordButton' => 'Registra',
 			'settings.radio.voiceMessages.stopButton' => 'Stop',
 			'settings.radio.voiceMessages.repeat' => 'Ripeti Messaggio 1',
@@ -5942,8 +5895,6 @@ extension on TranslationsIt {
 			'settings.peers.screenUnsupportedVersion' => 'Per condividere uno schermo serve macOS 12.3 o successivo. Questo dispositivo può comunque mostrare uno schermo condiviso da un altro.',
 			'settings.peers.screenNeedsPermission' => 'macOS richiede il tuo permesso per registrare lo schermo prima che questa app possa condividerne uno.',
 			'settings.peers.screenGrantPermission' => 'Richiedi il permesso',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => 'Consentilo in Impostazioni di Sistema in Privacy e sicurezza → Registrazione schermo, poi chiudi e riapri questa app — macOS comunica la modifica a un\'app solo al suo avvio successivo.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Condivisione schermo: ${error}',
 			'settings.peers.screenChooseTitle' => 'Scegli cosa condividere',
@@ -5960,6 +5911,8 @@ extension on TranslationsIt {
 			'settings.developerMode' => 'Modalità Sviluppatore',
 			'settings.syncPanel.configuration' => 'Configurazione Sincronizzazione',
 			'settings.syncPanel.enableTitle' => 'Sincronizza con Ham2K Log Filer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => 'Backup e sincronizzazione del tuo log tra i dispositivi',
 			'settings.syncPanel.disabledDescription' => 'Disattivata — resta solo su questo dispositivo',
 			'settings.syncPanel.syncing' => 'Sincronizzazione in corso',
@@ -6013,15 +5966,6 @@ extension on TranslationsIt {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Accesso non riuscito: ${error}',
 			'settings.accounts.lookupFailed' => 'Gli account non sono disponibili al momento — riprova tra un momento',
 			'settings.accounts.browserLoginTitle' => 'Completa l\'accesso con il tuo browser web',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => 'Al termine, il browser proverà ad aprire un link che inizia con "${prefix}". Probabilmente sul tuo computer non c\'è nulla registrato per aprirlo, quindi copia quel link (dalla barra degli indirizzi, o dalla pagina di errore mostrata dal browser) e incollalo qui.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger non è riuscito ad aprire il browser. Copia il link di accesso qui sotto e aprilo tu, poi copia il link a cui ti rimanda (inizia con "${prefix}") e incollalo qui.',
-			'settings.accounts.copyLoginLink' => 'Copia link di accesso',
-			'settings.accounts.pastedLinkLabel' => 'Incolla qui il link',
-			'settings.accounts.finishLogin' => 'Completa l\'accesso',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'Non è il link di accesso — dovrebbe iniziare con "${prefix}".',
-			'settings.accounts.pastedLinkWrongLogin' => 'Quel link appartiene a un altro tentativo di accesso. Chiudi questa pagina e connettiti di nuovo.',
-			'settings.accounts.pastedLinkNoCode' => 'Quel link non contiene un codice di accesso. Completa prima l\'accesso, poi copia il link a cui ti rimanda.',
-			'settings.accounts.pastedLinkMalformed' => 'Quel link sembra troncato. Copialo per intero e incollalo di nuovo.',
 			'settings.accounts.relayLoginWaiting' => 'In attesa che tu completi l\'accesso — proseguirà automaticamente quando avrai finito.',
 			'settings.accounts.loginNoResponse' => 'Questo dispositivo non ha ancora ricevuto risposta dall\'accesso. Se hai già completato nel browser, annulla e prova a connetterti di nuovo.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger non è riuscito ad aprire il browser automaticamente. Usa il pulsante qui sotto per aprire tu la pagina di accesso.',
@@ -6079,10 +6023,8 @@ extension on TranslationsIt {
 			'settings.station.reportFailed' => ({required Object error}) => 'La segnalazione non è stata inviata: ${error}',
 			'settings.station.troubleshootingNotes' => 'Note per la risoluzione dei problemi',
 			'settings.station.mainVfo' => 'VFO principale',
-			'settings.station.useAsMainVfo' => 'Usa come VFO principale',
 			'settings.station.serialPort' => 'Porta seriale',
 			'settings.station.serialPortDescription' => 'La porta su cui appare l\'interfaccia CAT della radio.',
-			'settings.station.serialPortNone' => 'Nessuna porta seriale trovata',
 			'settings.station.serialPortRequired' => 'Scegli una porta seriale',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'porta ${n} di ${total}',
 			'settings.station.serialPortSuggested' => 'suggerita',
@@ -6359,7 +6301,6 @@ extension on TranslationsIt {
 			'settings.station.statusDisconnecting' => 'Disconnessione in corso…',
 			'settings.station.statusError' => 'Connessione non riuscita',
 			'settings.station.currentRadioSettings' => 'Impostazioni attuali della radio',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'Keyer vocale: ${count} memorie nella radio',
 			'settings.station.antennaBands' => 'Bande',
 			'settings.station.antennaType' => 'Tipo di antenna',
 			'settings.station.antennaTypeRequired' => 'Scegli un tipo di antenna',
@@ -6456,8 +6397,6 @@ extension on TranslationsIt {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 Antenna, ${radios} Radio',
 			'settings.station.switchCommonPort' => 'Comune',
 			'settings.station.dcnAddress' => 'Indirizzo del dispositivo',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => 'L\'indirizzo impostato sui DIP switch del modulo. Un modulo relè coassiale esce di fabbrica con 2.',
 			'settings.station.dcnAddressRequired' => 'Deve essere un indirizzo di dispositivo da 1 a 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Porta ${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsIt {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => 'Ogni quanto chiedere al rotore dove punta. Lascia vuoto per ${fallback} ms.',
 			'settings.station.rotatorAxesRequired' => 'Scegli su quali assi ruota il rotore',
 			'settings.station.rotatorRefused' => 'Il controller ha rifiutato un comando. Controlla che sia impostato in modalità GS-232.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator risponde solo una volta configurato per farlo, altrimenti non dice assolutamente nulla:\n\n- **Attiva UDP Control** nel menu Setup di PstRotator.\n- **Fai corrispondere la porta**: Communication → UDP Control Port, 12000 se non cambiata. PstRotator risponde sulla porta successiva (12001), che deve essere libera su questo dispositivo.\n- **Collega PstRotator al suo controller.** Finché non lo è, non risponde nulla via UDP.\n- **Consentilo nel firewall** sul PC che esegue PstRotator, e su questo dispositivo, che ascolta le risposte.\n- **Su Mac, iPhone o iPad**, Ham2K Logger ha bisogno dell\'accesso alla Rete locale (Impostazioni → Privacy e sicurezza → Rete locale).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'Stato attuale: ${position}',
 			'settings.station.rotatorDisconnected' => 'disconnesso',
@@ -6571,7 +6512,6 @@ extension on TranslationsIt {
 			'settings.developer.extDevServerConnecting' => 'Connessione in corso…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(count, one: 'Fornisce ${count} estensione: ${keys}', other: 'Fornisce ${count} estensioni: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => 'Non connesso',
-			'settings.developer.extDevServerReconnect' => 'Riconnetti all\'avvio',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Ultimo ricaricamento: ${key} alle ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(count, one: '${count} estensione con errori di build', other: '${count} estensioni con errori di build', ), 
 			'settings.developer.catalog' => 'Catalogo Estensioni',
@@ -6670,7 +6610,6 @@ extension on TranslationsIt {
 			'commandDialog.goHome' => 'Home',
 			'commandDialog.goSettings' => 'Impostazioni',
 			'commandDialog.goNewOperation' => 'Nuova operazione',
-			'commandDialog.runTyped' => ({required Object text}) => 'Esegui “${text}”',
 			'commandDialog.sectionSuggestions' => 'Prova',
 			'commandDialog.lookingUp' => 'Ricerca del nominativo in corso…',
 			'commandDialog.blockedByPane' => 'Impossibile usare i comandi mentre è aperto un pannello o una finestra di dialogo',
@@ -6970,8 +6909,6 @@ extension on TranslationsIt {
 			'offline.retryInFlight' => 'Tentativo già in corso — attendi.',
 			'exportSettings.defaultsDescription' => 'Impostazioni di base per tutte le esportazioni, con modelli separati di nome file e titolo per le attività con referenze e le altre attività. Ogni tipo di esportazione può fornire i propri valori predefiniti o impostazioni personalizzate.',
 			'exportSettings.referenceActivities' => 'Attività con referenze',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => 'Altre attività',
 			'exportSettings.adifFields' => 'Campi ADIF',
 			'exportSettings.loadFailed' => 'Impossibile caricare le impostazioni di esportazione.',
@@ -6995,7 +6932,6 @@ extension on TranslationsIt {
 			'exportSettings.adifCommentTemplate' => 'Commenti ADIF QSO',
 			'exportSettings.adifQslMessageTemplate' => 'Messaggio QSL ADIF',
 			'exportSettings.shared' => 'Le impostazioni si applicano a ogni estensione che usa questo tipo di esportazione.',
-			'exportSettings.defaultTemplates' => 'Attiva Modelli personalizzati per modificare i modelli di questo tipo.',
 			'templateEditor.previewLabel' => 'Anteprima:',
 			'templateEditor.reset' => 'Ripristina',
 			'templateEditor.docs' => 'Documentazione dei modelli',
@@ -7003,6 +6939,8 @@ extension on TranslationsIt {
 			'templateEditor.reference' => 'Riferimento dei modelli',
 			'templateEditor.attributes' => 'Attributi disponibili',
 			'templateEditor.filters' => 'Filtri',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => 'Controllo di flusso',
 			'templateEditor.unavailable' => 'L\'anteprima non è disponibile finché le estensioni non sono pronte.',
 			'templateEditor.empty' => '(output vuoto)',

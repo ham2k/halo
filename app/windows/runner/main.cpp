@@ -19,7 +19,7 @@
 // SQLite log, which is a worse bug than the one the registration fixes.
 //
 // Scoped by the window TITLE, which is `HALO_PRODUCT_NAME_W` — a per-edition
-// compile-time constant ("Windows Logger", "Windows Logger Next", "Windows
+// compile-time constant ("Power Logger", "Power Logger (Next)", "Power
 // Logger (Dev)"). So the three editions never see each other here, which is
 // right: they keep separate data directories and are separate applications
 // that happen to share a codebase.

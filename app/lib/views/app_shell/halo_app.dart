@@ -26,6 +26,7 @@ import '../../services/window_chrome_service.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
 import '../../config/navigation.dart';
+import '../../config/version.dart' show kEdition;
 import '../../services/halo_services.dart';
 import 'home_rail_state.dart';
 import 'onboarding_gate.dart';
@@ -343,11 +344,11 @@ class _HaLoAppState extends State<HaLoApp> {
     return AnimatedBuilder(
       animation: widget.services.settings,
       builder: (context, _) => MaterialApp(
-        // Android task-switcher card title / web tab title — matches each
-        // platform's own OS-level app name (see isWindowedPlatform's other
-        // uses: macos/Runner/Configs/AppInfo.xcconfig "Ham2K Logger",
-        // android's AndroidManifest.xml label "HaLo").
-        title: isWindowedPlatform ? 'Ham2K Logger' : 'HaLo',
+        // The web tab title and the Android task-switcher card: the name
+        // beside the icon, as apply-web-edition.sh stamps it into index.html
+        // before the app boots. Desktop windows take theirs from the native
+        // runner instead.
+        title: kEdition.label == null ? ham2kProductName : '$ham2kProductName (${kEdition.label})',
         navigatorKey: navigatorKey,
         navigatorObservers: [_modalBarrierObserver, homeRouteObserver, homeRailRouteObserver],
         onNavigationNotification: systemBack.onNavigationNotification,

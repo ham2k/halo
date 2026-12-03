@@ -235,7 +235,7 @@ void main() {
 
     expect(find.byType(OnboardingOverlayView), findsOneWidget);
     expect(find.text('Cloud Sync'), findsOneWidget);
-    expect(find.text('Welcome to Ham2K Portable Logger!'), findsNothing);
+    expect(find.text('Welcome to Ham2K Power Logger!'), findsNothing);
     expect(find.text('Back'), findsNothing, reason: 'there is no earlier step to go back to');
     // Starts on, as a new install's does: Continue alone is a yes.
     expect(tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Enable Cloud Sync')).value, isTrue);

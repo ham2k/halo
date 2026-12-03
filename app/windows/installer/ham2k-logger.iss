@@ -41,27 +41,31 @@
 ; AppId GUIDs are STABLE per edition forever (change one and upgrades / uninstall
 ; break for installed users) and DISTINCT so dev/next/prod install side by side.
 ; Frozen 2026-07 — do not regenerate.
-; SecureStorageAppName is the window-title display name
-; (runner/CMakeLists.txt's HALO_PRODUCT_NAME) — deliberately shorter than
-; {#AppName} (docs/releases.md): it sits beside the taskbar icon, so it drops
-; the "Ham2K" prefix. flutter_secure_storage_windows keys its folder off this
-; same name, which is why the uninstaller below needs it separately from
-; {#InstallFolder}; it must keep matching CMakeLists.txt's per-edition values.
+; AppName is the name beside the icon - the Start menu and desktop shortcuts,
+; Installed apps - and the exe's own product name (runner/CMakeLists.txt's
+; HALO_PRODUCT_NAME), which it must keep matching: flutter_secure_storage_windows
+; derives its folder from that name, and the uninstaller below deletes it.
+; FormerName is what the editions were called before Power Logger: it still
+; keys the window-placement registry entry (HALO_REGISTRY_NAME), and an install
+; from then may still hold a shortcut and a secrets folder under it.
 #if HaloEdition == "prod"
-  #define AppName "Ham2K Logger"
+  #define AppName "Power Logger"
   #define AppId "{{C41D7E08-3A52-49B6-8F7C-1D6B90E2A344}"
   #define InstallFolder "Ham2K Logger"
-  #define SecureStorageAppName "Windows Logger"
+  #define FormerName "Windows Logger"
+  #define FormerShortcut "Ham2K Logger"
 #elif HaloEdition == "next"
-  #define AppName "Ham2K Logger (Next)"
+  #define AppName "Power Logger (Next)"
   #define AppId "{{2E9B5D41-8C67-4F0A-B3D2-9A1E7C4055F8}"
   #define InstallFolder "Ham2K Logger Next"
-  #define SecureStorageAppName "Windows Logger Next"
+  #define FormerName "Windows Logger Next"
+  #define FormerShortcut "Ham2K Logger (Next)"
 #else
-  #define AppName "Ham2K Logger (Dev)"
+  #define AppName "Power Logger (Dev)"
   #define AppId "{{7F3C1A96-2B84-4D5E-9E11-4A0C6D2F8B31}"
   #define InstallFolder "Ham2K Logger Dev"
-  #define SecureStorageAppName "Windows Logger (Dev)"
+  #define FormerName "Windows Logger (Dev)"
+  #define FormerShortcut "Ham2K Logger (Dev)"
 #endif
 
 #define ExeName "ham2k_logger.exe"
@@ -74,11 +78,11 @@
 #define IconFile IconDir + "\app_icon-" + HaloEdition + ".ico"
 
 ; The full, human-facing artifact base (§2.2), e.g.
-; "Ham2K Logger (Next) 26.8.1-alpha1 (73)". CI passes it from the shared helper
+; "Ham2K Power Logger (Next) 26.8.1-alpha1 (73)". CI passes it from the shared helper
 ; (print_artifact_name.dart) so the Setup file name matches every other
 ; platform; the fallback keeps a local ISCC run working without it.
 #ifndef HaloFullName
-  #define HaloFullName AppName + " " + HaloMarketing + " (" + HaloBuild + ")"
+  #define HaloFullName "Ham2K " + AppName + " " + HaloMarketing + " (" + HaloBuild + ")"
 #endif
 
 [Setup]
@@ -102,7 +106,7 @@ SolidCompression=yes
 ; Flutter Windows builds x64; x64compatible also allows arm64 (x64 emulation).
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-; e.g. "Ham2K Logger (Next) 26.8.1-alpha1 (73) Installer.exe" — the ".exe"
+; e.g. "Ham2K Power Logger (Next) 26.8.1-alpha1 (73) Installer.exe" — the ".exe"
 ; already implies Windows, so no platform word (§2.2).
 OutputBaseFilename={#HaloFullName} Installer
 ; An update runs while the old build is still up: WinSparkle launches this and
@@ -148,6 +152,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; plugin DLLs). ignoreversion so updates overwrite regardless of file version.
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
+[InstallDelete]
+; The shortcuts an install from before Power Logger made under its old name,
+; which an upgrade would otherwise leave beside the new ones.
+Type: files; Name: "{autoprograms}\{#FormerShortcut}.lnk"
+Type: files; Name: "{autodesktop}\{#FormerShortcut}.lnk"
+
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#ExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"; Tasks: desktopicon
@@ -170,7 +180,7 @@ Root: HKA; Subkey: "Software\Classes\{#ProgId}\DefaultIcon"; ValueType: string; 
 ; app as two arguments, neither of them a file.
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"" ""%1"""
 ; The other files the app reads, under one ProgID.
-Root: HKA; Subkey: "Software\Classes\{#DocProgId}"; ValueType: string; ValueName: ""; ValueData: "Ham2K Logger File"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#DocProgId}"; ValueType: string; ValueName: ""; ValueData: "Ham2K Power Logger File"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\{#DocProgId}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#ExeName},0"
 Root: HKA; Subkey: "Software\Classes\{#DocProgId}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"" ""%1"""
 
@@ -242,18 +252,18 @@ Root: HKA; Subkey: "Software\Classes\com.ham2k"; ValueType: string; ValueName: "
 Root: HKA; Subkey: "Software\Classes\com.ham2k\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#ExeName},0"
 Root: HKA; Subkey: "Software\Classes\com.ham2k\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"" ""%1"""
 
-Root: HKA; Subkey: "Software\Classes\com.ham2k.logger"; ValueType: string; ValueName: ""; ValueData: "URL:Ham2K Logger"
+Root: HKA; Subkey: "Software\Classes\com.ham2k.logger"; ValueType: string; ValueName: ""; ValueData: "URL:Ham2K Power Logger"
 Root: HKA; Subkey: "Software\Classes\com.ham2k.logger"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\com.ham2k.logger\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#ExeName},0"
 Root: HKA; Subkey: "Software\Classes\com.ham2k.logger\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"" ""%1"""
 
-Root: HKA; Subkey: "Software\Classes\com.ham2k.logger.auth"; ValueType: string; ValueName: ""; ValueData: "URL:Ham2K Logger Sign-in"
+Root: HKA; Subkey: "Software\Classes\com.ham2k.logger.auth"; ValueType: string; ValueName: ""; ValueData: "URL:Ham2K Power Logger Sign-in"
 Root: HKA; Subkey: "Software\Classes\com.ham2k.logger.auth"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\com.ham2k.logger.auth\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#ExeName},0"
 Root: HKA; Subkey: "Software\Classes\com.ham2k.logger.auth\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"" ""%1"""
 
 ; The alias under HaLo's own name.
-Root: HKA; Subkey: "Software\Classes\com.ham2k.halo"; ValueType: string; ValueName: ""; ValueData: "URL:Ham2K Logger"
+Root: HKA; Subkey: "Software\Classes\com.ham2k.halo"; ValueType: string; ValueName: ""; ValueData: "URL:Ham2K Power Logger"
 Root: HKA; Subkey: "Software\Classes\com.ham2k.halo"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\com.ham2k.halo\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#ExeName},0"
 Root: HKA; Subkey: "Software\Classes\com.ham2k.halo\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"" ""%1"""
@@ -409,15 +419,17 @@ begin
       // files there risks catching something that isn't ours.
       DataDir := ExpandConstant('{localappdata}\{#InstallFolder}');
       // flutter_secure_storage_windows derives this path itself from the
-      // exe's own ProductName/CompanyName version info — {#SecureStorageAppName}
-      // must keep matching runner/CMakeLists.txt's HALO_PRODUCT_NAME or this
-      // stops finding it.
-      SecureStorageDir := ExpandConstant('{userappdata}\com.ham2k\{#SecureStorageAppName}');
+      // exe's own ProductName/CompanyName version info — {#AppName} must keep
+      // matching runner/CMakeLists.txt's HALO_PRODUCT_NAME or this stops
+      // finding it. The former name's folder is there only if the app never
+      // ran after the rename, which is what moves it.
+      SecureStorageDir := ExpandConstant('{userappdata}\com.ham2k\{#AppName}');
       DelTree(DataDir, True, True, True);
       DelTree(SecureStorageDir, True, True, True);
+      DelTree(ExpandConstant('{userappdata}\com.ham2k\{#FormerName}'), True, True, True);
       // Remembered window position/size (win32_window.cpp) — cosmetic, but
       // part of "completely uninstalled".
-      RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Ham2K\Halo\{#SecureStorageAppName}');
+      RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Ham2K\Halo\{#FormerName}');
     end;
   end;
 end;

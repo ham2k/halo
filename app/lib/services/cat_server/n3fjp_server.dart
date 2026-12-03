@@ -131,7 +131,7 @@ class N3fjpServerConnection implements CatServerConnection {
       case 'APIVER':
         return n3fjpMessage('<APIVERRESPONSE><APIVER>2.2</APIVER>');
       case 'RIGENABLED':
-        return n3fjpMessage('<RIGRESPONSE><RIG>${rig.available ? 'HaLo' : 'None'}</RIG>');
+        return n3fjpMessage('<RIGRESPONSE><RIG>${rig.available ? 'Power Logger' : 'None'}</RIG>');
       case 'GETRIGPOLLINGRATE':
         return n3fjpMessage('<GETRIGPOLLINGRATERESPONSE><VALUE>500</VALUE>');
       case 'RIGTX' || 'RIGRX':

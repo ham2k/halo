@@ -197,12 +197,12 @@ void main() {
   group('writing', () {
     test('what is written reads back as what was meant', () {
       final messages = <String, Map<String, Object?>>{
-        'RadioInfo': {'app': 'HaLo', 'radioNr': 1, 'freq': 14025.4, 'txFreq': 14025.4, 'mode': 'CW', 'isRunning': true, 'isTransmitting': false},
-        'AppInfo': {'app': 'HaLo', 'contestNr': 2, 'contestName': 'ARRL-FIELD-DAY', 'myCall': 'N8SL'},
+        'RadioInfo': {'app': 'Ham2K Logger', 'radioNr': 1, 'freq': 14025.4, 'txFreq': 14025.4, 'mode': 'CW', 'isRunning': true, 'isTransmitting': false},
+        'AppInfo': {'app': 'Ham2K Logger', 'contestNr': 2, 'contestName': 'ARRL-FIELD-DAY', 'myCall': 'N8SL'},
         'spot': {'dxCall': 'K1ABC', 'frequency': 7061.2, 'timestamp': DateTime.utc(2020, 1, 17, 17, 19, 37).millisecondsSinceEpoch, 'action': 'add'},
         'radio_setfrequency': {'radioNr': 1, 'frequency': 14053.284, 'mouseButton': 'Left'},
         'Spectrum': {
-          'name': 'HaLo',
+          'name': 'Ham2K Logger',
           'lowScopeFrequency': 14000.0,
           'highScopeFrequency': 14055.0,
           'scalingFactor': 0.3125,

@@ -336,6 +336,6 @@
 	     and equipment discovery while the Add Equipment dialog is open. None
 	     runs without the operator asking. -->
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Ham2K Logger finds your other devices on this network to share an operation's log with them, listens for QSOs logged in other programs like N1MM Logger+ and WSJT-X, and finds radios on this network when you add equipment. None of this happens until you turn it on or ask for it.</string>
+	<string>Ham2K Power Logger finds your other devices on this network to share an operation's log with them, listens for QSOs logged in other programs like N1MM Logger+ and WSJT-X, and finds radios on this network when you add equipment. None of this happens until you turn it on or ask for it.</string>
 </dict>
 </plist>

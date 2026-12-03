@@ -16,8 +16,6 @@
     "collapse": "Inklappen"
   },
   "onboarding": {
-    "welcomeTitle": "Welkom bij Ham2K Portable Logger!",
-    "welcomeTitleDesktop": "Welkom bij Ham2K Power Logger!",
     "welcomeBody": "We hebben een paar vragen om beter op je wensen in te spelen.",
     "skip": "Overslaan",
     "continue": "Doorgaan",
@@ -100,7 +98,6 @@
     "installAction": "Installeren",
     "updateAction": "Bijwerken",
     "installFailed": "Die extensie kon niet worden geïnstalleerd",
-    "installedBadge": "Geïnstalleerd",
     "uninstallAction": "Verwijderen",
     "uninstallTitle": "${name} verwijderen?",
     "uninstallBody": "Deze extensie en de bijbehorende instellingen worden verwijderd. Je logboeken blijven ongemoeid.",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} gaf ${status} terug voor die extensie.",
     "downloadTooLarge": "Die download is veel te groot voor een extensie.",
     "downloadNotSecure": "Die download werd doorgestuurd naar een onveilige locatie.",
-    "catalogSection": "Catalogus",
     "catalogLoading": "Catalogus laden…",
     "catalogUnreachable": "Catalogus onbereikbaar",
     "builtIn": "Ingebouwd",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "Meer beschikbaar (${count})"
   },
   "home": {
-    "title": "Portable Logger",
     "newOperation": "Nieuwe activatie",
     "stationCallsign": "Station roepnaam",
     "titleOptional": "Titel (optioneel)",
@@ -459,11 +454,8 @@
       "panelTitle": "Posities",
       "panelDescription": "Wat elke operatorpositie die deze activatie deelt op dit moment logt."
     },
-    "stationCallsignNone": "Geen station roepnaam",
-    "titleNone": "Geen titel",
     "deleteOperation": "Activatie verwijderen",
     "loggingControlsStale": "Activiteitsvelden zijn mogelijk verouderd — open de activatie opnieuw om ze te verversen",
-    "locationNone": "Niet ingesteld",
     "generalOperation": "Algemene activatie",
     "titleFor": "voor ${value}",
     "titleAt": "bij ${value}",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "QSO-nummers tonen",
       "lookupAllQsos": "Alle QSO's opzoeken",
       "loggingSettingsTitle": "Loginstellingen",
-      "mapSettingsTitle": "Kaartinstellingen",
       "actionsSection": "Acties"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "Dat apparaat kan geen verbindingen aannemen — controleer de firewall.",
         "remoteScreenNoLan": "Schermen worden alleen via het lokale netwerk gedeeld, niet via Bluetooth.",
         "remoteScreenRefused": "Dat apparaat weigerde dit scherm te delen.",
-        "remoteScreenSettings": "Paneelinstellingen",
         "remoteScreenAdjust": "Weergave aanpassen",
         "remoteScreenDetail": "Detail",
         "remoteScreenDetailStandard": "Standaard",
@@ -764,7 +754,6 @@
       "noOptions": "Geen exportformaten beschikbaar (extensies nog aan het starten?)",
       "nothingLogged": "Nog niets te exporteren — deze activatie heeft geen QSO's.",
       "share": "Delen",
-      "nothingSelected": "Niets geselecteerd",
       "saveFiles": {
         "one": "${n} bestand opslaan",
         "other": "${n} bestanden opslaan"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "Activatiestatistieken",
     "scoring": "Puntentelling",
-    "dxccEntities": "DXCC-entiteiten",
-    "statesWorked": "Staten",
-    "provincesWorked": "Provincies",
     "duplicates": "Dubbels"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "Keyersnelheid",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "CW-keyerberichten",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n s",
         "emptyOnRadio": "Leeg",
         "notMeasured": "Onbekende lengte",
-        "playButton": "Afspelen",
         "recordButton": "Opnemen",
         "stopButton": "Stop",
         "repeat": "Bericht 1 herhalen",
@@ -1936,15 +1920,6 @@
       "loginFailed": "Inloggen mislukt: ${error}",
       "lookupFailed": "Accounts zijn nu niet beschikbaar — probeer het zo opnieuw",
       "browserLoginTitle": "Rond het inloggen af in je webbrowser",
-      "browserLoginSteps": "Als je klaar bent, probeert de browser een link te openen die begint met \"${prefix}\". Op je computer is waarschijnlijk niets ingesteld om die te openen, dus kopieer die link (uit de adresbalk, of van de foutpagina die de browser toont) en plak hem hier.",
-      "browserLoginNotOpened": "Ham2K Logger kon je browser niet openen. Kopieer de inloglink hieronder en open hem zelf, kopieer dan de link waarnaar je wordt doorgestuurd (die begint met \"${prefix}\") en plak die hier.",
-      "copyLoginLink": "Inloglink kopiëren",
-      "pastedLinkLabel": "Plak de link hier",
-      "finishLogin": "Inloggen afronden",
-      "pastedLinkNotARedirect": "Dat is niet de inloglink — die moet beginnen met \"${prefix}\".",
-      "pastedLinkWrongLogin": "Die link hoort bij een andere inlogpoging. Sluit deze pagina en verbind opnieuw.",
-      "pastedLinkNoCode": "Die link bevat geen inlogcode. Rond eerst het inloggen af en kopieer dan de link waarnaar je wordt doorgestuurd.",
-      "pastedLinkMalformed": "Die link lijkt afgekapt. Kopieer hem helemaal en plak hem opnieuw.",
       "relayLoginWaiting": "Wachten tot je het inloggen afrondt — daarna gaat dit automatisch verder.",
       "loginNoResponse": "Dit apparaat heeft nog niets van het inloggen gehoord. Als je al klaar bent in je browser, annuleer en probeer opnieuw te verbinden.",
       "relayLoginNotOpened": "Ham2K Logger kon je browser niet automatisch openen. Gebruik de knop hieronder om de inlogpagina zelf te openen.",
@@ -2004,10 +1979,8 @@
       "reportFailed": "De melding is niet verstuurd: ${error}",
       "troubleshootingNotes": "Notities voor probleemoplossing",
       "mainVfo": "Hoofd-VFO",
-      "useAsMainVfo": "Gebruiken als hoofd-VFO",
       "serialPort": "Seriële poort",
       "serialPortDescription": "De poort waarop de CAT-interface van de radio verschijnt.",
-      "serialPortNone": "Geen seriële poorten gevonden",
       "serialPortRequired": "Kies een seriële poort",
       "serialPortOrdinal": "poort $n van $total",
       "serialPortSuggested": "voorgesteld",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "Verbinding verbreken…",
       "statusError": "Verbinding mislukt",
       "currentRadioSettings": "Huidige radio-instellingen",
-      "voiceKeyerAvailable": "Spraakkeyer: $count geheugens in de radio",
       "antennaBands": "Banden",
       "antennaType": "Antennetype",
       "antennaTypeRequired": "Kies een antennetype",
@@ -2526,7 +2498,6 @@
         "other": "Levert ${count} extensies: ${keys}"
       },
       "extDevServerDisconnected": "Niet verbonden",
-      "extDevServerReconnect": "Opnieuw verbinden bij opstarten",
       "extDevServerLastReload": "Laatst herladen: ${key} om ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} extensie bouwt niet",
@@ -2650,7 +2621,6 @@
     "goHome": "Start",
     "goSettings": "Instellingen",
     "goNewOperation": "Nieuwe activatie",
-    "runTyped": "“${text}” uitvoeren",
     "sectionSuggestions": "Probeer",
     "lookingUp": "Roepnaam opzoeken…",
     "blockedByPane": "Kan geen commando's gebruiken zolang een paneel of venster open is"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "ADIF QSO Notities",
     "adifCommentTemplate": "ADIF QSO Opmerkingen",
     "adifQslMessageTemplate": "ADIF QSL Bericht",
-    "shared": "Instellingen gelden voor elke extensie die dit exporttype gebruikt.",
-    "defaultTemplates": "Zet Aangepaste sjablonen aan om de sjablonen van dit type te bewerken."
+    "shared": "Instellingen gelden voor elke extensie die dit exporttype gebruikt."
   },
   "templateEditor": {
     "previewLabel": "Voorbeeld:",

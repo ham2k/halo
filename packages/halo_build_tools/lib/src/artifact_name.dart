@@ -14,17 +14,16 @@ import 'public_version.dart';
 /// uniquely and sortably identifies a build.
 String compactName({required Edition edition, required PublicVersion version, required int build}) => 'halo-${edition.name}-${version.value}-($build)';
 
-/// The **full**, human-facing base name — `Ham2K Logger[ (<Edition>)] <version>[ (<build>)]`,
-/// e.g. `Ham2K Logger (Next) 26.8.1-alpha1 (73)` or, for a stable release,
-/// `Ham2K Logger 26.8.2`. The edition qualifier is dropped for prod, and the
+/// The **full**, human-facing base name — `Ham2K Power Logger[ (<Edition>)] <version>[ (<build>)]`,
+/// e.g. `Ham2K Power Logger (Next) 26.8.1-alpha1 (73)` or, for a stable release,
+/// `Ham2K Power Logger 26.8.2`. The edition qualifier is dropped for prod, and the
 /// build number is shown **only for pre-releases** (a stable release is
 /// identified by its version alone). CI appends the per-file descriptor and
 /// extension — e.g. ` Installer.exe`, `.dmg`, ` macOS.zip` — omitting the
 /// platform word where the extension already implies it.
 String fullName({required Edition edition, required PublicVersion version, required int build}) {
-  // The brand + edition qualifier is [Edition.productName] — the same string
-  // used for the installed app name — so artifact and installed names never
-  // drift apart. The build number is shown only for pre-releases.
+  // The brand + edition qualifier is [Edition.productName]. The build number
+  // is shown only for pre-releases.
   final buildPart = version.preRelease == null ? '' : ' ($build)';
   return '${edition.productName} ${version.value}$buildPart';
 }

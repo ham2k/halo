@@ -111,8 +111,6 @@ class _Translations$onboarding$tr extends Translations$onboarding$en {
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'Ham2K Portable Logger\'a hoş geldiniz!';
-	@override String get welcomeTitleDesktop => 'Ham2K Power Logger\'a hoş geldiniz!';
 	@override String get welcomeBody => 'İhtiyaçlarınıza daha iyi uyum sağlamak için birkaç sorumuz var.';
 	@override String get skip => 'Atla';
 	@override String get kContinue => 'Devam';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$tr extends Translations$extensionsPanel$en {
 	@override String get installAction => 'Yükle';
 	@override String get updateAction => 'Güncelle';
 	@override String get installFailed => 'Bu uzantı yüklenemedi';
-	@override String get installedBadge => 'Yüklü';
 	@override String get uninstallAction => 'Kaldır';
 	@override String uninstallTitle({required Object name}) => '${name} kaldırılsın mı?';
 	@override String get uninstallBody => 'Bu uzantı ve ayarları kaldırılacak. Günlükleriniz olduğu gibi kalır.';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$tr extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => '${source} bu uzantı için ${status} döndürdü.';
 	@override String get downloadTooLarge => 'Bu indirme bir uzantı olamayacak kadar büyük.';
 	@override String get downloadNotSecure => 'Bu indirme güvenli olmayan bir yere yönlendirildi.';
-	@override String get catalogSection => 'Katalog';
 	@override String get catalogLoading => 'Katalog yükleniyor…';
 	@override String get catalogUnreachable => 'Kataloğa ulaşılamıyor';
 	@override String get builtIn => 'Dahili';
@@ -329,7 +325,6 @@ class _Translations$home$tr extends Translations$home$en {
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Taşınabilir Logger';
 	@override String get newOperation => 'Yeni operasyon';
 	@override String get stationCallsign => 'İstasyon çağrı işareti';
 	@override String get titleOptional => 'Başlık (isteğe bağlı)';
@@ -415,11 +410,8 @@ class _Translations$operation$tr extends Translations$operation$en {
 	@override String get deletedReadOnly => 'Bu operasyon silinmiş. Kayıt yapmak veya değişiklik yapmak için silmeyi geri alın.';
 	@override late final _Translations$operation$tabs$tr tabs = _Translations$operation$tabs$tr._(_root);
 	@override late final _Translations$operation$positions$tr positions = _Translations$operation$positions$tr._(_root);
-	@override String get stationCallsignNone => 'İstasyon çağrı işareti yok';
-	@override String get titleNone => 'Başlık yok';
 	@override String get deleteOperation => 'Operasyonu sil';
 	@override String get loggingControlsStale => 'Aktivite alanları güncel olmayabilir — yenilemek için operasyonu yeniden açın';
-	@override String get locationNone => 'Ayarlanmadı';
 	@override String get generalOperation => 'Genel Operasyon';
 	@override String titleFor({required Object value}) => '${value} için';
 	@override String titleAt({required Object value}) => '${value} konumunda';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$tr extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Operasyon İstatistikleri';
 	@override String get scoring => 'Puanlama';
-	@override String get dxccEntities => 'DXCC varlıkları';
-	@override String get statesWorked => 'Eyaletler';
-	@override String get provincesWorked => 'İller';
 	@override String get duplicates => 'Çift Kayıtlar';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$tr extends Translations$commandDialog$en {
 	@override String get goHome => 'Ana Sayfa';
 	@override String get goSettings => 'Ayarlar';
 	@override String get goNewOperation => 'Yeni operasyon';
-	@override String runTyped({required Object text}) => '“${text}” çalıştır';
 	@override String get sectionSuggestions => 'Deneyin';
 	@override String get lookingUp => 'Çağrı işareti sorgulanıyor…';
 	@override String get blockedByPane => 'Bir panel veya pencere açıkken komutlar kullanılamaz';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$tr extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'ADIF QSO Yorumları';
 	@override String get adifQslMessageTemplate => 'ADIF QSL Mesajı';
 	@override String get shared => 'Ayarlar, bu dışa aktarma türünü kullanan her uzantıya uygulanır.';
-	@override String get defaultTemplates => 'Bu türün şablonlarını düzenlemek için Özel şablonlar\'ı açın.';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$tr extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'QSO Numaralarını Göster';
 	@override String get lookupAllQsos => 'Tüm QSO\'ları sorgula';
 	@override String get loggingSettingsTitle => 'Günlük Ayarları';
-	@override String get mapSettingsTitle => 'Harita Ayarları';
 	@override String get actionsSection => 'Eylemler';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$tr extends Translations$operation$export$en
 	@override String get noOptions => 'Kullanılabilir dışa aktarma biçimi yok (uzantı çalışma ortamı hâlâ başlıyor olabilir mi?)';
 	@override String get nothingLogged => 'Henüz dışa aktarılacak bir şey yok — bu operasyonda QSO yok.';
 	@override String get share => 'Paylaş';
-	@override String get nothingSelected => 'Hiçbir şey seçilmedi';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(count,
 		one: '${n} dosyayı kaydet',
 		other: '${n} dosyayı kaydet',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$tr extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => 'Giriş başarısız: ${error}';
 	@override String get lookupFailed => 'Hesaplar şu anda kullanılamıyor — birazdan tekrar deneyin';
 	@override String get browserLoginTitle => 'Girişi web tarayıcınızda tamamlayın';
-	@override String browserLoginSteps({required Object prefix}) => 'İşiniz bittiğinde tarayıcı "${prefix}" ile başlayan bir bağlantıyı açmaya çalışacak. Masaüstünüzde büyük olasılıkla bunu açacak kayıtlı bir şey yoktur; bu yüzden o bağlantıyı (adres çubuğundan veya tarayıcının gösterdiği hata sayfasından) kopyalayıp buraya yapıştırın.';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger tarayıcınızı açamadı. Aşağıdaki giriş bağlantısını kopyalayıp kendiniz açın, ardından sizi yönlendirdiği bağlantıyı ("${prefix}" ile başlar) kopyalayıp buraya yapıştırın.';
-	@override String get copyLoginLink => 'Giriş bağlantısını kopyala';
-	@override String get pastedLinkLabel => 'Bağlantıyı buraya yapıştırın';
-	@override String get finishLogin => 'Girişi Tamamla';
-	@override String pastedLinkNotARedirect({required Object prefix}) => 'Bu giriş bağlantısı değil — "${prefix}" ile başlamalı.';
-	@override String get pastedLinkWrongLogin => 'Bu bağlantı farklı bir giriş denemesine ait. Bu sayfayı kapatıp yeniden bağlanın.';
-	@override String get pastedLinkNoCode => 'Bu bağlantıda giriş kodu yok. Önce girişi tamamlayın, ardından sizi yönlendirdiği bağlantıyı kopyalayın.';
-	@override String get pastedLinkMalformed => 'Bu bağlantı kesik görünüyor. Tamamını kopyalayıp yeniden yapıştırın.';
 	@override String get relayLoginWaiting => 'Girişi tamamlamanız bekleniyor — tamamladığınızda otomatik olarak devam edecek.';
 	@override String get loginNoResponse => 'Bu cihaz henüz girişten yanıt almadı. Tarayıcınızda zaten tamamladıysanız iptal edip yeniden bağlanmayı deneyin.';
 	@override String get relayLoginNotOpened => 'Ham2K Logger tarayıcınızı otomatik olarak açamadı. Giriş sayfasını kendiniz açmak için aşağıdaki düğmeyi kullanın.';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$tr extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => 'Rapor gönderilmedi: ${error}';
 	@override String get troubleshootingNotes => 'Sorun Giderme Notları';
 	@override String get mainVfo => 'Ana VFO';
-	@override String get useAsMainVfo => 'Ana VFO olarak kullan';
 	@override String get serialPort => 'Seri port';
 	@override String get serialPortDescription => 'Radyonun CAT arayüzünün göründüğü port.';
-	@override String get serialPortNone => 'Seri port bulunamadı';
 	@override String get serialPortRequired => 'Bir seri port seçin';
 	@override String serialPortOrdinal({required Object n, required Object total}) => 'port ${n} / ${total}';
 	@override String get serialPortSuggested => 'önerilen';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$tr extends Translations$settings$station$en
 	@override String get statusDisconnecting => 'Bağlantı kesiliyor…';
 	@override String get statusError => 'Bağlantı başarısız';
 	@override String get currentRadioSettings => 'Mevcut radyo ayarları';
-	@override String voiceKeyerAvailable({required Object count}) => 'Ses keyer\'ı: radyoda ${count} hafıza';
 	@override String get antennaBands => 'Bantlar';
 	@override String get antennaType => 'Anten türü';
 	@override String get antennaTypeRequired => 'Bir anten türü seçin';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$tr extends Translations$settings$develope
 		other: '${count} uzantı sunuluyor: ${keys}',
 	);
 	@override String get extDevServerDisconnected => 'Bağlı değil';
-	@override String get extDevServerReconnect => 'Açılışta yeniden bağlan';
 	@override String extDevServerLastReload({required Object key, required Object time}) => 'Son yeniden yükleme: ${key}, ${time}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(count,
 		one: '${count} uzantı derlenemiyor',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$tr extends Translations$operation$la
 	@override String get remoteScreenNoListener => 'Bu cihaz bağlantı kabul edemiyor — güvenlik duvarını kontrol edin.';
 	@override String get remoteScreenNoLan => 'Ekranlar Bluetooth üzerinden değil, yalnızca yerel ağ üzerinden paylaşılır.';
 	@override String get remoteScreenRefused => 'Bu cihaz bu ekranı paylaşmadı.';
-	@override String get remoteScreenSettings => 'Panel ayarları';
 	@override String get remoteScreenAdjust => 'Görünümü Ayarla';
 	@override String get remoteScreenDetail => 'Ayrıntı';
 	@override String get remoteScreenDetailStandard => 'Standart';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$tr extends Translations$settings$r
 	@override String get title => 'Keyer hızı';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$tr extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n} sn';
 	@override String get emptyOnRadio => 'Boş';
 	@override String get notMeasured => 'Uzunluk bilinmiyor';
-	@override String get playButton => 'Oynat';
 	@override String get recordButton => 'Kaydet';
 	@override String get stopButton => 'Durdur';
 	@override String get repeat => 'Mesaj 1\'i Tekrarla';
@@ -4416,8 +4385,6 @@ extension on TranslationsTr {
 			'common.copyDetails' => 'Ayrıntıları kopyala',
 			'common.expand' => 'Genişlet',
 			'common.collapse' => 'Daralt',
-			'onboarding.welcomeTitle' => 'Ham2K Portable Logger\'a hoş geldiniz!',
-			'onboarding.welcomeTitleDesktop' => 'Ham2K Power Logger\'a hoş geldiniz!',
 			'onboarding.welcomeBody' => 'İhtiyaçlarınıza daha iyi uyum sağlamak için birkaç sorumuz var.',
 			'onboarding.skip' => 'Atla',
 			'onboarding.kContinue' => 'Devam',
@@ -4494,7 +4461,6 @@ extension on TranslationsTr {
 			'extensionsPanel.installAction' => 'Yükle',
 			'extensionsPanel.updateAction' => 'Güncelle',
 			'extensionsPanel.installFailed' => 'Bu uzantı yüklenemedi',
-			'extensionsPanel.installedBadge' => 'Yüklü',
 			'extensionsPanel.uninstallAction' => 'Kaldır',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => '${name} kaldırılsın mı?',
 			'extensionsPanel.uninstallBody' => 'Bu uzantı ve ayarları kaldırılacak. Günlükleriniz olduğu gibi kalır.',
@@ -4511,7 +4477,6 @@ extension on TranslationsTr {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} bu uzantı için ${status} döndürdü.',
 			'extensionsPanel.downloadTooLarge' => 'Bu indirme bir uzantı olamayacak kadar büyük.',
 			'extensionsPanel.downloadNotSecure' => 'Bu indirme güvenli olmayan bir yere yönlendirildi.',
-			'extensionsPanel.catalogSection' => 'Katalog',
 			'extensionsPanel.catalogLoading' => 'Katalog yükleniyor…',
 			'extensionsPanel.catalogUnreachable' => 'Kataloğa ulaşılamıyor',
 			'extensionsPanel.builtIn' => 'Dahili',
@@ -4595,7 +4560,6 @@ extension on TranslationsTr {
 			'extensionsPanel.hookActivating' => ({required Object program}) => '${program} aktivasyonu',
 			'extensionsPanel.suggestedSection' => 'Önerilen',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => 'Daha fazlası (${count})',
-			'home.title' => 'Taşınabilir Logger',
 			'home.newOperation' => 'Yeni operasyon',
 			'home.stationCallsign' => 'İstasyon çağrı işareti',
 			'home.titleOptional' => 'Başlık (isteğe bağlı)',
@@ -4785,11 +4749,8 @@ extension on TranslationsTr {
 			'operation.positions.nameIn' => ' — ',
 			'operation.positions.panelTitle' => 'Pozisyonlar',
 			'operation.positions.panelDescription' => 'Bu operasyonu paylaşan her operasyon pozisyonunun şu anda ne kaydettiği.',
-			'operation.stationCallsignNone' => 'İstasyon çağrı işareti yok',
-			'operation.titleNone' => 'Başlık yok',
 			'operation.deleteOperation' => 'Operasyonu sil',
 			'operation.loggingControlsStale' => 'Aktivite alanları güncel olmayabilir — yenilemek için operasyonu yeniden açın',
-			'operation.locationNone' => 'Ayarlanmadı',
 			'operation.generalOperation' => 'Genel Operasyon',
 			'operation.titleFor' => ({required Object value}) => '${value} için',
 			'operation.titleAt' => ({required Object value}) => '${value} konumunda',
@@ -4803,7 +4764,6 @@ extension on TranslationsTr {
 			'operation.menu.showQsoNumbers' => 'QSO Numaralarını Göster',
 			'operation.menu.lookupAllQsos' => 'Tüm QSO\'ları sorgula',
 			'operation.menu.loggingSettingsTitle' => 'Günlük Ayarları',
-			'operation.menu.mapSettingsTitle' => 'Harita Ayarları',
 			'operation.menu.actionsSection' => 'Eylemler',
 			'operation.layout.title' => 'Panel Ekle',
 			'operation.layout.availableSection' => 'Kullanılabilir paneller',
@@ -4914,8 +4874,6 @@ extension on TranslationsTr {
 			'operation.layout.panelRenderRetry' => 'Tekrar dene',
 			'operation.layout.panelActionFailed' => 'Bu panel eylemi başarısız oldu. Tekrar deneyin.',
 			'operation.layout.panels.loggingDescription' => 'Günlük ve giriş alanları',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => 'Çalışılan istasyon hakkında bildiklerimiz',
 			'operation.layout.panels.spotsDescription' => 'DX cluster\'lardan ve aktivite programlarından gelen spotlar',
 			'operation.layout.panels.mapDescription' => 'QSO\'ların nerede olduğu',
@@ -4925,6 +4883,8 @@ extension on TranslationsTr {
 			'operation.layout.panels.summariesReset' => 'Tümünü göster',
 			'operation.layout.panels.summariesAllHidden' => 'Tüm bölümler gizli. Gösterilecekleri bu panelin ayarlarından seçin.',
 			'operation.layout.panels.clockDescription' => 'Herhangi bir saat diliminde bir saat',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => 'Kadran',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => 'Analog',
@@ -5002,7 +4962,6 @@ extension on TranslationsTr {
 			'operation.layout.panels.remoteScreenNoListener' => 'Bu cihaz bağlantı kabul edemiyor — güvenlik duvarını kontrol edin.',
 			'operation.layout.panels.remoteScreenNoLan' => 'Ekranlar Bluetooth üzerinden değil, yalnızca yerel ağ üzerinden paylaşılır.',
 			'operation.layout.panels.remoteScreenRefused' => 'Bu cihaz bu ekranı paylaşmadı.',
-			'operation.layout.panels.remoteScreenSettings' => 'Panel ayarları',
 			'operation.layout.panels.remoteScreenAdjust' => 'Görünümü Ayarla',
 			'operation.layout.panels.remoteScreenDetail' => 'Ayrıntı',
 			'operation.layout.panels.remoteScreenDetailStandard' => 'Standart',
@@ -5072,7 +5031,6 @@ extension on TranslationsTr {
 			'operation.export.noOptions' => 'Kullanılabilir dışa aktarma biçimi yok (uzantı çalışma ortamı hâlâ başlıyor olabilir mi?)',
 			'operation.export.nothingLogged' => 'Henüz dışa aktarılacak bir şey yok — bu operasyonda QSO yok.',
 			'operation.export.share' => 'Paylaş',
-			'operation.export.nothingSelected' => 'Hiçbir şey seçilmedi',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(count, one: '${n} dosyayı kaydet', other: '${n} dosyayı kaydet', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(count, one: '${n} dosyayı paylaş', other: '${n} dosyayı paylaş', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(count, one: '${n} dosyayı dışa aktar', other: '${n} dosyayı dışa aktar', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsTr {
 			'loggingControls.info.noticeShortGrid' => 'Grid Çok Kısa',
 			'formChrome.untitled' => '(başlıksız)',
 			'formChrome.showMore' => 'Daha fazla göster',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => 'Tümünü göster',
 			'formChrome.showFewer' => 'Daha az göster',
 			'formChrome.defaults' => 'Varsayılanlar',
@@ -5441,6 +5397,8 @@ extension on TranslationsTr {
 			'formChrome.manage' => 'Yönet',
 			'formChrome.connect' => 'Bağlan',
 			'formChrome.formTitle' => 'Form',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => '${label} ekle',
 			'formChrome.editItem' => ({required Object label}) => '${label} düzenle',
 			'formChrome.multiselectStatus' => ({required Object total, required Object shown, required Object selected}) => '${total} öğeden ${shown} tanesi gösteriliyor (${selected} seçili)',
@@ -5488,9 +5446,6 @@ extension on TranslationsTr {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} geçmiş QSO',
 			'loggingPanel.stats' => 'Operasyon İstatistikleri',
 			'loggingPanel.scoring' => 'Puanlama',
-			'loggingPanel.dxccEntities' => 'DXCC varlıkları',
-			'loggingPanel.statesWorked' => 'Eyaletler',
-			'loggingPanel.provincesWorked' => 'İller',
 			'loggingPanel.duplicates' => 'Çift Kayıtlar',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => 'Görüntüyü Göster',
@@ -5699,7 +5654,6 @@ extension on TranslationsTr {
 			'settings.radio.keyerSpeed.title' => 'Keyer hızı',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CW Keyer Mesajları',
 			'settings.radio.cwMessages.notSupported' => 'Mevcut radyo CW manipülasyonunu desteklemiyor',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsTr {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} sn',
 			'settings.radio.voiceMessages.emptyOnRadio' => 'Boş',
 			'settings.radio.voiceMessages.notMeasured' => 'Uzunluk bilinmiyor',
-			'settings.radio.voiceMessages.playButton' => 'Oynat',
 			'settings.radio.voiceMessages.recordButton' => 'Kaydet',
 			'settings.radio.voiceMessages.stopButton' => 'Durdur',
 			'settings.radio.voiceMessages.repeat' => 'Mesaj 1\'i Tekrarla',
@@ -5942,8 +5895,6 @@ extension on TranslationsTr {
 			'settings.peers.screenUnsupportedVersion' => 'Ekran paylaşmak için macOS 12.3 veya üstü gerekir. Bu cihaz yine de başka bir cihazın paylaştığı ekranı gösterebilir.',
 			'settings.peers.screenNeedsPermission' => 'Bu uygulamanın ekran paylaşabilmesi için macOS\'in ekranı kaydetme izninize ihtiyacı var.',
 			'settings.peers.screenGrantPermission' => 'İzin iste',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => 'Sistem Ayarları\'nda Gizlilik ve Güvenlik → Ekran Kaydı altında izin verin, ardından bu uygulamadan çıkıp yeniden açın — macOS değişikliği uygulamaya yalnızca bir sonraki açılışta bildirir.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Ekran paylaşımı: ${error}',
 			'settings.peers.screenChooseTitle' => 'Neyin Paylaşılacağını Seçin',
@@ -5960,6 +5911,8 @@ extension on TranslationsTr {
 			'settings.developerMode' => 'Geliştirici Modu',
 			'settings.syncPanel.configuration' => 'Senkronizasyon Yapılandırması',
 			'settings.syncPanel.enableTitle' => 'Ham2K Log Filer ile senkronize et',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => 'Günlüğünüz yedekleniyor ve cihazlar arasında senkronize ediliyor',
 			'settings.syncPanel.disabledDescription' => 'Kapalı — yalnızca bu cihazda kalıyor',
 			'settings.syncPanel.syncing' => 'Senkronize ediliyor',
@@ -6013,15 +5966,6 @@ extension on TranslationsTr {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Giriş başarısız: ${error}',
 			'settings.accounts.lookupFailed' => 'Hesaplar şu anda kullanılamıyor — birazdan tekrar deneyin',
 			'settings.accounts.browserLoginTitle' => 'Girişi web tarayıcınızda tamamlayın',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => 'İşiniz bittiğinde tarayıcı "${prefix}" ile başlayan bir bağlantıyı açmaya çalışacak. Masaüstünüzde büyük olasılıkla bunu açacak kayıtlı bir şey yoktur; bu yüzden o bağlantıyı (adres çubuğundan veya tarayıcının gösterdiği hata sayfasından) kopyalayıp buraya yapıştırın.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger tarayıcınızı açamadı. Aşağıdaki giriş bağlantısını kopyalayıp kendiniz açın, ardından sizi yönlendirdiği bağlantıyı ("${prefix}" ile başlar) kopyalayıp buraya yapıştırın.',
-			'settings.accounts.copyLoginLink' => 'Giriş bağlantısını kopyala',
-			'settings.accounts.pastedLinkLabel' => 'Bağlantıyı buraya yapıştırın',
-			'settings.accounts.finishLogin' => 'Girişi Tamamla',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'Bu giriş bağlantısı değil — "${prefix}" ile başlamalı.',
-			'settings.accounts.pastedLinkWrongLogin' => 'Bu bağlantı farklı bir giriş denemesine ait. Bu sayfayı kapatıp yeniden bağlanın.',
-			'settings.accounts.pastedLinkNoCode' => 'Bu bağlantıda giriş kodu yok. Önce girişi tamamlayın, ardından sizi yönlendirdiği bağlantıyı kopyalayın.',
-			'settings.accounts.pastedLinkMalformed' => 'Bu bağlantı kesik görünüyor. Tamamını kopyalayıp yeniden yapıştırın.',
 			'settings.accounts.relayLoginWaiting' => 'Girişi tamamlamanız bekleniyor — tamamladığınızda otomatik olarak devam edecek.',
 			'settings.accounts.loginNoResponse' => 'Bu cihaz henüz girişten yanıt almadı. Tarayıcınızda zaten tamamladıysanız iptal edip yeniden bağlanmayı deneyin.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger tarayıcınızı otomatik olarak açamadı. Giriş sayfasını kendiniz açmak için aşağıdaki düğmeyi kullanın.',
@@ -6079,10 +6023,8 @@ extension on TranslationsTr {
 			'settings.station.reportFailed' => ({required Object error}) => 'Rapor gönderilmedi: ${error}',
 			'settings.station.troubleshootingNotes' => 'Sorun Giderme Notları',
 			'settings.station.mainVfo' => 'Ana VFO',
-			'settings.station.useAsMainVfo' => 'Ana VFO olarak kullan',
 			'settings.station.serialPort' => 'Seri port',
 			'settings.station.serialPortDescription' => 'Radyonun CAT arayüzünün göründüğü port.',
-			'settings.station.serialPortNone' => 'Seri port bulunamadı',
 			'settings.station.serialPortRequired' => 'Bir seri port seçin',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} / ${total}',
 			'settings.station.serialPortSuggested' => 'önerilen',
@@ -6359,7 +6301,6 @@ extension on TranslationsTr {
 			'settings.station.statusDisconnecting' => 'Bağlantı kesiliyor…',
 			'settings.station.statusError' => 'Bağlantı başarısız',
 			'settings.station.currentRadioSettings' => 'Mevcut radyo ayarları',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'Ses keyer\'ı: radyoda ${count} hafıza',
 			'settings.station.antennaBands' => 'Bantlar',
 			'settings.station.antennaType' => 'Anten türü',
 			'settings.station.antennaTypeRequired' => 'Bir anten türü seçin',
@@ -6456,8 +6397,6 @@ extension on TranslationsTr {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 Anten, ${radios} Radyo',
 			'settings.station.switchCommonPort' => 'Ortak',
 			'settings.station.dcnAddress' => 'Cihaz adresi',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => 'Modülün DIP anahtarlarında ayarlanan adres. Koaksiyel röle modülü fabrikadan 2 olarak çıkar.',
 			'settings.station.dcnAddressRequired' => '1 ile 99 arasında bir cihaz adresi olmalı',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsTr {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => 'Rotora nereye baktığının ne sıklıkla sorulacağı. ${fallback} ms için boş bırakın.',
 			'settings.station.rotatorAxesRequired' => 'Rotorun hangi eksenlerde döndüğünü seçin',
 			'settings.station.rotatorRefused' => 'Kontrolcü bir komutu reddetti. GS-232 moduna ayarlı olduğunu kontrol edin.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator yalnızca bunun için ayarlandıktan sonra yanıt verir, aksi halde hiçbir şey söylemez:\n\n- PstRotator\'ın Setup menüsünden **UDP Control\'ü açın**.\n- **Portu eşleştirin**: Communication → UDP Control Port, değiştirilmediyse 12000. PstRotator bir üst porttan (12001) yanıt verir; o port bu cihazda boş olmalı.\n- **PstRotator\'ı kontrolcüsüne bağlayın.** Bağlanmadan UDP üzerinden hiçbir şey yanıtlamaz.\n- PstRotator\'ı çalıştıran PC\'de ve yanıtları dinleyen bu cihazda **güvenlik duvarından geçmesine izin verin**.\n- **Mac, iPhone veya iPad\'de** Ham2K Logger\'ın Yerel Ağ erişimine ihtiyacı vardır (Ayarlar → Gizlilik ve Güvenlik → Yerel Ağ).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'Mevcut Durum: ${position}',
 			'settings.station.rotatorDisconnected' => 'bağlı değil',
@@ -6571,7 +6512,6 @@ extension on TranslationsTr {
 			'settings.developer.extDevServerConnecting' => 'Bağlanıyor…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(count, one: '${count} uzantı sunuluyor: ${keys}', other: '${count} uzantı sunuluyor: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => 'Bağlı değil',
-			'settings.developer.extDevServerReconnect' => 'Açılışta yeniden bağlan',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Son yeniden yükleme: ${key}, ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(count, one: '${count} uzantı derlenemiyor', other: '${count} uzantı derlenemiyor', ), 
 			'settings.developer.catalog' => 'Uzantı Kataloğu',
@@ -6670,7 +6610,6 @@ extension on TranslationsTr {
 			'commandDialog.goHome' => 'Ana Sayfa',
 			'commandDialog.goSettings' => 'Ayarlar',
 			'commandDialog.goNewOperation' => 'Yeni operasyon',
-			'commandDialog.runTyped' => ({required Object text}) => '“${text}” çalıştır',
 			'commandDialog.sectionSuggestions' => 'Deneyin',
 			'commandDialog.lookingUp' => 'Çağrı işareti sorgulanıyor…',
 			'commandDialog.blockedByPane' => 'Bir panel veya pencere açıkken komutlar kullanılamaz',
@@ -6970,8 +6909,6 @@ extension on TranslationsTr {
 			'offline.retryInFlight' => 'Zaten deneniyor — bekleyin.',
 			'exportSettings.defaultsDescription' => 'Tüm dışa aktarımlar için temel ayarlar; referans aktiviteleri ve diğer aktiviteler için ayrı dosya adı ve başlık şablonlarıyla. Her dışa aktarma türü kendi varsayılanlarını veya özel ayarlarını sağlayabilir.',
 			'exportSettings.referenceActivities' => 'Referans Aktiviteleri',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => 'Diğer Aktiviteler',
 			'exportSettings.adifFields' => 'ADIF Alanları',
 			'exportSettings.loadFailed' => 'Dışa aktarma ayarları yüklenemedi.',
@@ -6995,7 +6932,6 @@ extension on TranslationsTr {
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO Yorumları',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL Mesajı',
 			'exportSettings.shared' => 'Ayarlar, bu dışa aktarma türünü kullanan her uzantıya uygulanır.',
-			'exportSettings.defaultTemplates' => 'Bu türün şablonlarını düzenlemek için Özel şablonlar\'ı açın.',
 			'templateEditor.previewLabel' => 'Önizleme:',
 			'templateEditor.reset' => 'Sıfırla',
 			'templateEditor.docs' => 'Şablon Belgeleri',
@@ -7003,6 +6939,8 @@ extension on TranslationsTr {
 			'templateEditor.reference' => 'Şablon referansı',
 			'templateEditor.attributes' => 'Kullanılabilir Öznitelikler',
 			'templateEditor.filters' => 'Filtreler',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => 'Akış Kontrolü',
 			'templateEditor.unavailable' => 'Uzantılar hazır olana kadar önizleme kullanılamaz.',
 			'templateEditor.empty' => '(boş çıktı)',

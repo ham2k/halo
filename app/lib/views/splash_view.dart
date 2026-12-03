@@ -84,7 +84,7 @@ class BootErrorScreen extends StatelessWidget {
               const Icon(MdiIcons.alertCircle, color: Colors.white, size: 48),
               const SizedBox(height: Space.xl),
               const Text(
-                'Ham2K Logger failed to start',
+                'Ham2K Power Logger failed to start',
                 style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),

@@ -18,8 +18,8 @@ export interface HookContext {
   keychain?: Record<string, JSONValue>
   developerMode?: boolean
   locale?: string
-  // Platform-appropriate app name — "Ham2K Logger" on desktop, "Ham2K
-  // Portable Logger" on mobile — for extensions that identify the app to an
+  // The name the app gives other software — "Ham2K Logger", on every
+  // platform and edition — for extensions that identify the app to an
   // external service or file (e.g. a spot's "source" field, an ADIF
   // PROGRAMID header).
   appName?: string

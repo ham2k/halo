@@ -79,8 +79,8 @@ class BrandingPane extends StatelessWidget {
             SvgPicture.asset(ham2kSquareLogoAsset, width: 234),
             const SizedBox(height: Space.xs),
             // The square mark already says "Ham2K", so per the branding rules
-            // (docs/design/user-interface.md) only the product name — "Power
-            // Logger" or "Portable Logger" — goes below it.
+            // (docs/design/user-interface.md) only the product name goes
+            // below it.
             // Outlined the way the brand lockup's name is (About, the release
             // overlay), because this one stands over the same arbitrary release
             // photo and can't rely on the scrim alone.

@@ -1,11 +1,11 @@
 {
-    "name": "Ham2K Power Logger Next",
-    "short_name": "Power Logger Next",
+    "name": "Ham2K Power Logger (Next)",
+    "short_name": "Power Logger (Next)",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FBFCFE",
     "theme_color": "#006783",
-    "description": "Ham2K Logger — a modern amateur radio logging app.",
+    "description": "Ham2K Power Logger — a modern amateur radio logging app.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

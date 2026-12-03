@@ -19,6 +19,7 @@ import 'package:sqlite3/common.dart' show CommonDatabase;
 import '../config/dev_flags.dart';
 import 'app_storage_prefs.dart';
 import 'error_reporting_service.dart';
+import 'windows_secrets.dart';
 
 /// The database's base name; drift appends `.sqlite`, and sqlite the
 /// `-wal`/`-shm` sidecars.
@@ -48,6 +49,18 @@ String get windowsDataFolderName => switch (kEdition) {
   Edition.next => 'Ham2K Logger Next',
   Edition.dev => 'Ham2K Logger Dev',
 };
+
+/// The exe's product name before it was Power Logger, per edition.
+/// path_provider names the support directory `%APPDATA%\<CompanyName>\<ProductName>`
+/// after the exe's version resource, and flutter_secure_storage_windows keeps
+/// the operator's account secrets there — so renaming the exe moves the
+/// directory the app reads them from, and [migrateRenamedSupportDirectory]
+/// carries them across.
+const _windowsFormerProductNames = {Edition.prod: 'Windows Logger', Edition.next: 'Windows Logger Next', Edition.dev: 'Windows Logger (Dev)'};
+
+/// The exe's product name today: runner/CMakeLists.txt's HALO_PRODUCT_NAME,
+/// which the installer's AppName repeats.
+const _windowsProductNames = {Edition.prod: 'Power Logger', Edition.next: 'Power Logger (Next)', Edition.dev: 'Power Logger (Dev)'};
 
 /// The directory holding the log database, the data-file cache and (on
 /// Windows) the preferences file.
@@ -163,6 +176,10 @@ class LegacyDatabaseStranded implements Exception {
 Future<PreferencesRecovery> initializeAppStorage() async {
   final storage = await _storage();
   if (kIsWeb) return PreferencesRecovery.none;
+
+  // Ahead of the preferences below, which may still sit in the old directory,
+  // and of the first secure-storage read anywhere in boot.
+  if (Platform.isWindows) await _moveRenamedSupportDirectory();
 
   // Before the atomic-write wrapper below, which wraps whichever store is
   // installed when it runs — installing the sandbox store afterwards would
@@ -642,6 +659,92 @@ Future<bool> migratePreferencesFile({required Directory legacy, required Directo
     debugPrint('[storage] could not remove the old preferences directory: $e');
   }
   return true;
+}
+
+/// Moves the support directory left under the exe's former product name to
+/// the one path_provider now names. The roaming folder is asked for directly
+/// rather than through path_provider's support directory, which creates the
+/// directory it names on every call.
+Future<void> _moveRenamedSupportDirectory() async {
+  try {
+    final roaming = await windowsRoamingAppDataPath();
+    if (roaming == null) throw StateError('Windows named no roaming AppData folder');
+    final company = p.join(roaming, 'com.ham2k');
+    await migrateRenamedSupportDirectory(
+      legacy: Directory(p.join(company, _windowsFormerProductNames[kEdition]!)),
+      target: Directory(p.join(company, _windowsProductNames[kEdition]!)),
+      decryptSecrets: decryptWindowsSecrets,
+      encryptSecrets: encryptWindowsSecrets,
+    );
+  } catch (e, st) {
+    ErrorReportingService.report(e, st, context: 'app-storage:renamed-support-directory');
+  }
+}
+
+/// The one file flutter_secure_storage_windows keeps every secret in.
+const _windowsSecretsFileName = 'flutter_secure_storage.dat';
+
+/// Moves everything in [legacy] into [target], then removes [legacy].
+///
+/// A whole-directory rename is tried a few times first: antivirus or the
+/// search indexer holding a file open blocks it only briefly. Past that, each
+/// entry moves on its own, so one locked file holds back only itself, and
+/// what is left is retried on the next launch. Failures are reported; boot
+/// goes on either way.
+///
+/// An entry [target] already has is kept, never replaced — except the secrets
+/// file, which is merged. One there means a launch ran while the move was
+/// stuck: the plugin found no secrets, so it started a new file holding
+/// whatever that session wrote, its stand-in sync device key first. Keeping
+/// only that file would sign the operator out of everything for good, and
+/// keep the stand-in key on a new sync account. So the old file's entries
+/// win, and the new one's survive only where the old file has none.
+@visibleForTesting
+Future<void> migrateRenamedSupportDirectory({
+  required Directory legacy,
+  required Directory target,
+  required Map<String, String> Function(Uint8List) decryptSecrets,
+  required Uint8List Function(Map<String, String>) encryptSecrets,
+  Duration retryDelay = const Duration(milliseconds: 250),
+}) async {
+  if (!await legacy.exists()) return;
+  if (!await target.exists()) {
+    for (var attempt = 1; ; attempt++) {
+      try {
+        await legacy.rename(target.path);
+        return;
+      } on FileSystemException {
+        if (attempt == 3) break;
+        await Future<void>.delayed(retryDelay);
+      }
+    }
+    await target.create(recursive: true);
+  }
+  Object? firstError;
+  StackTrace? firstStack;
+  await for (final entity in legacy.list()) {
+    final destination = p.join(target.path, p.basename(entity.path));
+    try {
+      if (await FileSystemEntity.type(destination) == FileSystemEntityType.notFound) {
+        await entity.rename(destination);
+      } else if (p.basename(entity.path) == _windowsSecretsFileName && entity is File) {
+        final current = File(destination);
+        final merged = {...decryptSecrets(await current.readAsBytes()), ...decryptSecrets(await entity.readAsBytes())};
+        final staged = File('$destination.merging');
+        await staged.writeAsBytes(encryptSecrets(merged), flush: true);
+        await staged.rename(destination);
+        await entity.delete();
+      }
+    } catch (e, st) {
+      firstError ??= e;
+      firstStack ??= st;
+    }
+  }
+  if (firstError != null) {
+    ErrorReportingService.report(firstError, firstStack, context: 'app-storage:renamed-support-directory');
+  } else if (await legacy.list().isEmpty) {
+    await legacy.delete();
+  }
 }
 
 /// Moves the processed data-file cache alongside the database. Purely

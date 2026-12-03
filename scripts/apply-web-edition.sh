@@ -7,9 +7,10 @@
 # Branding rule (docs/design/user-interface.md): the display name drops the
 # "Ham2K" prefix wherever it sits beside the app icon — the browser-tab title
 # and the home-screen title both do — while the PWA manifest "name" (shown in
-# the standalone install dialog) keeps it. The web product name is
-# "Browser Logger"; the edition suffix matches the other platforms
-# (Dev → " (Dev)", Next → " Next", Regular → none).
+# the standalone install dialog) keeps it. The product name is "Power Logger",
+# as everywhere, with the edition suffix the other platforms use
+# (Dev → " (Dev)", Next → " (Next)", Regular → none). The app's own title
+# (halo_app.dart) says the same once it boots.
 set -euo pipefail
 
 edition="${1:?usage: apply-web-edition.sh <dev|next|prod> [webdir]}"
@@ -17,11 +18,11 @@ webdir="${2:-app/build/web}"
 
 case "$edition" in
   dev)  suffix=" (Dev)" ;;
-  next) suffix=" Next" ;;
+  next) suffix=" (Next)" ;;
   prod) suffix="" ;;
   *) echo "apply-web-edition: unknown edition '$edition' (want dev|next|prod)" >&2; exit 1 ;;
 esac
-product="Browser Logger${suffix}"
+product="Power Logger${suffix}"
 
 for f in "favicon-$edition.png" "manifest-$edition.json" "ham2k-$edition-square.svg"; do
   [ -f "$webdir/$f" ] || { echo "apply-web-edition: missing $webdir/$f — did 'flutter build web' run?" >&2; exit 1; }

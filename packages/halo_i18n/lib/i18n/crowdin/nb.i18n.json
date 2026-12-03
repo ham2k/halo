@@ -16,8 +16,6 @@
     "collapse": "Skjul"
   },
   "onboarding": {
-    "welcomeTitle": "Velkommen til Ham2K Portable Logger!",
-    "welcomeTitleDesktop": "Velkommen til Ham2K Power Logger!",
     "welcomeBody": "Vi har noen spørsmål som hjelper oss å tilpasse appen til dine behov.",
     "skip": "Hopp over",
     "continue": "Fortsett",
@@ -100,7 +98,6 @@
     "installAction": "Installer",
     "updateAction": "Oppdater",
     "installFailed": "Utvidelsen kunne ikke installeres",
-    "installedBadge": "Installert",
     "uninstallAction": "Fjern",
     "uninstallTitle": "Fjerne ${name}?",
     "uninstallBody": "Denne utvidelsen og innstillingene dens blir fjernet. Loggene dine forblir urørt.",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} svarte med ${status} for den utvidelsen.",
     "downloadTooLarge": "Den nedlastingen er altfor stor til å være en utvidelse.",
     "downloadNotSecure": "Den nedlastingen ble omdirigert til et usikkert sted.",
-    "catalogSection": "Katalog",
     "catalogLoading": "Laster katalogen…",
     "catalogUnreachable": "Katalogen kan ikke nås",
     "builtIn": "Innebygd",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "Flere tilgjengelige (${count})"
   },
   "home": {
-    "title": "Portabel logger",
     "newOperation": "Ny operasjon",
     "stationCallsign": "Stasjonskallesignal",
     "titleOptional": "Tittel (valgfritt)",
@@ -459,11 +454,8 @@
       "panelTitle": "Operatørplasser",
       "panelDescription": "Hva hver operatørplass som deler denne operasjonen, logger akkurat nå."
     },
-    "stationCallsignNone": "Ingen stasjonskallesignal",
-    "titleNone": "Ingen tittel",
     "deleteOperation": "Slett operasjon",
     "loggingControlsStale": "Aktivitetsfeltene kan være utdatert — åpne operasjonen på nytt for å oppdatere dem",
-    "locationNone": "Ikke angitt",
     "generalOperation": "Vanlig operasjon",
     "titleFor": "for ${value}",
     "titleAt": "på ${value}",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "Vis QSO-nummer",
       "lookupAllQsos": "Slå opp alle QSOer",
       "loggingSettingsTitle": "Loggingsinnstillinger",
-      "mapSettingsTitle": "Kartinnstillinger",
       "actionsSection": "Handlinger"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "Den enheten kan ikke ta imot tilkoblinger — sjekk brannmuren på den.",
         "remoteScreenNoLan": "Skjermer deles bare over det lokale nettverket, ikke over Bluetooth.",
         "remoteScreenRefused": "Den enheten ville ikke dele denne skjermen.",
-        "remoteScreenSettings": "Panelinnstillinger",
         "remoteScreenAdjust": "Juster visning",
         "remoteScreenDetail": "Detaljnivå",
         "remoteScreenDetailStandard": "Standard",
@@ -764,7 +754,6 @@
       "noOptions": "Ingen eksportformater tilgjengelig (starter utvidelsene fortsatt?)",
       "nothingLogged": "Ingenting å eksportere ennå — denne operasjonen har ingen QSOer.",
       "share": "Del",
-      "nothingSelected": "Ingenting valgt",
       "saveFiles": {
         "one": "Lagre ${n} fil",
         "other": "Lagre ${n} filer"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "Operasjonsstatistikk",
     "scoring": "Poengberegning",
-    "dxccEntities": "DXCC-enheter",
-    "statesWorked": "Stater",
-    "provincesWorked": "Provinser",
     "duplicates": "Duplikater"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "Keyer-hastighet",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "CW-keyermeldinger",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n s",
         "emptyOnRadio": "Tom",
         "notMeasured": "Ukjent lengde",
-        "playButton": "Spill av",
         "recordButton": "Ta opp",
         "stopButton": "Stopp",
         "repeat": "Gjenta melding 1",
@@ -1936,15 +1920,6 @@
       "loginFailed": "Innlogging mislyktes: ${error}",
       "lookupFailed": "Kontoer er utilgjengelige akkurat nå — prøv igjen om et øyeblikk",
       "browserLoginTitle": "Fullfør innloggingen i nettleseren",
-      "browserLoginSteps": "Når du er ferdig, prøver nettleseren å åpne en lenke som begynner med «${prefix}». Datamaskinen din har mest sannsynlig ikke noe registrert for å åpne den, så kopier lenken (fra adressefeltet, eller fra feilsiden nettleseren viser) og lim den inn her.",
-      "browserLoginNotOpened": "Ham2K Logger kunne ikke åpne nettleseren din. Kopier innloggingslenken nedenfor og åpne den selv, kopier deretter lenken den sender deg til (den begynner med «${prefix}») og lim den inn her.",
-      "copyLoginLink": "Kopier innloggingslenke",
-      "pastedLinkLabel": "Lim inn lenken her",
-      "finishLogin": "Fullfør innlogging",
-      "pastedLinkNotARedirect": "Det er ikke innloggingslenken — den skal begynne med «${prefix}».",
-      "pastedLinkWrongLogin": "Den lenken hører til et annet innloggingsforsøk. Lukk denne siden og koble til på nytt.",
-      "pastedLinkNoCode": "Den lenken har ingen innloggingskode. Fullfør innloggingen først, og kopier så lenken den sender deg til.",
-      "pastedLinkMalformed": "Den lenken ser ut til å være avkortet. Kopier hele lenken og lim den inn på nytt.",
       "relayLoginWaiting": "Venter på at du fullfører innloggingen — dette fortsetter automatisk når du gjør det.",
       "loginNoResponse": "Denne enheten har ikke fått svar fra innloggingen ennå. Hvis du allerede er ferdig i nettleseren, avbryt og prøv å koble til på nytt.",
       "relayLoginNotOpened": "Ham2K Logger kunne ikke åpne nettleseren automatisk. Bruk knappen nedenfor for å åpne innloggingssiden selv.",
@@ -2004,10 +1979,8 @@
       "reportFailed": "Rapporten ble ikke sendt: ${error}",
       "troubleshootingNotes": "Feilsøkingsnotater",
       "mainVfo": "Hoved-VFO",
-      "useAsMainVfo": "Bruk som hoved-VFO",
       "serialPort": "Seriellport",
       "serialPortDescription": "Porten der radioens CAT-grensesnitt vises.",
-      "serialPortNone": "Fant ingen seriellporter",
       "serialPortRequired": "Velg en seriellport",
       "serialPortOrdinal": "port $n av $total",
       "serialPortSuggested": "foreslått",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "Kobler fra…",
       "statusError": "Tilkoblingen mislyktes",
       "currentRadioSettings": "Gjeldende radioinnstillinger",
-      "voiceKeyerAvailable": "Talekeyer: $count minner i radioen",
       "antennaBands": "Bånd",
       "antennaType": "Antennetype",
       "antennaTypeRequired": "Velg en antennetype",
@@ -2526,7 +2498,6 @@
         "other": "Leverer ${count} utvidelser: ${keys}"
       },
       "extDevServerDisconnected": "Ikke tilkoblet",
-      "extDevServerReconnect": "Koble til på nytt ved oppstart",
       "extDevServerLastReload": "Sist lastet inn på nytt: ${key} kl. ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} utvidelse feiler under bygging",
@@ -2650,7 +2621,6 @@
     "goHome": "Hjem",
     "goSettings": "Innstillinger",
     "goNewOperation": "Ny operasjon",
-    "runTyped": "Kjør «${text}»",
     "sectionSuggestions": "Prøv",
     "lookingUp": "Slår opp kallesignal…",
     "blockedByPane": "Kan ikke bruke kommandoer mens et panel eller en dialog er åpen"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "ADIF QSO-notater",
     "adifCommentTemplate": "ADIF QSO-kommentarer",
     "adifQslMessageTemplate": "ADIF QSL-melding",
-    "shared": "Innstillingene gjelder for alle utvidelser som bruker denne eksporttypen.",
-    "defaultTemplates": "Slå på Egendefinerte maler for å redigere malene for denne typen."
+    "shared": "Innstillingene gjelder for alle utvidelser som bruker denne eksporttypen."
   },
   "templateEditor": {
     "previewLabel": "Forhåndsvisning:",

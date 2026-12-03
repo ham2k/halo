@@ -117,8 +117,7 @@ class _Translations$onboarding$qrp extends Translations$onboarding$en {
 	final TranslationsQrp _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'welcome to ham2k portable logger!';
-	@override String get welcomeTitleDesktop => 'welcome to ham2k power logger!';
+	@override String get welcomeHeading => 'welcome to ham2k power logger!';
 	@override String get welcomeBody => 'we have a few questions to help us better suit your needs.';
 	@override String get skip => 'skip';
 	@override String get kContinue => 'continue';
@@ -210,9 +209,9 @@ class _Translations$extensionsPanel$qrp extends Translations$extensionsPanel$en 
 	@override String get canReach => 'this extension can contact';
 	@override String canHoldConnection({required Object host}) => '${host}, over a live connection';
 	@override String get canHoldLocalConnection => 'devices on your local network, over a live connection';
-	@override String canHearProgram({required Object program}) => '${program} on your local network, to hear what it sends';
+	@override String canHearProgram({required Object program}) => '${program} on your local network, to listen for what it sends';
 	@override String canSendProgram({required Object program}) => '${program} on your local network, to send it messages';
-	@override String canHearAndSendProgram({required Object program}) => '${program} on your local network, to hear what it sends and send it messages';
+	@override String canHearAndSendProgram({required Object program}) => '${program} on your local network, to listen for what it sends and send it messages';
 	@override String get canUseLocation => 'your location';
 	@override String get canReadRadio => 'your radio, antenna switches and rotators, to read their settings';
 	@override String get canControlRadio => 'your radio, antenna switches and rotators, to control them and to transmit — tuning, power, cw, voice memories, ptt, antennas and headings';
@@ -231,7 +230,6 @@ class _Translations$extensionsPanel$qrp extends Translations$extensionsPanel$en 
 	@override String get installAction => 'install';
 	@override String get updateAction => 'update';
 	@override String get installFailed => 'that extension could not be installed';
-	@override String get installedBadge => 'installed';
 	@override String get uninstallAction => 'remove';
 	@override String uninstallTitle({required Object name}) => 'remove ${name}?';
 	@override String get uninstallBody => 'this extension and its settings will be removed. your logs will remain untouched.';
@@ -257,7 +255,6 @@ class _Translations$extensionsPanel$qrp extends Translations$extensionsPanel$en 
 	@override String downloadFailed({required Object source, required Object status}) => '${source} returned ${status} for that extension.';
 	@override String get downloadTooLarge => 'that download is far too large to be an extension.';
 	@override String get downloadNotSecure => 'that download redirected somewhere insecure.';
-	@override String get catalogSection => 'catalog';
 	@override String get catalogLoading => 'loading the catalog…';
 	@override String get catalogUnreachable => 'catalog unreachable';
 	@override String get builtIn => 'built in';
@@ -354,7 +351,6 @@ class _Translations$home$qrp extends Translations$home$en {
 	final TranslationsQrp _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'portable logger';
 	@override String get newOperation => 'new operation';
 	@override String get stationCallsign => 'station callsign';
 	@override String get titleOptional => 'title (optional)';
@@ -441,8 +437,6 @@ class _Translations$operation$qrp extends Translations$operation$en {
 	@override String get deletedReadOnly => 'this operation is deleted. undelete it to log or make changes.';
 	@override late final _Translations$operation$tabs$qrp tabs = _Translations$operation$tabs$qrp._(_root);
 	@override late final _Translations$operation$positions$qrp positions = _Translations$operation$positions$qrp._(_root);
-	@override String get stationCallsignNone => 'no station callsign';
-	@override String get titleNone => 'no title';
 	@override String get deleteOperation => 'delete operation';
 	@override String get loggingControlsStale => 'activity fields may be out of date — reopen the operation to refresh them';
 	@override String get vfoKeysNoFrequency => 'no frequency to tune from — type one, or connect a radio';
@@ -452,7 +446,6 @@ class _Translations$operation$qrp extends Translations$operation$en {
 	@override String get spotKeysNoMultDown => 'no more new multipliers down the band';
 	@override String get spotKeysWrappedUp => 'wrapped around to the bottom of the band';
 	@override String get spotKeysWrappedDown => 'wrapped around to the top of the band';
-	@override String get locationNone => 'not set';
 	@override String get generalOperation => 'general operation';
 	@override late final _Translations$operation$lifecycle$qrp lifecycle = _Translations$operation$lifecycle$qrp._(_root);
 	@override String titleFor({required Object value}) => 'for ${value}';
@@ -774,9 +767,6 @@ class _Translations$loggingPanel$qrp extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'operation stats';
 	@override String get scoring => 'scoring';
-	@override String get dxccEntities => 'dxcc entities';
-	@override String get statesWorked => 'states';
-	@override String get provincesWorked => 'provinces';
 	@override String get duplicates => 'duplicates';
 }
 
@@ -1002,7 +992,6 @@ class _Translations$commandDialog$qrp extends Translations$commandDialog$en {
 	@override String get goHome => 'home';
 	@override String get goSettings => 'settings';
 	@override String get goNewOperation => 'new operation';
-	@override String runTyped({required Object text}) => 'run “${text}”';
 	@override String get sectionSuggestions => 'try';
 	@override String get lookingUp => 'looking up callsign…';
 	@override String get blockedByPane => 'cannot use commands while a panel or dialog is open';
@@ -1314,20 +1303,20 @@ class _Translations$notices$qrp extends Translations$notices$en {
 	@override String get webStorageInMemory => 'this browser could not provide persistent storage — the log lives in memory only and will be lost when this tab closes. use a current chrome, firefox, safari or edge.';
 	@override String get webStorageUnreliable => 'this browser is using fallback storage that is not safe with multiple tabs — keep a single tab open, and keep sync on.';
 	@override String get logFromNewerBuildTitle => 'this log needs a newer version';
-	@override String logFromNewerBuild({required Object storage, required Object understood, required Object location}) => 'your log was written by a newer version of halo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. install the newer version again — or, if you meant to run this build, point it at a different data folder. the log is in ${location}';
-	@override String logFromNewerBuildNoLocation({required Object storage, required Object understood}) => 'your log was written by a newer version of halo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. open this log with that newer version instead.';
+	@override String logFromNewerBuild({required Object storage, required Object understood, required Object location}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. install the newer version again — or, if you meant to run this build, point it at a different data folder. the log is in ${location}';
+	@override String logFromNewerBuildNoLocation({required Object storage, required Object understood}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. open this log with that newer version instead.';
 	@override String get preferencesRestoredTitle => 'settings restored from a backup';
-	@override String get preferencesRestored => 'the settings file could not be read, so halo restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.';
+	@override String get preferencesRestored => 'the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.';
 	@override String get preferencesResetTitle => 'settings reset';
-	@override String get preferencesReset => 'the settings file could not be read and there was no backup to fall back on, so halo started with its defaults. the unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.';
+	@override String get preferencesReset => 'the settings file could not be read and there was no backup to fall back on, so the app started with its defaults. the unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.';
 	@override String autoConnectHeldTitle({required Object name}) => '${name} was not connected automatically';
-	@override String autoConnectHeld({required Object name}) => 'halo stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. check that the radio is switched on and its cable is plugged in, then press connect on it in settings.';
+	@override String autoConnectHeld({required Object name}) => 'this app stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. check that the radio is switched on and its cable is plugged in, then press connect on it in settings.';
 	@override String get keychainMoveTitle => 'some passwords could not be moved';
-	@override String get keychainMove => 'halo now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. until you choose, halo keeps using them where they are. retry to try again — macos may ask for your login keychain password — or continue without them and enter them again where needed.';
+	@override String get keychainMove => 'ham2k power logger now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. until you choose, it keeps using them where they are. retry to try again — macos may ask for your login keychain password — or continue without them and enter them again where needed.';
 	@override String get keychainMoveRetry => 'retry';
 	@override String get keychainMoveContinue => 'continue without them';
 	@override String get syncAccountReplacedTitle => 'this mac is syncing with a new account';
-	@override String syncAccountReplaced({required Object account, required Object previous}) => 'halo could not bring this mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. to sync with your previous account (#${previous}) instead, link this mac to it again in sync settings.';
+	@override String syncAccountReplaced({required Object account, required Object previous}) => 'the app could not bring this mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. to sync with your previous account (#${previous}) instead, link this mac to it again in sync settings.';
 }
 
 // Path: syncAccount
@@ -1421,7 +1410,7 @@ class _Translations$switchAccounts$qrp extends Translations$switchAccounts$en {
 	@override String get sendEmailInstead => 'send a confirmation email instead';
 	@override String emailSent({required Object email}) => 'an email was sent to ${email}. open it and confirm the request to link this device.';
 	@override String get resendEmail => 'resend email';
-	@override String get qrPrompt => 'scan this qr code from a device already linked to the account you want — for example with ham2k portable logger on your phone.';
+	@override String get qrPrompt => 'scan this qr code from a device already linked to the account you want — for example with a ham2k app on your phone.';
 	@override String get serverUnreachable => 'could not reach the sync server. try again later.';
 	@override String get emailRequired => 'enter an email address to link.';
 	@override String noAccountForEmail({required Object email}) => 'no account found for ${email}.';
@@ -1621,7 +1610,6 @@ class _Translations$exportSettings$qrp extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'adif qso comments';
 	@override String get adifQslMessageTemplate => 'adif qsl message';
 	@override String get shared => 'settings apply to every extension using this export type.';
-	@override String get defaultTemplates => 'turn on custom templates to edit this type’s templates.';
 }
 
 // Path: templateEditor
@@ -2007,7 +1995,6 @@ class _Translations$operation$menu$qrp extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'show qso numbers';
 	@override String get lookupAllQsos => 'lookup all qsos';
 	@override String get loggingSettingsTitle => 'logging settings';
-	@override String get mapSettingsTitle => 'map settings';
 	@override String get actionsSection => 'actions';
 }
 
@@ -2128,7 +2115,6 @@ class _Translations$operation$export$qrp extends Translations$operation$export$e
 	@override String get noOptions => 'no export formats available (extension runtime still starting?)';
 	@override String get nothingLogged => 'nothing to export yet — this operation has no qsos.';
 	@override String get share => 'share';
-	@override String get nothingSelected => 'nothing selected';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
 		one: 'save ${n} file',
 		other: 'save ${n} files',
@@ -2289,10 +2275,10 @@ class _Translations$operation$import$qrp extends Translations$operation$import$e
 	@override String captureFailed({required Object error}) => 'incoming qsos could not be saved and are being retried: ${error}';
 	@override String listenFor({required Object program}) => 'listen for ${program}';
 	@override String listenerOffer({required Object program}) => 'install its extension to capture the qsos ${program} logs';
-	@override String get heardSectionTitle => 'qsos heard';
+	@override String get heardSectionTitle => 'listening for qsos';
 	@override String get senderThisComputer => 'this computer';
 	@override String get senderNetwork => 'the network';
-	@override String get senderNothingHeard => 'nothing heard';
+	@override String get senderNothingHeard => 'nothing yet';
 	@override String senderComputer({required Object name, required Object address}) => '${name} (${address})';
 	@override String get thisDeviceNoAddress => '(this computer is on no network)';
 	@override String senderApps({required Object apps, required Object address}) => '${apps} on ${address}';
@@ -2625,7 +2611,7 @@ class _Translations$settings$catServer$qrp extends Translations$settings$catServ
 
 	// Translations
 	@override String get title => 'cat server';
-	@override String get description => 'allow other apps (wsjt-x, loggers, etc) to control the radio through ham2k logger.';
+	@override String get description => 'allow other apps (wsjt-x, loggers, etc) to control the radio through ham2k power logger.';
 	@override String get protocol => 'protocol';
 	@override late final _Translations$settings$catServer$protocolOpts$qrp protocolOpts = _Translations$settings$catServer$protocolOpts$qrp._(_root);
 	@override String get port => 'port';
@@ -2636,7 +2622,7 @@ class _Translations$settings$catServer$qrp extends Translations$settings$catServ
 	@override String allowTransmitOn({required Object minutes}) => 'apps can key the radio\'s ptt, for up to ${minutes} minutes at a time.';
 	@override String allowTransmitOnNetwork({required Object minutes}) => 'apps on any computer on the local network can key the radio\'s ptt, for up to ${minutes} minutes at a time.';
 	@override String get allowTransmitOff => 'apps cannot key the radio. use vox or their own ptt setup.';
-	@override String get allowTransmitUnsupported => 'the main vfo radio cannot be keyed from ham2k logger, so apps cannot transmit through it.';
+	@override String get allowTransmitUnsupported => 'the main vfo radio cannot be keyed from ham2k power logger, so apps cannot transmit through it.';
 	@override String get off => 'off.';
 	@override String starting({required Object protocol}) => '${protocol}, starting…';
 	@override String listening({required Object protocol, required Object port, required Object clients}) => '${protocol} on port ${port}. clients connected: ${clients}.';
@@ -2795,16 +2781,16 @@ class _Translations$settings$assistants$qrp extends Translations$settings$assist
 	@override String get on => 'watching while an operation is open';
 	@override String get off => 'off';
 	@override String get connectedApps => 'connected apps';
-	@override String get connectedAppsHint => 'agent apps on this computer, such as claude or gemini, can connect to ham2k logger through the halo-mcp command, with your approval.';
+	@override String get connectedAppsHint => 'agent apps on this computer, such as claude or gemini, can connect to ham2k power logger through the halo-mcp command, with your approval.';
 	@override String get setupCommand => 'the halo-mcp command';
 	@override String get setupClaudeCode => 'add to claude code';
 	@override String get setupOtherApps => 'add to another agent app';
 	@override String get setupOtherAppsDescription => 'copies the mcpservers entry that claude desktop, cursor, gemini cli and others read';
 	@override String get setupCopied => 'copied to the clipboard';
-	@override String get setupNoCommand => 'this build of ham2k logger does not include the halo-mcp command.';
-	@override String get setupMoveApp => 'ham2k logger is running from a temporary location. move it to your applications folder and open it from there to set up an agent app.';
+	@override String get setupNoCommand => 'this build of ham2k power logger does not include the halo-mcp command.';
+	@override String get setupMoveApp => 'ham2k power logger is running from a temporary location. move it to your applications folder and open it from there to set up an agent app.';
 	@override String connectedAppsPortInUse({required Object port}) => 'another program holds port ${port}, or the system reserves it, so agent apps cannot connect.';
-	@override String connectedAppsCannotListen({required Object port}) => 'ham2k logger could not listen on port ${port}, so agent apps cannot connect. it keeps trying.';
+	@override String connectedAppsCannotListen({required Object port}) => 'ham2k power logger could not listen on port ${port}, so agent apps cannot connect. it keeps trying.';
 	@override String get appWatch => 'watch only';
 	@override String get appChange => 'watch and make changes';
 	@override String get appRemove => 'remove';
@@ -2820,8 +2806,8 @@ class _Translations$settings$agentLink$qrp extends Translations$settings$agentLi
 
 	// Translations
 	@override String title({required Object name}) => 'allow ${name}?';
-	@override String body({required Object name}) => '${name} is asking to use ham2k logger.';
-	@override String bodyLauncher({required Object name, required Object launcher}) => '${name}, started by ${launcher}, is asking to use ham2k logger.';
+	@override String body({required Object name}) => '${name} is asking to use ham2k power logger.';
+	@override String bodyLauncher({required Object name, required Object launcher}) => '${name}, started by ${launcher}, is asking to use ham2k power logger.';
 	@override String get watch => 'watch';
 	@override String get watchDetail => 'read your operations and their qsos, spots, the radio and your equipment, observe what you do as you log, and show messages.';
 	@override String get change => 'make changes';
@@ -3099,22 +3085,13 @@ class _Translations$settings$accounts$qrp extends Translations$settings$accounts
 	@override String loginFailed({required Object error}) => 'login failed: ${error}';
 	@override String get lookupFailed => 'accounts are unavailable right now — try again in a moment';
 	@override String get browserLoginTitle => 'finish signing in with your web browser';
-	@override String browserLoginSteps({required Object prefix}) => 'when you are done, the browser will try to open a link starting with "${prefix}". your desktop most likely has nothing registered to open it, so copy that link (from the address bar, or from the error page the browser shows) and paste it here.';
-	@override String browserLoginNotOpened({required Object prefix}) => 'ham2k logger could not open your browser. copy the login link below and open it yourself, then copy the link it sends you to (it starts with "${prefix}") and paste that here.';
-	@override String get copyLoginLink => 'copy login link';
-	@override String get pastedLinkLabel => 'paste the link here';
-	@override String get finishLogin => 'finish login';
-	@override String pastedLinkNotARedirect({required Object prefix}) => 'that is not the login link — it should start with "${prefix}".';
-	@override String get pastedLinkWrongLogin => 'that link belongs to a different login attempt. close this page and connect again.';
-	@override String get pastedLinkNoCode => 'that link has no login code. finish signing in first, then copy the link it sends you to.';
-	@override String get pastedLinkMalformed => 'that link looks cut off. copy the whole thing and paste it again.';
 	@override String get relayLoginWaiting => 'waiting for you to finish signing in — this will continue automatically once you do.';
-	@override String get loginNoResponse => 'this device hasn\'t heard back from the sign-in yet. if you already finished in your browser, cancel and try connecting again.';
-	@override String get relayLoginNotOpened => 'ham2k logger could not open your browser automatically. use the button below to open the login page yourself.';
+	@override String get loginNoResponse => 'the sign-in hasn\'t responded to this device yet. if you already finished in your browser, cancel and try connecting again.';
+	@override String get relayLoginNotOpened => 'ham2k power logger could not open your browser automatically. use the button below to open the login page yourself.';
 	@override String get relayLoginUnavailable => 'couldn\'t reach the sync server needed to complete this login. check your connection and try again.';
 	@override String get loginIncompleteResponse => 'that login attempt didn\'t complete correctly. please try connecting again.';
 	@override String get noKeyringTitle => 'account logins can’t be saved';
-	@override String get noKeyringText => 'ham2k logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.';
+	@override String get noKeyringText => 'ham2k power logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.';
 	@override String get noKeyringInline => 'logins can’t be saved: this computer’s keyring can’t be reached. install and start gnome-keyring, kwallet or keepassxc, or unlock the one you have.';
 	@override String get noSecureStorageInline => 'logins can’t be saved: this computer’s secure storage can’t be reached.';
 }
@@ -3182,10 +3159,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String reportFailed({required Object error}) => 'the report wasn\'t sent: ${error}';
 	@override String get troubleshootingNotes => 'troubleshooting notes';
 	@override String get mainVfo => 'main vfo';
-	@override String get useAsMainVfo => 'use as main vfo';
 	@override String get serialPort => 'serial port';
 	@override String get serialPortDescription => 'the port the radio\'s cat interface appears on.';
-	@override String get serialPortNone => 'no serial ports found';
 	@override String get serialPortRequired => 'choose a serial port';
 	@override String serialPortOrdinal({required Object n, required Object total}) => 'port ${n} of ${total}';
 	@override String get serialPortSuggested => 'suggested';
@@ -3220,16 +3195,16 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get flexNewSlice => 'new slice';
 	@override String get flexNewSliceRefused => 'the radio did not open a new slice';
 	@override String get flexCloseSliceRefused => 'the radio did not close the slice';
-	@override String get flexStationRefused => 'the radio refused halo as a station';
+	@override String get flexStationRefused => 'the radio refused this app as a station';
 	@override String flexSliceOtherStation({required Object station}) => 'not keyed: still trying to reach ${station}, who controls the slice';
-	@override String audioProblemOutput({required Object name}) => 'not heard here: the output ${name} is not connected';
-	@override String get audioProblemOutputOpen => 'not heard here: the audio output would not open';
-	@override String get audioProblemRoute => 'not heard here: halo could not route its audio';
-	@override String audioProblemReceiveCard({required Object name}) => 'not heard here: the sound card ${name} is not connected';
-	@override String get audioProblemReceiveCardOpen => 'not heard here: its sound card would not open';
-	@override String get audioProblemDaxChannels => 'not heard here: every dax channel on the radio is taken';
-	@override String get audioProblemStream => 'not heard here: the radio refused its audio stream';
-	@override String get audioProblemStreamUnanswered => 'not heard here: the radio did not answer when asked for its audio';
+	@override String audioProblemOutput({required Object name}) => 'can\'t listen here: the output ${name} is not connected';
+	@override String get audioProblemOutputOpen => 'can\'t listen here: the audio output would not open';
+	@override String get audioProblemRoute => 'can\'t listen here: this app could not route its audio';
+	@override String audioProblemReceiveCard({required Object name}) => 'can\'t listen here: the sound card ${name} is not connected';
+	@override String get audioProblemReceiveCardOpen => 'can\'t listen here: its sound card would not open';
+	@override String get audioProblemDaxChannels => 'can\'t listen here: every dax channel on the radio is taken';
+	@override String get audioProblemStream => 'can\'t listen here: the radio refused its audio stream';
+	@override String get audioProblemStreamUnanswered => 'can\'t listen here: the radio did not answer when asked for its audio';
 	@override String audioProblemMicrophone({required Object name}) => 'can\'t talk here: the microphone ${name} is not connected';
 	@override String get audioProblemMicrophoneOpen => 'can\'t talk here: the microphone would not open';
 	@override String get audioProblemTalkStream => 'can\'t talk here: the radio refused the microphone stream';
@@ -3238,10 +3213,10 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get audioProblemTalkCardRefused => 'cannot transmit: the radio would not accept the computer\'s audio';
 	@override String get audioProblemTalkNotReady => 'can\'t talk here yet: the radio has not taken the microphone stream';
 	@override String get audioProblemIpv4 => 'audio can\'t go through this computer: reach the radio at an ipv4 address';
-	@override String get audioProblemEngine => 'audio can\'t go through this computer: halo\'s audio engine would not start';
+	@override String get audioProblemEngine => 'audio can\'t go through this computer: this app\'s audio engine would not start';
 	@override String get flexStationNameComputer => 'smartsdr name for this computer';
 	@override String get flexStationNameDevice => 'smartsdr name for this device';
-	@override String get flexStationNameDescription => 'what smartsdr and the radio\'s other stations list halo\'s own slices under. left empty, it is the name this system goes by.';
+	@override String get flexStationNameDescription => 'what smartsdr and the radio\'s other stations list this app\'s own slices under. left empty, it is the name this system goes by.';
 	@override String get flexCloseSlice => 'close slice';
 	@override String get flexSliceInvalid => 'pick one of the radio\'s slices, a through h';
 	@override String flexSliceMissing({required Object letter}) => 'slice ${letter} is not in use on this radio — pick another slice, or create it in smartsdr';
@@ -3283,7 +3258,6 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get spectrumUnavailable => 'spectrum display is not available';
 	@override String get spectrumScopeUnavailable => 'this sdr is not available';
 	@override String spectrumScopeFollows({required Object radio}) => 'this sdr is following ${radio}';
-	@override String spectrumFlexFollows({required Object radio}) => 'this flex is following ${radio}';
 	@override String get spectrumFlexNoSlice => 'the flex has no slice free to show this radio\'s band';
 	@override String get spectrumFlexNotConnected => 'the flex is not connected';
 	@override String get spectrumFlexRefused => 'the flex would not open a slice to show this radio\'s band';
@@ -3404,10 +3378,10 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get yaesuTroubleshootingTitle => 'if the radio connects but shows no frequency';
 	@override String get yaesuTroubleshooting => 'the radio is receiving commands but not responding. almost always one of:\n\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low. on a digirig, signalink or most home-brew cables that same line is ptt, so raising it would key your transmitter. on the radio\'s own usb port, **hold rts high** under advanced settings is the alternative. where that setting lives differs by model (menu **05-08** on an ft-891).\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n- **modes follow the ft-891\'s table.** most of the yaesu line matches it, but a radio that numbers its modes differently will show and set the wrong one for those. the frequency is unaffected.';
 	@override String get ftdx3000Troubleshooting => '**menu 037 cat select must be usb** for cat over the radio\'s usb port; set to rs232c, cat is on the jack on the back.\n\nthis entry was written from published cat documentation and has not been run against an ftdx3000. if it half-works, that is worth reporting.';
-	@override String get yaesuRs232Troubleshooting => 'the radio is receiving commands but not responding. almost always one of:\n\n- **the cat jack is rs-232.** it needs a usb-to-serial adapter and a straight-through db-9 cable — a null-modem cable swaps the lines, and the radio never hears a thing.\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low unless **hold rts high** is on under advanced settings.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n\nthis entry was written from published cat documentation and has not been run against one of these radios. if it half-works, that is worth reporting.';
+	@override String get yaesuRs232Troubleshooting => 'the radio is receiving commands but not responding. almost always one of:\n\n- **the cat jack is rs-232.** it needs a usb-to-serial adapter and a straight-through db-9 cable — a null-modem cable swaps the lines, and the radio never receives a thing.\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low unless **hold rts high** is on under advanced settings.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n\nthis entry was written from published cat documentation and has not been run against one of these radios. if it half-works, that is worth reporting.';
 	@override String get yaesuUsbTroubleshooting => 'the radio is receiving commands but not responding. almost always one of:\n\n- **use the first of the radio\'s two usb ports.** cat is normally on the first (the **enhanced** com port on windows); the second (**standard**) is for ptt and keying. the picker points at the first wherever it can tell the two apart.\n- **cat rts off at the radio, or hold rts high on.** with the radio\'s **cat rts** menu on, it stays silent while rts is low — it may answer once as the port opens, then nothing. picking the radio\'s own usb port turns on **hold rts high** under advanced settings. on a digirig, signalink or most home-brew cables rts is ptt, and holding it high keys your transmitter: turn cat rts off at the radio instead.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.';
-	@override String get k4SerialNotes => 'connect the k4’s rear usb-b (pc) socket. either usb-pc1 or usb-pc2 works for cat; choose an unused port and match its serial usb-pcn: baud rate setting on the radio. halo prefills 38400; change it if needed. another application must use the other port or ethernet.\n\nthis connection controls the radio and its keyers; it does not send audio to halo.';
-	@override String get k4TcpNotes => 'connect the k4’s ethernet socket to your local network. enter its hostname or ip address and cat port 9200. halo uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the cat port does not change the spectrum port.\n\nthe spectrum shows the main receiver. its zoom, reference adjustment and speed controls affect only halo’s display. audio streaming is not supported.';
+	@override String get k4SerialNotes => 'connect the k4’s rear usb-b (pc) socket. either usb-pc1 or usb-pc2 works for cat; choose an unused port and match its serial usb-pcn: baud rate setting on the radio. this app prefills 38400; change it if needed. another application must use the other port or ethernet.\n\nthis connection controls the radio and its keyers; it does not send audio to this app.';
+	@override String get k4TcpNotes => 'connect the k4’s ethernet socket to your local network. enter its hostname or ip address and cat port 9200. this app uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the cat port does not change the spectrum port.\n\nthe spectrum shows the main receiver. its zoom, reference adjustment and speed controls affect only this app’s display. audio streaming is not supported.';
 	@override String get k4PowerTimeout => 'k4 power was not changed because the radio did not confirm its output range. try again.';
 	@override String get k4RemoteNotes => 'enable remote access on your k4 and enter its network password. main and sub share one encrypted connection for radio control and spectrum. the default port is 9204; enter your forwarded port when connecting remotely.\n\naudio playback and microphone streaming are not supported.';
 	@override String get k4ReceiverMain => 'main';
@@ -3518,7 +3492,6 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get statusDisconnecting => 'disconnecting…';
 	@override String get statusError => 'connection failed';
 	@override String get currentRadioSettings => 'current radio settings';
-	@override String voiceKeyerAvailable({required Object count}) => 'voice keyer: ${count} memories in the radio';
 	@override String get antennaBands => 'bands';
 	@override String get antennaType => 'antenna type';
 	@override String get antennaTypeRequired => 'choose an antenna type';
@@ -3658,7 +3631,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get buddihexCompassNotReady => 'the rotator\'s compass is not ready yet. power the controller off and on if this does not clear.';
 	@override String get buddihexCompassCalibration => 'the rotator\'s compass failed its calibration check when the controller started. power the controller off and on to check it again.';
 	@override String get buddihexFault => 'the rotator\'s controller reports a fault with its compass.';
-	@override String get buddihexTroubleshooting => 'the buddihex rotator\'s controller answers over wifi, on udp port 4210:\n\n- **on its own wifi network**, the one it makes until it is set up (named esp- and six letters and digits), its address is 192.168.4.1. join that network on this device first.\n- **on your wifi**, once you have entered it on the controller\'s web page, use the address your router gave it: its list of devices names the controller esp- and the same six letters and digits.\n- **calibrate its heading after every power-up**: point the antenna at true north, then press calibrate north on the controller\'s web page. it forgets the calibration when it is switched off, and reports the compass\'s magnetic heading until then.\n- **on a mac, iphone or ipad**, ham2k logger needs local network access (settings → privacy & security → local network).';
+	@override String get buddihexTroubleshooting => 'the buddihex rotator\'s controller answers over wifi, on udp port 4210:\n\n- **on its own wifi network**, the one it makes until it is set up (named esp- and six letters and digits), its address is 192.168.4.1. join that network on this device first.\n- **on your wifi**, once you have entered it on the controller\'s web page, use the address your router gave it: its list of devices names the controller esp- and the same six letters and digits.\n- **calibrate its heading after every power-up**: point the antenna at true north, then press calibrate north on the controller\'s web page. it forgets the calibration when it is switched off, and reports the compass\'s magnetic heading until then.\n- **on a mac, iphone or ipad**, ham2k power logger needs local network access (settings → privacy & security → local network).';
 	@override String rotctldRefused({required Object code}) => 'rotctld refused the command (hamlib error ${code}).';
 	@override String rotctldReadFailed({required Object code}) => 'rotctld could not read where the rotator points (hamlib error ${code}).';
 	@override String rotctldPastLimits({required Object code}) => 'rotctld refused that heading as past the rotator\'s limits (hamlib error ${code}). check the limits rotctld was started with.';
@@ -3706,7 +3679,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get everywareFollowBearing => 'point toward the station being worked';
 	@override String get everywareFollowBearingDescription => 'picks the direction nearest the station in the call field whenever it changes. others sharing the station see it switch too.';
 	@override String get everywareTroubleshooting => 'this connects to a **gh everyware server**, the program that shares a station\'s green heron rotators and switches over the network.\n\n- **port** is 17220 unless the server was set up on another one. from outside the station\'s network, the router must forward that port to the server\'s computer.\n- **user and password** only when the server has user authentication turned on. leave both blank otherwise.\n- **the server takes a limited number of clients**, four unless set otherwise. when it is full, close another client and connect again.\n- once connected, tick the rotators and switches you want under **devices**. each becomes equipment of its own, in this list and in every panel.\n- **other operators may share the station.** turning a rotator or switching an antenna here moves it for everyone.';
-	@override String get pstRotatorTroubleshooting => 'pstrotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **turn on udp control** in pstrotator\'s setup menu.\n- **match the port**: communication → udp control port, 12000 unless changed. pstrotator answers on the next port up (12001), which has to be free on this device.\n- **connect pstrotator to its controller.** until it is, it answers nothing over udp.\n- **allow it through the firewall** on the pc running pstrotator, and on this device, which listens for the answers.\n- **on a mac, iphone or ipad**, ham2k logger needs local network access (settings → privacy & security → local network).';
+	@override String get pstRotatorTroubleshooting => 'pstrotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **turn on udp control** in pstrotator\'s setup menu.\n- **match the port**: communication → udp control port, 12000 unless changed. pstrotator answers on the next port up (12001), which has to be free on this device.\n- **connect pstrotator to its controller.** until it is, it answers nothing over udp.\n- **allow it through the firewall** on the pc running pstrotator, and on this device, which listens for the answers.\n- **on a mac, iphone or ipad**, ham2k power logger needs local network access (settings → privacy & security → local network).';
 	@override String rotatorCurrentStateHeader({required Object position}) => 'current state: ${position}';
 	@override String get rotatorDisconnected => 'disconnected';
 	@override String rotatorAzimuthReading({required Object degrees}) => '${degrees}° azimuth';
@@ -3755,7 +3728,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override late final _Translations$settings$station$amplifierWarnings$qrp amplifierWarnings = _Translations$settings$station$amplifierWarnings$qrp._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$qrp amplifierAlarms = _Translations$settings$station$amplifierAlarms$qrp._(_root);
 	@override String get configUnreadable => 'this radio\'s saved settings could not be read. open its settings and enter them again, or remove it and add it back.';
-	@override String get autoConnectHeld => 'halo stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again.';
+	@override String get autoConnectHeld => 'this app stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again.';
 }
 
 // Path: settings.offlineData
@@ -3867,7 +3840,6 @@ class _Translations$settings$developer$qrp extends Translations$settings$develop
 		other: 'serving ${count} extensions: ${keys}',
 	);
 	@override String get extDevServerDisconnected => 'not connected';
-	@override String get extDevServerReconnect => 'reconnect at launch';
 	@override String extDevServerLastReload({required Object key, required Object time}) => 'last reload: ${key} at ${time}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
 		one: '${count} extension failing to build',
@@ -3876,7 +3848,7 @@ class _Translations$settings$developer$qrp extends Translations$settings$develop
 	@override String extDevServerRefused({required Object reasons}) => 'not loaded from the server: ${reasons}';
 	@override String get extDevLink => 'dev tools on this computer';
 	@override String extDevLinkListening({required Object port}) => 'h2kext-dev, run in an extension\'s folder, asks here to load it (port ${port}).';
-	@override String get extDevLinkStarting => 'getting ready to hear from dev tools…';
+	@override String get extDevLinkStarting => 'getting ready to listen for dev tools…';
 	@override String extDevLinkUnavailable({required Object ports}) => 'dev tools can\'t reach this app: ports ${ports} are all taken.';
 	@override String extDevLinkPortTaken({required Object port}) => 'dev tools can\'t reach this app: port ${port} is taken.';
 	@override String extDevLinkFailed({required Object error}) => 'dev tools can\'t reach this app: ${error}';
@@ -4030,7 +4002,7 @@ class _Translations$keyboardShortcuts$command$qrp extends Translations$keyboardS
 	@override String get stopKeying => 'stop sending';
 	@override String get toggleStyle => 'switch between run and s&p';
 	@override String get ptt => 'push to talk';
-	@override String get so2rStereo => 'so2r: hear both radios, or only the focused one';
+	@override String get so2rStereo => 'so2r: listen to both radios, or only the focused one';
 	@override String get wipe => 'clear the contact being logged';
 	@override String get nextSuggestion => 'next suggested call';
 	@override String get previousSuggestion => 'previous suggested call';
@@ -4073,7 +4045,6 @@ class _Translations$keyboardShortcuts$editor$qrp extends Translations$keyboardSh
 	@override String get listeningHint => 'esc stops listening';
 	@override String get addMidi => 'add midi control';
 	@override String get listeningMidi => 'press a button on your midi controller…';
-	@override String get listeningMidiHint => 'press add midi control again to stop';
 	@override String get midiNoController => 'no midi controller is connected. add one in station configuration.';
 	@override String midiMappedInController({required Object controller}) => 'that control is mapped in ${controller}’s own settings, which win over a shortcut.';
 	@override String get midiAlready => 'that control is already here.';
@@ -4496,7 +4467,6 @@ class _Translations$operation$layout$panels$qrp extends Translations$operation$l
 	@override String get remoteScreenNoListener => 'that device can\'t accept connections — check its firewall.';
 	@override String get remoteScreenNoLan => 'screens are only shared over the local network, not bluetooth.';
 	@override String get remoteScreenRefused => 'that device wouldn\'t share this screen.';
-	@override String get remoteScreenSettings => 'panel settings';
 	@override String get remoteScreenAdjust => 'adjust view';
 	@override String get remoteScreenDetail => 'detail';
 	@override String get remoteScreenDetailStandard => 'standard';
@@ -5075,7 +5045,6 @@ class _Translations$settings$radio$keyerSpeed$qrp extends Translations$settings$
 	@override String get title => 'keyer speed';
 	@override String get unit => 'wpm';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -5168,7 +5137,6 @@ class _Translations$settings$radio$voiceMessages$qrp extends Translations$settin
 	@override String durationSeconds({required Object n}) => '${n} s';
 	@override String get emptyOnRadio => 'empty';
 	@override String get notMeasured => 'unknown length';
-	@override String get playButton => 'play';
 	@override String get recordButton => 'record';
 	@override String get stopButton => 'stop';
 	@override String get repeat => 'repeat message 1';
@@ -5214,7 +5182,7 @@ class _Translations$settings$radio$voiceMessages$qrp extends Translations$settin
 	@override String get problemInputMissing => 'the recording device is not connected.';
 	@override String get problemDeviceFailed => 'the sound device would not open.';
 	@override String get problemNotRecorded => 'that message has no recording yet.';
-	@override String get problemRecordingSilent => 'nothing was heard from the recording device, so the message was left as it was. check the input, and that the app is allowed to use the microphone.';
+	@override String get problemRecordingSilent => 'the recording device picked up no sound, so the message was left as it was. check the input, and that the app is allowed to use the microphone.';
 	@override String get problemRadioAudioUnavailable => 'the radio is not taking audio from the app right now. it needs a network connection to the radio.';
 	@override String get problemSourceRefused => 'the radio would not switch its transmit audio to the app, so the message stopped. set the radio to transmit the app\'s audio.';
 	@override String get problemCannotKey => 'this radio can\'t be keyed over cat, so the computer can\'t play messages into it.';
@@ -5284,7 +5252,7 @@ class _Translations$settings$radio$voiceWords$qrp extends Translations$settings$
 	@override String get speed => 'speed';
 	@override String speedValue({required Object speed}) => '${speed}×';
 	@override String get advancedSettings => 'advanced settings';
-	@override String get splitSilent => 'nothing was heard in the recording.';
+	@override String get splitSilent => 'the recording is silent.';
 	@override String get splitNotThreeTakes => 'couldn\'t find three takes. say the word three times, run together, and try again.';
 	@override String get splitLineCount => 'couldn\'t find every word in the reading. read each one three times, with a breath between words.';
 	@override String get splitLinesTooClose => 'couldn\'t tell the words apart. leave a longer breath between words.';
@@ -5603,8 +5571,6 @@ class _Translations$settings$station$midi$qrp extends Translations$settings$stat
 	@override String get statusNoDevice => 'choose the device this controller is';
 	@override String get statusUnavailable => 'midi isn’t available on this device';
 	@override String statusFailed({required Object message}) => 'couldn’t open it: ${message}';
-	@override String get findBluetooth => 'find bluetooth devices';
-	@override String get findingBluetooth => 'searching for bluetooth devices…';
 	@override String get lastMessage => 'last message';
 	@override String get lastNone => 'move a control to see what it sends';
 	@override String get notMapped => 'not mapped';
@@ -5827,8 +5793,7 @@ extension on TranslationsQrp {
 			'common.collapse' => 'collapse',
 			'common.list.two' => ({required Object first, required Object second}) => '${first} & ${second}',
 			'common.list.more' => ({required Object first, required Object rest}) => '${first}, ${rest}',
-			'onboarding.welcomeTitle' => 'welcome to ham2k portable logger!',
-			'onboarding.welcomeTitleDesktop' => 'welcome to ham2k power logger!',
+			'onboarding.welcomeHeading' => 'welcome to ham2k power logger!',
 			'onboarding.welcomeBody' => 'we have a few questions to help us better suit your needs.',
 			'onboarding.skip' => 'skip',
 			'onboarding.kContinue' => 'continue',
@@ -5893,9 +5858,9 @@ extension on TranslationsQrp {
 			'extensionsPanel.canReach' => 'this extension can contact',
 			'extensionsPanel.canHoldConnection' => ({required Object host}) => '${host}, over a live connection',
 			'extensionsPanel.canHoldLocalConnection' => 'devices on your local network, over a live connection',
-			'extensionsPanel.canHearProgram' => ({required Object program}) => '${program} on your local network, to hear what it sends',
+			'extensionsPanel.canHearProgram' => ({required Object program}) => '${program} on your local network, to listen for what it sends',
 			'extensionsPanel.canSendProgram' => ({required Object program}) => '${program} on your local network, to send it messages',
-			'extensionsPanel.canHearAndSendProgram' => ({required Object program}) => '${program} on your local network, to hear what it sends and send it messages',
+			'extensionsPanel.canHearAndSendProgram' => ({required Object program}) => '${program} on your local network, to listen for what it sends and send it messages',
 			'extensionsPanel.canUseLocation' => 'your location',
 			'extensionsPanel.canReadRadio' => 'your radio, antenna switches and rotators, to read their settings',
 			'extensionsPanel.canControlRadio' => 'your radio, antenna switches and rotators, to control them and to transmit — tuning, power, cw, voice memories, ptt, antennas and headings',
@@ -5914,7 +5879,6 @@ extension on TranslationsQrp {
 			'extensionsPanel.installAction' => 'install',
 			'extensionsPanel.updateAction' => 'update',
 			'extensionsPanel.installFailed' => 'that extension could not be installed',
-			'extensionsPanel.installedBadge' => 'installed',
 			'extensionsPanel.uninstallAction' => 'remove',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => 'remove ${name}?',
 			'extensionsPanel.uninstallBody' => 'this extension and its settings will be removed. your logs will remain untouched.',
@@ -5940,7 +5904,6 @@ extension on TranslationsQrp {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} returned ${status} for that extension.',
 			'extensionsPanel.downloadTooLarge' => 'that download is far too large to be an extension.',
 			'extensionsPanel.downloadNotSecure' => 'that download redirected somewhere insecure.',
-			'extensionsPanel.catalogSection' => 'catalog',
 			'extensionsPanel.catalogLoading' => 'loading the catalog…',
 			'extensionsPanel.catalogUnreachable' => 'catalog unreachable',
 			'extensionsPanel.builtIn' => 'built in',
@@ -6025,7 +5988,6 @@ extension on TranslationsQrp {
 			'extensionsPanel.hookActivating' => ({required Object program}) => 'activating ${program}',
 			'extensionsPanel.suggestedSection' => 'suggested',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => 'more available (${count})',
-			'home.title' => 'portable logger',
 			'home.newOperation' => 'new operation',
 			'home.stationCallsign' => 'station callsign',
 			'home.titleOptional' => 'title (optional)',
@@ -6273,8 +6235,6 @@ extension on TranslationsQrp {
 			'operation.positions.nameIn' => ' in ',
 			'operation.positions.panelTitle' => 'positions',
 			'operation.positions.panelDescription' => 'what every operating position sharing this operation is logging right now.',
-			'operation.stationCallsignNone' => 'no station callsign',
-			'operation.titleNone' => 'no title',
 			'operation.deleteOperation' => 'delete operation',
 			'operation.loggingControlsStale' => 'activity fields may be out of date — reopen the operation to refresh them',
 			'operation.vfoKeysNoFrequency' => 'no frequency to tune from — type one, or connect a radio',
@@ -6284,7 +6244,6 @@ extension on TranslationsQrp {
 			'operation.spotKeysNoMultDown' => 'no more new multipliers down the band',
 			'operation.spotKeysWrappedUp' => 'wrapped around to the bottom of the band',
 			'operation.spotKeysWrappedDown' => 'wrapped around to the top of the band',
-			'operation.locationNone' => 'not set',
 			'operation.generalOperation' => 'general operation',
 			'operation.lifecycle.paused' => 'paused',
 			'operation.lifecycle.pausedFor' => ({required Object time}) => 'paused for ${time}',
@@ -6320,10 +6279,7 @@ extension on TranslationsQrp {
 			'operation.menu.showQsoNumbers' => 'show qso numbers',
 			'operation.menu.lookupAllQsos' => 'lookup all qsos',
 			'operation.menu.loggingSettingsTitle' => 'logging settings',
-			'operation.menu.mapSettingsTitle' => 'map settings',
 			'operation.menu.actionsSection' => 'actions',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.title' => 'add a panel',
 			'operation.layout.availableSection' => 'available panels',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
@@ -6332,6 +6288,8 @@ extension on TranslationsQrp {
 			'operation.layout.panelExportFile' => 'export to file…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'saved to ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'couldn\'t save the file: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => 'couldn\'t read that file: ${error}',
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} could not take that file',
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} could not do ${entry}',
@@ -6539,7 +6497,6 @@ extension on TranslationsQrp {
 			'operation.layout.panels.remoteScreenNoListener' => 'that device can\'t accept connections — check its firewall.',
 			'operation.layout.panels.remoteScreenNoLan' => 'screens are only shared over the local network, not bluetooth.',
 			'operation.layout.panels.remoteScreenRefused' => 'that device wouldn\'t share this screen.',
-			'operation.layout.panels.remoteScreenSettings' => 'panel settings',
 			'operation.layout.panels.remoteScreenAdjust' => 'adjust view',
 			'operation.layout.panels.remoteScreenDetail' => 'detail',
 			'operation.layout.panels.remoteScreenDetailStandard' => 'standard',
@@ -6625,7 +6582,6 @@ extension on TranslationsQrp {
 			'operation.export.noOptions' => 'no export formats available (extension runtime still starting?)',
 			'operation.export.nothingLogged' => 'nothing to export yet — this operation has no qsos.',
 			'operation.export.share' => 'share',
-			'operation.export.nothingSelected' => 'nothing selected',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'save ${n} file', other: 'save ${n} files', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'share ${n} file', other: 'share ${n} files', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'export ${n} file', other: 'export ${n} files', ), 
@@ -6769,10 +6725,10 @@ extension on TranslationsQrp {
 			'operation.import.captureFailed' => ({required Object error}) => 'incoming qsos could not be saved and are being retried: ${error}',
 			'operation.import.listenFor' => ({required Object program}) => 'listen for ${program}',
 			'operation.import.listenerOffer' => ({required Object program}) => 'install its extension to capture the qsos ${program} logs',
-			'operation.import.heardSectionTitle' => 'qsos heard',
+			'operation.import.heardSectionTitle' => 'listening for qsos',
 			'operation.import.senderThisComputer' => 'this computer',
 			'operation.import.senderNetwork' => 'the network',
-			'operation.import.senderNothingHeard' => 'nothing heard',
+			'operation.import.senderNothingHeard' => 'nothing yet',
 			'operation.import.senderComputer' => ({required Object name, required Object address}) => '${name} (${address})',
 			'operation.import.thisDeviceNoAddress' => '(this computer is on no network)',
 			'operation.import.senderApps' => ({required Object apps, required Object address}) => '${apps} on ${address}',
@@ -6836,8 +6792,6 @@ extension on TranslationsQrp {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'save to photos',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.saveToGallery' => 'save to gallery',
 			'map.postcard.saveToFiles' => 'save to files…',
 			'map.postcard.savedToPhotos' => 'saved to photos',
@@ -6848,6 +6802,8 @@ extension on TranslationsQrp {
 			'map.postcard.photosRestricted' => 'adding to photos is restricted on this device, by screen time or a device profile',
 			'map.postcard.downloadedMany' => ({required Object count}) => 'downloading ${count} images — allow them if the browser asks',
 			'map.postcard.mapLeftOut' => 'the map didn\'t load, so it was left out',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} — the map didn\'t load, so it was left out',
 			'map.postcard.continued' => ({required Object title}) => '${title} (continued)',
 			'map.postcard.previousPage' => 'previous page',
@@ -7135,9 +7091,6 @@ extension on TranslationsQrp {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} past qsos',
 			'loggingPanel.stats' => 'operation stats',
 			'loggingPanel.scoring' => 'scoring',
-			'loggingPanel.dxccEntities' => 'dxcc entities',
-			'loggingPanel.statesWorked' => 'states',
-			'loggingPanel.provincesWorked' => 'provinces',
 			'loggingPanel.duplicates' => 'duplicates',
 			'fyi.swrAlert' => ({required Object swr}) => 'high swr ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'swr ${swr}',
@@ -7258,7 +7211,7 @@ extension on TranslationsQrp {
 			'settings.logging.bands' => 'preferred bands',
 			'settings.logging.modes' => 'preferred modes',
 			'settings.catServer.title' => 'cat server',
-			'settings.catServer.description' => 'allow other apps (wsjt-x, loggers, etc) to control the radio through ham2k logger.',
+			'settings.catServer.description' => 'allow other apps (wsjt-x, loggers, etc) to control the radio through ham2k power logger.',
 			'settings.catServer.protocol' => 'protocol',
 			'settings.catServer.protocolOpts.off' => 'disabled',
 			'settings.catServer.protocolOpts.rigctld' => 'hamlib rigctld',
@@ -7273,7 +7226,7 @@ extension on TranslationsQrp {
 			'settings.catServer.allowTransmitOn' => ({required Object minutes}) => 'apps can key the radio\'s ptt, for up to ${minutes} minutes at a time.',
 			'settings.catServer.allowTransmitOnNetwork' => ({required Object minutes}) => 'apps on any computer on the local network can key the radio\'s ptt, for up to ${minutes} minutes at a time.',
 			'settings.catServer.allowTransmitOff' => 'apps cannot key the radio. use vox or their own ptt setup.',
-			'settings.catServer.allowTransmitUnsupported' => 'the main vfo radio cannot be keyed from ham2k logger, so apps cannot transmit through it.',
+			'settings.catServer.allowTransmitUnsupported' => 'the main vfo radio cannot be keyed from ham2k power logger, so apps cannot transmit through it.',
 			'settings.catServer.off' => 'off.',
 			'settings.catServer.starting' => ({required Object protocol}) => '${protocol}, starting…',
 			'settings.catServer.listening' => ({required Object protocol, required Object port, required Object clients}) => '${protocol} on port ${port}. clients connected: ${clients}.',
@@ -7350,8 +7303,6 @@ extension on TranslationsQrp {
 			'settings.radio.units.ms' => 'ms',
 			'settings.radio.units.kHz' => 'khz',
 			'settings.radio.units.kHzPerSecond' => 'khz/s',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.units.hz' => 'hz',
 			'settings.radio.pttKey.title' => 'control ptt with keyboard',
 			'settings.radio.pttKey.modes.off' => 'no',
@@ -7365,6 +7316,8 @@ extension on TranslationsQrp {
 			'settings.radio.pttKey.transmitting' => 'transmitting',
 			'settings.radio.smartVfoSnap.title' => 'smart vfo snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'after you stop turning the dial, rounding the frequency to a sensible step. voice modes only.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.smartVfoSnap.descriptionOff' => 'staying exactly where you tuned it.',
 			'settings.radio.snapDebounce.title' => 'smart snap: settle delay',
 			'settings.radio.snapDebounce.description' => 'how long the dial has to stop before the frequency is rounded. shorter feels immediate; longer leaves room for a slow move.',
@@ -7385,7 +7338,6 @@ extension on TranslationsQrp {
 			'settings.radio.keyerSpeed.title' => 'keyer speed',
 			'settings.radio.keyerSpeed.unit' => 'wpm',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'cw keyer messages',
 			'settings.radio.cwMessages.notSupported' => 'current radio does not support cw keying',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'm${n}',
@@ -7451,7 +7403,6 @@ extension on TranslationsQrp {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => 'empty',
 			'settings.radio.voiceMessages.notMeasured' => 'unknown length',
-			'settings.radio.voiceMessages.playButton' => 'play',
 			'settings.radio.voiceMessages.recordButton' => 'record',
 			'settings.radio.voiceMessages.stopButton' => 'stop',
 			'settings.radio.voiceMessages.repeat' => 'repeat message 1',
@@ -7497,7 +7448,7 @@ extension on TranslationsQrp {
 			'settings.radio.voiceMessages.problemInputMissing' => 'the recording device is not connected.',
 			'settings.radio.voiceMessages.problemDeviceFailed' => 'the sound device would not open.',
 			'settings.radio.voiceMessages.problemNotRecorded' => 'that message has no recording yet.',
-			'settings.radio.voiceMessages.problemRecordingSilent' => 'nothing was heard from the recording device, so the message was left as it was. check the input, and that the app is allowed to use the microphone.',
+			'settings.radio.voiceMessages.problemRecordingSilent' => 'the recording device picked up no sound, so the message was left as it was. check the input, and that the app is allowed to use the microphone.',
 			'settings.radio.voiceMessages.problemRadioAudioUnavailable' => 'the radio is not taking audio from the app right now. it needs a network connection to the radio.',
 			'settings.radio.voiceMessages.problemSourceRefused' => 'the radio would not switch its transmit audio to the app, so the message stopped. set the radio to transmit the app\'s audio.',
 			'settings.radio.voiceMessages.problemCannotKey' => 'this radio can\'t be keyed over cat, so the computer can\'t play messages into it.',
@@ -7558,7 +7509,7 @@ extension on TranslationsQrp {
 			'settings.radio.voiceWords.speed' => 'speed',
 			'settings.radio.voiceWords.speedValue' => ({required Object speed}) => '${speed}×',
 			'settings.radio.voiceWords.advancedSettings' => 'advanced settings',
-			'settings.radio.voiceWords.splitSilent' => 'nothing was heard in the recording.',
+			'settings.radio.voiceWords.splitSilent' => 'the recording is silent.',
 			'settings.radio.voiceWords.splitNotThreeTakes' => 'couldn\'t find three takes. say the word three times, run together, and try again.',
 			'settings.radio.voiceWords.splitLineCount' => 'couldn\'t find every word in the reading. read each one three times, with a breath between words.',
 			'settings.radio.voiceWords.splitLinesTooClose' => 'couldn\'t tell the words apart. leave a longer breath between words.',
@@ -7589,24 +7540,24 @@ extension on TranslationsQrp {
 			'settings.assistants.on' => 'watching while an operation is open',
 			'settings.assistants.off' => 'off',
 			'settings.assistants.connectedApps' => 'connected apps',
-			'settings.assistants.connectedAppsHint' => 'agent apps on this computer, such as claude or gemini, can connect to ham2k logger through the halo-mcp command, with your approval.',
+			'settings.assistants.connectedAppsHint' => 'agent apps on this computer, such as claude or gemini, can connect to ham2k power logger through the halo-mcp command, with your approval.',
 			'settings.assistants.setupCommand' => 'the halo-mcp command',
 			'settings.assistants.setupClaudeCode' => 'add to claude code',
 			'settings.assistants.setupOtherApps' => 'add to another agent app',
 			'settings.assistants.setupOtherAppsDescription' => 'copies the mcpservers entry that claude desktop, cursor, gemini cli and others read',
 			'settings.assistants.setupCopied' => 'copied to the clipboard',
-			'settings.assistants.setupNoCommand' => 'this build of ham2k logger does not include the halo-mcp command.',
-			'settings.assistants.setupMoveApp' => 'ham2k logger is running from a temporary location. move it to your applications folder and open it from there to set up an agent app.',
+			'settings.assistants.setupNoCommand' => 'this build of ham2k power logger does not include the halo-mcp command.',
+			'settings.assistants.setupMoveApp' => 'ham2k power logger is running from a temporary location. move it to your applications folder and open it from there to set up an agent app.',
 			'settings.assistants.connectedAppsPortInUse' => ({required Object port}) => 'another program holds port ${port}, or the system reserves it, so agent apps cannot connect.',
-			'settings.assistants.connectedAppsCannotListen' => ({required Object port}) => 'ham2k logger could not listen on port ${port}, so agent apps cannot connect. it keeps trying.',
+			'settings.assistants.connectedAppsCannotListen' => ({required Object port}) => 'ham2k power logger could not listen on port ${port}, so agent apps cannot connect. it keeps trying.',
 			'settings.assistants.appWatch' => 'watch only',
 			'settings.assistants.appChange' => 'watch and make changes',
 			'settings.assistants.appRemove' => 'remove',
 			'settings.assistants.appConnected' => ({required Object access}) => '${access} · connected now',
 			'settings.assistants.appLauncher' => ({required Object name, required Object launcher}) => '${name}, started by ${launcher}',
 			'settings.agentLink.title' => ({required Object name}) => 'allow ${name}?',
-			'settings.agentLink.body' => ({required Object name}) => '${name} is asking to use ham2k logger.',
-			'settings.agentLink.bodyLauncher' => ({required Object name, required Object launcher}) => '${name}, started by ${launcher}, is asking to use ham2k logger.',
+			'settings.agentLink.body' => ({required Object name}) => '${name} is asking to use ham2k power logger.',
+			'settings.agentLink.bodyLauncher' => ({required Object name, required Object launcher}) => '${name}, started by ${launcher}, is asking to use ham2k power logger.',
 			'settings.agentLink.watch' => 'watch',
 			'settings.agentLink.watchDetail' => 'read your operations and their qsos, spots, the radio and your equipment, observe what you do as you log, and show messages.',
 			'settings.agentLink.change' => 'make changes',
@@ -7808,22 +7759,13 @@ extension on TranslationsQrp {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'accounts are unavailable right now — try again in a moment',
 			'settings.accounts.browserLoginTitle' => 'finish signing in with your web browser',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => 'when you are done, the browser will try to open a link starting with "${prefix}". your desktop most likely has nothing registered to open it, so copy that link (from the address bar, or from the error page the browser shows) and paste it here.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'ham2k logger could not open your browser. copy the login link below and open it yourself, then copy the link it sends you to (it starts with "${prefix}") and paste that here.',
-			'settings.accounts.copyLoginLink' => 'copy login link',
-			'settings.accounts.pastedLinkLabel' => 'paste the link here',
-			'settings.accounts.finishLogin' => 'finish login',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'that is not the login link — it should start with "${prefix}".',
-			'settings.accounts.pastedLinkWrongLogin' => 'that link belongs to a different login attempt. close this page and connect again.',
-			'settings.accounts.pastedLinkNoCode' => 'that link has no login code. finish signing in first, then copy the link it sends you to.',
-			'settings.accounts.pastedLinkMalformed' => 'that link looks cut off. copy the whole thing and paste it again.',
 			'settings.accounts.relayLoginWaiting' => 'waiting for you to finish signing in — this will continue automatically once you do.',
-			'settings.accounts.loginNoResponse' => 'this device hasn\'t heard back from the sign-in yet. if you already finished in your browser, cancel and try connecting again.',
-			'settings.accounts.relayLoginNotOpened' => 'ham2k logger could not open your browser automatically. use the button below to open the login page yourself.',
+			'settings.accounts.loginNoResponse' => 'the sign-in hasn\'t responded to this device yet. if you already finished in your browser, cancel and try connecting again.',
+			'settings.accounts.relayLoginNotOpened' => 'ham2k power logger could not open your browser automatically. use the button below to open the login page yourself.',
 			'settings.accounts.relayLoginUnavailable' => 'couldn\'t reach the sync server needed to complete this login. check your connection and try again.',
 			'settings.accounts.loginIncompleteResponse' => 'that login attempt didn\'t complete correctly. please try connecting again.',
 			'settings.accounts.noKeyringTitle' => 'account logins can’t be saved',
-			'settings.accounts.noKeyringText' => 'ham2k logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.',
+			'settings.accounts.noKeyringText' => 'ham2k power logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.',
 			'settings.accounts.noKeyringInline' => 'logins can’t be saved: this computer’s keyring can’t be reached. install and start gnome-keyring, kwallet or keepassxc, or unlock the one you have.',
 			'settings.accounts.noSecureStorageInline' => 'logins can’t be saved: this computer’s secure storage can’t be reached.',
 			'settings.station.title' => 'station configuration & cat control',
@@ -7864,8 +7806,6 @@ extension on TranslationsQrp {
 			'settings.station.reportManufacturerDescription' => 'who makes it — icom, yaesu, kenwood, elecraft…',
 			'settings.station.reportManufacturerRequired' => 'a manufacturer is required',
 			'settings.station.reportModel' => 'model',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportModelDescription' => 'the model, as the radio itself calls it — "ic-7300", "ft-991a".',
 			'settings.station.reportModelRequired' => 'a model is required',
 			'settings.station.reportOutcome' => 'how did it go?',
@@ -7884,14 +7824,14 @@ extension on TranslationsQrp {
 			'settings.station.reportFailed' => ({required Object error}) => 'the report wasn\'t sent: ${error}',
 			'settings.station.troubleshootingNotes' => 'troubleshooting notes',
 			'settings.station.mainVfo' => 'main vfo',
-			'settings.station.useAsMainVfo' => 'use as main vfo',
 			'settings.station.serialPort' => 'serial port',
 			'settings.station.serialPortDescription' => 'the port the radio\'s cat interface appears on.',
-			'settings.station.serialPortNone' => 'no serial ports found',
 			'settings.station.serialPortRequired' => 'choose a serial port',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} of ${total}',
 			'settings.station.serialPortSuggested' => 'suggested',
 			'settings.station.serialPortJustNow' => 'recently connected',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialPortNoDriver' => 'no driver',
 			'settings.station.serialDeviceRequest' => 'add a usb device…',
 			'settings.station.bleDevice' => 'bluetooth le device',
@@ -7922,16 +7862,16 @@ extension on TranslationsQrp {
 			'settings.station.flexNewSlice' => 'new slice',
 			'settings.station.flexNewSliceRefused' => 'the radio did not open a new slice',
 			'settings.station.flexCloseSliceRefused' => 'the radio did not close the slice',
-			'settings.station.flexStationRefused' => 'the radio refused halo as a station',
+			'settings.station.flexStationRefused' => 'the radio refused this app as a station',
 			'settings.station.flexSliceOtherStation' => ({required Object station}) => 'not keyed: still trying to reach ${station}, who controls the slice',
-			'settings.station.audioProblemOutput' => ({required Object name}) => 'not heard here: the output ${name} is not connected',
-			'settings.station.audioProblemOutputOpen' => 'not heard here: the audio output would not open',
-			'settings.station.audioProblemRoute' => 'not heard here: halo could not route its audio',
-			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'not heard here: the sound card ${name} is not connected',
-			'settings.station.audioProblemReceiveCardOpen' => 'not heard here: its sound card would not open',
-			'settings.station.audioProblemDaxChannels' => 'not heard here: every dax channel on the radio is taken',
-			'settings.station.audioProblemStream' => 'not heard here: the radio refused its audio stream',
-			'settings.station.audioProblemStreamUnanswered' => 'not heard here: the radio did not answer when asked for its audio',
+			'settings.station.audioProblemOutput' => ({required Object name}) => 'can\'t listen here: the output ${name} is not connected',
+			'settings.station.audioProblemOutputOpen' => 'can\'t listen here: the audio output would not open',
+			'settings.station.audioProblemRoute' => 'can\'t listen here: this app could not route its audio',
+			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'can\'t listen here: the sound card ${name} is not connected',
+			'settings.station.audioProblemReceiveCardOpen' => 'can\'t listen here: its sound card would not open',
+			'settings.station.audioProblemDaxChannels' => 'can\'t listen here: every dax channel on the radio is taken',
+			'settings.station.audioProblemStream' => 'can\'t listen here: the radio refused its audio stream',
+			'settings.station.audioProblemStreamUnanswered' => 'can\'t listen here: the radio did not answer when asked for its audio',
 			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'can\'t talk here: the microphone ${name} is not connected',
 			'settings.station.audioProblemMicrophoneOpen' => 'can\'t talk here: the microphone would not open',
 			'settings.station.audioProblemTalkStream' => 'can\'t talk here: the radio refused the microphone stream',
@@ -7940,10 +7880,10 @@ extension on TranslationsQrp {
 			'settings.station.audioProblemTalkCardRefused' => 'cannot transmit: the radio would not accept the computer\'s audio',
 			'settings.station.audioProblemTalkNotReady' => 'can\'t talk here yet: the radio has not taken the microphone stream',
 			'settings.station.audioProblemIpv4' => 'audio can\'t go through this computer: reach the radio at an ipv4 address',
-			'settings.station.audioProblemEngine' => 'audio can\'t go through this computer: halo\'s audio engine would not start',
+			'settings.station.audioProblemEngine' => 'audio can\'t go through this computer: this app\'s audio engine would not start',
 			'settings.station.flexStationNameComputer' => 'smartsdr name for this computer',
 			'settings.station.flexStationNameDevice' => 'smartsdr name for this device',
-			'settings.station.flexStationNameDescription' => 'what smartsdr and the radio\'s other stations list halo\'s own slices under. left empty, it is the name this system goes by.',
+			'settings.station.flexStationNameDescription' => 'what smartsdr and the radio\'s other stations list this app\'s own slices under. left empty, it is the name this system goes by.',
 			'settings.station.flexCloseSlice' => 'close slice',
 			'settings.station.flexSliceInvalid' => 'pick one of the radio\'s slices, a through h',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'slice ${letter} is not in use on this radio — pick another slice, or create it in smartsdr',
@@ -7985,7 +7925,6 @@ extension on TranslationsQrp {
 			'settings.station.spectrumUnavailable' => 'spectrum display is not available',
 			'settings.station.spectrumScopeUnavailable' => 'this sdr is not available',
 			'settings.station.spectrumScopeFollows' => ({required Object radio}) => 'this sdr is following ${radio}',
-			'settings.station.spectrumFlexFollows' => ({required Object radio}) => 'this flex is following ${radio}',
 			'settings.station.spectrumFlexNoSlice' => 'the flex has no slice free to show this radio\'s band',
 			'settings.station.spectrumFlexNotConnected' => 'the flex is not connected',
 			'settings.station.spectrumFlexRefused' => 'the flex would not open a slice to show this radio\'s band',
@@ -8213,10 +8152,10 @@ extension on TranslationsQrp {
 			'settings.station.yaesuTroubleshootingTitle' => 'if the radio connects but shows no frequency',
 			'settings.station.yaesuTroubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low. on a digirig, signalink or most home-brew cables that same line is ptt, so raising it would key your transmitter. on the radio\'s own usb port, **hold rts high** under advanced settings is the alternative. where that setting lives differs by model (menu **05-08** on an ft-891).\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n- **modes follow the ft-891\'s table.** most of the yaesu line matches it, but a radio that numbers its modes differently will show and set the wrong one for those. the frequency is unaffected.',
 			'settings.station.ftdx3000Troubleshooting' => '**menu 037 cat select must be usb** for cat over the radio\'s usb port; set to rs232c, cat is on the jack on the back.\n\nthis entry was written from published cat documentation and has not been run against an ftdx3000. if it half-works, that is worth reporting.',
-			'settings.station.yaesuRs232Troubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **the cat jack is rs-232.** it needs a usb-to-serial adapter and a straight-through db-9 cable — a null-modem cable swaps the lines, and the radio never hears a thing.\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low unless **hold rts high** is on under advanced settings.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n\nthis entry was written from published cat documentation and has not been run against one of these radios. if it half-works, that is worth reporting.',
+			'settings.station.yaesuRs232Troubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **the cat jack is rs-232.** it needs a usb-to-serial adapter and a straight-through db-9 cable — a null-modem cable swaps the lines, and the radio never receives a thing.\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low unless **hold rts high** is on under advanced settings.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n\nthis entry was written from published cat documentation and has not been run against one of these radios. if it half-works, that is worth reporting.',
 			'settings.station.yaesuUsbTroubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **use the first of the radio\'s two usb ports.** cat is normally on the first (the **enhanced** com port on windows); the second (**standard**) is for ptt and keying. the picker points at the first wherever it can tell the two apart.\n- **cat rts off at the radio, or hold rts high on.** with the radio\'s **cat rts** menu on, it stays silent while rts is low — it may answer once as the port opens, then nothing. picking the radio\'s own usb port turns on **hold rts high** under advanced settings. on a digirig, signalink or most home-brew cables rts is ptt, and holding it high keys your transmitter: turn cat rts off at the radio instead.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.',
-			'settings.station.k4SerialNotes' => 'connect the k4’s rear usb-b (pc) socket. either usb-pc1 or usb-pc2 works for cat; choose an unused port and match its serial usb-pcn: baud rate setting on the radio. halo prefills 38400; change it if needed. another application must use the other port or ethernet.\n\nthis connection controls the radio and its keyers; it does not send audio to halo.',
-			'settings.station.k4TcpNotes' => 'connect the k4’s ethernet socket to your local network. enter its hostname or ip address and cat port 9200. halo uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the cat port does not change the spectrum port.\n\nthe spectrum shows the main receiver. its zoom, reference adjustment and speed controls affect only halo’s display. audio streaming is not supported.',
+			'settings.station.k4SerialNotes' => 'connect the k4’s rear usb-b (pc) socket. either usb-pc1 or usb-pc2 works for cat; choose an unused port and match its serial usb-pcn: baud rate setting on the radio. this app prefills 38400; change it if needed. another application must use the other port or ethernet.\n\nthis connection controls the radio and its keyers; it does not send audio to this app.',
+			'settings.station.k4TcpNotes' => 'connect the k4’s ethernet socket to your local network. enter its hostname or ip address and cat port 9200. this app uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the cat port does not change the spectrum port.\n\nthe spectrum shows the main receiver. its zoom, reference adjustment and speed controls affect only this app’s display. audio streaming is not supported.',
 			'settings.station.k4PowerTimeout' => 'k4 power was not changed because the radio did not confirm its output range. try again.',
 			'settings.station.k4RemoteNotes' => 'enable remote access on your k4 and enter its network password. main and sub share one encrypted connection for radio control and spectrum. the default port is 9204; enter your forwarded port when connecting remotely.\n\naudio playback and microphone streaming are not supported.',
 			'settings.station.k4ReceiverMain' => 'main',
@@ -8321,7 +8260,6 @@ extension on TranslationsQrp {
 			'settings.station.statusDisconnecting' => 'disconnecting…',
 			'settings.station.statusError' => 'connection failed',
 			'settings.station.currentRadioSettings' => 'current radio settings',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'voice keyer: ${count} memories in the radio',
 			'settings.station.antennaBands' => 'bands',
 			'settings.station.antennaType' => 'antenna type',
 			'settings.station.antennaTypeRequired' => 'choose an antenna type',
@@ -8360,8 +8298,6 @@ extension on TranslationsQrp {
 			'settings.station.midi.statusNoDevice' => 'choose the device this controller is',
 			'settings.station.midi.statusUnavailable' => 'midi isn’t available on this device',
 			'settings.station.midi.statusFailed' => ({required Object message}) => 'couldn’t open it: ${message}',
-			'settings.station.midi.findBluetooth' => 'find bluetooth devices',
-			'settings.station.midi.findingBluetooth' => 'searching for bluetooth devices…',
 			'settings.station.midi.lastMessage' => 'last message',
 			'settings.station.midi.lastNone' => 'move a control to see what it sends',
 			'settings.station.midi.notMapped' => 'not mapped',
@@ -8378,8 +8314,6 @@ extension on TranslationsQrp {
 			'settings.station.midi.needsEncoder' => 'needs a knob sending cc — try another',
 			'settings.station.midi.needsFader' => 'needs a knob or slider — try another',
 			'settings.station.midi.coding' => 'coding',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.codings.relative' => 'relative (auto)',
 			'settings.station.midi.codings.twos' => 'relative (two’s complement)',
 			'settings.station.midi.codings.offset64' => 'relative (offset 64)',
@@ -8410,6 +8344,8 @@ extension on TranslationsQrp {
 			'settings.station.midi.targets.message' => ({required Object n}) => 'message ${n}',
 			'settings.station.midi.targets.stop' => 'stop transmitting',
 			'settings.station.midi.ignored.noRadio' => 'no radio',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.ignored.so2rOff' => 'so2r is off',
 			'settings.station.midi.ignored.dataMode' => 'not tuned in a digital mode',
 			'settings.station.midi.ignored.noPtt' => 'this radio has no ptt the app can key',
@@ -8539,7 +8475,7 @@ extension on TranslationsQrp {
 			'settings.station.buddihexCompassNotReady' => 'the rotator\'s compass is not ready yet. power the controller off and on if this does not clear.',
 			'settings.station.buddihexCompassCalibration' => 'the rotator\'s compass failed its calibration check when the controller started. power the controller off and on to check it again.',
 			'settings.station.buddihexFault' => 'the rotator\'s controller reports a fault with its compass.',
-			'settings.station.buddihexTroubleshooting' => 'the buddihex rotator\'s controller answers over wifi, on udp port 4210:\n\n- **on its own wifi network**, the one it makes until it is set up (named esp- and six letters and digits), its address is 192.168.4.1. join that network on this device first.\n- **on your wifi**, once you have entered it on the controller\'s web page, use the address your router gave it: its list of devices names the controller esp- and the same six letters and digits.\n- **calibrate its heading after every power-up**: point the antenna at true north, then press calibrate north on the controller\'s web page. it forgets the calibration when it is switched off, and reports the compass\'s magnetic heading until then.\n- **on a mac, iphone or ipad**, ham2k logger needs local network access (settings → privacy & security → local network).',
+			'settings.station.buddihexTroubleshooting' => 'the buddihex rotator\'s controller answers over wifi, on udp port 4210:\n\n- **on its own wifi network**, the one it makes until it is set up (named esp- and six letters and digits), its address is 192.168.4.1. join that network on this device first.\n- **on your wifi**, once you have entered it on the controller\'s web page, use the address your router gave it: its list of devices names the controller esp- and the same six letters and digits.\n- **calibrate its heading after every power-up**: point the antenna at true north, then press calibrate north on the controller\'s web page. it forgets the calibration when it is switched off, and reports the compass\'s magnetic heading until then.\n- **on a mac, iphone or ipad**, ham2k power logger needs local network access (settings → privacy & security → local network).',
 			'settings.station.rotctldRefused' => ({required Object code}) => 'rotctld refused the command (hamlib error ${code}).',
 			'settings.station.rotctldReadFailed' => ({required Object code}) => 'rotctld could not read where the rotator points (hamlib error ${code}).',
 			'settings.station.rotctldPastLimits' => ({required Object code}) => 'rotctld refused that heading as past the rotator\'s limits (hamlib error ${code}). check the limits rotctld was started with.',
@@ -8581,7 +8517,7 @@ extension on TranslationsQrp {
 			'settings.station.everywareFollowBearing' => 'point toward the station being worked',
 			'settings.station.everywareFollowBearingDescription' => 'picks the direction nearest the station in the call field whenever it changes. others sharing the station see it switch too.',
 			'settings.station.everywareTroubleshooting' => 'this connects to a **gh everyware server**, the program that shares a station\'s green heron rotators and switches over the network.\n\n- **port** is 17220 unless the server was set up on another one. from outside the station\'s network, the router must forward that port to the server\'s computer.\n- **user and password** only when the server has user authentication turned on. leave both blank otherwise.\n- **the server takes a limited number of clients**, four unless set otherwise. when it is full, close another client and connect again.\n- once connected, tick the rotators and switches you want under **devices**. each becomes equipment of its own, in this list and in every panel.\n- **other operators may share the station.** turning a rotator or switching an antenna here moves it for everyone.',
-			'settings.station.pstRotatorTroubleshooting' => 'pstrotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **turn on udp control** in pstrotator\'s setup menu.\n- **match the port**: communication → udp control port, 12000 unless changed. pstrotator answers on the next port up (12001), which has to be free on this device.\n- **connect pstrotator to its controller.** until it is, it answers nothing over udp.\n- **allow it through the firewall** on the pc running pstrotator, and on this device, which listens for the answers.\n- **on a mac, iphone or ipad**, ham2k logger needs local network access (settings → privacy & security → local network).',
+			'settings.station.pstRotatorTroubleshooting' => 'pstrotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **turn on udp control** in pstrotator\'s setup menu.\n- **match the port**: communication → udp control port, 12000 unless changed. pstrotator answers on the next port up (12001), which has to be free on this device.\n- **connect pstrotator to its controller.** until it is, it answers nothing over udp.\n- **allow it through the firewall** on the pc running pstrotator, and on this device, which listens for the answers.\n- **on a mac, iphone or ipad**, ham2k power logger needs local network access (settings → privacy & security → local network).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'current state: ${position}',
 			'settings.station.rotatorDisconnected' => 'disconnected',
 			'settings.station.rotatorAzimuthReading' => ({required Object degrees}) => '${degrees}° azimuth',
@@ -8647,7 +8583,7 @@ extension on TranslationsQrp {
 			'settings.station.amplifierAlarms.combinerFault' => 'combiner fault',
 			'settings.station.amplifierAlarms.other' => 'tripped',
 			'settings.station.configUnreadable' => 'this radio\'s saved settings could not be read. open its settings and enter them again, or remove it and add it back.',
-			'settings.station.autoConnectHeld' => 'halo stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again.',
+			'settings.station.autoConnectHeld' => 'this app stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again.',
 			'settings.offlineData.title' => 'offline data',
 			'settings.offlineData.noFiles' => 'no data files',
 			'settings.offlineData.noFilesDescription' => 'enable activity or lookup extensions to download their offline data here.',
@@ -8717,13 +8653,12 @@ extension on TranslationsQrp {
 			'settings.developer.extDevServerConnecting' => 'connecting…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'serving ${count} extension: ${keys}', other: 'serving ${count} extensions: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => 'not connected',
-			'settings.developer.extDevServerReconnect' => 'reconnect at launch',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'last reload: ${key} at ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} extension failing to build', other: '${count} extensions failing to build', ), 
 			'settings.developer.extDevServerRefused' => ({required Object reasons}) => 'not loaded from the server: ${reasons}',
 			'settings.developer.extDevLink' => 'dev tools on this computer',
 			'settings.developer.extDevLinkListening' => ({required Object port}) => 'h2kext-dev, run in an extension\'s folder, asks here to load it (port ${port}).',
-			'settings.developer.extDevLinkStarting' => 'getting ready to hear from dev tools…',
+			'settings.developer.extDevLinkStarting' => 'getting ready to listen for dev tools…',
 			'settings.developer.extDevLinkUnavailable' => ({required Object ports}) => 'dev tools can\'t reach this app: ports ${ports} are all taken.',
 			'settings.developer.extDevLinkPortTaken' => ({required Object port}) => 'dev tools can\'t reach this app: port ${port} is taken.',
 			'settings.developer.extDevLinkFailed' => ({required Object error}) => 'dev tools can\'t reach this app: ${error}',
@@ -8872,7 +8807,6 @@ extension on TranslationsQrp {
 			'commandDialog.goHome' => 'home',
 			'commandDialog.goSettings' => 'settings',
 			'commandDialog.goNewOperation' => 'new operation',
-			'commandDialog.runTyped' => ({required Object text}) => 'run “${text}”',
 			'commandDialog.sectionSuggestions' => 'try',
 			'commandDialog.lookingUp' => 'looking up callsign…',
 			'commandDialog.blockedByPane' => 'cannot use commands while a panel or dialog is open',
@@ -8892,8 +8826,6 @@ extension on TranslationsQrp {
 			'sets.deleteSet' => 'delete set',
 			'sets.deleteConfirm' => ({required Object name}) => 'delete ${name}? this cannot be undone.',
 			'sets.deleteFailed' => ({required Object name, required Object error}) => 'could not delete ${name}: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.inUse' => 'in use',
 			'sets.actions' => ({required Object name}) => 'actions for ${name}',
 			'sets.empty' => 'empty folder',
@@ -8926,6 +8858,8 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.resetAllBody' => 'every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'commands keep the midi controls bound to them.',
 			'keyboardShortcuts.reset' => 'reset',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.noKey' => 'no key',
 			'keyboardShortcuts.changed' => 'changed',
 			'keyboardShortcuts.conflict' => ({required Object keys, required Object commands}) => '${keys} is also bound to ${commands}',
@@ -8957,7 +8891,7 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.command.stopKeying' => 'stop sending',
 			'keyboardShortcuts.command.toggleStyle' => 'switch between run and s&p',
 			'keyboardShortcuts.command.ptt' => 'push to talk',
-			'keyboardShortcuts.command.so2rStereo' => 'so2r: hear both radios, or only the focused one',
+			'keyboardShortcuts.command.so2rStereo' => 'so2r: listen to both radios, or only the focused one',
 			'keyboardShortcuts.command.wipe' => 'clear the contact being logged',
 			'keyboardShortcuts.command.nextSuggestion' => 'next suggested call',
 			'keyboardShortcuts.command.previousSuggestion' => 'previous suggested call',
@@ -8982,7 +8916,6 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.editor.listeningHint' => 'esc stops listening',
 			'keyboardShortcuts.editor.addMidi' => 'add midi control',
 			'keyboardShortcuts.editor.listeningMidi' => 'press a button on your midi controller…',
-			'keyboardShortcuts.editor.listeningMidiHint' => 'press add midi control again to stop',
 			'keyboardShortcuts.editor.midiNoController' => 'no midi controller is connected. add one in station configuration.',
 			'keyboardShortcuts.editor.midiMappedInController' => ({required Object controller}) => 'that control is mapped in ${controller}’s own settings, which win over a shortcut.',
 			'keyboardShortcuts.editor.midiAlready' => 'that control is already here.',
@@ -9148,20 +9081,20 @@ extension on TranslationsQrp {
 			'notices.webStorageInMemory' => 'this browser could not provide persistent storage — the log lives in memory only and will be lost when this tab closes. use a current chrome, firefox, safari or edge.',
 			'notices.webStorageUnreliable' => 'this browser is using fallback storage that is not safe with multiple tabs — keep a single tab open, and keep sync on.',
 			'notices.logFromNewerBuildTitle' => 'this log needs a newer version',
-			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'your log was written by a newer version of halo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. install the newer version again — or, if you meant to run this build, point it at a different data folder. the log is in ${location}',
-			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'your log was written by a newer version of halo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. open this log with that newer version instead.',
+			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. install the newer version again — or, if you meant to run this build, point it at a different data folder. the log is in ${location}',
+			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. open this log with that newer version instead.',
 			'notices.preferencesRestoredTitle' => 'settings restored from a backup',
-			'notices.preferencesRestored' => 'the settings file could not be read, so halo restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
+			'notices.preferencesRestored' => 'the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
 			'notices.preferencesResetTitle' => 'settings reset',
-			'notices.preferencesReset' => 'the settings file could not be read and there was no backup to fall back on, so halo started with its defaults. the unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.',
+			'notices.preferencesReset' => 'the settings file could not be read and there was no backup to fall back on, so the app started with its defaults. the unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.',
 			'notices.autoConnectHeldTitle' => ({required Object name}) => '${name} was not connected automatically',
-			'notices.autoConnectHeld' => ({required Object name}) => 'halo stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. check that the radio is switched on and its cable is plugged in, then press connect on it in settings.',
+			'notices.autoConnectHeld' => ({required Object name}) => 'this app stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. check that the radio is switched on and its cable is plugged in, then press connect on it in settings.',
 			'notices.keychainMoveTitle' => 'some passwords could not be moved',
-			'notices.keychainMove' => 'halo now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. until you choose, halo keeps using them where they are. retry to try again — macos may ask for your login keychain password — or continue without them and enter them again where needed.',
+			'notices.keychainMove' => 'ham2k power logger now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. until you choose, it keeps using them where they are. retry to try again — macos may ask for your login keychain password — or continue without them and enter them again where needed.',
 			'notices.keychainMoveRetry' => 'retry',
 			'notices.keychainMoveContinue' => 'continue without them',
 			'notices.syncAccountReplacedTitle' => 'this mac is syncing with a new account',
-			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'halo could not bring this mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. to sync with your previous account (#${previous}) instead, link this mac to it again in sync settings.',
+			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'the app could not bring this mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. to sync with your previous account (#${previous}) instead, link this mac to it again in sync settings.',
 			'syncAccount.anonymous' => ({required Object id}) => 'anonymous account (#${id})',
 			'syncAccount.pendingConfirmation' => ({required Object email}) => '${email} (pending confirmation)',
 			'syncAccount.pendingConfirmationWithId' => ({required Object email, required Object id}) => '${email} (pending confirmation - #${id})',
@@ -9219,7 +9152,7 @@ extension on TranslationsQrp {
 			'switchAccounts.sendEmailInstead' => 'send a confirmation email instead',
 			'switchAccounts.emailSent' => ({required Object email}) => 'an email was sent to ${email}. open it and confirm the request to link this device.',
 			'switchAccounts.resendEmail' => 'resend email',
-			'switchAccounts.qrPrompt' => 'scan this qr code from a device already linked to the account you want — for example with ham2k portable logger on your phone.',
+			'switchAccounts.qrPrompt' => 'scan this qr code from a device already linked to the account you want — for example with a ham2k app on your phone.',
 			'switchAccounts.serverUnreachable' => 'could not reach the sync server. try again later.',
 			'switchAccounts.emailRequired' => 'enter an email address to link.',
 			'switchAccounts.noAccountForEmail' => ({required Object email}) => 'no account found for ${email}.',
@@ -9326,7 +9259,6 @@ extension on TranslationsQrp {
 			'exportSettings.adifCommentTemplate' => 'adif qso comments',
 			'exportSettings.adifQslMessageTemplate' => 'adif qsl message',
 			'exportSettings.shared' => 'settings apply to every extension using this export type.',
-			'exportSettings.defaultTemplates' => 'turn on custom templates to edit this type’s templates.',
 			'templateEditor.previewLabel' => 'preview:',
 			'templateEditor.reset' => 'reset',
 			'templateEditor.docs' => 'templating docs',

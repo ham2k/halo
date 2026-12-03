@@ -16,8 +16,6 @@
     "collapse": "Daralt"
   },
   "onboarding": {
-    "welcomeTitle": "Ham2K Portable Logger'a hoş geldiniz!",
-    "welcomeTitleDesktop": "Ham2K Power Logger'a hoş geldiniz!",
     "welcomeBody": "İhtiyaçlarınıza daha iyi uyum sağlamak için birkaç sorumuz var.",
     "skip": "Atla",
     "continue": "Devam",
@@ -100,7 +98,6 @@
     "installAction": "Yükle",
     "updateAction": "Güncelle",
     "installFailed": "Bu uzantı yüklenemedi",
-    "installedBadge": "Yüklü",
     "uninstallAction": "Kaldır",
     "uninstallTitle": "${name} kaldırılsın mı?",
     "uninstallBody": "Bu uzantı ve ayarları kaldırılacak. Günlükleriniz olduğu gibi kalır.",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} bu uzantı için ${status} döndürdü.",
     "downloadTooLarge": "Bu indirme bir uzantı olamayacak kadar büyük.",
     "downloadNotSecure": "Bu indirme güvenli olmayan bir yere yönlendirildi.",
-    "catalogSection": "Katalog",
     "catalogLoading": "Katalog yükleniyor…",
     "catalogUnreachable": "Kataloğa ulaşılamıyor",
     "builtIn": "Dahili",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "Daha fazlası (${count})"
   },
   "home": {
-    "title": "Taşınabilir Logger",
     "newOperation": "Yeni operasyon",
     "stationCallsign": "İstasyon çağrı işareti",
     "titleOptional": "Başlık (isteğe bağlı)",
@@ -459,11 +454,8 @@
       "panelTitle": "Pozisyonlar",
       "panelDescription": "Bu operasyonu paylaşan her operasyon pozisyonunun şu anda ne kaydettiği."
     },
-    "stationCallsignNone": "İstasyon çağrı işareti yok",
-    "titleNone": "Başlık yok",
     "deleteOperation": "Operasyonu sil",
     "loggingControlsStale": "Aktivite alanları güncel olmayabilir — yenilemek için operasyonu yeniden açın",
-    "locationNone": "Ayarlanmadı",
     "generalOperation": "Genel Operasyon",
     "titleFor": "${value} için",
     "titleAt": "${value} konumunda",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "QSO Numaralarını Göster",
       "lookupAllQsos": "Tüm QSO'ları sorgula",
       "loggingSettingsTitle": "Günlük Ayarları",
-      "mapSettingsTitle": "Harita Ayarları",
       "actionsSection": "Eylemler"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "Bu cihaz bağlantı kabul edemiyor — güvenlik duvarını kontrol edin.",
         "remoteScreenNoLan": "Ekranlar Bluetooth üzerinden değil, yalnızca yerel ağ üzerinden paylaşılır.",
         "remoteScreenRefused": "Bu cihaz bu ekranı paylaşmadı.",
-        "remoteScreenSettings": "Panel ayarları",
         "remoteScreenAdjust": "Görünümü Ayarla",
         "remoteScreenDetail": "Ayrıntı",
         "remoteScreenDetailStandard": "Standart",
@@ -764,7 +754,6 @@
       "noOptions": "Kullanılabilir dışa aktarma biçimi yok (uzantı çalışma ortamı hâlâ başlıyor olabilir mi?)",
       "nothingLogged": "Henüz dışa aktarılacak bir şey yok — bu operasyonda QSO yok.",
       "share": "Paylaş",
-      "nothingSelected": "Hiçbir şey seçilmedi",
       "saveFiles": {
         "one": "${n} dosyayı kaydet",
         "other": "${n} dosyayı kaydet"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "Operasyon İstatistikleri",
     "scoring": "Puanlama",
-    "dxccEntities": "DXCC varlıkları",
-    "statesWorked": "Eyaletler",
-    "provincesWorked": "İller",
     "duplicates": "Çift Kayıtlar"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "Keyer hızı",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "CW Keyer Mesajları",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n sn",
         "emptyOnRadio": "Boş",
         "notMeasured": "Uzunluk bilinmiyor",
-        "playButton": "Oynat",
         "recordButton": "Kaydet",
         "stopButton": "Durdur",
         "repeat": "Mesaj 1'i Tekrarla",
@@ -1936,15 +1920,6 @@
       "loginFailed": "Giriş başarısız: ${error}",
       "lookupFailed": "Hesaplar şu anda kullanılamıyor — birazdan tekrar deneyin",
       "browserLoginTitle": "Girişi web tarayıcınızda tamamlayın",
-      "browserLoginSteps": "İşiniz bittiğinde tarayıcı \"${prefix}\" ile başlayan bir bağlantıyı açmaya çalışacak. Masaüstünüzde büyük olasılıkla bunu açacak kayıtlı bir şey yoktur; bu yüzden o bağlantıyı (adres çubuğundan veya tarayıcının gösterdiği hata sayfasından) kopyalayıp buraya yapıştırın.",
-      "browserLoginNotOpened": "Ham2K Logger tarayıcınızı açamadı. Aşağıdaki giriş bağlantısını kopyalayıp kendiniz açın, ardından sizi yönlendirdiği bağlantıyı (\"${prefix}\" ile başlar) kopyalayıp buraya yapıştırın.",
-      "copyLoginLink": "Giriş bağlantısını kopyala",
-      "pastedLinkLabel": "Bağlantıyı buraya yapıştırın",
-      "finishLogin": "Girişi Tamamla",
-      "pastedLinkNotARedirect": "Bu giriş bağlantısı değil — \"${prefix}\" ile başlamalı.",
-      "pastedLinkWrongLogin": "Bu bağlantı farklı bir giriş denemesine ait. Bu sayfayı kapatıp yeniden bağlanın.",
-      "pastedLinkNoCode": "Bu bağlantıda giriş kodu yok. Önce girişi tamamlayın, ardından sizi yönlendirdiği bağlantıyı kopyalayın.",
-      "pastedLinkMalformed": "Bu bağlantı kesik görünüyor. Tamamını kopyalayıp yeniden yapıştırın.",
       "relayLoginWaiting": "Girişi tamamlamanız bekleniyor — tamamladığınızda otomatik olarak devam edecek.",
       "loginNoResponse": "Bu cihaz henüz girişten yanıt almadı. Tarayıcınızda zaten tamamladıysanız iptal edip yeniden bağlanmayı deneyin.",
       "relayLoginNotOpened": "Ham2K Logger tarayıcınızı otomatik olarak açamadı. Giriş sayfasını kendiniz açmak için aşağıdaki düğmeyi kullanın.",
@@ -2004,10 +1979,8 @@
       "reportFailed": "Rapor gönderilmedi: ${error}",
       "troubleshootingNotes": "Sorun Giderme Notları",
       "mainVfo": "Ana VFO",
-      "useAsMainVfo": "Ana VFO olarak kullan",
       "serialPort": "Seri port",
       "serialPortDescription": "Radyonun CAT arayüzünün göründüğü port.",
-      "serialPortNone": "Seri port bulunamadı",
       "serialPortRequired": "Bir seri port seçin",
       "serialPortOrdinal": "port $n / $total",
       "serialPortSuggested": "önerilen",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "Bağlantı kesiliyor…",
       "statusError": "Bağlantı başarısız",
       "currentRadioSettings": "Mevcut radyo ayarları",
-      "voiceKeyerAvailable": "Ses keyer'ı: radyoda $count hafıza",
       "antennaBands": "Bantlar",
       "antennaType": "Anten türü",
       "antennaTypeRequired": "Bir anten türü seçin",
@@ -2526,7 +2498,6 @@
         "other": "${count} uzantı sunuluyor: ${keys}"
       },
       "extDevServerDisconnected": "Bağlı değil",
-      "extDevServerReconnect": "Açılışta yeniden bağlan",
       "extDevServerLastReload": "Son yeniden yükleme: ${key}, ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} uzantı derlenemiyor",
@@ -2650,7 +2621,6 @@
     "goHome": "Ana Sayfa",
     "goSettings": "Ayarlar",
     "goNewOperation": "Yeni operasyon",
-    "runTyped": "“${text}” çalıştır",
     "sectionSuggestions": "Deneyin",
     "lookingUp": "Çağrı işareti sorgulanıyor…",
     "blockedByPane": "Bir panel veya pencere açıkken komutlar kullanılamaz"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "ADIF QSO Notları",
     "adifCommentTemplate": "ADIF QSO Yorumları",
     "adifQslMessageTemplate": "ADIF QSL Mesajı",
-    "shared": "Ayarlar, bu dışa aktarma türünü kullanan her uzantıya uygulanır.",
-    "defaultTemplates": "Bu türün şablonlarını düzenlemek için Özel şablonlar'ı açın."
+    "shared": "Ayarlar, bu dışa aktarma türünü kullanan her uzantıya uygulanır."
   },
   "templateEditor": {
     "previewLabel": "Önizleme:",

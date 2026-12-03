@@ -11,9 +11,9 @@
 ///   distributed, and carries none of the update planes. This is the
 ///   **default**: a public checkout has no `app_dist/`, so it can only ever
 ///   resolve `dev`.
-/// - [next] — the official pre-release edition (§2.5), branded "Ham2K Logger
-///   Next".
-/// - [prod] — the official stable edition, branded "Ham2K Logger".
+/// - [next] — the official pre-release edition (§2.5), branded "Power Logger
+///   (Next)".
+/// - [prod] — the official stable edition, branded "Power Logger".
 ///
 /// The native identity/name are set per-platform at build time (§8); this
 /// enum is how Dart code keys off the same switch — for branding and, later,
@@ -28,7 +28,7 @@ enum Edition {
   bool get isOfficial => this != Edition.dev;
 
   /// A short human label for the edition, or `null` for [prod] (the plain
-  /// "Ham2K Logger", which needs no qualifier). Used to distinguish builds in
+  /// "Power Logger", which needs no qualifier). Used to distinguish builds in
   /// the UI — e.g. the About screen's version details.
   String? get label => switch (this) {
     Edition.dev => 'Dev',
@@ -36,16 +36,18 @@ enum Edition {
     Edition.prod => null,
   };
 
-  /// The full product brand — the installed app name and the base of every
-  /// downloadable-artifact name (§2.2/§2.6): "Ham2K Logger", "Ham2K Logger
-  /// (Next)", or "Ham2K Logger (Dev)". The non-prod editions carry a
-  /// parenthesised qualifier; prod has none. The Inno installer
-  /// (app/windows/installer/ham2k-logger.iss) hardcodes the same mapping since
-  /// it can't import Dart — keep the two in sync.
+  /// The full product brand — the base of every downloadable-artifact name
+  /// (§2.2/§2.6): "Ham2K Power Logger", "Ham2K Power Logger (Next)", or
+  /// "Ham2K Power Logger (Dev)". The non-prod editions carry a parenthesised
+  /// qualifier; prod has none. A downloaded file sits in a folder with no
+  /// icon beside it, so it keeps the "Ham2K" the installed app's name drops.
+  /// The Inno installer (app/windows/installer/ham2k-logger.iss) builds the
+  /// same name from its AppName since it can't import Dart — keep the two in
+  /// sync.
   String get productName => switch (this) {
-    Edition.prod => 'Ham2K Logger',
-    Edition.next => 'Ham2K Logger (Next)',
-    Edition.dev => 'Ham2K Logger (Dev)',
+    Edition.prod => 'Ham2K Power Logger',
+    Edition.next => 'Ham2K Power Logger (Next)',
+    Edition.dev => 'Ham2K Power Logger (Dev)',
   };
 }
 

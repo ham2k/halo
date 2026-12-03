@@ -16,8 +16,6 @@
     "collapse": "Comprimi"
   },
   "onboarding": {
-    "welcomeTitle": "Benvenuto in Ham2K Portable Logger!",
-    "welcomeTitleDesktop": "Benvenuto in Ham2K Power Logger!",
     "welcomeBody": "Abbiamo alcune domande per adattarci meglio alle tue esigenze.",
     "skip": "Salta",
     "continue": "Continua",
@@ -100,7 +98,6 @@
     "installAction": "Installa",
     "updateAction": "Aggiorna",
     "installFailed": "Impossibile installare l'estensione",
-    "installedBadge": "Installata",
     "uninstallAction": "Rimuovi",
     "uninstallTitle": "Rimuovere ${name}?",
     "uninstallBody": "Questa estensione e le sue impostazioni verranno rimosse. I tuoi log resteranno intatti.",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} ha risposto ${status} per questa estensione.",
     "downloadTooLarge": "Il download è troppo grande per essere un'estensione.",
     "downloadNotSecure": "Il download è stato reindirizzato a un indirizzo non sicuro.",
-    "catalogSection": "Catalogo",
     "catalogLoading": "Caricamento del catalogo…",
     "catalogUnreachable": "Catalogo non raggiungibile",
     "builtIn": "Integrata",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "Altre disponibili (${count})"
   },
   "home": {
-    "title": "Logger Portatile",
     "newOperation": "Nuova operazione",
     "stationCallsign": "Nominativo di stazione",
     "titleOptional": "Titolo (opzionale)",
@@ -459,11 +454,8 @@
       "panelTitle": "Postazioni",
       "panelDescription": "Cosa sta registrando in questo momento ogni postazione operativa che condivide questa operazione."
     },
-    "stationCallsignNone": "Nessun nominativo di stazione",
-    "titleNone": "Nessun titolo",
     "deleteOperation": "Elimina operazione",
     "loggingControlsStale": "I campi dell'attività potrebbero non essere aggiornati — riapri l'operazione per aggiornarli",
-    "locationNone": "Non impostata",
     "generalOperation": "Operazione Generale",
     "titleFor": "per ${value}",
     "titleAt": "a ${value}",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "Mostra numeri QSO",
       "lookupAllQsos": "Cerca tutti i QSO",
       "loggingSettingsTitle": "Impostazioni di Logging",
-      "mapSettingsTitle": "Impostazioni Mappa",
       "actionsSection": "Azioni"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "Quel dispositivo non accetta connessioni — controlla il suo firewall.",
         "remoteScreenNoLan": "Gli schermi sono condivisi solo sulla rete locale, non via Bluetooth.",
         "remoteScreenRefused": "Quel dispositivo non ha voluto condividere questo schermo.",
-        "remoteScreenSettings": "Impostazioni pannello",
         "remoteScreenAdjust": "Regola Vista",
         "remoteScreenDetail": "Dettaglio",
         "remoteScreenDetailStandard": "Standard",
@@ -764,7 +754,6 @@
       "noOptions": "Nessun formato di esportazione disponibile (le estensioni si stanno ancora avviando?)",
       "nothingLogged": "Ancora niente da esportare — questa operazione non ha QSO.",
       "share": "Condividi",
-      "nothingSelected": "Nessuna selezione",
       "saveFiles": {
         "one": "Salva ${n} file",
         "other": "Salva ${n} file"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "Statistiche dell'operazione",
     "scoring": "Punteggio",
-    "dxccEntities": "Entità DXCC",
-    "statesWorked": "Stati",
-    "provincesWorked": "Province",
     "duplicates": "Duplicati"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "Velocità del keyer",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "Messaggi del Keyer CW",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n s",
         "emptyOnRadio": "Vuota",
         "notMeasured": "Durata sconosciuta",
-        "playButton": "Riproduci",
         "recordButton": "Registra",
         "stopButton": "Stop",
         "repeat": "Ripeti Messaggio 1",
@@ -1936,15 +1920,6 @@
       "loginFailed": "Accesso non riuscito: ${error}",
       "lookupFailed": "Gli account non sono disponibili al momento — riprova tra un momento",
       "browserLoginTitle": "Completa l'accesso con il tuo browser web",
-      "browserLoginSteps": "Al termine, il browser proverà ad aprire un link che inizia con \"${prefix}\". Probabilmente sul tuo computer non c'è nulla registrato per aprirlo, quindi copia quel link (dalla barra degli indirizzi, o dalla pagina di errore mostrata dal browser) e incollalo qui.",
-      "browserLoginNotOpened": "Ham2K Logger non è riuscito ad aprire il browser. Copia il link di accesso qui sotto e aprilo tu, poi copia il link a cui ti rimanda (inizia con \"${prefix}\") e incollalo qui.",
-      "copyLoginLink": "Copia link di accesso",
-      "pastedLinkLabel": "Incolla qui il link",
-      "finishLogin": "Completa l'accesso",
-      "pastedLinkNotARedirect": "Non è il link di accesso — dovrebbe iniziare con \"${prefix}\".",
-      "pastedLinkWrongLogin": "Quel link appartiene a un altro tentativo di accesso. Chiudi questa pagina e connettiti di nuovo.",
-      "pastedLinkNoCode": "Quel link non contiene un codice di accesso. Completa prima l'accesso, poi copia il link a cui ti rimanda.",
-      "pastedLinkMalformed": "Quel link sembra troncato. Copialo per intero e incollalo di nuovo.",
       "relayLoginWaiting": "In attesa che tu completi l'accesso — proseguirà automaticamente quando avrai finito.",
       "loginNoResponse": "Questo dispositivo non ha ancora ricevuto risposta dall'accesso. Se hai già completato nel browser, annulla e prova a connetterti di nuovo.",
       "relayLoginNotOpened": "Ham2K Logger non è riuscito ad aprire il browser automaticamente. Usa il pulsante qui sotto per aprire tu la pagina di accesso.",
@@ -2004,10 +1979,8 @@
       "reportFailed": "La segnalazione non è stata inviata: ${error}",
       "troubleshootingNotes": "Note per la risoluzione dei problemi",
       "mainVfo": "VFO principale",
-      "useAsMainVfo": "Usa come VFO principale",
       "serialPort": "Porta seriale",
       "serialPortDescription": "La porta su cui appare l'interfaccia CAT della radio.",
-      "serialPortNone": "Nessuna porta seriale trovata",
       "serialPortRequired": "Scegli una porta seriale",
       "serialPortOrdinal": "porta $n di $total",
       "serialPortSuggested": "suggerita",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "Disconnessione in corso…",
       "statusError": "Connessione non riuscita",
       "currentRadioSettings": "Impostazioni attuali della radio",
-      "voiceKeyerAvailable": "Keyer vocale: $count memorie nella radio",
       "antennaBands": "Bande",
       "antennaType": "Tipo di antenna",
       "antennaTypeRequired": "Scegli un tipo di antenna",
@@ -2526,7 +2498,6 @@
         "other": "Fornisce ${count} estensioni: ${keys}"
       },
       "extDevServerDisconnected": "Non connesso",
-      "extDevServerReconnect": "Riconnetti all'avvio",
       "extDevServerLastReload": "Ultimo ricaricamento: ${key} alle ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} estensione con errori di build",
@@ -2650,7 +2621,6 @@
     "goHome": "Home",
     "goSettings": "Impostazioni",
     "goNewOperation": "Nuova operazione",
-    "runTyped": "Esegui “${text}”",
     "sectionSuggestions": "Prova",
     "lookingUp": "Ricerca del nominativo in corso…",
     "blockedByPane": "Impossibile usare i comandi mentre è aperto un pannello o una finestra di dialogo"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "Note ADIF QSO",
     "adifCommentTemplate": "Commenti ADIF QSO",
     "adifQslMessageTemplate": "Messaggio QSL ADIF",
-    "shared": "Le impostazioni si applicano a ogni estensione che usa questo tipo di esportazione.",
-    "defaultTemplates": "Attiva Modelli personalizzati per modificare i modelli di questo tipo."
+    "shared": "Le impostazioni si applicano a ogni estensione che usa questo tipo di esportazione."
   },
   "templateEditor": {
     "previewLabel": "Anteprima:",

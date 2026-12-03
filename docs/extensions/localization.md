@@ -49,9 +49,9 @@ that needs interpolation. Use it for a word the app already has (a band, a
 mode family, "Settings") rather than shipping your own copy of it, and never
 rely on it: a key can go away with an app release.
 
-`ctx.appName` is the app's name on this platform ("Ham2K Logger" on desktop,
-"Ham2K Portable Logger" on mobile). Use it wherever you identify the app to
-a service or a file, such as a spot's `source` or an ADIF `PROGRAMID`.
+`ctx.appName` is the name the app gives other software, "Ham2K Logger" on
+every platform and edition. Use it wherever you identify the app to a
+service or a file, such as a spot's `source` or an ADIF `PROGRAMID`.
 
 ## Numbers
 

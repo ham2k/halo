@@ -46,7 +46,7 @@ void main() {
       connection.receive(both.sublist(0, 10));
       connection.receive(both.sublist(10, 50));
       connection.receive(both.sublist(50));
-      expect(sent.map(replyText), ['14074000', 'HaLo']);
+      expect(sent.map(replyText), ['14074000', 'Power Logger']);
     });
 
     test('a length no frame could have hangs up, quietly — bad input from the network is not a bug here', () {

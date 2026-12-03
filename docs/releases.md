@@ -404,8 +404,8 @@ data and settings:
 | Edition | Identity (all platforms) | Signed & distributed? | Update planes |
 |---------|--------------------------|-----------------------|---------------|
 | **Dev** | `com.ham2k.logger.dev` | Locally: no (ad-hoc). In CD: **yes** — signed like the others | Shorebird (own app); no appcast / extension OTA |
-| **Ham2K Logger Next** (pre-release) | `com.ham2k.logger.next` | Yes — official | Binary + Shorebird + extension OTA (own feeds) |
-| **Ham2K Logger** (stable) | `com.ham2k.logger.prod` | Yes — official | Binary + Shorebird + extension OTA (own feeds) |
+| **Ham2K Power Logger (Next)** (pre-release) | `com.ham2k.logger.next` | Yes — official | Binary + Shorebird + extension OTA (own feeds) |
+| **Ham2K Power Logger** (stable) | `com.ham2k.logger.prod` | Yes — official | Binary + Shorebird + extension OTA (own feeds) |
 
 - **Dev** is the build-it-yourself edition — for quick tests by agents or the
   maintainers, and for anyone who wants to run HaLo in their own environment.
@@ -457,13 +457,23 @@ update feeds to contact follow the same switch. A public checkout can only resol
 
 Each platform reads the same `HALO_EDITION` through its own native idiom, and each
 carries a per-edition app icon plus a display name (the name sits beside the icon,
-so it drops the "Ham2K" prefix — "Power Logger" on macOS, Linux and the web,
-"Portable Logger" on iOS and Android — with the edition suffix `" (Dev)"` /
-`" Next"` / none). **Windows still says "Windows Logger"**, alone among them:
-`flutter_secure_storage_windows` derives its folder from the exe's own
-`ProductName` version resource (`%APPDATA%\<CompanyName>\<ProductName>`), so
-renaming it orphans an installed operator's stored credentials and needs a
-one-time migration rather than an edit:
+so it drops the "Ham2K" prefix — "Power Logger" on Windows, Linux and the web,
+the one word "Logger" under a phone icon — with the edition suffix `" (Dev)"` /
+`" (Next)"` / none). Where no icon stands beside the name — the longer name iOS
+and Android show in Settings, every downloadable artifact (§2.2) — it is
+"Ham2K Power Logger" with the same suffix, and so is the macOS app, whose name
+is also its file name in /Applications.
+
+On Windows that name is also the exe's `ProductName` version resource, from
+which `flutter_secure_storage_windows` derives the folder holding the operator's
+stored credentials (`%APPDATA%\<CompanyName>\<ProductName>`). The editions were
+"Windows Logger" there before they were "Power Logger", so the app moves that
+folder to the new name at startup (`app_storage.dart`'s
+`migrateRenamedSupportDirectory`), while the window-placement registry key keeps
+the old name (`HALO_REGISTRY_NAME`). A launch that runs while the move is stuck
+behind a locked file starts a new secrets file of its own, so where both exist
+the move merges them, the old file's entries winning. Changing the name again
+needs the same move.
 
 | Platform | Edition switch | Icon selection |
 |---|---|---|

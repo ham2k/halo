@@ -43,18 +43,28 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # counterpart of the macOS/iOS HALO_EDITION seam. Drives the product name
 # (window title + VERSIONINFO) and the app icon, via the generated
 # halo_edition.h that both main.cpp and Runner.rc include.
+#
+# HALO_PRODUCT_NAME also names the directory flutter_secure_storage_windows
+# keeps account secrets in, so changing it moves them: app_storage.dart's
+# migrateRenamedSupportDirectory carries them from the previous name, and
+# the installer's AppName repeats it. HALO_REGISTRY_NAME is the name before
+# Power Logger, kept as the window-placement registry key so an upgrade
+# opens where the window was.
 if(DEFINED ENV{HALO_EDITION} AND NOT "$ENV{HALO_EDITION}" STREQUAL "")
   set(HALO_EDITION "$ENV{HALO_EDITION}")
 else()
   set(HALO_EDITION "dev")
 endif()
 if(HALO_EDITION STREQUAL "prod")
-  set(HALO_PRODUCT_NAME "Windows Logger")
+  set(HALO_PRODUCT_NAME "Power Logger")
+  set(HALO_REGISTRY_NAME "Windows Logger")
 elseif(HALO_EDITION STREQUAL "next")
-  set(HALO_PRODUCT_NAME "Windows Logger Next")
+  set(HALO_PRODUCT_NAME "Power Logger (Next)")
+  set(HALO_REGISTRY_NAME "Windows Logger Next")
 else()
   set(HALO_EDITION "dev")
-  set(HALO_PRODUCT_NAME "Windows Logger (Dev)")
+  set(HALO_PRODUCT_NAME "Power Logger (Dev)")
+  set(HALO_REGISTRY_NAME "Windows Logger (Dev)")
 endif()
 set(HALO_APP_ICON_FILE "app_icon-${HALO_EDITION}.ico")
 configure_file(

@@ -1,6 +1,6 @@
 # Ham2K Logger Project Rules & Guidelines
 
-This is a multi-platform app for Amateur Radio Logging, called "Ham2K Logger" (or "HaLo" for short). On desktop versions it identifies itself as "Ham2K Logger" while on mobile versions it uses "Ham2K Portable Logger".
+This is a multi-platform app for Amateur Radio Logging, called "Ham2K Logger" (or "HaLo" for short) inside the project. Users know it as "Ham2K Power Logger" on every platform and never see "HaLo": a user-facing string calls it "this app" or "Ham2K Power Logger", as [user-interface.md](../docs/design/user-interface.md)'s *Referring to the app* says.
 
 
 ## Design & Architecture

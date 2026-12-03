@@ -718,7 +718,7 @@ older than the feature; call the optional reads as `ctx.getSpots?.()`.
 | `online` | Whether the device has a network connection. For an operation without assistance, every lookup runs with it false |
 | `developerMode?` | Whether developer options are on |
 | `locale?` | The app's active language: `en`, `es`, … |
-| `appName?` | "Ham2K Logger" on desktop, "Ham2K Portable Logger" on mobile |
+| `appName?` | "Ham2K Logger", on every platform and edition |
 | `edition?` | `dev`, `next` or `prod` |
 | `distanceUnits?` | `kilometers` or `miles` |
 | `decimalSeparator?`, `groupingSeparator?` | What the operator writes numbers with; [Text and locale](localization.md#numbers) |

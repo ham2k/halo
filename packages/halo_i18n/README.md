@@ -30,7 +30,9 @@ back.
 
 ## Editing a string
 
-Change `en.i18n.json`, then regenerate from the repository root:
+Change `en.i18n.json`, then regenerate from the repository root. A string
+that mentions the app calls it "this app" or "Ham2K Power Logger", never
+"HaLo" ([user-interface.md](../../docs/design/user-interface.md#referring-to-the-app)).
 
 ```sh
 mise run strings

@@ -92,7 +92,7 @@ Future<void> _unmount(WidgetTester tester) async {
 }
 
 /// Room for every row: the list builds only what is on screen, and the
-/// QSOs Heard band sits below the integrations and the extensions offered.
+/// Listening for QSOs band sits below the integrations and the extensions offered.
 void _tall(WidgetTester tester) {
   tester.view.physicalSize = const Size(800, 3000);
   tester.view.devicePixelRatio = 1;
@@ -117,7 +117,7 @@ Future<Operation> _openWith(WidgetTester tester, HaLoHarness h, List<String> on)
 void main() {
   // Contacts the app's own WSJT-X listener held, with no WSJT-X extension to
   // list them under, are still the operator's to add or discard.
-  testWidgets("a listener no longer listed has its QSOs under a QSOs Heard band, pinned over them", (tester) async {
+  testWidgets("a listener no longer listed has its QSOs under the Listening for QSOs band, pinned over them", (tester) async {
     _tall(tester);
     final h = await makeHaLoServices();
     final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;

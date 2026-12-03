@@ -18,13 +18,13 @@ void main() {
 
   group('fullName (human-facing; CI appends descriptor/ext)', () {
     test('carries the (Edition) qualifier + build for a pre-release', () {
-      expect(fullName(edition: Edition.next, version: alpha1, build: 73), 'Ham2K Logger (Next) 26.8.1-alpha1 (73)');
-      expect(fullName(edition: Edition.dev, version: alpha1, build: 73), 'Ham2K Logger (Dev) 26.8.1-alpha1 (73)');
+      expect(fullName(edition: Edition.next, version: alpha1, build: 73), 'Ham2K Power Logger (Next) 26.8.1-alpha1 (73)');
+      expect(fullName(edition: Edition.dev, version: alpha1, build: 73), 'Ham2K Power Logger (Dev) 26.8.1-alpha1 (73)');
     });
 
     test('drops the qualifier and the build for a stable (prod) release', () {
-      // e.g. the final artifact "Ham2K Logger 26.8.2 macOS.zip".
-      expect(fullName(edition: Edition.prod, version: stable, build: 200), 'Ham2K Logger 26.8.2');
+      // e.g. the final artifact "Ham2K Power Logger 26.8.2 macOS.zip".
+      expect(fullName(edition: Edition.prod, version: stable, build: 200), 'Ham2K Power Logger 26.8.2');
     });
   });
 }

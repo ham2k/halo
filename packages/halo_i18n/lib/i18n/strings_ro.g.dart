@@ -111,8 +111,6 @@ class _Translations$onboarding$ro extends Translations$onboarding$en {
 	final TranslationsRo _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'Bun venit în Ham2K Portable Logger!';
-	@override String get welcomeTitleDesktop => 'Bun venit în Ham2K Power Logger!';
 	@override String get welcomeBody => 'Avem câteva întrebări care ne ajută să ne adaptăm mai bine nevoilor dvs.';
 	@override String get skip => 'Omite';
 	@override String get kContinue => 'Continuă';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$ro extends Translations$extensionsPanel$en {
 	@override String get installAction => 'Instalează';
 	@override String get updateAction => 'Actualizează';
 	@override String get installFailed => 'Extensia nu a putut fi instalată';
-	@override String get installedBadge => 'Instalată';
 	@override String get uninstallAction => 'Elimină';
 	@override String uninstallTitle({required Object name}) => 'Eliminați ${name}?';
 	@override String get uninstallBody => 'Această extensie și setările ei vor fi eliminate. Jurnalele dvs. rămân neatinse.';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$ro extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => '${source} a returnat ${status} pentru această extensie.';
 	@override String get downloadTooLarge => 'Descărcarea este mult prea mare pentru a fi o extensie.';
 	@override String get downloadNotSecure => 'Descărcarea a fost redirecționată către o adresă nesigură.';
-	@override String get catalogSection => 'Catalog';
 	@override String get catalogLoading => 'Se încarcă catalogul…';
 	@override String get catalogUnreachable => 'Catalogul nu poate fi accesat';
 	@override String get builtIn => 'Integrată';
@@ -329,7 +325,6 @@ class _Translations$home$ro extends Translations$home$en {
 	final TranslationsRo _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Jurnal Portabil';
 	@override String get newOperation => 'Operațiune nouă';
 	@override String get stationCallsign => 'Indicativul stației';
 	@override String get titleOptional => 'Titlu (opțional)';
@@ -415,11 +410,8 @@ class _Translations$operation$ro extends Translations$operation$en {
 	@override String get deletedReadOnly => 'Această operațiune este ștearsă. Restaurați-o pentru a înregistra sau a face modificări.';
 	@override late final _Translations$operation$tabs$ro tabs = _Translations$operation$tabs$ro._(_root);
 	@override late final _Translations$operation$positions$ro positions = _Translations$operation$positions$ro._(_root);
-	@override String get stationCallsignNone => 'Fără indicativ de stație';
-	@override String get titleNone => 'Fără titlu';
 	@override String get deleteOperation => 'Șterge operațiunea';
 	@override String get loggingControlsStale => 'Câmpurile activităților pot fi neactualizate — redeschideți operațiunea pentru a le reîmprospăta';
-	@override String get locationNone => 'Nesetată';
 	@override String get generalOperation => 'Operațiune generală';
 	@override String titleFor({required Object value}) => 'pentru ${value}';
 	@override String titleAt({required Object value}) => 'la ${value}';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$ro extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Statistici operațiune';
 	@override String get scoring => 'Punctaj';
-	@override String get dxccEntities => 'Entități DXCC';
-	@override String get statesWorked => 'State';
-	@override String get provincesWorked => 'Provincii';
 	@override String get duplicates => 'Duplicate';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$ro extends Translations$commandDialog$en {
 	@override String get goHome => 'Acasă';
 	@override String get goSettings => 'Setări';
 	@override String get goNewOperation => 'Operațiune nouă';
-	@override String runTyped({required Object text}) => 'Rulează „${text}”';
 	@override String get sectionSuggestions => 'Încercați';
 	@override String get lookingUp => 'Se caută indicativul…';
 	@override String get blockedByPane => 'Comenzile nu pot fi folosite cât timp un panou sau un dialog este deschis';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$ro extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'Comentarii ADIF QSO';
 	@override String get adifQslMessageTemplate => 'Mesaj ADIF QSL';
 	@override String get shared => 'Setările se aplică fiecărei extensii care folosește acest tip de export.';
-	@override String get defaultTemplates => 'Activați Șabloane personalizate pentru a edita șabloanele acestui tip.';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$ro extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'Afișează numerele QSO';
 	@override String get lookupAllQsos => 'Caută toate QSO-urile';
 	@override String get loggingSettingsTitle => 'Setări de înregistrare';
-	@override String get mapSettingsTitle => 'Setări hartă';
 	@override String get actionsSection => 'Acțiuni';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$ro extends Translations$operation$export$en
 	@override String get noOptions => 'Niciun format de export disponibil (mediul de extensii încă pornește?)';
 	@override String get nothingLogged => 'Nimic de exportat încă — această operațiune nu are QSO-uri.';
 	@override String get share => 'Partajează';
-	@override String get nothingSelected => 'Nimic selectat';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(count,
 		one: 'Salvează ${n} fișier',
 		other: 'Salvează ${n} fișiere',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$ro extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => 'Autentificarea a eșuat: ${error}';
 	@override String get lookupFailed => 'Conturile nu sunt disponibile acum — încercați din nou peste un moment';
 	@override String get browserLoginTitle => 'Finalizați autentificarea în browser';
-	@override String browserLoginSteps({required Object prefix}) => 'Când terminați, browserul va încerca să deschidă un link care începe cu "${prefix}". Cel mai probabil calculatorul dvs. nu are nimic înregistrat pentru a-l deschide, așa că copiați acel link (din bara de adrese sau din pagina de eroare afișată de browser) și lipiți-l aici.';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger nu a putut deschide browserul. Copiați linkul de autentificare de mai jos și deschideți-l singuri, apoi copiați linkul către care vă trimite (începe cu "${prefix}") și lipiți-l aici.';
-	@override String get copyLoginLink => 'Copiază linkul de autentificare';
-	@override String get pastedLinkLabel => 'Lipiți linkul aici';
-	@override String get finishLogin => 'Finalizează autentificarea';
-	@override String pastedLinkNotARedirect({required Object prefix}) => 'Acesta nu este linkul de autentificare — ar trebui să înceapă cu "${prefix}".';
-	@override String get pastedLinkWrongLogin => 'Acest link aparține altei încercări de autentificare. Închideți această pagină și conectați-vă din nou.';
-	@override String get pastedLinkNoCode => 'Acest link nu are cod de autentificare. Finalizați mai întâi autentificarea, apoi copiați linkul către care vă trimite.';
-	@override String get pastedLinkMalformed => 'Linkul pare trunchiat. Copiați-l integral și lipiți-l din nou.';
 	@override String get relayLoginWaiting => 'Se așteaptă finalizarea autentificării — procesul continuă automat după aceea.';
 	@override String get loginNoResponse => 'Acest dispozitiv nu a primit încă răspuns de la autentificare. Dacă ați terminat deja în browser, anulați și încercați din nou conectarea.';
 	@override String get relayLoginNotOpened => 'Ham2K Logger nu a putut deschide automat browserul. Folosiți butonul de mai jos pentru a deschide singuri pagina de autentificare.';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$ro extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => 'Raportul nu a fost trimis: ${error}';
 	@override String get troubleshootingNotes => 'Note de depanare';
 	@override String get mainVfo => 'VFO principal';
-	@override String get useAsMainVfo => 'Folosește ca VFO principal';
 	@override String get serialPort => 'Port serial';
 	@override String get serialPortDescription => 'Portul pe care apare interfața CAT a stației radio.';
-	@override String get serialPortNone => 'Nu s-au găsit porturi seriale';
 	@override String get serialPortRequired => 'Alegeți un port serial';
 	@override String serialPortOrdinal({required Object n, required Object total}) => 'portul ${n} din ${total}';
 	@override String get serialPortSuggested => 'sugerat';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$ro extends Translations$settings$station$en
 	@override String get statusDisconnecting => 'Se deconectează…';
 	@override String get statusError => 'Conectarea a eșuat';
 	@override String get currentRadioSettings => 'Setările curente ale stației';
-	@override String voiceKeyerAvailable({required Object count}) => 'Keyer vocal: ${count} memorii în stație';
 	@override String get antennaBands => 'Benzi';
 	@override String get antennaType => 'Tip de antenă';
 	@override String get antennaTypeRequired => 'Alegeți un tip de antenă';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$ro extends Translations$settings$develope
 		other: 'Se servesc ${count} extensii: ${keys}',
 	);
 	@override String get extDevServerDisconnected => 'Neconectat';
-	@override String get extDevServerReconnect => 'Reconectare la pornire';
 	@override String extDevServerLastReload({required Object key, required Object time}) => 'Ultima reîncărcare: ${key} la ${time}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(count,
 		one: '${count} extensie nu se compilează',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$ro extends Translations$operation$la
 	@override String get remoteScreenNoListener => 'Acel dispozitiv nu poate accepta conexiuni — verificați-i firewall-ul.';
 	@override String get remoteScreenNoLan => 'Ecranele se partajează doar prin rețeaua locală, nu prin Bluetooth.';
 	@override String get remoteScreenRefused => 'Acel dispozitiv a refuzat să partajeze acest ecran.';
-	@override String get remoteScreenSettings => 'Setări panou';
 	@override String get remoteScreenAdjust => 'Ajustare vizualizare';
 	@override String get remoteScreenDetail => 'Detaliu';
 	@override String get remoteScreenDetailStandard => 'Standard';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$ro extends Translations$settings$r
 	@override String get title => 'Viteza keyer-ului';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$ro extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n} s';
 	@override String get emptyOnRadio => 'Goală';
 	@override String get notMeasured => 'Durată necunoscută';
-	@override String get playButton => 'Redă';
 	@override String get recordButton => 'Înregistrează';
 	@override String get stopButton => 'Stop';
 	@override String get repeat => 'Repetă mesajul 1';
@@ -4416,8 +4385,6 @@ extension on TranslationsRo {
 			'common.copyDetails' => 'Copiază detaliile',
 			'common.expand' => 'Extinde',
 			'common.collapse' => 'Restrânge',
-			'onboarding.welcomeTitle' => 'Bun venit în Ham2K Portable Logger!',
-			'onboarding.welcomeTitleDesktop' => 'Bun venit în Ham2K Power Logger!',
 			'onboarding.welcomeBody' => 'Avem câteva întrebări care ne ajută să ne adaptăm mai bine nevoilor dvs.',
 			'onboarding.skip' => 'Omite',
 			'onboarding.kContinue' => 'Continuă',
@@ -4494,7 +4461,6 @@ extension on TranslationsRo {
 			'extensionsPanel.installAction' => 'Instalează',
 			'extensionsPanel.updateAction' => 'Actualizează',
 			'extensionsPanel.installFailed' => 'Extensia nu a putut fi instalată',
-			'extensionsPanel.installedBadge' => 'Instalată',
 			'extensionsPanel.uninstallAction' => 'Elimină',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => 'Eliminați ${name}?',
 			'extensionsPanel.uninstallBody' => 'Această extensie și setările ei vor fi eliminate. Jurnalele dvs. rămân neatinse.',
@@ -4511,7 +4477,6 @@ extension on TranslationsRo {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} a returnat ${status} pentru această extensie.',
 			'extensionsPanel.downloadTooLarge' => 'Descărcarea este mult prea mare pentru a fi o extensie.',
 			'extensionsPanel.downloadNotSecure' => 'Descărcarea a fost redirecționată către o adresă nesigură.',
-			'extensionsPanel.catalogSection' => 'Catalog',
 			'extensionsPanel.catalogLoading' => 'Se încarcă catalogul…',
 			'extensionsPanel.catalogUnreachable' => 'Catalogul nu poate fi accesat',
 			'extensionsPanel.builtIn' => 'Integrată',
@@ -4595,7 +4560,6 @@ extension on TranslationsRo {
 			'extensionsPanel.hookActivating' => ({required Object program}) => 'Activare ${program}',
 			'extensionsPanel.suggestedSection' => 'Sugerate',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => 'Mai multe disponibile (${count})',
-			'home.title' => 'Jurnal Portabil',
 			'home.newOperation' => 'Operațiune nouă',
 			'home.stationCallsign' => 'Indicativul stației',
 			'home.titleOptional' => 'Titlu (opțional)',
@@ -4785,11 +4749,8 @@ extension on TranslationsRo {
 			'operation.positions.nameIn' => ' în ',
 			'operation.positions.panelTitle' => 'Poziții',
 			'operation.positions.panelDescription' => 'Ce înregistrează chiar acum fiecare poziție de operare care partajează această operațiune.',
-			'operation.stationCallsignNone' => 'Fără indicativ de stație',
-			'operation.titleNone' => 'Fără titlu',
 			'operation.deleteOperation' => 'Șterge operațiunea',
 			'operation.loggingControlsStale' => 'Câmpurile activităților pot fi neactualizate — redeschideți operațiunea pentru a le reîmprospăta',
-			'operation.locationNone' => 'Nesetată',
 			'operation.generalOperation' => 'Operațiune generală',
 			'operation.titleFor' => ({required Object value}) => 'pentru ${value}',
 			'operation.titleAt' => ({required Object value}) => 'la ${value}',
@@ -4803,7 +4764,6 @@ extension on TranslationsRo {
 			'operation.menu.showQsoNumbers' => 'Afișează numerele QSO',
 			'operation.menu.lookupAllQsos' => 'Caută toate QSO-urile',
 			'operation.menu.loggingSettingsTitle' => 'Setări de înregistrare',
-			'operation.menu.mapSettingsTitle' => 'Setări hartă',
 			'operation.menu.actionsSection' => 'Acțiuni',
 			'operation.layout.title' => 'Adaugă un panou',
 			'operation.layout.availableSection' => 'Panouri disponibile',
@@ -4914,8 +4874,6 @@ extension on TranslationsRo {
 			'operation.layout.panelRenderRetry' => 'Încercați din nou',
 			'operation.layout.panelActionFailed' => 'Acțiunea panoului a eșuat. Încercați din nou.',
 			'operation.layout.panels.loggingDescription' => 'Jurnalul și câmpurile de introducere',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => 'Ce știm despre stația lucrată',
 			'operation.layout.panels.spotsDescription' => 'Spoturi din clustere și programe de activitate',
 			'operation.layout.panels.mapDescription' => 'Unde se află contactele',
@@ -4925,6 +4883,8 @@ extension on TranslationsRo {
 			'operation.layout.panels.summariesReset' => 'Afișează tot',
 			'operation.layout.panels.summariesAllHidden' => 'Toate secțiunile sunt ascunse. Alegeți-le pe cele de afișat în setările acestui panou.',
 			'operation.layout.panels.clockDescription' => 'Un cadran de ceas, în orice fus orar',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => 'Cadran',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => 'Analogic',
@@ -5002,7 +4962,6 @@ extension on TranslationsRo {
 			'operation.layout.panels.remoteScreenNoListener' => 'Acel dispozitiv nu poate accepta conexiuni — verificați-i firewall-ul.',
 			'operation.layout.panels.remoteScreenNoLan' => 'Ecranele se partajează doar prin rețeaua locală, nu prin Bluetooth.',
 			'operation.layout.panels.remoteScreenRefused' => 'Acel dispozitiv a refuzat să partajeze acest ecran.',
-			'operation.layout.panels.remoteScreenSettings' => 'Setări panou',
 			'operation.layout.panels.remoteScreenAdjust' => 'Ajustare vizualizare',
 			'operation.layout.panels.remoteScreenDetail' => 'Detaliu',
 			'operation.layout.panels.remoteScreenDetailStandard' => 'Standard',
@@ -5072,7 +5031,6 @@ extension on TranslationsRo {
 			'operation.export.noOptions' => 'Niciun format de export disponibil (mediul de extensii încă pornește?)',
 			'operation.export.nothingLogged' => 'Nimic de exportat încă — această operațiune nu are QSO-uri.',
 			'operation.export.share' => 'Partajează',
-			'operation.export.nothingSelected' => 'Nimic selectat',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(count, one: 'Salvează ${n} fișier', other: 'Salvează ${n} fișiere', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(count, one: 'Partajează ${n} fișier', other: 'Partajează ${n} fișiere', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(count, one: 'Exportă ${n} fișier', other: 'Exportă ${n} fișiere', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsRo {
 			'loggingControls.info.noticeShortGrid' => 'Grila e prea scurtă',
 			'formChrome.untitled' => '(fără titlu)',
 			'formChrome.showMore' => 'Arată mai multe',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => 'Afișează tot',
 			'formChrome.showFewer' => 'Arată mai puține',
 			'formChrome.defaults' => 'Setări implicite',
@@ -5441,6 +5397,8 @@ extension on TranslationsRo {
 			'formChrome.manage' => 'Gestionează',
 			'formChrome.connect' => 'Conectează',
 			'formChrome.formTitle' => 'Formular',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => 'Adaugă ${label}',
 			'formChrome.editItem' => ({required Object label}) => 'Editează ${label}',
 			'formChrome.multiselectStatus' => ({required Object shown, required Object total, required Object selected}) => 'Se afișează ${shown} din ${total} (${selected} selectate)',
@@ -5488,9 +5446,6 @@ extension on TranslationsRo {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} QSO-uri anterioare',
 			'loggingPanel.stats' => 'Statistici operațiune',
 			'loggingPanel.scoring' => 'Punctaj',
-			'loggingPanel.dxccEntities' => 'Entități DXCC',
-			'loggingPanel.statesWorked' => 'State',
-			'loggingPanel.provincesWorked' => 'Provincii',
 			'loggingPanel.duplicates' => 'Duplicate',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => 'Arată imaginea',
@@ -5699,7 +5654,6 @@ extension on TranslationsRo {
 			'settings.radio.keyerSpeed.title' => 'Viteza keyer-ului',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'Mesaje keyer CW',
 			'settings.radio.cwMessages.notSupported' => 'Stația radio curentă nu acceptă manipulare CW',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsRo {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => 'Goală',
 			'settings.radio.voiceMessages.notMeasured' => 'Durată necunoscută',
-			'settings.radio.voiceMessages.playButton' => 'Redă',
 			'settings.radio.voiceMessages.recordButton' => 'Înregistrează',
 			'settings.radio.voiceMessages.stopButton' => 'Stop',
 			'settings.radio.voiceMessages.repeat' => 'Repetă mesajul 1',
@@ -5942,8 +5895,6 @@ extension on TranslationsRo {
 			'settings.peers.screenUnsupportedVersion' => 'Partajarea ecranului necesită macOS 12.3 sau mai nou. Acest dispozitiv poate totuși afișa un ecran partajat de altul.',
 			'settings.peers.screenNeedsPermission' => 'macOS are nevoie de permisiunea dvs. de înregistrare a ecranului înainte ca această aplicație să poată partaja unul.',
 			'settings.peers.screenGrantPermission' => 'Cere permisiunea',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => 'Permiteți-o în System Settings la Privacy & Security → Screen Recording, apoi închideți și redeschideți aplicația — macOS anunță aplicația despre schimbare abia la următoarea pornire.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Partajare ecran: ${error}',
 			'settings.peers.screenChooseTitle' => 'Alegeți ce partajați',
@@ -5960,6 +5911,8 @@ extension on TranslationsRo {
 			'settings.developerMode' => 'Mod dezvoltator',
 			'settings.syncPanel.configuration' => 'Configurarea sincronizării',
 			'settings.syncPanel.enableTitle' => 'Sincronizare cu Ham2K Log Filer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => 'Se face backup și se sincronizează jurnalul pe toate dispozitivele',
 			'settings.syncPanel.disabledDescription' => 'Oprit — datele rămân doar pe acest dispozitiv',
 			'settings.syncPanel.syncing' => 'Se sincronizează',
@@ -6013,15 +5966,6 @@ extension on TranslationsRo {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Autentificarea a eșuat: ${error}',
 			'settings.accounts.lookupFailed' => 'Conturile nu sunt disponibile acum — încercați din nou peste un moment',
 			'settings.accounts.browserLoginTitle' => 'Finalizați autentificarea în browser',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => 'Când terminați, browserul va încerca să deschidă un link care începe cu "${prefix}". Cel mai probabil calculatorul dvs. nu are nimic înregistrat pentru a-l deschide, așa că copiați acel link (din bara de adrese sau din pagina de eroare afișată de browser) și lipiți-l aici.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger nu a putut deschide browserul. Copiați linkul de autentificare de mai jos și deschideți-l singuri, apoi copiați linkul către care vă trimite (începe cu "${prefix}") și lipiți-l aici.',
-			'settings.accounts.copyLoginLink' => 'Copiază linkul de autentificare',
-			'settings.accounts.pastedLinkLabel' => 'Lipiți linkul aici',
-			'settings.accounts.finishLogin' => 'Finalizează autentificarea',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'Acesta nu este linkul de autentificare — ar trebui să înceapă cu "${prefix}".',
-			'settings.accounts.pastedLinkWrongLogin' => 'Acest link aparține altei încercări de autentificare. Închideți această pagină și conectați-vă din nou.',
-			'settings.accounts.pastedLinkNoCode' => 'Acest link nu are cod de autentificare. Finalizați mai întâi autentificarea, apoi copiați linkul către care vă trimite.',
-			'settings.accounts.pastedLinkMalformed' => 'Linkul pare trunchiat. Copiați-l integral și lipiți-l din nou.',
 			'settings.accounts.relayLoginWaiting' => 'Se așteaptă finalizarea autentificării — procesul continuă automat după aceea.',
 			'settings.accounts.loginNoResponse' => 'Acest dispozitiv nu a primit încă răspuns de la autentificare. Dacă ați terminat deja în browser, anulați și încercați din nou conectarea.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger nu a putut deschide automat browserul. Folosiți butonul de mai jos pentru a deschide singuri pagina de autentificare.',
@@ -6079,10 +6023,8 @@ extension on TranslationsRo {
 			'settings.station.reportFailed' => ({required Object error}) => 'Raportul nu a fost trimis: ${error}',
 			'settings.station.troubleshootingNotes' => 'Note de depanare',
 			'settings.station.mainVfo' => 'VFO principal',
-			'settings.station.useAsMainVfo' => 'Folosește ca VFO principal',
 			'settings.station.serialPort' => 'Port serial',
 			'settings.station.serialPortDescription' => 'Portul pe care apare interfața CAT a stației radio.',
-			'settings.station.serialPortNone' => 'Nu s-au găsit porturi seriale',
 			'settings.station.serialPortRequired' => 'Alegeți un port serial',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'portul ${n} din ${total}',
 			'settings.station.serialPortSuggested' => 'sugerat',
@@ -6359,7 +6301,6 @@ extension on TranslationsRo {
 			'settings.station.statusDisconnecting' => 'Se deconectează…',
 			'settings.station.statusError' => 'Conectarea a eșuat',
 			'settings.station.currentRadioSettings' => 'Setările curente ale stației',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'Keyer vocal: ${count} memorii în stație',
 			'settings.station.antennaBands' => 'Benzi',
 			'settings.station.antennaType' => 'Tip de antenă',
 			'settings.station.antennaTypeRequired' => 'Alegeți un tip de antenă',
@@ -6456,8 +6397,6 @@ extension on TranslationsRo {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenă, ${radios} stații radio',
 			'settings.station.switchCommonPort' => 'Comun',
 			'settings.station.dcnAddress' => 'Adresa dispozitivului',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => 'Adresa setată pe comutatoarele DIP ale modulului. Un modul releu coaxial vine din fabrică setat pe 2.',
 			'settings.station.dcnAddressRequired' => 'Trebuie să fie o adresă de dispozitiv între 1 și 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Portul ${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsRo {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => 'Cât de des se întreabă rotorul încotro arată. Lăsați gol pentru ${fallback} ms.',
 			'settings.station.rotatorAxesRequired' => 'Alegeți pe ce axe se rotește rotorul',
 			'settings.station.rotatorRefused' => 'Controlerul a refuzat o comandă. Verificați că este setat în modul GS-232.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator răspunde doar după ce este configurat pentru asta, altfel nu spune absolut nimic:\n\n- **Activați UDP Control** din meniul Setup al PstRotator.\n- **Potriviți portul**: Communication → UDP Control Port, 12000 dacă nu a fost schimbat. PstRotator răspunde pe portul imediat următor (12001), care trebuie să fie liber pe acest dispozitiv.\n- **Conectați PstRotator la controlerul lui.** Până atunci, nu răspunde nimic prin UDP.\n- **Permiteți-l prin firewall** pe PC-ul care rulează PstRotator și pe acest dispozitiv, care ascultă răspunsurile.\n- **Pe un Mac, iPhone sau iPad**, Ham2K Logger are nevoie de acces la rețeaua locală (Settings → Privacy & Security → Local Network).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'Starea curentă: ${position}',
 			'settings.station.rotatorDisconnected' => 'deconectat',
@@ -6571,7 +6512,6 @@ extension on TranslationsRo {
 			'settings.developer.extDevServerConnecting' => 'Se conectează…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(count, one: 'Se servește ${count} extensie: ${keys}', other: 'Se servesc ${count} extensii: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => 'Neconectat',
-			'settings.developer.extDevServerReconnect' => 'Reconectare la pornire',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Ultima reîncărcare: ${key} la ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(count, one: '${count} extensie nu se compilează', other: '${count} extensii nu se compilează', ), 
 			'settings.developer.catalog' => 'Catalog de extensii',
@@ -6670,7 +6610,6 @@ extension on TranslationsRo {
 			'commandDialog.goHome' => 'Acasă',
 			'commandDialog.goSettings' => 'Setări',
 			'commandDialog.goNewOperation' => 'Operațiune nouă',
-			'commandDialog.runTyped' => ({required Object text}) => 'Rulează „${text}”',
 			'commandDialog.sectionSuggestions' => 'Încercați',
 			'commandDialog.lookingUp' => 'Se caută indicativul…',
 			'commandDialog.blockedByPane' => 'Comenzile nu pot fi folosite cât timp un panou sau un dialog este deschis',
@@ -6970,8 +6909,6 @@ extension on TranslationsRo {
 			'offline.retryInFlight' => 'Se încearcă deja — așteptați.',
 			'exportSettings.defaultsDescription' => 'Setări de bază pentru toate exporturile, cu șabloane separate de nume de fișier și titlu pentru activitățile de referință și alte activități. Fiecare tip de export poate avea propriile valori implicite sau setări personalizate.',
 			'exportSettings.referenceActivities' => 'Activități de referință',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => 'Alte activități',
 			'exportSettings.adifFields' => 'Câmpuri ADIF',
 			'exportSettings.loadFailed' => 'Setările de export nu au putut fi încărcate.',
@@ -6995,7 +6932,6 @@ extension on TranslationsRo {
 			'exportSettings.adifCommentTemplate' => 'Comentarii ADIF QSO',
 			'exportSettings.adifQslMessageTemplate' => 'Mesaj ADIF QSL',
 			'exportSettings.shared' => 'Setările se aplică fiecărei extensii care folosește acest tip de export.',
-			'exportSettings.defaultTemplates' => 'Activați Șabloane personalizate pentru a edita șabloanele acestui tip.',
 			'templateEditor.previewLabel' => 'Previzualizare:',
 			'templateEditor.reset' => 'Resetează',
 			'templateEditor.docs' => 'Documentație șabloane',
@@ -7003,6 +6939,8 @@ extension on TranslationsRo {
 			'templateEditor.reference' => 'Referință șabloane',
 			'templateEditor.attributes' => 'Atribute disponibile',
 			'templateEditor.filters' => 'Filtre',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => 'Controlul fluxului',
 			'templateEditor.unavailable' => 'Previzualizarea nu este disponibilă până când extensiile sunt pregătite.',
 			'templateEditor.empty' => '(rezultat gol)',

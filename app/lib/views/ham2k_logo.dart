@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The per-edition "HAM2K" **arc** wordmark (assets/images/ham2k-<edition>-
-// arc.svg) with the product name (halo_widgets' `ham2kProductName`: "Power
-// Logger", "Portable Logger") overlapping its lower-left — each word on its
+// arc.svg) with the product name (halo_widgets' `ham2kProductName`, "Power
+// Logger") overlapping its lower-left — each word on its
 // own line in bold RobotoSlab, black with a white outline and its own drop
 // shadow. The brand lockup used on the startup splash, the release/onboarding
 // overlays, and the About screen header. The compact home
@@ -164,8 +164,7 @@ class Ham2kBrandMark extends StatelessWidget {
     // so growing the name leaves the badge and the name's position put.
     final baseFontSize = logoWidth * 0.1785;
     final fontSize = baseFontSize * _titleSizeRatio + titleFontSizeDelta;
-    // Product names are two words ("Power Logger", "Portable Logger"); stack
-    // one word per line, left-aligned.
+    // The product name is two words; stack one word per line, left-aligned.
     final titleText = ham2kProductName.split(' ').join('\n');
     final titleStyle = TextStyle(
       fontFamily: 'RobotoSlab',

@@ -111,8 +111,6 @@ class _Translations$onboarding$cs extends Translations$onboarding$en {
 	final TranslationsCs _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'Vítá vás Ham2K Portable Logger!';
-	@override String get welcomeTitleDesktop => 'Vítá vás Ham2K Power Logger!';
 	@override String get welcomeBody => 'Máme několik otázek, které nám pomohou aplikaci přizpůsobit vašim potřebám.';
 	@override String get skip => 'Přeskočit';
 	@override String get kContinue => 'Pokračovat';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$cs extends Translations$extensionsPanel$en {
 	@override String get installAction => 'Instalovat';
 	@override String get updateAction => 'Aktualizovat';
 	@override String get installFailed => 'Toto rozšíření se nepodařilo nainstalovat';
-	@override String get installedBadge => 'Nainstalováno';
 	@override String get uninstallAction => 'Odebrat';
 	@override String uninstallTitle({required Object name}) => 'Odebrat ${name}?';
 	@override String get uninstallBody => 'Toto rozšíření a jeho nastavení budou odebrány. Vaše logy zůstanou nedotčené.';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$cs extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => '${source} vrátil pro toto rozšíření ${status}.';
 	@override String get downloadTooLarge => 'Stažený soubor je příliš velký na to, aby byl rozšířením.';
 	@override String get downloadNotSecure => 'Stahování bylo přesměrováno na nezabezpečené místo.';
-	@override String get catalogSection => 'Katalog';
 	@override String get catalogLoading => 'Načítání katalogu…';
 	@override String get catalogUnreachable => 'Katalog je nedostupný';
 	@override String get builtIn => 'Vestavěné';
@@ -329,7 +325,6 @@ class _Translations$home$cs extends Translations$home$en {
 	final TranslationsCs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Portable Logger';
 	@override String get newOperation => 'Nová aktivita';
 	@override String get stationCallsign => 'Volací značka stanice';
 	@override String get titleOptional => 'Název (nepovinné)';
@@ -415,11 +410,8 @@ class _Translations$operation$cs extends Translations$operation$en {
 	@override String get deletedReadOnly => 'Tato aktivita je smazaná. Chcete-li logovat nebo provádět změny, obnovte ji.';
 	@override late final _Translations$operation$tabs$cs tabs = _Translations$operation$tabs$cs._(_root);
 	@override late final _Translations$operation$positions$cs positions = _Translations$operation$positions$cs._(_root);
-	@override String get stationCallsignNone => 'Bez volací značky stanice';
-	@override String get titleNone => 'Bez názvu';
 	@override String get deleteOperation => 'Smazat aktivitu';
 	@override String get loggingControlsStale => 'Pole aktivačních programů mohou být zastaralá — obnovíte je znovuotevřením aktivity';
-	@override String get locationNone => 'Nenastaveno';
 	@override String get generalOperation => 'Obecná aktivita';
 	@override String titleFor({required Object value}) => 'pro ${value}';
 	@override String titleAt({required Object value}) => 'v ${value}';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$cs extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Statistiky aktivity';
 	@override String get scoring => 'Bodování';
-	@override String get dxccEntities => 'Entity DXCC';
-	@override String get statesWorked => 'Státy';
-	@override String get provincesWorked => 'Provincie';
 	@override String get duplicates => 'Duplicity';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$cs extends Translations$commandDialog$en {
 	@override String get goHome => 'Domů';
 	@override String get goSettings => 'Nastavení';
 	@override String get goNewOperation => 'Nová aktivita';
-	@override String runTyped({required Object text}) => 'Spustit „${text}“';
 	@override String get sectionSuggestions => 'Zkuste';
 	@override String get lookingUp => 'Vyhledávání značky…';
 	@override String get blockedByPane => 'Příkazy nelze používat, když je otevřený panel nebo dialog';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$cs extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'ADIF QSO komentáře';
 	@override String get adifQslMessageTemplate => 'ADIF QSL zpráva';
 	@override String get shared => 'Nastavení platí pro všechna rozšíření, která používají tento typ exportu.';
-	@override String get defaultTemplates => 'Pro úpravu šablon tohoto typu zapněte Vlastní šablony.';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$cs extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'Zobrazit čísla QSO';
 	@override String get lookupAllQsos => 'Vyhledat všechna QSO';
 	@override String get loggingSettingsTitle => 'Nastavení logování';
-	@override String get mapSettingsTitle => 'Nastavení mapy';
 	@override String get actionsSection => 'Akce';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$cs extends Translations$operation$export$en
 	@override String get noOptions => 'Nejsou k dispozici žádné formáty exportu (rozšíření se ještě spouštějí?)';
 	@override String get nothingLogged => 'Zatím není co exportovat — tato aktivita nemá žádná QSO.';
 	@override String get share => 'Sdílet';
-	@override String get nothingSelected => 'Nic není vybráno';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cs'))(count,
 		one: 'Uložit ${n} soubor',
 		other: 'Uložit ${n} souborů',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$cs extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => 'Přihlášení selhalo: ${error}';
 	@override String get lookupFailed => 'Účty teď nejsou k dispozici — za chvíli to zkuste znovu';
 	@override String get browserLoginTitle => 'Dokončete přihlášení ve webovém prohlížeči';
-	@override String browserLoginSteps({required Object prefix}) => 'Až budete hotovi, prohlížeč se pokusí otevřít odkaz začínající „${prefix}“. Váš počítač pro něj nejspíš nemá nic zaregistrováno, proto tento odkaz zkopírujte (z adresního řádku nebo z chybové stránky, kterou prohlížeč zobrazí) a vložte ho sem.';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger nemohl otevřít váš prohlížeč. Zkopírujte níže uvedený přihlašovací odkaz a otevřete ho sami, pak zkopírujte odkaz, na který vás přesměruje (začíná „${prefix}“), a vložte ho sem.';
-	@override String get copyLoginLink => 'Kopírovat přihlašovací odkaz';
-	@override String get pastedLinkLabel => 'Vložte odkaz sem';
-	@override String get finishLogin => 'Dokončit přihlášení';
-	@override String pastedLinkNotARedirect({required Object prefix}) => 'Toto není přihlašovací odkaz — měl by začínat „${prefix}“.';
-	@override String get pastedLinkWrongLogin => 'Tento odkaz patří k jinému pokusu o přihlášení. Zavřete tuto stránku a připojte se znovu.';
-	@override String get pastedLinkNoCode => 'Tento odkaz neobsahuje přihlašovací kód. Nejprve dokončete přihlášení, pak zkopírujte odkaz, na který vás přesměruje.';
-	@override String get pastedLinkMalformed => 'Odkaz vypadá useknutý. Zkopírujte ho celý a vložte znovu.';
 	@override String get relayLoginWaiting => 'Čeká se, až dokončíte přihlášení — pak se automaticky pokračuje.';
 	@override String get loginNoResponse => 'Toto zařízení zatím nedostalo odpověď z přihlášení. Pokud jste už v prohlížeči skončili, zrušte to a zkuste se připojit znovu.';
 	@override String get relayLoginNotOpened => 'Ham2K Logger nemohl automaticky otevřít váš prohlížeč. Přihlašovací stránku otevřete sami tlačítkem níže.';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$cs extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => 'Hlášení nebylo odesláno: ${error}';
 	@override String get troubleshootingNotes => 'Poznámky k řešení potíží';
 	@override String get mainVfo => 'Hlavní VFO';
-	@override String get useAsMainVfo => 'Použít jako hlavní VFO';
 	@override String get serialPort => 'Sériový port';
 	@override String get serialPortDescription => 'Port, na kterém se objevuje CAT rozhraní rádia.';
-	@override String get serialPortNone => 'Nebyly nalezeny žádné sériové porty';
 	@override String get serialPortRequired => 'Vyberte sériový port';
 	@override String serialPortOrdinal({required Object n, required Object total}) => 'port ${n} z ${total}';
 	@override String get serialPortSuggested => 'doporučeno';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$cs extends Translations$settings$station$en
 	@override String get statusDisconnecting => 'Odpojování…';
 	@override String get statusError => 'Připojení selhalo';
 	@override String get currentRadioSettings => 'Aktuální nastavení rádia';
-	@override String voiceKeyerAvailable({required Object count}) => 'Hlasový klíčovač: ${count} pamětí v rádiu';
 	@override String get antennaBands => 'Pásma';
 	@override String get antennaType => 'Typ antény';
 	@override String get antennaTypeRequired => 'Vyberte typ antény';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$cs extends Translations$settings$develope
 		other: 'Poskytuje ${count} rozšíření: ${keys}',
 	);
 	@override String get extDevServerDisconnected => 'Nepřipojeno';
-	@override String get extDevServerReconnect => 'Znovu připojit při spuštění';
 	@override String extDevServerLastReload({required Object key, required Object time}) => 'Poslední načtení: ${key} v ${time}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cs'))(count,
 		one: '${count} rozšíření se nedaří sestavit',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$cs extends Translations$operation$la
 	@override String get remoteScreenNoListener => 'Toto zařízení nepřijímá připojení — zkontrolujte jeho firewall.';
 	@override String get remoteScreenNoLan => 'Obrazovky se sdílejí jen přes místní síť, ne přes Bluetooth.';
 	@override String get remoteScreenRefused => 'Toto zařízení odmítlo tuto obrazovku sdílet.';
-	@override String get remoteScreenSettings => 'Nastavení panelu';
 	@override String get remoteScreenAdjust => 'Upravit zobrazení';
 	@override String get remoteScreenDetail => 'Detail';
 	@override String get remoteScreenDetailStandard => 'Standardní';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$cs extends Translations$settings$r
 	@override String get title => 'Rychlost klíčovače';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$cs extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n} s';
 	@override String get emptyOnRadio => 'Prázdná';
 	@override String get notMeasured => 'Neznámá délka';
-	@override String get playButton => 'Přehrát';
 	@override String get recordButton => 'Nahrát';
 	@override String get stopButton => 'Stop';
 	@override String get repeat => 'Opakovat zprávu 1';
@@ -4416,8 +4385,6 @@ extension on TranslationsCs {
 			'common.copyDetails' => 'Kopírovat podrobnosti',
 			'common.expand' => 'Rozbalit',
 			'common.collapse' => 'Sbalit',
-			'onboarding.welcomeTitle' => 'Vítá vás Ham2K Portable Logger!',
-			'onboarding.welcomeTitleDesktop' => 'Vítá vás Ham2K Power Logger!',
 			'onboarding.welcomeBody' => 'Máme několik otázek, které nám pomohou aplikaci přizpůsobit vašim potřebám.',
 			'onboarding.skip' => 'Přeskočit',
 			'onboarding.kContinue' => 'Pokračovat',
@@ -4494,7 +4461,6 @@ extension on TranslationsCs {
 			'extensionsPanel.installAction' => 'Instalovat',
 			'extensionsPanel.updateAction' => 'Aktualizovat',
 			'extensionsPanel.installFailed' => 'Toto rozšíření se nepodařilo nainstalovat',
-			'extensionsPanel.installedBadge' => 'Nainstalováno',
 			'extensionsPanel.uninstallAction' => 'Odebrat',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => 'Odebrat ${name}?',
 			'extensionsPanel.uninstallBody' => 'Toto rozšíření a jeho nastavení budou odebrány. Vaše logy zůstanou nedotčené.',
@@ -4511,7 +4477,6 @@ extension on TranslationsCs {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} vrátil pro toto rozšíření ${status}.',
 			'extensionsPanel.downloadTooLarge' => 'Stažený soubor je příliš velký na to, aby byl rozšířením.',
 			'extensionsPanel.downloadNotSecure' => 'Stahování bylo přesměrováno na nezabezpečené místo.',
-			'extensionsPanel.catalogSection' => 'Katalog',
 			'extensionsPanel.catalogLoading' => 'Načítání katalogu…',
 			'extensionsPanel.catalogUnreachable' => 'Katalog je nedostupný',
 			'extensionsPanel.builtIn' => 'Vestavěné',
@@ -4595,7 +4560,6 @@ extension on TranslationsCs {
 			'extensionsPanel.hookActivating' => ({required Object program}) => 'Aktivace ${program}',
 			'extensionsPanel.suggestedSection' => 'Doporučené',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => 'Další dostupná (${count})',
-			'home.title' => 'Portable Logger',
 			'home.newOperation' => 'Nová aktivita',
 			'home.stationCallsign' => 'Volací značka stanice',
 			'home.titleOptional' => 'Název (nepovinné)',
@@ -4785,11 +4749,8 @@ extension on TranslationsCs {
 			'operation.positions.nameIn' => ' v ',
 			'operation.positions.panelTitle' => 'Pracoviště',
 			'operation.positions.panelDescription' => 'Co právě loguje každé pracoviště, které sdílí tuto aktivitu.',
-			'operation.stationCallsignNone' => 'Bez volací značky stanice',
-			'operation.titleNone' => 'Bez názvu',
 			'operation.deleteOperation' => 'Smazat aktivitu',
 			'operation.loggingControlsStale' => 'Pole aktivačních programů mohou být zastaralá — obnovíte je znovuotevřením aktivity',
-			'operation.locationNone' => 'Nenastaveno',
 			'operation.generalOperation' => 'Obecná aktivita',
 			'operation.titleFor' => ({required Object value}) => 'pro ${value}',
 			'operation.titleAt' => ({required Object value}) => 'v ${value}',
@@ -4803,7 +4764,6 @@ extension on TranslationsCs {
 			'operation.menu.showQsoNumbers' => 'Zobrazit čísla QSO',
 			'operation.menu.lookupAllQsos' => 'Vyhledat všechna QSO',
 			'operation.menu.loggingSettingsTitle' => 'Nastavení logování',
-			'operation.menu.mapSettingsTitle' => 'Nastavení mapy',
 			'operation.menu.actionsSection' => 'Akce',
 			'operation.layout.title' => 'Přidat panel',
 			'operation.layout.availableSection' => 'Dostupné panely',
@@ -4914,8 +4874,6 @@ extension on TranslationsCs {
 			'operation.layout.panelRenderRetry' => 'Zkusit znovu',
 			'operation.layout.panelActionFailed' => 'Akce panelu selhala. Zkuste to znovu.',
 			'operation.layout.panels.loggingDescription' => 'Log a vstupní pole',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => 'Co víme o protistanici',
 			'operation.layout.panels.spotsDescription' => 'Spoty z clusterů a aktivačních programů',
 			'operation.layout.panels.mapDescription' => 'Kde jsou spojení',
@@ -4925,6 +4883,8 @@ extension on TranslationsCs {
 			'operation.layout.panels.summariesReset' => 'Zobrazit vše',
 			'operation.layout.panels.summariesAllHidden' => 'Všechny sekce jsou skryté. Které zobrazit, vyberte v nastavení tohoto panelu.',
 			'operation.layout.panels.clockDescription' => 'Ciferník v libovolném časovém pásmu',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => 'Ciferník',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => 'Analogový',
@@ -5002,7 +4962,6 @@ extension on TranslationsCs {
 			'operation.layout.panels.remoteScreenNoListener' => 'Toto zařízení nepřijímá připojení — zkontrolujte jeho firewall.',
 			'operation.layout.panels.remoteScreenNoLan' => 'Obrazovky se sdílejí jen přes místní síť, ne přes Bluetooth.',
 			'operation.layout.panels.remoteScreenRefused' => 'Toto zařízení odmítlo tuto obrazovku sdílet.',
-			'operation.layout.panels.remoteScreenSettings' => 'Nastavení panelu',
 			'operation.layout.panels.remoteScreenAdjust' => 'Upravit zobrazení',
 			'operation.layout.panels.remoteScreenDetail' => 'Detail',
 			'operation.layout.panels.remoteScreenDetailStandard' => 'Standardní',
@@ -5072,7 +5031,6 @@ extension on TranslationsCs {
 			'operation.export.noOptions' => 'Nejsou k dispozici žádné formáty exportu (rozšíření se ještě spouštějí?)',
 			'operation.export.nothingLogged' => 'Zatím není co exportovat — tato aktivita nemá žádná QSO.',
 			'operation.export.share' => 'Sdílet',
-			'operation.export.nothingSelected' => 'Nic není vybráno',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cs'))(count, one: 'Uložit ${n} soubor', other: 'Uložit ${n} souborů', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cs'))(count, one: 'Sdílet ${n} soubor', other: 'Sdílet ${n} souborů', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cs'))(count, one: 'Exportovat ${n} soubor', other: 'Exportovat ${n} souborů', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsCs {
 			'loggingControls.info.noticeShortGrid' => 'Krátký lokátor',
 			'formChrome.untitled' => '(bez názvu)',
 			'formChrome.showMore' => 'Zobrazit více',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => 'Zobrazit vše',
 			'formChrome.showFewer' => 'Zobrazit méně',
 			'formChrome.defaults' => 'Výchozí',
@@ -5441,6 +5397,8 @@ extension on TranslationsCs {
 			'formChrome.manage' => 'Spravovat',
 			'formChrome.connect' => 'Připojit',
 			'formChrome.formTitle' => 'Formulář',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => 'Přidat ${label}',
 			'formChrome.editItem' => ({required Object label}) => 'Upravit ${label}',
 			'formChrome.multiselectStatus' => ({required Object shown, required Object total, required Object selected}) => 'Zobrazeno ${shown} z ${total} (vybráno ${selected})',
@@ -5488,9 +5446,6 @@ extension on TranslationsCs {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} dřívějších QSO',
 			'loggingPanel.stats' => 'Statistiky aktivity',
 			'loggingPanel.scoring' => 'Bodování',
-			'loggingPanel.dxccEntities' => 'Entity DXCC',
-			'loggingPanel.statesWorked' => 'Státy',
-			'loggingPanel.provincesWorked' => 'Provincie',
 			'loggingPanel.duplicates' => 'Duplicity',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => 'Zobrazit obrázek',
@@ -5699,7 +5654,6 @@ extension on TranslationsCs {
 			'settings.radio.keyerSpeed.title' => 'Rychlost klíčovače',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'Zprávy CW klíčovače',
 			'settings.radio.cwMessages.notSupported' => 'Aktuální rádio nepodporuje klíčování CW',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsCs {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => 'Prázdná',
 			'settings.radio.voiceMessages.notMeasured' => 'Neznámá délka',
-			'settings.radio.voiceMessages.playButton' => 'Přehrát',
 			'settings.radio.voiceMessages.recordButton' => 'Nahrát',
 			'settings.radio.voiceMessages.stopButton' => 'Stop',
 			'settings.radio.voiceMessages.repeat' => 'Opakovat zprávu 1',
@@ -5942,8 +5895,6 @@ extension on TranslationsCs {
 			'settings.peers.screenUnsupportedVersion' => 'Sdílení obrazovky vyžaduje macOS 12.3 nebo novější. Toto zařízení stále může zobrazit obrazovku sdílenou jiným.',
 			'settings.peers.screenNeedsPermission' => 'macOS potřebuje vaše oprávnění k nahrávání obrazovky, než ji tato aplikace bude moci sdílet.',
 			'settings.peers.screenGrantPermission' => 'Požádat o oprávnění',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => 'Povolte to v Nastavení systému v části Soukromí a zabezpečení → Nahrávání obrazovky, pak tuto aplikaci ukončete a znovu otevřete — macOS aplikaci o změně informuje až při dalším spuštění.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Sdílení obrazovky: ${error}',
 			'settings.peers.screenChooseTitle' => 'Vyberte, co sdílet',
@@ -5960,6 +5911,8 @@ extension on TranslationsCs {
 			'settings.developerMode' => 'Režim vývojáře',
 			'settings.syncPanel.configuration' => 'Konfigurace synchronizace',
 			'settings.syncPanel.enableTitle' => 'Synchronizovat s Ham2K Log Filer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => 'Zálohuje a synchronizuje váš log mezi zařízeními',
 			'settings.syncPanel.disabledDescription' => 'Vypnuto — data zůstávají jen na tomto zařízení',
 			'settings.syncPanel.syncing' => 'Synchronizace',
@@ -6013,15 +5966,6 @@ extension on TranslationsCs {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Přihlášení selhalo: ${error}',
 			'settings.accounts.lookupFailed' => 'Účty teď nejsou k dispozici — za chvíli to zkuste znovu',
 			'settings.accounts.browserLoginTitle' => 'Dokončete přihlášení ve webovém prohlížeči',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => 'Až budete hotovi, prohlížeč se pokusí otevřít odkaz začínající „${prefix}“. Váš počítač pro něj nejspíš nemá nic zaregistrováno, proto tento odkaz zkopírujte (z adresního řádku nebo z chybové stránky, kterou prohlížeč zobrazí) a vložte ho sem.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger nemohl otevřít váš prohlížeč. Zkopírujte níže uvedený přihlašovací odkaz a otevřete ho sami, pak zkopírujte odkaz, na který vás přesměruje (začíná „${prefix}“), a vložte ho sem.',
-			'settings.accounts.copyLoginLink' => 'Kopírovat přihlašovací odkaz',
-			'settings.accounts.pastedLinkLabel' => 'Vložte odkaz sem',
-			'settings.accounts.finishLogin' => 'Dokončit přihlášení',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'Toto není přihlašovací odkaz — měl by začínat „${prefix}“.',
-			'settings.accounts.pastedLinkWrongLogin' => 'Tento odkaz patří k jinému pokusu o přihlášení. Zavřete tuto stránku a připojte se znovu.',
-			'settings.accounts.pastedLinkNoCode' => 'Tento odkaz neobsahuje přihlašovací kód. Nejprve dokončete přihlášení, pak zkopírujte odkaz, na který vás přesměruje.',
-			'settings.accounts.pastedLinkMalformed' => 'Odkaz vypadá useknutý. Zkopírujte ho celý a vložte znovu.',
 			'settings.accounts.relayLoginWaiting' => 'Čeká se, až dokončíte přihlášení — pak se automaticky pokračuje.',
 			'settings.accounts.loginNoResponse' => 'Toto zařízení zatím nedostalo odpověď z přihlášení. Pokud jste už v prohlížeči skončili, zrušte to a zkuste se připojit znovu.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger nemohl automaticky otevřít váš prohlížeč. Přihlašovací stránku otevřete sami tlačítkem níže.',
@@ -6079,10 +6023,8 @@ extension on TranslationsCs {
 			'settings.station.reportFailed' => ({required Object error}) => 'Hlášení nebylo odesláno: ${error}',
 			'settings.station.troubleshootingNotes' => 'Poznámky k řešení potíží',
 			'settings.station.mainVfo' => 'Hlavní VFO',
-			'settings.station.useAsMainVfo' => 'Použít jako hlavní VFO',
 			'settings.station.serialPort' => 'Sériový port',
 			'settings.station.serialPortDescription' => 'Port, na kterém se objevuje CAT rozhraní rádia.',
-			'settings.station.serialPortNone' => 'Nebyly nalezeny žádné sériové porty',
 			'settings.station.serialPortRequired' => 'Vyberte sériový port',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} z ${total}',
 			'settings.station.serialPortSuggested' => 'doporučeno',
@@ -6359,7 +6301,6 @@ extension on TranslationsCs {
 			'settings.station.statusDisconnecting' => 'Odpojování…',
 			'settings.station.statusError' => 'Připojení selhalo',
 			'settings.station.currentRadioSettings' => 'Aktuální nastavení rádia',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'Hlasový klíčovač: ${count} pamětí v rádiu',
 			'settings.station.antennaBands' => 'Pásma',
 			'settings.station.antennaType' => 'Typ antény',
 			'settings.station.antennaTypeRequired' => 'Vyberte typ antény',
@@ -6456,8 +6397,6 @@ extension on TranslationsCs {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 anténa, rádia: ${radios}',
 			'settings.station.switchCommonPort' => 'Společný',
 			'settings.station.dcnAddress' => 'Adresa zařízení',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => 'Adresa nastavená na DIP přepínačích modulu. Modul koaxiálního relé má z výroby 2.',
 			'settings.station.dcnAddressRequired' => 'Musí být adresa zařízení od 1 do 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsCs {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => 'Jak často se ptát rotátoru, kam míří. Ponechte prázdné pro ${fallback} ms.',
 			'settings.station.rotatorAxesRequired' => 'Vyberte, ve kterých osách se rotátor otáčí',
 			'settings.station.rotatorRefused' => 'Ovladač odmítl příkaz. Zkontrolujte, že je nastaven do režimu GS-232.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator odpovídá, až když je na to nastavený, jinak neříká vůbec nic:\n\n- **Zapněte UDP Control** v menu Setup programu PstRotator.\n- **Sjednoťte port**: Communication → UDP Control Port, 12000, pokud nebyl změněn. PstRotator odpovídá na následujícím portu (12001), který musí být na tomto zařízení volný.\n- **Připojte PstRotator k jeho ovladači.** Dokud není připojený, přes UDP neodpovídá nic.\n- **Povolte ho ve firewallu** na PC s PstRotatorem i na tomto zařízení, které naslouchá odpovědím.\n- **Na Macu, iPhonu nebo iPadu** potřebuje Ham2K Logger přístup k místní síti (Nastavení → Soukromí a zabezpečení → Místní síť).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'Aktuální stav: ${position}',
 			'settings.station.rotatorDisconnected' => 'odpojeno',
@@ -6571,7 +6512,6 @@ extension on TranslationsCs {
 			'settings.developer.extDevServerConnecting' => 'Připojování…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cs'))(count, one: 'Poskytuje ${count} rozšíření: ${keys}', other: 'Poskytuje ${count} rozšíření: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => 'Nepřipojeno',
-			'settings.developer.extDevServerReconnect' => 'Znovu připojit při spuštění',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Poslední načtení: ${key} v ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cs'))(count, one: '${count} rozšíření se nedaří sestavit', other: '${count} rozšíření se nedaří sestavit', ), 
 			'settings.developer.catalog' => 'Katalog rozšíření',
@@ -6670,7 +6610,6 @@ extension on TranslationsCs {
 			'commandDialog.goHome' => 'Domů',
 			'commandDialog.goSettings' => 'Nastavení',
 			'commandDialog.goNewOperation' => 'Nová aktivita',
-			'commandDialog.runTyped' => ({required Object text}) => 'Spustit „${text}“',
 			'commandDialog.sectionSuggestions' => 'Zkuste',
 			'commandDialog.lookingUp' => 'Vyhledávání značky…',
 			'commandDialog.blockedByPane' => 'Příkazy nelze používat, když je otevřený panel nebo dialog',
@@ -6970,8 +6909,6 @@ extension on TranslationsCs {
 			'offline.retryInFlight' => 'Už se zkouší — vydržte.',
 			'exportSettings.defaultsDescription' => 'Základní nastavení pro všechny exporty, se samostatnými šablonami názvu souboru a titulku pro aktivity s referencemi a ostatní aktivity. Každý typ exportu může mít své vlastní výchozí hodnoty nebo vlastní nastavení.',
 			'exportSettings.referenceActivities' => 'Aktivity s referencemi',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => 'Ostatní aktivity',
 			'exportSettings.adifFields' => 'Pole ADIF',
 			'exportSettings.loadFailed' => 'Nastavení exportu nelze načíst.',
@@ -6995,7 +6932,6 @@ extension on TranslationsCs {
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO komentáře',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL zpráva',
 			'exportSettings.shared' => 'Nastavení platí pro všechna rozšíření, která používají tento typ exportu.',
-			'exportSettings.defaultTemplates' => 'Pro úpravu šablon tohoto typu zapněte Vlastní šablony.',
 			'templateEditor.previewLabel' => 'Náhled:',
 			'templateEditor.reset' => 'Obnovit výchozí',
 			'templateEditor.docs' => 'Dokumentace šablon',
@@ -7003,6 +6939,8 @@ extension on TranslationsCs {
 			'templateEditor.reference' => 'Nápověda k šablonám',
 			'templateEditor.attributes' => 'Dostupné atributy',
 			'templateEditor.filters' => 'Filtry',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => 'Řízení toku',
 			'templateEditor.unavailable' => 'Náhled není k dispozici, dokud nejsou rozšíření připravena.',
 			'templateEditor.empty' => '(prázdný výstup)',

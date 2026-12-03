@@ -5,7 +5,7 @@
 // §2.2), emitting the two base strings each platform's CI builds on:
 //
 //   HALO_COMPACT_BASE=halo-next-26.8.1-alpha1-(73)          <- artifacts archive + machine files
-//   HALO_FULL_BASE=Ham2K Logger (Next) 26.8.1-alpha1 (73)   <- human-facing files inside it
+//   HALO_FULL_BASE=Ham2K Power Logger (Next) 26.8.1-alpha1 (73)   <- human-facing files inside it
 //
 // CI appends the platform/descriptor/extension: compact + "-windows.zip", or
 // full + " Installer.exe" / ".dmg" / " macOS.zip". The naming logic lives in

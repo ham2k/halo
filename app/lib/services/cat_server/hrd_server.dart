@@ -162,9 +162,9 @@ class HrdServerConnection implements CatServerConnection {
         case 'context':
           return '1';
         case 'radio':
-          return 'HaLo';
+          return 'Power Logger';
         case 'radios':
-          return '1:HaLo';
+          return '1:Power Logger';
         case 'dropdowns':
           return 'Mode';
         case 'dropdown-list':

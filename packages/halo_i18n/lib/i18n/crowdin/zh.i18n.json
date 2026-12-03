@@ -16,8 +16,6 @@
     "collapse": "收起"
   },
   "onboarding": {
-    "welcomeTitle": "欢迎使用 Ham2K Portable Logger！",
-    "welcomeTitleDesktop": "欢迎使用 Ham2K Power Logger！",
     "welcomeBody": "请回答几个问题，帮助我们更好地满足您的需求。",
     "skip": "跳过",
     "continue": "继续",
@@ -100,7 +98,6 @@
     "installAction": "安装",
     "updateAction": "更新",
     "installFailed": "无法安装该扩展",
-    "installedBadge": "已安装",
     "uninstallAction": "移除",
     "uninstallTitle": "移除 ${name}？",
     "uninstallBody": "此扩展及其设置将被移除。您的日志不受影响。",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} 对该扩展返回了 ${status}。",
     "downloadTooLarge": "该下载文件太大，不可能是扩展。",
     "downloadNotSecure": "该下载被重定向到了不安全的位置。",
-    "catalogSection": "目录",
     "catalogLoading": "正在加载目录…",
     "catalogUnreachable": "无法访问目录",
     "builtIn": "内置",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "更多可用（${count}）"
   },
   "home": {
-    "title": "Portable Logger",
     "newOperation": "新操作",
     "stationCallsign": "电台呼号",
     "titleOptional": "标题（可选）",
@@ -459,11 +454,8 @@
       "panelTitle": "操作位",
       "panelDescription": "共享此操作的每个操作位当前正在记录的内容。"
     },
-    "stationCallsignNone": "无电台呼号",
-    "titleNone": "无标题",
     "deleteOperation": "删除操作",
     "loggingControlsStale": "活动字段可能已过时——重新打开操作以刷新",
-    "locationNone": "未设置",
     "generalOperation": "通用操作",
     "titleFor": "参加 ${value}",
     "titleAt": "在 ${value}",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "显示 QSO 编号",
       "lookupAllQsos": "查询所有 QSO",
       "loggingSettingsTitle": "日志设置",
-      "mapSettingsTitle": "地图设置",
       "actionsSection": "操作"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "该设备无法接受连接——请检查其防火墙。",
         "remoteScreenNoLan": "屏幕只能通过本地网络共享，不支持蓝牙。",
         "remoteScreenRefused": "该设备拒绝共享此屏幕。",
-        "remoteScreenSettings": "面板设置",
         "remoteScreenAdjust": "调整视图",
         "remoteScreenDetail": "清晰度",
         "remoteScreenDetailStandard": "标准",
@@ -764,7 +754,6 @@
       "noOptions": "没有可用的导出格式（扩展运行时仍在启动？）",
       "nothingLogged": "暂无可导出的内容——此操作没有 QSO。",
       "share": "分享",
-      "nothingSelected": "未选择任何内容",
       "saveFiles": {
         "one": "保存 ${n} 个文件",
         "other": "保存 ${n} 个文件"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "操作统计",
     "scoring": "计分",
-    "dxccEntities": "DXCC 实体",
-    "statesWorked": "州",
-    "provincesWorked": "省",
     "duplicates": "重复"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "键控速度",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "CW 键控消息",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n s",
         "emptyOnRadio": "空",
         "notMeasured": "长度未知",
-        "playButton": "播放",
         "recordButton": "录制",
         "stopButton": "停止",
         "repeat": "重复消息 1",
@@ -1936,15 +1920,6 @@
       "loginFailed": "登录失败：${error}",
       "lookupFailed": "账户暂时不可用——请稍后重试",
       "browserLoginTitle": "请在网页浏览器中完成登录",
-      "browserLoginSteps": "完成后，浏览器会尝试打开以“${prefix}”开头的链接。您的桌面很可能没有注册能打开它的程序，因此请复制该链接（从地址栏，或从浏览器显示的错误页面），然后粘贴到这里。",
-      "browserLoginNotOpened": "Ham2K Logger 无法打开您的浏览器。请复制下面的登录链接并自行打开，然后复制它跳转到的链接（以“${prefix}”开头）并粘贴到这里。",
-      "copyLoginLink": "复制登录链接",
-      "pastedLinkLabel": "在此粘贴链接",
-      "finishLogin": "完成登录",
-      "pastedLinkNotARedirect": "这不是登录链接——它应以“${prefix}”开头。",
-      "pastedLinkWrongLogin": "该链接属于另一次登录尝试。请关闭此页面并重新连接。",
-      "pastedLinkNoCode": "该链接没有登录代码。请先完成登录，再复制它跳转到的链接。",
-      "pastedLinkMalformed": "该链接似乎被截断了。请复制完整链接后重新粘贴。",
       "relayLoginWaiting": "等待您完成登录——完成后将自动继续。",
       "loginNoResponse": "此设备尚未收到登录的回应。如果您已在浏览器中完成，请取消并重新连接。",
       "relayLoginNotOpened": "Ham2K Logger 无法自动打开您的浏览器。请使用下面的按钮自行打开登录页面。",
@@ -2004,10 +1979,8 @@
       "reportFailed": "报告未发送：${error}",
       "troubleshootingNotes": "故障排除说明",
       "mainVfo": "主 VFO",
-      "useAsMainVfo": "用作主 VFO",
       "serialPort": "串口",
       "serialPortDescription": "电台 CAT 接口所在的端口。",
-      "serialPortNone": "未找到串口",
       "serialPortRequired": "请选择串口",
       "serialPortOrdinal": "端口 $n / $total",
       "serialPortSuggested": "建议",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "正在断开…",
       "statusError": "连接失败",
       "currentRadioSettings": "当前电台设置",
-      "voiceKeyerAvailable": "语音键控器：电台中有 $count 个存储",
       "antennaBands": "频段",
       "antennaType": "天线类型",
       "antennaTypeRequired": "请选择天线类型",
@@ -2526,7 +2498,6 @@
         "other": "正在提供 ${count} 个扩展：${keys}"
       },
       "extDevServerDisconnected": "未连接",
-      "extDevServerReconnect": "启动时重新连接",
       "extDevServerLastReload": "上次重新加载：${key}，于 ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} 个扩展构建失败",
@@ -2650,7 +2621,6 @@
     "goHome": "主页",
     "goSettings": "设置",
     "goNewOperation": "新操作",
-    "runTyped": "运行“${text}”",
     "sectionSuggestions": "试试",
     "lookingUp": "正在查询呼号…",
     "blockedByPane": "面板或对话框打开时无法使用命令"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "ADIF QSO 备注",
     "adifCommentTemplate": "ADIF QSO 评论",
     "adifQslMessageTemplate": "ADIF QSL 消息",
-    "shared": "设置适用于使用此导出类型的所有扩展。",
-    "defaultTemplates": "开启“自定义模板”即可编辑此类型的模板。"
+    "shared": "设置适用于使用此导出类型的所有扩展。"
   },
   "templateEditor": {
     "previewLabel": "预览：",

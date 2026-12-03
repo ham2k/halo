@@ -405,9 +405,9 @@ void main() {
     test('a receiver whose route will not open says why', () {
       final f = _AudioFixture();
       addTearDown(f.close);
-      final sink = _AudioSink(f.engine, listen: true)..unheard = 'Not heard here: the output Phones is not connected';
+      final sink = _AudioSink(f.engine, listen: true)..unheard = "Can't listen here: the output Phones is not connected";
       f.attach(sink, 'main');
-      expect(sink.audioProblems.last, 'Not heard here: the output Phones is not connected');
+      expect(sink.audioProblems.last, "Can't listen here: the output Phones is not connected");
     });
 
     test('an EM check unanswered twice cancels live PTT without keying the radio, and says it went unanswered', () {

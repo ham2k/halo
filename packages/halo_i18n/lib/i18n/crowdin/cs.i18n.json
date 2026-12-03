@@ -16,8 +16,6 @@
     "collapse": "Sbalit"
   },
   "onboarding": {
-    "welcomeTitle": "Vítá vás Ham2K Portable Logger!",
-    "welcomeTitleDesktop": "Vítá vás Ham2K Power Logger!",
     "welcomeBody": "Máme několik otázek, které nám pomohou aplikaci přizpůsobit vašim potřebám.",
     "skip": "Přeskočit",
     "continue": "Pokračovat",
@@ -100,7 +98,6 @@
     "installAction": "Instalovat",
     "updateAction": "Aktualizovat",
     "installFailed": "Toto rozšíření se nepodařilo nainstalovat",
-    "installedBadge": "Nainstalováno",
     "uninstallAction": "Odebrat",
     "uninstallTitle": "Odebrat ${name}?",
     "uninstallBody": "Toto rozšíření a jeho nastavení budou odebrány. Vaše logy zůstanou nedotčené.",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} vrátil pro toto rozšíření ${status}.",
     "downloadTooLarge": "Stažený soubor je příliš velký na to, aby byl rozšířením.",
     "downloadNotSecure": "Stahování bylo přesměrováno na nezabezpečené místo.",
-    "catalogSection": "Katalog",
     "catalogLoading": "Načítání katalogu…",
     "catalogUnreachable": "Katalog je nedostupný",
     "builtIn": "Vestavěné",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "Další dostupná (${count})"
   },
   "home": {
-    "title": "Portable Logger",
     "newOperation": "Nová aktivita",
     "stationCallsign": "Volací značka stanice",
     "titleOptional": "Název (nepovinné)",
@@ -459,11 +454,8 @@
       "panelTitle": "Pracoviště",
       "panelDescription": "Co právě loguje každé pracoviště, které sdílí tuto aktivitu."
     },
-    "stationCallsignNone": "Bez volací značky stanice",
-    "titleNone": "Bez názvu",
     "deleteOperation": "Smazat aktivitu",
     "loggingControlsStale": "Pole aktivačních programů mohou být zastaralá — obnovíte je znovuotevřením aktivity",
-    "locationNone": "Nenastaveno",
     "generalOperation": "Obecná aktivita",
     "titleFor": "pro ${value}",
     "titleAt": "v ${value}",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "Zobrazit čísla QSO",
       "lookupAllQsos": "Vyhledat všechna QSO",
       "loggingSettingsTitle": "Nastavení logování",
-      "mapSettingsTitle": "Nastavení mapy",
       "actionsSection": "Akce"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "Toto zařízení nepřijímá připojení — zkontrolujte jeho firewall.",
         "remoteScreenNoLan": "Obrazovky se sdílejí jen přes místní síť, ne přes Bluetooth.",
         "remoteScreenRefused": "Toto zařízení odmítlo tuto obrazovku sdílet.",
-        "remoteScreenSettings": "Nastavení panelu",
         "remoteScreenAdjust": "Upravit zobrazení",
         "remoteScreenDetail": "Detail",
         "remoteScreenDetailStandard": "Standardní",
@@ -764,7 +754,6 @@
       "noOptions": "Nejsou k dispozici žádné formáty exportu (rozšíření se ještě spouštějí?)",
       "nothingLogged": "Zatím není co exportovat — tato aktivita nemá žádná QSO.",
       "share": "Sdílet",
-      "nothingSelected": "Nic není vybráno",
       "saveFiles": {
         "one": "Uložit ${n} soubor",
         "other": "Uložit ${n} souborů"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "Statistiky aktivity",
     "scoring": "Bodování",
-    "dxccEntities": "Entity DXCC",
-    "statesWorked": "Státy",
-    "provincesWorked": "Provincie",
     "duplicates": "Duplicity"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "Rychlost klíčovače",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "Zprávy CW klíčovače",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n s",
         "emptyOnRadio": "Prázdná",
         "notMeasured": "Neznámá délka",
-        "playButton": "Přehrát",
         "recordButton": "Nahrát",
         "stopButton": "Stop",
         "repeat": "Opakovat zprávu 1",
@@ -1936,15 +1920,6 @@
       "loginFailed": "Přihlášení selhalo: ${error}",
       "lookupFailed": "Účty teď nejsou k dispozici — za chvíli to zkuste znovu",
       "browserLoginTitle": "Dokončete přihlášení ve webovém prohlížeči",
-      "browserLoginSteps": "Až budete hotovi, prohlížeč se pokusí otevřít odkaz začínající „${prefix}“. Váš počítač pro něj nejspíš nemá nic zaregistrováno, proto tento odkaz zkopírujte (z adresního řádku nebo z chybové stránky, kterou prohlížeč zobrazí) a vložte ho sem.",
-      "browserLoginNotOpened": "Ham2K Logger nemohl otevřít váš prohlížeč. Zkopírujte níže uvedený přihlašovací odkaz a otevřete ho sami, pak zkopírujte odkaz, na který vás přesměruje (začíná „${prefix}“), a vložte ho sem.",
-      "copyLoginLink": "Kopírovat přihlašovací odkaz",
-      "pastedLinkLabel": "Vložte odkaz sem",
-      "finishLogin": "Dokončit přihlášení",
-      "pastedLinkNotARedirect": "Toto není přihlašovací odkaz — měl by začínat „${prefix}“.",
-      "pastedLinkWrongLogin": "Tento odkaz patří k jinému pokusu o přihlášení. Zavřete tuto stránku a připojte se znovu.",
-      "pastedLinkNoCode": "Tento odkaz neobsahuje přihlašovací kód. Nejprve dokončete přihlášení, pak zkopírujte odkaz, na který vás přesměruje.",
-      "pastedLinkMalformed": "Odkaz vypadá useknutý. Zkopírujte ho celý a vložte znovu.",
       "relayLoginWaiting": "Čeká se, až dokončíte přihlášení — pak se automaticky pokračuje.",
       "loginNoResponse": "Toto zařízení zatím nedostalo odpověď z přihlášení. Pokud jste už v prohlížeči skončili, zrušte to a zkuste se připojit znovu.",
       "relayLoginNotOpened": "Ham2K Logger nemohl automaticky otevřít váš prohlížeč. Přihlašovací stránku otevřete sami tlačítkem níže.",
@@ -2004,10 +1979,8 @@
       "reportFailed": "Hlášení nebylo odesláno: ${error}",
       "troubleshootingNotes": "Poznámky k řešení potíží",
       "mainVfo": "Hlavní VFO",
-      "useAsMainVfo": "Použít jako hlavní VFO",
       "serialPort": "Sériový port",
       "serialPortDescription": "Port, na kterém se objevuje CAT rozhraní rádia.",
-      "serialPortNone": "Nebyly nalezeny žádné sériové porty",
       "serialPortRequired": "Vyberte sériový port",
       "serialPortOrdinal": "port $n z $total",
       "serialPortSuggested": "doporučeno",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "Odpojování…",
       "statusError": "Připojení selhalo",
       "currentRadioSettings": "Aktuální nastavení rádia",
-      "voiceKeyerAvailable": "Hlasový klíčovač: $count pamětí v rádiu",
       "antennaBands": "Pásma",
       "antennaType": "Typ antény",
       "antennaTypeRequired": "Vyberte typ antény",
@@ -2526,7 +2498,6 @@
         "other": "Poskytuje ${count} rozšíření: ${keys}"
       },
       "extDevServerDisconnected": "Nepřipojeno",
-      "extDevServerReconnect": "Znovu připojit při spuštění",
       "extDevServerLastReload": "Poslední načtení: ${key} v ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} rozšíření se nedaří sestavit",
@@ -2650,7 +2621,6 @@
     "goHome": "Domů",
     "goSettings": "Nastavení",
     "goNewOperation": "Nová aktivita",
-    "runTyped": "Spustit „${text}“",
     "sectionSuggestions": "Zkuste",
     "lookingUp": "Vyhledávání značky…",
     "blockedByPane": "Příkazy nelze používat, když je otevřený panel nebo dialog"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "ADIF QSO poznámky",
     "adifCommentTemplate": "ADIF QSO komentáře",
     "adifQslMessageTemplate": "ADIF QSL zpráva",
-    "shared": "Nastavení platí pro všechna rozšíření, která používají tento typ exportu.",
-    "defaultTemplates": "Pro úpravu šablon tohoto typu zapněte Vlastní šablony."
+    "shared": "Nastavení platí pro všechna rozšíření, která používají tento typ exportu."
   },
   "templateEditor": {
     "previewLabel": "Náhled:",

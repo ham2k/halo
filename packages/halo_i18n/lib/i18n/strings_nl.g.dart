@@ -111,8 +111,6 @@ class _Translations$onboarding$nl extends Translations$onboarding$en {
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'Welkom bij Ham2K Portable Logger!';
-	@override String get welcomeTitleDesktop => 'Welkom bij Ham2K Power Logger!';
 	@override String get welcomeBody => 'We hebben een paar vragen om beter op je wensen in te spelen.';
 	@override String get skip => 'Overslaan';
 	@override String get kContinue => 'Doorgaan';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$nl extends Translations$extensionsPanel$en {
 	@override String get installAction => 'Installeren';
 	@override String get updateAction => 'Bijwerken';
 	@override String get installFailed => 'Die extensie kon niet worden geïnstalleerd';
-	@override String get installedBadge => 'Geïnstalleerd';
 	@override String get uninstallAction => 'Verwijderen';
 	@override String uninstallTitle({required Object name}) => '${name} verwijderen?';
 	@override String get uninstallBody => 'Deze extensie en de bijbehorende instellingen worden verwijderd. Je logboeken blijven ongemoeid.';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$nl extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => '${source} gaf ${status} terug voor die extensie.';
 	@override String get downloadTooLarge => 'Die download is veel te groot voor een extensie.';
 	@override String get downloadNotSecure => 'Die download werd doorgestuurd naar een onveilige locatie.';
-	@override String get catalogSection => 'Catalogus';
 	@override String get catalogLoading => 'Catalogus laden…';
 	@override String get catalogUnreachable => 'Catalogus onbereikbaar';
 	@override String get builtIn => 'Ingebouwd';
@@ -329,7 +325,6 @@ class _Translations$home$nl extends Translations$home$en {
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Portable Logger';
 	@override String get newOperation => 'Nieuwe activatie';
 	@override String get stationCallsign => 'Station roepnaam';
 	@override String get titleOptional => 'Titel (optioneel)';
@@ -415,11 +410,8 @@ class _Translations$operation$nl extends Translations$operation$en {
 	@override String get deletedReadOnly => 'Deze activatie is verwijderd. Herstel de activatie om te loggen of iets te wijzigen.';
 	@override late final _Translations$operation$tabs$nl tabs = _Translations$operation$tabs$nl._(_root);
 	@override late final _Translations$operation$positions$nl positions = _Translations$operation$positions$nl._(_root);
-	@override String get stationCallsignNone => 'Geen station roepnaam';
-	@override String get titleNone => 'Geen titel';
 	@override String get deleteOperation => 'Activatie verwijderen';
 	@override String get loggingControlsStale => 'Activiteitsvelden zijn mogelijk verouderd — open de activatie opnieuw om ze te verversen';
-	@override String get locationNone => 'Niet ingesteld';
 	@override String get generalOperation => 'Algemene activatie';
 	@override String titleFor({required Object value}) => 'voor ${value}';
 	@override String titleAt({required Object value}) => 'bij ${value}';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$nl extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Activatiestatistieken';
 	@override String get scoring => 'Puntentelling';
-	@override String get dxccEntities => 'DXCC-entiteiten';
-	@override String get statesWorked => 'Staten';
-	@override String get provincesWorked => 'Provincies';
 	@override String get duplicates => 'Dubbels';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$nl extends Translations$commandDialog$en {
 	@override String get goHome => 'Start';
 	@override String get goSettings => 'Instellingen';
 	@override String get goNewOperation => 'Nieuwe activatie';
-	@override String runTyped({required Object text}) => '“${text}” uitvoeren';
 	@override String get sectionSuggestions => 'Probeer';
 	@override String get lookingUp => 'Roepnaam opzoeken…';
 	@override String get blockedByPane => 'Kan geen commando\'s gebruiken zolang een paneel of venster open is';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$nl extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'ADIF QSO Opmerkingen';
 	@override String get adifQslMessageTemplate => 'ADIF QSL Bericht';
 	@override String get shared => 'Instellingen gelden voor elke extensie die dit exporttype gebruikt.';
-	@override String get defaultTemplates => 'Zet Aangepaste sjablonen aan om de sjablonen van dit type te bewerken.';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$nl extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'QSO-nummers tonen';
 	@override String get lookupAllQsos => 'Alle QSO\'s opzoeken';
 	@override String get loggingSettingsTitle => 'Loginstellingen';
-	@override String get mapSettingsTitle => 'Kaartinstellingen';
 	@override String get actionsSection => 'Acties';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$nl extends Translations$operation$export$en
 	@override String get noOptions => 'Geen exportformaten beschikbaar (extensies nog aan het starten?)';
 	@override String get nothingLogged => 'Nog niets te exporteren — deze activatie heeft geen QSO\'s.';
 	@override String get share => 'Delen';
-	@override String get nothingSelected => 'Niets geselecteerd';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(count,
 		one: '${n} bestand opslaan',
 		other: '${n} bestanden opslaan',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$nl extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => 'Inloggen mislukt: ${error}';
 	@override String get lookupFailed => 'Accounts zijn nu niet beschikbaar — probeer het zo opnieuw';
 	@override String get browserLoginTitle => 'Rond het inloggen af in je webbrowser';
-	@override String browserLoginSteps({required Object prefix}) => 'Als je klaar bent, probeert de browser een link te openen die begint met "${prefix}". Op je computer is waarschijnlijk niets ingesteld om die te openen, dus kopieer die link (uit de adresbalk, of van de foutpagina die de browser toont) en plak hem hier.';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger kon je browser niet openen. Kopieer de inloglink hieronder en open hem zelf, kopieer dan de link waarnaar je wordt doorgestuurd (die begint met "${prefix}") en plak die hier.';
-	@override String get copyLoginLink => 'Inloglink kopiëren';
-	@override String get pastedLinkLabel => 'Plak de link hier';
-	@override String get finishLogin => 'Inloggen afronden';
-	@override String pastedLinkNotARedirect({required Object prefix}) => 'Dat is niet de inloglink — die moet beginnen met "${prefix}".';
-	@override String get pastedLinkWrongLogin => 'Die link hoort bij een andere inlogpoging. Sluit deze pagina en verbind opnieuw.';
-	@override String get pastedLinkNoCode => 'Die link bevat geen inlogcode. Rond eerst het inloggen af en kopieer dan de link waarnaar je wordt doorgestuurd.';
-	@override String get pastedLinkMalformed => 'Die link lijkt afgekapt. Kopieer hem helemaal en plak hem opnieuw.';
 	@override String get relayLoginWaiting => 'Wachten tot je het inloggen afrondt — daarna gaat dit automatisch verder.';
 	@override String get loginNoResponse => 'Dit apparaat heeft nog niets van het inloggen gehoord. Als je al klaar bent in je browser, annuleer en probeer opnieuw te verbinden.';
 	@override String get relayLoginNotOpened => 'Ham2K Logger kon je browser niet automatisch openen. Gebruik de knop hieronder om de inlogpagina zelf te openen.';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$nl extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => 'De melding is niet verstuurd: ${error}';
 	@override String get troubleshootingNotes => 'Notities voor probleemoplossing';
 	@override String get mainVfo => 'Hoofd-VFO';
-	@override String get useAsMainVfo => 'Gebruiken als hoofd-VFO';
 	@override String get serialPort => 'Seriële poort';
 	@override String get serialPortDescription => 'De poort waarop de CAT-interface van de radio verschijnt.';
-	@override String get serialPortNone => 'Geen seriële poorten gevonden';
 	@override String get serialPortRequired => 'Kies een seriële poort';
 	@override String serialPortOrdinal({required Object n, required Object total}) => 'poort ${n} van ${total}';
 	@override String get serialPortSuggested => 'voorgesteld';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$nl extends Translations$settings$station$en
 	@override String get statusDisconnecting => 'Verbinding verbreken…';
 	@override String get statusError => 'Verbinding mislukt';
 	@override String get currentRadioSettings => 'Huidige radio-instellingen';
-	@override String voiceKeyerAvailable({required Object count}) => 'Spraakkeyer: ${count} geheugens in de radio';
 	@override String get antennaBands => 'Banden';
 	@override String get antennaType => 'Antennetype';
 	@override String get antennaTypeRequired => 'Kies een antennetype';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$nl extends Translations$settings$develope
 		other: 'Levert ${count} extensies: ${keys}',
 	);
 	@override String get extDevServerDisconnected => 'Niet verbonden';
-	@override String get extDevServerReconnect => 'Opnieuw verbinden bij opstarten';
 	@override String extDevServerLastReload({required Object key, required Object time}) => 'Laatst herladen: ${key} om ${time}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(count,
 		one: '${count} extensie bouwt niet',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$nl extends Translations$operation$la
 	@override String get remoteScreenNoListener => 'Dat apparaat kan geen verbindingen aannemen — controleer de firewall.';
 	@override String get remoteScreenNoLan => 'Schermen worden alleen via het lokale netwerk gedeeld, niet via Bluetooth.';
 	@override String get remoteScreenRefused => 'Dat apparaat weigerde dit scherm te delen.';
-	@override String get remoteScreenSettings => 'Paneelinstellingen';
 	@override String get remoteScreenAdjust => 'Weergave aanpassen';
 	@override String get remoteScreenDetail => 'Detail';
 	@override String get remoteScreenDetailStandard => 'Standaard';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$nl extends Translations$settings$r
 	@override String get title => 'Keyersnelheid';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$nl extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n} s';
 	@override String get emptyOnRadio => 'Leeg';
 	@override String get notMeasured => 'Onbekende lengte';
-	@override String get playButton => 'Afspelen';
 	@override String get recordButton => 'Opnemen';
 	@override String get stopButton => 'Stop';
 	@override String get repeat => 'Bericht 1 herhalen';
@@ -4416,8 +4385,6 @@ extension on TranslationsNl {
 			'common.copyDetails' => 'Details kopiëren',
 			'common.expand' => 'Uitklappen',
 			'common.collapse' => 'Inklappen',
-			'onboarding.welcomeTitle' => 'Welkom bij Ham2K Portable Logger!',
-			'onboarding.welcomeTitleDesktop' => 'Welkom bij Ham2K Power Logger!',
 			'onboarding.welcomeBody' => 'We hebben een paar vragen om beter op je wensen in te spelen.',
 			'onboarding.skip' => 'Overslaan',
 			'onboarding.kContinue' => 'Doorgaan',
@@ -4494,7 +4461,6 @@ extension on TranslationsNl {
 			'extensionsPanel.installAction' => 'Installeren',
 			'extensionsPanel.updateAction' => 'Bijwerken',
 			'extensionsPanel.installFailed' => 'Die extensie kon niet worden geïnstalleerd',
-			'extensionsPanel.installedBadge' => 'Geïnstalleerd',
 			'extensionsPanel.uninstallAction' => 'Verwijderen',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => '${name} verwijderen?',
 			'extensionsPanel.uninstallBody' => 'Deze extensie en de bijbehorende instellingen worden verwijderd. Je logboeken blijven ongemoeid.',
@@ -4511,7 +4477,6 @@ extension on TranslationsNl {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} gaf ${status} terug voor die extensie.',
 			'extensionsPanel.downloadTooLarge' => 'Die download is veel te groot voor een extensie.',
 			'extensionsPanel.downloadNotSecure' => 'Die download werd doorgestuurd naar een onveilige locatie.',
-			'extensionsPanel.catalogSection' => 'Catalogus',
 			'extensionsPanel.catalogLoading' => 'Catalogus laden…',
 			'extensionsPanel.catalogUnreachable' => 'Catalogus onbereikbaar',
 			'extensionsPanel.builtIn' => 'Ingebouwd',
@@ -4595,7 +4560,6 @@ extension on TranslationsNl {
 			'extensionsPanel.hookActivating' => ({required Object program}) => '${program} activeren',
 			'extensionsPanel.suggestedSection' => 'Aanbevolen',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => 'Meer beschikbaar (${count})',
-			'home.title' => 'Portable Logger',
 			'home.newOperation' => 'Nieuwe activatie',
 			'home.stationCallsign' => 'Station roepnaam',
 			'home.titleOptional' => 'Titel (optioneel)',
@@ -4785,11 +4749,8 @@ extension on TranslationsNl {
 			'operation.positions.nameIn' => ' in ',
 			'operation.positions.panelTitle' => 'Posities',
 			'operation.positions.panelDescription' => 'Wat elke operatorpositie die deze activatie deelt op dit moment logt.',
-			'operation.stationCallsignNone' => 'Geen station roepnaam',
-			'operation.titleNone' => 'Geen titel',
 			'operation.deleteOperation' => 'Activatie verwijderen',
 			'operation.loggingControlsStale' => 'Activiteitsvelden zijn mogelijk verouderd — open de activatie opnieuw om ze te verversen',
-			'operation.locationNone' => 'Niet ingesteld',
 			'operation.generalOperation' => 'Algemene activatie',
 			'operation.titleFor' => ({required Object value}) => 'voor ${value}',
 			'operation.titleAt' => ({required Object value}) => 'bij ${value}',
@@ -4803,7 +4764,6 @@ extension on TranslationsNl {
 			'operation.menu.showQsoNumbers' => 'QSO-nummers tonen',
 			'operation.menu.lookupAllQsos' => 'Alle QSO\'s opzoeken',
 			'operation.menu.loggingSettingsTitle' => 'Loginstellingen',
-			'operation.menu.mapSettingsTitle' => 'Kaartinstellingen',
 			'operation.menu.actionsSection' => 'Acties',
 			'operation.layout.title' => 'Paneel toevoegen',
 			'operation.layout.availableSection' => 'Beschikbare panelen',
@@ -4914,8 +4874,6 @@ extension on TranslationsNl {
 			'operation.layout.panelRenderRetry' => 'Opnieuw proberen',
 			'operation.layout.panelActionFailed' => 'Die paneelactie is mislukt. Probeer het opnieuw.',
 			'operation.layout.panels.loggingDescription' => 'Het logboek en de invoervelden',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => 'Wat we weten over het gewerkte station',
 			'operation.layout.panels.spotsDescription' => 'Spots van de clusters en activiteitenprogramma\'s',
 			'operation.layout.panels.mapDescription' => 'Waar de QSO\'s zijn',
@@ -4925,6 +4883,8 @@ extension on TranslationsNl {
 			'operation.layout.panels.summariesReset' => 'Alles tonen',
 			'operation.layout.panels.summariesAllHidden' => 'Alle secties zijn verborgen. Kies in de instellingen van dit paneel welke je wilt tonen.',
 			'operation.layout.panels.clockDescription' => 'Een klok, in elke tijdzone',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => 'Wijzerplaat',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => 'Analoog',
@@ -5002,7 +4962,6 @@ extension on TranslationsNl {
 			'operation.layout.panels.remoteScreenNoListener' => 'Dat apparaat kan geen verbindingen aannemen — controleer de firewall.',
 			'operation.layout.panels.remoteScreenNoLan' => 'Schermen worden alleen via het lokale netwerk gedeeld, niet via Bluetooth.',
 			'operation.layout.panels.remoteScreenRefused' => 'Dat apparaat weigerde dit scherm te delen.',
-			'operation.layout.panels.remoteScreenSettings' => 'Paneelinstellingen',
 			'operation.layout.panels.remoteScreenAdjust' => 'Weergave aanpassen',
 			'operation.layout.panels.remoteScreenDetail' => 'Detail',
 			'operation.layout.panels.remoteScreenDetailStandard' => 'Standaard',
@@ -5072,7 +5031,6 @@ extension on TranslationsNl {
 			'operation.export.noOptions' => 'Geen exportformaten beschikbaar (extensies nog aan het starten?)',
 			'operation.export.nothingLogged' => 'Nog niets te exporteren — deze activatie heeft geen QSO\'s.',
 			'operation.export.share' => 'Delen',
-			'operation.export.nothingSelected' => 'Niets geselecteerd',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(count, one: '${n} bestand opslaan', other: '${n} bestanden opslaan', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(count, one: '${n} bestand delen', other: '${n} bestanden delen', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(count, one: '${n} bestand exporteren', other: '${n} bestanden exporteren', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsNl {
 			'loggingControls.info.noticeShortGrid' => 'Grid te kort',
 			'formChrome.untitled' => '(zonder titel)',
 			'formChrome.showMore' => 'Meer tonen',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => 'Alles tonen',
 			'formChrome.showFewer' => 'Minder tonen',
 			'formChrome.defaults' => 'Standaardwaarden',
@@ -5441,6 +5397,8 @@ extension on TranslationsNl {
 			'formChrome.manage' => 'Beheren',
 			'formChrome.connect' => 'Verbinden',
 			'formChrome.formTitle' => 'Formulier',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => '${label} toevoegen',
 			'formChrome.editItem' => ({required Object label}) => '${label} bewerken',
 			'formChrome.multiselectStatus' => ({required Object shown, required Object total, required Object selected}) => '${shown} van ${total} getoond (${selected} geselecteerd)',
@@ -5488,9 +5446,6 @@ extension on TranslationsNl {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} eerdere QSO\'s',
 			'loggingPanel.stats' => 'Activatiestatistieken',
 			'loggingPanel.scoring' => 'Puntentelling',
-			'loggingPanel.dxccEntities' => 'DXCC-entiteiten',
-			'loggingPanel.statesWorked' => 'Staten',
-			'loggingPanel.provincesWorked' => 'Provincies',
 			'loggingPanel.duplicates' => 'Dubbels',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => 'Afbeelding tonen',
@@ -5699,7 +5654,6 @@ extension on TranslationsNl {
 			'settings.radio.keyerSpeed.title' => 'Keyersnelheid',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CW-keyerberichten',
 			'settings.radio.cwMessages.notSupported' => 'De huidige radio ondersteunt geen CW-keying',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsNl {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => 'Leeg',
 			'settings.radio.voiceMessages.notMeasured' => 'Onbekende lengte',
-			'settings.radio.voiceMessages.playButton' => 'Afspelen',
 			'settings.radio.voiceMessages.recordButton' => 'Opnemen',
 			'settings.radio.voiceMessages.stopButton' => 'Stop',
 			'settings.radio.voiceMessages.repeat' => 'Bericht 1 herhalen',
@@ -5942,8 +5895,6 @@ extension on TranslationsNl {
 			'settings.peers.screenUnsupportedVersion' => 'Schermdelen vereist macOS 12.3 of later. Dit apparaat kan nog steeds een scherm tonen dat door een ander wordt gedeeld.',
 			'settings.peers.screenNeedsPermission' => 'macOS heeft je toestemming nodig om het scherm op te nemen voordat deze app er een kan delen.',
 			'settings.peers.screenGrantPermission' => 'Toestemming vragen',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => 'Sta het toe in Systeeminstellingen onder Privacy en beveiliging → Schermopname, en sluit en heropen daarna deze app — macOS meldt de wijziging pas bij de volgende start van een app.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Schermdelen: ${error}',
 			'settings.peers.screenChooseTitle' => 'Kies wat je deelt',
@@ -5960,6 +5911,8 @@ extension on TranslationsNl {
 			'settings.developerMode' => 'Ontwikkelaarsmodus',
 			'settings.syncPanel.configuration' => 'Synchronisatieconfiguratie',
 			'settings.syncPanel.enableTitle' => 'Synchroniseren met Ham2K Log Filer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => 'Je logboek wordt geback-upt en tussen apparaten gesynchroniseerd',
 			'settings.syncPanel.disabledDescription' => 'Uit — blijft alleen op dit apparaat',
 			'settings.syncPanel.syncing' => 'Synchroniseren',
@@ -6013,15 +5966,6 @@ extension on TranslationsNl {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Inloggen mislukt: ${error}',
 			'settings.accounts.lookupFailed' => 'Accounts zijn nu niet beschikbaar — probeer het zo opnieuw',
 			'settings.accounts.browserLoginTitle' => 'Rond het inloggen af in je webbrowser',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => 'Als je klaar bent, probeert de browser een link te openen die begint met "${prefix}". Op je computer is waarschijnlijk niets ingesteld om die te openen, dus kopieer die link (uit de adresbalk, of van de foutpagina die de browser toont) en plak hem hier.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger kon je browser niet openen. Kopieer de inloglink hieronder en open hem zelf, kopieer dan de link waarnaar je wordt doorgestuurd (die begint met "${prefix}") en plak die hier.',
-			'settings.accounts.copyLoginLink' => 'Inloglink kopiëren',
-			'settings.accounts.pastedLinkLabel' => 'Plak de link hier',
-			'settings.accounts.finishLogin' => 'Inloggen afronden',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'Dat is niet de inloglink — die moet beginnen met "${prefix}".',
-			'settings.accounts.pastedLinkWrongLogin' => 'Die link hoort bij een andere inlogpoging. Sluit deze pagina en verbind opnieuw.',
-			'settings.accounts.pastedLinkNoCode' => 'Die link bevat geen inlogcode. Rond eerst het inloggen af en kopieer dan de link waarnaar je wordt doorgestuurd.',
-			'settings.accounts.pastedLinkMalformed' => 'Die link lijkt afgekapt. Kopieer hem helemaal en plak hem opnieuw.',
 			'settings.accounts.relayLoginWaiting' => 'Wachten tot je het inloggen afrondt — daarna gaat dit automatisch verder.',
 			'settings.accounts.loginNoResponse' => 'Dit apparaat heeft nog niets van het inloggen gehoord. Als je al klaar bent in je browser, annuleer en probeer opnieuw te verbinden.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger kon je browser niet automatisch openen. Gebruik de knop hieronder om de inlogpagina zelf te openen.',
@@ -6079,10 +6023,8 @@ extension on TranslationsNl {
 			'settings.station.reportFailed' => ({required Object error}) => 'De melding is niet verstuurd: ${error}',
 			'settings.station.troubleshootingNotes' => 'Notities voor probleemoplossing',
 			'settings.station.mainVfo' => 'Hoofd-VFO',
-			'settings.station.useAsMainVfo' => 'Gebruiken als hoofd-VFO',
 			'settings.station.serialPort' => 'Seriële poort',
 			'settings.station.serialPortDescription' => 'De poort waarop de CAT-interface van de radio verschijnt.',
-			'settings.station.serialPortNone' => 'Geen seriële poorten gevonden',
 			'settings.station.serialPortRequired' => 'Kies een seriële poort',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'poort ${n} van ${total}',
 			'settings.station.serialPortSuggested' => 'voorgesteld',
@@ -6359,7 +6301,6 @@ extension on TranslationsNl {
 			'settings.station.statusDisconnecting' => 'Verbinding verbreken…',
 			'settings.station.statusError' => 'Verbinding mislukt',
 			'settings.station.currentRadioSettings' => 'Huidige radio-instellingen',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'Spraakkeyer: ${count} geheugens in de radio',
 			'settings.station.antennaBands' => 'Banden',
 			'settings.station.antennaType' => 'Antennetype',
 			'settings.station.antennaTypeRequired' => 'Kies een antennetype',
@@ -6456,8 +6397,6 @@ extension on TranslationsNl {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenne, ${radios} radio\'s',
 			'settings.station.switchCommonPort' => 'Gemeenschappelijk',
 			'settings.station.dcnAddress' => 'Apparaatadres',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => 'Het adres dat met de DIP-schakelaars van de module is ingesteld. Een coaxrelaismodule komt af fabriek op 2.',
 			'settings.station.dcnAddressRequired' => 'Moet een apparaatadres van 1 tot 99 zijn',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Poort ${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsNl {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => 'Hoe vaak de rotor wordt gevraagd waar hij heen wijst. Laat leeg voor ${fallback} ms.',
 			'settings.station.rotatorAxesRequired' => 'Kies in welke assen de rotor draait',
 			'settings.station.rotatorRefused' => 'De controller weigerde een commando. Controleer of hij in GS-232-modus staat.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator antwoordt pas als het ervoor is ingesteld, en zegt anders helemaal niets:\n\n- **Zet UDP Control aan** in het Setup-menu van PstRotator.\n- **Laat de poort overeenkomen**: Communication → UDP Control Port, 12000 tenzij gewijzigd. PstRotator antwoordt op de volgende poort (12001), die op dit apparaat vrij moet zijn.\n- **Verbind PstRotator met zijn controller.** Tot dan antwoordt het niets via UDP.\n- **Laat het door de firewall** op de pc waarop PstRotator draait, en op dit apparaat, dat naar de antwoorden luistert.\n- **Op een Mac, iPhone of iPad** heeft Ham2K Logger toegang tot het lokale netwerk nodig (Instellingen → Privacy en beveiliging → Lokaal netwerk).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'Huidige status: ${position}',
 			'settings.station.rotatorDisconnected' => 'niet verbonden',
@@ -6571,7 +6512,6 @@ extension on TranslationsNl {
 			'settings.developer.extDevServerConnecting' => 'Verbinden…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(count, one: 'Levert ${count} extensie: ${keys}', other: 'Levert ${count} extensies: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => 'Niet verbonden',
-			'settings.developer.extDevServerReconnect' => 'Opnieuw verbinden bij opstarten',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Laatst herladen: ${key} om ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(count, one: '${count} extensie bouwt niet', other: '${count} extensies bouwen niet', ), 
 			'settings.developer.catalog' => 'Extensiecatalogus',
@@ -6670,7 +6610,6 @@ extension on TranslationsNl {
 			'commandDialog.goHome' => 'Start',
 			'commandDialog.goSettings' => 'Instellingen',
 			'commandDialog.goNewOperation' => 'Nieuwe activatie',
-			'commandDialog.runTyped' => ({required Object text}) => '“${text}” uitvoeren',
 			'commandDialog.sectionSuggestions' => 'Probeer',
 			'commandDialog.lookingUp' => 'Roepnaam opzoeken…',
 			'commandDialog.blockedByPane' => 'Kan geen commando\'s gebruiken zolang een paneel of venster open is',
@@ -6970,8 +6909,6 @@ extension on TranslationsNl {
 			'offline.retryInFlight' => 'Al bezig — even geduld.',
 			'exportSettings.defaultsDescription' => 'Basisinstellingen voor alle exports, met aparte sjablonen voor bestandsnaam en titel voor referentieactiviteiten en andere activiteiten. Elk exporttype kan eigen standaardwaarden of aangepaste instellingen hebben.',
 			'exportSettings.referenceActivities' => 'Referentieactiviteiten',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => 'Andere activiteiten',
 			'exportSettings.adifFields' => 'ADIF-velden',
 			'exportSettings.loadFailed' => 'Exportinstellingen konden niet worden geladen.',
@@ -6995,7 +6932,6 @@ extension on TranslationsNl {
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO Opmerkingen',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL Bericht',
 			'exportSettings.shared' => 'Instellingen gelden voor elke extensie die dit exporttype gebruikt.',
-			'exportSettings.defaultTemplates' => 'Zet Aangepaste sjablonen aan om de sjablonen van dit type te bewerken.',
 			'templateEditor.previewLabel' => 'Voorbeeld:',
 			'templateEditor.reset' => 'Resetten',
 			'templateEditor.docs' => 'Sjabloondocumentatie',
@@ -7003,6 +6939,8 @@ extension on TranslationsNl {
 			'templateEditor.reference' => 'Sjabloonreferentie',
 			'templateEditor.attributes' => 'Beschikbare attributen',
 			'templateEditor.filters' => 'Filters',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => 'Programmaverloop',
 			'templateEditor.unavailable' => 'Voorbeeld is niet beschikbaar tot de extensies klaar zijn.',
 			'templateEditor.empty' => '(lege uitvoer)',

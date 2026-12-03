@@ -394,7 +394,7 @@ class AgentLinkService extends ChangeNotifier {
         final id = message['id'];
         // A request the agent waits on is answered even when the endpoint
         // failed: an unanswered one holds the agent until its own timeout.
-        if (id != null) _rpcError(peer, id, -32603, 'Ham2K Logger could not answer: $e');
+        if (id != null) _rpcError(peer, id, -32603, 'Ham2K Power Logger could not answer: $e');
         return;
       }
       if (held?.settled ?? false) return;
@@ -414,7 +414,7 @@ class AgentLinkService extends ChangeNotifier {
           if (_held.length >= maxHeld) {
             // Answered empty instead, an agent calling in a loop would call
             // again at once.
-            _rpcError(peer, message['id'], -32000, 'Too many requests are waiting on Ham2K Logger; wait for one to be answered before sending another');
+            _rpcError(peer, message['id'], -32000, 'Too many requests are waiting on Ham2K Power Logger; wait for one to be answered before sending another');
             continue;
           }
           final request = held = _HeldRequest(connection, grantId, peer, due);

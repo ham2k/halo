@@ -37,7 +37,7 @@ android {
         versionName = flutter.versionName
         // Fallback for tooling that resolves the merged manifest without a
         // flavor selected; every real build picks one of the flavors below.
-        manifestPlaceholders["appLabel"] = "Ham2K Portable Logger"
+        manifestPlaceholders["appLabel"] = "Ham2K Power Logger"
         manifestPlaceholders["appIconLabel"] = "Logger"
         manifestPlaceholders["editionScheme"] = "prod"
     }
@@ -62,21 +62,21 @@ android {
         create("dev") {
             dimension = "edition"
             applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "Ham2K Portable Logger (Dev)"
+            manifestPlaceholders["appLabel"] = "Ham2K Power Logger (Dev)"
             manifestPlaceholders["appIconLabel"] = "Logger (Dev)"
             manifestPlaceholders["editionScheme"] = "dev"
         }
         create("next") {
             dimension = "edition"
             applicationIdSuffix = ".next"
-            manifestPlaceholders["appLabel"] = "Ham2K Portable Logger (Next)"
+            manifestPlaceholders["appLabel"] = "Ham2K Power Logger (Next)"
             manifestPlaceholders["appIconLabel"] = "Logger (Next)"
             manifestPlaceholders["editionScheme"] = "next"
         }
         create("prod") {
             dimension = "edition"
             applicationIdSuffix = ".prod"
-            manifestPlaceholders["appLabel"] = "Ham2K Portable Logger"
+            manifestPlaceholders["appLabel"] = "Ham2K Power Logger"
             manifestPlaceholders["appIconLabel"] = "Logger"
             manifestPlaceholders["editionScheme"] = "prod"
         }

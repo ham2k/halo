@@ -825,7 +825,7 @@ void main() {
         own.startUpdates();
         say(radio, '${_handshakeLines.join('\n')}\n');
         say(radio, 'R1|50000016|\n');
-        expect(sinkA.problems.last, 'The radio refused HaLo as a station');
+        expect(sinkA.problems.last, 'The radio refused this app as a station');
         expect(own.cannotTransmit, isNotNull);
         own.teardown();
         radio.teardown();

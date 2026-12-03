@@ -914,10 +914,9 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver, RouteA
           // header's title stands in one place whichever destination is up.
           titleSpacing: Space.xl,
           leading: const SizedBox.shrink(),
-          // "Power Logger" / "Portable Logger" is the in-app main-screen
-          // title — independent of the OS-level app name ("Ham2K Logger" on
-          // desktop, "HaLo" on mobile; see macos/Runner/Configs/AppInfo.xcconfig,
-          // ios/Runner/Info.plist, android's AndroidManifest.xml).
+          // "Power Logger" is the in-app main-screen title — without the
+          // edition the OS-level name carries (macos/Runner/Configs/AppInfo.xcconfig,
+          // ios/Runner/Configs/AppInfo.xcconfig, android's build.gradle.kts).
           title: layoutEditing
               ? editingLayoutTitle(context)
               : LayoutBuilder(

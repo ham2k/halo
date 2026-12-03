@@ -151,11 +151,8 @@ class Translations$onboarding$en {
 
 	// Translations
 
-	/// en: 'Welcome to Ham2K Portable Logger!'
-	String get welcomeTitle => 'Welcome to Ham2K Portable Logger!';
-
 	/// en: 'Welcome to Ham2K Power Logger!'
-	String get welcomeTitleDesktop => 'Welcome to Ham2K Power Logger!';
+	String get welcomeHeading => 'Welcome to Ham2K Power Logger!';
 
 	/// en: 'We have a few questions to help us better suit your needs.'
 	String get welcomeBody => 'We have a few questions to help us better suit your needs.';
@@ -376,14 +373,14 @@ class Translations$extensionsPanel$en {
 	/// en: 'Devices on your local network, over a live connection'
 	String get canHoldLocalConnection => 'Devices on your local network, over a live connection';
 
-	/// en: '${program} on your local network, to hear what it sends'
-	String canHearProgram({required Object program}) => '${program} on your local network, to hear what it sends';
+	/// en: '${program} on your local network, to listen for what it sends'
+	String canHearProgram({required Object program}) => '${program} on your local network, to listen for what it sends';
 
 	/// en: '${program} on your local network, to send it messages'
 	String canSendProgram({required Object program}) => '${program} on your local network, to send it messages';
 
-	/// en: '${program} on your local network, to hear what it sends and send it messages'
-	String canHearAndSendProgram({required Object program}) => '${program} on your local network, to hear what it sends and send it messages';
+	/// en: '${program} on your local network, to listen for what it sends and send it messages'
+	String canHearAndSendProgram({required Object program}) => '${program} on your local network, to listen for what it sends and send it messages';
 
 	/// en: 'Your location'
 	String get canUseLocation => 'Your location';
@@ -438,9 +435,6 @@ class Translations$extensionsPanel$en {
 
 	/// en: 'That extension could not be installed'
 	String get installFailed => 'That extension could not be installed';
-
-	/// en: 'Installed'
-	String get installedBadge => 'Installed';
 
 	/// en: 'Remove'
 	String get uninstallAction => 'Remove';
@@ -516,9 +510,6 @@ class Translations$extensionsPanel$en {
 
 	/// en: 'That download redirected somewhere insecure.'
 	String get downloadNotSecure => 'That download redirected somewhere insecure.';
-
-	/// en: 'Catalog'
-	String get catalogSection => 'Catalog';
 
 	/// en: 'Loading the catalog…'
 	String get catalogLoading => 'Loading the catalog…';
@@ -784,9 +775,6 @@ class Translations$home$en {
 
 	// Translations
 
-	/// en: 'Portable Logger'
-	String get title => 'Portable Logger';
-
 	/// en: 'New operation'
 	String get newOperation => 'New operation';
 
@@ -952,12 +940,6 @@ class Translations$operation$en {
 	late final Translations$operation$tabs$en tabs = Translations$operation$tabs$en.internal(_root);
 	late final Translations$operation$positions$en positions = Translations$operation$positions$en.internal(_root);
 
-	/// en: 'No station callsign'
-	String get stationCallsignNone => 'No station callsign';
-
-	/// en: 'No title'
-	String get titleNone => 'No title';
-
 	/// en: 'Delete operation'
 	String get deleteOperation => 'Delete operation';
 
@@ -984,9 +966,6 @@ class Translations$operation$en {
 
 	/// en: 'Wrapped around to the top of the band'
 	String get spotKeysWrappedDown => 'Wrapped around to the top of the band';
-
-	/// en: 'Not set'
-	String get locationNone => 'Not set';
 
 	/// en: 'General Operation'
 	String get generalOperation => 'General Operation';
@@ -1773,15 +1752,6 @@ class Translations$loggingPanel$en {
 	/// en: 'Scoring'
 	String get scoring => 'Scoring';
 
-	/// en: 'DXCC entities'
-	String get dxccEntities => 'DXCC entities';
-
-	/// en: 'States'
-	String get statesWorked => 'States';
-
-	/// en: 'Provinces'
-	String get provincesWorked => 'Provinces';
-
 	/// en: 'Duplicates'
 	String get duplicates => 'Duplicates';
 }
@@ -2271,9 +2241,6 @@ class Translations$commandDialog$en {
 
 	/// en: 'New operation'
 	String get goNewOperation => 'New operation';
-
-	/// en: 'Run “${text}”'
-	String runTyped({required Object text}) => 'Run “${text}”';
 
 	/// en: 'Try'
 	String get sectionSuggestions => 'Try';
@@ -2962,35 +2929,35 @@ class Translations$notices$en {
 	/// en: 'This log needs a newer version'
 	String get logFromNewerBuildTitle => 'This log needs a newer version';
 
-	/// en: 'Your log was written by a newer version of HaLo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}'
-	String logFromNewerBuild({required Object storage, required Object understood, required Object location}) => 'Your log was written by a newer version of HaLo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}';
+	/// en: 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}'
+	String logFromNewerBuild({required Object storage, required Object understood, required Object location}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}';
 
-	/// en: 'Your log was written by a newer version of HaLo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.'
-	String logFromNewerBuildNoLocation({required Object storage, required Object understood}) => 'Your log was written by a newer version of HaLo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.';
+	/// en: 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.'
+	String logFromNewerBuildNoLocation({required Object storage, required Object understood}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.';
 
 	/// en: 'Settings restored from a backup'
 	String get preferencesRestoredTitle => 'Settings restored from a backup';
 
-	/// en: 'The settings file could not be read, so HaLo restored the last good copy of it. Anything you changed in your previous session may need setting again. The unreadable file is kept alongside it, named shared_preferences.corrupt-….json.'
-	String get preferencesRestored => 'The settings file could not be read, so HaLo restored the last good copy of it. Anything you changed in your previous session may need setting again. The unreadable file is kept alongside it, named shared_preferences.corrupt-….json.';
+	/// en: 'The settings file could not be read, so the app restored the last good copy of it. Anything you changed in your previous session may need setting again. The unreadable file is kept alongside it, named shared_preferences.corrupt-….json.'
+	String get preferencesRestored => 'The settings file could not be read, so the app restored the last good copy of it. Anything you changed in your previous session may need setting again. The unreadable file is kept alongside it, named shared_preferences.corrupt-….json.';
 
 	/// en: 'Settings reset'
 	String get preferencesResetTitle => 'Settings reset';
 
-	/// en: 'The settings file could not be read and there was no backup to fall back on, so HaLo started with its defaults. The unreadable file is kept in the app's data folder, named shared_preferences.corrupt-….json.'
-	String get preferencesReset => 'The settings file could not be read and there was no backup to fall back on, so HaLo started with its defaults. The unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.';
+	/// en: 'The settings file could not be read and there was no backup to fall back on, so the app started with its defaults. The unreadable file is kept in the app's data folder, named shared_preferences.corrupt-….json.'
+	String get preferencesReset => 'The settings file could not be read and there was no backup to fall back on, so the app started with its defaults. The unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.';
 
 	/// en: '${name} was not connected automatically'
 	String autoConnectHeldTitle({required Object name}) => '${name} was not connected automatically';
 
-	/// en: 'HaLo stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. Check that the radio is switched on and its cable is plugged in, then press Connect on it in Settings.'
-	String autoConnectHeld({required Object name}) => 'HaLo stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. Check that the radio is switched on and its cable is plugged in, then press Connect on it in Settings.';
+	/// en: 'This app stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. Check that the radio is switched on and its cable is plugged in, then press Connect on it in Settings.'
+	String autoConnectHeld({required Object name}) => 'This app stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. Check that the radio is switched on and its cable is plugged in, then press Connect on it in Settings.';
 
 	/// en: 'Some passwords could not be moved'
 	String get keychainMoveTitle => 'Some passwords could not be moved';
 
-	/// en: 'HaLo now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. Until you choose, HaLo keeps using them where they are. Retry to try again — macOS may ask for your login keychain password — or continue without them and enter them again where needed.'
-	String get keychainMove => 'HaLo now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. Until you choose, HaLo keeps using them where they are. Retry to try again — macOS may ask for your login keychain password — or continue without them and enter them again where needed.';
+	/// en: 'Ham2K Power Logger now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. Until you choose, it keeps using them where they are. Retry to try again — macOS may ask for your login keychain password — or continue without them and enter them again where needed.'
+	String get keychainMove => 'Ham2K Power Logger now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. Until you choose, it keeps using them where they are. Retry to try again — macOS may ask for your login keychain password — or continue without them and enter them again where needed.';
 
 	/// en: 'Retry'
 	String get keychainMoveRetry => 'Retry';
@@ -3001,8 +2968,8 @@ class Translations$notices$en {
 	/// en: 'This Mac is syncing with a new account'
 	String get syncAccountReplacedTitle => 'This Mac is syncing with a new account';
 
-	/// en: 'HaLo could not bring this Mac's sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.'
-	String syncAccountReplaced({required Object account, required Object previous}) => 'HaLo could not bring this Mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.';
+	/// en: 'The app could not bring this Mac's sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.'
+	String syncAccountReplaced({required Object account, required Object previous}) => 'The app could not bring this Mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.';
 }
 
 // Path: syncAccount
@@ -3211,8 +3178,8 @@ class Translations$switchAccounts$en {
 	/// en: 'Resend email'
 	String get resendEmail => 'Resend email';
 
-	/// en: 'Scan this QR code from a device already linked to the account you want — for example with Ham2K Portable Logger on your phone.'
-	String get qrPrompt => 'Scan this QR code from a device already linked to the account you want — for example with Ham2K Portable Logger on your phone.';
+	/// en: 'Scan this QR code from a device already linked to the account you want — for example with a Ham2K app on your phone.'
+	String get qrPrompt => 'Scan this QR code from a device already linked to the account you want — for example with a Ham2K app on your phone.';
 
 	/// en: 'Could not reach the sync server. Try again later.'
 	String get serverUnreachable => 'Could not reach the sync server. Try again later.';
@@ -3624,9 +3591,6 @@ class Translations$exportSettings$en {
 
 	/// en: 'Settings apply to every extension using this export type.'
 	String get shared => 'Settings apply to every extension using this export type.';
-
-	/// en: 'Turn on Custom templates to edit this type’s templates.'
-	String get defaultTemplates => 'Turn on Custom templates to edit this type’s templates.';
 }
 
 // Path: templateEditor
@@ -4349,9 +4313,6 @@ class Translations$operation$menu$en {
 	/// en: 'Logging Settings'
 	String get loggingSettingsTitle => 'Logging Settings';
 
-	/// en: 'Map Settings'
-	String get mapSettingsTitle => 'Map Settings';
-
 	/// en: 'Actions'
 	String get actionsSection => 'Actions';
 }
@@ -4649,9 +4610,6 @@ class Translations$operation$export$en {
 
 	/// en: 'Share'
 	String get share => 'Share';
-
-	/// en: 'Nothing selected'
-	String get nothingSelected => 'Nothing selected';
 
 	/// en: '(one) {Save ${n} file} (other) {Save ${n} files}'
 	String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
@@ -4955,8 +4913,8 @@ class Translations$operation$import$en {
 	/// en: 'Install its extension to capture the QSOs ${program} logs'
 	String listenerOffer({required Object program}) => 'Install its extension to capture the QSOs ${program} logs';
 
-	/// en: 'QSOs Heard'
-	String get heardSectionTitle => 'QSOs Heard';
+	/// en: 'Listening for QSOs'
+	String get heardSectionTitle => 'Listening for QSOs';
 
 	/// en: 'This computer'
 	String get senderThisComputer => 'This computer';
@@ -4964,8 +4922,8 @@ class Translations$operation$import$en {
 	/// en: 'The network'
 	String get senderNetwork => 'The network';
 
-	/// en: 'Nothing heard'
-	String get senderNothingHeard => 'Nothing heard';
+	/// en: 'Nothing yet'
+	String get senderNothingHeard => 'Nothing yet';
 
 	/// en: '${name} (${address})'
 	String senderComputer({required Object name, required Object address}) => '${name} (${address})';
@@ -5640,8 +5598,8 @@ class Translations$settings$catServer$en {
 	/// en: 'CAT Server'
 	String get title => 'CAT Server';
 
-	/// en: 'Allow other apps (WSJT-X, loggers, etc) to control the radio through Ham2K Logger.'
-	String get description => 'Allow other apps (WSJT-X, loggers, etc) to control the radio through Ham2K Logger.';
+	/// en: 'Allow other apps (WSJT-X, loggers, etc) to control the radio through Ham2K Power Logger.'
+	String get description => 'Allow other apps (WSJT-X, loggers, etc) to control the radio through Ham2K Power Logger.';
 
 	/// en: 'Protocol'
 	String get protocol => 'Protocol';
@@ -5672,8 +5630,8 @@ class Translations$settings$catServer$en {
 	/// en: 'Apps cannot key the radio. Use VOX or their own PTT setup.'
 	String get allowTransmitOff => 'Apps cannot key the radio. Use VOX or their own PTT setup.';
 
-	/// en: 'The Main VFO radio cannot be keyed from Ham2K Logger, so apps cannot transmit through it.'
-	String get allowTransmitUnsupported => 'The Main VFO radio cannot be keyed from Ham2K Logger, so apps cannot transmit through it.';
+	/// en: 'The Main VFO radio cannot be keyed from Ham2K Power Logger, so apps cannot transmit through it.'
+	String get allowTransmitUnsupported => 'The Main VFO radio cannot be keyed from Ham2K Power Logger, so apps cannot transmit through it.';
 
 	/// en: 'Off.'
 	String get off => 'Off.';
@@ -6011,8 +5969,8 @@ class Translations$settings$assistants$en {
 	/// en: 'Connected Apps'
 	String get connectedApps => 'Connected Apps';
 
-	/// en: 'Agent apps on this computer, such as Claude or Gemini, can connect to Ham2K Logger through the halo-mcp command, with your approval.'
-	String get connectedAppsHint => 'Agent apps on this computer, such as Claude or Gemini, can connect to Ham2K Logger through the halo-mcp command, with your approval.';
+	/// en: 'Agent apps on this computer, such as Claude or Gemini, can connect to Ham2K Power Logger through the halo-mcp command, with your approval.'
+	String get connectedAppsHint => 'Agent apps on this computer, such as Claude or Gemini, can connect to Ham2K Power Logger through the halo-mcp command, with your approval.';
 
 	/// en: 'The halo-mcp command'
 	String get setupCommand => 'The halo-mcp command';
@@ -6029,17 +5987,17 @@ class Translations$settings$assistants$en {
 	/// en: 'Copied to the clipboard'
 	String get setupCopied => 'Copied to the clipboard';
 
-	/// en: 'This build of Ham2K Logger does not include the halo-mcp command.'
-	String get setupNoCommand => 'This build of Ham2K Logger does not include the halo-mcp command.';
+	/// en: 'This build of Ham2K Power Logger does not include the halo-mcp command.'
+	String get setupNoCommand => 'This build of Ham2K Power Logger does not include the halo-mcp command.';
 
-	/// en: 'Ham2K Logger is running from a temporary location. Move it to your Applications folder and open it from there to set up an agent app.'
-	String get setupMoveApp => 'Ham2K Logger is running from a temporary location. Move it to your Applications folder and open it from there to set up an agent app.';
+	/// en: 'Ham2K Power Logger is running from a temporary location. Move it to your Applications folder and open it from there to set up an agent app.'
+	String get setupMoveApp => 'Ham2K Power Logger is running from a temporary location. Move it to your Applications folder and open it from there to set up an agent app.';
 
 	/// en: 'Another program holds port ${port}, or the system reserves it, so agent apps cannot connect.'
 	String connectedAppsPortInUse({required Object port}) => 'Another program holds port ${port}, or the system reserves it, so agent apps cannot connect.';
 
-	/// en: 'Ham2K Logger could not listen on port ${port}, so agent apps cannot connect. It keeps trying.'
-	String connectedAppsCannotListen({required Object port}) => 'Ham2K Logger could not listen on port ${port}, so agent apps cannot connect. It keeps trying.';
+	/// en: 'Ham2K Power Logger could not listen on port ${port}, so agent apps cannot connect. It keeps trying.'
+	String connectedAppsCannotListen({required Object port}) => 'Ham2K Power Logger could not listen on port ${port}, so agent apps cannot connect. It keeps trying.';
 
 	/// en: 'Watch only'
 	String get appWatch => 'Watch only';
@@ -6068,11 +6026,11 @@ class Translations$settings$agentLink$en {
 	/// en: 'Allow ${name}?'
 	String title({required Object name}) => 'Allow ${name}?';
 
-	/// en: '${name} is asking to use Ham2K Logger.'
-	String body({required Object name}) => '${name} is asking to use Ham2K Logger.';
+	/// en: '${name} is asking to use Ham2K Power Logger.'
+	String body({required Object name}) => '${name} is asking to use Ham2K Power Logger.';
 
-	/// en: '${name}, started by ${launcher}, is asking to use Ham2K Logger.'
-	String bodyLauncher({required Object name, required Object launcher}) => '${name}, started by ${launcher}, is asking to use Ham2K Logger.';
+	/// en: '${name}, started by ${launcher}, is asking to use Ham2K Power Logger.'
+	String bodyLauncher({required Object name, required Object launcher}) => '${name}, started by ${launcher}, is asking to use Ham2K Power Logger.';
 
 	/// en: 'Watch'
 	String get watch => 'Watch';
@@ -6693,41 +6651,14 @@ class Translations$settings$accounts$en {
 	/// en: 'Finish signing in with your web browser'
 	String get browserLoginTitle => 'Finish signing in with your web browser';
 
-	/// en: 'When you are done, the browser will try to open a link starting with "${prefix}". Your desktop most likely has nothing registered to open it, so copy that link (from the address bar, or from the error page the browser shows) and paste it here.'
-	String browserLoginSteps({required Object prefix}) => 'When you are done, the browser will try to open a link starting with "${prefix}". Your desktop most likely has nothing registered to open it, so copy that link (from the address bar, or from the error page the browser shows) and paste it here.';
-
-	/// en: 'Ham2K Logger could not open your browser. Copy the login link below and open it yourself, then copy the link it sends you to (it starts with "${prefix}") and paste that here.'
-	String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger could not open your browser. Copy the login link below and open it yourself, then copy the link it sends you to (it starts with "${prefix}") and paste that here.';
-
-	/// en: 'Copy login link'
-	String get copyLoginLink => 'Copy login link';
-
-	/// en: 'Paste the link here'
-	String get pastedLinkLabel => 'Paste the link here';
-
-	/// en: 'Finish Login'
-	String get finishLogin => 'Finish Login';
-
-	/// en: 'That is not the login link — it should start with "${prefix}".'
-	String pastedLinkNotARedirect({required Object prefix}) => 'That is not the login link — it should start with "${prefix}".';
-
-	/// en: 'That link belongs to a different login attempt. Close this page and connect again.'
-	String get pastedLinkWrongLogin => 'That link belongs to a different login attempt. Close this page and connect again.';
-
-	/// en: 'That link has no login code. Finish signing in first, then copy the link it sends you to.'
-	String get pastedLinkNoCode => 'That link has no login code. Finish signing in first, then copy the link it sends you to.';
-
-	/// en: 'That link looks cut off. Copy the whole thing and paste it again.'
-	String get pastedLinkMalformed => 'That link looks cut off. Copy the whole thing and paste it again.';
-
 	/// en: 'Waiting for you to finish signing in — this will continue automatically once you do.'
 	String get relayLoginWaiting => 'Waiting for you to finish signing in — this will continue automatically once you do.';
 
-	/// en: 'This device hasn't heard back from the sign-in yet. If you already finished in your browser, cancel and try connecting again.'
-	String get loginNoResponse => 'This device hasn\'t heard back from the sign-in yet. If you already finished in your browser, cancel and try connecting again.';
+	/// en: 'The sign-in hasn't responded to this device yet. If you already finished in your browser, cancel and try connecting again.'
+	String get loginNoResponse => 'The sign-in hasn\'t responded to this device yet. If you already finished in your browser, cancel and try connecting again.';
 
-	/// en: 'Ham2K Logger could not open your browser automatically. Use the button below to open the login page yourself.'
-	String get relayLoginNotOpened => 'Ham2K Logger could not open your browser automatically. Use the button below to open the login page yourself.';
+	/// en: 'Ham2K Power Logger could not open your browser automatically. Use the button below to open the login page yourself.'
+	String get relayLoginNotOpened => 'Ham2K Power Logger could not open your browser automatically. Use the button below to open the login page yourself.';
 
 	/// en: 'Couldn't reach the sync server needed to complete this login. Check your connection and try again.'
 	String get relayLoginUnavailable => 'Couldn\'t reach the sync server needed to complete this login. Check your connection and try again.';
@@ -6738,8 +6669,8 @@ class Translations$settings$accounts$en {
 	/// en: 'Account logins can’t be saved'
 	String get noKeyringTitle => 'Account logins can’t be saved';
 
-	/// en: 'Ham2K Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.'
-	String get noKeyringText => 'Ham2K Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.';
+	/// en: 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.'
+	String get noKeyringText => 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.';
 
 	/// en: 'Logins can’t be saved: this computer’s keyring can’t be reached. Install and start gnome-keyring, KWallet or KeePassXC, or unlock the one you have.'
 	String get noKeyringInline => 'Logins can’t be saved: this computer’s keyring can’t be reached. Install and start gnome-keyring, KWallet or KeePassXC, or unlock the one you have.';
@@ -6924,17 +6855,11 @@ class Translations$settings$station$en {
 	/// en: 'Main VFO'
 	String get mainVfo => 'Main VFO';
 
-	/// en: 'Use as Main VFO'
-	String get useAsMainVfo => 'Use as Main VFO';
-
 	/// en: 'Serial port'
 	String get serialPort => 'Serial port';
 
 	/// en: 'The port the radio's CAT interface appears on.'
 	String get serialPortDescription => 'The port the radio\'s CAT interface appears on.';
-
-	/// en: 'No serial ports found'
-	String get serialPortNone => 'No serial ports found';
 
 	/// en: 'Choose a serial port'
 	String get serialPortRequired => 'Choose a serial port';
@@ -7038,35 +6963,35 @@ class Translations$settings$station$en {
 	/// en: 'The radio did not close the slice'
 	String get flexCloseSliceRefused => 'The radio did not close the slice';
 
-	/// en: 'The radio refused HaLo as a station'
-	String get flexStationRefused => 'The radio refused HaLo as a station';
+	/// en: 'The radio refused this app as a station'
+	String get flexStationRefused => 'The radio refused this app as a station';
 
 	/// en: 'Not keyed: Still trying to reach ${station}, who controls the slice'
 	String flexSliceOtherStation({required Object station}) => 'Not keyed: Still trying to reach ${station}, who controls the slice';
 
-	/// en: 'Not heard here: the output ${name} is not connected'
-	String audioProblemOutput({required Object name}) => 'Not heard here: the output ${name} is not connected';
+	/// en: 'Can't listen here: the output ${name} is not connected'
+	String audioProblemOutput({required Object name}) => 'Can\'t listen here: the output ${name} is not connected';
 
-	/// en: 'Not heard here: the audio output would not open'
-	String get audioProblemOutputOpen => 'Not heard here: the audio output would not open';
+	/// en: 'Can't listen here: the audio output would not open'
+	String get audioProblemOutputOpen => 'Can\'t listen here: the audio output would not open';
 
-	/// en: 'Not heard here: HaLo could not route its audio'
-	String get audioProblemRoute => 'Not heard here: HaLo could not route its audio';
+	/// en: 'Can't listen here: this app could not route its audio'
+	String get audioProblemRoute => 'Can\'t listen here: this app could not route its audio';
 
-	/// en: 'Not heard here: the sound card ${name} is not connected'
-	String audioProblemReceiveCard({required Object name}) => 'Not heard here: the sound card ${name} is not connected';
+	/// en: 'Can't listen here: the sound card ${name} is not connected'
+	String audioProblemReceiveCard({required Object name}) => 'Can\'t listen here: the sound card ${name} is not connected';
 
-	/// en: 'Not heard here: its sound card would not open'
-	String get audioProblemReceiveCardOpen => 'Not heard here: its sound card would not open';
+	/// en: 'Can't listen here: its sound card would not open'
+	String get audioProblemReceiveCardOpen => 'Can\'t listen here: its sound card would not open';
 
-	/// en: 'Not heard here: every DAX channel on the radio is taken'
-	String get audioProblemDaxChannels => 'Not heard here: every DAX channel on the radio is taken';
+	/// en: 'Can't listen here: every DAX channel on the radio is taken'
+	String get audioProblemDaxChannels => 'Can\'t listen here: every DAX channel on the radio is taken';
 
-	/// en: 'Not heard here: the radio refused its audio stream'
-	String get audioProblemStream => 'Not heard here: the radio refused its audio stream';
+	/// en: 'Can't listen here: the radio refused its audio stream'
+	String get audioProblemStream => 'Can\'t listen here: the radio refused its audio stream';
 
-	/// en: 'Not heard here: the radio did not answer when asked for its audio'
-	String get audioProblemStreamUnanswered => 'Not heard here: the radio did not answer when asked for its audio';
+	/// en: 'Can't listen here: the radio did not answer when asked for its audio'
+	String get audioProblemStreamUnanswered => 'Can\'t listen here: the radio did not answer when asked for its audio';
 
 	/// en: 'Can't talk here: the microphone ${name} is not connected'
 	String audioProblemMicrophone({required Object name}) => 'Can\'t talk here: the microphone ${name} is not connected';
@@ -7092,8 +7017,8 @@ class Translations$settings$station$en {
 	/// en: 'Audio can't go through this computer: reach the radio at an IPv4 address'
 	String get audioProblemIpv4 => 'Audio can\'t go through this computer: reach the radio at an IPv4 address';
 
-	/// en: 'Audio can't go through this computer: HaLo's audio engine would not start'
-	String get audioProblemEngine => 'Audio can\'t go through this computer: HaLo\'s audio engine would not start';
+	/// en: 'Audio can't go through this computer: this app's audio engine would not start'
+	String get audioProblemEngine => 'Audio can\'t go through this computer: this app\'s audio engine would not start';
 
 	/// en: 'SmartSDR Name for this computer'
 	String get flexStationNameComputer => 'SmartSDR Name for this computer';
@@ -7101,8 +7026,8 @@ class Translations$settings$station$en {
 	/// en: 'SmartSDR Name for this device'
 	String get flexStationNameDevice => 'SmartSDR Name for this device';
 
-	/// en: 'What SmartSDR and the radio's other stations list HaLo's own slices under. Left empty, it is the name this system goes by.'
-	String get flexStationNameDescription => 'What SmartSDR and the radio\'s other stations list HaLo\'s own slices under. Left empty, it is the name this system goes by.';
+	/// en: 'What SmartSDR and the radio's other stations list this app's own slices under. Left empty, it is the name this system goes by.'
+	String get flexStationNameDescription => 'What SmartSDR and the radio\'s other stations list this app\'s own slices under. Left empty, it is the name this system goes by.';
 
 	/// en: 'Close Slice'
 	String get flexCloseSlice => 'Close Slice';
@@ -7226,9 +7151,6 @@ class Translations$settings$station$en {
 
 	/// en: 'This SDR is following ${radio}'
 	String spectrumScopeFollows({required Object radio}) => 'This SDR is following ${radio}';
-
-	/// en: 'This Flex is following ${radio}'
-	String spectrumFlexFollows({required Object radio}) => 'This Flex is following ${radio}';
 
 	/// en: 'The Flex has no slice free to show this radio's band'
 	String get spectrumFlexNoSlice => 'The Flex has no slice free to show this radio\'s band';
@@ -7587,17 +7509,17 @@ class Translations$settings$station$en {
 	/// en: '**Menu 037 CAT SELECT must be USB** for CAT over the radio's USB port; set to RS232C, CAT is on the jack on the back. This entry was written from published CAT documentation and has not been run against an FTDX3000. If it half-works, that is worth reporting.'
 	String get ftdx3000Troubleshooting => '**Menu 037 CAT SELECT must be USB** for CAT over the radio\'s USB port; set to RS232C, CAT is on the jack on the back.\n\nThis entry was written from published CAT documentation and has not been run against an FTDX3000. If it half-works, that is worth reporting.';
 
-	/// en: 'The radio is receiving commands but not responding. Almost always one of: - **The CAT jack is RS-232.** It needs a USB-to-serial adapter and a straight-through DB-9 cable — a null-modem cable swaps the lines, and the radio never hears a thing. - **CAT RTS must be OFF at the radio.** With it on, the radio waits for a handshake line the app keeps low unless **Hold RTS high** is on under Advanced Settings. - **Speed must match** the radio's CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error. - **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open. This entry was written from published CAT documentation and has not been run against one of these radios. If it half-works, that is worth reporting.'
-	String get yaesuRs232Troubleshooting => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **The CAT jack is RS-232.** It needs a USB-to-serial adapter and a straight-through DB-9 cable — a null-modem cable swaps the lines, and the radio never hears a thing.\n- **CAT RTS must be OFF at the radio.** With it on, the radio waits for a handshake line the app keeps low unless **Hold RTS high** is on under Advanced Settings.\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n\nThis entry was written from published CAT documentation and has not been run against one of these radios. If it half-works, that is worth reporting.';
+	/// en: 'The radio is receiving commands but not responding. Almost always one of: - **The CAT jack is RS-232.** It needs a USB-to-serial adapter and a straight-through DB-9 cable — a null-modem cable swaps the lines, and the radio never receives a thing. - **CAT RTS must be OFF at the radio.** With it on, the radio waits for a handshake line the app keeps low unless **Hold RTS high** is on under Advanced Settings. - **Speed must match** the radio's CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error. - **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open. This entry was written from published CAT documentation and has not been run against one of these radios. If it half-works, that is worth reporting.'
+	String get yaesuRs232Troubleshooting => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **The CAT jack is RS-232.** It needs a USB-to-serial adapter and a straight-through DB-9 cable — a null-modem cable swaps the lines, and the radio never receives a thing.\n- **CAT RTS must be OFF at the radio.** With it on, the radio waits for a handshake line the app keeps low unless **Hold RTS high** is on under Advanced Settings.\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n\nThis entry was written from published CAT documentation and has not been run against one of these radios. If it half-works, that is worth reporting.';
 
 	/// en: 'The radio is receiving commands but not responding. Almost always one of: - **Use the first of the radio's two USB ports.** CAT is normally on the first (the **Enhanced** COM port on Windows); the second (**Standard**) is for PTT and keying. The picker points at the first wherever it can tell the two apart. - **CAT RTS off at the radio, or Hold RTS high on.** With the radio's **CAT RTS** menu on, it stays silent while RTS is low — it may answer once as the port opens, then nothing. Picking the radio's own USB port turns on **Hold RTS high** under Advanced Settings. On a Digirig, SignaLink or most home-brew cables RTS is PTT, and holding it high keys your transmitter: turn CAT RTS off at the radio instead. - **Speed must match** the radio's CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error. - **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.'
 	String get yaesuUsbTroubleshooting => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **Use the first of the radio\'s two USB ports.** CAT is normally on the first (the **Enhanced** COM port on Windows); the second (**Standard**) is for PTT and keying. The picker points at the first wherever it can tell the two apart.\n- **CAT RTS off at the radio, or Hold RTS high on.** With the radio\'s **CAT RTS** menu on, it stays silent while RTS is low — it may answer once as the port opens, then nothing. Picking the radio\'s own USB port turns on **Hold RTS high** under Advanced Settings. On a Digirig, SignaLink or most home-brew cables RTS is PTT, and holding it high keys your transmitter: turn CAT RTS off at the radio instead.\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.';
 
-	/// en: 'Connect the K4’s rear USB-B (PC) socket. Either USB-PC1 or USB-PC2 works for CAT; choose an unused port and match its Serial USB-PCn: Baud Rate setting on the radio. HaLo prefills 38400; change it if needed. Another application must use the other port or Ethernet. This connection controls the radio and its keyers; it does not send audio to HaLo.'
-	String get k4SerialNotes => 'Connect the K4’s rear USB-B (PC) socket. Either USB-PC1 or USB-PC2 works for CAT; choose an unused port and match its Serial USB-PCn: Baud Rate setting on the radio. HaLo prefills 38400; change it if needed. Another application must use the other port or Ethernet.\n\nThis connection controls the radio and its keyers; it does not send audio to HaLo.';
+	/// en: 'Connect the K4’s rear USB-B (PC) socket. Either USB-PC1 or USB-PC2 works for CAT; choose an unused port and match its Serial USB-PCn: Baud Rate setting on the radio. This app prefills 38400; change it if needed. Another application must use the other port or Ethernet. This connection controls the radio and its keyers; it does not send audio to this app.'
+	String get k4SerialNotes => 'Connect the K4’s rear USB-B (PC) socket. Either USB-PC1 or USB-PC2 works for CAT; choose an unused port and match its Serial USB-PCn: Baud Rate setting on the radio. This app prefills 38400; change it if needed. Another application must use the other port or Ethernet.\n\nThis connection controls the radio and its keyers; it does not send audio to this app.';
 
-	/// en: 'Connect the K4’s Ethernet socket to your local network. Enter its hostname or IP address and CAT port 9200. HaLo uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the CAT port does not change the spectrum port. The spectrum shows the main receiver. Its zoom, reference adjustment and speed controls affect only HaLo’s display. Audio streaming is not supported.'
-	String get k4TcpNotes => 'Connect the K4’s Ethernet socket to your local network. Enter its hostname or IP address and CAT port 9200. HaLo uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the CAT port does not change the spectrum port.\n\nThe spectrum shows the main receiver. Its zoom, reference adjustment and speed controls affect only HaLo’s display. Audio streaming is not supported.';
+	/// en: 'Connect the K4’s Ethernet socket to your local network. Enter its hostname or IP address and CAT port 9200. This app uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the CAT port does not change the spectrum port. The spectrum shows the main receiver. Its zoom, reference adjustment and speed controls affect only this app’s display. Audio streaming is not supported.'
+	String get k4TcpNotes => 'Connect the K4’s Ethernet socket to your local network. Enter its hostname or IP address and CAT port 9200. This app uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the CAT port does not change the spectrum port.\n\nThe spectrum shows the main receiver. Its zoom, reference adjustment and speed controls affect only this app’s display. Audio streaming is not supported.';
 
 	/// en: 'K4 power was not changed because the radio did not confirm its output range. Try again.'
 	String get k4PowerTimeout => 'K4 power was not changed because the radio did not confirm its output range. Try again.';
@@ -7907,9 +7829,6 @@ class Translations$settings$station$en {
 
 	/// en: 'Current radio settings'
 	String get currentRadioSettings => 'Current radio settings';
-
-	/// en: 'Voice keyer: $count memories in the radio'
-	String voiceKeyerAvailable({required Object count}) => 'Voice keyer: ${count} memories in the radio';
 
 	/// en: 'Bands'
 	String get antennaBands => 'Bands';
@@ -8325,8 +8244,8 @@ class Translations$settings$station$en {
 	/// en: 'The rotator's controller reports a fault with its compass.'
 	String get buddihexFault => 'The rotator\'s controller reports a fault with its compass.';
 
-	/// en: 'The BuddiHex rotator's controller answers over WiFi, on UDP port 4210: - **On its own WiFi network**, the one it makes until it is set up (named ESP- and six letters and digits), its address is 192.168.4.1. Join that network on this device first. - **On your WiFi**, once you have entered it on the controller's web page, use the address your router gave it: its list of devices names the controller ESP- and the same six letters and digits. - **Calibrate its heading after every power-up**: point the antenna at true north, then press Calibrate North on the controller's web page. It forgets the calibration when it is switched off, and reports the compass's magnetic heading until then. - **On a Mac, iPhone or iPad**, Ham2K Logger needs Local Network access (Settings → Privacy & Security → Local Network).'
-	String get buddihexTroubleshooting => 'The BuddiHex rotator\'s controller answers over WiFi, on UDP port 4210:\n\n- **On its own WiFi network**, the one it makes until it is set up (named ESP- and six letters and digits), its address is 192.168.4.1. Join that network on this device first.\n- **On your WiFi**, once you have entered it on the controller\'s web page, use the address your router gave it: its list of devices names the controller ESP- and the same six letters and digits.\n- **Calibrate its heading after every power-up**: point the antenna at true north, then press Calibrate North on the controller\'s web page. It forgets the calibration when it is switched off, and reports the compass\'s magnetic heading until then.\n- **On a Mac, iPhone or iPad**, Ham2K Logger needs Local Network access (Settings → Privacy & Security → Local Network).';
+	/// en: 'The BuddiHex rotator's controller answers over WiFi, on UDP port 4210: - **On its own WiFi network**, the one it makes until it is set up (named ESP- and six letters and digits), its address is 192.168.4.1. Join that network on this device first. - **On your WiFi**, once you have entered it on the controller's web page, use the address your router gave it: its list of devices names the controller ESP- and the same six letters and digits. - **Calibrate its heading after every power-up**: point the antenna at true north, then press Calibrate North on the controller's web page. It forgets the calibration when it is switched off, and reports the compass's magnetic heading until then. - **On a Mac, iPhone or iPad**, Ham2K Power Logger needs Local Network access (Settings → Privacy & Security → Local Network).'
+	String get buddihexTroubleshooting => 'The BuddiHex rotator\'s controller answers over WiFi, on UDP port 4210:\n\n- **On its own WiFi network**, the one it makes until it is set up (named ESP- and six letters and digits), its address is 192.168.4.1. Join that network on this device first.\n- **On your WiFi**, once you have entered it on the controller\'s web page, use the address your router gave it: its list of devices names the controller ESP- and the same six letters and digits.\n- **Calibrate its heading after every power-up**: point the antenna at true north, then press Calibrate North on the controller\'s web page. It forgets the calibration when it is switched off, and reports the compass\'s magnetic heading until then.\n- **On a Mac, iPhone or iPad**, Ham2K Power Logger needs Local Network access (Settings → Privacy & Security → Local Network).';
 
 	/// en: 'rotctld refused the command (Hamlib error ${code}).'
 	String rotctldRefused({required Object code}) => 'rotctld refused the command (Hamlib error ${code}).';
@@ -8457,8 +8376,8 @@ class Translations$settings$station$en {
 	/// en: 'This connects to a **GH Everyware server**, the program that shares a station's Green Heron rotators and switches over the network. - **Port** is 17220 unless the server was set up on another one. From outside the station's network, the router must forward that port to the server's computer. - **User and password** only when the server has user authentication turned on. Leave both blank otherwise. - **The server takes a limited number of clients**, four unless set otherwise. When it is full, close another client and connect again. - Once connected, tick the rotators and switches you want under **Devices**. Each becomes equipment of its own, in this list and in every panel. - **Other operators may share the station.** Turning a rotator or switching an antenna here moves it for everyone.'
 	String get everywareTroubleshooting => 'This connects to a **GH Everyware server**, the program that shares a station\'s Green Heron rotators and switches over the network.\n\n- **Port** is 17220 unless the server was set up on another one. From outside the station\'s network, the router must forward that port to the server\'s computer.\n- **User and password** only when the server has user authentication turned on. Leave both blank otherwise.\n- **The server takes a limited number of clients**, four unless set otherwise. When it is full, close another client and connect again.\n- Once connected, tick the rotators and switches you want under **Devices**. Each becomes equipment of its own, in this list and in every panel.\n- **Other operators may share the station.** Turning a rotator or switching an antenna here moves it for everyone.';
 
-	/// en: 'PstRotator answers only once it is set up for it, and says nothing at all otherwise: - **Turn on UDP Control** in PstRotator's Setup menu. - **Match the port**: Communication → UDP Control Port, 12000 unless changed. PstRotator answers on the next port up (12001), which has to be free on this device. - **Connect PstRotator to its controller.** Until it is, it answers nothing over UDP. - **Allow it through the firewall** on the PC running PstRotator, and on this device, which listens for the answers. - **On a Mac, iPhone or iPad**, Ham2K Logger needs Local Network access (Settings → Privacy & Security → Local Network).'
-	String get pstRotatorTroubleshooting => 'PstRotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **Turn on UDP Control** in PstRotator\'s Setup menu.\n- **Match the port**: Communication → UDP Control Port, 12000 unless changed. PstRotator answers on the next port up (12001), which has to be free on this device.\n- **Connect PstRotator to its controller.** Until it is, it answers nothing over UDP.\n- **Allow it through the firewall** on the PC running PstRotator, and on this device, which listens for the answers.\n- **On a Mac, iPhone or iPad**, Ham2K Logger needs Local Network access (Settings → Privacy & Security → Local Network).';
+	/// en: 'PstRotator answers only once it is set up for it, and says nothing at all otherwise: - **Turn on UDP Control** in PstRotator's Setup menu. - **Match the port**: Communication → UDP Control Port, 12000 unless changed. PstRotator answers on the next port up (12001), which has to be free on this device. - **Connect PstRotator to its controller.** Until it is, it answers nothing over UDP. - **Allow it through the firewall** on the PC running PstRotator, and on this device, which listens for the answers. - **On a Mac, iPhone or iPad**, Ham2K Power Logger needs Local Network access (Settings → Privacy & Security → Local Network).'
+	String get pstRotatorTroubleshooting => 'PstRotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **Turn on UDP Control** in PstRotator\'s Setup menu.\n- **Match the port**: Communication → UDP Control Port, 12000 unless changed. PstRotator answers on the next port up (12001), which has to be free on this device.\n- **Connect PstRotator to its controller.** Until it is, it answers nothing over UDP.\n- **Allow it through the firewall** on the PC running PstRotator, and on this device, which listens for the answers.\n- **On a Mac, iPhone or iPad**, Ham2K Power Logger needs Local Network access (Settings → Privacy & Security → Local Network).';
 
 	/// en: 'Current State: $position'
 	String rotatorCurrentStateHeader({required Object position}) => 'Current State: ${position}';
@@ -8601,8 +8520,8 @@ class Translations$settings$station$en {
 	/// en: 'This radio's saved settings could not be read. Open its settings and enter them again, or remove it and add it back.'
 	String get configUnreadable => 'This radio\'s saved settings could not be read. Open its settings and enter them again, or remove it and add it back.';
 
-	/// en: 'HaLo stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.'
-	String get autoConnectHeld => 'HaLo stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.';
+	/// en: 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.'
+	String get autoConnectHeld => 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.';
 }
 
 // Path: settings.offlineData
@@ -8853,9 +8772,6 @@ class Translations$settings$developer$en {
 	/// en: 'Not connected'
 	String get extDevServerDisconnected => 'Not connected';
 
-	/// en: 'Reconnect at launch'
-	String get extDevServerReconnect => 'Reconnect at launch';
-
 	/// en: 'Last reload: ${key} at ${time}'
 	String extDevServerLastReload({required Object key, required Object time}) => 'Last reload: ${key} at ${time}';
 
@@ -8874,8 +8790,8 @@ class Translations$settings$developer$en {
 	/// en: 'h2kext-dev, run in an extension's folder, asks here to load it (port ${port}).'
 	String extDevLinkListening({required Object port}) => 'h2kext-dev, run in an extension\'s folder, asks here to load it (port ${port}).';
 
-	/// en: 'Getting ready to hear from dev tools…'
-	String get extDevLinkStarting => 'Getting ready to hear from dev tools…';
+	/// en: 'Getting ready to listen for dev tools…'
+	String get extDevLinkStarting => 'Getting ready to listen for dev tools…';
 
 	/// en: 'Dev tools can't reach this app: ports ${ports} are all taken.'
 	String extDevLinkUnavailable({required Object ports}) => 'Dev tools can\'t reach this app: ports ${ports} are all taken.';
@@ -9192,8 +9108,8 @@ class Translations$keyboardShortcuts$command$en {
 	/// en: 'Push to talk'
 	String get ptt => 'Push to talk';
 
-	/// en: 'SO2R: hear both radios, or only the focused one'
-	String get so2rStereo => 'SO2R: hear both radios, or only the focused one';
+	/// en: 'SO2R: listen to both radios, or only the focused one'
+	String get so2rStereo => 'SO2R: listen to both radios, or only the focused one';
 
 	/// en: 'Clear the contact being logged'
 	String get wipe => 'Clear the contact being logged';
@@ -9284,9 +9200,6 @@ class Translations$keyboardShortcuts$editor$en {
 
 	/// en: 'Press a button on your MIDI controller…'
 	String get listeningMidi => 'Press a button on your MIDI controller…';
-
-	/// en: 'Press Add MIDI Control again to stop'
-	String get listeningMidiHint => 'Press Add MIDI Control again to stop';
 
 	/// en: 'No MIDI controller is connected. Add one in Station Configuration.'
 	String get midiNoController => 'No MIDI controller is connected. Add one in Station Configuration.';
@@ -10228,9 +10141,6 @@ class Translations$operation$layout$panels$en {
 
 	/// en: 'That device wouldn't share this screen.'
 	String get remoteScreenRefused => 'That device wouldn\'t share this screen.';
-
-	/// en: 'Panel settings'
-	String get remoteScreenSettings => 'Panel settings';
 
 	/// en: 'Adjust View'
 	String get remoteScreenAdjust => 'Adjust View';
@@ -11260,9 +11170,6 @@ class Translations$settings$radio$keyerSpeed$en {
 
 	/// en: '$wpm wpm'
 	String pill({required Object wpm}) => '${wpm} wpm';
-
-	/// en: '– wpm'
-	String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -11486,9 +11393,6 @@ class Translations$settings$radio$voiceMessages$en {
 	/// en: 'Unknown length'
 	String get notMeasured => 'Unknown length';
 
-	/// en: 'Play'
-	String get playButton => 'Play';
-
 	/// en: 'Record'
 	String get recordButton => 'Record';
 
@@ -11624,8 +11528,8 @@ class Translations$settings$radio$voiceMessages$en {
 	/// en: 'That message has no recording yet.'
 	String get problemNotRecorded => 'That message has no recording yet.';
 
-	/// en: 'Nothing was heard from the recording device, so the message was left as it was. Check the input, and that the app is allowed to use the microphone.'
-	String get problemRecordingSilent => 'Nothing was heard from the recording device, so the message was left as it was. Check the input, and that the app is allowed to use the microphone.';
+	/// en: 'The recording device picked up no sound, so the message was left as it was. Check the input, and that the app is allowed to use the microphone.'
+	String get problemRecordingSilent => 'The recording device picked up no sound, so the message was left as it was. Check the input, and that the app is allowed to use the microphone.';
 
 	/// en: 'The radio is not taking audio from the app right now. It needs a network connection to the radio.'
 	String get problemRadioAudioUnavailable => 'The radio is not taking audio from the app right now. It needs a network connection to the radio.';
@@ -11816,8 +11720,8 @@ class Translations$settings$radio$voiceWords$en {
 	/// en: 'Advanced Settings'
 	String get advancedSettings => 'Advanced Settings';
 
-	/// en: 'Nothing was heard in the recording.'
-	String get splitSilent => 'Nothing was heard in the recording.';
+	/// en: 'The recording is silent.'
+	String get splitSilent => 'The recording is silent.';
 
 	/// en: 'Couldn't find three takes. Say the word three times, run together, and try again.'
 	String get splitNotThreeTakes => 'Couldn\'t find three takes. Say the word three times, run together, and try again.';
@@ -12485,12 +12389,6 @@ class Translations$settings$station$midi$en {
 	/// en: 'Couldn’t open it: ${message}'
 	String statusFailed({required Object message}) => 'Couldn’t open it: ${message}';
 
-	/// en: 'Find Bluetooth Devices'
-	String get findBluetooth => 'Find Bluetooth Devices';
-
-	/// en: 'Searching for Bluetooth devices…'
-	String get findingBluetooth => 'Searching for Bluetooth devices…';
-
 	/// en: 'Last message'
 	String get lastMessage => 'Last message';
 
@@ -12934,8 +12832,7 @@ extension on Translations {
 			'common.collapse' => 'Collapse',
 			'common.list.two' => ({required Object first, required Object second}) => '${first} & ${second}',
 			'common.list.more' => ({required Object first, required Object rest}) => '${first}, ${rest}',
-			'onboarding.welcomeTitle' => 'Welcome to Ham2K Portable Logger!',
-			'onboarding.welcomeTitleDesktop' => 'Welcome to Ham2K Power Logger!',
+			'onboarding.welcomeHeading' => 'Welcome to Ham2K Power Logger!',
 			'onboarding.welcomeBody' => 'We have a few questions to help us better suit your needs.',
 			'onboarding.skip' => 'Skip',
 			'onboarding.kContinue' => 'Continue',
@@ -13000,9 +12897,9 @@ extension on Translations {
 			'extensionsPanel.canReach' => 'This extension can contact',
 			'extensionsPanel.canHoldConnection' => ({required Object host}) => '${host}, over a live connection',
 			'extensionsPanel.canHoldLocalConnection' => 'Devices on your local network, over a live connection',
-			'extensionsPanel.canHearProgram' => ({required Object program}) => '${program} on your local network, to hear what it sends',
+			'extensionsPanel.canHearProgram' => ({required Object program}) => '${program} on your local network, to listen for what it sends',
 			'extensionsPanel.canSendProgram' => ({required Object program}) => '${program} on your local network, to send it messages',
-			'extensionsPanel.canHearAndSendProgram' => ({required Object program}) => '${program} on your local network, to hear what it sends and send it messages',
+			'extensionsPanel.canHearAndSendProgram' => ({required Object program}) => '${program} on your local network, to listen for what it sends and send it messages',
 			'extensionsPanel.canUseLocation' => 'Your location',
 			'extensionsPanel.canReadRadio' => 'Your radio, antenna switches and rotators, to read their settings',
 			'extensionsPanel.canControlRadio' => 'Your radio, antenna switches and rotators, to control them and to transmit — tuning, power, CW, voice memories, PTT, antennas and headings',
@@ -13021,7 +12918,6 @@ extension on Translations {
 			'extensionsPanel.installAction' => 'Install',
 			'extensionsPanel.updateAction' => 'Update',
 			'extensionsPanel.installFailed' => 'That extension could not be installed',
-			'extensionsPanel.installedBadge' => 'Installed',
 			'extensionsPanel.uninstallAction' => 'Remove',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => 'Remove ${name}?',
 			'extensionsPanel.uninstallBody' => 'This extension and its settings will be removed. Your logs will remain untouched.',
@@ -13047,7 +12943,6 @@ extension on Translations {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} returned ${status} for that extension.',
 			'extensionsPanel.downloadTooLarge' => 'That download is far too large to be an extension.',
 			'extensionsPanel.downloadNotSecure' => 'That download redirected somewhere insecure.',
-			'extensionsPanel.catalogSection' => 'Catalog',
 			'extensionsPanel.catalogLoading' => 'Loading the catalog…',
 			'extensionsPanel.catalogUnreachable' => 'Catalog unreachable',
 			'extensionsPanel.builtIn' => 'Built in',
@@ -13132,7 +13027,6 @@ extension on Translations {
 			'extensionsPanel.hookActivating' => ({required Object program}) => 'Activating ${program}',
 			'extensionsPanel.suggestedSection' => 'Suggested',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => 'More available (${count})',
-			'home.title' => 'Portable Logger',
 			'home.newOperation' => 'New operation',
 			'home.stationCallsign' => 'Station callsign',
 			'home.titleOptional' => 'Title (optional)',
@@ -13380,8 +13274,6 @@ extension on Translations {
 			'operation.positions.nameIn' => ' in ',
 			'operation.positions.panelTitle' => 'Positions',
 			'operation.positions.panelDescription' => 'What every operating position sharing this operation is logging right now.',
-			'operation.stationCallsignNone' => 'No station callsign',
-			'operation.titleNone' => 'No title',
 			'operation.deleteOperation' => 'Delete operation',
 			'operation.loggingControlsStale' => 'Activity fields may be out of date — reopen the operation to refresh them',
 			'operation.vfoKeysNoFrequency' => 'No frequency to tune from — type one, or connect a radio',
@@ -13391,7 +13283,6 @@ extension on Translations {
 			'operation.spotKeysNoMultDown' => 'No more new multipliers down the band',
 			'operation.spotKeysWrappedUp' => 'Wrapped around to the bottom of the band',
 			'operation.spotKeysWrappedDown' => 'Wrapped around to the top of the band',
-			'operation.locationNone' => 'Not set',
 			'operation.generalOperation' => 'General Operation',
 			'operation.lifecycle.paused' => 'Paused',
 			'operation.lifecycle.pausedFor' => ({required Object time}) => 'Paused for ${time}',
@@ -13427,10 +13318,7 @@ extension on Translations {
 			'operation.menu.showQsoNumbers' => 'Show QSO Numbers',
 			'operation.menu.lookupAllQsos' => 'Lookup all QSOs',
 			'operation.menu.loggingSettingsTitle' => 'Logging Settings',
-			'operation.menu.mapSettingsTitle' => 'Map Settings',
 			'operation.menu.actionsSection' => 'Actions',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.title' => 'Add a Panel',
 			'operation.layout.availableSection' => 'Available panels',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
@@ -13439,6 +13327,8 @@ extension on Translations {
 			'operation.layout.panelExportFile' => 'Export to File…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'Saved to ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'Couldn\'t save the file: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => 'Couldn\'t read that file: ${error}',
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} could not take that file',
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} could not do ${entry}',
@@ -13646,7 +13536,6 @@ extension on Translations {
 			'operation.layout.panels.remoteScreenNoListener' => 'That device can\'t accept connections — check its firewall.',
 			'operation.layout.panels.remoteScreenNoLan' => 'Screens are only shared over the local network, not Bluetooth.',
 			'operation.layout.panels.remoteScreenRefused' => 'That device wouldn\'t share this screen.',
-			'operation.layout.panels.remoteScreenSettings' => 'Panel settings',
 			'operation.layout.panels.remoteScreenAdjust' => 'Adjust View',
 			'operation.layout.panels.remoteScreenDetail' => 'Detail',
 			'operation.layout.panels.remoteScreenDetailStandard' => 'Standard',
@@ -13732,7 +13621,6 @@ extension on Translations {
 			'operation.export.noOptions' => 'No export formats available (extension runtime still starting?)',
 			'operation.export.nothingLogged' => 'Nothing to export yet — this operation has no QSOs.',
 			'operation.export.share' => 'Share',
-			'operation.export.nothingSelected' => 'Nothing selected',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Save ${n} file', other: 'Save ${n} files', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Share ${n} file', other: 'Share ${n} files', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Export ${n} file', other: 'Export ${n} files', ), 
@@ -13876,10 +13764,10 @@ extension on Translations {
 			'operation.import.captureFailed' => ({required Object error}) => 'Incoming QSOs could not be saved and are being retried: ${error}',
 			'operation.import.listenFor' => ({required Object program}) => 'Listen for ${program}',
 			'operation.import.listenerOffer' => ({required Object program}) => 'Install its extension to capture the QSOs ${program} logs',
-			'operation.import.heardSectionTitle' => 'QSOs Heard',
+			'operation.import.heardSectionTitle' => 'Listening for QSOs',
 			'operation.import.senderThisComputer' => 'This computer',
 			'operation.import.senderNetwork' => 'The network',
-			'operation.import.senderNothingHeard' => 'Nothing heard',
+			'operation.import.senderNothingHeard' => 'Nothing yet',
 			'operation.import.senderComputer' => ({required Object name, required Object address}) => '${name} (${address})',
 			'operation.import.thisDeviceNoAddress' => '(this computer is on no network)',
 			'operation.import.senderApps' => ({required Object apps, required Object address}) => '${apps} on ${address}',
@@ -13943,8 +13831,6 @@ extension on Translations {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'Save to Photos',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.saveToGallery' => 'Save to Gallery',
 			'map.postcard.saveToFiles' => 'Save to Files…',
 			'map.postcard.savedToPhotos' => 'Saved to Photos',
@@ -13955,6 +13841,8 @@ extension on Translations {
 			'map.postcard.photosRestricted' => 'Adding to Photos is restricted on this device, by Screen Time or a device profile',
 			'map.postcard.downloadedMany' => ({required Object count}) => 'Downloading ${count} images — allow them if the browser asks',
 			'map.postcard.mapLeftOut' => 'The map didn\'t load, so it was left out',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} — the map didn\'t load, so it was left out',
 			'map.postcard.continued' => ({required Object title}) => '${title} (continued)',
 			'map.postcard.previousPage' => 'Previous page',
@@ -14242,9 +14130,6 @@ extension on Translations {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} past QSOs',
 			'loggingPanel.stats' => 'Operation Stats',
 			'loggingPanel.scoring' => 'Scoring',
-			'loggingPanel.dxccEntities' => 'DXCC entities',
-			'loggingPanel.statesWorked' => 'States',
-			'loggingPanel.provincesWorked' => 'Provinces',
 			'loggingPanel.duplicates' => 'Duplicates',
 			'fyi.swrAlert' => ({required Object swr}) => 'High SWR ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
@@ -14365,7 +14250,7 @@ extension on Translations {
 			'settings.logging.bands' => 'Preferred Bands',
 			'settings.logging.modes' => 'Preferred Modes',
 			'settings.catServer.title' => 'CAT Server',
-			'settings.catServer.description' => 'Allow other apps (WSJT-X, loggers, etc) to control the radio through Ham2K Logger.',
+			'settings.catServer.description' => 'Allow other apps (WSJT-X, loggers, etc) to control the radio through Ham2K Power Logger.',
 			'settings.catServer.protocol' => 'Protocol',
 			'settings.catServer.protocolOpts.off' => 'Disabled',
 			'settings.catServer.protocolOpts.rigctld' => 'Hamlib rigctld',
@@ -14380,7 +14265,7 @@ extension on Translations {
 			'settings.catServer.allowTransmitOn' => ({required Object minutes}) => 'Apps can key the radio\'s PTT, for up to ${minutes} minutes at a time.',
 			'settings.catServer.allowTransmitOnNetwork' => ({required Object minutes}) => 'Apps on any computer on the local network can key the radio\'s PTT, for up to ${minutes} minutes at a time.',
 			'settings.catServer.allowTransmitOff' => 'Apps cannot key the radio. Use VOX or their own PTT setup.',
-			'settings.catServer.allowTransmitUnsupported' => 'The Main VFO radio cannot be keyed from Ham2K Logger, so apps cannot transmit through it.',
+			'settings.catServer.allowTransmitUnsupported' => 'The Main VFO radio cannot be keyed from Ham2K Power Logger, so apps cannot transmit through it.',
 			'settings.catServer.off' => 'Off.',
 			'settings.catServer.starting' => ({required Object protocol}) => '${protocol}, starting…',
 			'settings.catServer.listening' => ({required Object protocol, required Object port, required Object clients}) => '${protocol} on port ${port}. Clients connected: ${clients}.',
@@ -14457,8 +14342,6 @@ extension on Translations {
 			'settings.radio.units.ms' => 'ms',
 			'settings.radio.units.kHz' => 'kHz',
 			'settings.radio.units.kHzPerSecond' => 'kHz/s',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.units.hz' => 'Hz',
 			'settings.radio.pttKey.title' => 'Control PTT with Keyboard',
 			'settings.radio.pttKey.modes.off' => 'No',
@@ -14472,6 +14355,8 @@ extension on Translations {
 			'settings.radio.pttKey.transmitting' => 'Transmitting',
 			'settings.radio.smartVfoSnap.title' => 'Smart VFO Snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.smartVfoSnap.descriptionOff' => 'Staying exactly where you tuned it.',
 			'settings.radio.snapDebounce.title' => 'Smart Snap: Settle delay',
 			'settings.radio.snapDebounce.description' => 'How long the dial has to stop before the frequency is rounded. Shorter feels immediate; longer leaves room for a slow move.',
@@ -14492,7 +14377,6 @@ extension on Translations {
 			'settings.radio.keyerSpeed.title' => 'Keyer speed',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CW Keyer Messages',
 			'settings.radio.cwMessages.notSupported' => 'Current radio does not support CW keying',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -14558,7 +14442,6 @@ extension on Translations {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => 'Empty',
 			'settings.radio.voiceMessages.notMeasured' => 'Unknown length',
-			'settings.radio.voiceMessages.playButton' => 'Play',
 			'settings.radio.voiceMessages.recordButton' => 'Record',
 			'settings.radio.voiceMessages.stopButton' => 'Stop',
 			'settings.radio.voiceMessages.repeat' => 'Repeat Message 1',
@@ -14604,7 +14487,7 @@ extension on Translations {
 			'settings.radio.voiceMessages.problemInputMissing' => 'The recording device is not connected.',
 			'settings.radio.voiceMessages.problemDeviceFailed' => 'The sound device would not open.',
 			'settings.radio.voiceMessages.problemNotRecorded' => 'That message has no recording yet.',
-			'settings.radio.voiceMessages.problemRecordingSilent' => 'Nothing was heard from the recording device, so the message was left as it was. Check the input, and that the app is allowed to use the microphone.',
+			'settings.radio.voiceMessages.problemRecordingSilent' => 'The recording device picked up no sound, so the message was left as it was. Check the input, and that the app is allowed to use the microphone.',
 			'settings.radio.voiceMessages.problemRadioAudioUnavailable' => 'The radio is not taking audio from the app right now. It needs a network connection to the radio.',
 			'settings.radio.voiceMessages.problemSourceRefused' => 'The radio would not switch its transmit audio to the app, so the message stopped. Set the radio to transmit the app\'s audio.',
 			'settings.radio.voiceMessages.problemCannotKey' => 'This radio can\'t be keyed over CAT, so the computer can\'t play messages into it.',
@@ -14665,7 +14548,7 @@ extension on Translations {
 			'settings.radio.voiceWords.speed' => 'Speed',
 			'settings.radio.voiceWords.speedValue' => ({required Object speed}) => '${speed}×',
 			'settings.radio.voiceWords.advancedSettings' => 'Advanced Settings',
-			'settings.radio.voiceWords.splitSilent' => 'Nothing was heard in the recording.',
+			'settings.radio.voiceWords.splitSilent' => 'The recording is silent.',
 			'settings.radio.voiceWords.splitNotThreeTakes' => 'Couldn\'t find three takes. Say the word three times, run together, and try again.',
 			'settings.radio.voiceWords.splitLineCount' => 'Couldn\'t find every word in the reading. Read each one three times, with a breath between words.',
 			'settings.radio.voiceWords.splitLinesTooClose' => 'Couldn\'t tell the words apart. Leave a longer breath between words.',
@@ -14696,24 +14579,24 @@ extension on Translations {
 			'settings.assistants.on' => 'Watching while an operation is open',
 			'settings.assistants.off' => 'Off',
 			'settings.assistants.connectedApps' => 'Connected Apps',
-			'settings.assistants.connectedAppsHint' => 'Agent apps on this computer, such as Claude or Gemini, can connect to Ham2K Logger through the halo-mcp command, with your approval.',
+			'settings.assistants.connectedAppsHint' => 'Agent apps on this computer, such as Claude or Gemini, can connect to Ham2K Power Logger through the halo-mcp command, with your approval.',
 			'settings.assistants.setupCommand' => 'The halo-mcp command',
 			'settings.assistants.setupClaudeCode' => 'Add to Claude Code',
 			'settings.assistants.setupOtherApps' => 'Add to another agent app',
 			'settings.assistants.setupOtherAppsDescription' => 'Copies the mcpServers entry that Claude Desktop, Cursor, Gemini CLI and others read',
 			'settings.assistants.setupCopied' => 'Copied to the clipboard',
-			'settings.assistants.setupNoCommand' => 'This build of Ham2K Logger does not include the halo-mcp command.',
-			'settings.assistants.setupMoveApp' => 'Ham2K Logger is running from a temporary location. Move it to your Applications folder and open it from there to set up an agent app.',
+			'settings.assistants.setupNoCommand' => 'This build of Ham2K Power Logger does not include the halo-mcp command.',
+			'settings.assistants.setupMoveApp' => 'Ham2K Power Logger is running from a temporary location. Move it to your Applications folder and open it from there to set up an agent app.',
 			'settings.assistants.connectedAppsPortInUse' => ({required Object port}) => 'Another program holds port ${port}, or the system reserves it, so agent apps cannot connect.',
-			'settings.assistants.connectedAppsCannotListen' => ({required Object port}) => 'Ham2K Logger could not listen on port ${port}, so agent apps cannot connect. It keeps trying.',
+			'settings.assistants.connectedAppsCannotListen' => ({required Object port}) => 'Ham2K Power Logger could not listen on port ${port}, so agent apps cannot connect. It keeps trying.',
 			'settings.assistants.appWatch' => 'Watch only',
 			'settings.assistants.appChange' => 'Watch and make changes',
 			'settings.assistants.appRemove' => 'Remove',
 			'settings.assistants.appConnected' => ({required Object access}) => '${access} · connected now',
 			'settings.assistants.appLauncher' => ({required Object name, required Object launcher}) => '${name}, started by ${launcher}',
 			'settings.agentLink.title' => ({required Object name}) => 'Allow ${name}?',
-			'settings.agentLink.body' => ({required Object name}) => '${name} is asking to use Ham2K Logger.',
-			'settings.agentLink.bodyLauncher' => ({required Object name, required Object launcher}) => '${name}, started by ${launcher}, is asking to use Ham2K Logger.',
+			'settings.agentLink.body' => ({required Object name}) => '${name} is asking to use Ham2K Power Logger.',
+			'settings.agentLink.bodyLauncher' => ({required Object name, required Object launcher}) => '${name}, started by ${launcher}, is asking to use Ham2K Power Logger.',
 			'settings.agentLink.watch' => 'Watch',
 			'settings.agentLink.watchDetail' => 'Read your operations and their QSOs, spots, the radio and your equipment, observe what you do as you log, and show messages.',
 			'settings.agentLink.change' => 'Make changes',
@@ -14915,22 +14798,13 @@ extension on Translations {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'Accounts are unavailable right now — try again in a moment',
 			'settings.accounts.browserLoginTitle' => 'Finish signing in with your web browser',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => 'When you are done, the browser will try to open a link starting with "${prefix}". Your desktop most likely has nothing registered to open it, so copy that link (from the address bar, or from the error page the browser shows) and paste it here.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger could not open your browser. Copy the login link below and open it yourself, then copy the link it sends you to (it starts with "${prefix}") and paste that here.',
-			'settings.accounts.copyLoginLink' => 'Copy login link',
-			'settings.accounts.pastedLinkLabel' => 'Paste the link here',
-			'settings.accounts.finishLogin' => 'Finish Login',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'That is not the login link — it should start with "${prefix}".',
-			'settings.accounts.pastedLinkWrongLogin' => 'That link belongs to a different login attempt. Close this page and connect again.',
-			'settings.accounts.pastedLinkNoCode' => 'That link has no login code. Finish signing in first, then copy the link it sends you to.',
-			'settings.accounts.pastedLinkMalformed' => 'That link looks cut off. Copy the whole thing and paste it again.',
 			'settings.accounts.relayLoginWaiting' => 'Waiting for you to finish signing in — this will continue automatically once you do.',
-			'settings.accounts.loginNoResponse' => 'This device hasn\'t heard back from the sign-in yet. If you already finished in your browser, cancel and try connecting again.',
-			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger could not open your browser automatically. Use the button below to open the login page yourself.',
+			'settings.accounts.loginNoResponse' => 'The sign-in hasn\'t responded to this device yet. If you already finished in your browser, cancel and try connecting again.',
+			'settings.accounts.relayLoginNotOpened' => 'Ham2K Power Logger could not open your browser automatically. Use the button below to open the login page yourself.',
 			'settings.accounts.relayLoginUnavailable' => 'Couldn\'t reach the sync server needed to complete this login. Check your connection and try again.',
 			'settings.accounts.loginIncompleteResponse' => 'That login attempt didn\'t complete correctly. Please try connecting again.',
 			'settings.accounts.noKeyringTitle' => 'Account logins can’t be saved',
-			'settings.accounts.noKeyringText' => 'Ham2K Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.',
+			'settings.accounts.noKeyringText' => 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.',
 			'settings.accounts.noKeyringInline' => 'Logins can’t be saved: this computer’s keyring can’t be reached. Install and start gnome-keyring, KWallet or KeePassXC, or unlock the one you have.',
 			'settings.accounts.noSecureStorageInline' => 'Logins can’t be saved: this computer’s secure storage can’t be reached.',
 			'settings.station.title' => 'Station Configuration & CAT Control',
@@ -14971,8 +14845,6 @@ extension on Translations {
 			'settings.station.reportManufacturerDescription' => 'Who makes it — Icom, Yaesu, Kenwood, Elecraft…',
 			'settings.station.reportManufacturerRequired' => 'A manufacturer is required',
 			'settings.station.reportModel' => 'Model',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportModelDescription' => 'The model, as the radio itself calls it — "IC-7300", "FT-991A".',
 			'settings.station.reportModelRequired' => 'A model is required',
 			'settings.station.reportOutcome' => 'How did it go?',
@@ -14991,14 +14863,14 @@ extension on Translations {
 			'settings.station.reportFailed' => ({required Object error}) => 'The report wasn\'t sent: ${error}',
 			'settings.station.troubleshootingNotes' => 'Troubleshooting Notes',
 			'settings.station.mainVfo' => 'Main VFO',
-			'settings.station.useAsMainVfo' => 'Use as Main VFO',
 			'settings.station.serialPort' => 'Serial port',
 			'settings.station.serialPortDescription' => 'The port the radio\'s CAT interface appears on.',
-			'settings.station.serialPortNone' => 'No serial ports found',
 			'settings.station.serialPortRequired' => 'Choose a serial port',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} of ${total}',
 			'settings.station.serialPortSuggested' => 'suggested',
 			'settings.station.serialPortJustNow' => 'Recently connected',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialPortNoDriver' => 'no driver',
 			'settings.station.serialDeviceRequest' => 'Add a USB device…',
 			'settings.station.bleDevice' => 'Bluetooth LE device',
@@ -15029,16 +14901,16 @@ extension on Translations {
 			'settings.station.flexNewSlice' => 'New Slice',
 			'settings.station.flexNewSliceRefused' => 'The radio did not open a new slice',
 			'settings.station.flexCloseSliceRefused' => 'The radio did not close the slice',
-			'settings.station.flexStationRefused' => 'The radio refused HaLo as a station',
+			'settings.station.flexStationRefused' => 'The radio refused this app as a station',
 			'settings.station.flexSliceOtherStation' => ({required Object station}) => 'Not keyed: Still trying to reach ${station}, who controls the slice',
-			'settings.station.audioProblemOutput' => ({required Object name}) => 'Not heard here: the output ${name} is not connected',
-			'settings.station.audioProblemOutputOpen' => 'Not heard here: the audio output would not open',
-			'settings.station.audioProblemRoute' => 'Not heard here: HaLo could not route its audio',
-			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'Not heard here: the sound card ${name} is not connected',
-			'settings.station.audioProblemReceiveCardOpen' => 'Not heard here: its sound card would not open',
-			'settings.station.audioProblemDaxChannels' => 'Not heard here: every DAX channel on the radio is taken',
-			'settings.station.audioProblemStream' => 'Not heard here: the radio refused its audio stream',
-			'settings.station.audioProblemStreamUnanswered' => 'Not heard here: the radio did not answer when asked for its audio',
+			'settings.station.audioProblemOutput' => ({required Object name}) => 'Can\'t listen here: the output ${name} is not connected',
+			'settings.station.audioProblemOutputOpen' => 'Can\'t listen here: the audio output would not open',
+			'settings.station.audioProblemRoute' => 'Can\'t listen here: this app could not route its audio',
+			'settings.station.audioProblemReceiveCard' => ({required Object name}) => 'Can\'t listen here: the sound card ${name} is not connected',
+			'settings.station.audioProblemReceiveCardOpen' => 'Can\'t listen here: its sound card would not open',
+			'settings.station.audioProblemDaxChannels' => 'Can\'t listen here: every DAX channel on the radio is taken',
+			'settings.station.audioProblemStream' => 'Can\'t listen here: the radio refused its audio stream',
+			'settings.station.audioProblemStreamUnanswered' => 'Can\'t listen here: the radio did not answer when asked for its audio',
 			'settings.station.audioProblemMicrophone' => ({required Object name}) => 'Can\'t talk here: the microphone ${name} is not connected',
 			'settings.station.audioProblemMicrophoneOpen' => 'Can\'t talk here: the microphone would not open',
 			'settings.station.audioProblemTalkStream' => 'Can\'t talk here: the radio refused the microphone stream',
@@ -15047,10 +14919,10 @@ extension on Translations {
 			'settings.station.audioProblemTalkCardRefused' => 'Cannot transmit: the radio would not accept the computer\'s audio',
 			'settings.station.audioProblemTalkNotReady' => 'Can\'t talk here yet: the radio has not taken the microphone stream',
 			'settings.station.audioProblemIpv4' => 'Audio can\'t go through this computer: reach the radio at an IPv4 address',
-			'settings.station.audioProblemEngine' => 'Audio can\'t go through this computer: HaLo\'s audio engine would not start',
+			'settings.station.audioProblemEngine' => 'Audio can\'t go through this computer: this app\'s audio engine would not start',
 			'settings.station.flexStationNameComputer' => 'SmartSDR Name for this computer',
 			'settings.station.flexStationNameDevice' => 'SmartSDR Name for this device',
-			'settings.station.flexStationNameDescription' => 'What SmartSDR and the radio\'s other stations list HaLo\'s own slices under. Left empty, it is the name this system goes by.',
+			'settings.station.flexStationNameDescription' => 'What SmartSDR and the radio\'s other stations list this app\'s own slices under. Left empty, it is the name this system goes by.',
 			'settings.station.flexCloseSlice' => 'Close Slice',
 			'settings.station.flexSliceInvalid' => 'Pick one of the radio\'s slices, A through H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'Slice ${letter} is not in use on this radio — pick another slice, or create it in SmartSDR',
@@ -15092,7 +14964,6 @@ extension on Translations {
 			'settings.station.spectrumUnavailable' => 'Spectrum display is not available',
 			'settings.station.spectrumScopeUnavailable' => 'This SDR is not available',
 			'settings.station.spectrumScopeFollows' => ({required Object radio}) => 'This SDR is following ${radio}',
-			'settings.station.spectrumFlexFollows' => ({required Object radio}) => 'This Flex is following ${radio}',
 			'settings.station.spectrumFlexNoSlice' => 'The Flex has no slice free to show this radio\'s band',
 			'settings.station.spectrumFlexNotConnected' => 'The Flex is not connected',
 			'settings.station.spectrumFlexRefused' => 'The Flex would not open a slice to show this radio\'s band',
@@ -15320,10 +15191,10 @@ extension on Translations {
 			'settings.station.yaesuTroubleshootingTitle' => 'If the radio connects but shows no frequency',
 			'settings.station.yaesuTroubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **CAT RTS must be OFF at the radio.** With it on, the radio waits for a handshake line the app keeps low. On a Digirig, SignaLink or most home-brew cables that same line is PTT, so raising it would key your transmitter. On the radio\'s own USB port, **Hold RTS high** under Advanced Settings is the alternative. Where that setting lives differs by model (menu **05-08** on an FT-891).\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n- **Modes follow the FT-891\'s table.** Most of the Yaesu line matches it, but a radio that numbers its modes differently will show and set the wrong one for those. The frequency is unaffected.',
 			'settings.station.ftdx3000Troubleshooting' => '**Menu 037 CAT SELECT must be USB** for CAT over the radio\'s USB port; set to RS232C, CAT is on the jack on the back.\n\nThis entry was written from published CAT documentation and has not been run against an FTDX3000. If it half-works, that is worth reporting.',
-			'settings.station.yaesuRs232Troubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **The CAT jack is RS-232.** It needs a USB-to-serial adapter and a straight-through DB-9 cable — a null-modem cable swaps the lines, and the radio never hears a thing.\n- **CAT RTS must be OFF at the radio.** With it on, the radio waits for a handshake line the app keeps low unless **Hold RTS high** is on under Advanced Settings.\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n\nThis entry was written from published CAT documentation and has not been run against one of these radios. If it half-works, that is worth reporting.',
+			'settings.station.yaesuRs232Troubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **The CAT jack is RS-232.** It needs a USB-to-serial adapter and a straight-through DB-9 cable — a null-modem cable swaps the lines, and the radio never receives a thing.\n- **CAT RTS must be OFF at the radio.** With it on, the radio waits for a handshake line the app keeps low unless **Hold RTS high** is on under Advanced Settings.\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n\nThis entry was written from published CAT documentation and has not been run against one of these radios. If it half-works, that is worth reporting.',
 			'settings.station.yaesuUsbTroubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **Use the first of the radio\'s two USB ports.** CAT is normally on the first (the **Enhanced** COM port on Windows); the second (**Standard**) is for PTT and keying. The picker points at the first wherever it can tell the two apart.\n- **CAT RTS off at the radio, or Hold RTS high on.** With the radio\'s **CAT RTS** menu on, it stays silent while RTS is low — it may answer once as the port opens, then nothing. Picking the radio\'s own USB port turns on **Hold RTS high** under Advanced Settings. On a Digirig, SignaLink or most home-brew cables RTS is PTT, and holding it high keys your transmitter: turn CAT RTS off at the radio instead.\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
-			'settings.station.k4SerialNotes' => 'Connect the K4’s rear USB-B (PC) socket. Either USB-PC1 or USB-PC2 works for CAT; choose an unused port and match its Serial USB-PCn: Baud Rate setting on the radio. HaLo prefills 38400; change it if needed. Another application must use the other port or Ethernet.\n\nThis connection controls the radio and its keyers; it does not send audio to HaLo.',
-			'settings.station.k4TcpNotes' => 'Connect the K4’s Ethernet socket to your local network. Enter its hostname or IP address and CAT port 9200. HaLo uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the CAT port does not change the spectrum port.\n\nThe spectrum shows the main receiver. Its zoom, reference adjustment and speed controls affect only HaLo’s display. Audio streaming is not supported.',
+			'settings.station.k4SerialNotes' => 'Connect the K4’s rear USB-B (PC) socket. Either USB-PC1 or USB-PC2 works for CAT; choose an unused port and match its Serial USB-PCn: Baud Rate setting on the radio. This app prefills 38400; change it if needed. Another application must use the other port or Ethernet.\n\nThis connection controls the radio and its keyers; it does not send audio to this app.',
+			'settings.station.k4TcpNotes' => 'Connect the K4’s Ethernet socket to your local network. Enter its hostname or IP address and CAT port 9200. This app uses the same host on fixed port 9201 when a panadapter or waterfall is visible; changing the CAT port does not change the spectrum port.\n\nThe spectrum shows the main receiver. Its zoom, reference adjustment and speed controls affect only this app’s display. Audio streaming is not supported.',
 			'settings.station.k4PowerTimeout' => 'K4 power was not changed because the radio did not confirm its output range. Try again.',
 			'settings.station.k4RemoteNotes' => 'Enable remote access on your K4 and enter its network password. Main and Sub share one encrypted connection for radio control and spectrum. The default port is 9204; enter your forwarded port when connecting remotely.\n\nAudio playback and microphone streaming are not supported.',
 			'settings.station.k4ReceiverMain' => 'Main',
@@ -15428,7 +15299,6 @@ extension on Translations {
 			'settings.station.statusDisconnecting' => 'Disconnecting…',
 			'settings.station.statusError' => 'Connection failed',
 			'settings.station.currentRadioSettings' => 'Current radio settings',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'Voice keyer: ${count} memories in the radio',
 			'settings.station.antennaBands' => 'Bands',
 			'settings.station.antennaType' => 'Antenna type',
 			'settings.station.antennaTypeRequired' => 'Choose an antenna type',
@@ -15467,8 +15337,6 @@ extension on Translations {
 			'settings.station.midi.statusNoDevice' => 'Choose the device this controller is',
 			'settings.station.midi.statusUnavailable' => 'MIDI isn’t available on this device',
 			'settings.station.midi.statusFailed' => ({required Object message}) => 'Couldn’t open it: ${message}',
-			'settings.station.midi.findBluetooth' => 'Find Bluetooth Devices',
-			'settings.station.midi.findingBluetooth' => 'Searching for Bluetooth devices…',
 			'settings.station.midi.lastMessage' => 'Last message',
 			'settings.station.midi.lastNone' => 'Move a control to see what it sends',
 			'settings.station.midi.notMapped' => 'not mapped',
@@ -15485,8 +15353,6 @@ extension on Translations {
 			'settings.station.midi.needsEncoder' => 'Needs a knob sending CC — try another',
 			'settings.station.midi.needsFader' => 'Needs a knob or slider — try another',
 			'settings.station.midi.coding' => 'Coding',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.codings.relative' => 'Relative (auto)',
 			'settings.station.midi.codings.twos' => 'Relative (two’s complement)',
 			'settings.station.midi.codings.offset64' => 'Relative (offset 64)',
@@ -15517,6 +15383,8 @@ extension on Translations {
 			'settings.station.midi.targets.message' => ({required Object n}) => 'Message ${n}',
 			'settings.station.midi.targets.stop' => 'Stop Transmitting',
 			'settings.station.midi.ignored.noRadio' => 'no radio',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.ignored.so2rOff' => 'SO2R is off',
 			'settings.station.midi.ignored.dataMode' => 'not tuned in a Digital mode',
 			'settings.station.midi.ignored.noPtt' => 'this radio has no PTT the app can key',
@@ -15646,7 +15514,7 @@ extension on Translations {
 			'settings.station.buddihexCompassNotReady' => 'The rotator\'s compass is not ready yet. Power the controller off and on if this does not clear.',
 			'settings.station.buddihexCompassCalibration' => 'The rotator\'s compass failed its calibration check when the controller started. Power the controller off and on to check it again.',
 			'settings.station.buddihexFault' => 'The rotator\'s controller reports a fault with its compass.',
-			'settings.station.buddihexTroubleshooting' => 'The BuddiHex rotator\'s controller answers over WiFi, on UDP port 4210:\n\n- **On its own WiFi network**, the one it makes until it is set up (named ESP- and six letters and digits), its address is 192.168.4.1. Join that network on this device first.\n- **On your WiFi**, once you have entered it on the controller\'s web page, use the address your router gave it: its list of devices names the controller ESP- and the same six letters and digits.\n- **Calibrate its heading after every power-up**: point the antenna at true north, then press Calibrate North on the controller\'s web page. It forgets the calibration when it is switched off, and reports the compass\'s magnetic heading until then.\n- **On a Mac, iPhone or iPad**, Ham2K Logger needs Local Network access (Settings → Privacy & Security → Local Network).',
+			'settings.station.buddihexTroubleshooting' => 'The BuddiHex rotator\'s controller answers over WiFi, on UDP port 4210:\n\n- **On its own WiFi network**, the one it makes until it is set up (named ESP- and six letters and digits), its address is 192.168.4.1. Join that network on this device first.\n- **On your WiFi**, once you have entered it on the controller\'s web page, use the address your router gave it: its list of devices names the controller ESP- and the same six letters and digits.\n- **Calibrate its heading after every power-up**: point the antenna at true north, then press Calibrate North on the controller\'s web page. It forgets the calibration when it is switched off, and reports the compass\'s magnetic heading until then.\n- **On a Mac, iPhone or iPad**, Ham2K Power Logger needs Local Network access (Settings → Privacy & Security → Local Network).',
 			'settings.station.rotctldRefused' => ({required Object code}) => 'rotctld refused the command (Hamlib error ${code}).',
 			'settings.station.rotctldReadFailed' => ({required Object code}) => 'rotctld could not read where the rotator points (Hamlib error ${code}).',
 			'settings.station.rotctldPastLimits' => ({required Object code}) => 'rotctld refused that heading as past the rotator\'s limits (Hamlib error ${code}). Check the limits rotctld was started with.',
@@ -15688,7 +15556,7 @@ extension on Translations {
 			'settings.station.everywareFollowBearing' => 'Point toward the station being worked',
 			'settings.station.everywareFollowBearingDescription' => 'Picks the direction nearest the station in the call field whenever it changes. Others sharing the station see it switch too.',
 			'settings.station.everywareTroubleshooting' => 'This connects to a **GH Everyware server**, the program that shares a station\'s Green Heron rotators and switches over the network.\n\n- **Port** is 17220 unless the server was set up on another one. From outside the station\'s network, the router must forward that port to the server\'s computer.\n- **User and password** only when the server has user authentication turned on. Leave both blank otherwise.\n- **The server takes a limited number of clients**, four unless set otherwise. When it is full, close another client and connect again.\n- Once connected, tick the rotators and switches you want under **Devices**. Each becomes equipment of its own, in this list and in every panel.\n- **Other operators may share the station.** Turning a rotator or switching an antenna here moves it for everyone.',
-			'settings.station.pstRotatorTroubleshooting' => 'PstRotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **Turn on UDP Control** in PstRotator\'s Setup menu.\n- **Match the port**: Communication → UDP Control Port, 12000 unless changed. PstRotator answers on the next port up (12001), which has to be free on this device.\n- **Connect PstRotator to its controller.** Until it is, it answers nothing over UDP.\n- **Allow it through the firewall** on the PC running PstRotator, and on this device, which listens for the answers.\n- **On a Mac, iPhone or iPad**, Ham2K Logger needs Local Network access (Settings → Privacy & Security → Local Network).',
+			'settings.station.pstRotatorTroubleshooting' => 'PstRotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **Turn on UDP Control** in PstRotator\'s Setup menu.\n- **Match the port**: Communication → UDP Control Port, 12000 unless changed. PstRotator answers on the next port up (12001), which has to be free on this device.\n- **Connect PstRotator to its controller.** Until it is, it answers nothing over UDP.\n- **Allow it through the firewall** on the PC running PstRotator, and on this device, which listens for the answers.\n- **On a Mac, iPhone or iPad**, Ham2K Power Logger needs Local Network access (Settings → Privacy & Security → Local Network).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'Current State: ${position}',
 			'settings.station.rotatorDisconnected' => 'disconnected',
 			'settings.station.rotatorAzimuthReading' => ({required Object degrees}) => '${degrees}° azimuth',
@@ -15754,7 +15622,7 @@ extension on Translations {
 			'settings.station.amplifierAlarms.combinerFault' => 'Combiner fault',
 			'settings.station.amplifierAlarms.other' => 'Tripped',
 			'settings.station.configUnreadable' => 'This radio\'s saved settings could not be read. Open its settings and enter them again, or remove it and add it back.',
-			'settings.station.autoConnectHeld' => 'HaLo stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.',
+			'settings.station.autoConnectHeld' => 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.',
 			'settings.offlineData.title' => 'Offline Data',
 			'settings.offlineData.noFiles' => 'No data files',
 			'settings.offlineData.noFilesDescription' => 'Enable activity or lookup extensions to download their offline data here.',
@@ -15824,13 +15692,12 @@ extension on Translations {
 			'settings.developer.extDevServerConnecting' => 'Connecting…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Serving ${count} extension: ${keys}', other: 'Serving ${count} extensions: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => 'Not connected',
-			'settings.developer.extDevServerReconnect' => 'Reconnect at launch',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Last reload: ${key} at ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} extension failing to build', other: '${count} extensions failing to build', ), 
 			'settings.developer.extDevServerRefused' => ({required Object reasons}) => 'Not loaded from the server: ${reasons}',
 			'settings.developer.extDevLink' => 'Dev tools on this computer',
 			'settings.developer.extDevLinkListening' => ({required Object port}) => 'h2kext-dev, run in an extension\'s folder, asks here to load it (port ${port}).',
-			'settings.developer.extDevLinkStarting' => 'Getting ready to hear from dev tools…',
+			'settings.developer.extDevLinkStarting' => 'Getting ready to listen for dev tools…',
 			'settings.developer.extDevLinkUnavailable' => ({required Object ports}) => 'Dev tools can\'t reach this app: ports ${ports} are all taken.',
 			'settings.developer.extDevLinkPortTaken' => ({required Object port}) => 'Dev tools can\'t reach this app: port ${port} is taken.',
 			'settings.developer.extDevLinkFailed' => ({required Object error}) => 'Dev tools can\'t reach this app: ${error}',
@@ -15979,7 +15846,6 @@ extension on Translations {
 			'commandDialog.goHome' => 'Home',
 			'commandDialog.goSettings' => 'Settings',
 			'commandDialog.goNewOperation' => 'New operation',
-			'commandDialog.runTyped' => ({required Object text}) => 'Run “${text}”',
 			'commandDialog.sectionSuggestions' => 'Try',
 			'commandDialog.lookingUp' => 'Looking up callsign…',
 			'commandDialog.blockedByPane' => 'Cannot use commands while a panel or dialog is open',
@@ -15999,8 +15865,6 @@ extension on Translations {
 			'sets.deleteSet' => 'Delete Set',
 			'sets.deleteConfirm' => ({required Object name}) => 'Delete ${name}? This cannot be undone.',
 			'sets.deleteFailed' => ({required Object name, required Object error}) => 'Could not delete ${name}: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.inUse' => 'In use',
 			'sets.actions' => ({required Object name}) => 'Actions for ${name}',
 			'sets.empty' => 'Empty folder',
@@ -16033,6 +15897,8 @@ extension on Translations {
 			'keyboardShortcuts.resetAllBody' => 'Every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'Commands keep the MIDI controls bound to them.',
 			'keyboardShortcuts.reset' => 'Reset',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.noKey' => 'No key',
 			'keyboardShortcuts.changed' => 'Changed',
 			'keyboardShortcuts.conflict' => ({required Object keys, required Object commands}) => '${keys} is also bound to ${commands}',
@@ -16064,7 +15930,7 @@ extension on Translations {
 			'keyboardShortcuts.command.stopKeying' => 'Stop sending',
 			'keyboardShortcuts.command.toggleStyle' => 'Switch between Run and S&P',
 			'keyboardShortcuts.command.ptt' => 'Push to talk',
-			'keyboardShortcuts.command.so2rStereo' => 'SO2R: hear both radios, or only the focused one',
+			'keyboardShortcuts.command.so2rStereo' => 'SO2R: listen to both radios, or only the focused one',
 			'keyboardShortcuts.command.wipe' => 'Clear the contact being logged',
 			'keyboardShortcuts.command.nextSuggestion' => 'Next suggested call',
 			'keyboardShortcuts.command.previousSuggestion' => 'Previous suggested call',
@@ -16089,7 +15955,6 @@ extension on Translations {
 			'keyboardShortcuts.editor.listeningHint' => 'Esc stops listening',
 			'keyboardShortcuts.editor.addMidi' => 'Add MIDI Control',
 			'keyboardShortcuts.editor.listeningMidi' => 'Press a button on your MIDI controller…',
-			'keyboardShortcuts.editor.listeningMidiHint' => 'Press Add MIDI Control again to stop',
 			'keyboardShortcuts.editor.midiNoController' => 'No MIDI controller is connected. Add one in Station Configuration.',
 			'keyboardShortcuts.editor.midiMappedInController' => ({required Object controller}) => 'That control is mapped in ${controller}’s own settings, which win over a shortcut.',
 			'keyboardShortcuts.editor.midiAlready' => 'That control is already here.',
@@ -16255,20 +16120,20 @@ extension on Translations {
 			'notices.webStorageInMemory' => 'This browser could not provide persistent storage — the log lives in memory only and will be LOST when this tab closes. Use a current Chrome, Firefox, Safari or Edge.',
 			'notices.webStorageUnreliable' => 'This browser is using fallback storage that is not safe with multiple tabs — keep a single tab open, and keep sync on.',
 			'notices.logFromNewerBuildTitle' => 'This log needs a newer version',
-			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'Your log was written by a newer version of HaLo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}',
-			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'Your log was written by a newer version of HaLo (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.',
+			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}',
+			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.',
 			'notices.preferencesRestoredTitle' => 'Settings restored from a backup',
-			'notices.preferencesRestored' => 'The settings file could not be read, so HaLo restored the last good copy of it. Anything you changed in your previous session may need setting again. The unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
+			'notices.preferencesRestored' => 'The settings file could not be read, so the app restored the last good copy of it. Anything you changed in your previous session may need setting again. The unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
 			'notices.preferencesResetTitle' => 'Settings reset',
-			'notices.preferencesReset' => 'The settings file could not be read and there was no backup to fall back on, so HaLo started with its defaults. The unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.',
+			'notices.preferencesReset' => 'The settings file could not be read and there was no backup to fall back on, so the app started with its defaults. The unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.',
 			'notices.autoConnectHeldTitle' => ({required Object name}) => '${name} was not connected automatically',
-			'notices.autoConnectHeld' => ({required Object name}) => 'HaLo stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. Check that the radio is switched on and its cable is plugged in, then press Connect on it in Settings.',
+			'notices.autoConnectHeld' => ({required Object name}) => 'This app stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. Check that the radio is switched on and its cable is plugged in, then press Connect on it in Settings.',
 			'notices.keychainMoveTitle' => 'Some passwords could not be moved',
-			'notices.keychainMove' => 'HaLo now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. Until you choose, HaLo keeps using them where they are. Retry to try again — macOS may ask for your login keychain password — or continue without them and enter them again where needed.',
+			'notices.keychainMove' => 'Ham2K Power Logger now keeps its passwords and sign-ins in the keychain under its own name, but some of yours could not be moved there yet. Until you choose, it keeps using them where they are. Retry to try again — macOS may ask for your login keychain password — or continue without them and enter them again where needed.',
 			'notices.keychainMoveRetry' => 'Retry',
 			'notices.keychainMoveContinue' => 'Continue without them',
 			'notices.syncAccountReplacedTitle' => 'This Mac is syncing with a new account',
-			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'HaLo could not bring this Mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.',
+			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'The app could not bring this Mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.',
 			'syncAccount.anonymous' => ({required Object id}) => 'Anonymous Account (#${id})',
 			'syncAccount.pendingConfirmation' => ({required Object email}) => '${email} (pending confirmation)',
 			'syncAccount.pendingConfirmationWithId' => ({required Object email, required Object id}) => '${email} (pending confirmation - #${id})',
@@ -16326,7 +16191,7 @@ extension on Translations {
 			'switchAccounts.sendEmailInstead' => 'Send a confirmation email instead',
 			'switchAccounts.emailSent' => ({required Object email}) => 'An email was sent to ${email}. Open it and confirm the request to link this device.',
 			'switchAccounts.resendEmail' => 'Resend email',
-			'switchAccounts.qrPrompt' => 'Scan this QR code from a device already linked to the account you want — for example with Ham2K Portable Logger on your phone.',
+			'switchAccounts.qrPrompt' => 'Scan this QR code from a device already linked to the account you want — for example with a Ham2K app on your phone.',
 			'switchAccounts.serverUnreachable' => 'Could not reach the sync server. Try again later.',
 			'switchAccounts.emailRequired' => 'Enter an email address to link.',
 			'switchAccounts.noAccountForEmail' => ({required Object email}) => 'No account found for ${email}.',
@@ -16433,7 +16298,6 @@ extension on Translations {
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO Comments',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL Message',
 			'exportSettings.shared' => 'Settings apply to every extension using this export type.',
-			'exportSettings.defaultTemplates' => 'Turn on Custom templates to edit this type’s templates.',
 			'templateEditor.previewLabel' => 'Preview:',
 			'templateEditor.reset' => 'Reset',
 			'templateEditor.docs' => 'Templating Docs',

@@ -111,8 +111,6 @@ class _Translations$onboarding$ko extends Translations$onboarding$en {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'Ham2K Portable Logger에 오신 것을 환영합니다!';
-	@override String get welcomeTitleDesktop => 'Ham2K Power Logger에 오신 것을 환영합니다!';
 	@override String get welcomeBody => '사용 목적에 맞게 설정할 수 있도록 몇 가지 질문을 드리겠습니다.';
 	@override String get skip => '건너뛰기';
 	@override String get kContinue => '계속';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$ko extends Translations$extensionsPanel$en {
 	@override String get installAction => '설치';
 	@override String get updateAction => '업데이트';
 	@override String get installFailed => '해당 확장 기능을 설치할 수 없습니다';
-	@override String get installedBadge => '설치됨';
 	@override String get uninstallAction => '제거';
 	@override String uninstallTitle({required Object name}) => '${name}을(를) 제거할까요?';
 	@override String get uninstallBody => '이 확장 기능과 설정이 제거됩니다. 로그는 그대로 유지됩니다.';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$ko extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => '${source}이(가) 해당 확장 기능에 대해 ${status}을(를) 반환했습니다.';
 	@override String get downloadTooLarge => '다운로드 크기가 확장 기능이라기엔 너무 큽니다.';
 	@override String get downloadNotSecure => '다운로드가 안전하지 않은 곳으로 리디렉션되었습니다.';
-	@override String get catalogSection => '카탈로그';
 	@override String get catalogLoading => '카탈로그 로딩 중…';
 	@override String get catalogUnreachable => '카탈로그에 연결할 수 없음';
 	@override String get builtIn => '내장';
@@ -329,7 +325,6 @@ class _Translations$home$ko extends Translations$home$en {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '포터블 로거';
 	@override String get newOperation => '새로운 운용';
 	@override String get stationCallsign => '무선국 콜사인';
 	@override String get titleOptional => '제목 (선택 사항)';
@@ -415,11 +410,8 @@ class _Translations$operation$ko extends Translations$operation$en {
 	@override String get deletedReadOnly => '삭제된 운용입니다. 로깅하거나 변경하려면 운용을 복구하세요.';
 	@override late final _Translations$operation$tabs$ko tabs = _Translations$operation$tabs$ko._(_root);
 	@override late final _Translations$operation$positions$ko positions = _Translations$operation$positions$ko._(_root);
-	@override String get stationCallsignNone => '무선국 콜사인 없음';
-	@override String get titleNone => '제목 없음';
 	@override String get deleteOperation => '운용 삭제';
 	@override String get loggingControlsStale => '활동 필드가 최신이 아닐 수 있습니다. 운용을 다시 열어 새로고침하세요';
-	@override String get locationNone => '설정되지 않음';
 	@override String get generalOperation => '일반 운용';
 	@override String titleFor({required Object value}) => '${value}';
 	@override String titleAt({required Object value}) => '${value}에서';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$ko extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => '운용 통계';
 	@override String get scoring => '점수';
-	@override String get dxccEntities => 'DXCC 엔티티';
-	@override String get statesWorked => '주';
-	@override String get provincesWorked => '주/도';
 	@override String get duplicates => '중복';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$ko extends Translations$commandDialog$en {
 	@override String get goHome => '홈';
 	@override String get goSettings => '설정';
 	@override String get goNewOperation => '새로운 운용';
-	@override String runTyped({required Object text}) => '“${text}” 실행';
 	@override String get sectionSuggestions => '추천';
 	@override String get lookingUp => '콜사인 조회 중…';
 	@override String get blockedByPane => '패널이나 대화 상자가 열려 있는 동안에는 명령을 사용할 수 없습니다';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$ko extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'ADIF QSO 코멘트';
 	@override String get adifQslMessageTemplate => 'ADIF QSL 메시지';
 	@override String get shared => '이 설정은 이 내보내기 유형을 사용하는 모든 확장 기능에 적용됩니다.';
-	@override String get defaultTemplates => '이 유형의 템플릿을 편집하려면 맞춤 템플릿을 켜세요.';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$ko extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'QSO 번호 표시';
 	@override String get lookupAllQsos => '모든 QSO 조회';
 	@override String get loggingSettingsTitle => '로깅 설정';
-	@override String get mapSettingsTitle => '지도 설정';
 	@override String get actionsSection => '작업';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$ko extends Translations$operation$export$en
 	@override String get noOptions => '사용 가능한 내보내기 형식이 없습니다 (확장 기능 런타임이 아직 시작 중인가요?)';
 	@override String get nothingLogged => '아직 내보낼 것이 없습니다. 이 운용에 QSO가 없습니다.';
 	@override String get share => '공유';
-	@override String get nothingSelected => '선택된 항목 없음';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(count,
 		one: '파일 ${n}개 저장',
 		other: '파일 ${n}개 저장',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$ko extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => '로그인 실패: ${error}';
 	@override String get lookupFailed => '지금은 계정을 사용할 수 없습니다. 잠시 후 다시 시도하세요';
 	@override String get browserLoginTitle => '웹 브라우저에서 로그인을 완료하세요';
-	@override String browserLoginSteps({required Object prefix}) => '완료하면 브라우저가 "${prefix}"(으)로 시작하는 링크를 열려고 합니다. 데스크톱에 이 링크를 열 프로그램이 등록되어 있지 않을 가능성이 높으므로, 주소 표시줄이나 브라우저의 오류 페이지에서 링크를 복사해 여기에 붙여넣으세요.';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger가 브라우저를 열 수 없습니다. 아래 로그인 링크를 복사해 직접 연 다음, 이동되는 링크("${prefix}"(으)로 시작)를 복사해 여기에 붙여넣으세요.';
-	@override String get copyLoginLink => '로그인 링크 복사';
-	@override String get pastedLinkLabel => '여기에 링크를 붙여넣으세요';
-	@override String get finishLogin => '로그인 완료';
-	@override String pastedLinkNotARedirect({required Object prefix}) => '로그인 링크가 아닙니다. "${prefix}"(으)로 시작해야 합니다.';
-	@override String get pastedLinkWrongLogin => '다른 로그인 시도의 링크입니다. 이 페이지를 닫고 다시 연결하세요.';
-	@override String get pastedLinkNoCode => '링크에 로그인 코드가 없습니다. 먼저 로그인을 완료한 후 이동되는 링크를 복사하세요.';
-	@override String get pastedLinkMalformed => '링크가 잘린 것 같습니다. 전체를 복사해 다시 붙여넣으세요.';
 	@override String get relayLoginWaiting => '로그인 완료를 기다리는 중입니다. 완료하면 자동으로 계속됩니다.';
 	@override String get loginNoResponse => '이 기기가 아직 로그인 응답을 받지 못했습니다. 브라우저에서 이미 완료했다면 취소하고 다시 연결해 보세요.';
 	@override String get relayLoginNotOpened => 'Ham2K Logger가 브라우저를 자동으로 열 수 없습니다. 아래 버튼으로 로그인 페이지를 직접 여세요.';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$ko extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => '제보를 보내지 못했습니다: ${error}';
 	@override String get troubleshootingNotes => '문제 해결 참고 사항';
 	@override String get mainVfo => '메인 VFO';
-	@override String get useAsMainVfo => '메인 VFO로 사용';
 	@override String get serialPort => '시리얼 포트';
 	@override String get serialPortDescription => '무전기의 CAT 인터페이스가 나타나는 포트.';
-	@override String get serialPortNone => '시리얼 포트를 찾을 수 없음';
 	@override String get serialPortRequired => '시리얼 포트를 선택하세요';
 	@override String serialPortOrdinal({required Object n, required Object total}) => '포트 ${n} / ${total}';
 	@override String get serialPortSuggested => '추천';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$ko extends Translations$settings$station$en
 	@override String get statusDisconnecting => '연결 해제 중…';
 	@override String get statusError => '연결 실패';
 	@override String get currentRadioSettings => '현재 무전기 설정';
-	@override String voiceKeyerAvailable({required Object count}) => '보이스 키어: 무전기에 메모리 ${count}개';
 	@override String get antennaBands => '밴드';
 	@override String get antennaType => '안테나 유형';
 	@override String get antennaTypeRequired => '안테나 유형을 선택하세요';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$ko extends Translations$settings$develope
 		other: '확장 기능 ${count}개 제공 중: ${keys}',
 	);
 	@override String get extDevServerDisconnected => '연결 안 됨';
-	@override String get extDevServerReconnect => '실행 시 다시 연결';
 	@override String extDevServerLastReload({required Object time, required Object key}) => '마지막 다시 불러오기: ${time}에 ${key}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(count,
 		one: '확장 기능 ${count}개 빌드 실패',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$ko extends Translations$operation$la
 	@override String get remoteScreenNoListener => '해당 기기가 연결을 받을 수 없습니다. 방화벽을 확인하세요.';
 	@override String get remoteScreenNoLan => '화면은 블루투스가 아닌 로컬 네트워크로만 공유됩니다.';
 	@override String get remoteScreenRefused => '해당 기기가 이 화면 공유를 거부했습니다.';
-	@override String get remoteScreenSettings => '패널 설정';
 	@override String get remoteScreenAdjust => '화면 조정';
 	@override String get remoteScreenDetail => '화질';
 	@override String get remoteScreenDetailStandard => '표준';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$ko extends Translations$settings$r
 	@override String get title => '키어 속도';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$ko extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n} s';
 	@override String get emptyOnRadio => '비어 있음';
 	@override String get notMeasured => '길이 알 수 없음';
-	@override String get playButton => '재생';
 	@override String get recordButton => '녹음';
 	@override String get stopButton => '정지';
 	@override String get repeat => '메시지 1 반복';
@@ -4416,8 +4385,6 @@ extension on TranslationsKo {
 			'common.copyDetails' => '상세 정보 복사',
 			'common.expand' => '펼치기',
 			'common.collapse' => '접기',
-			'onboarding.welcomeTitle' => 'Ham2K Portable Logger에 오신 것을 환영합니다!',
-			'onboarding.welcomeTitleDesktop' => 'Ham2K Power Logger에 오신 것을 환영합니다!',
 			'onboarding.welcomeBody' => '사용 목적에 맞게 설정할 수 있도록 몇 가지 질문을 드리겠습니다.',
 			'onboarding.skip' => '건너뛰기',
 			'onboarding.kContinue' => '계속',
@@ -4494,7 +4461,6 @@ extension on TranslationsKo {
 			'extensionsPanel.installAction' => '설치',
 			'extensionsPanel.updateAction' => '업데이트',
 			'extensionsPanel.installFailed' => '해당 확장 기능을 설치할 수 없습니다',
-			'extensionsPanel.installedBadge' => '설치됨',
 			'extensionsPanel.uninstallAction' => '제거',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => '${name}을(를) 제거할까요?',
 			'extensionsPanel.uninstallBody' => '이 확장 기능과 설정이 제거됩니다. 로그는 그대로 유지됩니다.',
@@ -4511,7 +4477,6 @@ extension on TranslationsKo {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source}이(가) 해당 확장 기능에 대해 ${status}을(를) 반환했습니다.',
 			'extensionsPanel.downloadTooLarge' => '다운로드 크기가 확장 기능이라기엔 너무 큽니다.',
 			'extensionsPanel.downloadNotSecure' => '다운로드가 안전하지 않은 곳으로 리디렉션되었습니다.',
-			'extensionsPanel.catalogSection' => '카탈로그',
 			'extensionsPanel.catalogLoading' => '카탈로그 로딩 중…',
 			'extensionsPanel.catalogUnreachable' => '카탈로그에 연결할 수 없음',
 			'extensionsPanel.builtIn' => '내장',
@@ -4595,7 +4560,6 @@ extension on TranslationsKo {
 			'extensionsPanel.hookActivating' => ({required Object program}) => '${program} 활성화',
 			'extensionsPanel.suggestedSection' => '추천',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => '그 외 ${count}개',
-			'home.title' => '포터블 로거',
 			'home.newOperation' => '새로운 운용',
 			'home.stationCallsign' => '무선국 콜사인',
 			'home.titleOptional' => '제목 (선택 사항)',
@@ -4785,11 +4749,8 @@ extension on TranslationsKo {
 			'operation.positions.nameIn' => ' - ',
 			'operation.positions.panelTitle' => '포지션',
 			'operation.positions.panelDescription' => '이 운용을 공유하는 모든 운용 포지션에서 지금 로깅 중인 내용.',
-			'operation.stationCallsignNone' => '무선국 콜사인 없음',
-			'operation.titleNone' => '제목 없음',
 			'operation.deleteOperation' => '운용 삭제',
 			'operation.loggingControlsStale' => '활동 필드가 최신이 아닐 수 있습니다. 운용을 다시 열어 새로고침하세요',
-			'operation.locationNone' => '설정되지 않음',
 			'operation.generalOperation' => '일반 운용',
 			'operation.titleFor' => ({required Object value}) => '${value}',
 			'operation.titleAt' => ({required Object value}) => '${value}에서',
@@ -4803,7 +4764,6 @@ extension on TranslationsKo {
 			'operation.menu.showQsoNumbers' => 'QSO 번호 표시',
 			'operation.menu.lookupAllQsos' => '모든 QSO 조회',
 			'operation.menu.loggingSettingsTitle' => '로깅 설정',
-			'operation.menu.mapSettingsTitle' => '지도 설정',
 			'operation.menu.actionsSection' => '작업',
 			'operation.layout.title' => '패널 추가',
 			'operation.layout.availableSection' => '사용 가능한 패널',
@@ -4914,8 +4874,6 @@ extension on TranslationsKo {
 			'operation.layout.panelRenderRetry' => '다시 시도',
 			'operation.layout.panelActionFailed' => '패널 작업에 실패했습니다. 다시 시도하세요.',
 			'operation.layout.panels.loggingDescription' => '로그와 입력 필드',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => '교신 중인 무선국에 대한 정보',
 			'operation.layout.panels.spotsDescription' => '클러스터와 활동 프로그램의 스팟',
 			'operation.layout.panels.mapDescription' => '교신 상대의 위치',
@@ -4925,6 +4883,8 @@ extension on TranslationsKo {
 			'operation.layout.panels.summariesReset' => '모두 표시',
 			'operation.layout.panels.summariesAllHidden' => '모든 섹션이 숨겨져 있습니다. 패널 설정에서 표시할 섹션을 선택하세요.',
 			'operation.layout.panels.clockDescription' => '원하는 시간대의 시계',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => '시계 모양',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => '아날로그',
@@ -5002,7 +4962,6 @@ extension on TranslationsKo {
 			'operation.layout.panels.remoteScreenNoListener' => '해당 기기가 연결을 받을 수 없습니다. 방화벽을 확인하세요.',
 			'operation.layout.panels.remoteScreenNoLan' => '화면은 블루투스가 아닌 로컬 네트워크로만 공유됩니다.',
 			'operation.layout.panels.remoteScreenRefused' => '해당 기기가 이 화면 공유를 거부했습니다.',
-			'operation.layout.panels.remoteScreenSettings' => '패널 설정',
 			'operation.layout.panels.remoteScreenAdjust' => '화면 조정',
 			'operation.layout.panels.remoteScreenDetail' => '화질',
 			'operation.layout.panels.remoteScreenDetailStandard' => '표준',
@@ -5072,7 +5031,6 @@ extension on TranslationsKo {
 			'operation.export.noOptions' => '사용 가능한 내보내기 형식이 없습니다 (확장 기능 런타임이 아직 시작 중인가요?)',
 			'operation.export.nothingLogged' => '아직 내보낼 것이 없습니다. 이 운용에 QSO가 없습니다.',
 			'operation.export.share' => '공유',
-			'operation.export.nothingSelected' => '선택된 항목 없음',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(count, one: '파일 ${n}개 저장', other: '파일 ${n}개 저장', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(count, one: '파일 ${n}개 공유', other: '파일 ${n}개 공유', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(count, one: '파일 ${n}개 내보내기', other: '파일 ${n}개 내보내기', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsKo {
 			'loggingControls.info.noticeShortGrid' => '그리드가 너무 짧음',
 			'formChrome.untitled' => '(제목 없음)',
 			'formChrome.showMore' => '더 보기',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => '모두 보기',
 			'formChrome.showFewer' => '간략히 보기',
 			'formChrome.defaults' => '기본값',
@@ -5441,6 +5397,8 @@ extension on TranslationsKo {
 			'formChrome.manage' => '관리',
 			'formChrome.connect' => '연결',
 			'formChrome.formTitle' => '양식',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => '${label} 추가',
 			'formChrome.editItem' => ({required Object label}) => '${label} 편집',
 			'formChrome.multiselectStatus' => ({required Object total, required Object shown, required Object selected}) => '${total}개 중 ${shown}개 표시 (${selected}개 선택됨)',
@@ -5488,9 +5446,6 @@ extension on TranslationsKo {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '이전 QSO ${count}개',
 			'loggingPanel.stats' => '운용 통계',
 			'loggingPanel.scoring' => '점수',
-			'loggingPanel.dxccEntities' => 'DXCC 엔티티',
-			'loggingPanel.statesWorked' => '주',
-			'loggingPanel.provincesWorked' => '주/도',
 			'loggingPanel.duplicates' => '중복',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => '이미지 표시',
@@ -5699,7 +5654,6 @@ extension on TranslationsKo {
 			'settings.radio.keyerSpeed.title' => '키어 속도',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CW 키어 메시지',
 			'settings.radio.cwMessages.notSupported' => '현재 무전기는 CW 키잉을 지원하지 않습니다',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsKo {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => '비어 있음',
 			'settings.radio.voiceMessages.notMeasured' => '길이 알 수 없음',
-			'settings.radio.voiceMessages.playButton' => '재생',
 			'settings.radio.voiceMessages.recordButton' => '녹음',
 			'settings.radio.voiceMessages.stopButton' => '정지',
 			'settings.radio.voiceMessages.repeat' => '메시지 1 반복',
@@ -5942,8 +5895,6 @@ extension on TranslationsKo {
 			'settings.peers.screenUnsupportedVersion' => '화면 공유에는 macOS 12.3 이상이 필요합니다. 이 기기에서도 다른 기기가 공유한 화면은 표시할 수 있습니다.',
 			'settings.peers.screenNeedsPermission' => '이 앱이 화면을 공유하려면 macOS의 화면 기록 권한이 필요합니다.',
 			'settings.peers.screenGrantPermission' => '권한 요청',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => '시스템 설정의 개인정보 보호 및 보안 → 화면 기록에서 허용한 후, 이 앱을 종료하고 다시 여세요. macOS는 앱을 다시 실행해야 변경 사항을 알려줍니다.',
 			'settings.peers.screenProblem' => ({required Object error}) => '화면 공유: ${error}',
 			'settings.peers.screenChooseTitle' => '공유할 항목 선택',
@@ -5960,6 +5911,8 @@ extension on TranslationsKo {
 			'settings.developerMode' => '개발자 모드',
 			'settings.syncPanel.configuration' => '동기화 구성',
 			'settings.syncPanel.enableTitle' => 'Ham2K Log Filer와 동기화',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => '로그를 백업하고 여러 기기 간에 동기화',
 			'settings.syncPanel.disabledDescription' => '꺼짐 — 이 기기에만 보관',
 			'settings.syncPanel.syncing' => '동기화',
@@ -6013,15 +5966,6 @@ extension on TranslationsKo {
 			'settings.accounts.loginFailed' => ({required Object error}) => '로그인 실패: ${error}',
 			'settings.accounts.lookupFailed' => '지금은 계정을 사용할 수 없습니다. 잠시 후 다시 시도하세요',
 			'settings.accounts.browserLoginTitle' => '웹 브라우저에서 로그인을 완료하세요',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => '완료하면 브라우저가 "${prefix}"(으)로 시작하는 링크를 열려고 합니다. 데스크톱에 이 링크를 열 프로그램이 등록되어 있지 않을 가능성이 높으므로, 주소 표시줄이나 브라우저의 오류 페이지에서 링크를 복사해 여기에 붙여넣으세요.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger가 브라우저를 열 수 없습니다. 아래 로그인 링크를 복사해 직접 연 다음, 이동되는 링크("${prefix}"(으)로 시작)를 복사해 여기에 붙여넣으세요.',
-			'settings.accounts.copyLoginLink' => '로그인 링크 복사',
-			'settings.accounts.pastedLinkLabel' => '여기에 링크를 붙여넣으세요',
-			'settings.accounts.finishLogin' => '로그인 완료',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => '로그인 링크가 아닙니다. "${prefix}"(으)로 시작해야 합니다.',
-			'settings.accounts.pastedLinkWrongLogin' => '다른 로그인 시도의 링크입니다. 이 페이지를 닫고 다시 연결하세요.',
-			'settings.accounts.pastedLinkNoCode' => '링크에 로그인 코드가 없습니다. 먼저 로그인을 완료한 후 이동되는 링크를 복사하세요.',
-			'settings.accounts.pastedLinkMalformed' => '링크가 잘린 것 같습니다. 전체를 복사해 다시 붙여넣으세요.',
 			'settings.accounts.relayLoginWaiting' => '로그인 완료를 기다리는 중입니다. 완료하면 자동으로 계속됩니다.',
 			'settings.accounts.loginNoResponse' => '이 기기가 아직 로그인 응답을 받지 못했습니다. 브라우저에서 이미 완료했다면 취소하고 다시 연결해 보세요.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger가 브라우저를 자동으로 열 수 없습니다. 아래 버튼으로 로그인 페이지를 직접 여세요.',
@@ -6079,10 +6023,8 @@ extension on TranslationsKo {
 			'settings.station.reportFailed' => ({required Object error}) => '제보를 보내지 못했습니다: ${error}',
 			'settings.station.troubleshootingNotes' => '문제 해결 참고 사항',
 			'settings.station.mainVfo' => '메인 VFO',
-			'settings.station.useAsMainVfo' => '메인 VFO로 사용',
 			'settings.station.serialPort' => '시리얼 포트',
 			'settings.station.serialPortDescription' => '무전기의 CAT 인터페이스가 나타나는 포트.',
-			'settings.station.serialPortNone' => '시리얼 포트를 찾을 수 없음',
 			'settings.station.serialPortRequired' => '시리얼 포트를 선택하세요',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => '포트 ${n} / ${total}',
 			'settings.station.serialPortSuggested' => '추천',
@@ -6359,7 +6301,6 @@ extension on TranslationsKo {
 			'settings.station.statusDisconnecting' => '연결 해제 중…',
 			'settings.station.statusError' => '연결 실패',
 			'settings.station.currentRadioSettings' => '현재 무전기 설정',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => '보이스 키어: 무전기에 메모리 ${count}개',
 			'settings.station.antennaBands' => '밴드',
 			'settings.station.antennaType' => '안테나 유형',
 			'settings.station.antennaTypeRequired' => '안테나 유형을 선택하세요',
@@ -6456,8 +6397,6 @@ extension on TranslationsKo {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '안테나 1개, 무전기 ${radios}대',
 			'settings.station.switchCommonPort' => '공통',
 			'settings.station.dcnAddress' => '장치 주소',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => '모듈의 DIP 스위치에 설정된 주소. 동축 릴레이 모듈의 출고값은 2입니다.',
 			'settings.station.dcnAddressRequired' => '1에서 99 사이의 장치 주소여야 합니다',
 			'settings.station.switchPortLabel' => ({required Object port}) => '포트 ${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsKo {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => '로테이터에 방향을 묻는 간격. 비워 두면 ${fallback} ms입니다.',
 			'settings.station.rotatorAxesRequired' => '로테이터가 회전하는 축을 선택하세요',
 			'settings.station.rotatorRefused' => '컨트롤러가 명령을 거부했습니다. GS-232 모드로 설정되어 있는지 확인하세요.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator는 설정이 되어 있을 때만 응답하며, 그렇지 않으면 전혀 응답하지 않습니다:\n\n- PstRotator의 Setup 메뉴에서 **UDP Control을 켜세요.**\n- **포트를 맞추세요**: Communication → UDP Control Port, 변경하지 않았다면 12000. PstRotator는 그 다음 포트(12001)로 응답하므로, 이 기기에서 그 포트가 비어 있어야 합니다.\n- **PstRotator를 컨트롤러에 연결하세요.** 연결되기 전에는 UDP로 아무 응답도 하지 않습니다.\n- PstRotator를 실행하는 PC와, 응답을 수신하는 이 기기 양쪽에서 **방화벽을 통과하도록 허용하세요.**\n- **Mac, iPhone 또는 iPad에서는** Ham2K Logger에 로컬 네트워크 접근 권한이 필요합니다 (설정 → 개인정보 보호 및 보안 → 로컬 네트워크).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => '현재 상태: ${position}',
 			'settings.station.rotatorDisconnected' => '연결 끊김',
@@ -6571,7 +6512,6 @@ extension on TranslationsKo {
 			'settings.developer.extDevServerConnecting' => '연결 중…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(count, one: '확장 기능 ${count}개 제공 중: ${keys}', other: '확장 기능 ${count}개 제공 중: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => '연결 안 됨',
-			'settings.developer.extDevServerReconnect' => '실행 시 다시 연결',
 			'settings.developer.extDevServerLastReload' => ({required Object time, required Object key}) => '마지막 다시 불러오기: ${time}에 ${key}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(count, one: '확장 기능 ${count}개 빌드 실패', other: '확장 기능 ${count}개 빌드 실패', ), 
 			'settings.developer.catalog' => '확장 기능 카탈로그',
@@ -6670,7 +6610,6 @@ extension on TranslationsKo {
 			'commandDialog.goHome' => '홈',
 			'commandDialog.goSettings' => '설정',
 			'commandDialog.goNewOperation' => '새로운 운용',
-			'commandDialog.runTyped' => ({required Object text}) => '“${text}” 실행',
 			'commandDialog.sectionSuggestions' => '추천',
 			'commandDialog.lookingUp' => '콜사인 조회 중…',
 			'commandDialog.blockedByPane' => '패널이나 대화 상자가 열려 있는 동안에는 명령을 사용할 수 없습니다',
@@ -6970,8 +6909,6 @@ extension on TranslationsKo {
 			'offline.retryInFlight' => '이미 시도 중입니다. 잠시 기다리세요.',
 			'exportSettings.defaultsDescription' => '모든 내보내기의 기본 설정이며, 레퍼런스 활동과 기타 활동에 대해 별도의 파일 이름 및 제목 템플릿이 있습니다. 내보내기 유형마다 자체 기본값이나 사용자 정의 설정을 제공할 수 있습니다.',
 			'exportSettings.referenceActivities' => '레퍼런스 활동',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => '기타 활동',
 			'exportSettings.adifFields' => 'ADIF 필드',
 			'exportSettings.loadFailed' => '내보내기 설정을 불러올 수 없습니다.',
@@ -6995,7 +6932,6 @@ extension on TranslationsKo {
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO 코멘트',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL 메시지',
 			'exportSettings.shared' => '이 설정은 이 내보내기 유형을 사용하는 모든 확장 기능에 적용됩니다.',
-			'exportSettings.defaultTemplates' => '이 유형의 템플릿을 편집하려면 맞춤 템플릿을 켜세요.',
 			'templateEditor.previewLabel' => '미리보기:',
 			'templateEditor.reset' => '초기화',
 			'templateEditor.docs' => '템플릿 문서',
@@ -7003,6 +6939,8 @@ extension on TranslationsKo {
 			'templateEditor.reference' => '템플릿 참조',
 			'templateEditor.attributes' => '사용 가능한 속성',
 			'templateEditor.filters' => '필터',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => '흐름 제어',
 			'templateEditor.unavailable' => '확장 기능이 준비될 때까지 미리보기를 사용할 수 없습니다.',
 			'templateEditor.empty' => '(출력 없음)',

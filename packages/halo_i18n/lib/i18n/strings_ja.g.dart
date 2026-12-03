@@ -111,8 +111,6 @@ class _Translations$onboarding$ja extends Translations$onboarding$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'Ham2K Portable Loggerへようこそ！';
-	@override String get welcomeTitleDesktop => 'Ham2K Power Loggerへようこそ！';
 	@override String get welcomeBody => 'ご利用に合わせて設定するため、いくつか質問させてください。';
 	@override String get skip => 'スキップ';
 	@override String get kContinue => '続行';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$ja extends Translations$extensionsPanel$en {
 	@override String get installAction => 'インストール';
 	@override String get updateAction => 'アップデート';
 	@override String get installFailed => 'その拡張機能をインストールできませんでした';
-	@override String get installedBadge => 'インストール済み';
 	@override String get uninstallAction => '削除';
 	@override String uninstallTitle({required Object name}) => '${name}を削除しますか？';
 	@override String get uninstallBody => 'この拡張機能とその設定が削除されます。ログはそのまま残ります。';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$ja extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => 'その拡張機能について${source}が${status}を返しました。';
 	@override String get downloadTooLarge => 'そのダウンロードは拡張機能としては大きすぎます。';
 	@override String get downloadNotSecure => 'ダウンロードが安全でない場所にリダイレクトされました。';
-	@override String get catalogSection => 'カタログ';
 	@override String get catalogLoading => 'カタログを読み込み中…';
 	@override String get catalogUnreachable => 'カタログに接続できません';
 	@override String get builtIn => '内蔵';
@@ -329,7 +325,6 @@ class _Translations$home$ja extends Translations$home$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'ポータブルロガー';
 	@override String get newOperation => '新しいオペレーション';
 	@override String get stationCallsign => 'ステーションコールサイン';
 	@override String get titleOptional => 'タイトル（任意）';
@@ -415,11 +410,8 @@ class _Translations$operation$ja extends Translations$operation$en {
 	@override String get deletedReadOnly => 'このオペレーションは削除されています。ロギングや変更を行うには復元してください。';
 	@override late final _Translations$operation$tabs$ja tabs = _Translations$operation$tabs$ja._(_root);
 	@override late final _Translations$operation$positions$ja positions = _Translations$operation$positions$ja._(_root);
-	@override String get stationCallsignNone => 'ステーションコールサインなし';
-	@override String get titleNone => 'タイトルなし';
 	@override String get deleteOperation => 'オペレーションを削除';
 	@override String get loggingControlsStale => 'アクティビティのフィールドが古い可能性があります。オペレーションを開き直して更新してください';
-	@override String get locationNone => '未設定';
 	@override String get generalOperation => 'ジェネラルオペレーション';
 	@override String titleFor({required Object value}) => '${value}向け';
 	@override String titleAt({required Object value}) => '${value}にて';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$ja extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'オペレーションの統計';
 	@override String get scoring => 'スコア';
-	@override String get dxccEntities => 'DXCCエンティティ';
-	@override String get statesWorked => '州';
-	@override String get provincesWorked => '州/県';
 	@override String get duplicates => '重複';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$ja extends Translations$commandDialog$en {
 	@override String get goHome => 'ホーム';
 	@override String get goSettings => '設定';
 	@override String get goNewOperation => '新しいオペレーション';
-	@override String runTyped({required Object text}) => '「${text}」を実行';
 	@override String get sectionSuggestions => '候補';
 	@override String get lookingUp => 'コールサインを検索中…';
 	@override String get blockedByPane => 'パネルやダイアログが開いている間はコマンドを使用できません';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$ja extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'ADIF QSOコメント';
 	@override String get adifQslMessageTemplate => 'ADIF QSLメッセージ';
 	@override String get shared => 'この設定は、このエクスポート種別を使用するすべての拡張機能に適用されます。';
-	@override String get defaultTemplates => 'この種別のテンプレートを編集するには、カスタムテンプレートをオンにしてください。';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$ja extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'QSO番号を表示';
 	@override String get lookupAllQsos => 'すべてのQSOを検索';
 	@override String get loggingSettingsTitle => 'ロギング設定';
-	@override String get mapSettingsTitle => '地図設定';
 	@override String get actionsSection => 'アクション';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$ja extends Translations$operation$export$en
 	@override String get noOptions => '利用できるエクスポート形式がありません（拡張機能ランタイムがまだ起動中？）';
 	@override String get nothingLogged => 'エクスポートするものはまだありません。このオペレーションにはQSOがありません。';
 	@override String get share => '共有';
-	@override String get nothingSelected => '何も選択されていません';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(count,
 		one: '${n}件のファイルを保存',
 		other: '${n}件のファイルを保存',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$ja extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => 'ログインに失敗しました：${error}';
 	@override String get lookupFailed => '現在アカウントを利用できません。しばらくしてから再試行してください';
 	@override String get browserLoginTitle => 'Webブラウザでログインを完了してください';
-	@override String browserLoginSteps({required Object prefix}) => '完了すると、ブラウザは「${prefix}」で始まるリンクを開こうとします。デスクトップにはそれを開くアプリが登録されていない可能性が高いため、そのリンク（アドレスバー、またはブラウザが表示するエラーページから）をコピーしてここに貼り付けてください。';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Loggerはブラウザを開けませんでした。下のログインリンクをコピーして自分で開き、その後移動先のリンク（「${prefix}」で始まる）をコピーしてここに貼り付けてください。';
-	@override String get copyLoginLink => 'ログインリンクをコピー';
-	@override String get pastedLinkLabel => 'ここにリンクを貼り付け';
-	@override String get finishLogin => 'ログインを完了';
-	@override String pastedLinkNotARedirect({required Object prefix}) => 'これはログインリンクではありません。「${prefix}」で始まる必要があります。';
-	@override String get pastedLinkWrongLogin => 'そのリンクは別のログイン試行のものです。このページを閉じて、もう一度接続してください。';
-	@override String get pastedLinkNoCode => 'そのリンクにはログインコードがありません。まずログインを完了してから、移動先のリンクをコピーしてください。';
-	@override String get pastedLinkMalformed => 'そのリンクは途中で切れているようです。全体をコピーして、もう一度貼り付けてください。';
 	@override String get relayLoginWaiting => 'ログインの完了を待っています。完了すると自動的に続行します。';
 	@override String get loginNoResponse => 'このデバイスはまだログインの結果を受け取っていません。ブラウザですでに完了した場合は、キャンセルしてもう一度接続してください。';
 	@override String get relayLoginNotOpened => 'Ham2K Loggerはブラウザを自動的に開けませんでした。下のボタンでログインページを自分で開いてください。';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$ja extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => '報告は送信されませんでした：${error}';
 	@override String get troubleshootingNotes => 'トラブルシューティングの注意事項';
 	@override String get mainVfo => 'メインVFO';
-	@override String get useAsMainVfo => 'メインVFOとして使用';
 	@override String get serialPort => 'シリアルポート';
 	@override String get serialPortDescription => '無線機のCATインターフェースが現れるポート。';
-	@override String get serialPortNone => 'シリアルポートが見つかりません';
 	@override String get serialPortRequired => 'シリアルポートを選択してください';
 	@override String serialPortOrdinal({required Object n, required Object total}) => 'ポート ${n} / ${total}';
 	@override String get serialPortSuggested => '推奨';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$ja extends Translations$settings$station$en
 	@override String get statusDisconnecting => '切断中…';
 	@override String get statusError => '接続に失敗しました';
 	@override String get currentRadioSettings => '現在の無線機の設定';
-	@override String voiceKeyerAvailable({required Object count}) => 'ボイスキーヤー：無線機内のメモリー${count}件';
 	@override String get antennaBands => 'バンド';
 	@override String get antennaType => 'アンテナの種類';
 	@override String get antennaTypeRequired => 'アンテナの種類を選択してください';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$ja extends Translations$settings$develope
 		other: '${count}件の拡張機能を提供中：${keys}',
 	);
 	@override String get extDevServerDisconnected => '未接続';
-	@override String get extDevServerReconnect => '起動時に再接続';
 	@override String extDevServerLastReload({required Object key, required Object time}) => '最終再読み込み：${key}（${time}）';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(count,
 		one: '${count}件の拡張機能のビルドに失敗',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$ja extends Translations$operation$la
 	@override String get remoteScreenNoListener => 'そのデバイスは接続を受け付けられません。ファイアウォールを確認してください。';
 	@override String get remoteScreenNoLan => '画面はローカルネットワーク経由でのみ共有され、Bluetoothでは共有されません。';
 	@override String get remoteScreenRefused => 'そのデバイスはこの画面の共有を拒否しました。';
-	@override String get remoteScreenSettings => 'パネル設定';
 	@override String get remoteScreenAdjust => '表示を調整';
 	@override String get remoteScreenDetail => '詳細度';
 	@override String get remoteScreenDetailStandard => '標準';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$ja extends Translations$settings$r
 	@override String get title => 'キーヤー速度';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$ja extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n}秒';
 	@override String get emptyOnRadio => '空';
 	@override String get notMeasured => '長さ不明';
-	@override String get playButton => '再生';
 	@override String get recordButton => '録音';
 	@override String get stopButton => '停止';
 	@override String get repeat => 'メッセージ1を繰り返す';
@@ -4416,8 +4385,6 @@ extension on TranslationsJa {
 			'common.copyDetails' => '詳細をコピー',
 			'common.expand' => '展開',
 			'common.collapse' => '折りたたむ',
-			'onboarding.welcomeTitle' => 'Ham2K Portable Loggerへようこそ！',
-			'onboarding.welcomeTitleDesktop' => 'Ham2K Power Loggerへようこそ！',
 			'onboarding.welcomeBody' => 'ご利用に合わせて設定するため、いくつか質問させてください。',
 			'onboarding.skip' => 'スキップ',
 			'onboarding.kContinue' => '続行',
@@ -4494,7 +4461,6 @@ extension on TranslationsJa {
 			'extensionsPanel.installAction' => 'インストール',
 			'extensionsPanel.updateAction' => 'アップデート',
 			'extensionsPanel.installFailed' => 'その拡張機能をインストールできませんでした',
-			'extensionsPanel.installedBadge' => 'インストール済み',
 			'extensionsPanel.uninstallAction' => '削除',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => '${name}を削除しますか？',
 			'extensionsPanel.uninstallBody' => 'この拡張機能とその設定が削除されます。ログはそのまま残ります。',
@@ -4511,7 +4477,6 @@ extension on TranslationsJa {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => 'その拡張機能について${source}が${status}を返しました。',
 			'extensionsPanel.downloadTooLarge' => 'そのダウンロードは拡張機能としては大きすぎます。',
 			'extensionsPanel.downloadNotSecure' => 'ダウンロードが安全でない場所にリダイレクトされました。',
-			'extensionsPanel.catalogSection' => 'カタログ',
 			'extensionsPanel.catalogLoading' => 'カタログを読み込み中…',
 			'extensionsPanel.catalogUnreachable' => 'カタログに接続できません',
 			'extensionsPanel.builtIn' => '内蔵',
@@ -4595,7 +4560,6 @@ extension on TranslationsJa {
 			'extensionsPanel.hookActivating' => ({required Object program}) => '${program}のアクティベーション',
 			'extensionsPanel.suggestedSection' => 'おすすめ',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => '他にも${count}件',
-			'home.title' => 'ポータブルロガー',
 			'home.newOperation' => '新しいオペレーション',
 			'home.stationCallsign' => 'ステーションコールサイン',
 			'home.titleOptional' => 'タイトル（任意）',
@@ -4785,11 +4749,8 @@ extension on TranslationsJa {
 			'operation.positions.nameIn' => '：',
 			'operation.positions.panelTitle' => 'ポジション',
 			'operation.positions.panelDescription' => 'このオペレーションを共有している各運用ポジションが現在ロギング中の内容。',
-			'operation.stationCallsignNone' => 'ステーションコールサインなし',
-			'operation.titleNone' => 'タイトルなし',
 			'operation.deleteOperation' => 'オペレーションを削除',
 			'operation.loggingControlsStale' => 'アクティビティのフィールドが古い可能性があります。オペレーションを開き直して更新してください',
-			'operation.locationNone' => '未設定',
 			'operation.generalOperation' => 'ジェネラルオペレーション',
 			'operation.titleFor' => ({required Object value}) => '${value}向け',
 			'operation.titleAt' => ({required Object value}) => '${value}にて',
@@ -4803,7 +4764,6 @@ extension on TranslationsJa {
 			'operation.menu.showQsoNumbers' => 'QSO番号を表示',
 			'operation.menu.lookupAllQsos' => 'すべてのQSOを検索',
 			'operation.menu.loggingSettingsTitle' => 'ロギング設定',
-			'operation.menu.mapSettingsTitle' => '地図設定',
 			'operation.menu.actionsSection' => 'アクション',
 			'operation.layout.title' => 'パネルを追加',
 			'operation.layout.availableSection' => '利用可能なパネル',
@@ -4914,8 +4874,6 @@ extension on TranslationsJa {
 			'operation.layout.panelRenderRetry' => '再試行',
 			'operation.layout.panelActionFailed' => 'パネルの操作に失敗しました。再試行してください。',
 			'operation.layout.panels.loggingDescription' => 'ログと入力フィールド',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => '交信中の局について分かっている情報',
 			'operation.layout.panels.spotsDescription' => 'クラスターとアクティビティプログラムからのスポット',
 			'operation.layout.panels.mapDescription' => 'コンタクトの位置',
@@ -4925,6 +4883,8 @@ extension on TranslationsJa {
 			'operation.layout.panels.summariesReset' => 'すべて表示',
 			'operation.layout.panels.summariesAllHidden' => 'すべてのセクションが非表示です。このパネルの設定で表示するものを選んでください。',
 			'operation.layout.panels.clockDescription' => '任意のタイムゾーンの時計',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => '文字盤',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => 'アナログ',
@@ -5002,7 +4962,6 @@ extension on TranslationsJa {
 			'operation.layout.panels.remoteScreenNoListener' => 'そのデバイスは接続を受け付けられません。ファイアウォールを確認してください。',
 			'operation.layout.panels.remoteScreenNoLan' => '画面はローカルネットワーク経由でのみ共有され、Bluetoothでは共有されません。',
 			'operation.layout.panels.remoteScreenRefused' => 'そのデバイスはこの画面の共有を拒否しました。',
-			'operation.layout.panels.remoteScreenSettings' => 'パネル設定',
 			'operation.layout.panels.remoteScreenAdjust' => '表示を調整',
 			'operation.layout.panels.remoteScreenDetail' => '詳細度',
 			'operation.layout.panels.remoteScreenDetailStandard' => '標準',
@@ -5072,7 +5031,6 @@ extension on TranslationsJa {
 			'operation.export.noOptions' => '利用できるエクスポート形式がありません（拡張機能ランタイムがまだ起動中？）',
 			'operation.export.nothingLogged' => 'エクスポートするものはまだありません。このオペレーションにはQSOがありません。',
 			'operation.export.share' => '共有',
-			'operation.export.nothingSelected' => '何も選択されていません',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(count, one: '${n}件のファイルを保存', other: '${n}件のファイルを保存', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(count, one: '${n}件のファイルを共有', other: '${n}件のファイルを共有', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(count, one: '${n}件のファイルをエクスポート', other: '${n}件のファイルをエクスポート', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsJa {
 			'loggingControls.info.noticeShortGrid' => 'グリッドが短すぎます',
 			'formChrome.untitled' => '（無題）',
 			'formChrome.showMore' => 'さらに表示',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => 'すべて表示',
 			'formChrome.showFewer' => '表示を減らす',
 			'formChrome.defaults' => 'デフォルト',
@@ -5441,6 +5397,8 @@ extension on TranslationsJa {
 			'formChrome.manage' => '管理',
 			'formChrome.connect' => '接続',
 			'formChrome.formTitle' => 'フォーム',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => '${label}を追加',
 			'formChrome.editItem' => ({required Object label}) => '${label}を編集',
 			'formChrome.multiselectStatus' => ({required Object total, required Object shown, required Object selected}) => '${total}件中${shown}件を表示（${selected}件選択中）',
@@ -5488,9 +5446,6 @@ extension on TranslationsJa {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '過去のQSO：${count}件',
 			'loggingPanel.stats' => 'オペレーションの統計',
 			'loggingPanel.scoring' => 'スコア',
-			'loggingPanel.dxccEntities' => 'DXCCエンティティ',
-			'loggingPanel.statesWorked' => '州',
-			'loggingPanel.provincesWorked' => '州/県',
 			'loggingPanel.duplicates' => '重複',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => '画像を表示',
@@ -5699,7 +5654,6 @@ extension on TranslationsJa {
 			'settings.radio.keyerSpeed.title' => 'キーヤー速度',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CWキーヤーメッセージ',
 			'settings.radio.cwMessages.notSupported' => '現在の無線機はCWキーイングに対応していません',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsJa {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n}秒',
 			'settings.radio.voiceMessages.emptyOnRadio' => '空',
 			'settings.radio.voiceMessages.notMeasured' => '長さ不明',
-			'settings.radio.voiceMessages.playButton' => '再生',
 			'settings.radio.voiceMessages.recordButton' => '録音',
 			'settings.radio.voiceMessages.stopButton' => '停止',
 			'settings.radio.voiceMessages.repeat' => 'メッセージ1を繰り返す',
@@ -5942,8 +5895,6 @@ extension on TranslationsJa {
 			'settings.peers.screenUnsupportedVersion' => '画面の共有にはmacOS 12.3以降が必要です。このデバイスでも他のデバイスが共有した画面は表示できます。',
 			'settings.peers.screenNeedsPermission' => 'このアプリが画面を共有するには、macOSで画面収録の許可が必要です。',
 			'settings.peers.screenGrantPermission' => '許可をリクエスト',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => 'システム設定の「プライバシーとセキュリティ」→「画面収録」で許可してから、このアプリを終了して開き直してください。macOSは次回起動時にのみ変更をアプリに伝えます。',
 			'settings.peers.screenProblem' => ({required Object error}) => '画面共有：${error}',
 			'settings.peers.screenChooseTitle' => '共有するものを選択',
@@ -5960,6 +5911,8 @@ extension on TranslationsJa {
 			'settings.developerMode' => '開発者モード',
 			'settings.syncPanel.configuration' => '同期の構成',
 			'settings.syncPanel.enableTitle' => 'Ham2K Log Filerと同期',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => 'ログをバックアップし、デバイス間で同期しています',
 			'settings.syncPanel.disabledDescription' => 'オフ：このデバイスのみに保存',
 			'settings.syncPanel.syncing' => '同期中',
@@ -6013,15 +5966,6 @@ extension on TranslationsJa {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'ログインに失敗しました：${error}',
 			'settings.accounts.lookupFailed' => '現在アカウントを利用できません。しばらくしてから再試行してください',
 			'settings.accounts.browserLoginTitle' => 'Webブラウザでログインを完了してください',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => '完了すると、ブラウザは「${prefix}」で始まるリンクを開こうとします。デスクトップにはそれを開くアプリが登録されていない可能性が高いため、そのリンク（アドレスバー、またはブラウザが表示するエラーページから）をコピーしてここに貼り付けてください。',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Loggerはブラウザを開けませんでした。下のログインリンクをコピーして自分で開き、その後移動先のリンク（「${prefix}」で始まる）をコピーしてここに貼り付けてください。',
-			'settings.accounts.copyLoginLink' => 'ログインリンクをコピー',
-			'settings.accounts.pastedLinkLabel' => 'ここにリンクを貼り付け',
-			'settings.accounts.finishLogin' => 'ログインを完了',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'これはログインリンクではありません。「${prefix}」で始まる必要があります。',
-			'settings.accounts.pastedLinkWrongLogin' => 'そのリンクは別のログイン試行のものです。このページを閉じて、もう一度接続してください。',
-			'settings.accounts.pastedLinkNoCode' => 'そのリンクにはログインコードがありません。まずログインを完了してから、移動先のリンクをコピーしてください。',
-			'settings.accounts.pastedLinkMalformed' => 'そのリンクは途中で切れているようです。全体をコピーして、もう一度貼り付けてください。',
 			'settings.accounts.relayLoginWaiting' => 'ログインの完了を待っています。完了すると自動的に続行します。',
 			'settings.accounts.loginNoResponse' => 'このデバイスはまだログインの結果を受け取っていません。ブラウザですでに完了した場合は、キャンセルしてもう一度接続してください。',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Loggerはブラウザを自動的に開けませんでした。下のボタンでログインページを自分で開いてください。',
@@ -6079,10 +6023,8 @@ extension on TranslationsJa {
 			'settings.station.reportFailed' => ({required Object error}) => '報告は送信されませんでした：${error}',
 			'settings.station.troubleshootingNotes' => 'トラブルシューティングの注意事項',
 			'settings.station.mainVfo' => 'メインVFO',
-			'settings.station.useAsMainVfo' => 'メインVFOとして使用',
 			'settings.station.serialPort' => 'シリアルポート',
 			'settings.station.serialPortDescription' => '無線機のCATインターフェースが現れるポート。',
-			'settings.station.serialPortNone' => 'シリアルポートが見つかりません',
 			'settings.station.serialPortRequired' => 'シリアルポートを選択してください',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'ポート ${n} / ${total}',
 			'settings.station.serialPortSuggested' => '推奨',
@@ -6359,7 +6301,6 @@ extension on TranslationsJa {
 			'settings.station.statusDisconnecting' => '切断中…',
 			'settings.station.statusError' => '接続に失敗しました',
 			'settings.station.currentRadioSettings' => '現在の無線機の設定',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'ボイスキーヤー：無線機内のメモリー${count}件',
 			'settings.station.antennaBands' => 'バンド',
 			'settings.station.antennaType' => 'アンテナの種類',
 			'settings.station.antennaTypeRequired' => 'アンテナの種類を選択してください',
@@ -6456,8 +6397,6 @@ extension on TranslationsJa {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => 'アンテナ1本、無線機${radios}台',
 			'settings.station.switchCommonPort' => '共通',
 			'settings.station.dcnAddress' => 'デバイスアドレス',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => 'モジュールのDIPスイッチで設定したアドレス。同軸リレーモジュールの出荷時設定は2です。',
 			'settings.station.dcnAddressRequired' => '1〜99のデバイスアドレスを入力してください',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'ポート${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsJa {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => 'ローテーターの向きを問い合わせる頻度。空欄の場合は${fallback} msです。',
 			'settings.station.rotatorAxesRequired' => 'ローテーターが回る軸を選んでください',
 			'settings.station.rotatorRefused' => 'コントローラーがコマンドを拒否しました。GS-232モードに設定されているか確認してください。',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotatorは設定が済んでいるときだけ応答し、それ以外はまったく何も返しません：\n\n- **UDP Controlをオンにしてください**：PstRotatorのSetupメニューにあります。\n- **ポートを一致させてください**：Communication → UDP Control Port、変更していなければ12000です。PstRotatorは次のポート（12001）で応答するため、このデバイスでそのポートが空いている必要があります。\n- **PstRotatorをコントローラーに接続してください。** 接続されるまで、UDPでは何も応答しません。\n- **ファイアウォールで許可してください**：PstRotatorを実行しているPCと、応答を待ち受けるこのデバイスの両方で。\n- **Mac、iPhone、iPadでは**、Ham2K Loggerにローカルネットワークへのアクセスが必要です（設定 → プライバシーとセキュリティ → ローカルネットワーク）。',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => '現在の状態：${position}',
 			'settings.station.rotatorDisconnected' => '未接続',
@@ -6571,7 +6512,6 @@ extension on TranslationsJa {
 			'settings.developer.extDevServerConnecting' => '接続中…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(count, one: '${count}件の拡張機能を提供中：${keys}', other: '${count}件の拡張機能を提供中：${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => '未接続',
-			'settings.developer.extDevServerReconnect' => '起動時に再接続',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => '最終再読み込み：${key}（${time}）',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(count, one: '${count}件の拡張機能のビルドに失敗', other: '${count}件の拡張機能のビルドに失敗', ), 
 			'settings.developer.catalog' => '拡張機能カタログ',
@@ -6670,7 +6610,6 @@ extension on TranslationsJa {
 			'commandDialog.goHome' => 'ホーム',
 			'commandDialog.goSettings' => '設定',
 			'commandDialog.goNewOperation' => '新しいオペレーション',
-			'commandDialog.runTyped' => ({required Object text}) => '「${text}」を実行',
 			'commandDialog.sectionSuggestions' => '候補',
 			'commandDialog.lookingUp' => 'コールサインを検索中…',
 			'commandDialog.blockedByPane' => 'パネルやダイアログが開いている間はコマンドを使用できません',
@@ -6970,8 +6909,6 @@ extension on TranslationsJa {
 			'offline.retryInFlight' => 'すでに試行中です。お待ちください。',
 			'exportSettings.defaultsDescription' => 'すべてのエクスポートの基本設定です。リファレンス付きアクティビティとその他のアクティビティで、ファイル名とタイトルのテンプレートを別々に設定できます。エクスポート種別ごとに、独自のデフォルトまたはカスタム設定を提供できます。',
 			'exportSettings.referenceActivities' => 'リファレンス付きアクティビティ',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => 'その他のアクティビティ',
 			'exportSettings.adifFields' => 'ADIFフィールド',
 			'exportSettings.loadFailed' => 'エクスポート設定を読み込めませんでした。',
@@ -6995,7 +6932,6 @@ extension on TranslationsJa {
 			'exportSettings.adifCommentTemplate' => 'ADIF QSOコメント',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSLメッセージ',
 			'exportSettings.shared' => 'この設定は、このエクスポート種別を使用するすべての拡張機能に適用されます。',
-			'exportSettings.defaultTemplates' => 'この種別のテンプレートを編集するには、カスタムテンプレートをオンにしてください。',
 			'templateEditor.previewLabel' => 'プレビュー：',
 			'templateEditor.reset' => 'リセット',
 			'templateEditor.docs' => 'テンプレートのドキュメント',
@@ -7003,6 +6939,8 @@ extension on TranslationsJa {
 			'templateEditor.reference' => 'テンプレートリファレンス',
 			'templateEditor.attributes' => '使用可能な属性',
 			'templateEditor.filters' => 'フィルター',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => 'フロー制御',
 			'templateEditor.unavailable' => '拡張機能の準備ができるまでプレビューは利用できません。',
 			'templateEditor.empty' => '（出力なし）',

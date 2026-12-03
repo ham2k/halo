@@ -111,8 +111,6 @@ class _Translations$onboarding$ca extends Translations$onboarding$en {
 	final TranslationsCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'Et donem la benvinguda a Ham2K Portable Logger!';
-	@override String get welcomeTitleDesktop => 'Et donem la benvinguda a Ham2K Power Logger!';
 	@override String get welcomeBody => 'Tenim unes quantes preguntes per adaptar-nos millor a les teves necessitats.';
 	@override String get skip => 'Omet';
 	@override String get kContinue => 'Continua';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$ca extends Translations$extensionsPanel$en {
 	@override String get installAction => 'Instal·la';
 	@override String get updateAction => 'Actualitza';
 	@override String get installFailed => 'No s\'ha pogut instal·lar aquesta extensió';
-	@override String get installedBadge => 'Instal·lada';
 	@override String get uninstallAction => 'Elimina';
 	@override String uninstallTitle({required Object name}) => 'Eliminar ${name}?';
 	@override String get uninstallBody => 'S\'eliminaran aquesta extensió i la seva configuració. Els teus registres no es tocaran.';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$ca extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => '${source} ha retornat ${status} per a aquesta extensió.';
 	@override String get downloadTooLarge => 'Aquesta descàrrega és massa gran per ser una extensió.';
 	@override String get downloadNotSecure => 'Aquesta descàrrega ha redirigit a un lloc insegur.';
-	@override String get catalogSection => 'Catàleg';
 	@override String get catalogLoading => 'Carregant el catàleg…';
 	@override String get catalogUnreachable => 'Catàleg inaccessible';
 	@override String get builtIn => 'Integrada';
@@ -329,7 +325,6 @@ class _Translations$home$ca extends Translations$home$en {
 	final TranslationsCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Registrador Portàtil';
 	@override String get newOperation => 'Nova operació';
 	@override String get stationCallsign => 'Indicatiu d\'estació';
 	@override String get titleOptional => 'Títol (opcional)';
@@ -415,11 +410,8 @@ class _Translations$operation$ca extends Translations$operation$en {
 	@override String get deletedReadOnly => 'Aquesta operació està esborrada. Restaura-la per registrar o fer canvis.';
 	@override late final _Translations$operation$tabs$ca tabs = _Translations$operation$tabs$ca._(_root);
 	@override late final _Translations$operation$positions$ca positions = _Translations$operation$positions$ca._(_root);
-	@override String get stationCallsignNone => 'Sense indicatiu d\'estació';
-	@override String get titleNone => 'Sense títol';
 	@override String get deleteOperation => 'Esborra l\'operació';
 	@override String get loggingControlsStale => 'Els camps d\'activitat poden estar desactualitzats — torna a obrir l\'operació per actualitzar-los';
-	@override String get locationNone => 'Sense definir';
 	@override String get generalOperation => 'Operació General';
 	@override String titleFor({required Object value}) => 'per a ${value}';
 	@override String titleAt({required Object value}) => 'a ${value}';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$ca extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Estadístiques de l\'Operació';
 	@override String get scoring => 'Puntuació';
-	@override String get dxccEntities => 'Entitats DXCC';
-	@override String get statesWorked => 'Estats';
-	@override String get provincesWorked => 'Províncies';
 	@override String get duplicates => 'Duplicats';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$ca extends Translations$commandDialog$en {
 	@override String get goHome => 'Inici';
 	@override String get goSettings => 'Configuració';
 	@override String get goNewOperation => 'Nova operació';
-	@override String runTyped({required Object text}) => 'Executa “${text}”';
 	@override String get sectionSuggestions => 'Prova';
 	@override String get lookingUp => 'Consultant l\'indicatiu…';
 	@override String get blockedByPane => 'No es poden utilitzar ordres mentre hi ha un panell o diàleg obert';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$ca extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'Comentaris ADIF QSO';
 	@override String get adifQslMessageTemplate => 'Missatge ADIF QSL';
 	@override String get shared => 'La configuració s\'aplica a totes les extensions que utilitzen aquest tipus d\'exportació.';
-	@override String get defaultTemplates => 'Activa Plantilles personalitzades per editar les plantilles d\'aquest tipus.';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$ca extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'Mostra els números de QSO';
 	@override String get lookupAllQsos => 'Consulta tots els QSOs';
 	@override String get loggingSettingsTitle => 'Configuració de registre';
-	@override String get mapSettingsTitle => 'Configuració del mapa';
 	@override String get actionsSection => 'Accions';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$ca extends Translations$operation$export$en
 	@override String get noOptions => 'No hi ha formats d\'exportació disponibles (les extensions encara s\'estan iniciant?)';
 	@override String get nothingLogged => 'Encara no hi ha res per exportar — aquesta operació no té QSOs.';
 	@override String get share => 'Comparteix';
-	@override String get nothingSelected => 'No hi ha res seleccionat';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(count,
 		one: 'Desa ${n} fitxer',
 		other: 'Desa ${n} fitxers',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$ca extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => 'No s\'ha pogut iniciar la sessió: ${error}';
 	@override String get lookupFailed => 'Els comptes no estan disponibles ara mateix — torna-ho a provar d\'aquí a un moment';
 	@override String get browserLoginTitle => 'Acaba d\'iniciar la sessió al navegador web';
-	@override String browserLoginSteps({required Object prefix}) => 'Quan acabis, el navegador intentarà obrir un enllaç que comença per "${prefix}". Probablement l\'escriptori no té res registrat per obrir-lo, així que copia aquest enllaç (de la barra d\'adreces, o de la pàgina d\'error que mostra el navegador) i enganxa\'l aquí.';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger no ha pogut obrir el navegador. Copia l\'enllaç d\'inici de sessió de sota i obre\'l tu mateix, i després copia l\'enllaç al qual et porta (comença per "${prefix}") i enganxa\'l aquí.';
-	@override String get copyLoginLink => 'Copia l\'enllaç d\'inici de sessió';
-	@override String get pastedLinkLabel => 'Enganxa l\'enllaç aquí';
-	@override String get finishLogin => 'Acaba l\'inici de sessió';
-	@override String pastedLinkNotARedirect({required Object prefix}) => 'Aquest no és l\'enllaç d\'inici de sessió — hauria de començar per "${prefix}".';
-	@override String get pastedLinkWrongLogin => 'Aquest enllaç pertany a un altre intent d\'inici de sessió. Tanca aquesta pàgina i torna a connectar.';
-	@override String get pastedLinkNoCode => 'Aquest enllaç no té cap codi d\'inici de sessió. Acaba primer d\'iniciar la sessió i després copia l\'enllaç al qual et porta.';
-	@override String get pastedLinkMalformed => 'Sembla que aquest enllaç està tallat. Copia\'l sencer i torna\'l a enganxar.';
 	@override String get relayLoginWaiting => 'Esperant que acabis d\'iniciar la sessió — continuarà automàticament quan ho facis.';
 	@override String get loginNoResponse => 'Aquest dispositiu encara no ha rebut resposta de l\'inici de sessió. Si ja has acabat al navegador, cancel·la i torna a provar de connectar.';
 	@override String get relayLoginNotOpened => 'Ham2K Logger no ha pogut obrir el navegador automàticament. Utilitza el botó de sota per obrir tu mateix la pàgina d\'inici de sessió.';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$ca extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => 'L\'informe no s\'ha enviat: ${error}';
 	@override String get troubleshootingNotes => 'Notes de resolució de problemes';
 	@override String get mainVfo => 'VFO principal';
-	@override String get useAsMainVfo => 'Utilitza com a VFO principal';
 	@override String get serialPort => 'Port sèrie';
 	@override String get serialPortDescription => 'El port on apareix la interfície CAT de la ràdio.';
-	@override String get serialPortNone => 'No s\'ha trobat cap port sèrie';
 	@override String get serialPortRequired => 'Tria un port sèrie';
 	@override String serialPortOrdinal({required Object n, required Object total}) => 'port ${n} de ${total}';
 	@override String get serialPortSuggested => 'suggerit';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$ca extends Translations$settings$station$en
 	@override String get statusDisconnecting => 'Desconnectant…';
 	@override String get statusError => 'La connexió ha fallat';
 	@override String get currentRadioSettings => 'Configuració actual de la ràdio';
-	@override String voiceKeyerAvailable({required Object count}) => 'Manipulador de veu: ${count} memòries a la ràdio';
 	@override String get antennaBands => 'Bandes';
 	@override String get antennaType => 'Tipus d\'antena';
 	@override String get antennaTypeRequired => 'Tria un tipus d\'antena';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$ca extends Translations$settings$develope
 		other: 'Servint ${count} extensions: ${keys}',
 	);
 	@override String get extDevServerDisconnected => 'No connectat';
-	@override String get extDevServerReconnect => 'Torna a connectar en iniciar';
 	@override String extDevServerLastReload({required Object key, required Object time}) => 'Última recàrrega: ${key} a les ${time}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(count,
 		one: '${count} extensió no es pot compilar',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$ca extends Translations$operation$la
 	@override String get remoteScreenNoListener => 'Aquest dispositiu no pot acceptar connexions — comprova\'n el tallafoc.';
 	@override String get remoteScreenNoLan => 'Les pantalles només es comparteixen per la xarxa local, no per Bluetooth.';
 	@override String get remoteScreenRefused => 'Aquest dispositiu no ha volgut compartir aquesta pantalla.';
-	@override String get remoteScreenSettings => 'Configuració del panell';
 	@override String get remoteScreenAdjust => 'Ajusta la vista';
 	@override String get remoteScreenDetail => 'Detall';
 	@override String get remoteScreenDetailStandard => 'Estàndard';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$ca extends Translations$settings$r
 	@override String get title => 'Velocitat del manipulador';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$ca extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n} s';
 	@override String get emptyOnRadio => 'Buida';
 	@override String get notMeasured => 'Durada desconeguda';
-	@override String get playButton => 'Reprodueix';
 	@override String get recordButton => 'Grava';
 	@override String get stopButton => 'Atura';
 	@override String get repeat => 'Repeteix el missatge 1';
@@ -4416,8 +4385,6 @@ extension on TranslationsCa {
 			'common.copyDetails' => 'Copia els detalls',
 			'common.expand' => 'Desplega',
 			'common.collapse' => 'Plega',
-			'onboarding.welcomeTitle' => 'Et donem la benvinguda a Ham2K Portable Logger!',
-			'onboarding.welcomeTitleDesktop' => 'Et donem la benvinguda a Ham2K Power Logger!',
 			'onboarding.welcomeBody' => 'Tenim unes quantes preguntes per adaptar-nos millor a les teves necessitats.',
 			'onboarding.skip' => 'Omet',
 			'onboarding.kContinue' => 'Continua',
@@ -4494,7 +4461,6 @@ extension on TranslationsCa {
 			'extensionsPanel.installAction' => 'Instal·la',
 			'extensionsPanel.updateAction' => 'Actualitza',
 			'extensionsPanel.installFailed' => 'No s\'ha pogut instal·lar aquesta extensió',
-			'extensionsPanel.installedBadge' => 'Instal·lada',
 			'extensionsPanel.uninstallAction' => 'Elimina',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => 'Eliminar ${name}?',
 			'extensionsPanel.uninstallBody' => 'S\'eliminaran aquesta extensió i la seva configuració. Els teus registres no es tocaran.',
@@ -4511,7 +4477,6 @@ extension on TranslationsCa {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} ha retornat ${status} per a aquesta extensió.',
 			'extensionsPanel.downloadTooLarge' => 'Aquesta descàrrega és massa gran per ser una extensió.',
 			'extensionsPanel.downloadNotSecure' => 'Aquesta descàrrega ha redirigit a un lloc insegur.',
-			'extensionsPanel.catalogSection' => 'Catàleg',
 			'extensionsPanel.catalogLoading' => 'Carregant el catàleg…',
 			'extensionsPanel.catalogUnreachable' => 'Catàleg inaccessible',
 			'extensionsPanel.builtIn' => 'Integrada',
@@ -4595,7 +4560,6 @@ extension on TranslationsCa {
 			'extensionsPanel.hookActivating' => ({required Object program}) => 'Activació de ${program}',
 			'extensionsPanel.suggestedSection' => 'Suggerides',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => 'Més disponibles (${count})',
-			'home.title' => 'Registrador Portàtil',
 			'home.newOperation' => 'Nova operació',
 			'home.stationCallsign' => 'Indicatiu d\'estació',
 			'home.titleOptional' => 'Títol (opcional)',
@@ -4785,11 +4749,8 @@ extension on TranslationsCa {
 			'operation.positions.nameIn' => ' a ',
 			'operation.positions.panelTitle' => 'Posicions',
 			'operation.positions.panelDescription' => 'Què està registrant ara mateix cada posició d\'operació que comparteix aquesta operació.',
-			'operation.stationCallsignNone' => 'Sense indicatiu d\'estació',
-			'operation.titleNone' => 'Sense títol',
 			'operation.deleteOperation' => 'Esborra l\'operació',
 			'operation.loggingControlsStale' => 'Els camps d\'activitat poden estar desactualitzats — torna a obrir l\'operació per actualitzar-los',
-			'operation.locationNone' => 'Sense definir',
 			'operation.generalOperation' => 'Operació General',
 			'operation.titleFor' => ({required Object value}) => 'per a ${value}',
 			'operation.titleAt' => ({required Object value}) => 'a ${value}',
@@ -4803,7 +4764,6 @@ extension on TranslationsCa {
 			'operation.menu.showQsoNumbers' => 'Mostra els números de QSO',
 			'operation.menu.lookupAllQsos' => 'Consulta tots els QSOs',
 			'operation.menu.loggingSettingsTitle' => 'Configuració de registre',
-			'operation.menu.mapSettingsTitle' => 'Configuració del mapa',
 			'operation.menu.actionsSection' => 'Accions',
 			'operation.layout.title' => 'Afegeix un panell',
 			'operation.layout.availableSection' => 'Panells disponibles',
@@ -4914,8 +4874,6 @@ extension on TranslationsCa {
 			'operation.layout.panelRenderRetry' => 'Torna-ho a provar',
 			'operation.layout.panelActionFailed' => 'L\'acció del panell ha fallat. Torna-ho a provar.',
 			'operation.layout.panels.loggingDescription' => 'El registre i els camps d\'entrada',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => 'El que sabem de l\'estació amb qui contactem',
 			'operation.layout.panels.spotsDescription' => 'Anuncis dels clústers i dels programes d\'activitats',
 			'operation.layout.panels.mapDescription' => 'On són els contactes',
@@ -4925,6 +4883,8 @@ extension on TranslationsCa {
 			'operation.layout.panels.summariesReset' => 'Mostra-les totes',
 			'operation.layout.panels.summariesAllHidden' => 'Totes les seccions estan amagades. Tria les que vols mostrar a la configuració d\'aquest panell.',
 			'operation.layout.panels.clockDescription' => 'Un rellotge, en qualsevol fus horari',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => 'Esfera',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => 'Analògic',
@@ -5002,7 +4962,6 @@ extension on TranslationsCa {
 			'operation.layout.panels.remoteScreenNoListener' => 'Aquest dispositiu no pot acceptar connexions — comprova\'n el tallafoc.',
 			'operation.layout.panels.remoteScreenNoLan' => 'Les pantalles només es comparteixen per la xarxa local, no per Bluetooth.',
 			'operation.layout.panels.remoteScreenRefused' => 'Aquest dispositiu no ha volgut compartir aquesta pantalla.',
-			'operation.layout.panels.remoteScreenSettings' => 'Configuració del panell',
 			'operation.layout.panels.remoteScreenAdjust' => 'Ajusta la vista',
 			'operation.layout.panels.remoteScreenDetail' => 'Detall',
 			'operation.layout.panels.remoteScreenDetailStandard' => 'Estàndard',
@@ -5072,7 +5031,6 @@ extension on TranslationsCa {
 			'operation.export.noOptions' => 'No hi ha formats d\'exportació disponibles (les extensions encara s\'estan iniciant?)',
 			'operation.export.nothingLogged' => 'Encara no hi ha res per exportar — aquesta operació no té QSOs.',
 			'operation.export.share' => 'Comparteix',
-			'operation.export.nothingSelected' => 'No hi ha res seleccionat',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(count, one: 'Desa ${n} fitxer', other: 'Desa ${n} fitxers', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(count, one: 'Comparteix ${n} fitxer', other: 'Comparteix ${n} fitxers', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(count, one: 'Exporta ${n} fitxer', other: 'Exporta ${n} fitxers', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsCa {
 			'loggingControls.info.noticeShortGrid' => 'Graella massa curta',
 			'formChrome.untitled' => '(sense títol)',
 			'formChrome.showMore' => 'Mostra\'n més',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => 'Mostra-ho tot',
 			'formChrome.showFewer' => 'Mostra\'n menys',
 			'formChrome.defaults' => 'Valors per defecte',
@@ -5441,6 +5397,8 @@ extension on TranslationsCa {
 			'formChrome.manage' => 'Gestiona',
 			'formChrome.connect' => 'Connecta',
 			'formChrome.formTitle' => 'Formulari',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => 'Afegeix ${label}',
 			'formChrome.editItem' => ({required Object label}) => 'Edita ${label}',
 			'formChrome.multiselectStatus' => ({required Object shown, required Object total, required Object selected}) => 'Mostrant ${shown} de ${total} (${selected} seleccionats)',
@@ -5488,9 +5446,6 @@ extension on TranslationsCa {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} QSOs anteriors',
 			'loggingPanel.stats' => 'Estadístiques de l\'Operació',
 			'loggingPanel.scoring' => 'Puntuació',
-			'loggingPanel.dxccEntities' => 'Entitats DXCC',
-			'loggingPanel.statesWorked' => 'Estats',
-			'loggingPanel.provincesWorked' => 'Províncies',
 			'loggingPanel.duplicates' => 'Duplicats',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => 'Mostra la imatge',
@@ -5699,7 +5654,6 @@ extension on TranslationsCa {
 			'settings.radio.keyerSpeed.title' => 'Velocitat del manipulador',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'Missatges del manipulador CW',
 			'settings.radio.cwMessages.notSupported' => 'La ràdio actual no admet manipulació CW',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsCa {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => 'Buida',
 			'settings.radio.voiceMessages.notMeasured' => 'Durada desconeguda',
-			'settings.radio.voiceMessages.playButton' => 'Reprodueix',
 			'settings.radio.voiceMessages.recordButton' => 'Grava',
 			'settings.radio.voiceMessages.stopButton' => 'Atura',
 			'settings.radio.voiceMessages.repeat' => 'Repeteix el missatge 1',
@@ -5942,8 +5895,6 @@ extension on TranslationsCa {
 			'settings.peers.screenUnsupportedVersion' => 'Compartir una pantalla requereix macOS 12.3 o posterior. Aquest dispositiu encara pot mostrar una pantalla compartida per un altre.',
 			'settings.peers.screenNeedsPermission' => 'macOS necessita el teu permís per gravar la pantalla abans que aquesta aplicació en pugui compartir una.',
 			'settings.peers.screenGrantPermission' => 'Demana permís',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => 'Permet-ho a Configuració del Sistema, a Privacitat i seguretat → Gravació de pantalla, i després surt i torna a obrir aquesta aplicació: macOS només informa una aplicació del canvi en el següent inici.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Compartició de pantalla: ${error}',
 			'settings.peers.screenChooseTitle' => 'Tria què vols compartir',
@@ -5960,6 +5911,8 @@ extension on TranslationsCa {
 			'settings.developerMode' => 'Mode de desenvolupador',
 			'settings.syncPanel.configuration' => 'Configuració de sincronització',
 			'settings.syncPanel.enableTitle' => 'Sincronitza amb Ham2K Log Filer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => 'Es fa còpia de seguretat del teu registre i se sincronitza entre dispositius',
 			'settings.syncPanel.disabledDescription' => 'Desactivat — només es queda en aquest dispositiu',
 			'settings.syncPanel.syncing' => 'Sincronitzant',
@@ -6013,15 +5966,6 @@ extension on TranslationsCa {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'No s\'ha pogut iniciar la sessió: ${error}',
 			'settings.accounts.lookupFailed' => 'Els comptes no estan disponibles ara mateix — torna-ho a provar d\'aquí a un moment',
 			'settings.accounts.browserLoginTitle' => 'Acaba d\'iniciar la sessió al navegador web',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => 'Quan acabis, el navegador intentarà obrir un enllaç que comença per "${prefix}". Probablement l\'escriptori no té res registrat per obrir-lo, així que copia aquest enllaç (de la barra d\'adreces, o de la pàgina d\'error que mostra el navegador) i enganxa\'l aquí.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger no ha pogut obrir el navegador. Copia l\'enllaç d\'inici de sessió de sota i obre\'l tu mateix, i després copia l\'enllaç al qual et porta (comença per "${prefix}") i enganxa\'l aquí.',
-			'settings.accounts.copyLoginLink' => 'Copia l\'enllaç d\'inici de sessió',
-			'settings.accounts.pastedLinkLabel' => 'Enganxa l\'enllaç aquí',
-			'settings.accounts.finishLogin' => 'Acaba l\'inici de sessió',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'Aquest no és l\'enllaç d\'inici de sessió — hauria de començar per "${prefix}".',
-			'settings.accounts.pastedLinkWrongLogin' => 'Aquest enllaç pertany a un altre intent d\'inici de sessió. Tanca aquesta pàgina i torna a connectar.',
-			'settings.accounts.pastedLinkNoCode' => 'Aquest enllaç no té cap codi d\'inici de sessió. Acaba primer d\'iniciar la sessió i després copia l\'enllaç al qual et porta.',
-			'settings.accounts.pastedLinkMalformed' => 'Sembla que aquest enllaç està tallat. Copia\'l sencer i torna\'l a enganxar.',
 			'settings.accounts.relayLoginWaiting' => 'Esperant que acabis d\'iniciar la sessió — continuarà automàticament quan ho facis.',
 			'settings.accounts.loginNoResponse' => 'Aquest dispositiu encara no ha rebut resposta de l\'inici de sessió. Si ja has acabat al navegador, cancel·la i torna a provar de connectar.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger no ha pogut obrir el navegador automàticament. Utilitza el botó de sota per obrir tu mateix la pàgina d\'inici de sessió.',
@@ -6079,10 +6023,8 @@ extension on TranslationsCa {
 			'settings.station.reportFailed' => ({required Object error}) => 'L\'informe no s\'ha enviat: ${error}',
 			'settings.station.troubleshootingNotes' => 'Notes de resolució de problemes',
 			'settings.station.mainVfo' => 'VFO principal',
-			'settings.station.useAsMainVfo' => 'Utilitza com a VFO principal',
 			'settings.station.serialPort' => 'Port sèrie',
 			'settings.station.serialPortDescription' => 'El port on apareix la interfície CAT de la ràdio.',
-			'settings.station.serialPortNone' => 'No s\'ha trobat cap port sèrie',
 			'settings.station.serialPortRequired' => 'Tria un port sèrie',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} de ${total}',
 			'settings.station.serialPortSuggested' => 'suggerit',
@@ -6359,7 +6301,6 @@ extension on TranslationsCa {
 			'settings.station.statusDisconnecting' => 'Desconnectant…',
 			'settings.station.statusError' => 'La connexió ha fallat',
 			'settings.station.currentRadioSettings' => 'Configuració actual de la ràdio',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'Manipulador de veu: ${count} memòries a la ràdio',
 			'settings.station.antennaBands' => 'Bandes',
 			'settings.station.antennaType' => 'Tipus d\'antena',
 			'settings.station.antennaTypeRequired' => 'Tria un tipus d\'antena',
@@ -6456,8 +6397,6 @@ extension on TranslationsCa {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antena, ${radios} ràdios',
 			'settings.station.switchCommonPort' => 'Comú',
 			'settings.station.dcnAddress' => 'Adreça del dispositiu',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => 'L\'adreça configurada als interruptors DIP del mòdul. Un mòdul de relé coaxial surt de fàbrica amb el 2.',
 			'settings.station.dcnAddressRequired' => 'Ha de ser una adreça de dispositiu de l\'1 al 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsCa {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => 'Cada quant es demana al rotor cap a on apunta. Deixa-ho en blanc per a ${fallback} ms.',
 			'settings.station.rotatorAxesRequired' => 'Tria en quins eixos gira el rotor',
 			'settings.station.rotatorRefused' => 'El controlador ha rebutjat una ordre. Comprova que està en mode GS-232.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator només respon un cop està configurat per fer-ho, i si no, no diu res:\n\n- **Activa UDP Control** al menú Setup de PstRotator.\n- **Fes coincidir el port**: Communication → UDP Control Port, 12000 tret que s\'hagi canviat. PstRotator respon pel port següent (12001), que ha d\'estar lliure en aquest dispositiu.\n- **Connecta PstRotator al seu controlador.** Fins que no ho estigui, no respon res per UDP.\n- **Permet-lo al tallafoc** del PC que executa PstRotator, i en aquest dispositiu, que escolta les respostes.\n- **En un Mac, iPhone o iPad**, Ham2K Logger necessita accés a la xarxa local (Configuració → Privacitat i seguretat → Xarxa local).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'Estat actual: ${position}',
 			'settings.station.rotatorDisconnected' => 'desconnectat',
@@ -6571,7 +6512,6 @@ extension on TranslationsCa {
 			'settings.developer.extDevServerConnecting' => 'Connectant…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(count, one: 'Servint ${count} extensió: ${keys}', other: 'Servint ${count} extensions: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => 'No connectat',
-			'settings.developer.extDevServerReconnect' => 'Torna a connectar en iniciar',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Última recàrrega: ${key} a les ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(count, one: '${count} extensió no es pot compilar', other: '${count} extensions no es poden compilar', ), 
 			'settings.developer.catalog' => 'Catàleg d\'extensions',
@@ -6670,7 +6610,6 @@ extension on TranslationsCa {
 			'commandDialog.goHome' => 'Inici',
 			'commandDialog.goSettings' => 'Configuració',
 			'commandDialog.goNewOperation' => 'Nova operació',
-			'commandDialog.runTyped' => ({required Object text}) => 'Executa “${text}”',
 			'commandDialog.sectionSuggestions' => 'Prova',
 			'commandDialog.lookingUp' => 'Consultant l\'indicatiu…',
 			'commandDialog.blockedByPane' => 'No es poden utilitzar ordres mentre hi ha un panell o diàleg obert',
@@ -6970,8 +6909,6 @@ extension on TranslationsCa {
 			'offline.retryInFlight' => 'Ja s\'està provant — espera.',
 			'exportSettings.defaultsDescription' => 'Configuració base per a totes les exportacions, amb plantilles de nom de fitxer i de títol separades per a activitats de referència i altres activitats. Cada tipus d\'exportació pot tenir els seus propis valors per defecte o una configuració personalitzada.',
 			'exportSettings.referenceActivities' => 'Activitats de referència',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => 'Altres activitats',
 			'exportSettings.adifFields' => 'Camps ADIF',
 			'exportSettings.loadFailed' => 'No s\'ha pogut carregar la configuració d\'exportació.',
@@ -6995,7 +6932,6 @@ extension on TranslationsCa {
 			'exportSettings.adifCommentTemplate' => 'Comentaris ADIF QSO',
 			'exportSettings.adifQslMessageTemplate' => 'Missatge ADIF QSL',
 			'exportSettings.shared' => 'La configuració s\'aplica a totes les extensions que utilitzen aquest tipus d\'exportació.',
-			'exportSettings.defaultTemplates' => 'Activa Plantilles personalitzades per editar les plantilles d\'aquest tipus.',
 			'templateEditor.previewLabel' => 'Previsualització:',
 			'templateEditor.reset' => 'Restableix',
 			'templateEditor.docs' => 'Documentació de plantilles',
@@ -7003,6 +6939,8 @@ extension on TranslationsCa {
 			'templateEditor.reference' => 'Referència de plantilles',
 			'templateEditor.attributes' => 'Atributs disponibles',
 			'templateEditor.filters' => 'Filtres',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => 'Control de flux',
 			'templateEditor.unavailable' => 'La previsualització no està disponible fins que les extensions estiguin a punt.',
 			'templateEditor.empty' => '(sortida buida)',

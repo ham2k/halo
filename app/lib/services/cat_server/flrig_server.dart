@@ -110,7 +110,7 @@ class FlrigServerConnection implements CatServerConnection {
   /// `system.listMethods` offers, so the list cannot drift from the answers.
   late final Map<String, _Method> _answers = {
     'main.get_version': (_) => _value(_string('2.0.05')),
-    'rig.get_xcvr': (_) => _value(_string('HaLo')),
+    'rig.get_xcvr': (_) => _value(_string('Power Logger')),
     'rig.get_modes': (_) => _value(_array(_modes.map(_string))),
     'rig.get_AB': (_) => _value(_string('A')),
     'rig.get_split': (_) => _value(_int(0)),

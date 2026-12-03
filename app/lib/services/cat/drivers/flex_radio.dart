@@ -352,7 +352,7 @@ class FlexRadio implements SharedConnectionOwner {
           // slice the radio is not running.
           _stationRefused = true;
           _sweeps.refused(code);
-          _broadcast((sink) => sink.reportDiagnostic('Flex refused HaLo as a station: 0x${code.toRadixString(16).toUpperCase()}'));
+          _broadcast((sink) => sink.reportDiagnostic('Flex refused this app as a station: 0x${code.toRadixString(16).toUpperCase()}'));
           for (final session in _sessions.toList()) {
             session._checkTrackedSlice();
           }

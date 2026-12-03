@@ -9,23 +9,51 @@
 
 ## Branding
 
-The app is formally called "Ham2K Logger". On desktop and the web it identifies
-itself as "Ham2K Power Logger"; on iOS and Android, "Ham2K Portable Logger".
+The app is "Ham2K Power Logger" on every platform, phones included.
+"Ham2K Logger" survives only where other software reads the name (see
+below), and "Ham2K Portable Logger" is PoLo, the older phone app.
 
 - The package name / identifier is `com.ham2k.logger`.
-- "HaLo" (or "halo") is used internally — package names, identifiers — but
-  never in content shown to users.
 - Where the app name stands alone (headers, dialog titles), use the Ham2K
-  wordmark graphic plus the text "Power Logger" or "Portable Logger", either
-  to the right of the logo (left-aligned, vertically centered) or below it
-  (centered).
-- The name the OS shows — the Dock/Finder label, the Windows title bar, the
-  installers, the web manifests — is a separate thing that follows this one
-  everywhere but Windows, which still says "Windows Logger" because that
-  string keys the operator's stored credentials (see
-  [releases.md §2.6](../releases.md)).
-- When mentioning the app in text, use the formal name "Ham2K Logger",
-  "Ham2K Power Logger" or "Ham2K Portable Logger" — never "HaLo".
+  wordmark graphic plus the text "Power Logger", either to the right of the
+  logo (left-aligned, vertically centered) or below it (centered).
+- The name the OS shows beside the icon — the Windows title bar and
+  shortcuts, the browser tab — drops "Ham2K" too, since the icon carries it,
+  and adds the edition: "Power Logger (Next)". The macOS app keeps it — "Ham2K
+  Power Logger (Next)" — because that name is also the .app's file name in
+  /Applications, where it stands without its icon. Under a phone icon
+  there is room for one word: "Logger (Next)". Where no icon stands beside
+  it — a downloaded file, the longer name a phone shows in Settings and the
+  stores — it is "Ham2K Power Logger (Next)" ([releases.md §2.6](../releases.md)).
+- Machine-facing strings — the `User-Agent`, an ADIF `PROGRAMID`, a spot's
+  source, `ctx.appName` for extensions — stay "Ham2K Logger", so other
+  software keeps seeing one stable program name.
+
+### Referring to the app
+
+Inside the project the app is "HaLo" and the older phone app is "PoLo": code,
+identifiers, comments, design docs and commit messages use the short names to
+tell the two apps apart. **Neither name ever reaches the people who use the
+app** — no string in `en.i18n.json`, no native permission prompt, notice,
+installer or download text, store listing or web page says "HaLo" (or "Halo",
+or "PoLo").
+
+In what users read:
+
+- A message about what the app itself is doing — an error, a hint, a
+  setting's description, a radio's connection notes — calls it **"this app"**,
+  or "the app" where that reads better: "The radio refused this app as a
+  station", "so the app restored the last good copy". It reads right whatever
+  name the platform shows beside the icon.
+- Where the text names the program, usually beside other programs or in the
+  operating system's voice — a permission prompt, "${name} is asking to use
+  Ham2K Power Logger", installer and download text — it is **"Ham2K Power
+  Logger"**.
+- **"Power Logger"** alone appears only beside the Ham2K wordmark or the app
+  icon, as above.
+- The phone app, when a string must name it, is "Ham2K Portable Logger".
+- The extension-author docs (`docs/extensions/`), read outside the project,
+  say "the app" too.
 
 ### Splash screens
 
@@ -125,6 +153,13 @@ jargon to anyone who was not there when it was written.
   reports which one"; "contacts already logged are kept", not "nothing
   already logged is removed". An empty state ("Nothing selected", "Nothing to
   export yet") is fine.
+- **"Listen", not "hear".** The app listens for another program's messages
+  and the operator listens to a radio: "Listen for ${program}", "Can't
+  listen here: the audio output would not open", "SO2R: listen to both
+  radios". Where "listen" does not fit, say what happened instead: "The
+  recording is silent", "Nothing yet". Spots are the exception: a spot is a
+  station someone heard, so "heard" stays there ("Save calls you hear to the
+  spots list").
 - **No "genuinely".** It adds nothing a reader can check.
 - **"Own" only when it changes the meaning.** "Use the operation's location",
   not "the operation's own location". Keep it where dropping it changes the
@@ -165,8 +200,7 @@ The app's main views:
 The Home View shows all operations in an "Operation List Panel", sorted most
 recent first, with a button to start a new operation.
 
-The header shows "Power Logger" on desktop and the web, and "Portable Logger"
-on iOS and Android, plus a button that opens the Settings View.
+The header shows "Power Logger", plus a button that opens the Settings View.
 
 At the bottom, a "Quick Lookup Panel" has a field where the user can enter a
 callsign to see information about it, or enter commands. Results appear just

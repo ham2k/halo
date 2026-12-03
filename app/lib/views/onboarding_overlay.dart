@@ -645,7 +645,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     switch (_step) {
       case _OnboardingStep.welcome:
         return _stepScaffold(
-          title: Text(isWindowedPlatform ? s.welcomeTitleDesktop : s.welcomeTitle, style: titleStyle),
+          title: Text(s.welcomeHeading, style: titleStyle),
           body: Text(s.welcomeBody, style: bodyStyle),
           secondaryLabel: s.skip,
           onSecondary: _skip,

@@ -16,8 +16,6 @@
     "collapse": "Plega"
   },
   "onboarding": {
-    "welcomeTitle": "Et donem la benvinguda a Ham2K Portable Logger!",
-    "welcomeTitleDesktop": "Et donem la benvinguda a Ham2K Power Logger!",
     "welcomeBody": "Tenim unes quantes preguntes per adaptar-nos millor a les teves necessitats.",
     "skip": "Omet",
     "continue": "Continua",
@@ -100,7 +98,6 @@
     "installAction": "Instal·la",
     "updateAction": "Actualitza",
     "installFailed": "No s'ha pogut instal·lar aquesta extensió",
-    "installedBadge": "Instal·lada",
     "uninstallAction": "Elimina",
     "uninstallTitle": "Eliminar ${name}?",
     "uninstallBody": "S'eliminaran aquesta extensió i la seva configuració. Els teus registres no es tocaran.",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} ha retornat ${status} per a aquesta extensió.",
     "downloadTooLarge": "Aquesta descàrrega és massa gran per ser una extensió.",
     "downloadNotSecure": "Aquesta descàrrega ha redirigit a un lloc insegur.",
-    "catalogSection": "Catàleg",
     "catalogLoading": "Carregant el catàleg…",
     "catalogUnreachable": "Catàleg inaccessible",
     "builtIn": "Integrada",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "Més disponibles (${count})"
   },
   "home": {
-    "title": "Registrador Portàtil",
     "newOperation": "Nova operació",
     "stationCallsign": "Indicatiu d'estació",
     "titleOptional": "Títol (opcional)",
@@ -459,11 +454,8 @@
       "panelTitle": "Posicions",
       "panelDescription": "Què està registrant ara mateix cada posició d'operació que comparteix aquesta operació."
     },
-    "stationCallsignNone": "Sense indicatiu d'estació",
-    "titleNone": "Sense títol",
     "deleteOperation": "Esborra l'operació",
     "loggingControlsStale": "Els camps d'activitat poden estar desactualitzats — torna a obrir l'operació per actualitzar-los",
-    "locationNone": "Sense definir",
     "generalOperation": "Operació General",
     "titleFor": "per a ${value}",
     "titleAt": "a ${value}",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "Mostra els números de QSO",
       "lookupAllQsos": "Consulta tots els QSOs",
       "loggingSettingsTitle": "Configuració de registre",
-      "mapSettingsTitle": "Configuració del mapa",
       "actionsSection": "Accions"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "Aquest dispositiu no pot acceptar connexions — comprova'n el tallafoc.",
         "remoteScreenNoLan": "Les pantalles només es comparteixen per la xarxa local, no per Bluetooth.",
         "remoteScreenRefused": "Aquest dispositiu no ha volgut compartir aquesta pantalla.",
-        "remoteScreenSettings": "Configuració del panell",
         "remoteScreenAdjust": "Ajusta la vista",
         "remoteScreenDetail": "Detall",
         "remoteScreenDetailStandard": "Estàndard",
@@ -764,7 +754,6 @@
       "noOptions": "No hi ha formats d'exportació disponibles (les extensions encara s'estan iniciant?)",
       "nothingLogged": "Encara no hi ha res per exportar — aquesta operació no té QSOs.",
       "share": "Comparteix",
-      "nothingSelected": "No hi ha res seleccionat",
       "saveFiles": {
         "one": "Desa ${n} fitxer",
         "other": "Desa ${n} fitxers"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "Estadístiques de l'Operació",
     "scoring": "Puntuació",
-    "dxccEntities": "Entitats DXCC",
-    "statesWorked": "Estats",
-    "provincesWorked": "Províncies",
     "duplicates": "Duplicats"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "Velocitat del manipulador",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "Missatges del manipulador CW",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n s",
         "emptyOnRadio": "Buida",
         "notMeasured": "Durada desconeguda",
-        "playButton": "Reprodueix",
         "recordButton": "Grava",
         "stopButton": "Atura",
         "repeat": "Repeteix el missatge 1",
@@ -1936,15 +1920,6 @@
       "loginFailed": "No s'ha pogut iniciar la sessió: ${error}",
       "lookupFailed": "Els comptes no estan disponibles ara mateix — torna-ho a provar d'aquí a un moment",
       "browserLoginTitle": "Acaba d'iniciar la sessió al navegador web",
-      "browserLoginSteps": "Quan acabis, el navegador intentarà obrir un enllaç que comença per \"${prefix}\". Probablement l'escriptori no té res registrat per obrir-lo, així que copia aquest enllaç (de la barra d'adreces, o de la pàgina d'error que mostra el navegador) i enganxa'l aquí.",
-      "browserLoginNotOpened": "Ham2K Logger no ha pogut obrir el navegador. Copia l'enllaç d'inici de sessió de sota i obre'l tu mateix, i després copia l'enllaç al qual et porta (comença per \"${prefix}\") i enganxa'l aquí.",
-      "copyLoginLink": "Copia l'enllaç d'inici de sessió",
-      "pastedLinkLabel": "Enganxa l'enllaç aquí",
-      "finishLogin": "Acaba l'inici de sessió",
-      "pastedLinkNotARedirect": "Aquest no és l'enllaç d'inici de sessió — hauria de començar per \"${prefix}\".",
-      "pastedLinkWrongLogin": "Aquest enllaç pertany a un altre intent d'inici de sessió. Tanca aquesta pàgina i torna a connectar.",
-      "pastedLinkNoCode": "Aquest enllaç no té cap codi d'inici de sessió. Acaba primer d'iniciar la sessió i després copia l'enllaç al qual et porta.",
-      "pastedLinkMalformed": "Sembla que aquest enllaç està tallat. Copia'l sencer i torna'l a enganxar.",
       "relayLoginWaiting": "Esperant que acabis d'iniciar la sessió — continuarà automàticament quan ho facis.",
       "loginNoResponse": "Aquest dispositiu encara no ha rebut resposta de l'inici de sessió. Si ja has acabat al navegador, cancel·la i torna a provar de connectar.",
       "relayLoginNotOpened": "Ham2K Logger no ha pogut obrir el navegador automàticament. Utilitza el botó de sota per obrir tu mateix la pàgina d'inici de sessió.",
@@ -2004,10 +1979,8 @@
       "reportFailed": "L'informe no s'ha enviat: ${error}",
       "troubleshootingNotes": "Notes de resolució de problemes",
       "mainVfo": "VFO principal",
-      "useAsMainVfo": "Utilitza com a VFO principal",
       "serialPort": "Port sèrie",
       "serialPortDescription": "El port on apareix la interfície CAT de la ràdio.",
-      "serialPortNone": "No s'ha trobat cap port sèrie",
       "serialPortRequired": "Tria un port sèrie",
       "serialPortOrdinal": "port $n de $total",
       "serialPortSuggested": "suggerit",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "Desconnectant…",
       "statusError": "La connexió ha fallat",
       "currentRadioSettings": "Configuració actual de la ràdio",
-      "voiceKeyerAvailable": "Manipulador de veu: $count memòries a la ràdio",
       "antennaBands": "Bandes",
       "antennaType": "Tipus d'antena",
       "antennaTypeRequired": "Tria un tipus d'antena",
@@ -2526,7 +2498,6 @@
         "other": "Servint ${count} extensions: ${keys}"
       },
       "extDevServerDisconnected": "No connectat",
-      "extDevServerReconnect": "Torna a connectar en iniciar",
       "extDevServerLastReload": "Última recàrrega: ${key} a les ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} extensió no es pot compilar",
@@ -2650,7 +2621,6 @@
     "goHome": "Inici",
     "goSettings": "Configuració",
     "goNewOperation": "Nova operació",
-    "runTyped": "Executa “${text}”",
     "sectionSuggestions": "Prova",
     "lookingUp": "Consultant l'indicatiu…",
     "blockedByPane": "No es poden utilitzar ordres mentre hi ha un panell o diàleg obert"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "Notes ADIF QSO",
     "adifCommentTemplate": "Comentaris ADIF QSO",
     "adifQslMessageTemplate": "Missatge ADIF QSL",
-    "shared": "La configuració s'aplica a totes les extensions que utilitzen aquest tipus d'exportació.",
-    "defaultTemplates": "Activa Plantilles personalitzades per editar les plantilles d'aquest tipus."
+    "shared": "La configuració s'aplica a totes les extensions que utilitzen aquest tipus d'exportació."
   },
   "templateEditor": {
     "previewLabel": "Previsualització:",

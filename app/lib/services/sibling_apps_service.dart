@@ -69,9 +69,9 @@ const androidSiblingCatalog = <SiblingApp>[
   SiblingApp(id: 'com.ham2k.polo.prod', name: _poloName),
   SiblingApp(id: 'com.ham2k.polo.beta', name: '$_poloName (Beta)'),
   SiblingApp(id: 'com.ham2k.polo.alpha', name: '$_poloName (Alpha)'),
-  SiblingApp(id: 'com.ham2k.logger.prod', name: 'Ham2K Logger', edition: Edition.prod),
-  SiblingApp(id: 'com.ham2k.logger.next', name: 'Ham2K Logger (Next Edition)', edition: Edition.next),
-  SiblingApp(id: 'com.ham2k.logger.dev', name: 'Ham2K Logger (Dev Edition)', edition: Edition.dev),
+  SiblingApp(id: 'com.ham2k.logger.prod', name: 'Ham2K Power Logger', edition: Edition.prod),
+  SiblingApp(id: 'com.ham2k.logger.next', name: 'Ham2K Power Logger (Next Edition)', edition: Edition.next),
+  SiblingApp(id: 'com.ham2k.logger.dev', name: 'Ham2K Power Logger (Dev Edition)', edition: Edition.dev),
 ];
 
 /// Every sibling an iOS build looks for — each a scheme in the plist's
@@ -80,9 +80,9 @@ const androidSiblingCatalog = <SiblingApp>[
 /// are the `halo` ALIAS family, never `logger` — see the header.
 const iosSiblingCatalog = <SiblingApp>[
   SiblingApp(id: 'com.ham2k.polo', name: _poloName),
-  SiblingApp(id: 'com.ham2k.halo.prod', name: 'Ham2K Logger', edition: Edition.prod),
-  SiblingApp(id: 'com.ham2k.halo.next', name: 'Ham2K Logger (Next Edition)', edition: Edition.next),
-  SiblingApp(id: 'com.ham2k.halo.dev', name: 'Ham2K Logger (Dev Edition)', edition: Edition.dev),
+  SiblingApp(id: 'com.ham2k.halo.prod', name: 'Ham2K Power Logger', edition: Edition.prod),
+  SiblingApp(id: 'com.ham2k.halo.next', name: 'Ham2K Power Logger (Next Edition)', edition: Edition.next),
+  SiblingApp(id: 'com.ham2k.halo.dev', name: 'Ham2K Power Logger (Dev Edition)', edition: Edition.dev),
 ];
 
 /// [catalog] minus the entry naming [running] — a build must never offer to

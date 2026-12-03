@@ -262,9 +262,8 @@ export interface TemplateContextArgs {
   /// A panel instance's own form values, under `config`.
   config?: Record<string, JSONValue>
   log?: LogValues
-  /// `ctx.appName` — platform-appropriate ("Ham2K Logger" on desktop,
-  /// "Ham2K Portable Logger" on mobile), so a template that signs its output
-  /// names the app the operator is actually running.
+  /// `ctx.appName` — "Ham2K Logger", on every platform and edition — so a
+  /// template that signs its output names the app.
   appName?: string
   /// When the log this render is about happened, for the `op` date fields —
   /// see [opValues]. Without it they fall back to the operation's own

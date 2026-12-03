@@ -111,8 +111,6 @@ class _Translations$onboarding$zh extends Translations$onboarding$en {
 	final TranslationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => '欢迎使用 Ham2K Portable Logger！';
-	@override String get welcomeTitleDesktop => '欢迎使用 Ham2K Power Logger！';
 	@override String get welcomeBody => '请回答几个问题，帮助我们更好地满足您的需求。';
 	@override String get skip => '跳过';
 	@override String get kContinue => '继续';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$zh extends Translations$extensionsPanel$en {
 	@override String get installAction => '安装';
 	@override String get updateAction => '更新';
 	@override String get installFailed => '无法安装该扩展';
-	@override String get installedBadge => '已安装';
 	@override String get uninstallAction => '移除';
 	@override String uninstallTitle({required Object name}) => '移除 ${name}？';
 	@override String get uninstallBody => '此扩展及其设置将被移除。您的日志不受影响。';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$zh extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => '${source} 对该扩展返回了 ${status}。';
 	@override String get downloadTooLarge => '该下载文件太大，不可能是扩展。';
 	@override String get downloadNotSecure => '该下载被重定向到了不安全的位置。';
-	@override String get catalogSection => '目录';
 	@override String get catalogLoading => '正在加载目录…';
 	@override String get catalogUnreachable => '无法访问目录';
 	@override String get builtIn => '内置';
@@ -329,7 +325,6 @@ class _Translations$home$zh extends Translations$home$en {
 	final TranslationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Portable Logger';
 	@override String get newOperation => '新操作';
 	@override String get stationCallsign => '电台呼号';
 	@override String get titleOptional => '标题（可选）';
@@ -415,11 +410,8 @@ class _Translations$operation$zh extends Translations$operation$en {
 	@override String get deletedReadOnly => '此操作已删除。取消删除后才能记录或更改。';
 	@override late final _Translations$operation$tabs$zh tabs = _Translations$operation$tabs$zh._(_root);
 	@override late final _Translations$operation$positions$zh positions = _Translations$operation$positions$zh._(_root);
-	@override String get stationCallsignNone => '无电台呼号';
-	@override String get titleNone => '无标题';
 	@override String get deleteOperation => '删除操作';
 	@override String get loggingControlsStale => '活动字段可能已过时——重新打开操作以刷新';
-	@override String get locationNone => '未设置';
 	@override String get generalOperation => '通用操作';
 	@override String titleFor({required Object value}) => '参加 ${value}';
 	@override String titleAt({required Object value}) => '在 ${value}';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$zh extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => '操作统计';
 	@override String get scoring => '计分';
-	@override String get dxccEntities => 'DXCC 实体';
-	@override String get statesWorked => '州';
-	@override String get provincesWorked => '省';
 	@override String get duplicates => '重复';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$zh extends Translations$commandDialog$en {
 	@override String get goHome => '主页';
 	@override String get goSettings => '设置';
 	@override String get goNewOperation => '新操作';
-	@override String runTyped({required Object text}) => '运行“${text}”';
 	@override String get sectionSuggestions => '试试';
 	@override String get lookingUp => '正在查询呼号…';
 	@override String get blockedByPane => '面板或对话框打开时无法使用命令';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$zh extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'ADIF QSO 评论';
 	@override String get adifQslMessageTemplate => 'ADIF QSL 消息';
 	@override String get shared => '设置适用于使用此导出类型的所有扩展。';
-	@override String get defaultTemplates => '开启“自定义模板”即可编辑此类型的模板。';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$zh extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => '显示 QSO 编号';
 	@override String get lookupAllQsos => '查询所有 QSO';
 	@override String get loggingSettingsTitle => '日志设置';
-	@override String get mapSettingsTitle => '地图设置';
 	@override String get actionsSection => '操作';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$zh extends Translations$operation$export$en
 	@override String get noOptions => '没有可用的导出格式（扩展运行时仍在启动？）';
 	@override String get nothingLogged => '暂无可导出的内容——此操作没有 QSO。';
 	@override String get share => '分享';
-	@override String get nothingSelected => '未选择任何内容';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count,
 		one: '保存 ${n} 个文件',
 		other: '保存 ${n} 个文件',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$zh extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => '登录失败：${error}';
 	@override String get lookupFailed => '账户暂时不可用——请稍后重试';
 	@override String get browserLoginTitle => '请在网页浏览器中完成登录';
-	@override String browserLoginSteps({required Object prefix}) => '完成后，浏览器会尝试打开以“${prefix}”开头的链接。您的桌面很可能没有注册能打开它的程序，因此请复制该链接（从地址栏，或从浏览器显示的错误页面），然后粘贴到这里。';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger 无法打开您的浏览器。请复制下面的登录链接并自行打开，然后复制它跳转到的链接（以“${prefix}”开头）并粘贴到这里。';
-	@override String get copyLoginLink => '复制登录链接';
-	@override String get pastedLinkLabel => '在此粘贴链接';
-	@override String get finishLogin => '完成登录';
-	@override String pastedLinkNotARedirect({required Object prefix}) => '这不是登录链接——它应以“${prefix}”开头。';
-	@override String get pastedLinkWrongLogin => '该链接属于另一次登录尝试。请关闭此页面并重新连接。';
-	@override String get pastedLinkNoCode => '该链接没有登录代码。请先完成登录，再复制它跳转到的链接。';
-	@override String get pastedLinkMalformed => '该链接似乎被截断了。请复制完整链接后重新粘贴。';
 	@override String get relayLoginWaiting => '等待您完成登录——完成后将自动继续。';
 	@override String get loginNoResponse => '此设备尚未收到登录的回应。如果您已在浏览器中完成，请取消并重新连接。';
 	@override String get relayLoginNotOpened => 'Ham2K Logger 无法自动打开您的浏览器。请使用下面的按钮自行打开登录页面。';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$zh extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => '报告未发送：${error}';
 	@override String get troubleshootingNotes => '故障排除说明';
 	@override String get mainVfo => '主 VFO';
-	@override String get useAsMainVfo => '用作主 VFO';
 	@override String get serialPort => '串口';
 	@override String get serialPortDescription => '电台 CAT 接口所在的端口。';
-	@override String get serialPortNone => '未找到串口';
 	@override String get serialPortRequired => '请选择串口';
 	@override String serialPortOrdinal({required Object n, required Object total}) => '端口 ${n} / ${total}';
 	@override String get serialPortSuggested => '建议';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$zh extends Translations$settings$station$en
 	@override String get statusDisconnecting => '正在断开…';
 	@override String get statusError => '连接失败';
 	@override String get currentRadioSettings => '当前电台设置';
-	@override String voiceKeyerAvailable({required Object count}) => '语音键控器：电台中有 ${count} 个存储';
 	@override String get antennaBands => '频段';
 	@override String get antennaType => '天线类型';
 	@override String get antennaTypeRequired => '请选择天线类型';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$zh extends Translations$settings$develope
 		other: '正在提供 ${count} 个扩展：${keys}',
 	);
 	@override String get extDevServerDisconnected => '未连接';
-	@override String get extDevServerReconnect => '启动时重新连接';
 	@override String extDevServerLastReload({required Object key, required Object time}) => '上次重新加载：${key}，于 ${time}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count,
 		one: '${count} 个扩展构建失败',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$zh extends Translations$operation$la
 	@override String get remoteScreenNoListener => '该设备无法接受连接——请检查其防火墙。';
 	@override String get remoteScreenNoLan => '屏幕只能通过本地网络共享，不支持蓝牙。';
 	@override String get remoteScreenRefused => '该设备拒绝共享此屏幕。';
-	@override String get remoteScreenSettings => '面板设置';
 	@override String get remoteScreenAdjust => '调整视图';
 	@override String get remoteScreenDetail => '清晰度';
 	@override String get remoteScreenDetailStandard => '标准';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$zh extends Translations$settings$r
 	@override String get title => '键控速度';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$zh extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n} s';
 	@override String get emptyOnRadio => '空';
 	@override String get notMeasured => '长度未知';
-	@override String get playButton => '播放';
 	@override String get recordButton => '录制';
 	@override String get stopButton => '停止';
 	@override String get repeat => '重复消息 1';
@@ -4416,8 +4385,6 @@ extension on TranslationsZh {
 			'common.copyDetails' => '复制详情',
 			'common.expand' => '展开',
 			'common.collapse' => '收起',
-			'onboarding.welcomeTitle' => '欢迎使用 Ham2K Portable Logger！',
-			'onboarding.welcomeTitleDesktop' => '欢迎使用 Ham2K Power Logger！',
 			'onboarding.welcomeBody' => '请回答几个问题，帮助我们更好地满足您的需求。',
 			'onboarding.skip' => '跳过',
 			'onboarding.kContinue' => '继续',
@@ -4494,7 +4461,6 @@ extension on TranslationsZh {
 			'extensionsPanel.installAction' => '安装',
 			'extensionsPanel.updateAction' => '更新',
 			'extensionsPanel.installFailed' => '无法安装该扩展',
-			'extensionsPanel.installedBadge' => '已安装',
 			'extensionsPanel.uninstallAction' => '移除',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => '移除 ${name}？',
 			'extensionsPanel.uninstallBody' => '此扩展及其设置将被移除。您的日志不受影响。',
@@ -4511,7 +4477,6 @@ extension on TranslationsZh {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} 对该扩展返回了 ${status}。',
 			'extensionsPanel.downloadTooLarge' => '该下载文件太大，不可能是扩展。',
 			'extensionsPanel.downloadNotSecure' => '该下载被重定向到了不安全的位置。',
-			'extensionsPanel.catalogSection' => '目录',
 			'extensionsPanel.catalogLoading' => '正在加载目录…',
 			'extensionsPanel.catalogUnreachable' => '无法访问目录',
 			'extensionsPanel.builtIn' => '内置',
@@ -4595,7 +4560,6 @@ extension on TranslationsZh {
 			'extensionsPanel.hookActivating' => ({required Object program}) => '激活 ${program}',
 			'extensionsPanel.suggestedSection' => '推荐',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => '更多可用（${count}）',
-			'home.title' => 'Portable Logger',
 			'home.newOperation' => '新操作',
 			'home.stationCallsign' => '电台呼号',
 			'home.titleOptional' => '标题（可选）',
@@ -4785,11 +4749,8 @@ extension on TranslationsZh {
 			'operation.positions.nameIn' => '，位于 ',
 			'operation.positions.panelTitle' => '操作位',
 			'operation.positions.panelDescription' => '共享此操作的每个操作位当前正在记录的内容。',
-			'operation.stationCallsignNone' => '无电台呼号',
-			'operation.titleNone' => '无标题',
 			'operation.deleteOperation' => '删除操作',
 			'operation.loggingControlsStale' => '活动字段可能已过时——重新打开操作以刷新',
-			'operation.locationNone' => '未设置',
 			'operation.generalOperation' => '通用操作',
 			'operation.titleFor' => ({required Object value}) => '参加 ${value}',
 			'operation.titleAt' => ({required Object value}) => '在 ${value}',
@@ -4803,7 +4764,6 @@ extension on TranslationsZh {
 			'operation.menu.showQsoNumbers' => '显示 QSO 编号',
 			'operation.menu.lookupAllQsos' => '查询所有 QSO',
 			'operation.menu.loggingSettingsTitle' => '日志设置',
-			'operation.menu.mapSettingsTitle' => '地图设置',
 			'operation.menu.actionsSection' => '操作',
 			'operation.layout.title' => '添加面板',
 			'operation.layout.availableSection' => '可用面板',
@@ -4914,8 +4874,6 @@ extension on TranslationsZh {
 			'operation.layout.panelRenderRetry' => '重试',
 			'operation.layout.panelActionFailed' => '该面板操作失败，请重试。',
 			'operation.layout.panels.loggingDescription' => '日志和输入字段',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => '关于正在通联电台的信息',
 			'operation.layout.panels.spotsDescription' => '来自 DX 集群和活动项目的信号',
 			'operation.layout.panels.mapDescription' => '通联对象的位置',
@@ -4925,6 +4883,8 @@ extension on TranslationsZh {
 			'operation.layout.panels.summariesReset' => '全部显示',
 			'operation.layout.panels.summariesAllHidden' => '所有分区都已隐藏。请在此面板的设置中选择要显示的分区。',
 			'operation.layout.panels.clockDescription' => '任意时区的时钟',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => '表盘',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => '指针',
@@ -5002,7 +4962,6 @@ extension on TranslationsZh {
 			'operation.layout.panels.remoteScreenNoListener' => '该设备无法接受连接——请检查其防火墙。',
 			'operation.layout.panels.remoteScreenNoLan' => '屏幕只能通过本地网络共享，不支持蓝牙。',
 			'operation.layout.panels.remoteScreenRefused' => '该设备拒绝共享此屏幕。',
-			'operation.layout.panels.remoteScreenSettings' => '面板设置',
 			'operation.layout.panels.remoteScreenAdjust' => '调整视图',
 			'operation.layout.panels.remoteScreenDetail' => '清晰度',
 			'operation.layout.panels.remoteScreenDetailStandard' => '标准',
@@ -5072,7 +5031,6 @@ extension on TranslationsZh {
 			'operation.export.noOptions' => '没有可用的导出格式（扩展运行时仍在启动？）',
 			'operation.export.nothingLogged' => '暂无可导出的内容——此操作没有 QSO。',
 			'operation.export.share' => '分享',
-			'operation.export.nothingSelected' => '未选择任何内容',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, one: '保存 ${n} 个文件', other: '保存 ${n} 个文件', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, one: '分享 ${n} 个文件', other: '分享 ${n} 个文件', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, one: '导出 ${n} 个文件', other: '导出 ${n} 个文件', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsZh {
 			'loggingControls.info.noticeShortGrid' => '网格太短',
 			'formChrome.untitled' => '（无标题）',
 			'formChrome.showMore' => '显示更多',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => '全部显示',
 			'formChrome.showFewer' => '显示更少',
 			'formChrome.defaults' => '默认',
@@ -5441,6 +5397,8 @@ extension on TranslationsZh {
 			'formChrome.manage' => '管理',
 			'formChrome.connect' => '连接',
 			'formChrome.formTitle' => '表单',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => '添加${label}',
 			'formChrome.editItem' => ({required Object label}) => '编辑${label}',
 			'formChrome.multiselectStatus' => ({required Object shown, required Object total, required Object selected}) => '显示 ${shown} / ${total}（已选 ${selected} 个）',
@@ -5488,9 +5446,6 @@ extension on TranslationsZh {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} 个过去的 QSO',
 			'loggingPanel.stats' => '操作统计',
 			'loggingPanel.scoring' => '计分',
-			'loggingPanel.dxccEntities' => 'DXCC 实体',
-			'loggingPanel.statesWorked' => '州',
-			'loggingPanel.provincesWorked' => '省',
 			'loggingPanel.duplicates' => '重复',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => '显示图片',
@@ -5699,7 +5654,6 @@ extension on TranslationsZh {
 			'settings.radio.keyerSpeed.title' => '键控速度',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CW 键控消息',
 			'settings.radio.cwMessages.notSupported' => '当前电台不支持 CW 键控',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsZh {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => '空',
 			'settings.radio.voiceMessages.notMeasured' => '长度未知',
-			'settings.radio.voiceMessages.playButton' => '播放',
 			'settings.radio.voiceMessages.recordButton' => '录制',
 			'settings.radio.voiceMessages.stopButton' => '停止',
 			'settings.radio.voiceMessages.repeat' => '重复消息 1',
@@ -5942,8 +5895,6 @@ extension on TranslationsZh {
 			'settings.peers.screenUnsupportedVersion' => '共享屏幕需要 macOS 12.3 或更高版本。此设备仍可显示其他设备共享的屏幕。',
 			'settings.peers.screenNeedsPermission' => '需要您授予 macOS 屏幕录制权限，此应用才能共享屏幕。',
 			'settings.peers.screenGrantPermission' => '请求权限',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => '请在 系统设置 → 隐私与安全性 → 屏幕录制 中允许，然后退出并重新打开此应用——macOS 只在应用下次启动时才告知此更改。',
 			'settings.peers.screenProblem' => ({required Object error}) => '屏幕共享：${error}',
 			'settings.peers.screenChooseTitle' => '选择要共享的内容',
@@ -5960,6 +5911,8 @@ extension on TranslationsZh {
 			'settings.developerMode' => '开发者模式',
 			'settings.syncPanel.configuration' => '同步配置',
 			'settings.syncPanel.enableTitle' => '与 Ham2K Log Filer 同步',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => '正在备份日志并在设备间同步',
 			'settings.syncPanel.disabledDescription' => '关闭——仅保存在此设备上',
 			'settings.syncPanel.syncing' => '同步中',
@@ -6013,15 +5966,6 @@ extension on TranslationsZh {
 			'settings.accounts.loginFailed' => ({required Object error}) => '登录失败：${error}',
 			'settings.accounts.lookupFailed' => '账户暂时不可用——请稍后重试',
 			'settings.accounts.browserLoginTitle' => '请在网页浏览器中完成登录',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => '完成后，浏览器会尝试打开以“${prefix}”开头的链接。您的桌面很可能没有注册能打开它的程序，因此请复制该链接（从地址栏，或从浏览器显示的错误页面），然后粘贴到这里。',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger 无法打开您的浏览器。请复制下面的登录链接并自行打开，然后复制它跳转到的链接（以“${prefix}”开头）并粘贴到这里。',
-			'settings.accounts.copyLoginLink' => '复制登录链接',
-			'settings.accounts.pastedLinkLabel' => '在此粘贴链接',
-			'settings.accounts.finishLogin' => '完成登录',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => '这不是登录链接——它应以“${prefix}”开头。',
-			'settings.accounts.pastedLinkWrongLogin' => '该链接属于另一次登录尝试。请关闭此页面并重新连接。',
-			'settings.accounts.pastedLinkNoCode' => '该链接没有登录代码。请先完成登录，再复制它跳转到的链接。',
-			'settings.accounts.pastedLinkMalformed' => '该链接似乎被截断了。请复制完整链接后重新粘贴。',
 			'settings.accounts.relayLoginWaiting' => '等待您完成登录——完成后将自动继续。',
 			'settings.accounts.loginNoResponse' => '此设备尚未收到登录的回应。如果您已在浏览器中完成，请取消并重新连接。',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger 无法自动打开您的浏览器。请使用下面的按钮自行打开登录页面。',
@@ -6079,10 +6023,8 @@ extension on TranslationsZh {
 			'settings.station.reportFailed' => ({required Object error}) => '报告未发送：${error}',
 			'settings.station.troubleshootingNotes' => '故障排除说明',
 			'settings.station.mainVfo' => '主 VFO',
-			'settings.station.useAsMainVfo' => '用作主 VFO',
 			'settings.station.serialPort' => '串口',
 			'settings.station.serialPortDescription' => '电台 CAT 接口所在的端口。',
-			'settings.station.serialPortNone' => '未找到串口',
 			'settings.station.serialPortRequired' => '请选择串口',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => '端口 ${n} / ${total}',
 			'settings.station.serialPortSuggested' => '建议',
@@ -6359,7 +6301,6 @@ extension on TranslationsZh {
 			'settings.station.statusDisconnecting' => '正在断开…',
 			'settings.station.statusError' => '连接失败',
 			'settings.station.currentRadioSettings' => '当前电台设置',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => '语音键控器：电台中有 ${count} 个存储',
 			'settings.station.antennaBands' => '频段',
 			'settings.station.antennaType' => '天线类型',
 			'settings.station.antennaTypeRequired' => '请选择天线类型',
@@ -6456,8 +6397,6 @@ extension on TranslationsZh {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 副天线，${radios} 台电台',
 			'settings.station.switchCommonPort' => '公共端',
 			'settings.station.dcnAddress' => '设备地址',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => '模块 DIP 开关上设置的地址。同轴继电器模块出厂为 2。',
 			'settings.station.dcnAddressRequired' => '必须是 1 到 99 之间的设备地址',
 			'settings.station.switchPortLabel' => ({required Object port}) => '端口 ${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsZh {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => '多久向旋转器查询一次指向。留空则为 ${fallback} ms。',
 			'settings.station.rotatorAxesRequired' => '请选择旋转器转动的轴',
 			'settings.station.rotatorRefused' => '控制器拒绝了命令。请检查它是否设为 GS-232 模式。',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator 只有在设置好之后才会应答，否则完全不出声：\n\n- **开启 UDP Control**：在 PstRotator 的 Setup 菜单中。\n- **端口要一致**：Communication → UDP Control Port，除非更改过，否则为 12000。PstRotator 会在下一个端口（12001）上应答，该端口在此设备上必须空闲。\n- **将 PstRotator 连接到其控制器。** 在此之前，它不会通过 UDP 应答任何内容。\n- **在防火墙中放行**：既要在运行 PstRotator 的 PC 上，也要在此设备上（它负责监听应答）。\n- **在 Mac、iPhone 或 iPad 上**，Ham2K Logger 需要本地网络访问权限（设置 → 隐私与安全性 → 本地网络）。',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => '当前状态：${position}',
 			'settings.station.rotatorDisconnected' => '已断开',
@@ -6571,7 +6512,6 @@ extension on TranslationsZh {
 			'settings.developer.extDevServerConnecting' => '连接中…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, one: '正在提供 ${count} 个扩展：${keys}', other: '正在提供 ${count} 个扩展：${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => '未连接',
-			'settings.developer.extDevServerReconnect' => '启动时重新连接',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => '上次重新加载：${key}，于 ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, one: '${count} 个扩展构建失败', other: '${count} 个扩展构建失败', ), 
 			'settings.developer.catalog' => '扩展目录',
@@ -6670,7 +6610,6 @@ extension on TranslationsZh {
 			'commandDialog.goHome' => '主页',
 			'commandDialog.goSettings' => '设置',
 			'commandDialog.goNewOperation' => '新操作',
-			'commandDialog.runTyped' => ({required Object text}) => '运行“${text}”',
 			'commandDialog.sectionSuggestions' => '试试',
 			'commandDialog.lookingUp' => '正在查询呼号…',
 			'commandDialog.blockedByPane' => '面板或对话框打开时无法使用命令',
@@ -6970,8 +6909,6 @@ extension on TranslationsZh {
 			'offline.retryInFlight' => '正在尝试——请稍候。',
 			'exportSettings.defaultsDescription' => '所有导出的基本设置，参考活动和其他活动分别使用各自的文件名和标题模板。每种导出类型都可以提供自己的默认设置或自定义设置。',
 			'exportSettings.referenceActivities' => '参考活动',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => '其他活动',
 			'exportSettings.adifFields' => 'ADIF 字段',
 			'exportSettings.loadFailed' => '无法加载导出设置。',
@@ -6995,7 +6932,6 @@ extension on TranslationsZh {
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO 评论',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL 消息',
 			'exportSettings.shared' => '设置适用于使用此导出类型的所有扩展。',
-			'exportSettings.defaultTemplates' => '开启“自定义模板”即可编辑此类型的模板。',
 			'templateEditor.previewLabel' => '预览：',
 			'templateEditor.reset' => '重置',
 			'templateEditor.docs' => '模板文档',
@@ -7003,6 +6939,8 @@ extension on TranslationsZh {
 			'templateEditor.reference' => '模板参考',
 			'templateEditor.attributes' => '可用属性',
 			'templateEditor.filters' => '过滤器',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => '流程控制',
 			'templateEditor.unavailable' => '扩展就绪之前无法预览。',
 			'templateEditor.empty' => '（输出为空）',

@@ -16,8 +16,6 @@
     "collapse": "折りたたむ"
   },
   "onboarding": {
-    "welcomeTitle": "Ham2K Portable Loggerへようこそ！",
-    "welcomeTitleDesktop": "Ham2K Power Loggerへようこそ！",
     "welcomeBody": "ご利用に合わせて設定するため、いくつか質問させてください。",
     "skip": "スキップ",
     "continue": "続行",
@@ -100,7 +98,6 @@
     "installAction": "インストール",
     "updateAction": "アップデート",
     "installFailed": "その拡張機能をインストールできませんでした",
-    "installedBadge": "インストール済み",
     "uninstallAction": "削除",
     "uninstallTitle": "${name}を削除しますか？",
     "uninstallBody": "この拡張機能とその設定が削除されます。ログはそのまま残ります。",
@@ -117,7 +114,6 @@
     "downloadFailed": "その拡張機能について${source}が${status}を返しました。",
     "downloadTooLarge": "そのダウンロードは拡張機能としては大きすぎます。",
     "downloadNotSecure": "ダウンロードが安全でない場所にリダイレクトされました。",
-    "catalogSection": "カタログ",
     "catalogLoading": "カタログを読み込み中…",
     "catalogUnreachable": "カタログに接続できません",
     "builtIn": "内蔵",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "他にも${count}件"
   },
   "home": {
-    "title": "ポータブルロガー",
     "newOperation": "新しいオペレーション",
     "stationCallsign": "ステーションコールサイン",
     "titleOptional": "タイトル（任意）",
@@ -459,11 +454,8 @@
       "panelTitle": "ポジション",
       "panelDescription": "このオペレーションを共有している各運用ポジションが現在ロギング中の内容。"
     },
-    "stationCallsignNone": "ステーションコールサインなし",
-    "titleNone": "タイトルなし",
     "deleteOperation": "オペレーションを削除",
     "loggingControlsStale": "アクティビティのフィールドが古い可能性があります。オペレーションを開き直して更新してください",
-    "locationNone": "未設定",
     "generalOperation": "ジェネラルオペレーション",
     "titleFor": "${value}向け",
     "titleAt": "${value}にて",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "QSO番号を表示",
       "lookupAllQsos": "すべてのQSOを検索",
       "loggingSettingsTitle": "ロギング設定",
-      "mapSettingsTitle": "地図設定",
       "actionsSection": "アクション"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "そのデバイスは接続を受け付けられません。ファイアウォールを確認してください。",
         "remoteScreenNoLan": "画面はローカルネットワーク経由でのみ共有され、Bluetoothでは共有されません。",
         "remoteScreenRefused": "そのデバイスはこの画面の共有を拒否しました。",
-        "remoteScreenSettings": "パネル設定",
         "remoteScreenAdjust": "表示を調整",
         "remoteScreenDetail": "詳細度",
         "remoteScreenDetailStandard": "標準",
@@ -764,7 +754,6 @@
       "noOptions": "利用できるエクスポート形式がありません（拡張機能ランタイムがまだ起動中？）",
       "nothingLogged": "エクスポートするものはまだありません。このオペレーションにはQSOがありません。",
       "share": "共有",
-      "nothingSelected": "何も選択されていません",
       "saveFiles": {
         "one": "${n}件のファイルを保存",
         "other": "${n}件のファイルを保存"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "オペレーションの統計",
     "scoring": "スコア",
-    "dxccEntities": "DXCCエンティティ",
-    "statesWorked": "州",
-    "provincesWorked": "州/県",
     "duplicates": "重複"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "キーヤー速度",
         "unit": "WPM",
-        "pill": "${wpm} wpm",
-        "pillUnknown": "– wpm"
+        "pill": "${wpm} wpm"
       },
       "cwMessages": {
         "title": "CWキーヤーメッセージ",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "${n}秒",
         "emptyOnRadio": "空",
         "notMeasured": "長さ不明",
-        "playButton": "再生",
         "recordButton": "録音",
         "stopButton": "停止",
         "repeat": "メッセージ1を繰り返す",
@@ -1936,15 +1920,6 @@
       "loginFailed": "ログインに失敗しました：${error}",
       "lookupFailed": "現在アカウントを利用できません。しばらくしてから再試行してください",
       "browserLoginTitle": "Webブラウザでログインを完了してください",
-      "browserLoginSteps": "完了すると、ブラウザは「${prefix}」で始まるリンクを開こうとします。デスクトップにはそれを開くアプリが登録されていない可能性が高いため、そのリンク（アドレスバー、またはブラウザが表示するエラーページから）をコピーしてここに貼り付けてください。",
-      "browserLoginNotOpened": "Ham2K Loggerはブラウザを開けませんでした。下のログインリンクをコピーして自分で開き、その後移動先のリンク（「${prefix}」で始まる）をコピーしてここに貼り付けてください。",
-      "copyLoginLink": "ログインリンクをコピー",
-      "pastedLinkLabel": "ここにリンクを貼り付け",
-      "finishLogin": "ログインを完了",
-      "pastedLinkNotARedirect": "これはログインリンクではありません。「${prefix}」で始まる必要があります。",
-      "pastedLinkWrongLogin": "そのリンクは別のログイン試行のものです。このページを閉じて、もう一度接続してください。",
-      "pastedLinkNoCode": "そのリンクにはログインコードがありません。まずログインを完了してから、移動先のリンクをコピーしてください。",
-      "pastedLinkMalformed": "そのリンクは途中で切れているようです。全体をコピーして、もう一度貼り付けてください。",
       "relayLoginWaiting": "ログインの完了を待っています。完了すると自動的に続行します。",
       "loginNoResponse": "このデバイスはまだログインの結果を受け取っていません。ブラウザですでに完了した場合は、キャンセルしてもう一度接続してください。",
       "relayLoginNotOpened": "Ham2K Loggerはブラウザを自動的に開けませんでした。下のボタンでログインページを自分で開いてください。",
@@ -2004,10 +1979,8 @@
       "reportFailed": "報告は送信されませんでした：${error}",
       "troubleshootingNotes": "トラブルシューティングの注意事項",
       "mainVfo": "メインVFO",
-      "useAsMainVfo": "メインVFOとして使用",
       "serialPort": "シリアルポート",
       "serialPortDescription": "無線機のCATインターフェースが現れるポート。",
-      "serialPortNone": "シリアルポートが見つかりません",
       "serialPortRequired": "シリアルポートを選択してください",
       "serialPortOrdinal": "ポート ${n} / ${total}",
       "serialPortSuggested": "推奨",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "切断中…",
       "statusError": "接続に失敗しました",
       "currentRadioSettings": "現在の無線機の設定",
-      "voiceKeyerAvailable": "ボイスキーヤー：無線機内のメモリー${count}件",
       "antennaBands": "バンド",
       "antennaType": "アンテナの種類",
       "antennaTypeRequired": "アンテナの種類を選択してください",
@@ -2526,7 +2498,6 @@
         "other": "${count}件の拡張機能を提供中：${keys}"
       },
       "extDevServerDisconnected": "未接続",
-      "extDevServerReconnect": "起動時に再接続",
       "extDevServerLastReload": "最終再読み込み：${key}（${time}）",
       "extDevServerBuildErrors": {
         "one": "${count}件の拡張機能のビルドに失敗",
@@ -2650,7 +2621,6 @@
     "goHome": "ホーム",
     "goSettings": "設定",
     "goNewOperation": "新しいオペレーション",
-    "runTyped": "「${text}」を実行",
     "sectionSuggestions": "候補",
     "lookingUp": "コールサインを検索中…",
     "blockedByPane": "パネルやダイアログが開いている間はコマンドを使用できません"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "ADIF QSOノート",
     "adifCommentTemplate": "ADIF QSOコメント",
     "adifQslMessageTemplate": "ADIF QSLメッセージ",
-    "shared": "この設定は、このエクスポート種別を使用するすべての拡張機能に適用されます。",
-    "defaultTemplates": "この種別のテンプレートを編集するには、カスタムテンプレートをオンにしてください。"
+    "shared": "この設定は、このエクスポート種別を使用するすべての拡張機能に適用されます。"
   },
   "templateEditor": {
     "previewLabel": "プレビュー：",

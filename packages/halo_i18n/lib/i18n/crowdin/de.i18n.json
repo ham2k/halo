@@ -16,8 +16,6 @@
     "collapse": "Einklappen"
   },
   "onboarding": {
-    "welcomeTitle": "Willkommen beim Ham2K Portable Logger!",
-    "welcomeTitleDesktop": "Willkommen beim Ham2K Power Logger!",
     "welcomeBody": "Wir haben ein paar Fragen, damit die App besser zu dir passt.",
     "skip": "Überspringen",
     "continue": "Weiter",
@@ -100,7 +98,6 @@
     "installAction": "Installieren",
     "updateAction": "Aktualisieren",
     "installFailed": "Diese Erweiterung konnte nicht installiert werden",
-    "installedBadge": "Installiert",
     "uninstallAction": "Entfernen",
     "uninstallTitle": "${name} entfernen?",
     "uninstallBody": "Diese Erweiterung und ihre Einstellungen werden entfernt. Deine Logs bleiben unverändert.",
@@ -117,7 +114,6 @@
     "downloadFailed": "${source} lieferte ${status} für diese Erweiterung.",
     "downloadTooLarge": "Dieser Download ist viel zu groß für eine Erweiterung.",
     "downloadNotSecure": "Dieser Download wurde an eine unsichere Adresse umgeleitet.",
-    "catalogSection": "Katalog",
     "catalogLoading": "Katalog wird geladen…",
     "catalogUnreachable": "Katalog nicht erreichbar",
     "builtIn": "Integriert",
@@ -206,7 +202,6 @@
     "moreAvailableSection": "Weitere verfügbar (${count})"
   },
   "home": {
-    "title": "Portable Logger",
     "newOperation": "Neuer Betrieb",
     "stationCallsign": "Stations-Rufzeichen",
     "titleOptional": "Titel (optional)",
@@ -459,11 +454,8 @@
       "panelTitle": "Funkplätze",
       "panelDescription": "Was jeder Funkplatz, der diesen Betrieb teilt, gerade loggt."
     },
-    "stationCallsignNone": "Kein Stations-Rufzeichen",
-    "titleNone": "Kein Titel",
     "deleteOperation": "Betrieb löschen",
     "loggingControlsStale": "Aktivitätsfelder sind evtl. veraltet — öffne den Betrieb erneut, um sie zu aktualisieren",
-    "locationNone": "Nicht gesetzt",
     "generalOperation": "Allgemeiner Betrieb",
     "titleFor": "für ${value}",
     "titleAt": "bei ${value}",
@@ -478,7 +470,6 @@
       "showQsoNumbers": "QSO-Nummern anzeigen",
       "lookupAllQsos": "Alle QSOs nachschlagen",
       "loggingSettingsTitle": "Logging-Einstellungen",
-      "mapSettingsTitle": "Karten-Einstellungen",
       "actionsSection": "Aktionen"
     },
     "layout": {
@@ -688,7 +679,6 @@
         "remoteScreenNoListener": "Dieses Gerät kann keine Verbindungen annehmen — prüfe seine Firewall.",
         "remoteScreenNoLan": "Bildschirme werden nur über das lokale Netzwerk geteilt, nicht über Bluetooth.",
         "remoteScreenRefused": "Dieses Gerät hat das Teilen dieses Bildschirms abgelehnt.",
-        "remoteScreenSettings": "Panel-Einstellungen",
         "remoteScreenAdjust": "Ansicht anpassen",
         "remoteScreenDetail": "Detail",
         "remoteScreenDetailStandard": "Standard",
@@ -764,7 +754,6 @@
       "noOptions": "Keine Exportformate verfügbar (Erweiterungen starten noch?)",
       "nothingLogged": "Noch nichts zu exportieren — dieser Betrieb hat keine QSOs.",
       "share": "Teilen",
-      "nothingSelected": "Nichts ausgewählt",
       "saveFiles": {
         "one": "${n} Datei speichern",
         "other": "${n} Dateien speichern"
@@ -1282,9 +1271,6 @@
   "loggingPanel": {
     "stats": "Betriebsstatistik",
     "scoring": "Punktewertung",
-    "dxccEntities": "DXCC-Entitäten",
-    "statesWorked": "Staaten",
-    "provincesWorked": "Provinzen",
     "duplicates": "Duplikate"
   },
   "callInfo": {
@@ -1571,8 +1557,7 @@
       "keyerSpeed": {
         "title": "Keyer-Geschwindigkeit",
         "unit": "WPM",
-        "pill": "$wpm wpm",
-        "pillUnknown": "– wpm"
+        "pill": "$wpm wpm"
       },
       "cwMessages": {
         "title": "CW-Keyer-Nachrichten",
@@ -1639,7 +1624,6 @@
         "durationSeconds": "$n s",
         "emptyOnRadio": "Leer",
         "notMeasured": "Länge unbekannt",
-        "playButton": "Abspielen",
         "recordButton": "Aufnehmen",
         "stopButton": "Stopp",
         "repeat": "Nachricht 1 wiederholen",
@@ -1936,15 +1920,6 @@
       "loginFailed": "Anmeldung fehlgeschlagen: ${error}",
       "lookupFailed": "Konten sind gerade nicht verfügbar — versuche es gleich noch einmal",
       "browserLoginTitle": "Schließe die Anmeldung in deinem Webbrowser ab",
-      "browserLoginSteps": "Wenn du fertig bist, versucht der Browser einen Link zu öffnen, der mit „${prefix}“ beginnt. Auf deinem Desktop ist wahrscheinlich nichts registriert, um ihn zu öffnen, also kopiere diesen Link (aus der Adressleiste oder von der Fehlerseite, die der Browser anzeigt) und füge ihn hier ein.",
-      "browserLoginNotOpened": "Ham2K Logger konnte deinen Browser nicht öffnen. Kopiere den Anmeldelink unten und öffne ihn selbst, kopiere dann den Link, zu dem du weitergeleitet wirst (er beginnt mit „${prefix}“), und füge ihn hier ein.",
-      "copyLoginLink": "Anmeldelink kopieren",
-      "pastedLinkLabel": "Link hier einfügen",
-      "finishLogin": "Anmeldung abschließen",
-      "pastedLinkNotARedirect": "Das ist nicht der Anmeldelink — er sollte mit „${prefix}“ beginnen.",
-      "pastedLinkWrongLogin": "Dieser Link gehört zu einem anderen Anmeldeversuch. Schließe diese Seite und verbinde erneut.",
-      "pastedLinkNoCode": "Dieser Link enthält keinen Anmeldecode. Schließe zuerst die Anmeldung ab und kopiere dann den Link, zu dem du weitergeleitet wirst.",
-      "pastedLinkMalformed": "Dieser Link scheint abgeschnitten. Kopiere ihn vollständig und füge ihn erneut ein.",
       "relayLoginWaiting": "Warte, bis du die Anmeldung abgeschlossen hast — danach geht es automatisch weiter.",
       "loginNoResponse": "Dieses Gerät hat noch keine Rückmeldung von der Anmeldung erhalten. Wenn du im Browser schon fertig bist, brich ab und verbinde erneut.",
       "relayLoginNotOpened": "Ham2K Logger konnte deinen Browser nicht automatisch öffnen. Öffne die Anmeldeseite mit dem Button unten selbst.",
@@ -2004,10 +1979,8 @@
       "reportFailed": "Die Meldung wurde nicht gesendet: ${error}",
       "troubleshootingNotes": "Hinweise zur Fehlerbehebung",
       "mainVfo": "Haupt-VFO",
-      "useAsMainVfo": "Als Haupt-VFO verwenden",
       "serialPort": "Serieller Port",
       "serialPortDescription": "Der Port, an dem die CAT-Schnittstelle des Funkgeräts erscheint.",
-      "serialPortNone": "Keine seriellen Ports gefunden",
       "serialPortRequired": "Wähle einen seriellen Port",
       "serialPortOrdinal": "Port $n von $total",
       "serialPortSuggested": "empfohlen",
@@ -2298,7 +2271,6 @@
       "statusDisconnecting": "Trenne…",
       "statusError": "Verbindung fehlgeschlagen",
       "currentRadioSettings": "Aktuelle Funkgeräteeinstellungen",
-      "voiceKeyerAvailable": "Sprach-Keyer: $count Speicher im Funkgerät",
       "antennaBands": "Bänder",
       "antennaType": "Antennentyp",
       "antennaTypeRequired": "Wähle einen Antennentyp",
@@ -2526,7 +2498,6 @@
         "other": "Liefert ${count} Erweiterungen: ${keys}"
       },
       "extDevServerDisconnected": "Nicht verbunden",
-      "extDevServerReconnect": "Beim Start neu verbinden",
       "extDevServerLastReload": "Zuletzt neu geladen: ${key} um ${time}",
       "extDevServerBuildErrors": {
         "one": "${count} Erweiterung lässt sich nicht bauen",
@@ -2650,7 +2621,6 @@
     "goHome": "Start",
     "goSettings": "Einstellungen",
     "goNewOperation": "Neuer Betrieb",
-    "runTyped": "„${text}“ ausführen",
     "sectionSuggestions": "Probiere",
     "lookingUp": "Rufzeichen wird abgefragt…",
     "blockedByPane": "Befehle sind nicht möglich, solange ein Panel oder Dialog geöffnet ist"
@@ -3065,8 +3035,7 @@
     "adifNotesTemplate": "ADIF QSO Notizen",
     "adifCommentTemplate": "ADIF QSO Kommentare",
     "adifQslMessageTemplate": "ADIF QSL Nachricht",
-    "shared": "Die Einstellungen gelten für jede Erweiterung, die diese Exportart verwendet.",
-    "defaultTemplates": "Schalte „Eigene Vorlagen“ ein, um die Vorlagen dieser Art zu bearbeiten."
+    "shared": "Die Einstellungen gelten für jede Erweiterung, die diese Exportart verwendet."
   },
   "templateEditor": {
     "previewLabel": "Vorschau:",

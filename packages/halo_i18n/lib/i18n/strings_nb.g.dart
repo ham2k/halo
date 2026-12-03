@@ -111,8 +111,6 @@ class _Translations$onboarding$nb extends Translations$onboarding$en {
 	final TranslationsNb _root; // ignore: unused_field
 
 	// Translations
-	@override String get welcomeTitle => 'Velkommen til Ham2K Portable Logger!';
-	@override String get welcomeTitleDesktop => 'Velkommen til Ham2K Power Logger!';
 	@override String get welcomeBody => 'Vi har noen spørsmål som hjelper oss å tilpasse appen til dine behov.';
 	@override String get skip => 'Hopp over';
 	@override String get kContinue => 'Fortsett';
@@ -216,7 +214,6 @@ class _Translations$extensionsPanel$nb extends Translations$extensionsPanel$en {
 	@override String get installAction => 'Installer';
 	@override String get updateAction => 'Oppdater';
 	@override String get installFailed => 'Utvidelsen kunne ikke installeres';
-	@override String get installedBadge => 'Installert';
 	@override String get uninstallAction => 'Fjern';
 	@override String uninstallTitle({required Object name}) => 'Fjerne ${name}?';
 	@override String get uninstallBody => 'Denne utvidelsen og innstillingene dens blir fjernet. Loggene dine forblir urørt.';
@@ -233,7 +230,6 @@ class _Translations$extensionsPanel$nb extends Translations$extensionsPanel$en {
 	@override String downloadFailed({required Object source, required Object status}) => '${source} svarte med ${status} for den utvidelsen.';
 	@override String get downloadTooLarge => 'Den nedlastingen er altfor stor til å være en utvidelse.';
 	@override String get downloadNotSecure => 'Den nedlastingen ble omdirigert til et usikkert sted.';
-	@override String get catalogSection => 'Katalog';
 	@override String get catalogLoading => 'Laster katalogen…';
 	@override String get catalogUnreachable => 'Katalogen kan ikke nås';
 	@override String get builtIn => 'Innebygd';
@@ -329,7 +325,6 @@ class _Translations$home$nb extends Translations$home$en {
 	final TranslationsNb _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Portabel logger';
 	@override String get newOperation => 'Ny operasjon';
 	@override String get stationCallsign => 'Stasjonskallesignal';
 	@override String get titleOptional => 'Tittel (valgfritt)';
@@ -415,11 +410,8 @@ class _Translations$operation$nb extends Translations$operation$en {
 	@override String get deletedReadOnly => 'Denne operasjonen er slettet. Gjenopprett den for å logge eller gjøre endringer.';
 	@override late final _Translations$operation$tabs$nb tabs = _Translations$operation$tabs$nb._(_root);
 	@override late final _Translations$operation$positions$nb positions = _Translations$operation$positions$nb._(_root);
-	@override String get stationCallsignNone => 'Ingen stasjonskallesignal';
-	@override String get titleNone => 'Ingen tittel';
 	@override String get deleteOperation => 'Slett operasjon';
 	@override String get loggingControlsStale => 'Aktivitetsfeltene kan være utdatert — åpne operasjonen på nytt for å oppdatere dem';
-	@override String get locationNone => 'Ikke angitt';
 	@override String get generalOperation => 'Vanlig operasjon';
 	@override String titleFor({required Object value}) => 'for ${value}';
 	@override String titleAt({required Object value}) => 'på ${value}';
@@ -717,9 +709,6 @@ class _Translations$loggingPanel$nb extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Operasjonsstatistikk';
 	@override String get scoring => 'Poengberegning';
-	@override String get dxccEntities => 'DXCC-enheter';
-	@override String get statesWorked => 'Stater';
-	@override String get provincesWorked => 'Provinser';
 	@override String get duplicates => 'Duplikater';
 }
 
@@ -889,7 +878,6 @@ class _Translations$commandDialog$nb extends Translations$commandDialog$en {
 	@override String get goHome => 'Hjem';
 	@override String get goSettings => 'Innstillinger';
 	@override String get goNewOperation => 'Ny operasjon';
-	@override String runTyped({required Object text}) => 'Kjør «${text}»';
 	@override String get sectionSuggestions => 'Prøv';
 	@override String get lookingUp => 'Slår opp kallesignal…';
 	@override String get blockedByPane => 'Kan ikke bruke kommandoer mens et panel eller en dialog er åpen';
@@ -1369,7 +1357,6 @@ class _Translations$exportSettings$nb extends Translations$exportSettings$en {
 	@override String get adifCommentTemplate => 'ADIF QSO-kommentarer';
 	@override String get adifQslMessageTemplate => 'ADIF QSL-melding';
 	@override String get shared => 'Innstillingene gjelder for alle utvidelser som bruker denne eksporttypen.';
-	@override String get defaultTemplates => 'Slå på Egendefinerte maler for å redigere malene for denne typen.';
 }
 
 // Path: templateEditor
@@ -1678,7 +1665,6 @@ class _Translations$operation$menu$nb extends Translations$operation$menu$en {
 	@override String get showQsoNumbers => 'Vis QSO-nummer';
 	@override String get lookupAllQsos => 'Slå opp alle QSOer';
 	@override String get loggingSettingsTitle => 'Loggingsinnstillinger';
-	@override String get mapSettingsTitle => 'Kartinnstillinger';
 	@override String get actionsSection => 'Handlinger';
 }
 
@@ -1768,7 +1754,6 @@ class _Translations$operation$export$nb extends Translations$operation$export$en
 	@override String get noOptions => 'Ingen eksportformater tilgjengelig (starter utvidelsene fortsatt?)';
 	@override String get nothingLogged => 'Ingenting å eksportere ennå — denne operasjonen har ingen QSOer.';
 	@override String get share => 'Del';
-	@override String get nothingSelected => 'Ingenting valgt';
 	@override String saveFiles({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(count,
 		one: 'Lagre ${n} fil',
 		other: 'Lagre ${n} filer',
@@ -2510,15 +2495,6 @@ class _Translations$settings$accounts$nb extends Translations$settings$accounts$
 	@override String loginFailed({required Object error}) => 'Innlogging mislyktes: ${error}';
 	@override String get lookupFailed => 'Kontoer er utilgjengelige akkurat nå — prøv igjen om et øyeblikk';
 	@override String get browserLoginTitle => 'Fullfør innloggingen i nettleseren';
-	@override String browserLoginSteps({required Object prefix}) => 'Når du er ferdig, prøver nettleseren å åpne en lenke som begynner med «${prefix}». Datamaskinen din har mest sannsynlig ikke noe registrert for å åpne den, så kopier lenken (fra adressefeltet, eller fra feilsiden nettleseren viser) og lim den inn her.';
-	@override String browserLoginNotOpened({required Object prefix}) => 'Ham2K Logger kunne ikke åpne nettleseren din. Kopier innloggingslenken nedenfor og åpne den selv, kopier deretter lenken den sender deg til (den begynner med «${prefix}») og lim den inn her.';
-	@override String get copyLoginLink => 'Kopier innloggingslenke';
-	@override String get pastedLinkLabel => 'Lim inn lenken her';
-	@override String get finishLogin => 'Fullfør innlogging';
-	@override String pastedLinkNotARedirect({required Object prefix}) => 'Det er ikke innloggingslenken — den skal begynne med «${prefix}».';
-	@override String get pastedLinkWrongLogin => 'Den lenken hører til et annet innloggingsforsøk. Lukk denne siden og koble til på nytt.';
-	@override String get pastedLinkNoCode => 'Den lenken har ingen innloggingskode. Fullfør innloggingen først, og kopier så lenken den sender deg til.';
-	@override String get pastedLinkMalformed => 'Den lenken ser ut til å være avkortet. Kopier hele lenken og lim den inn på nytt.';
 	@override String get relayLoginWaiting => 'Venter på at du fullfører innloggingen — dette fortsetter automatisk når du gjør det.';
 	@override String get loginNoResponse => 'Denne enheten har ikke fått svar fra innloggingen ennå. Hvis du allerede er ferdig i nettleseren, avbryt og prøv å koble til på nytt.';
 	@override String get relayLoginNotOpened => 'Ham2K Logger kunne ikke åpne nettleseren automatisk. Bruk knappen nedenfor for å åpne innloggingssiden selv.';
@@ -2585,10 +2561,8 @@ class _Translations$settings$station$nb extends Translations$settings$station$en
 	@override String reportFailed({required Object error}) => 'Rapporten ble ikke sendt: ${error}';
 	@override String get troubleshootingNotes => 'Feilsøkingsnotater';
 	@override String get mainVfo => 'Hoved-VFO';
-	@override String get useAsMainVfo => 'Bruk som hoved-VFO';
 	@override String get serialPort => 'Seriellport';
 	@override String get serialPortDescription => 'Porten der radioens CAT-grensesnitt vises.';
-	@override String get serialPortNone => 'Fant ingen seriellporter';
 	@override String get serialPortRequired => 'Velg en seriellport';
 	@override String serialPortOrdinal({required Object n, required Object total}) => 'port ${n} av ${total}';
 	@override String get serialPortSuggested => 'foreslått';
@@ -2799,7 +2773,6 @@ class _Translations$settings$station$nb extends Translations$settings$station$en
 	@override String get statusDisconnecting => 'Kobler fra…';
 	@override String get statusError => 'Tilkoblingen mislyktes';
 	@override String get currentRadioSettings => 'Gjeldende radioinnstillinger';
-	@override String voiceKeyerAvailable({required Object count}) => 'Talekeyer: ${count} minner i radioen';
 	@override String get antennaBands => 'Bånd';
 	@override String get antennaType => 'Antennetype';
 	@override String get antennaTypeRequired => 'Velg en antennetype';
@@ -3039,7 +3012,6 @@ class _Translations$settings$developer$nb extends Translations$settings$develope
 		other: 'Leverer ${count} utvidelser: ${keys}',
 	);
 	@override String get extDevServerDisconnected => 'Ikke tilkoblet';
-	@override String get extDevServerReconnect => 'Koble til på nytt ved oppstart';
 	@override String extDevServerLastReload({required Object key, required Object time}) => 'Sist lastet inn på nytt: ${key} kl. ${time}';
 	@override String extDevServerBuildErrors({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(count,
 		one: '${count} utvidelse feiler under bygging',
@@ -3469,7 +3441,6 @@ class _Translations$operation$layout$panels$nb extends Translations$operation$la
 	@override String get remoteScreenNoListener => 'Den enheten kan ikke ta imot tilkoblinger — sjekk brannmuren på den.';
 	@override String get remoteScreenNoLan => 'Skjermer deles bare over det lokale nettverket, ikke over Bluetooth.';
 	@override String get remoteScreenRefused => 'Den enheten ville ikke dele denne skjermen.';
-	@override String get remoteScreenSettings => 'Panelinnstillinger';
 	@override String get remoteScreenAdjust => 'Juster visning';
 	@override String get remoteScreenDetail => 'Detaljnivå';
 	@override String get remoteScreenDetailStandard => 'Standard';
@@ -3922,7 +3893,6 @@ class _Translations$settings$radio$keyerSpeed$nb extends Translations$settings$r
 	@override String get title => 'Keyer-hastighet';
 	@override String get unit => 'WPM';
 	@override String pill({required Object wpm}) => '${wpm} wpm';
-	@override String get pillUnknown => '– wpm';
 }
 
 // Path: settings.radio.cwMessages
@@ -4010,7 +3980,6 @@ class _Translations$settings$radio$voiceMessages$nb extends Translations$setting
 	@override String durationSeconds({required Object n}) => '${n} s';
 	@override String get emptyOnRadio => 'Tom';
 	@override String get notMeasured => 'Ukjent lengde';
-	@override String get playButton => 'Spill av';
 	@override String get recordButton => 'Ta opp';
 	@override String get stopButton => 'Stopp';
 	@override String get repeat => 'Gjenta melding 1';
@@ -4416,8 +4385,6 @@ extension on TranslationsNb {
 			'common.copyDetails' => 'Kopier detaljer',
 			'common.expand' => 'Utvid',
 			'common.collapse' => 'Skjul',
-			'onboarding.welcomeTitle' => 'Velkommen til Ham2K Portable Logger!',
-			'onboarding.welcomeTitleDesktop' => 'Velkommen til Ham2K Power Logger!',
 			'onboarding.welcomeBody' => 'Vi har noen spørsmål som hjelper oss å tilpasse appen til dine behov.',
 			'onboarding.skip' => 'Hopp over',
 			'onboarding.kContinue' => 'Fortsett',
@@ -4494,7 +4461,6 @@ extension on TranslationsNb {
 			'extensionsPanel.installAction' => 'Installer',
 			'extensionsPanel.updateAction' => 'Oppdater',
 			'extensionsPanel.installFailed' => 'Utvidelsen kunne ikke installeres',
-			'extensionsPanel.installedBadge' => 'Installert',
 			'extensionsPanel.uninstallAction' => 'Fjern',
 			'extensionsPanel.uninstallTitle' => ({required Object name}) => 'Fjerne ${name}?',
 			'extensionsPanel.uninstallBody' => 'Denne utvidelsen og innstillingene dens blir fjernet. Loggene dine forblir urørt.',
@@ -4511,7 +4477,6 @@ extension on TranslationsNb {
 			'extensionsPanel.downloadFailed' => ({required Object source, required Object status}) => '${source} svarte med ${status} for den utvidelsen.',
 			'extensionsPanel.downloadTooLarge' => 'Den nedlastingen er altfor stor til å være en utvidelse.',
 			'extensionsPanel.downloadNotSecure' => 'Den nedlastingen ble omdirigert til et usikkert sted.',
-			'extensionsPanel.catalogSection' => 'Katalog',
 			'extensionsPanel.catalogLoading' => 'Laster katalogen…',
 			'extensionsPanel.catalogUnreachable' => 'Katalogen kan ikke nås',
 			'extensionsPanel.builtIn' => 'Innebygd',
@@ -4595,7 +4560,6 @@ extension on TranslationsNb {
 			'extensionsPanel.hookActivating' => ({required Object program}) => 'Aktiverer ${program}',
 			'extensionsPanel.suggestedSection' => 'Foreslått',
 			'extensionsPanel.moreAvailableSection' => ({required Object count}) => 'Flere tilgjengelige (${count})',
-			'home.title' => 'Portabel logger',
 			'home.newOperation' => 'Ny operasjon',
 			'home.stationCallsign' => 'Stasjonskallesignal',
 			'home.titleOptional' => 'Tittel (valgfritt)',
@@ -4785,11 +4749,8 @@ extension on TranslationsNb {
 			'operation.positions.nameIn' => ' i ',
 			'operation.positions.panelTitle' => 'Operatørplasser',
 			'operation.positions.panelDescription' => 'Hva hver operatørplass som deler denne operasjonen, logger akkurat nå.',
-			'operation.stationCallsignNone' => 'Ingen stasjonskallesignal',
-			'operation.titleNone' => 'Ingen tittel',
 			'operation.deleteOperation' => 'Slett operasjon',
 			'operation.loggingControlsStale' => 'Aktivitetsfeltene kan være utdatert — åpne operasjonen på nytt for å oppdatere dem',
-			'operation.locationNone' => 'Ikke angitt',
 			'operation.generalOperation' => 'Vanlig operasjon',
 			'operation.titleFor' => ({required Object value}) => 'for ${value}',
 			'operation.titleAt' => ({required Object value}) => 'på ${value}',
@@ -4803,7 +4764,6 @@ extension on TranslationsNb {
 			'operation.menu.showQsoNumbers' => 'Vis QSO-nummer',
 			'operation.menu.lookupAllQsos' => 'Slå opp alle QSOer',
 			'operation.menu.loggingSettingsTitle' => 'Loggingsinnstillinger',
-			'operation.menu.mapSettingsTitle' => 'Kartinnstillinger',
 			'operation.menu.actionsSection' => 'Handlinger',
 			'operation.layout.title' => 'Legg til et panel',
 			'operation.layout.availableSection' => 'Tilgjengelige paneler',
@@ -4914,8 +4874,6 @@ extension on TranslationsNb {
 			'operation.layout.panelRenderRetry' => 'Prøv igjen',
 			'operation.layout.panelActionFailed' => 'Panelhandlingen mislyktes. Prøv igjen.',
 			'operation.layout.panels.loggingDescription' => 'Loggen og registreringsfeltene',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panels.infoDescription' => 'Det vi vet om stasjonen vi har kontakt med',
 			'operation.layout.panels.spotsDescription' => 'Spotter fra clusterne og aktivitetsprogrammene',
 			'operation.layout.panels.mapDescription' => 'Hvor kontaktene er',
@@ -4925,6 +4883,8 @@ extension on TranslationsNb {
 			'operation.layout.panels.summariesReset' => 'Vis alle',
 			'operation.layout.panels.summariesAllHidden' => 'Alle seksjonene er skjult. Velg hvilke som skal vises, i innstillingene for dette panelet.',
 			'operation.layout.panels.clockDescription' => 'En klokke, i hvilken som helst tidssone',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panels.clockFace' => 'Urskive',
 			'operation.layout.panels.clockFaceLcd' => 'LCD',
 			'operation.layout.panels.clockFaceAnalog' => 'Analog',
@@ -5002,7 +4962,6 @@ extension on TranslationsNb {
 			'operation.layout.panels.remoteScreenNoListener' => 'Den enheten kan ikke ta imot tilkoblinger — sjekk brannmuren på den.',
 			'operation.layout.panels.remoteScreenNoLan' => 'Skjermer deles bare over det lokale nettverket, ikke over Bluetooth.',
 			'operation.layout.panels.remoteScreenRefused' => 'Den enheten ville ikke dele denne skjermen.',
-			'operation.layout.panels.remoteScreenSettings' => 'Panelinnstillinger',
 			'operation.layout.panels.remoteScreenAdjust' => 'Juster visning',
 			'operation.layout.panels.remoteScreenDetail' => 'Detaljnivå',
 			'operation.layout.panels.remoteScreenDetailStandard' => 'Standard',
@@ -5072,7 +5031,6 @@ extension on TranslationsNb {
 			'operation.export.noOptions' => 'Ingen eksportformater tilgjengelig (starter utvidelsene fortsatt?)',
 			'operation.export.nothingLogged' => 'Ingenting å eksportere ennå — denne operasjonen har ingen QSOer.',
 			'operation.export.share' => 'Del',
-			'operation.export.nothingSelected' => 'Ingenting valgt',
 			'operation.export.saveFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(count, one: 'Lagre ${n} fil', other: 'Lagre ${n} filer', ), 
 			'operation.export.shareFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(count, one: 'Del ${n} fil', other: 'Del ${n} filer', ), 
 			'operation.export.exportFiles' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(count, one: 'Eksporter ${n} fil', other: 'Eksporter ${n} filer', ), 
@@ -5428,8 +5386,6 @@ extension on TranslationsNb {
 			'loggingControls.info.noticeShortGrid' => 'Rutenett for kort',
 			'formChrome.untitled' => '(uten tittel)',
 			'formChrome.showMore' => 'Vis mer',
-			_ => null,
-		} ?? switch (path) {
 			'formChrome.showAll' => 'Vis alle',
 			'formChrome.showFewer' => 'Vis færre',
 			'formChrome.defaults' => 'Standard',
@@ -5441,6 +5397,8 @@ extension on TranslationsNb {
 			'formChrome.manage' => 'Administrer',
 			'formChrome.connect' => 'Koble til',
 			'formChrome.formTitle' => 'Skjema',
+			_ => null,
+		} ?? switch (path) {
 			'formChrome.addItem' => ({required Object label}) => 'Legg til ${label}',
 			'formChrome.editItem' => ({required Object label}) => 'Rediger ${label}',
 			'formChrome.multiselectStatus' => ({required Object shown, required Object total, required Object selected}) => 'Viser ${shown} av ${total} (${selected} valgt)',
@@ -5488,9 +5446,6 @@ extension on TranslationsNb {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} tidligere QSOer',
 			'loggingPanel.stats' => 'Operasjonsstatistikk',
 			'loggingPanel.scoring' => 'Poengberegning',
-			'loggingPanel.dxccEntities' => 'DXCC-enheter',
-			'loggingPanel.statesWorked' => 'Stater',
-			'loggingPanel.provincesWorked' => 'Provinser',
 			'loggingPanel.duplicates' => 'Duplikater',
 			'callInfo.qrz' => 'QRZ',
 			'callInfo.showImage' => 'Vis bilde',
@@ -5699,7 +5654,6 @@ extension on TranslationsNb {
 			'settings.radio.keyerSpeed.title' => 'Keyer-hastighet',
 			'settings.radio.keyerSpeed.unit' => 'WPM',
 			'settings.radio.keyerSpeed.pill' => ({required Object wpm}) => '${wpm} wpm',
-			'settings.radio.keyerSpeed.pillUnknown' => '– wpm',
 			'settings.radio.cwMessages.title' => 'CW-keyermeldinger',
 			'settings.radio.cwMessages.notSupported' => 'Gjeldende radio støtter ikke CW-nøkling',
 			'settings.radio.cwMessages.key' => ({required Object n}) => 'M${n}',
@@ -5760,7 +5714,6 @@ extension on TranslationsNb {
 			'settings.radio.voiceMessages.durationSeconds' => ({required Object n}) => '${n} s',
 			'settings.radio.voiceMessages.emptyOnRadio' => 'Tom',
 			'settings.radio.voiceMessages.notMeasured' => 'Ukjent lengde',
-			'settings.radio.voiceMessages.playButton' => 'Spill av',
 			'settings.radio.voiceMessages.recordButton' => 'Ta opp',
 			'settings.radio.voiceMessages.stopButton' => 'Stopp',
 			'settings.radio.voiceMessages.repeat' => 'Gjenta melding 1',
@@ -5942,8 +5895,6 @@ extension on TranslationsNb {
 			'settings.peers.screenUnsupportedVersion' => 'Skjermdeling krever macOS 12.3 eller nyere. Denne enheten kan likevel vise en skjerm som deles av en annen.',
 			'settings.peers.screenNeedsPermission' => 'macOS trenger tillatelsen din til å ta opp skjermen før denne appen kan dele en.',
 			'settings.peers.screenGrantPermission' => 'Be om tillatelse',
-			_ => null,
-		} ?? switch (path) {
 			'settings.peers.screenRelaunchAfterGranting' => 'Tillat det i Systeminnstillinger under Personvern og sikkerhet → Skjermopptak, og avslutt og åpne denne appen på nytt — macOS forteller bare en app om endringen neste gang den starter.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Skjermdeling: ${error}',
 			'settings.peers.screenChooseTitle' => 'Velg hva som skal deles',
@@ -5960,6 +5911,8 @@ extension on TranslationsNb {
 			'settings.developerMode' => 'Utviklermodus',
 			'settings.syncPanel.configuration' => 'Synkroniseringsoppsett',
 			'settings.syncPanel.enableTitle' => 'Synkroniser med Ham2K Log Filer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.enabledDescription' => 'Tar sikkerhetskopi av og synkroniserer loggen din mellom enheter',
 			'settings.syncPanel.disabledDescription' => 'Av — blir bare på denne enheten',
 			'settings.syncPanel.syncing' => 'Synkroniserer',
@@ -6013,15 +5966,6 @@ extension on TranslationsNb {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Innlogging mislyktes: ${error}',
 			'settings.accounts.lookupFailed' => 'Kontoer er utilgjengelige akkurat nå — prøv igjen om et øyeblikk',
 			'settings.accounts.browserLoginTitle' => 'Fullfør innloggingen i nettleseren',
-			'settings.accounts.browserLoginSteps' => ({required Object prefix}) => 'Når du er ferdig, prøver nettleseren å åpne en lenke som begynner med «${prefix}». Datamaskinen din har mest sannsynlig ikke noe registrert for å åpne den, så kopier lenken (fra adressefeltet, eller fra feilsiden nettleseren viser) og lim den inn her.',
-			'settings.accounts.browserLoginNotOpened' => ({required Object prefix}) => 'Ham2K Logger kunne ikke åpne nettleseren din. Kopier innloggingslenken nedenfor og åpne den selv, kopier deretter lenken den sender deg til (den begynner med «${prefix}») og lim den inn her.',
-			'settings.accounts.copyLoginLink' => 'Kopier innloggingslenke',
-			'settings.accounts.pastedLinkLabel' => 'Lim inn lenken her',
-			'settings.accounts.finishLogin' => 'Fullfør innlogging',
-			'settings.accounts.pastedLinkNotARedirect' => ({required Object prefix}) => 'Det er ikke innloggingslenken — den skal begynne med «${prefix}».',
-			'settings.accounts.pastedLinkWrongLogin' => 'Den lenken hører til et annet innloggingsforsøk. Lukk denne siden og koble til på nytt.',
-			'settings.accounts.pastedLinkNoCode' => 'Den lenken har ingen innloggingskode. Fullfør innloggingen først, og kopier så lenken den sender deg til.',
-			'settings.accounts.pastedLinkMalformed' => 'Den lenken ser ut til å være avkortet. Kopier hele lenken og lim den inn på nytt.',
 			'settings.accounts.relayLoginWaiting' => 'Venter på at du fullfører innloggingen — dette fortsetter automatisk når du gjør det.',
 			'settings.accounts.loginNoResponse' => 'Denne enheten har ikke fått svar fra innloggingen ennå. Hvis du allerede er ferdig i nettleseren, avbryt og prøv å koble til på nytt.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Logger kunne ikke åpne nettleseren automatisk. Bruk knappen nedenfor for å åpne innloggingssiden selv.',
@@ -6079,10 +6023,8 @@ extension on TranslationsNb {
 			'settings.station.reportFailed' => ({required Object error}) => 'Rapporten ble ikke sendt: ${error}',
 			'settings.station.troubleshootingNotes' => 'Feilsøkingsnotater',
 			'settings.station.mainVfo' => 'Hoved-VFO',
-			'settings.station.useAsMainVfo' => 'Bruk som hoved-VFO',
 			'settings.station.serialPort' => 'Seriellport',
 			'settings.station.serialPortDescription' => 'Porten der radioens CAT-grensesnitt vises.',
-			'settings.station.serialPortNone' => 'Fant ingen seriellporter',
 			'settings.station.serialPortRequired' => 'Velg en seriellport',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} av ${total}',
 			'settings.station.serialPortSuggested' => 'foreslått',
@@ -6359,7 +6301,6 @@ extension on TranslationsNb {
 			'settings.station.statusDisconnecting' => 'Kobler fra…',
 			'settings.station.statusError' => 'Tilkoblingen mislyktes',
 			'settings.station.currentRadioSettings' => 'Gjeldende radioinnstillinger',
-			'settings.station.voiceKeyerAvailable' => ({required Object count}) => 'Talekeyer: ${count} minner i radioen',
 			'settings.station.antennaBands' => 'Bånd',
 			'settings.station.antennaType' => 'Antennetype',
 			'settings.station.antennaTypeRequired' => 'Velg en antennetype',
@@ -6456,8 +6397,6 @@ extension on TranslationsNb {
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenne, ${radios} radioer',
 			'settings.station.switchCommonPort' => 'Felles',
 			'settings.station.dcnAddress' => 'Enhetsadresse',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.dcnAddressDescription' => 'Adressen som er satt med DIP-bryterne på modulen. En koaksrelémodul leveres fra fabrikken med 2.',
 			'settings.station.dcnAddressRequired' => 'Må være en enhetsadresse fra 1 til 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6486,6 +6425,8 @@ extension on TranslationsNb {
 			'settings.station.rotatorPollIntervalDescription' => ({required Object fallback}) => 'Hvor ofte rotoren spørres om hvor den peker. La stå tomt for ${fallback} ms.',
 			'settings.station.rotatorAxesRequired' => 'Velg hvilke akser rotoren dreier',
 			'settings.station.rotatorRefused' => 'Kontrolleren avviste en kommando. Sjekk at den er satt til GS-232-modus.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator svarer først når den er satt opp for det, og sier ellers ingenting:\n\n- **Slå på UDP Control** i PstRotators Setup-meny.\n- **Bruk samme port**: Communication → UDP Control Port, 12000 med mindre den er endret. PstRotator svarer på porten over (12001), som må være ledig på denne enheten.\n- **Koble PstRotator til kontrolleren sin.** Før det er gjort, svarer den ingenting over UDP.\n- **Slipp den gjennom brannmuren** på PC-en som kjører PstRotator, og på denne enheten, som lytter etter svarene.\n- **På Mac, iPhone eller iPad** trenger Ham2K Logger tilgang til lokalt nettverk (Innstillinger → Personvern og sikkerhet → Lokalt nettverk).',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'Gjeldende tilstand: ${position}',
 			'settings.station.rotatorDisconnected' => 'frakoblet',
@@ -6571,7 +6512,6 @@ extension on TranslationsNb {
 			'settings.developer.extDevServerConnecting' => 'Kobler til…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(count, one: 'Leverer ${count} utvidelse: ${keys}', other: 'Leverer ${count} utvidelser: ${keys}', ), 
 			'settings.developer.extDevServerDisconnected' => 'Ikke tilkoblet',
-			'settings.developer.extDevServerReconnect' => 'Koble til på nytt ved oppstart',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Sist lastet inn på nytt: ${key} kl. ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(count, one: '${count} utvidelse feiler under bygging', other: '${count} utvidelser feiler under bygging', ), 
 			'settings.developer.catalog' => 'Utvidelseskatalog',
@@ -6670,7 +6610,6 @@ extension on TranslationsNb {
 			'commandDialog.goHome' => 'Hjem',
 			'commandDialog.goSettings' => 'Innstillinger',
 			'commandDialog.goNewOperation' => 'Ny operasjon',
-			'commandDialog.runTyped' => ({required Object text}) => 'Kjør «${text}»',
 			'commandDialog.sectionSuggestions' => 'Prøv',
 			'commandDialog.lookingUp' => 'Slår opp kallesignal…',
 			'commandDialog.blockedByPane' => 'Kan ikke bruke kommandoer mens et panel eller en dialog er åpen',
@@ -6970,8 +6909,6 @@ extension on TranslationsNb {
 			'offline.retryInFlight' => 'Prøver allerede — vent litt.',
 			'exportSettings.defaultsDescription' => 'Grunninnstillinger for alle eksporter, med egne maler for filnavn og tittel for referanseaktiviteter og andre aktiviteter. Hver eksporttype kan ha sine egne standarder eller tilpassede innstillinger.',
 			'exportSettings.referenceActivities' => 'Referanseaktiviteter',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.otherActivities' => 'Andre aktiviteter',
 			'exportSettings.adifFields' => 'ADIF-felt',
 			'exportSettings.loadFailed' => 'Eksportinnstillingene kunne ikke lastes.',
@@ -6995,7 +6932,6 @@ extension on TranslationsNb {
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO-kommentarer',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL-melding',
 			'exportSettings.shared' => 'Innstillingene gjelder for alle utvidelser som bruker denne eksporttypen.',
-			'exportSettings.defaultTemplates' => 'Slå på Egendefinerte maler for å redigere malene for denne typen.',
 			'templateEditor.previewLabel' => 'Forhåndsvisning:',
 			'templateEditor.reset' => 'Tilbakestill',
 			'templateEditor.docs' => 'Dokumentasjon for maler',
@@ -7003,6 +6939,8 @@ extension on TranslationsNb {
 			'templateEditor.reference' => 'Malreferanse',
 			'templateEditor.attributes' => 'Tilgjengelige attributter',
 			'templateEditor.filters' => 'Filtre',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.flowControl' => 'Flytkontroll',
 			'templateEditor.unavailable' => 'Forhåndsvisning er utilgjengelig til utvidelsene er klare.',
 			'templateEditor.empty' => '(tomt resultat)',
