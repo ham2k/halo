@@ -1,11 +1,11 @@
-# Vendored `universal_ble` 3.4.1
+# Vendored `universal_ble` 3.4.2
 
-A copy of `universal_ble` 3.4.1 from pub.dev, minus `example/`, `test/`,
-`windows/test/`, `hil/`, `skills/` and its `AGENTS.md`, carrying three patches
+A copy of `universal_ble` 3.4.2 from pub.dev, minus `example/`, `test/`,
+`windows/test/`, `hil/`, `skills/` and its `AGENTS.md`, carrying four patches
 to its Windows code. `app/pubspec.yaml` and `app_dist/pubspec.yaml` both point
 `universal_ble` at this directory.
 
-None of the three is in upstream 3.4.1. `app/test/platform/ble_plugin_overrides_test.dart`
+None of the four is in upstream 3.4.2. `app/test/platform/ble_plugin_overrides_test.dart`
 asserts each is present: nothing in `./scripts/test.sh` compiles C++ or
 configures CMake, so those assertions are the only part of this patch a Dart
 test can see.
@@ -34,6 +34,19 @@ await, so it is safe as written, and by value here so that no edit to it can
 make it unsafe. HaLo calls none of the pairing APIs today; the fix costs a
 string copy.
 
+## A notify can target one central
+
+`UpdateCharacteristic` refuses a `device_id` upstream ("Windows does not
+support targeting a specific device"), although WinRT has a
+`NotifyValueAsync` overload that takes one `GattSubscribedClient`. Peer sync
+notifies each central by its id, so wherever Windows is the peripheral the
+link dies at its first frame. With a `device_id`, `NotifySubscribedClient`
+finds that client among the characteristic's subscribed clients and notifies
+it alone, replying once the notification is delivered or has failed, as
+3.4.2 does for the broadcast. A central that is not subscribed is refused as
+`not-found`; it is never notified through the broadcast, which would hand one
+central's stream to every other.
+
 ## Release PDBs
 
 `windows/CMakeLists.txt` adds `/Zi` (compile) and `/DEBUG` (link) for Release.
@@ -52,7 +65,7 @@ this directory.
 The 2.1.1 copy carried a teardown gate and an atomic `hwnd_` in
 `ui_thread_handler.hpp`, a destructor that stopped callbacks before tearing
 down, by-value `.Completed` captures, device-map cleanups posted to the UI
-thread, and no `InitializeAsync` guard. 3.4.1 has all of it, some by other
+thread, and no `InitializeAsync` guard. 3.4.2 has all of it, some by other
 means: the destructor closes callback trackers and drains them before
 resetting state; the connected-device map is guarded by
 `connected_devices_mutex_` rather than kept to the UI thread; and
@@ -84,5 +97,8 @@ top, then re-apply, checking upstream first for each:
 2. **By-value `std::string` parameters** on every `fire_and_forget` coroutine,
    in the header and the definitions.
 3. **The two Release-PDB lines** in `windows/CMakeLists.txt`.
+4. **The targeted notify**: `NotifySubscribedClient` (declared in the header)
+   and the `device_id` branch that calls it at the top of
+   `UpdateCharacteristic`, in place of upstream's refusal.
 
 Then run the guard test above, and update this file.

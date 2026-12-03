@@ -1396,7 +1396,7 @@ packages:
       path: "../packages/universal_ble_patched"
       relative: true
     source: path
-    version: "3.4.1"
+    version: "3.4.2"
   universal_platform:
     dependency: transitive
     description:

@@ -18,6 +18,7 @@
 #include "advertisement_uuid.h"
 #include "enum_parser.h"
 #include "callback_drain.h"
+#include "gatt_discovery_policy.h"
 #include "generated/universal_ble.g.h"
 #include "helper/universal_ble_logger.h"
 #include "helper/universal_enum.h"
@@ -2141,6 +2142,7 @@ fire_and_forget UniversalBlePlugin::ConnectAsync(uint64_t bluetooth_address,
 
     UniversalBleLogger::LogInfo("ConnectionLog: Services discovered");
     std::optional<std::string> gatt_discovery_error;
+    size_t denied_service_count = 0;
     auto gatt_services = services_result.Services();
     for (GattDeviceService &&service : gatt_services) {
       try {
@@ -2149,6 +2151,13 @@ fire_and_forget UniversalBlePlugin::ConnectAsync(uint64_t bluetooth_address,
         std::string service_uuid = guid_to_uuid(service.Uuid());
         auto characteristics_result = co_await service.GetCharacteristicsAsync(
             BluetoothCacheMode::Uncached);
+        if (classify_discovery_status(characteristics_result.Status()) ==
+            GattDiscoveryAction::kSkipDenied) {
+          ++denied_service_count;
+          UniversalBleLogger::LogInfo("Skipping denied service " +
+                                      service_uuid);
+          continue;
+        }
         auto characteristics_result_error =
             gatt_communication_status_to_error(characteristics_result.Status());
 
@@ -2194,6 +2203,16 @@ fire_and_forget UniversalBlePlugin::ConnectAsync(uint64_t bluetooth_address,
       NotifyConnectFailureIfCurrent(bluetooth_address, connect_generation,
                                     gatt_discovery_error.value());
       co_return;
+    }
+
+    if (denied_service_count > 0 && gatt_map.empty()) {
+      // AccessDenied is not exclusive to OS-reserved services. If the whole
+      // database was denied, the connection is up but exposes nothing, and the
+      // per-service info lines are the only trace of why.
+      UniversalBleLogger::LogWarning(
+          "All " + std::to_string(denied_service_count) +
+          " discovered services were denied access; the connection exposes no "
+          "services");
     }
 
     const auto connection_callback_operations = callback_operations_;
@@ -2315,6 +2334,23 @@ fire_and_forget UniversalBlePlugin::RefreshGattServicesAsync(
           const auto characteristics_result =
               co_await service.GetCharacteristicsAsync(
                   BluetoothCacheMode::Cached);
+          if (classify_discovery_status(characteristics_result.Status()) ==
+              GattDiscoveryAction::kSkipDenied) {
+            // A denied service the map already exposes is in use: its
+            // characteristics, reads and subscriptions are live. Dropping it
+            // would silently break them, so the previous map is kept instead of
+            // installing a partial one. A service discovery never reported is
+            // skipped the same way as at connect time.
+            if (device_agent->HasService(service_uuid)) {
+              discovery_error =
+                  "Failed to refresh characteristics for service " +
+                  service_uuid + ": AccessDenied";
+              break;
+            }
+            UniversalBleLogger::LogInfo("Skipping denied service " +
+                                        service_uuid);
+            continue;
+          }
           const auto characteristics_error = gatt_communication_status_to_error(
               characteristics_result.Status());
           if (characteristics_error.has_value()) {
@@ -3724,35 +3760,33 @@ void UniversalBlePlugin::DisposeAdvertisementPublisher() {
   }
 }
 
-std::optional<FlutterError> UniversalBlePlugin::UpdateCharacteristic(
+void UniversalBlePlugin::UpdateCharacteristic(
     const std::string &characteristic_id, const std::string *characteristic_instance_id,
-    const std::vector<uint8_t> &value, const std::string *device_id) {
+    const std::vector<uint8_t> &value, const std::string *device_id,
+    std::function<void(std::optional<FlutterError> reply)> result) {
   if (characteristic_instance_id != nullptr) {
-    return FlutterError("not-supported",
+    result(FlutterError("not-supported",
                         "Windows does not support characteristic instance IDs",
-                        nullptr);
+                        nullptr));
+    return;
   }
   GattLocalCharacteristic local_char = nullptr;
   IBuffer buffer = nullptr;
   {
     std::lock_guard<std::mutex> lock(peripheral_mutex_);
-    if (device_id != nullptr) {
-      return FlutterError("not-supported",
-                          "Windows does not support targeting a specific "
-                          "device for notifications",
-                          nullptr);
-    }
     bool ambiguous_match = false;
     auto *characteristic_object = FindPeripheralGattCharacteristicObject(
         characteristic_id, &ambiguous_match);
     if (ambiguous_match) {
-      return FlutterError("ambiguous-characteristic",
+      result(FlutterError("ambiguous-characteristic",
                           "Characteristic UUID exists in multiple services; "
                           "cannot update uniquely",
-                          nullptr);
+                          nullptr));
+      return;
     }
     if (characteristic_object == nullptr) {
-      return FlutterError("not-found", "Characteristic not found", nullptr);
+      result(FlutterError("not-found", "Characteristic not found", nullptr));
+      return;
     }
     IBuffer bytes = from_bytevc(value);
     DataWriter writer;
@@ -3762,33 +3796,130 @@ std::optional<FlutterError> UniversalBlePlugin::UpdateCharacteristic(
     buffer = writer.DetachBuffer();
   }
 
+  if (device_id != nullptr) {
+    NotifySubscribedClient(local_char, buffer, *device_id, result);
+    return;
+  }
+
   try {
-    // NotifyValueAsync completes only once the value has been handed to every
-    // subscribed client, so waiting for it costs the platform thread a full
-    // GATT round trip (and blocks it for good when a client link is wedged).
-    // Apple and Android queue the update and return, so submit it and report
-    // the per-client outcome from the completion handler instead. Consecutive
-    // calls are still submitted from the platform thread in call order, but
-    // Windows does not promise that overlapping operations are serialized or
-    // delivered in that order.
+    // NotifyValueAsync completes once the value has been handed to every
+    // subscribed client; waiting for it on the platform thread would block a
+    // full GATT round trip (and block it for good when a client link is wedged).
+    // Submit it and reply from the completion handler instead, so awaiting the
+    // Dart future is a real backpressure signal.
     const auto value_size = buffer.Length();
+    // Captured by copy, not moved: the catch path below still has to reply with
+    // the same callback, and a moved-from std::function would throw
+    // std::bad_function_call instead.
     local_char.NotifyValueAsync(buffer).Completed(
-        [characteristic_id, value_size](
+        [characteristic_id, value_size, result](
             const IAsyncOperation<IVectorView<GattClientNotificationResult>>
                 &sender,
             const AsyncStatus status) {
           LogPeripheralNotificationResult(characteristic_id, value_size, sender,
                                           status);
+          if (status == AsyncStatus::Completed) {
+            safe_reply("UpdateCharacteristic", result, std::nullopt);
+          } else {
+            safe_reply(
+                "UpdateCharacteristic", result,
+                FlutterError(
+                    "failed",
+                    "Failed to notify subscribed clients for characteristic "
+                    "update",
+                    nullptr));
+          }
         });
   } catch (...) {
     // Starting the operation failed (for example the characteristic object is
     // no longer valid); that is still reported synchronously.
-    return FlutterError(
-        "failed",
-        "Failed to notify subscribed clients for characteristic update",
-        nullptr);
+    safe_reply("UpdateCharacteristic", result,
+               FlutterError(
+                   "failed",
+                   "Failed to notify subscribed clients for characteristic "
+                   "update",
+                   nullptr));
   }
-  return std::nullopt;
+}
+
+// Sends [buffer] to the one subscribed client [device_id] names, and replies
+// once that client has it or has failed to get it.
+//
+// HaLo patch: upstream refuses a device id here, and notifying every
+// subscriber instead would hand one central's stream to all of them. WinRT
+// targets a client through the NotifyValueAsync overload that takes a
+// GattSubscribedClient. Only subscribed clients are listed, so a central that
+// is connected but not subscribed is refused as not-found, never notified.
+//
+// Static, like the logger below: the completion runs on a WinRT thread pool
+// thread, possibly after this plugin is gone.
+void UniversalBlePlugin::NotifySubscribedClient(
+    const GattLocalCharacteristic &local_char, const IBuffer &buffer,
+    const std::string &device_id,
+    const std::function<void(std::optional<FlutterError> reply)> &result) {
+  try {
+    const auto wanted = to_lower_case(device_id);
+    GattSubscribedClient target = nullptr;
+    const auto clients = local_char.SubscribedClients();
+    for (uint32_t i = 0; i < clients.Size(); ++i) {
+      const auto client = clients.GetAt(i);
+      if (to_lower_case(ParsePeripheralBluetoothClientId(
+              client.Session().DeviceId().Id())) == wanted) {
+        target = client;
+        break;
+      }
+    }
+    if (target == nullptr) {
+      safe_reply("UpdateCharacteristic", result,
+                 FlutterError("not-found",
+                              device_id +
+                                  " is not subscribed to this characteristic",
+                              nullptr));
+      return;
+    }
+    local_char.NotifyValueAsync(buffer, target)
+        .Completed([device_id, result](
+                       const IAsyncOperation<GattClientNotificationResult>
+                           &sender,
+                       const AsyncStatus status) {
+          std::string failure;
+          if (status != AsyncStatus::Completed) {
+            failure = std::string("did not complete, status=") +
+                      async_status_to_string(status);
+          } else {
+            try {
+              const auto error = gatt_communication_status_to_error(
+                  sender.GetResults().Status());
+              if (error.has_value()) {
+                failure = *error;
+              }
+            } catch (...) {
+              failure = "no result";
+            }
+          }
+          if (failure.empty()) {
+            safe_reply("UpdateCharacteristic", result, std::nullopt);
+          } else {
+            safe_reply("UpdateCharacteristic", result,
+                       FlutterError("failed",
+                                    "Failed to notify " + device_id + ": " +
+                                        failure,
+                                    nullptr));
+          }
+        });
+  } catch (const hresult_error &err) {
+    // The client list or the operation could not be started (the
+    // characteristic or the client's session is no longer valid).
+    safe_reply("UpdateCharacteristic", result,
+               FlutterError("failed",
+                            "Failed to notify " + device_id + ": " +
+                                to_string(err.message()),
+                            nullptr));
+  } catch (...) {
+    safe_reply("UpdateCharacteristic", result,
+               FlutterError("failed", "Failed to notify " + device_id,
+                            nullptr));
+  }
 }
 
 // Runs on a WinRT thread pool thread, possibly after this plugin is gone, which

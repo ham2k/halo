@@ -179,6 +179,14 @@ struct BluetoothDeviceAgent {
     return services;
   }
 
+  // Whether the current service map exposes a service. A GATT refresh uses this
+  // to keep a denied service the connection was already using instead of
+  // dropping it from the replacement map.
+  bool HasService(const std::string &service_uuid) const {
+    std::lock_guard<std::mutex> lock(gatt_mutex);
+    return gatt_map.find(service_uuid) != gatt_map.end();
+  }
+
   GattMapLease SnapshotGattMapForOperation() {
     std::lock_guard<std::mutex> lock(gatt_mutex);
     if (!IsActive()) {
@@ -601,6 +609,10 @@ private:
       const std::string &characteristic_id, uint32_t value_size,
       const IAsyncOperation<IVectorView<GattClientNotificationResult>> &sender,
       AsyncStatus status) noexcept;
+  static void NotifySubscribedClient(
+      const GattLocalCharacteristic &local_char, const IBuffer &buffer,
+      const std::string &device_id,
+      const std::function<void(std::optional<FlutterError> reply)> &result);
 
   // UniversalBlePlatformChannel implementation.
   void GetBluetoothAvailabilityState(
@@ -692,9 +704,10 @@ private:
       const int64_t *timeout,
       const UniversalManufacturerData *manufacturer_data,
       const PeripheralPlatformConfig *platform_config) override;
-  std::optional<FlutterError> UpdateCharacteristic(
+  void UpdateCharacteristic(
       const std::string &characteristic_id, const std::string *characteristic_instance_id,
-      const std::vector<uint8_t> &value, const std::string *device_id) override;
+      const std::vector<uint8_t> &value, const std::string *device_id,
+      std::function<void(std::optional<FlutterError> reply)> result) override;
   ErrorOr<flutter::EncodableList> GetSubscribedClients(
       const std::string &characteristic_id, const std::string *characteristic_instance_id) override;
   std::optional<FlutterError> ClearPendingNotifications(const std::string *device_id) override;

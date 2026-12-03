@@ -4,7 +4,8 @@
 // Guards the vendored `universal_ble` copy: that Windows resolves to it rather
 // than to the published package, and that the hunks inside it survive — the
 // lock around the peripheral service map's insert, the coroutines' by-value
-// strings, and the Release PDB flags. See the package's PATCH.md.
+// strings, the Release PDB flags, and the notify aimed at one central. See the
+// package's PATCH.md.
 //
 // All of it is invisible to every other signal, for the same reason the
 // webview override tests exist (see webview_plugin_overrides_test.dart):
@@ -117,6 +118,26 @@ void main() {
           'so dropping just this line defeats the hunk while the /Zi check '
           'above stays green',
     );
+  });
+
+  test('a notify for one central reaches that central alone', () {
+    // Peer sync notifies each central by its id. Upstream refuses an id on
+    // Windows, so a link where Windows is the peripheral dies at its first
+    // frame; and an id that fell through to the broadcast below would hand
+    // one central's frames to every other, corrupting both streams.
+    final source = _vendored('windows/src/universal_ble_plugin.cpp');
+    final update = _body(source, 'void UniversalBlePlugin::UpdateCharacteristic(');
+    final targeted = update.indexOf('if (device_id != nullptr) {\n    NotifySubscribedClient(');
+    final broadcast = update.indexOf('NotifyValueAsync(buffer)');
+    expect(targeted, greaterThanOrEqualTo(0), reason: 'a device id must go to NotifySubscribedClient');
+    expect(update.substring(targeted, update.indexOf('}', targeted)), contains('return;'));
+    expect(broadcast, greaterThan(targeted), reason: 'the device id must be handled before the broadcast');
+    // A re-vendor that adds this branch but keeps upstream's refusal, which
+    // sits earlier under the lock, refuses every id before reaching it.
+    expect(update, isNot(contains('targeting a specific')), reason: "upstream's refusal of a device id must be gone");
+    final notify = _body(source, 'void UniversalBlePlugin::NotifySubscribedClient(');
+    expect(notify, contains('NotifyValueAsync(buffer, target)'), reason: 'only the overload taking a GattSubscribedClient targets one central');
+    expect(notify, isNot(contains('NotifyValueAsync(buffer)')), reason: 'a central that is not subscribed is refused, never broadcast to');
   });
 
   test('no coroutine takes a string by reference', () {
