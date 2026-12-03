@@ -335,33 +335,91 @@ mixin QsoHistoryQueries {
     return _watchOurContacts(CustomExpression<bool>("qsos.uuid IN (SELECT value FROM json_each('$literal'))"));
   }
 
-  /// The contacts whose transfer record under [key]
-  /// (docs/design/transfer.md §2) holds one of [ids], among those the Logs
-  /// view shows: no tombstone, no event row, none in a deleted operation.
-  /// With [gone], the tombstones and the contacts in deleted operations
-  /// instead. What a pull finds by the service's own id before any matching.
-  /// One scan of every contact row, the ids filtered here: a pull's ids run
-  /// into the thousands, and each IN chunk would scan the table again. A key
-  /// that cannot be written as a JSON path finds nothing.
-  Future<List<Qso>> withTransferIds(String key, Iterable<String> ids, {bool gone = false}) async {
-    final wanted = {...ids.where((id) => id.isNotEmpty)};
-    if (wanted.isEmpty || key.contains('"') || key.contains("'")) return const [];
-    final id = CustomExpression<String>("CASE WHEN json_valid(qsos.data) THEN json_extract(qsos.data, '\$.transfer.\"$key\".id') END");
-    final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
-      ..addColumns([id])
-      ..where(
-        id.isNotNull() &
-            isContact &
-            (gone
-                ? db.qsos.deleted.equals(true) | db.operations.deleted.equals(true)
-                : db.qsos.deleted.equals(false) & (db.operations.deleted.equals(false) | db.operations.uuid.isNull())),
-      );
-    final rows = [
-      for (final row in await query.get())
-        if (wanted.contains(row.read(id))) row.readTable(db.qsos),
-    ];
-    return qsosFromRows(rows);
+  /// The contacts holding [ids] in their record under [recordKey]
+  /// (`qrz:ki2d`), by id, among those the Logs view shows: no tombstone, no
+  /// event row, none in a deleted operation. With [gone], the tombstones and
+  /// the contacts in deleted operations instead. What a pull finds by the
+  /// service's own id before any matching ([_externalIdsHeld]). Two contacts
+  /// holding one id give the one written last.
+  Future<Map<String, Qso>> withExternalIds(String recordKey, Iterable<String> ids, {bool gone = false}) async {
+    final wanted = {...ids.where((id) => id.isNotEmpty)}.toList();
+    final colon = recordKey.indexOf(':');
+    if (wanted.isEmpty || colon <= 0) return const {};
+    final x = db.externalIds;
+    final found = <String>[];
+    final seen = <String>{};
+    final rows = <QsoRow>[];
+    for (var i = 0; i < wanted.length; i += inClauseChunkSize) {
+      final chunk = wanted.sublist(i, math.min(i + inClauseChunkSize, wanted.length));
+      final query =
+          db.select(db.qsos).join([innerJoin(x, x.qso.equalsExp(db.qsos.uuid)), leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
+            ..where(
+              x.service.equals(recordKey.substring(0, colon)) &
+                  x.externalId.isIn(chunk) &
+                  x.recordKey.equals(recordKey) &
+                  _externalIdsHeld &
+                  isContact &
+                  (gone
+                      ? db.qsos.deleted.equals(true) | db.operations.deleted.equals(true)
+                      : db.qsos.deleted.equals(false) & (db.operations.deleted.equals(false) | db.operations.uuid.isNull())),
+            )
+            ..orderBy([OrderingTerm.desc(db.qsos.updatedAtMillis)]);
+      for (final row in await query.get()) {
+        final id = row.readTable(x).externalId;
+        if (!seen.add(id)) continue;
+        found.add(id);
+        rows.add(row.readTable(db.qsos));
+      }
+    }
+    final qsos = await qsosFromRows(rows);
+    return {for (final (i, qso) in qsos.indexed) found[i]: qso};
   }
+
+  /// The contact holding each of [keys], `<service>:<id>` (an import's
+  /// logger key, `qrz:629033963`), under any of the service's destinations,
+  /// deleted or not: the import sorts them itself. A logger's ids name a
+  /// contact across all of its logbooks. Of two contacts holding one id, a
+  /// live one, then the one written last ([_externalIdsHeld]). [onChunk]
+  /// counts keys looked up.
+  Future<Map<String, String>> contactsByExternalKey(Iterable<String> keys, {void Function(int done, int total)? onChunk}) async {
+    final byService = <String, Set<String>>{};
+    for (final key in keys) {
+      final colon = key.indexOf(':');
+      if (colon > 0 && colon < key.length - 1) (byService[key.substring(0, colon)] ??= {}).add(key.substring(colon + 1));
+    }
+    final total = byService.values.fold(0, (sum, ids) => sum + ids.length);
+    var done = 0;
+    final x = db.externalIds;
+    final hidden = db.qsos.deleted.equals(true) | db.operations.deleted.equals(true);
+    final found = <String, String>{};
+    for (final MapEntry(key: service, value: ids) in byService.entries) {
+      final list = ids.toList();
+      for (var i = 0; i < list.length; i += inClauseChunkSize) {
+        final chunk = list.sublist(i, math.min(i + inClauseChunkSize, list.length));
+        final query =
+            db.selectOnly(x).join([
+                innerJoin(db.qsos, db.qsos.uuid.equalsExp(x.qso)),
+                leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation)),
+              ])
+              ..addColumns([x.externalId, x.qso])
+              ..where(x.service.equals(service) & x.externalId.isIn(chunk) & _externalIdsHeld)
+              ..orderBy([OrderingTerm.asc(hidden), OrderingTerm.desc(db.qsos.updatedAtMillis)]);
+        for (final row in await query.get()) {
+          found.putIfAbsent('$service:${row.read(x.externalId)!}', () => row.read(x.qso)!);
+        }
+        done += chunk.length;
+        onChunk?.call(done, total);
+      }
+    }
+    return found;
+  }
+
+  /// An `external_ids` row whose contact still holds the id: the table only
+  /// ever adds ([ExternalIds]), so a contact whose record was removed or
+  /// renumbered since still has its old row.
+  Expression<bool> get _externalIdsHeld => const CustomExpression<bool>(
+    "json_valid(qsos.data) AND CAST(json_extract(qsos.data, '\$.transfer.\"' || external_ids.record_key || '\".id') AS TEXT) = external_ids.external_id",
+  );
 
   /// Every QSO logged under [call] (own station callsign), or under any
   /// call when it is null, across every operation still on the account,

@@ -9,7 +9,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show OrderingTerm, Value, driftRuntimeOptions;
+import 'package:drift/drift.dart' show OrderingTerm, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:test/test.dart';
@@ -52,12 +52,13 @@ void main() {
   }
 
   /// What a confirmed import does once it has written: every planned row
-  /// becomes a contact, and the file is recorded with each row naming its
-  /// contact.
+  /// becomes a contact holding its logger's id, and the file is recorded
+  /// with each row naming its contact.
   Future<Map<int, String>> confirm(ImportTriage triage, {String operation = '', bool keepBytes = true}) async {
     final qsoFor = <String, String>{};
     final made = <int, String>{};
     for (final record in triage.toPlan) {
+      tagLoggerId(record, stationCall: 'N0DEV');
       final uuid = triage.pinned[record.number] ?? (await qsos.add(operation, record.qso)).uuid;
       made[record.number] = uuid;
       qsoFor[triage.recordByNumber[record.number]!] = uuid;
@@ -335,28 +336,24 @@ void main() {
       expect((changed.pinned.length, changed.toPlan.length, changed.deleted), (0, 0, 1));
     });
 
-    test('follows the record of its key written last', () async {
-      // Two versions of one row can name different contacts: a pin refused
-      // for another station's contact makes a new one. Read in index order,
-      // the older record inserted last would win whenever a later write
-      // re-stamped the other.
-      Future<void> record(String uuid, String qso, int stamp) => db
-          .into(db.importRecords)
-          .insert(
-            ImportRecordsCompanion.insert(
-              uuid: uuid,
-              sha256: uuid,
-              file: 'f',
-              position: 1,
-              loggerKey: const Value('qrz:111'),
-              qso: Value(qso),
-              updatedAtMillis: Value(stamp),
-            ),
-          );
-      await record('a', 'renamed-later', 300);
-      await record('b', 'named-first', 200);
+    test('follows the contact that took the id last', () async {
+      // Two contacts can claim one id: a pin refused for another station's
+      // contact makes a new one holding it. The newer claim is the contact
+      // the service's record is now.
+      await qsos.add('', {
+        'their': {'call': 'W1AW'},
+        'transfer': {
+          'qrz:n0dev': {'id': '111'},
+        },
+      });
+      final later = await qsos.add('', {
+        'their': {'call': 'W1AW'},
+        'transfer': {
+          'qrz:k1ab': {'id': '111'},
+        },
+      });
 
-      expect(await imports.qsosByLoggerKey(['qrz:111']), {'qrz:111': 'renamed-later'});
+      expect(await qsos.contactsByExternalKey(['qrz:111']), {'qrz:111': later.uuid});
     });
 
     test('is new when its key names no contact', () async {

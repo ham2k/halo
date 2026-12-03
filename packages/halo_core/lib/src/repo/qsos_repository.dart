@@ -231,7 +231,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     data['startAtMillis'] ??= nowMillis();
     data['uuid'] ??= uuidGenerator.v4();
     data['updatedAtMillis'] = realNowMillis();
-    data = withQsoOrigin(data, origin, atMillis: data['updatedAtMillis'] as int);
+    data = withQsoOrigin(withImportedIdsSent(data), origin, atMillis: data['updatedAtMillis'] as int);
 
     var qso = Qso(uuid: data['uuid'] as String, operationUuid: operationUuid, data: data);
     await _refuseNewQso(operationUuid, ourCall: qso.ourCall);
@@ -1456,7 +1456,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     band: Value(qso.band),
     mode: Value(qso.mode),
     startAtMillis: Value(qso.startAtMillis),
-    data: Value(encodeQsoData(qso.data, context)),
+    data: Value(encodeQsoData(withImportedIdsSent(qso.data), context)),
     synced: const Value(false),
     updatedAtMillis: Value(qso.updatedAtMillis),
   );

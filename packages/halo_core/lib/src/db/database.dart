@@ -511,6 +511,57 @@ class ImportRecords extends Table {
   Set<Column> get primaryKey => {uuid};
 }
 
+/// Every external id a contact's transfer records hold (transfer.md §2):
+/// the service (`qrz`), the id, the contact, and the record holding it
+/// (`qrz:ki2d`). Read to find what a pulled or imported record already is
+/// here, before any matching on call and time; looked up by service and id,
+/// so a reader can also look across a service's destinations.
+///
+/// Holds nothing of its own. The `qsos` triggers ([kExternalIdTriggers])
+/// write it from each contact's `transfer`, whatever wrote the contact (an
+/// edit, a push, an import, a sync), and it never syncs: each device builds
+/// its own. A row outlives the contact's record and the contact itself, so
+/// a deleted contact's id still finds it and the contact stays deleted; a
+/// reader checks that the contact still holds the id. Two contacts holding
+/// one id (a duplicate imported on two devices) each keep their row, and
+/// the reader picks between them.
+@DataClassName('ExternalIdRow')
+class ExternalIds extends Table {
+  TextColumn get service => text()();
+  TextColumn get externalId => text()();
+  TextColumn get qso => text()();
+  TextColumn get recordKey => text()();
+
+  @override
+  Set<Column> get primaryKey => {service, externalId, qso, recordKey};
+}
+
+/// The rows of `external_ids` a contact's QSON gives, for a trigger on
+/// `qsos` (`NEW`) or a backfill over it (`qsos`). A blob that is not JSON
+/// gives none rather than failing the write that carries it.
+String _externalIdRowsOf(String row) =>
+    """
+  SELECT CASE WHEN instr(t.key, ':') > 0 THEN substr(t.key, 1, instr(t.key, ':') - 1) ELSE t.key END,
+         CAST(json_extract(t.value, '\$.id') AS TEXT), $row.uuid, t.key
+  FROM ${row == 'NEW' ? '' : '$row, '}json_each(CASE WHEN json_valid($row.data) THEN $row.data ELSE '{}' END, '\$.transfer') AS t
+  WHERE t.type = 'object' AND json_type(t.value, '\$.id') IN ('text', 'integer')
+    AND CAST(json_extract(t.value, '\$.id') AS TEXT) <> ''""";
+
+/// Keep `external_ids` written from every contact write ([ExternalIds]).
+/// Only ever adding: a row is never removed.
+final kExternalIdTriggers = [
+  Trigger(
+    'CREATE TRIGGER qsos_external_ids_insert AFTER INSERT ON qsos BEGIN '
+        'INSERT OR REPLACE INTO external_ids (service, external_id, qso, record_key) ${_externalIdRowsOf('NEW')}; END',
+    'qsos_external_ids_insert',
+  ),
+  Trigger(
+    'CREATE TRIGGER qsos_external_ids_update AFTER UPDATE OF data ON qsos BEGIN '
+        'INSERT OR REPLACE INTO external_ids (service, external_id, qso, record_key) ${_externalIdRowsOf('NEW')}; END',
+    'qsos_external_ids_update',
+  ),
+];
+
 @DriftDatabase(
   tables: [
     Operations,
@@ -527,13 +578,17 @@ class ImportRecords extends Table {
     ReviewSets,
     ImportFiles,
     ImportRecords,
+    ExternalIds,
   ],
 )
 class HaLoDatabase extends _$HaLoDatabase {
   HaLoDatabase(super.executor);
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
+
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -648,6 +703,13 @@ class HaLoDatabase extends _$HaLoDatabase {
           await m.createIndex(importRecordsLoggerKey);
           await m.createIndex(importRecordsQso);
           await m.createIndex(qsosTheirCallMatchedStart);
+        }
+        if (from < 22) {
+          await m.createTable(externalIds);
+          for (final trigger in kExternalIdTriggers) {
+            await m.createTrigger(trigger);
+          }
+          await m.database.customStatement('INSERT OR REPLACE INTO external_ids (service, external_id, qso, record_key) ${_externalIdRowsOf('qsos')}');
         }
       });
     },

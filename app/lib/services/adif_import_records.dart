@@ -41,6 +41,16 @@ Future<ImportTriage> triageAdifFile(
         onProgress: onProgress,
       );
 
+/// Gives each of [records] its logger's id as an external id
+/// ([tagLoggerId]), so the contact it becomes is found by that id the next
+/// time, and is never pushed there as new. Only with [importKeepsRecords].
+void tagLoggerIds(HaLoServices services, Iterable<AdifRecord> records, {String? stationCall}) {
+  if (!importKeepsRecords(services)) return;
+  for (final record in records) {
+    tagLoggerId(record, stationCall: stationCall);
+  }
+}
+
 /// The records with no station call — neither `STATION_CALLSIGN` nor
 /// `OPERATOR`, which the mapper takes as the station's call when it is alone.
 /// The import asks which call they were made as (imports.md §6).

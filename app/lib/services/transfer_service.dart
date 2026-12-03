@@ -484,11 +484,10 @@ class TransferService {
   Future<PullMatch> matchPull(PulledFile file, List<AdifRecord> records) async {
     final key = file.row.recordKey;
     final ids = [for (final record in records) ?file.idOf(record)];
-    String? idOf(Qso qso) => asQsonString(transferRecordOf(qso.data, key)?['id']);
-    final live = {for (final qso in await qsos.withTransferIds(key, ids)) ?idOf(qso): qso};
+    final live = await qsos.withExternalIds(key, ids);
     final gone = {
-      for (final qso in await qsos.withTransferIds(key, ids, gone: true))
-        if (idOf(qso) case final id? when !live.containsKey(id)) id,
+      for (final id in (await qsos.withExternalIds(key, ids, gone: true)).keys)
+        if (!live.containsKey(id)) id,
     };
     final pinned = <int, Qso>{};
     final goneRecords = <int>{};
@@ -681,14 +680,51 @@ class TransferService {
   }
 
   /// The scope's contacts, live and deleted.
-  Future<List<Qso>> _contactsOf(PushScope scope) async => switch (scope) {
+  Future<List<Qso>> _contactsOf(PushScope scope) async => _withoutSharedDeletes(switch (scope) {
     OperationPushScope(:final operation) => await qsos.forOperation(operation.uuid, includeDeleted: true),
     ChasingPushScope(:final stationCall) => [
       for (final qso in await qsos.forOperation('', includeDeleted: true))
         if (!qso.isEvent && qso.ourCall.toUpperCase() == stationCall.trim().toUpperCase()) qso,
     ],
     LogPushScope(:final stationCall) => await qsos.forOurCall(stationCall, includeDeleted: true),
-  };
+  });
+
+  /// [contacts] with each tombstone's records for an id a live contact also
+  /// holds there left out. That contact is the service's record now (a
+  /// duplicate imported on two devices, one copy deleted): a delete owed for
+  /// the tombstone would take the survivor's QSO from the service, while the
+  /// survivor still reads as sent.
+  Future<List<Qso>> _withoutSharedDeletes(List<Qso> contacts) async {
+    final idsByKey = <String, Set<String>>{};
+    for (final qso in contacts) {
+      if (!qso.deleted) continue;
+      for (final MapEntry(:key, :value) in (asQsonMap(qso.data[qsoTransferKey]) ?? const <String, dynamic>{}).entries) {
+        if (asQsonString(asQsonMap(value)?['id']) case final id? when id.isNotEmpty) (idsByKey[key] ??= {}).add(id);
+      }
+    }
+    if (idsByKey.isEmpty) return contacts;
+    final held = <String, Set<String>>{for (final MapEntry(:key, value: ids) in idsByKey.entries) key: (await qsos.withExternalIds(key, ids)).keys.toSet()};
+    return [
+      for (final qso in contacts)
+        if (!qso.deleted || asQsonMap(qso.data[qsoTransferKey]) == null)
+          qso
+        else
+          Qso(
+            uuid: qso.uuid,
+            operationUuid: qso.operationUuid,
+            deleted: true,
+            purged: qso.purged,
+            scoreCache: qso.scoreCache,
+            data: {
+              ...qso.data,
+              qsoTransferKey: {
+                for (final MapEntry(:key, :value) in asQsonMap(qso.data[qsoTransferKey])!.entries)
+                  if (!(held[key]?.contains(asQsonString(asQsonMap(value)?['id'])) ?? false)) key: value,
+              },
+            },
+          ),
+    ];
+  }
 
   /// Sends everything due in [row], one suggestion after another, adding
   /// to [outcome] as it goes, so a caller holding it knows what went before

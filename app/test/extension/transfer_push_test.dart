@@ -402,6 +402,30 @@ void main() {
     expect((await echo()).completed, isTrue, reason: 'an unchanged record left behind the contact is selected again on every count');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  test("a deleted duplicate owes no delete while a live contact holds the service's id", () async {
+    // Two copies of one contact, both holding the service's id (an export
+    // imported on two devices); the operator deletes one. A delete would take
+    // the QSO from the service while the survivor still reads as sent there.
+    final w1aw = await log('W1AW');
+    await push((await suggestion('new'))!);
+    final record = transferRecordOf((await services.qsos.get(w1aw.uuid))!.data, 'echo:n0dev')!;
+    final copy = await log('W1AW');
+    await services.qsos.update(
+      Qso(
+        uuid: copy.uuid,
+        operationUuid: copy.operationUuid,
+        data: {
+          ...copy.data,
+          'transfer': {'echo:n0dev': record},
+        },
+      ),
+      operatorEdit: false,
+    );
+    await services.qsos.softDelete((await services.qsos.get(w1aw.uuid))!);
+
+    expect((await suggestion('updates'))?.deletes ?? const <Qso>[], isEmpty);
+  });
+
   test('a deleted contact the service holds is pushed as a delete, and its record goes', () async {
     final w1aw = await log('W1AW');
     await push((await suggestion('new'))!);

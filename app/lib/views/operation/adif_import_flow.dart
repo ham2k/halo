@@ -572,6 +572,7 @@ Future<AdifImportPlan> _planFor(
 }) async {
   final stacking = await _stackingRefTypes(services, operation);
   final outcome = await AdifImportService(services.extensions.host).applyHooks(records, headers: headers, filename: filename);
+  tagLoggerIds(services, outcome.records, stationCall: stationCall);
   // Live contacts only: a merge into a soft-deleted row would count as
   // written and stay invisible. [accountWide] (the `vault` experiment) looks
   // across the whole account, since one contact is one QSO whichever
@@ -580,6 +581,7 @@ Future<AdifImportPlan> _planFor(
       ? await services.qsos.contactsNear(contactLookups(outcome.records), window: qsoMergeWindow)
       : await services.qsos.forOperation(operation.uuid);
 
+  final pins = loggerKeyPins(triage, outcome.records, stationCall: stationCall, operationUuid: operation.uuid);
   return planAdifImport(
     filename: filename,
     records: outcome.records,
@@ -593,7 +595,8 @@ Future<AdifImportPlan> _planFor(
     recordsShort: outcome.recordsShort,
     stationCall: stationCall,
     operationUuid: operation.uuid,
-    pinned: loggerKeyPins(triage, outcome.records, stationCall: stationCall, operationUuid: operation.uuid),
+    pinned: pins,
+    unsent: loggerKeyUnsent(pins, outcome.records),
   );
 }
 

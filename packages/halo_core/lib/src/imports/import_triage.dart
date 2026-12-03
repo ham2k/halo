@@ -101,9 +101,10 @@ class ImportTriage {
 ///   replaced by another account's, a purged Test Operation — gone even
 ///   while its tombstones wait for sync) has nothing to skip in favour of:
 ///   both are new again.
-/// - A new row whose logger key an earlier row carried merges into that
-///   row's contact ([ImportTriage.pinned]), or is skipped as deleted if the
-///   operator deleted it. A key naming no contact on this device is ignored.
+/// - A new row whose logger key a contact holds as an external id
+///   (`QsosRepository.contactsByExternalKey`) merges into that contact
+///   ([ImportTriage.pinned]), or is skipped as deleted if the operator
+///   deleted it. A key no contact on this device holds is ignored.
 /// - Everything else is new.
 ///
 /// Pauses for the UI's frames, and reports to [onProgress] in rows.
@@ -119,7 +120,8 @@ Future<ImportTriage> triageImport({
 }) async {
   // Comparing is five passes: naming the rows, looking them up among earlier
   // imports, loading the contacts those name, looking up the new rows'
-  // logger keys, and loading the contacts those name. Each takes an equal
+  // logger keys among the contacts' external ids, and loading the contacts
+  // those name. Each takes an equal
   // share of the step's count, so its bar moves through all of them — on a
   // re-import the contacts take longest, and a bar that stopped with the
   // naming would sit full while they load.
@@ -191,7 +193,7 @@ Future<ImportTriage> triageImport({
   }
   fresh.sort((a, b) => a.record.number.compareTo(b.record.number));
 
-  final keyed = await imports.qsosByLoggerKey([
+  final keyed = await qsos.contactsByExternalKey([
     for (final row in fresh)
       if (row.loggerKey != null) row.loggerKey!,
   ], onChunk: compared);

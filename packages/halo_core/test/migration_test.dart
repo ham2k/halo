@@ -45,6 +45,7 @@ import 'package:test/test.dart';
 /// `createTable` is `CREATE TABLE IF NOT EXISTS`, so that step would silently
 /// no-op instead of being exercised.
 const _undoToGetPreviousVersion = <int, List<String>>{
+  22: ['DROP TRIGGER qsos_external_ids_update', 'DROP TRIGGER qsos_external_ids_insert', 'DROP TABLE external_ids'],
   21: [
     'DROP INDEX qsos_their_call_matched_start',
     'DROP INDEX import_records_qso',
@@ -91,7 +92,7 @@ const _undoToGetPreviousVersion = <int, List<String>>{
 /// builds its tests while the file is being declared — before `setUpAll` has
 /// read `schemaVersion` into `currentVersion`. `the upgrade-path loop reaches
 /// the newest version` is what keeps the two in step.
-const _highestUpgradeFrom = 20;
+const _highestUpgradeFrom = 21;
 
 /// The schema every fresh install must produce. Regenerate with
 /// `dart run tool/dump_schema.dart` after a deliberate schema change — and ask
@@ -406,6 +407,28 @@ void main() {
         await db.validateDatabaseSchema();
       });
     }
+
+    test('the external-id index holds the ids of the contacts already stored', () async {
+      // Filled only by the triggers, an upgraded log would find none of the
+      // ids its contacts held before: a pull would import them all as new.
+      final file = dbFile();
+      await createAtVersion(
+        file,
+        21,
+        whileAtOldVersion: (db) => db.customStatement("INSERT INTO qsos (uuid, operation, data) VALUES ('q1', '', ?)", [
+          jsonEncode({
+            'transfer': {
+              'qrz:ki2d': {'id': '629033963'},
+            },
+          }),
+        ]),
+      );
+      final db = HaLoDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+
+      final rows = await db.select(db.externalIds).get();
+      expect([for (final r in rows) (r.service, r.externalId, r.qso, r.recordKey)], [('qrz', '629033963', 'q1', 'qrz:ki2d')]);
+    });
 
     test('a pre-existing row can be written to after the upgrade', () async {
       // Reading migrated rows is one thing; writing to one is what the app

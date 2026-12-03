@@ -87,12 +87,30 @@ at write time, and every record under a service is that extension's.
 reason the sync revision is ([time.md](time.md)): they persist and are
 compared against `updatedAtMillis`.
 
-**The (record key, id) pair is an external id**, and so is an import's logger
-key (HALO-841's imports.md §3 writes one as `qrz:629033963`, a service and
-an id, not a record key): a QRZ push gets back the same `LOGID` that a QRZ
-export writes as `APP_QRZLOG_LOGID`. Both feed one
-lookup from external id to contact, so a contact pushed and later pulled
-back is found by its id and never by the matcher.
+**A record's `id` is an external id**, and so is an import's logger key
+(imports.md §3, `qrz:629033963`): a QRZ push gets back the same `LOGID`
+that a QRZ export writes as `APP_QRZLOG_LOGID`. An import writes the id it
+reads into the record for the row's own station call's logbook,
+`qrz:ki2d`, as a record holding only the `id`: a file never names its
+logbook, and a QRZ logbook is named by its callsign. The write that stores
+it stamps its `sentRevision`, so a contact the import added, or found by
+that id, counts as sent as of the import, and an edit after it is what
+makes it behind. A contact the import matched by call and time instead
+gets the id marked never sent (`sentRevision: 0`): it may hold what the
+service lacks, and stays due, as one a pull matches does (§8).
+
+Every id the records hold is in one lookup, `external_ids`: the service,
+the id, the contact and the record holding it. The lookup holds nothing of
+its own. Triggers on the contacts table write it from each contact's
+records, whatever wrote the contact, and it is never synced: each device
+builds its own. A pull looks an id up in its destination's records, since
+ids are the service's to number per destination. An import's logger key
+looks across the service's destinations: QRZ's ids are unique across its
+logbooks. The lookup keeps the ids of deleted contacts, so a pull or an
+import finds them and leaves them deleted, and a contact pushed and later
+pulled back is found by its id and never by the matcher. Of two contacts
+holding one id (a duplicate imported on two devices), a live one is found
+first, and deleting the other owes the service no delete.
 
 ## 3. The `transfer` hook
 

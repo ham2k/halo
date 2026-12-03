@@ -108,8 +108,8 @@ For each row of the file, in order:
    matched or written; the row counts as unchanged, or as deleted (§7). A
    record that was **refused** is not tried again, and is reported as
    refused by an earlier import: the operator still needs to hear about it.
-2. **Changed:** its hash is new, but its `logger_key` names an existing
-   record's contact. The new row merges into that contact, bypassing the
+2. **Changed:** its hash is new, but a contact holds its `logger_key` as
+   an external id (transfer.md §2). The new row merges into that contact, bypassing the
    contact matcher — unless that contact is another station's (§6) — and the new record names the same contact. If the
    operator deleted that contact, the row is skipped as in §7.
 3. **New:** neither. It goes through `planAdifImport` as every row does
@@ -122,7 +122,9 @@ of what changed, plus one parse and one hash per row.
 **Logger keys.** A logger that writes a stable id for each contact lets a
 changed row find its contact even when the change touches the fields the
 matcher compares (a corrected time, a fixed band). The key is the logger's
-name and its id, `qrz:629033963`, read from:
+name and its id, `qrz:629033963`. The import writes it into the contact as
+a transfer record for the station call's logbook (transfer.md §2), where
+the external-id lookup finds it. It is read from:
 
 | Field                     | Logger     | Status                              |
 | ------------------------- | ---------- | ----------------------------------- |

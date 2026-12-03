@@ -130,6 +130,62 @@ void main() {
     expect(their['grid'], 'FN31pr');
   });
 
+  group("a QRZ row's log id", () {
+    AdifRecord qrz(Map<String, dynamic> data) => AdifRecord(
+      number: 1,
+      fields: const {'app_qrzlog_logid': '111'},
+      qso: {
+        ...data,
+        'transfer': {
+          'qrz:n0dev': {'id': '111'},
+        },
+      },
+      start: 0,
+      end: 0,
+    );
+
+    test('on a contact matched by call and time, stays due for the next push', () {
+      // The logged contact may hold what QRZ lacks (a reference, a note):
+      // counted as sent, it would never reach QRZ until its next edit.
+      final plan = planAdifImport(
+        filename: 'f.adi',
+        records: [qrz(_data())],
+        existing: [
+          _logged(_data(extra: {'updatedAtMillis': 100})),
+        ],
+      );
+
+      final merged = plan.merges.single.data;
+      expect(transferRecordOf(merged, 'qrz:n0dev'), {'id': '111', 'sentRevision': 0});
+      expect(transferIsBehind(merged, 'qrz:n0dev'), isTrue);
+    });
+
+    test('on an addition, is left for the write to stamp sent', () {
+      final plan = planAdifImport(filename: 'f.adi', records: [qrz(_data())], existing: const []);
+
+      expect(transferRecordOf(plan.additions.single, 'qrz:n0dev'), {'id': '111'});
+    });
+
+    test('pins a contact holding an edit not yet pushed as unsent', () {
+      // Pinned as the source's newer copy, the row would put back the time
+      // or band the operator corrected and has not pushed.
+      Qso held(int updated) => _logged(
+        _data(
+          extra: {
+            'updatedAtMillis': updated,
+            'transfer': {
+              'qrz:n0dev/p': {'id': '111', 'sentRevision': 100},
+            },
+          },
+        ),
+      );
+      final record = qrz(_data());
+
+      expect(loggerKeyUnsent({1: held(200)}, [record]), {'existing-1'});
+      expect(loggerKeyUnsent({1: held(100)}, [record]), isEmpty);
+    });
+  });
+
   test('two file records for one log entry produce ONE merge', () {
     // writeBatch refuses a batch naming a row twice, rightly — the second
     // update would discard the first's merge. So the plan has to fold first.

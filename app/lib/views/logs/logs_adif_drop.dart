@@ -316,7 +316,10 @@ mixin _LogsAdifDrop on State<LogsView> {
             if (!match.gone.contains(record.number)) record,
         ];
         pulled.tag(records);
+      } else {
+        tagLoggerIds(widget.services, records);
       }
+      final keyPins = loggerKeyPins(triage, records);
       // Threaded through to the plan the same way `adif_import_flow.dart`
       // does — dropping these silently degrades a ref-hook failure into a
       // clean-looking import with no references, indistinguishable from a
@@ -326,8 +329,8 @@ mixin _LogsAdifDrop on State<LogsView> {
         records: records,
         existing: existing,
         unusable: triage.unusable,
-        pinned: {...loggerKeyPins(triage, records), ...match.pinned},
-        unsent: match.unsent,
+        pinned: {...keyPins, ...match.pinned},
+        unsent: {...loggerKeyUnsent(keyPins, records), ...match.unsent},
         failedHooks: hookOutcome.failedHooks,
         recordsUnreachable: hookOutcome.recordsUnreachable,
         recordsWithFailedHooks: hookOutcome.recordsWithFailedHooks,

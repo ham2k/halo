@@ -421,7 +421,7 @@ Iterable<double> _planning({
     for (final (record, wasPinned) in entry.value) {
       foldedAny = true;
       if (!wasPinned) {
-        data = _keepingTransfers(mergeQsos(data, record, multiRefTypes: multiRefTypes, stationCall: stationCall), data);
+        data = _learnedIdsDue(_keepingTransfers(mergeQsos(data, record, multiRefTypes: multiRefTypes, stationCall: stationCall), data), data);
       } else if (unsent.contains(target.uuid)) {
         final kept = withImportInterpretation(data, record);
         data = stationCall == null ? kept : qsoForStation(kept, stationCall);
@@ -527,6 +527,30 @@ Map<int, Qso> loggerKeyPins(ImportTriage triage, List<AdifRecord> records, {Stri
   };
 }
 
+/// The contacts of [pins] ([loggerKeyPins]) holding edits the source lacks,
+/// for [planAdifImport]'s `unsent`: the record holding the row's id is
+/// behind. Pinned without it, the row's older copy would undo an edit not
+/// pushed yet.
+Set<String> loggerKeyUnsent(Map<int, Qso> pins, List<AdifRecord> records) {
+  final keyOf = {for (final record in records) record.number: adifLoggerKey(record.fields)};
+  return {
+    for (final MapEntry(key: number, value: qso) in pins.entries)
+      if (keyOf[number] case final key?)
+        if (_holdersOf(qso.data, key).any((recordKey) => transferIsBehind(qso.data, recordKey))) qso.uuid,
+  };
+}
+
+/// The keys of [qsoData]'s transfer records holding the id of [loggerKey],
+/// `qrz:629033963`, under any destination of its service.
+Iterable<String> _holdersOf(Map<String, dynamic> qsoData, String loggerKey) {
+  final colon = loggerKey.indexOf(':');
+  final (service, id) = (loggerKey.substring(0, colon), loggerKey.substring(colon + 1));
+  return [
+    for (final MapEntry(:key, :value) in (asQsonMap(qsoData[qsoTransferKey]) ?? const <String, dynamic>{}).entries)
+      if (key.startsWith('$service:') && '${asQsonMap(value)?['id']}' == id) key,
+  ];
+}
+
 /// Whether [a] and [b] were made by one station — the same call, or none on
 /// either side, as [qsosAreSameContact] compares it.
 bool _sameStation(Map<String, dynamic> a, Map<String, dynamic> b) {
@@ -563,6 +587,24 @@ String? _callKey(Map<String, dynamic> qso) {
 
 /// A contact the log doesn't have yet, plus whatever else in the file turned
 /// out to be the same contact.
+/// [merged] with each transfer record it gained over [before] that holds
+/// only an id ([tagLoggerId]) marked never sent: the contact matched by
+/// call and time may hold what the service lacks (a reference, a note), so
+/// it stays due for the next push, as one a pull matches does. Left as it
+/// is, the write would stamp it sent.
+Map<String, dynamic> _learnedIdsDue(Map<String, dynamic> merged, Map<String, dynamic> before) {
+  final transfers = asQsonMap(merged[qsoTransferKey]);
+  final held = asQsonMap(before[qsoTransferKey]) ?? const <String, dynamic>{};
+  if (transfers == null) return merged;
+  return {
+    ...merged,
+    qsoTransferKey: {
+      for (final MapEntry(:key, :value) in transfers.entries)
+        key: !held.containsKey(key) && value is Map && value.length == 1 && value.containsKey('id') ? {...value, 'sentRevision': 0} : value,
+    },
+  };
+}
+
 /// [merged] with the transfer records [before] held put back.
 Map<String, dynamic> _keepingTransfers(Map<String, dynamic> merged, Map<String, dynamic> before) {
   final held = asQsonMap(before[qsoTransferKey]);

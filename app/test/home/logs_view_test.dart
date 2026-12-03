@@ -1097,6 +1097,44 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets("a QRZ row whose time changed finds its contact by QRZ's log id", (tester) async {
+      // An hour apart, the matcher takes the corrected row for another
+      // contact; only the id QRZ writes in both exports finds the one the
+      // first import made. Imported, the contact also reads as already in
+      // that logbook, or the next push would send every one again.
+      adifImportInFlight = false;
+      final h = await _harness();
+      await h.settings.setExperimentEnabled(kImportVaultExperiment, true);
+      await _seed(h.services);
+      await _pumpLogs(tester, h);
+      Future<void> drop(String time) async {
+        final row = '<CALL:4>W9ZZ<STATION_CALLSIGN:4>KI2D<QSO_DATE:8>20260901<TIME_ON:4>$time<BAND:3>20m<MODE:2>CW<APP_QRZLOG_LOGID:9>629033963<EOR>';
+        unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode('<eoh>$row')), name: 'qrz.adi', path: 'qrz.adi')));
+        for (var i = 0; i < 40 && find.text(t.adifImport.confirm).evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.tap(find.text(t.adifImport.confirm));
+        for (var i = 0; i < 20 && find.byType(Dialog).evaluate().isNotEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        adifImportInFlight = false;
+      }
+
+      await drop('1200');
+      var stored = (await tester.runAsync(() => h.services.qsos.historyForCall('W9ZZ')))!;
+      expect(transferRecordOf(stored.single.data, 'qrz:ki2d')?['id'], '629033963');
+      expect(transferIsBehind(stored.single.data, 'qrz:ki2d'), isFalse);
+
+      await drop('1300');
+      stored = (await tester.runAsync(() => h.services.qsos.historyForCall('W9ZZ')))!;
+      expect(stored, hasLength(1), reason: 'the corrected row is the same contact');
+      expect(qsoStartMillis(stored.single.data), DateTime.utc(2026, 9, 1, 13).millisecondsSinceEpoch);
+      await tester.pump(const Duration(seconds: 6));
+      await _unmount(tester);
+    });
+
     testWidgets('a file with no station call says so in the summary', (tester) async {
       // Without the import vault nothing asks for the call, so the summary
       // is where the operator learns the rows carry none; an empty

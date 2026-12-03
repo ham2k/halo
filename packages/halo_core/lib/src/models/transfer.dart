@@ -21,6 +21,28 @@ String transferKey(String service, String destination) => '$service:$destination
 /// when the contact was never sent there.
 Map<String, dynamic>? transferRecordOf(Map<String, dynamic> qsoData, String key) => asQsonMap(asQsonMap(qsoData[qsoTransferKey])?[key]);
 
+/// [qsoData], about to be stored at its `updatedAtMillis`, with each
+/// transfer record holding nothing but an `id` stamped sent as of then.
+/// Only an import writes one ([tagLoggerId]): the id came from the
+/// service's own file, so the contact is there already, and an edit after
+/// the import is what makes it behind (transfer.md §2). Applied where a row
+/// is encoded, once its stamp is final: applied earlier, a write that
+/// stamps a contact twice leaves the record behind its own write. From the
+/// row's own stamp, so every device storing a copy stamps it alike.
+Map<String, dynamic> withImportedIdsSent(Map<String, dynamic> qsoData) {
+  final transfers = asQsonMap(qsoData[qsoTransferKey]);
+  final revision = asQsonNum(qsoData['updatedAtMillis'])?.toInt();
+  if (transfers == null || revision == null || !transfers.values.any(_onlyAnId)) return qsoData;
+  return {
+    ...qsoData,
+    qsoTransferKey: {
+      for (final MapEntry(:key, :value) in transfers.entries) key: _onlyAnId(value) ? {...value as Map, 'sentRevision': revision} : value,
+    },
+  };
+}
+
+bool _onlyAnId(Object? record) => record is Map && record.length == 1 && record.containsKey('id');
+
 /// Whether the contact changed after its record under [key] was written —
 /// false for one never sent there, which is [transferRecordOf] being null.
 ///

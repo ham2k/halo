@@ -49,29 +49,6 @@ class ImportsRepository {
     return found;
   }
 
-  /// The contact each of [keys] names, by logger key — from the live record
-  /// carrying that key and a contact that was written last (imports.md §3):
-  /// a key's earlier versions can name a contact its later ones left.
-  /// [onChunk] counts keys looked up.
-  Future<Map<String, String>> qsosByLoggerKey(Iterable<String> keys, {void Function(int done, int total)? onChunk}) async {
-    final list = keys.toSet().toList();
-    final found = <String, String>{};
-    for (var start = 0; start < list.length; start += inClauseChunkSize) {
-      final chunk = list.sublist(start, math.min(start + inClauseChunkSize, list.length));
-      // Two columns, never the row: each record carries its bytes.
-      final r = db.importRecords;
-      final query = db.selectOnly(r)
-        ..addColumns([r.loggerKey, r.qso])
-        ..where(r.loggerKey.isIn(chunk) & r.qso.isNotNull() & r.deleted.equals(false))
-        ..orderBy([OrderingTerm.asc(r.updatedAtMillis), OrderingTerm.asc(r.rowId)]);
-      for (final row in await query.get()) {
-        found[row.read(r.loggerKey)!] = row.read(r.qso)!;
-      }
-      onChunk?.call(start + chunk.length, list.length);
-    }
-    return found;
-  }
-
   /// Writes one import of a file, once the operator has gone through with
   /// it: its row, a record for each of [ImportFileDraft.rows], and the
   /// contact each row became. Returns the new file's uuid.
