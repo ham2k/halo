@@ -222,11 +222,15 @@ void _leaveInterface(RawDatagramSocket socket, InternetAddress group, NetworkInt
 /// switches that device on (`InboundQsoListenerService.addingTo`).
 ///
 /// An interface that refuses (a VPN tunnel, a Linux `lo` without multicast
-/// enabled) is skipped, and tried again on the next poll. When none
-/// accepts — or there are none to try — the bare join is the fallback, and
-/// its failure is the one that propagates: that error says something about
-/// the platform (iOS without the multicast entitlement), not about
-/// whichever interface happened to be listed last.
+/// enabled) is skipped, and tried again on each poll. When none accepts —
+/// or there are none to try — the bare join is the fallback, and its
+/// failure is the one that propagates: that error says something about the
+/// platform (iOS without the multicast entitlement), not about whichever
+/// interface happened to be listed last. While the group is on the
+/// fallback, each poll only probes the interfaces, stopping at the first
+/// that accepts; once one does, the fallback is dropped and every interface
+/// joined. A fallback the kernel will not drop yet (Linux with no route)
+/// holds off the probes and the joins until it does.
 class _MulticastMemberships {
   final RawDatagramSocket socket;
   final InternetAddress address;
@@ -234,16 +238,17 @@ class _MulticastMemberships {
   var _defaultJoined = false;
   var _refreshDefault = false;
 
-  /// An interface that refuses is retried on every poll for as long as it
-  /// is listed: its refusal is printed once, not once per poll.
-  final _refusalsPrinted = <_InterfaceKey>{};
+  /// The last refusal printed for each listed interface: one that keeps
+  /// refusing for the same reason is printed once, not once per poll, and
+  /// again when the reason changes or after it has left the listing.
+  final _refusalPrinted = <_InterfaceKey, String>{};
 
   _MulticastMemberships(this.socket, this.address);
 
   bool get isJoined => _joined.isNotEmpty || _defaultJoined;
 
   void reconcile(Map<_InterfaceKey, NetworkInterface> desired, {required bool networksChanged}) {
-    _refusalsPrinted.retainWhere(desired.containsKey);
+    _refusalPrinted.removeWhere((key, _) => !desired.containsKey(key));
     if (_defaultJoined) {
       _refreshDefault = _refreshDefault || networksChanged || desired.values.any(_probeInterface);
       if (!_refreshDefault || !_leave()) return;
@@ -265,22 +270,28 @@ class _MulticastMemberships {
   }
 
   bool _probeInterface(NetworkInterface interface) {
-    if (!_join(interface)) return false;
+    // A probe prints nothing. The listing is unchanged since the fallback
+    // was made, when each interface's refusal was printed; and a probe on
+    // the fallback's own interface is refused by the app's own membership
+    // (EADDRINUSE), which would report a working interface as refused.
+    if (!_join(interface, quiet: true)) return false;
     // A bare leave can drop any membership for the group. Undo the probe
     // first so the fallback is the sole membership when it is dropped.
     _leave(interface);
     return true;
   }
 
-  bool _join(NetworkInterface interface) {
-    final key = _interfaceKey(interface);
+  bool _join(NetworkInterface interface, {bool quiet = false}) {
     void refused(Object e) {
-      if (_refusalsPrinted.add(key)) debugPrint('[udp-multicast] join ${address.address} on ${interface.name} refused: $e');
+      final key = _interfaceKey(interface);
+      final reason = '$e';
+      if (quiet || _refusalPrinted[key] == reason) return;
+      _refusalPrinted[key] = reason;
+      debugPrint('[udp-multicast] join ${address.address} on ${interface.name} refused: $reason');
     }
 
     try {
       socket.joinMulticast(address, interface);
-      _refusalsPrinted.remove(key);
       return true;
     } on SocketException catch (e) {
       refused(e);

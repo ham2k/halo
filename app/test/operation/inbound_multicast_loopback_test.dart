@@ -15,6 +15,7 @@ import 'package:ham2k_logger/services/udp_multicast_io.dart';
 /// Not WSJT-X's own group: a real WSJT-X on this machine must not feed any
 /// assertion here.
 final _group = InternetAddress('239.239.77.7');
+final _otherGroup = InternetAddress('239.239.77.8');
 
 /// A port with nothing on it, as far as a moment ago could tell.
 Future<int> _freePort() async {
@@ -199,6 +200,7 @@ void main() {
     for (final MapEntry(key: listing, value: listInterfaces) in listings.entries) {
       RawDatagramSocket? socket;
       var listed = false;
+      var ended = false;
       final errors = <Object>[];
       final subscription = udpMulticastDatagrams(
         port: await _freePort(),
@@ -208,7 +210,7 @@ void main() {
           return listInterfaces();
         },
         bindSocket: (port) async => socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, port),
-      ).listen((_) {}, onError: errors.add);
+      ).listen((_) {}, onError: errors.add, onDone: () => ended = true);
       addTearDown(subscription.cancel);
       for (var wait = 0; wait < 100 && !listed; wait++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -217,8 +219,11 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(errors, isEmpty, reason: 'with $listing');
-      // A null socket would throw too, and pass the check below vacuously.
+      expect(ended, isFalse, reason: 'the listener ended with $listing');
+      // A missing or closed socket refuses the join below too, and would
+      // pass it vacuously: another group's join proves this one still works.
       expect(socket, isNotNull, reason: 'with $listing');
+      expect(() => socket!.joinMulticast(_otherGroup), returnsNormally, reason: 'the listener\'s socket is not usable with $listing');
       expect(() => socket!.joinMulticast(_group), throwsA(anything), reason: 'no default-interface membership with $listing');
     }
   });

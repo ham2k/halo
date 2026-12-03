@@ -46,6 +46,7 @@ class _Socket extends Fake implements RawDatagramSocket {
   final leaves = <_Membership>[];
   final refusals = <_Membership>{};
   final _memberships = <_Membership, int?>{};
+  var refusalReason = 'join refused';
   String? defaultAddress;
   var defaultRouteAvailable = true;
 
@@ -64,7 +65,8 @@ class _Socket extends Fake implements RawDatagramSocket {
     final address = interface?.addresses.first.address;
     joins.add((group.address, address));
     final membership = (group.address, address ?? defaultAddress);
-    if (refusals.contains((group.address, address)) || _memberships.containsKey(membership)) throw const OSError('join refused');
+    if (refusals.contains((group.address, address))) throw OSError(refusalReason);
+    if (_memberships.containsKey(membership)) throw const OSError('address in use', 48);
     _memberships[membership] = interface?.index;
   }
 
@@ -217,21 +219,65 @@ void main() {
 
   // A VPN tunnel, or a Linux `lo` without multicast, refuses every join for
   // as long as it is listed: a console line on every poll would bury
-  // everything else printed there.
-  test('prints a refusing interface once, however many polls retry it', () {
+  // everything else printed there. Printing only the first, though, would
+  // hide a refusal whose reason changed, or one from a network that left
+  // and came back — the line someone diagnosing silence needs.
+  test('prints a refusing interface once per reason, and again after it returns', () {
     final printed = <String>[];
     final original = debugPrint;
     debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
     addTearDown(() => debugPrint = original);
+    List<String> refusals() => [
+      for (final line in printed)
+        if (line.contains('refused')) line,
+    ];
     fakeAsync((async) {
-      final listener = _Listener(() async => [_Interface(1, _loopback), _Interface(2, _wifi)]);
+      var wifiListed = true;
+      final listener = _Listener(() async => [_Interface(1, _loopback), if (wifiListed) _Interface(2, _wifi)]);
       final socket = listener.socket;
       socket.refusals.add((_group, _wifi));
       listener.groups.add(_group);
       async.flushMicrotasks();
       async.elapse(_poll * 3);
       expect(socket.joins.where((join) => join == (_group, _wifi)), hasLength(4), reason: 'still retried on every poll');
-      expect(printed.where((line) => line.contains('refused')), hasLength(1));
+      expect(refusals(), hasLength(1));
+
+      socket.refusalReason = 'no buffer space';
+      async.elapse(_poll);
+      expect(refusals(), hasLength(2), reason: 'a new reason for the same interface is printed');
+      expect(refusals().last, contains('no buffer space'));
+
+      wifiListed = false;
+      async.elapse(_poll);
+      wifiListed = true;
+      async.elapse(_poll);
+      expect(refusals(), hasLength(3), reason: 'a network that came back refusing is printed again');
+      listener.close();
+    });
+  });
+
+  // While the group is on the fallback, every poll probes the interfaces.
+  // The probe on the fallback's own interface is refused by the app's own
+  // membership, so printing it would name the one interface that works as
+  // refused.
+  test('prints nothing for the probes made while on the fallback', () {
+    final printed = <String>[];
+    final original = debugPrint;
+    debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+    addTearDown(() => debugPrint = original);
+    fakeAsync((async) {
+      final listener = _Listener(() async => [_Interface(2, _wifi), _Interface(1, _loopback)]);
+      final socket = listener.socket..defaultAddress = _wifi;
+      socket.refusals.addAll([(_group, _wifi), (_group, _loopback)]);
+      listener.groups.add(_group);
+      async.flushMicrotasks();
+      expect(socket.memberships, {(_group, _wifi)}, reason: 'on the fallback, by way of Wi-Fi');
+      final printedAtFallback = printed.length;
+
+      socket.refusals.remove((_group, _wifi));
+      async.elapse(_poll * 2);
+      expect(socket.joins.where((join) => join == (_group, _wifi)), hasLength(3), reason: 'Wi-Fi was probed on each poll');
+      expect(printed.skip(printedAtFallback), isEmpty);
       listener.close();
     });
   });
