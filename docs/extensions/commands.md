@@ -42,8 +42,8 @@ never arbitrary state:
 | `setVfo`, `setPower`, `swapRadios` | tunes the radio, sets its power, trades SO2R's Radio A and Radio B (frequency, mode, Run or S&P, each set's entry, and on two slices of one radio their antennas) | `setPower`, `swapRadios`: `requiresRadioWrite` |
 | `updateQso`, `addQso` | changes the draft contact, adds a record to the log (an event row, `band: 'event'`, is how a note lands on the timeline); a contact `addQso` adds records your extension as where it came from, in place of any `history` it carries, and `updateQso` cannot set `history` | |
 | `updateOperation`, `markSegment` | changes the operation, marks a break | |
-| `setCallField`, `findInLog`, `navigate`, `openSettings` | moves the operator somewhere | |
-| `sendSpots`, `autoRespot`, `syncAll`, `setTime` | the app's own actions; `sendSpots` with a `source` posts only to the spot sources whose hook key carries that word (`pota` for `ham2k-pota`), the app's preview names them, and a word no source carries is refused | |
+| `setCallField`, `findInLog`, `navigate`, `openSettings` | moves the operator somewhere; `findInLog` with `focus: false` (API 33) opens the Find bar and leaves the keyboard where it is | |
+| `sendSpots`, `autoRespot`, `syncAll`, `setTime` | the app's own actions; `sendSpots` with a `source` posts only to the spot sources whose hook key carries that word (`pota` for `ham2k-pota`), the app's preview names them, and a word no source carries is refused; with `target: 'call'` and a `call` (API 33) it spots the contact being typed under that call, at its frequency and mode | |
 | `updateSetting`, `updateSettings`, `toggleExperiment`, `setEnterSends`, `setOpStyle`, `setKeyerSpeed`, `showKeyer` | changes the app's own settings; `setOpStyle` (API 19) is `{ opStyle: 'run' \| 'normal' }`, the operating style of the set the operator is in, refused while the operator never tracks styles | `requiresSettingsWrite` |
 
 A command carrying an action its extension may not run is refused before it
@@ -66,6 +66,10 @@ runs, and the command bar says so. The developer actions (`dev…`,
   one, or continued typing snaps back to uppercase. It is also what keeps
   Space a literal character once a command is complete and executable, which
   `expectsParams` cannot do since it also blocks execution.
+- **A command on a station**, a callsign and a colon before it (`KI2D:SPOT`),
+  is yours to match like any other text; the app splits nothing off. Once it
+  runs, the app leaves the callsign in the field in place of emptying it, so
+  the contact being typed carries on.
 - **`interpret` runs on every pause.** A hook whose `commands` are expensive
   to build must not build them unconditionally; `execute: true` marks the
   one call that is about to run, so a hook that reads the log through

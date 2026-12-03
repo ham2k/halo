@@ -10,7 +10,14 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { parseFindCommand, parseOperatorCommand, parsePositionCommand, parseSegmentCommand, positionValueFor } from "./operationCommandParsing.ts"
+import {
+  parseCallFindCommand,
+  parseFindCommand,
+  parseOperatorCommand,
+  parsePositionCommand,
+  parseSegmentCommand,
+  positionValueFor,
+} from "./operationCommandParsing.ts"
 
 test("parseOperatorCommand: OPER and the longer OPERATOR both take a callsign", () => {
   assert.deepEqual(parseOperatorCommand("OPER KI2D"), { call: "KI2D" })
@@ -107,4 +114,17 @@ test("parseFindCommand: the bare word opens the bar with nothing in it", () => {
 test("parseFindCommand: a callsign that starts with the word is still a callsign", () => {
   assert.equal(parseFindCommand("FINDX"), null)
   assert.equal(parseFindCommand("GOTOK1"), null)
+})
+
+test("parseCallFindCommand: FIND, its aliases and ? after a station find that station", () => {
+  for (const word of ["FIND", "search", "JUMP", "GOTO", "?"]) {
+    assert.deepEqual(parseCallFindCommand(`ki2d:${word}`), { call: "KI2D" }, word)
+  }
+})
+
+test("parseCallFindCommand: anything else after the station is not FIND", () => {
+  // FIND's own query would carry "KI2D:FIND KN" to the bar as a call.
+  assert.equal(parseCallFindCommand("KI2D:FIND KN"), null)
+  assert.equal(parseCallFindCommand("KI2D:SPOT"), null)
+  assert.equal(parseCallFindCommand("12:34"), null)
 })

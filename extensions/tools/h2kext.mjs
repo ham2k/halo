@@ -97,8 +97,9 @@ import yazl from "yazl"
 /// field, `readAccountCertificate` and `host.sign`, an integration
 /// descriptor's `listener`, the hook's `listen`, `host.captures` with
 /// its `requiresCapture` grant, and a cluster subscription's `filter`,
-/// with the node's `program` and the `filters` in `clusterStatus`.
-export const H2KEXT_API_VERSION = 32
+/// with the node's `program` and the `filters` in `clusterStatus`; 33
+/// `sendSpots`' `call` target and `findInLog`'s `focus`.
+export const H2KEXT_API_VERSION = 33
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
 /// under an older one is refused: an older app would install it and fail only
@@ -326,6 +327,7 @@ SHARED_MODULES_BY_API[29] = SHARED_MODULES_BY_API[28]
 SHARED_MODULES_BY_API[30] = SHARED_MODULES_BY_API[29]
 SHARED_MODULES_BY_API[31] = SHARED_MODULES_BY_API[30]
 SHARED_MODULES_BY_API[32] = SHARED_MODULES_BY_API[31]
+SHARED_MODULES_BY_API[33] = SHARED_MODULES_BY_API[32]
 
 /// What a scaffolded extension declares on day one: the eight modules the SDK
 /// barrel itself reaches, so a project that has written no code yet still

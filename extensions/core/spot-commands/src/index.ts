@@ -8,6 +8,8 @@
 //                                       the start of the comment (e.g.
 //                                       "QRT ADIOS" spots with comment
 //                                       "QRT ADIOS")
+//   CALL:SPOT / CALL:QRV … [comment]  — spot the station typed before the
+//                                       colon, HaLo's own
 //   SPOTLAST / SPOTEM / SPOTTHEM / SPTHEM [comment] — spot the most recently logged
 //                                       QSO, no reference in app-polo (new
 //                                       behavior for app-halo)
@@ -29,7 +31,7 @@
 
 import { defineExtension } from "@ham2k/extension-sdk"
 import type { CommandCatalogEntry, CommandInterpretation, HookContext, JSONValue } from "@ham2k/extension-sdk"
-import { isClusterCommand, parseSelfSpotCommand, parseLastSpotCommand, parseRespotCommand } from "./spotCommandParsing.ts"
+import { isClusterCommand, parseCallSpotCommand, parseSelfSpotCommand, parseLastSpotCommand, parseRespotCommand } from "./spotCommandParsing.ts"
 import { tFor } from "./i18n.ts"
 
 import manifest from "../manifest.json" with { type: "json" }
@@ -110,6 +112,29 @@ const LastSpotCommand = {
   },
 }
 
+// `KI2D:SPOT [source:] [comment]`: spots the station being typed, as the
+// Spotting control's button spots a contact being edited — the entry as it
+// stands, under the call before the colon. The app leaves the call in the
+// field: spotted, the station is the one to work next.
+const CallSpotCommand = {
+  async interpret({ input, operation }: { input: string; operation?: Record<string, JSONValue> }, ctx: HookContext): Promise<CommandInterpretation | null> {
+    const parsed = parseCallSpotCommand(input)
+    if (!parsed) return null
+    const t = tFor(ctx)
+    if (!operation) return { error: t("needsOperation") }
+    const { call, comment, source } = parsed
+    return {
+      // A comment is prose, as SPOT's is.
+      mixedCase: true,
+      describe: comment ? t("spotCallWithComment", { call, comment }) : t("spotCall", { call }),
+      confirm: comment ? t("spottingCallComment", { call, comment }) : t("spottingCall", { call }),
+      commands: [{ sendSpots: { comment: comment || undefined, target: "call", call, source } }],
+    }
+  },
+  // No `catalog`: the palette types an entry's `command` into the field, and
+  // no text names a station the operator has not typed.
+}
+
 const RespotCommand = {
   async interpret({ input, operation }: { input: string; operation?: Record<string, JSONValue> }, ctx: HookContext): Promise<CommandInterpretation | null> {
     const parsed = parseRespotCommand(input)
@@ -171,6 +196,7 @@ defineExtension({
   onActivation({ registerHook }) {
     registerHook("command", { key: "spot-commands-self", hook: SelfSpotCommand, priority: 100 })
     registerHook("command", { key: "spot-commands-last", hook: LastSpotCommand, priority: 100 })
+    registerHook("command", { key: "spot-commands-call", hook: CallSpotCommand, priority: 100 })
     registerHook("command", { key: "spot-commands-respot", hook: RespotCommand, priority: 100 })
     registerHook("command", { key: "spot-commands-cluster", hook: ClusterCommand, priority: 100 })
   },

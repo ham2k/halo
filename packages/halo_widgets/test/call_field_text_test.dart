@@ -16,6 +16,17 @@ void main() {
     expect(_at('w1aw', 2).callList, ['W1AW']);
   });
 
+  // Read as the whole text, `KI2D:` would take back the park KI2D's lookup
+  // guessed, and `KI2D:SPOT` would spot KI2D without it.
+  test('a command on a station is about that station', () {
+    expect(_at('ki2d:spot pota: hi', 3).callAtCursor, 'KI2D');
+    expect(_at('KI2D:', 5).callsInField, ['KI2D']);
+    expect(_at('VE3/KI2D:?', 10).callAtCursor, 'VE3/KI2D');
+    expect(_at('KI2D:SPOT', 9).call, 'KI2D:SPOT', reason: 'what would log, were no command to take it, is still the text');
+    expect(_at('12:34', 5).callAtCursor, '12:34', reason: 'a time command names no station');
+    expect(_at('KI2D:SPOT', 9, stacking: false).callAtCursor, 'KI2D:SPOT', reason: 'no command runs on a contact being edited');
+  });
+
   test('a comma list follows the cursor, and an unfocused field means the last entry', () {
     expect(_at('W1AW, K1ABC', 2).callAtCursor, 'W1AW');
     expect(_at('W1AW, K1ABC', 4).callAtCursor, 'W1AW', reason: 'the cursor at a segment end is still in it');

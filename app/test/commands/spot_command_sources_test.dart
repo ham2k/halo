@@ -12,13 +12,13 @@ import 'package:ham2k_logger/services/extensions/spot_command_sources.dart';
 const _names = {'ham2k-pota': 'POTA.app', 'ki2d-discord-spotting': 'Discord', 'ham2k-discord-spotterbot': 'Spotterbot'};
 
 /// What the spot-commands hook answers: its own words, and the word typed.
-Map<String, dynamic> _spot({String? comment, String target = 'self', String? source}) => {
+Map<String, dynamic> _spot({String? comment, String target = 'self', String? call, String? source}) => {
   'mixedCase': true,
   'describe': 'Self-spot?',
   'confirm': 'Self-spotting…',
   'commands': [
     {
-      'sendSpots': {'comment': ?comment, 'target': target, 'source': ?source},
+      'sendSpots': {'comment': ?comment, 'target': target, 'call': ?call, 'source': ?source},
     },
   ],
 };
@@ -45,6 +45,15 @@ void main() {
     final out = describeSpotSources(_spot(target: 'last', comment: 'QSB', source: 'pota'), _names);
     expect(out['describe'], 'Spot the last logged QSO to POTA.app with "QSB"?');
     expect(out['confirm'], 'Spotting last QSO to POTA.app: QSB');
+  });
+
+  // Read as a self-spot, `KI2D:SPOT pota:` would promise the operator's own
+  // spot while posting KI2D's.
+  test('KI2D:SPOT names the station it spots', () {
+    expect(describeSpotSources(_spot(target: 'call', call: 'KI2D', source: 'pota'), _names)['describe'], 'Spot KI2D to POTA.app?');
+    final out = describeSpotSources(_spot(target: 'call', call: 'KI2D', comment: 'loud', source: 'pota'), _names);
+    expect(out['describe'], 'Spot KI2D to POTA.app with "loud"?');
+    expect(out['confirm'], 'Spotting KI2D to POTA.app: loud');
   });
 
   // Left to run, the spot would go nowhere and say so only after Enter; and

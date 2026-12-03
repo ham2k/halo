@@ -379,8 +379,8 @@ class CommandInterpretationModel extends ChangeNotifier with PanelModel {
   /// The panel keeps what is its own: [alreadyLogging] and [whileLogging]
   /// are its double-log guard, which the two awaits here race against — key
   /// auto-repeat fires well inside an extension round trip; [clearField]
-  /// empties the call field; [dispatch] runs the actions, and answers for
-  /// its own failures.
+  /// empties the call field, or leaves the station a command named in it;
+  /// [dispatch] runs the actions, and answers for its own failures.
   Future<bool> runOnEnter({
     required bool Function() alreadyLogging,
     required Future<void> Function(Future<void> Function() body) whileLogging,

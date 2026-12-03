@@ -742,8 +742,9 @@ export interface SpotsHook {
   /// (e.g. it has a matching activation ref) — checked before showing this
   /// source's icon in the Spotting control, not before every post.
   isSelfSpotEnabled?(args: { operation: Record<string, JSONValue> }, ctx: HookContext): Promise<SpotEligibility>
-  /// Same, but for spotting the station on one already-logged QSO (e.g. it
-  /// has a matching hunted ref).
+  /// Same, but for spotting the station on one QSO (e.g. it has a matching
+  /// hunted ref): a logged one, or, from Extension API 33, the entry still
+  /// being typed (`KI2D:SPOT`), with no `uuid` and `startAtMillis` now.
   isOtherSpotEnabled?(args: { qso: Record<string, JSONValue> }, ctx: HookContext): Promise<SpotEligibility>
   postSelfSpot?(args: PostSelfSpotRequest, ctx: HookContext): Promise<PostResult>
   postOtherSpot?(args: PostOtherSpotRequest, ctx: HookContext): Promise<PostResult>
@@ -2363,7 +2364,10 @@ export interface CommandAction {
   addQso?: Record<string, JSONValue>
   /// `target` picks what gets spotted: `'self'` (default) spots the
   /// operation itself at the current VFO; `'last'` spots the most recent
-  /// logged QSO (SPOTLAST family) regardless of what's being edited.
+  /// logged QSO (SPOTLAST family) regardless of what's being edited;
+  /// `'call'` spots the contact being typed, under `call`, at its frequency
+  /// and mode (`KI2D:SPOT`), as the Spotting control's button spots a
+  /// contact being edited. `call` and `'call'`: Extension API 33.
   /// `source` picks where it goes: only the spot sources whose hook key is
   /// that word, or has it as a run of its hyphen- or underscore-separated
   /// words, case aside — `pota` reaches `ham2k-pota`, `discord` every
@@ -2376,7 +2380,8 @@ export interface CommandAction {
   /// auto-respotting repeats nor what starts it.
   sendSpots?: {
     comment?: string
-    target?: "self" | "last"
+    target?: "self" | "last" | "call"
+    call?: string
     source?: string
   }
   /// RESPOT: auto-respotting every `minutes` — the self-spot just taken at the
@@ -2435,7 +2440,9 @@ export interface CommandAction {
   /// a trailing period an exact callsign, anything else part of one
   /// (docs/design/logging-fields.md § Find in the log). Panel-only, like
   /// `sendSpots`: the command reports `needsOperation` without one.
-  findInLog?: { query?: string }
+  /// `focus: false` leaves the keyboard where it is, as the call-info's Dupe
+  /// pill does (`KI2D:?`); Extension API 33.
+  findInLog?: { query?: string; focus?: boolean }
   /// GO (`navigation-commands`): takes the operator somewhere in the app.
   /// `operations`, `maps`, `logs` and `chase` are Home's own destinations,
   /// and leave whatever operation is open to reach them; anything else names

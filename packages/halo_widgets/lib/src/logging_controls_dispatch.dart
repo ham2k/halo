@@ -102,7 +102,23 @@ extension _ActionDispatch on _LoggingControlsState {
       } else if (map['purgeTests'] is Map) {
         await widget.commands.onCommandAction?.call('purgeTests', (map['purgeTests'] as Map).cast<String, dynamic>());
       } else if (map['sendSpots'] is Map || map['autoRespot'] is Map) {
-        await _spotting.runCommandAction(map, qsos: widget.log.qsos, forward: widget.commands.onCommandAction);
+        final spotting = _spotting.runCommandAction(
+          map,
+          qsos: widget.log.qsos,
+          // Stamped now: a live entry has no start time of its own, and a
+          // spot source reads one off every contact it is asked to spot.
+          entry: _spotsNow ? (call) => {..._draft.toData(callOverride: call), 'startAtMillis': nowMillis()} : null,
+          forward: widget.commands.onCommandAction,
+        );
+        // A spot of the station being typed (`KI2D:SPOT`) runs on without
+        // the command: the entry it spots is taken by now, and the operator,
+        // left on the station, logs it next. Awaited, the logging guard
+        // would hold Enter for as long as the sources take to answer.
+        if ((map['sendSpots'] as Map?)?['target'] == 'call') {
+          unawaited(spotting.catchError((Object e, StackTrace stack) => _reportWriteFailure(e, stack)));
+        } else {
+          await spotting;
+        }
       } else if (map['devNotice'] is Map) {
         await widget.commands.onCommandAction?.call('devNotice', (map['devNotice'] as Map).cast<String, dynamic>());
       } else if (map['devStatus'] is Map) {

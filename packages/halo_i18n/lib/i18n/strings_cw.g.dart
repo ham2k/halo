@@ -1137,7 +1137,13 @@ class _Translations$spotting$cw extends Translations$spotting$en {
 	@override String spotLastToWithComment({required Object sources, required Object comment}) => '··· ·——· ——— — / — ···· · / ·—·· ·— ··· — / ·—·· ——— ——· ——· · —·· / ——·— ··· ——— / — ——— / ${sources} / ·—— ·· — ···· / ·—··—· ${comment} ·—··—· ··——··';
 	@override String spottingLastTo({required Object sources}) => '··· ·——· ——— — — ·· —· ——· / ·—·· ·— ··· — / ——·— ··· ——— / — ——— / ${sources} …';
 	@override String spottingLastToComment({required Object sources, required Object comment}) => '··· ·——· ——— — — ·· —· ——· / ·—·· ·— ··· — / ——·— ··· ——— / — ——— / ${sources} ———··· / ${comment}';
+	@override String spotCallTo({required Object call, required Object sources}) => '··· ·——· ——— — / ${call} / — ——— / ${sources} ··——··';
+	@override String spotCallToWithComment({required Object call, required Object sources, required Object comment}) => '··· ·——· ——— — / ${call} / — ——— / ${sources} / ·—— ·· — ···· / ·—··—· ${comment} ·—··—· ··——··';
+	@override String spottingCallTo({required Object call, required Object sources}) => '··· ·——· ——— — — ·· —· ——· / ${call} / — ——— / ${sources} …';
+	@override String spottingCallToComment({required Object call, required Object sources, required Object comment}) => '··· ·——· ——— — — ·· —· ——· / ${call} / — ——— / ${sources} ———··· / ${comment}';
 	@override String get incompleteCall => '—·—· ·— —· ·————· — / ··· ·——· ——— — / ·— —· / ·· —· —·—· ——— —— ·——· ·—·· · — · / —·—· ·— ·—·· ·—·· / — / ··—· ·· —· ·· ··· ···· / — ···· · / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ··—· ·· ·—· ··· — ·—·—·—';
+	@override String notACall({required Object call}) => '—·—· ·— —· ·————· — / ··· ·——· ——— — / ${call} / — / ·· — / ·· ··· —· ·————· — / ·— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· ·—·—·—';
+	@override String get needsLiveTime => '··· ·——· ——— — ··· / ·— ·—· · / —— ·— —·· · / ——— —· ·—·· —·—— / ·— — / — ···· · / ·—·· ·· ···— · / — ·· —— · ·—·—·—';
 	@override String spotFailed({required Object source, required Object message}) => '${source} / ··—· ·— ·· ·—·· · —·· ———··· / ${message}';
 	@override String get unknownError => '··— —· —·— —· ——— ·—— —· / · ·—· ·—· ——— ·—·';
 	@override String get notSent => '··· ·——· ——— — / —· ——— — / ··· · —· — ·—·—·—';
@@ -9029,7 +9035,13 @@ extension on TranslationsCw {
 			'spotting.spotLastToWithComment' => ({required Object sources, required Object comment}) => '··· ·——· ——— — / — ···· · / ·—·· ·— ··· — / ·—·· ——— ——· ——· · —·· / ——·— ··· ——— / — ——— / ${sources} / ·—— ·· — ···· / ·—··—· ${comment} ·—··—· ··——··',
 			'spotting.spottingLastTo' => ({required Object sources}) => '··· ·——· ——— — — ·· —· ——· / ·—·· ·— ··· — / ——·— ··· ——— / — ——— / ${sources} …',
 			'spotting.spottingLastToComment' => ({required Object sources, required Object comment}) => '··· ·——· ——— — — ·· —· ——· / ·—·· ·— ··· — / ——·— ··· ——— / — ——— / ${sources} ———··· / ${comment}',
+			'spotting.spotCallTo' => ({required Object call, required Object sources}) => '··· ·——· ——— — / ${call} / — ——— / ${sources} ··——··',
+			'spotting.spotCallToWithComment' => ({required Object call, required Object sources, required Object comment}) => '··· ·——· ——— — / ${call} / — ——— / ${sources} / ·—— ·· — ···· / ·—··—· ${comment} ·—··—· ··——··',
+			'spotting.spottingCallTo' => ({required Object call, required Object sources}) => '··· ·——· ——— — — ·· —· ——· / ${call} / — ——— / ${sources} …',
+			'spotting.spottingCallToComment' => ({required Object call, required Object sources, required Object comment}) => '··· ·——· ——— — — ·· —· ——· / ${call} / — ——— / ${sources} ———··· / ${comment}',
 			'spotting.incompleteCall' => '—·—· ·— —· ·————· — / ··· ·——· ——— — / ·— —· / ·· —· —·—· ——— —— ·——· ·—·· · — · / —·—· ·— ·—·· ·—·· / — / ··—· ·· —· ·· ··· ···· / — ···· · / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ··—· ·· ·—· ··· — ·—·—·—',
+			'spotting.notACall' => ({required Object call}) => '—·—· ·— —· ·————· — / ··· ·——· ——— — / ${call} / — / ·· — / ·· ··· —· ·————· — / ·— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· ·—·—·—',
+			'spotting.needsLiveTime' => '··· ·——· ——— — ··· / ·— ·—· · / —— ·— —·· · / ——— —· ·—·· —·—— / ·— — / — ···· · / ·—·· ·· ···— · / — ·· —— · ·—·—·—',
 			'spotting.spotFailed' => ({required Object source, required Object message}) => '${source} / ··—· ·— ·· ·—·· · —·· ———··· / ${message}',
 			'spotting.unknownError' => '··— —· —·— —· ——— ·—— —· / · ·—· ·—· ——— ·—·',
 			'spotting.notSent' => '··· ·——· ——— — / —· ——— — / ··· · —· — ·—·—·—',

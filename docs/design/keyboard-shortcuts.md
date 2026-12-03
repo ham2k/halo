@@ -208,7 +208,8 @@ the field rule above deciding where it fires.
 
 Chords the system or a browser may take first (⌘Q, ⌘W, ⌘C/V/X/A, Alt+F4…)
 are bindable with a warning, and so is a key the call field's filter admits
-beyond the callsign keys — `-`, `+` and `:`, for the time commands, and `!`,
+beyond the callsign keys — `-`, `+` and `:`, for the time commands (`:` for
+commands on a station too, logging-fields.md § Commands on a station), and `!`,
 for band tags (logging-fields.md § Local spots) — which a binding takes from
 every call typed there. The editor judges that by what
 the press typed, since ⇧= is `+` on one layout and not on another.

@@ -5,6 +5,8 @@
 // spots list or a deep link, and the row a peer sees. The tentative fill a
 // slid row offers is beside this file.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -88,6 +90,107 @@ void main() {
     expect(spottedQsos.single?['their'], {'call': 'W1XYZ'});
     expect(dispatched.single.key, 'sendSpots', reason: 'the app still answers the command where it was typed');
     expect(dispatched.single.value, {'target': 'last'}, reason: 'a spot that went out has no failure to report');
+  });
+
+  group('KI2D:SPOT', () {
+    /// What spot-commands answers for `KI2D:SPOT`, with a source that holds
+    /// its answer until [answer] completes.
+    Widget spotting({
+      required List<Map<String, dynamic>?> spotted,
+      required List<MapEntry<String, Map<String, dynamic>?>> dispatched,
+      Completer<void>? answer,
+      ManualTimeHooks? manualTime,
+    }) {
+      Future<Map<String, dynamic>?> interpret(String input, [Map<String, dynamic>? operation, Map<String, dynamic>? qso, bool execute = false]) async {
+        if (input.trim().toUpperCase() != 'KI2D:SPOT') return null;
+        return {
+          'describe': 'Spot KI2D?',
+          'confirm': 'Spotting KI2D…',
+          'commands': [
+            {
+              'sendSpots': {'target': 'call', 'call': 'KI2D'},
+            },
+          ],
+        };
+      }
+
+      return host(
+        manualTime: manualTime,
+        commands: CommandHooks(interpretCommand: interpret, onCommandAction: (action, [params]) async => dispatched.add(MapEntry(action, params))),
+        spotting: SpottingHooks(
+          suggestSpotSources: ({required operation, qso}) async => [
+            {'hookKey': 'pota'},
+          ],
+          sendSpot: ({required sources, required operation, qso, freq, mode, comment, spotterCall}) async {
+            spotted.add(qso);
+            await answer?.future;
+            return {
+              'pota': {'ok': true},
+            };
+          },
+        ),
+      );
+    }
+
+    // The station stays the one being worked: an emptied field would drop
+    // the call the operator is about to log, and a confirm wiped by putting
+    // it back would leave nothing saying a spot went out.
+    testWidgets('spots the station, leaves it in the field, and says so', (tester) async {
+      final spotted = <Map<String, dynamic>?>[];
+      final dispatched = <MapEntry<String, Map<String, dynamic>?>>[];
+      await tester.pumpWidget(spotting(spotted: spotted, dispatched: dispatched));
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'KI2D:SPOT');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(spotted.single?['their']?['call'], 'KI2D');
+      expect(spotted.single?['freq'], 14285, reason: "at the radio's frequency");
+      expect(spotted.single?['startAtMillis'], isNotNull, reason: 'a spot source reads when the station was heard');
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Their call')).controller!.text, 'KI2D');
+      expect(find.text('Spotting KI2D…', findRichText: true), findsOneWidget);
+      expect(dispatched.single.value, {'target': 'call'});
+    });
+
+    // The spot can take its sources' whole timeout to answer; held for it,
+    // the Enter that logs the station just spotted would do nothing.
+    testWidgets('Enter logs the station while its spot is still in flight', (tester) async {
+      final spotted = <Map<String, dynamic>?>[];
+      final answer = Completer<void>();
+      await tester.pumpWidget(spotting(spotted: spotted, dispatched: [], answer: answer));
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'KI2D:SPOT');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(spotted, hasLength(1));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      final logged = await waitForQsos(tester, 1);
+      expect(logged.single.theirCall, 'KI2D');
+      answer.complete();
+      await tester.pump();
+    });
+
+    // Under manual time the entry is a contact from the past: spotted, the
+    // station would go on the clusters as on the air now.
+    testWidgets('off the live time it sends nothing, and says why', (tester) async {
+      final spotted = <Map<String, dynamic>?>[];
+      final dispatched = <MapEntry<String, Map<String, dynamic>?>>[];
+      await tester.pumpWidget(
+        spotting(
+          spotted: spotted,
+          dispatched: dispatched,
+          manualTime: ManualTimeHooks(startAtMillis: nowMillis() - const Duration(days: 2).inMilliseconds),
+        ),
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'KI2D:SPOT');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(spotted, isEmpty);
+      expect(dispatched.single.value, {'target': 'call', 'failure': 'Spots are made only at the live time.'});
+    });
   });
 
   testWidgets("a spot carries the operation's device-local data, where the multi-station identifier lives", (tester) async {

@@ -81,6 +81,24 @@ class CallFieldText {
   /// nothing at all.
   bool get isStack => stacking && text.contains('//');
 
+  /// The station a command typed after it names — `KI2D` in `KI2D:SPOT`
+  /// (docs/design/logging-fields.md § Commands on a station) — or null. The
+  /// field is still about that station: read as the whole text, the lookup
+  /// would drop KI2D's call info and take back the park its lookup guessed,
+  /// and the spot the command sends would go out without it. The same rule
+  /// as `extensions/shared/callCommand.ts`: a callsign, with a letter and a
+  /// digit, so `12:34` is no station. A new contact's only ([stacking]):
+  /// commands do not run while one is being edited.
+  String? get commandStation {
+    if (!stacking) return null;
+    final match = _commandStation.firstMatch(call);
+    if (match == null) return null;
+    final station = match[1]!;
+    return station.contains(RegExp('[A-Z]')) && station.contains(RegExp('[0-9]')) ? station : null;
+  }
+
+  static final _commandStation = RegExp(r'^([A-Z0-9]+(?:/[A-Z0-9]+)*):');
+
   /// Every callsign the field currently holds, under either multi-call
   /// syntax: the comma-separated list, or the "//" stack's segments — each
   /// of which may itself be a comma list ("KI2D//W1AB,W1AC"), so a stack is
@@ -90,6 +108,7 @@ class CallFieldText {
   /// one merely being typed alongside others, which moves the cursor off it
   /// without replacing it.
   Iterable<String> get callsInField {
+    if (commandStation case final station?) return [station];
     final segments = isStack ? text.split('//') : [text];
     return segments.expand((segment) => segment.split(',')).map((s) => s.trim().toUpperCase()).where((s) => s.isNotEmpty);
   }
@@ -103,6 +122,7 @@ class CallFieldText {
   /// meaningfully be both a stack and a list at once, and "//" is the more
   /// specific syntax.
   String get callAtCursor {
+    if (commandStation case final station?) return station;
     if (isStack) {
       final picked = pickStackedCall();
       if (picked == null) return call;

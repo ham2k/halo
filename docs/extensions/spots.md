@@ -104,8 +104,10 @@ may mark; any other is refused.
 methods never appears in the Spotting control's icon row. The eligibility
 methods decide whether to show the source's icon at all, for instance only
 when the operation carries a matching activation reference. `postSelfSpot`
-is handed the operation and the frequency; `postOtherSpot` the contact being
-logged.
+is handed the operation and the frequency; `postOtherSpot` a contact: one
+being edited or the last one logged, or, from API 33, the entry still being
+typed (`KI2D:SPOT`), which has no `uuid` yet and starts now. `isOtherSpotEnabled`
+is asked about the same contact.
 
 **`PostResult`:**
 

@@ -9,10 +9,13 @@
 // every call-field command accepts (`OPER/KI2D` is what an operator typing a
 // callsign reaches for).
 
+import { splitCallCommand } from "../../../shared/callCommand.ts"
+
 const OPERATOR_MATCH = /^(OPER|OPERATOR)(?:[ /](.*))?$/i
 const POSITION_MATCH = /^POSITION(?:[ /](.*))?$/i
 const SEGMENT_MATCH = /^(START|BREAK|STOP|END|ROVERQTH)$/i
 const FIND_MATCH = /^(FIND|SEARCH|JUMP|GOTO)(?:[ /](.*))?$/i
+const FIND_WORD = /^(FIND|SEARCH|JUMP|GOTO|\?)$/i
 
 export type SegmentKind = "start" | "break" | "stop"
 
@@ -37,6 +40,14 @@ export function parseFindCommand(input: string): { query: string } | null {
   const match = FIND_MATCH.exec(input.trim())
   if (!match) return null
   return { query: (match[2] ?? "").trim().toUpperCase() }
+}
+
+/// FIND aimed at a station, `KI2D:FIND` or `KI2D:?`: the station's own
+/// contacts, its exact call. `null` for anything else.
+export function parseCallFindCommand(input: string): { call: string } | null {
+  const aimed = splitCallCommand(input)
+  if (!aimed || !FIND_WORD.test(aimed.command.trim())) return null
+  return { call: aimed.call }
 }
 
 /// `null` when the input is not an OPER command at all; `{ call: '' }` when

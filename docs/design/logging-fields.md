@@ -1582,6 +1582,37 @@ taken for our own call, each of which would act on text nobody heard as a
 callsign. Its row offers no Ignore, which keeps a verdict per operator; a lone
 `!` takes it down.
 
+## Commands on a station
+
+A command can name the station it is about: the callsign, a colon, then the
+command, typed into the call field. The call goes back into the field once
+the command runs, and the rest of the entry stays as it was, so the contact
+being typed carries on.
+
+- **`KI2D:SPOT [source:] [comment]`** spots the station: the entry as it
+  stands, under that call, at its frequency and mode, as the Spotting
+  control's button spots a contact being edited. The Q-codes (`KI2D:QRV`,
+  `QRT`, `QSY`, `QRX`) lead the comment as they do on a self-spot; SPOTME,
+  SPME and SELFSPOT name the operator, and take no station. Like a local spot
+  it needs the live time: under manual time entry, or with a start time of its
+  own, the entry is not a station on the air now. It needs a frequency, and a
+  station that is a callsign (`FT8:SPOT` is refused, not posted). The spot
+  goes on without holding the field: Enter logs the station while its
+  sources are still answering.
+- **`KI2D:FIND`** (or `KI2D:?`, or any of FIND's aliases) opens the Find bar
+  on that exact call, as the call-info's Dupe pill does, with the keyboard
+  left in the call field.
+
+While the field holds a command on a station, the lookup, the call info and
+the references guessed for it stay with the station; the station goes back in
+place of the text, never through an empty field, which would take those
+references back before the command ran.
+
+The colon, not the `!` a band tag ends in: `KI2D!` already tags the band. A
+station needs a letter and a digit, as every callsign has, so the time
+commands (`12:34`, `:30`) are never read as one. Each command hook that takes
+a station splits the input itself (`extensions/shared/callCommand.ts`).
+
 ## Focus and the secondary controls
 
 **Landing on a pill opens it.** Arriving via Up from a main field, Down from
@@ -1875,7 +1906,8 @@ So does the **FIND** command (SEARCH, JUMP and GOTO are the same one), on
 whatever follows it: `FIND KN`, `GOTO 42`, `FIND K1AB.`. A tap on the
 call-info's **Dupe** or **worked-before** pill opens it on that exact call —
 both are about the station's other contacts — without taking the keyboard
-out of the call field, so the contact being typed carries on. What is typed there
+out of the call field, so the contact being typed carries on; so does
+`KI2D:?` ([Commands on a station](#commands-on-a-station)). What is typed there
 decides what it does (`LogFindQuery`):
 
 - **Digits alone** are a QSO number: the list scrolls to that contact and

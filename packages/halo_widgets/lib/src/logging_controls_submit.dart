@@ -234,6 +234,29 @@ extension _Submit on _LoggingControlsState {
   /// [message] replaces the contact's own wording for a write that was not
   /// the contact's — "Could not save" over the Operator control's failure
   /// reads as the contact not being logged.
+  /// A command ran: the call field empties for the next call — or, for a
+  /// command on a station (`KI2D:SPOT`, [CallFieldText.commandStation]),
+  /// keeps the station, so the contact being typed carries on. Never emptied
+  /// on the way: an empty field takes back the park KI2D's lookup guessed,
+  /// and the command's actions would run on an entry without it.
+  ///
+  /// Put back as a populate: the lookup already reads the station
+  /// ([CallFieldText.callAtCursor]), and as typing, the field's command
+  /// preview would answer "no command" for it and wipe the confirmation
+  /// the command is about to show. The input mode the command asked for
+  /// (a spot comment's mixed case) goes with the command.
+  void _clearRanCommand() {
+    final station = _callText.commandStation;
+    if (station == null) return _callController.clear();
+    _draft.populate(
+      () => _callController.value = TextEditingValue(
+        text: station,
+        selection: TextSelection.collapsed(offset: station.length),
+      ),
+    );
+    _command.forgetRetained();
+  }
+
   void _reportWriteFailure(Object e, StackTrace stack, {bool delete = false, String context = 'loggingControls:log', String? message}) {
     widget.log.onWriteError?.call(e, stack, context: context, told: mounted);
     if (!mounted) return;
@@ -306,7 +329,7 @@ extension _Submit on _LoggingControlsState {
           _isLogging = false;
         }
       },
-      clearField: _callController.clear,
+      clearField: _clearRanCommand,
       dispatch: (commands, {required skipOnlineLookup}) async {
         try {
           await _dispatchActions(commands, skipOnlineLookup: skipOnlineLookup);

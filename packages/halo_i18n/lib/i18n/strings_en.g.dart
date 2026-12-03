@@ -2575,8 +2575,26 @@ class Translations$spotting$en {
 	/// en: 'Spotting last QSO to ${sources}: ${comment}'
 	String spottingLastToComment({required Object sources, required Object comment}) => 'Spotting last QSO to ${sources}: ${comment}';
 
+	/// en: 'Spot ${call} to ${sources}?'
+	String spotCallTo({required Object call, required Object sources}) => 'Spot ${call} to ${sources}?';
+
+	/// en: 'Spot ${call} to ${sources} with "${comment}"?'
+	String spotCallToWithComment({required Object call, required Object sources, required Object comment}) => 'Spot ${call} to ${sources} with "${comment}"?';
+
+	/// en: 'Spotting ${call} to ${sources}…'
+	String spottingCallTo({required Object call, required Object sources}) => 'Spotting ${call} to ${sources}…';
+
+	/// en: 'Spotting ${call} to ${sources}: ${comment}'
+	String spottingCallToComment({required Object call, required Object sources, required Object comment}) => 'Spotting ${call} to ${sources}: ${comment}';
+
 	/// en: 'Can't spot an incomplete call — finish the callsign first.'
 	String get incompleteCall => 'Can\'t spot an incomplete call — finish the callsign first.';
+
+	/// en: 'Can't spot ${call} — it isn't a callsign.'
+	String notACall({required Object call}) => 'Can\'t spot ${call} — it isn\'t a callsign.';
+
+	/// en: 'Spots are made only at the live time.'
+	String get needsLiveTime => 'Spots are made only at the live time.';
 
 	/// en: '${source} failed: ${message}'
 	String spotFailed({required Object source, required Object message}) => '${source} failed: ${message}';
@@ -16116,7 +16134,13 @@ extension on Translations {
 			'spotting.spotLastToWithComment' => ({required Object sources, required Object comment}) => 'Spot the last logged QSO to ${sources} with "${comment}"?',
 			'spotting.spottingLastTo' => ({required Object sources}) => 'Spotting last QSO to ${sources}…',
 			'spotting.spottingLastToComment' => ({required Object sources, required Object comment}) => 'Spotting last QSO to ${sources}: ${comment}',
+			'spotting.spotCallTo' => ({required Object call, required Object sources}) => 'Spot ${call} to ${sources}?',
+			'spotting.spotCallToWithComment' => ({required Object call, required Object sources, required Object comment}) => 'Spot ${call} to ${sources} with "${comment}"?',
+			'spotting.spottingCallTo' => ({required Object call, required Object sources}) => 'Spotting ${call} to ${sources}…',
+			'spotting.spottingCallToComment' => ({required Object call, required Object sources, required Object comment}) => 'Spotting ${call} to ${sources}: ${comment}',
 			'spotting.incompleteCall' => 'Can\'t spot an incomplete call — finish the callsign first.',
+			'spotting.notACall' => ({required Object call}) => 'Can\'t spot ${call} — it isn\'t a callsign.',
+			'spotting.needsLiveTime' => 'Spots are made only at the live time.',
 			'spotting.spotFailed' => ({required Object source, required Object message}) => '${source} failed: ${message}',
 			'spotting.unknownError' => 'unknown error',
 			'spotting.notSent' => 'Spot not sent.',

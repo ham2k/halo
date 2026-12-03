@@ -47,14 +47,24 @@ Map<String, dynamic> describeSpotSources(Map<String, dynamic> interpretation, Ma
   final sources = reached.join(', ');
   final typed = params['comment'];
   final comment = typed is String && typed.isNotEmpty ? typed : null;
-  final last = params['target'] == 'last';
+  final call = params['call'] is String ? params['call'] as String : '';
   return {
     ...interpretation,
-    'describe': last
-        ? (comment == null ? t.spotting.spotLastTo(sources: sources) : t.spotting.spotLastToWithComment(sources: sources, comment: comment))
-        : (comment == null ? t.spotting.selfSpotTo(sources: sources) : t.spotting.selfSpotToWithComment(sources: sources, comment: comment)),
-    'confirm': last
-        ? (comment == null ? t.spotting.spottingLastTo(sources: sources) : t.spotting.spottingLastToComment(sources: sources, comment: comment))
-        : (comment == null ? t.spotting.selfSpottingTo(sources: sources) : t.spotting.selfSpottingToComment(sources: sources, comment: comment)),
+    'describe': switch (params['target']) {
+      'last' => comment == null ? t.spotting.spotLastTo(sources: sources) : t.spotting.spotLastToWithComment(sources: sources, comment: comment),
+      'call' =>
+        comment == null
+            ? t.spotting.spotCallTo(call: call, sources: sources)
+            : t.spotting.spotCallToWithComment(call: call, sources: sources, comment: comment),
+      _ => comment == null ? t.spotting.selfSpotTo(sources: sources) : t.spotting.selfSpotToWithComment(sources: sources, comment: comment),
+    },
+    'confirm': switch (params['target']) {
+      'last' => comment == null ? t.spotting.spottingLastTo(sources: sources) : t.spotting.spottingLastToComment(sources: sources, comment: comment),
+      'call' =>
+        comment == null
+            ? t.spotting.spottingCallTo(call: call, sources: sources)
+            : t.spotting.spottingCallToComment(call: call, sources: sources, comment: comment),
+      _ => comment == null ? t.spotting.selfSpottingTo(sources: sources) : t.spotting.selfSpottingToComment(sources: sources, comment: comment),
+    },
   };
 }

@@ -24,5 +24,6 @@
   "catalogPosition": "Indica la posición de operación de este dispositivo (0 para ninguna)",
   "find": "¿Buscar **{{query}}** en el registro?",
   "findOpen": "¿Abrir la búsqueda en el registro?",
-  "catalogFind": "Buscar un QSO en el registro por número o indicativo (también SEARCH, JUMP, GOTO)"
+  "findCall": "¿Mostrar los contactos con **{{call}}** en el registro?",
+  "catalogFind": "Buscar un QSO en el registro por número o indicativo (también SEARCH, JUMP, GOTO); INDICATIVO:FIND o INDICATIVO:? muestra los contactos con esa estación"
 }

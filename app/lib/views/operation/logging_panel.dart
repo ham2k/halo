@@ -566,11 +566,12 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
   }
 
   /// FIND and its aliases (`operation-commands`): the bar opens on whatever
-  /// followed the word. Every other action is the host's.
+  /// followed the word; `KI2D:?` opens it with the keyboard left in the call
+  /// field (`focus: false`). Every other action is the host's.
   Future<void> _onCommandAction(String action, [Map<String, dynamic>? params]) async {
     if (action != 'findInLog') return widget.onCommandAction(action, params);
     final query = params?['query'];
-    _openFind(query: query is String ? query : null);
+    _openFind(query: query is String ? query : null, focus: params?['focus'] != false);
   }
 
   void _findTyped(String text) {

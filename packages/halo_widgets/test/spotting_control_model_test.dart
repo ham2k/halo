@@ -724,11 +724,20 @@ void main() {
 
     group('typed spots', () {
       final forwarded = <Map<String, dynamic>?>[];
-      Future<void> typed(_Harness h, String? comment, {String target = 'self', String? source, List<Qso> qsos = const []}) => h.model.runCommandAction(
+      Future<void> typed(
+        _Harness h,
+        String? comment, {
+        String target = 'self',
+        String? call,
+        String? source,
+        List<Qso> qsos = const [],
+        Map<String, dynamic> Function(String call)? entry,
+      }) => h.model.runCommandAction(
         {
-          'sendSpots': {'comment': ?comment, 'target': target, 'source': ?source},
+          'sendSpots': {'comment': ?comment, 'target': target, 'call': ?call, 'source': ?source},
         },
         qsos: qsos,
+        entry: entry,
         forward: (action, [params]) async => forwarded.add(params),
       );
       setUp(forwarded.clear);
@@ -926,6 +935,93 @@ void main() {
         expect(sentTo(h.sent.single), ['sota']);
         expect(h.sent.single['qso']?['their'], {'call': 'W1AW'});
         expect(forwarded.single, {'target': 'last'});
+        h.model.dispose();
+      });
+
+      // KI2D:SPOT spots the entry being typed under the call it names: the
+      // park typed for the station goes with it, or a POTA spot has no park.
+      // Neither the last contact nor a self-spot would be that station.
+      test('KI2D:SPOT spots the entry under the call it names', () async {
+        final h = _Harness();
+        h.answer = {
+          'pota': {'ok': true},
+        };
+        final last = Qso(
+          uuid: 'q1',
+          operationUuid: 'op',
+          data: {
+            'their': {'call': 'W1AW'},
+            'startAtMillis': nowMillis(),
+          },
+        );
+        await typed(
+          h,
+          'loud',
+          target: 'call',
+          call: 'KI2D',
+          source: 'pota',
+          qsos: [last],
+          entry: (call) => {
+            'their': {'call': call},
+            'refs': [
+              {'type': 'pota', 'ref': 'US-0001'},
+            ],
+            'freq': 14285,
+          },
+        );
+        final spot = h.sent.single;
+        expect(spot['qso']?['their'], {'call': 'KI2D'});
+        expect(spot['qso']?['refs'], [
+          {'type': 'pota', 'ref': 'US-0001'},
+        ]);
+        expect(spot['comment'], 'loud');
+        expect(forwarded.single, {'target': 'call'});
+        h.model.dispose();
+      });
+
+      // Without an entry (the panel gives none off the live time) there is
+      // no station to spot; spotting something else would be worse.
+      test('KI2D:SPOT with no entry says so and sends nothing', () async {
+        final h = _Harness();
+        await typed(h, null, target: 'call', call: 'KI2D', source: 'pota');
+        expect(h.sent, isEmpty);
+        expect(forwarded.single, {'target': 'call', 'failure': 'Spots are made only at the live time.'});
+        h.model.dispose();
+      });
+
+      // The call is an extension's text, and the colon test lets through
+      // words like FT8: posted, the clusters would carry a station that
+      // does not exist.
+      test('KI2D:SPOT of something that is no callsign sends nothing', () async {
+        final h = _Harness();
+        for (final call in ['FT8', '20M', '']) {
+          await typed(h, null, target: 'call', call: call, source: 'pota', entry: (call) => {'freq': 14285});
+        }
+        expect(h.sent, isEmpty);
+        expect(forwarded.map((f) => f!['failure']), [
+          "Can't spot FT8 — it isn't a callsign.",
+          "Can't spot 20M — it isn't a callsign.",
+          "Can't spot  — it isn't a callsign.",
+        ]);
+        h.model.dispose();
+      });
+
+      // Asked anyway, every source would refuse an entry with no frequency,
+      // each in its own words.
+      test('KI2D:SPOT with no frequency asks for one', () async {
+        final h = _Harness();
+        await typed(
+          h,
+          null,
+          target: 'call',
+          call: 'KI2D',
+          source: 'pota',
+          entry: (call) => {
+            'their': {'call': call},
+          },
+        );
+        expect(h.sent, isEmpty);
+        expect(forwarded.single, {'target': 'call', 'failure': 'Set a frequency first.'});
         h.model.dispose();
       });
     });

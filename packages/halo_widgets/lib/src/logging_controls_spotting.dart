@@ -483,7 +483,11 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
   /// (non-event) QSO, regardless of what's being edited — sent from here
   /// too, so the button shows it in flight and the icons colour by its
   /// answers. [qsos] is oldest-first (see `watchForOperation`), so the last
-  /// real contact is `lastWhere`, not `firstWhere`. Either goes only to the
+  /// real contact is `lastWhere`, not `firstWhere`. `KI2D:SPOT` (`target:
+  /// 'call'`) spots the contact being typed, under that call ([entry]), as
+  /// the button spots a contact being edited; [entry] is null while the
+  /// entry's time is not the live one, and a spot would put the station on
+  /// the air at a time it was not. Any of them goes only to the
   /// sources a `source` names ([spotSourceMatches]) when the command names
   /// one — a self-spot so narrowed is a message to them, not a spot every
   /// source took, so it is never what auto-respotting repeats and the
@@ -496,7 +500,12 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
   /// ahead, if it could not: the app answers a command where it was typed —
   /// the command bar's own line, which a notice here would land behind — in
   /// place of its confirmation, and counts it.
-  Future<void> runCommandAction(Map<String, dynamic> action, {required List<Qso> qsos, required CommandActionHandler? forward}) async {
+  Future<void> runCommandAction(
+    Map<String, dynamic> action, {
+    required List<Qso> qsos,
+    Map<String, dynamic> Function(String call)? entry,
+    required CommandActionHandler? forward,
+  }) async {
     if (action['autoRespot'] case final Map<dynamic, dynamic> params) {
       final minutes = params['minutes'];
       // 0 is RESPOT 0: off, as OFF is.
@@ -508,6 +517,10 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
     final params = (action['sendSpots'] as Map).cast<String, dynamic>();
     final comment = params['comment'] as String?;
     final source = params['source'] as String?;
+    if (params['target'] == 'call') {
+      final failure = await _spotCall((params['call'] as String? ?? '').trim().toUpperCase(), entry, comment, source: source);
+      return _reportRan('sendSpots', {'target': 'call', 'failure': ?failure}, forward);
+    }
     if (params['target'] != 'last') {
       final freq = config().radioService?.vfoA.freq;
       // A run going already is re-timed by the spot, or stopped by it with
@@ -523,24 +536,48 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
     return _reportRan('sendSpots', {'target': 'last', 'failure': ?failure}, forward);
   }
 
-  /// SPOTLAST: spots [qso]'s station on every source offering it, or on those
-  /// [source] names. Returns why it did not go through, or null.
+  /// `KI2D:SPOT`: spots the entry being typed under [call] ([_spotStation]).
+  /// Returns why it did not go through, or null.
+  ///
+  /// The call is the action's, and an extension's text: a word that only
+  /// looks like a station to a colon (`FT8:SPOT`) would go on the clusters
+  /// as one. [entry] is read before anything is awaited — the panel does not
+  /// wait for this spot, and logging the contact wipes the entry it reads.
+  Future<String?> _spotCall(String call, Map<String, dynamic> Function(String call)? entry, String? comment, {String? source}) async {
+    if (!looksLikeCallsign(call)) return t.spotting.notACall(call: call);
+    if (entry == null) return t.spotting.needsLiveTime;
+    final qso = entry(call);
+    // A logged contact has a frequency; an entry need not. Asked anyway,
+    // each source would refuse it in its own words.
+    if (qso['freq'] == null) return t.spotting.setFrequencyFirst;
+    return _spotStation(qso, comment, source: source);
+  }
+
+  /// SPOTLAST: spots [qso]'s station ([_spotStation]). Returns why it did
+  /// not go through, or null.
   Future<String?> _spotLast(Qso? qso, String? comment, {String? source}) async {
     if (qso == null) return t.spotting.noQsoYet;
+    return _spotStation(qso.data, comment, source: source);
+  }
+
+  /// Spots the station in [qso] — a logged contact's data, or the entry
+  /// being typed — on every source offering it, or on those [source] names.
+  /// Returns why it did not go through, or null.
+  Future<String?> _spotStation(Map<String, dynamic> qso, String? comment, {String? source}) async {
     // Said here, before [SpottingConfig.suggestSpotSources] offers nothing
     // for it and the operator reads that as no extension spotting at all.
-    if (qso.hasIncompleteCall) return t.spotting.incompleteCall;
+    if (qsonHasIncompleteCall(qso)) return t.spotting.incompleteCall;
     final cfg = config();
     final suggest = cfg.suggestSpotSources;
     if (cfg.sendSpot == null || suggest == null) return t.spotting.nothingToSpot;
-    final offered = await suggest(operation: cfg.operation.data, qso: qso.data);
+    final offered = await suggest(operation: cfg.operation.data, qso: qso);
     if (isDisposed) return null;
     if (offered.isEmpty) return t.spotting.nothingToSpot;
     final named = _named(offered, source);
     if (named.isEmpty) return _notOfferedText(offered, source!);
     final sources = source == null ? _otherSpotTargets(named) : named;
     if (sources.isEmpty) return t.spotting.noDestination;
-    final results = await _post(sources: sources, qso: qso.data, comment: comment);
+    final results = await _post(sources: sources, qso: qso, comment: comment);
     if (isDisposed) return null;
     if (results == null) return t.loggingControls.spotBusy;
     return spotFailureText(sources, results);

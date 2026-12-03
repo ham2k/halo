@@ -17,7 +17,14 @@
 
 import { defineExtension } from "@ham2k/extension-sdk"
 import type { CommandCatalogEntry, CommandInterpretation, HookContext, JSONValue } from "@ham2k/extension-sdk"
-import { parseFindCommand, parseOperatorCommand, parsePositionCommand, parseSegmentCommand, positionValueFor } from "./operationCommandParsing.ts"
+import {
+  parseCallFindCommand,
+  parseFindCommand,
+  parseOperatorCommand,
+  parsePositionCommand,
+  parseSegmentCommand,
+  positionValueFor,
+} from "./operationCommandParsing.ts"
 import { tFor } from "./i18n.ts"
 
 import manifest from "../manifest.json" with { type: "json" }
@@ -115,8 +122,23 @@ const SegmentCommand = {
   },
 }
 
+/// `KI2D:FIND`, `KI2D:?`: the station's contacts, as the call-info's Dupe and
+/// worked-before pills show them — its exact call, with the keyboard left in
+/// the call field, where the app leaves the call, so the contact being typed
+/// carries on.
+function findCall(call: string, operation: Record<string, JSONValue> | undefined, ctx: HookContext): CommandInterpretation {
+  const t = tFor(ctx)
+  if (!operation) return { error: t("needsOperation") }
+  return {
+    describe: t("findCall", { call }),
+    commands: [{ findInLog: { query: `${call}.`, focus: false } }],
+  }
+}
+
 const FindCommand = {
   async interpret({ input, operation }: { input: string; operation?: Record<string, JSONValue> }, ctx: HookContext): Promise<CommandInterpretation | null> {
+    const aimed = parseCallFindCommand(input)
+    if (aimed) return findCall(aimed.call, operation, ctx)
     const parsed = parseFindCommand(input)
     if (!parsed) return null
     const t = tFor(ctx)

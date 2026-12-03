@@ -6,7 +6,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { isClusterCommand, parseSelfSpotCommand, parseLastSpotCommand, parseRespotCommand } from "./spotCommandParsing.ts"
+import { isClusterCommand, parseCallSpotCommand, parseSelfSpotCommand, parseLastSpotCommand, parseRespotCommand } from "./spotCommandParsing.ts"
 
 test("parseSelfSpotCommand: bare SPOT has an empty comment", () => {
   assert.deepEqual(parseSelfSpotCommand("SPOT"), { comment: "" })
@@ -121,4 +121,21 @@ test("isClusterCommand: the whole word only, so a call starting with it still lo
   assert.equal(isClusterCommand(" cluster "), true)
   assert.equal(isClusterCommand("CLUSTERS"), false)
   assert.equal(isClusterCommand("CLUSTER SH/DX"), false)
+})
+
+test("parseCallSpotCommand: the station before the colon is spotted, with SPOT's comment and source", () => {
+  assert.deepEqual(parseCallSpotCommand("KI2D:SPOT"), { call: "KI2D", comment: "" })
+  assert.deepEqual(parseCallSpotCommand("ki2d:spot pota: loud here"), { call: "KI2D", comment: "loud here", source: "pota" })
+  assert.deepEqual(parseCallSpotCommand("KI2D:QRT"), { call: "KI2D", comment: "QRT" })
+})
+
+test("parseCallSpotCommand: the self-spot words name the operator, never a station", () => {
+  // Taken, KI2D:SPOTME would post a spot of KI2D the operator read as their own.
+  for (const word of ["SPOTME", "SPME", "SELFSPOT"]) assert.equal(parseCallSpotCommand(`KI2D:${word}`), null, word)
+})
+
+test("parseCallSpotCommand: a self-spot is no station's, and SPOT still self-spots", () => {
+  assert.equal(parseCallSpotCommand("SPOT pota: hunters first"), null)
+  assert.deepEqual(parseSelfSpotCommand("SPOT pota: hunters first"), { comment: "hunters first", source: "pota" })
+  assert.equal(parseSelfSpotCommand("KI2D:SPOT"), null)
 })

@@ -6,8 +6,13 @@
 // `defineExtension` depends on — same convention as pota/sota's
 // refFormatting.ts.
 
+import { splitCallCommand } from "../../../shared/callCommand.ts"
+
 const SELF_SPOT_MATCH = /^(SPOT|SPOTME|SPME|SELFSPOT|QRV|QRT|QSY|QRX)(|[ /][\s\w\d!,.:\-_]*)$/i
 const LAST_SPOT_MATCH = /^(SPOTLAST|SPOTEM|SPOTTHEM|SPTHEM)(|[ /][\s\w\d!,.:\-_]*)$/i
+/// SPOT and the Q-codes after a station, `KI2D:SPOT`. Not SPOTME, SPME or
+/// SELFSPOT: each names the operator, never the station.
+const CALL_SPOT_MATCH = /^(SPOT|QRV|QRT|QSY|QRX)(|[ /][\s\w\d!,.:\-_]*)$/i
 const Q_CODES = new Set(["QRV", "QRT", "QSY", "QRX"])
 /// A spot source named first, `pota:` in `SPOT pota: hunters first`: one word
 /// stuck to its colon, starting with a letter as a hook key does. A colon
@@ -30,6 +35,16 @@ function splitSource(text: string): { source?: string; text: string } {
   return match ? { source: match[1], text: match[2] } : { text }
 }
 
+/// The spot a SPOT-shaped command's [trigger] and the [rest] after it ask
+/// for: a Q-code trigger leads the comment, and a source named first is
+/// `source`, no part of it.
+function spotCommandFrom(trigger: string, rest: string | undefined): SpotCommand {
+  const upperTrigger = trigger.toUpperCase()
+  const { source, text: freeText } = splitSource(rest ? rest.slice(1).trim() : "") // drop the leading space/slash separator
+  const comment = Q_CODES.has(upperTrigger) ? [upperTrigger, freeText].filter((x) => x).join(" ") : freeText
+  return source ? { comment, source } : { comment }
+}
+
 /// Returns the comment to spot with (possibly empty string), or `null` if
 /// `input` doesn't match a self-spot command at all. A Q-code trigger
 /// (QRV/QRT/QSY/QRX) becomes the first word of the comment; a plain
@@ -39,11 +54,17 @@ function splitSource(text: string): { source?: string; text: string } {
 export function parseSelfSpotCommand(input: string): SpotCommand | null {
   const match = SELF_SPOT_MATCH.exec(input.trim())
   if (!match) return null
-  const [, trigger, rest] = match
-  const upperTrigger = trigger.toUpperCase()
-  const { source, text: freeText } = splitSource(rest ? rest.slice(1).trim() : "") // drop the leading space/slash separator
-  const comment = Q_CODES.has(upperTrigger) ? [upperTrigger, freeText].filter((x) => x).join(" ") : freeText
-  return source ? { comment, source } : { comment }
+  return spotCommandFrom(match[1], match[2])
+}
+
+/// A spot of the station named before the colon, `KI2D:SPOT [source:]
+/// [comment]`: the station, and the comment and source as SPOT reads them,
+/// a Q-code leading the comment the same way. `null` for anything else.
+export function parseCallSpotCommand(input: string): (SpotCommand & { call: string }) | null {
+  const aimed = splitCallCommand(input)
+  const match = aimed && CALL_SPOT_MATCH.exec(aimed.command.trim())
+  if (!match) return null
+  return { call: aimed.call, ...spotCommandFrom(match[1], match[2]) }
 }
 
 /// Returns the comment to spot the last QSO with (possibly empty string), or
