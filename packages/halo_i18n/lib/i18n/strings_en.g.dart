@@ -7440,6 +7440,42 @@ class Translations$settings$station$en {
 	/// en: 'Radio password'
 	String get radioPass => 'Radio password';
 
+	/// en: 'ECHOCAT pairing link'
+	String get echocatPairingLink => 'ECHOCAT pairing link';
+
+	/// en: 'On the shack computer, open POTACAT Settings → ECHOCAT → Pair my device and copy the link. Paste it here while the shack is reachable over your network or Tailscale.'
+	String get echocatPairingHelp => 'On the shack computer, open POTACAT Settings → ECHOCAT → Pair my device and copy the link. Paste it here while the shack is reachable over your network or Tailscale.';
+
+	/// en: 'Paste a pairing link from POTACAT'
+	String get echocatPairingRequired => 'Paste a pairing link from POTACAT';
+
+	/// en: 'Use a POTACAT pairing link for a local or Tailscale connection'
+	String get echocatInvalidLink => 'Use a POTACAT pairing link for a local or Tailscale connection';
+
+	/// en: 'Cannot reach POTACAT. Check that ECHOCAT is running and the shack is reachable over your network or Tailscale.'
+	String get echocatUnreachable => 'Cannot reach POTACAT. Check that ECHOCAT is running and the shack is reachable over your network or Tailscale.';
+
+	/// en: 'POTACAT refused the pairing link. Copy a new link from the shack.'
+	String get echocatPairingRefused => 'POTACAT refused the pairing link. Copy a new link from the shack.';
+
+	/// en: 'POTACAT refused this device. Edit the radio and paste a new pairing link.'
+	String get echocatAuthorizationRefused => 'POTACAT refused this device. Edit the radio and paste a new pairing link.';
+
+	/// en: 'The shack's certificate could not be verified. Check the address and copy a new pairing link.'
+	String get echocatCertificateMismatch => 'The shack\'s certificate could not be verified. Check the address and copy a new pairing link.';
+
+	/// en: 'Another device took over the POTACAT radio'
+	String get echocatDisplaced => 'Another device took over the POTACAT radio';
+
+	/// en: 'POTACAT is connected, but its radio is unavailable'
+	String get echocatRadioDisconnected => 'POTACAT is connected, but its radio is unavailable';
+
+	/// en: 'POTACAT has no scope available for this radio'
+	String get echocatScopeUnavailable => 'POTACAT has no scope available for this radio';
+
+	/// en: 'POTACAT does not know the scope's frequency range. Try Center mode on the radio.'
+	String get echocatScopeAxisUnknown => 'POTACAT does not know the scope\'s frequency range. Try Center mode on the radio.';
+
 	/// en: 'The radio's Network → Remote login, not your WiFi password.'
 	String get radioLoginDescription => 'The radio\'s Network → Remote login, not your WiFi password.';
 
@@ -12164,6 +12200,12 @@ class Translations$settings$station$models$en {
 	/// en: 'My Radio (via flrig)'
 	String get flrigNodeName => 'My Radio (via flrig)';
 
+	/// en: 'POTACAT (ECHOCAT)'
+	String get potacat => 'POTACAT (ECHOCAT)';
+
+	/// en: 'My Radio (via POTACAT)'
+	String get potacatNodeName => 'My Radio (via POTACAT)';
+
 	/// en: 'Radio controlled via Ham Radio Deluxe®'
 	String get hrd => 'Radio controlled via Ham Radio Deluxe®';
 
@@ -15124,6 +15166,18 @@ extension on Translations {
 			'settings.station.icomPortsDiffer' => 'The control and serial ports must differ',
 			'settings.station.radioUser' => 'Radio username',
 			'settings.station.radioPass' => 'Radio password',
+			'settings.station.echocatPairingLink' => 'ECHOCAT pairing link',
+			'settings.station.echocatPairingHelp' => 'On the shack computer, open POTACAT Settings → ECHOCAT → Pair my device and copy the link. Paste it here while the shack is reachable over your network or Tailscale.',
+			'settings.station.echocatPairingRequired' => 'Paste a pairing link from POTACAT',
+			'settings.station.echocatInvalidLink' => 'Use a POTACAT pairing link for a local or Tailscale connection',
+			'settings.station.echocatUnreachable' => 'Cannot reach POTACAT. Check that ECHOCAT is running and the shack is reachable over your network or Tailscale.',
+			'settings.station.echocatPairingRefused' => 'POTACAT refused the pairing link. Copy a new link from the shack.',
+			'settings.station.echocatAuthorizationRefused' => 'POTACAT refused this device. Edit the radio and paste a new pairing link.',
+			'settings.station.echocatCertificateMismatch' => 'The shack\'s certificate could not be verified. Check the address and copy a new pairing link.',
+			'settings.station.echocatDisplaced' => 'Another device took over the POTACAT radio',
+			'settings.station.echocatRadioDisconnected' => 'POTACAT is connected, but its radio is unavailable',
+			'settings.station.echocatScopeUnavailable' => 'POTACAT has no scope available for this radio',
+			'settings.station.echocatScopeAxisUnknown' => 'POTACAT does not know the scope\'s frequency range. Try Center mode on the radio.',
 			'settings.station.radioLoginDescription' => 'The radio\'s Network → Remote login, not your WiFi password.',
 			'settings.station.radioUserRequired' => 'The radio\'s remote-control username is required',
 			'settings.station.connectFailedBridgeClosed' => 'The bridge hung up at once. Another program at the station may have the radio\'s port: a logger, WSJT-X or rigctld.',
@@ -15201,6 +15255,8 @@ extension on Translations {
 			'settings.station.models.rigctldNodeName' => 'My Radio (via rigctld)',
 			'settings.station.models.flrig' => 'Radio controlled via flrig',
 			'settings.station.models.flrigNodeName' => 'My Radio (via flrig)',
+			'settings.station.models.potacat' => 'POTACAT (ECHOCAT)',
+			'settings.station.models.potacatNodeName' => 'My Radio (via POTACAT)',
 			'settings.station.models.hrd' => 'Radio controlled via Ham Radio Deluxe®',
 			'settings.station.models.hrdNodeName' => 'My Radio (via HRD)',
 			'settings.station.models.n3fjp' => 'Radio controlled via N3FJP',
@@ -15429,6 +15485,8 @@ extension on Translations {
 			'settings.station.midi.radioBNeedsSo2r' => 'Radio B’s controls act only while SO2R is on.',
 			'settings.station.midi.sectionKeying' => 'Messages',
 			'settings.station.midi.learn' => 'Learn',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.learning' => 'Move a control…',
 			'settings.station.midi.clear' => 'Clear',
 			'settings.station.midi.unmapped' => '—',
@@ -15443,8 +15501,6 @@ extension on Translations {
 			'settings.station.midi.codings.absolute' => 'Absolute knob',
 			'settings.station.midi.step' => 'Step',
 			'settings.station.midi.stepCw' => 'CW step',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttHold' => 'Hold',
 			'settings.station.midi.pttToggle' => 'Toggle',
 			'settings.station.midi.pttMode' => 'PTT mode',
@@ -15943,6 +15999,8 @@ extension on Translations {
 			'sets.duplicateFailed' => ({required Object name, required Object error}) => 'Could not duplicate ${name}: ${error}',
 			'sets.moveTo' => 'Move to…',
 			'sets.moveTitle' => ({required Object name}) => 'Move ${name} to',
+			_ => null,
+		} ?? switch (path) {
 			'sets.topLevel' => 'Top level',
 			'sets.export' => 'Export…',
 			'sets.import' => 'Import…',
@@ -15957,8 +16015,6 @@ extension on Translations {
 			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'Imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',

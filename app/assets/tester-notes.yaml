@@ -6,6 +6,7 @@
 
 upcoming:
   changes:
+    - "Added POTACAT radio control over ECHOCAT with a live waterfall"
     - "Improved K4 Band Scope: zoom adjusts the radio's sweep for coverage and detail (thanks to N1RWJ)"
     - "New Elecraft K4 meters: receive signal, forward power, and SWR (thanks to N1RWJ)"
     - "New built-in antenna tuner controls for Elecraft K4 radios (thanks to N1RWJ)"
