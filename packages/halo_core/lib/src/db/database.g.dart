@@ -3,14 +3,21 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
-class $OperationsTable extends Operations with TableInfo<$OperationsTable, OperationRow> {
+class $OperationsTable extends Operations
+    with TableInfo<$OperationsTable, OperationRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $OperationsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>('uuid', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
   late final GeneratedColumn<String> data = GeneratedColumn<String>(
@@ -21,7 +28,9 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
-  static const VerificationMeta _localDataMeta = const VerificationMeta('localData');
+  static const VerificationMeta _localDataMeta = const VerificationMeta(
+    'localData',
+  );
   @override
   late final GeneratedColumn<String> localData = GeneratedColumn<String>(
     'local_data',
@@ -30,7 +39,9 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _startAtMillisMinMeta = const VerificationMeta('startAtMillisMin');
+  static const VerificationMeta _startAtMillisMinMeta = const VerificationMeta(
+    'startAtMillisMin',
+  );
   @override
   late final GeneratedColumn<int> startAtMillisMin = GeneratedColumn<int>(
     'start_at_millis_min',
@@ -39,7 +50,9 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _startAtMillisMaxMeta = const VerificationMeta('startAtMillisMax');
+  static const VerificationMeta _startAtMillisMaxMeta = const VerificationMeta(
+    'startAtMillisMax',
+  );
   @override
   late final GeneratedColumn<int> startAtMillisMax = GeneratedColumn<int>(
     'start_at_millis_max',
@@ -48,7 +61,9 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _qsoCountMeta = const VerificationMeta('qsoCount');
+  static const VerificationMeta _qsoCountMeta = const VerificationMeta(
+    'qsoCount',
+  );
   @override
   late final GeneratedColumn<int> qsoCount = GeneratedColumn<int>(
     'qso_count',
@@ -58,7 +73,9 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
   @override
   late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
     'deleted',
@@ -66,7 +83,9 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
@@ -77,7 +96,9 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("synced" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _purgedMeta = const VerificationMeta('purged');
@@ -88,10 +109,14 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("purged" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("purged" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _purgedLocallyMeta = const VerificationMeta('purgedLocally');
+  static const VerificationMeta _purgedLocallyMeta = const VerificationMeta(
+    'purgedLocally',
+  );
   @override
   late final GeneratedColumn<bool> purgedLocally = GeneratedColumn<bool>(
     'purged_locally',
@@ -99,10 +124,14 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("purged_locally" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("purged_locally" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta('updatedAtMillis');
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
     'updated_at_millis',
@@ -113,7 +142,13 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
   );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
-  late final GeneratedColumn<String> status = GeneratedColumn<String>('status', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     uuid,
@@ -135,46 +170,97 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
   String get actualTableName => $name;
   static const String $name = 'operations';
   @override
-  VerificationContext validateIntegrity(Insertable<OperationRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<OperationRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('uuid')) {
-      context.handle(_uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
     if (data.containsKey('data')) {
-      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
     }
     if (data.containsKey('local_data')) {
-      context.handle(_localDataMeta, localData.isAcceptableOrUnknown(data['local_data']!, _localDataMeta));
+      context.handle(
+        _localDataMeta,
+        localData.isAcceptableOrUnknown(data['local_data']!, _localDataMeta),
+      );
     }
     if (data.containsKey('start_at_millis_min')) {
-      context.handle(_startAtMillisMinMeta, startAtMillisMin.isAcceptableOrUnknown(data['start_at_millis_min']!, _startAtMillisMinMeta));
+      context.handle(
+        _startAtMillisMinMeta,
+        startAtMillisMin.isAcceptableOrUnknown(
+          data['start_at_millis_min']!,
+          _startAtMillisMinMeta,
+        ),
+      );
     }
     if (data.containsKey('start_at_millis_max')) {
-      context.handle(_startAtMillisMaxMeta, startAtMillisMax.isAcceptableOrUnknown(data['start_at_millis_max']!, _startAtMillisMaxMeta));
+      context.handle(
+        _startAtMillisMaxMeta,
+        startAtMillisMax.isAcceptableOrUnknown(
+          data['start_at_millis_max']!,
+          _startAtMillisMaxMeta,
+        ),
+      );
     }
     if (data.containsKey('qso_count')) {
-      context.handle(_qsoCountMeta, qsoCount.isAcceptableOrUnknown(data['qso_count']!, _qsoCountMeta));
+      context.handle(
+        _qsoCountMeta,
+        qsoCount.isAcceptableOrUnknown(data['qso_count']!, _qsoCountMeta),
+      );
     }
     if (data.containsKey('deleted')) {
-      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
     }
     if (data.containsKey('synced')) {
-      context.handle(_syncedMeta, synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta));
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
     }
     if (data.containsKey('purged')) {
-      context.handle(_purgedMeta, purged.isAcceptableOrUnknown(data['purged']!, _purgedMeta));
+      context.handle(
+        _purgedMeta,
+        purged.isAcceptableOrUnknown(data['purged']!, _purgedMeta),
+      );
     }
     if (data.containsKey('purged_locally')) {
-      context.handle(_purgedLocallyMeta, purgedLocally.isAcceptableOrUnknown(data['purged_locally']!, _purgedLocallyMeta));
+      context.handle(
+        _purgedLocallyMeta,
+        purgedLocally.isAcceptableOrUnknown(
+          data['purged_locally']!,
+          _purgedLocallyMeta,
+        ),
+      );
     }
     if (data.containsKey('updated_at_millis')) {
-      context.handle(_updatedAtMillisMeta, updatedAtMillis.isAcceptableOrUnknown(data['updated_at_millis']!, _updatedAtMillisMeta));
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
     }
     if (data.containsKey('status')) {
-      context.handle(_statusMeta, status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
     }
     return context;
   }
@@ -185,18 +271,54 @@ class $OperationsTable extends Operations with TableInfo<$OperationsTable, Opera
   OperationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return OperationRow(
-      uuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data'])!,
-      localData: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}local_data']),
-      startAtMillisMin: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}start_at_millis_min']),
-      startAtMillisMax: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}start_at_millis_max']),
-      qsoCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}qso_count'])!,
-      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
-      synced: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}synced'])!,
-      purged: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}purged'])!,
-      purgedLocally: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}purged_locally'])!,
-      updatedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at_millis']),
-      status: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}status']),
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      localData: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_data'],
+      ),
+      startAtMillisMin: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_at_millis_min'],
+      ),
+      startAtMillisMax: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_at_millis_max'],
+      ),
+      qsoCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}qso_count'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      purged: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}purged'],
+      )!,
+      purgedLocally: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}purged_locally'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      ),
     );
   }
 
@@ -299,20 +421,33 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
     return OperationsCompanion(
       uuid: Value(uuid),
       data: Value(data),
-      localData: localData == null && nullToAbsent ? const Value.absent() : Value(localData),
-      startAtMillisMin: startAtMillisMin == null && nullToAbsent ? const Value.absent() : Value(startAtMillisMin),
-      startAtMillisMax: startAtMillisMax == null && nullToAbsent ? const Value.absent() : Value(startAtMillisMax),
+      localData: localData == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localData),
+      startAtMillisMin: startAtMillisMin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startAtMillisMin),
+      startAtMillisMax: startAtMillisMax == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startAtMillisMax),
       qsoCount: Value(qsoCount),
       deleted: Value(deleted),
       synced: Value(synced),
       purged: Value(purged),
       purgedLocally: Value(purgedLocally),
-      updatedAtMillis: updatedAtMillis == null && nullToAbsent ? const Value.absent() : Value(updatedAtMillis),
-      status: status == null && nullToAbsent ? const Value.absent() : Value(status),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
+      status: status == null && nullToAbsent
+          ? const Value.absent()
+          : Value(status),
     );
   }
 
-  factory OperationRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory OperationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return OperationRow(
       uuid: serializer.fromJson<String>(json['uuid']),
@@ -365,14 +500,20 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
     uuid: uuid ?? this.uuid,
     data: data ?? this.data,
     localData: localData.present ? localData.value : this.localData,
-    startAtMillisMin: startAtMillisMin.present ? startAtMillisMin.value : this.startAtMillisMin,
-    startAtMillisMax: startAtMillisMax.present ? startAtMillisMax.value : this.startAtMillisMax,
+    startAtMillisMin: startAtMillisMin.present
+        ? startAtMillisMin.value
+        : this.startAtMillisMin,
+    startAtMillisMax: startAtMillisMax.present
+        ? startAtMillisMax.value
+        : this.startAtMillisMax,
     qsoCount: qsoCount ?? this.qsoCount,
     deleted: deleted ?? this.deleted,
     synced: synced ?? this.synced,
     purged: purged ?? this.purged,
     purgedLocally: purgedLocally ?? this.purgedLocally,
-    updatedAtMillis: updatedAtMillis.present ? updatedAtMillis.value : this.updatedAtMillis,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
     status: status.present ? status.value : this.status,
   );
   OperationRow copyWithCompanion(OperationsCompanion data) {
@@ -380,14 +521,22 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       data: data.data.present ? data.data.value : this.data,
       localData: data.localData.present ? data.localData.value : this.localData,
-      startAtMillisMin: data.startAtMillisMin.present ? data.startAtMillisMin.value : this.startAtMillisMin,
-      startAtMillisMax: data.startAtMillisMax.present ? data.startAtMillisMax.value : this.startAtMillisMax,
+      startAtMillisMin: data.startAtMillisMin.present
+          ? data.startAtMillisMin.value
+          : this.startAtMillisMin,
+      startAtMillisMax: data.startAtMillisMax.present
+          ? data.startAtMillisMax.value
+          : this.startAtMillisMax,
       qsoCount: data.qsoCount.present ? data.qsoCount.value : this.qsoCount,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       synced: data.synced.present ? data.synced.value : this.synced,
       purged: data.purged.present ? data.purged.value : this.purged,
-      purgedLocally: data.purgedLocally.present ? data.purgedLocally.value : this.purgedLocally,
-      updatedAtMillis: data.updatedAtMillis.present ? data.updatedAtMillis.value : this.updatedAtMillis,
+      purgedLocally: data.purgedLocally.present
+          ? data.purgedLocally.value
+          : this.purgedLocally,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
       status: data.status.present ? data.status.value : this.status,
     );
   }
@@ -412,8 +561,20 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(uuid, data, localData, startAtMillisMin, startAtMillisMax, qsoCount, deleted, synced, purged, purgedLocally, updatedAtMillis, status);
+  int get hashCode => Object.hash(
+    uuid,
+    data,
+    localData,
+    startAtMillisMin,
+    startAtMillisMax,
+    qsoCount,
+    deleted,
+    synced,
+    purged,
+    purgedLocally,
+    updatedAtMillis,
+    status,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -613,8 +774,16 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
   $QsosTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>('uuid', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _operationMeta = const VerificationMeta('operation');
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
   @override
   late final GeneratedColumn<String> operation = GeneratedColumn<String>(
     'operation',
@@ -623,10 +792,20 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _ourCallMeta = const VerificationMeta('ourCall');
+  static const VerificationMeta _ourCallMeta = const VerificationMeta(
+    'ourCall',
+  );
   @override
-  late final GeneratedColumn<String> ourCall = GeneratedColumn<String>('our_call', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _theirCallMeta = const VerificationMeta('theirCall');
+  late final GeneratedColumn<String> ourCall = GeneratedColumn<String>(
+    'our_call',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _theirCallMeta = const VerificationMeta(
+    'theirCall',
+  );
   @override
   late final GeneratedColumn<String> theirCall = GeneratedColumn<String>(
     'their_call',
@@ -637,11 +816,25 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
   );
   static const VerificationMeta _bandMeta = const VerificationMeta('band');
   @override
-  late final GeneratedColumn<String> band = GeneratedColumn<String>('band', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  late final GeneratedColumn<String> band = GeneratedColumn<String>(
+    'band',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _modeMeta = const VerificationMeta('mode');
   @override
-  late final GeneratedColumn<String> mode = GeneratedColumn<String>('mode', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _startAtMillisMeta = const VerificationMeta('startAtMillis');
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startAtMillisMeta = const VerificationMeta(
+    'startAtMillis',
+  );
   @override
   late final GeneratedColumn<int> startAtMillis = GeneratedColumn<int>(
     'start_at_millis',
@@ -660,7 +853,9 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
-  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
   @override
   late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
     'deleted',
@@ -668,7 +863,9 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
@@ -679,7 +876,9 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("synced" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _purgedMeta = const VerificationMeta('purged');
@@ -690,10 +889,14 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("purged" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("purged" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _scoreCacheMeta = const VerificationMeta('scoreCache');
+  static const VerificationMeta _scoreCacheMeta = const VerificationMeta(
+    'scoreCache',
+  );
   @override
   late final GeneratedColumn<String> scoreCache = GeneratedColumn<String>(
     'score_cache',
@@ -702,7 +905,9 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta('updatedAtMillis');
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
     'updated_at_millis',
@@ -733,51 +938,99 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
   String get actualTableName => $name;
   static const String $name = 'qsos';
   @override
-  VerificationContext validateIntegrity(Insertable<QsoRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<QsoRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('uuid')) {
-      context.handle(_uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
     if (data.containsKey('operation')) {
-      context.handle(_operationMeta, operation.isAcceptableOrUnknown(data['operation']!, _operationMeta));
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
     } else if (isInserting) {
       context.missing(_operationMeta);
     }
     if (data.containsKey('our_call')) {
-      context.handle(_ourCallMeta, ourCall.isAcceptableOrUnknown(data['our_call']!, _ourCallMeta));
+      context.handle(
+        _ourCallMeta,
+        ourCall.isAcceptableOrUnknown(data['our_call']!, _ourCallMeta),
+      );
     }
     if (data.containsKey('their_call')) {
-      context.handle(_theirCallMeta, theirCall.isAcceptableOrUnknown(data['their_call']!, _theirCallMeta));
+      context.handle(
+        _theirCallMeta,
+        theirCall.isAcceptableOrUnknown(data['their_call']!, _theirCallMeta),
+      );
     }
     if (data.containsKey('band')) {
-      context.handle(_bandMeta, band.isAcceptableOrUnknown(data['band']!, _bandMeta));
+      context.handle(
+        _bandMeta,
+        band.isAcceptableOrUnknown(data['band']!, _bandMeta),
+      );
     }
     if (data.containsKey('mode')) {
-      context.handle(_modeMeta, mode.isAcceptableOrUnknown(data['mode']!, _modeMeta));
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
     }
     if (data.containsKey('start_at_millis')) {
-      context.handle(_startAtMillisMeta, startAtMillis.isAcceptableOrUnknown(data['start_at_millis']!, _startAtMillisMeta));
+      context.handle(
+        _startAtMillisMeta,
+        startAtMillis.isAcceptableOrUnknown(
+          data['start_at_millis']!,
+          _startAtMillisMeta,
+        ),
+      );
     }
     if (data.containsKey('data')) {
-      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
     }
     if (data.containsKey('deleted')) {
-      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
     }
     if (data.containsKey('synced')) {
-      context.handle(_syncedMeta, synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta));
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
     }
     if (data.containsKey('purged')) {
-      context.handle(_purgedMeta, purged.isAcceptableOrUnknown(data['purged']!, _purgedMeta));
+      context.handle(
+        _purgedMeta,
+        purged.isAcceptableOrUnknown(data['purged']!, _purgedMeta),
+      );
     }
     if (data.containsKey('score_cache')) {
-      context.handle(_scoreCacheMeta, scoreCache.isAcceptableOrUnknown(data['score_cache']!, _scoreCacheMeta));
+      context.handle(
+        _scoreCacheMeta,
+        scoreCache.isAcceptableOrUnknown(data['score_cache']!, _scoreCacheMeta),
+      );
     }
     if (data.containsKey('updated_at_millis')) {
-      context.handle(_updatedAtMillisMeta, updatedAtMillis.isAcceptableOrUnknown(data['updated_at_millis']!, _updatedAtMillisMeta));
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
     }
     return context;
   }
@@ -788,19 +1041,58 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
   QsoRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return QsoRow(
-      uuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      operation: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}operation'])!,
-      ourCall: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}our_call']),
-      theirCall: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}their_call']),
-      band: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}band']),
-      mode: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}mode']),
-      startAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}start_at_millis']),
-      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data'])!,
-      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
-      synced: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}synced'])!,
-      purged: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}purged'])!,
-      scoreCache: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}score_cache']),
-      updatedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at_millis']),
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      ourCall: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}our_call'],
+      ),
+      theirCall: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}their_call'],
+      ),
+      band: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}band'],
+      ),
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      ),
+      startAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_at_millis'],
+      ),
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      purged: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}purged'],
+      )!,
+      scoreCache: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}score_cache'],
+      ),
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
     );
   }
 
@@ -884,21 +1176,34 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
     return QsosCompanion(
       uuid: Value(uuid),
       operation: Value(operation),
-      ourCall: ourCall == null && nullToAbsent ? const Value.absent() : Value(ourCall),
-      theirCall: theirCall == null && nullToAbsent ? const Value.absent() : Value(theirCall),
+      ourCall: ourCall == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ourCall),
+      theirCall: theirCall == null && nullToAbsent
+          ? const Value.absent()
+          : Value(theirCall),
       band: band == null && nullToAbsent ? const Value.absent() : Value(band),
       mode: mode == null && nullToAbsent ? const Value.absent() : Value(mode),
-      startAtMillis: startAtMillis == null && nullToAbsent ? const Value.absent() : Value(startAtMillis),
+      startAtMillis: startAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startAtMillis),
       data: Value(data),
       deleted: Value(deleted),
       synced: Value(synced),
       purged: Value(purged),
-      scoreCache: scoreCache == null && nullToAbsent ? const Value.absent() : Value(scoreCache),
-      updatedAtMillis: updatedAtMillis == null && nullToAbsent ? const Value.absent() : Value(updatedAtMillis),
+      scoreCache: scoreCache == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreCache),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
     );
   }
 
-  factory QsoRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory QsoRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return QsoRow(
       uuid: serializer.fromJson<String>(json['uuid']),
@@ -957,13 +1262,17 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
     theirCall: theirCall.present ? theirCall.value : this.theirCall,
     band: band.present ? band.value : this.band,
     mode: mode.present ? mode.value : this.mode,
-    startAtMillis: startAtMillis.present ? startAtMillis.value : this.startAtMillis,
+    startAtMillis: startAtMillis.present
+        ? startAtMillis.value
+        : this.startAtMillis,
     data: data ?? this.data,
     deleted: deleted ?? this.deleted,
     synced: synced ?? this.synced,
     purged: purged ?? this.purged,
     scoreCache: scoreCache.present ? scoreCache.value : this.scoreCache,
-    updatedAtMillis: updatedAtMillis.present ? updatedAtMillis.value : this.updatedAtMillis,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
   );
   QsoRow copyWithCompanion(QsosCompanion data) {
     return QsoRow(
@@ -973,13 +1282,19 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
       theirCall: data.theirCall.present ? data.theirCall.value : this.theirCall,
       band: data.band.present ? data.band.value : this.band,
       mode: data.mode.present ? data.mode.value : this.mode,
-      startAtMillis: data.startAtMillis.present ? data.startAtMillis.value : this.startAtMillis,
+      startAtMillis: data.startAtMillis.present
+          ? data.startAtMillis.value
+          : this.startAtMillis,
       data: data.data.present ? data.data.value : this.data,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       synced: data.synced.present ? data.synced.value : this.synced,
       purged: data.purged.present ? data.purged.value : this.purged,
-      scoreCache: data.scoreCache.present ? data.scoreCache.value : this.scoreCache,
-      updatedAtMillis: data.updatedAtMillis.present ? data.updatedAtMillis.value : this.updatedAtMillis,
+      scoreCache: data.scoreCache.present
+          ? data.scoreCache.value
+          : this.scoreCache,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
     );
   }
 
@@ -1004,7 +1319,21 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
   }
 
   @override
-  int get hashCode => Object.hash(uuid, operation, ourCall, theirCall, band, mode, startAtMillis, data, deleted, synced, purged, scoreCache, updatedAtMillis);
+  int get hashCode => Object.hash(
+    uuid,
+    operation,
+    ourCall,
+    theirCall,
+    band,
+    mode,
+    startAtMillis,
+    data,
+    deleted,
+    synced,
+    purged,
+    scoreCache,
+    updatedAtMillis,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1210,7 +1539,8 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
   }
 }
 
-class $OperationsBackupTable extends OperationsBackup with TableInfo<$OperationsBackupTable, OperationBackupRow> {
+class $OperationsBackupTable extends OperationsBackup
+    with TableInfo<$OperationsBackupTable, OperationBackupRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1224,12 +1554,24 @@ class $OperationsBackupTable extends OperationsBackup with TableInfo<$Operations
     hasAutoIncrement: true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
   );
-  static const VerificationMeta _backupIdMeta = const VerificationMeta('backupId');
+  static const VerificationMeta _backupIdMeta = const VerificationMeta(
+    'backupId',
+  );
   @override
-  late final GeneratedColumn<String> backupId = GeneratedColumn<String>('backup_id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _backupAtMillisMeta = const VerificationMeta('backupAtMillis');
+  late final GeneratedColumn<String> backupId = GeneratedColumn<String>(
+    'backup_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _backupAtMillisMeta = const VerificationMeta(
+    'backupAtMillis',
+  );
   @override
   late final GeneratedColumn<int> backupAtMillis = GeneratedColumn<int>(
     'backup_at_millis',
@@ -1240,11 +1582,25 @@ class $OperationsBackupTable extends OperationsBackup with TableInfo<$Operations
   );
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>('uuid', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
-  late final GeneratedColumn<String> data = GeneratedColumn<String>('data', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _startAtMillisMinMeta = const VerificationMeta('startAtMillisMin');
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startAtMillisMinMeta = const VerificationMeta(
+    'startAtMillisMin',
+  );
   @override
   late final GeneratedColumn<int> startAtMillisMin = GeneratedColumn<int>(
     'start_at_millis_min',
@@ -1253,7 +1609,9 @@ class $OperationsBackupTable extends OperationsBackup with TableInfo<$Operations
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _startAtMillisMaxMeta = const VerificationMeta('startAtMillisMax');
+  static const VerificationMeta _startAtMillisMaxMeta = const VerificationMeta(
+    'startAtMillisMax',
+  );
   @override
   late final GeneratedColumn<int> startAtMillisMax = GeneratedColumn<int>(
     'start_at_millis_max',
@@ -1262,7 +1620,9 @@ class $OperationsBackupTable extends OperationsBackup with TableInfo<$Operations
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _qsoCountMeta = const VerificationMeta('qsoCount');
+  static const VerificationMeta _qsoCountMeta = const VerificationMeta(
+    'qsoCount',
+  );
   @override
   late final GeneratedColumn<int> qsoCount = GeneratedColumn<int>(
     'qso_count',
@@ -1272,7 +1632,9 @@ class $OperationsBackupTable extends OperationsBackup with TableInfo<$Operations
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
   @override
   late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
     'deleted',
@@ -1280,54 +1642,102 @@ class $OperationsBackupTable extends OperationsBackup with TableInfo<$Operations
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, backupId, backupAtMillis, uuid, data, startAtMillisMin, startAtMillisMax, qsoCount, deleted];
+  List<GeneratedColumn> get $columns => [
+    id,
+    backupId,
+    backupAtMillis,
+    uuid,
+    data,
+    startAtMillisMin,
+    startAtMillisMax,
+    qsoCount,
+    deleted,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'operations_backup';
   @override
-  VerificationContext validateIntegrity(Insertable<OperationBackupRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<OperationBackupRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('backup_id')) {
-      context.handle(_backupIdMeta, backupId.isAcceptableOrUnknown(data['backup_id']!, _backupIdMeta));
+      context.handle(
+        _backupIdMeta,
+        backupId.isAcceptableOrUnknown(data['backup_id']!, _backupIdMeta),
+      );
     } else if (isInserting) {
       context.missing(_backupIdMeta);
     }
     if (data.containsKey('backup_at_millis')) {
-      context.handle(_backupAtMillisMeta, backupAtMillis.isAcceptableOrUnknown(data['backup_at_millis']!, _backupAtMillisMeta));
+      context.handle(
+        _backupAtMillisMeta,
+        backupAtMillis.isAcceptableOrUnknown(
+          data['backup_at_millis']!,
+          _backupAtMillisMeta,
+        ),
+      );
     } else if (isInserting) {
       context.missing(_backupAtMillisMeta);
     }
     if (data.containsKey('uuid')) {
-      context.handle(_uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
     if (data.containsKey('data')) {
-      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
     } else if (isInserting) {
       context.missing(_dataMeta);
     }
     if (data.containsKey('start_at_millis_min')) {
-      context.handle(_startAtMillisMinMeta, startAtMillisMin.isAcceptableOrUnknown(data['start_at_millis_min']!, _startAtMillisMinMeta));
+      context.handle(
+        _startAtMillisMinMeta,
+        startAtMillisMin.isAcceptableOrUnknown(
+          data['start_at_millis_min']!,
+          _startAtMillisMinMeta,
+        ),
+      );
     }
     if (data.containsKey('start_at_millis_max')) {
-      context.handle(_startAtMillisMaxMeta, startAtMillisMax.isAcceptableOrUnknown(data['start_at_millis_max']!, _startAtMillisMaxMeta));
+      context.handle(
+        _startAtMillisMaxMeta,
+        startAtMillisMax.isAcceptableOrUnknown(
+          data['start_at_millis_max']!,
+          _startAtMillisMaxMeta,
+        ),
+      );
     }
     if (data.containsKey('qso_count')) {
-      context.handle(_qsoCountMeta, qsoCount.isAcceptableOrUnknown(data['qso_count']!, _qsoCountMeta));
+      context.handle(
+        _qsoCountMeta,
+        qsoCount.isAcceptableOrUnknown(data['qso_count']!, _qsoCountMeta),
+      );
     }
     if (data.containsKey('deleted')) {
-      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
     }
     return context;
   }
@@ -1338,15 +1748,42 @@ class $OperationsBackupTable extends OperationsBackup with TableInfo<$Operations
   OperationBackupRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return OperationBackupRow(
-      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      backupId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}backup_id'])!,
-      backupAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}backup_at_millis'])!,
-      uuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data'])!,
-      startAtMillisMin: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}start_at_millis_min']),
-      startAtMillisMax: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}start_at_millis_max']),
-      qsoCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}qso_count'])!,
-      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      backupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}backup_id'],
+      )!,
+      backupAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}backup_at_millis'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      startAtMillisMin: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_at_millis_min'],
+      ),
+      startAtMillisMax: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_at_millis_max'],
+      ),
+      qsoCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}qso_count'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
     );
   }
 
@@ -1356,7 +1793,8 @@ class $OperationsBackupTable extends OperationsBackup with TableInfo<$Operations
   }
 }
 
-class OperationBackupRow extends DataClass implements Insertable<OperationBackupRow> {
+class OperationBackupRow extends DataClass
+    implements Insertable<OperationBackupRow> {
   final int id;
   final String backupId;
   final int backupAtMillis;
@@ -1403,14 +1841,21 @@ class OperationBackupRow extends DataClass implements Insertable<OperationBackup
       backupAtMillis: Value(backupAtMillis),
       uuid: Value(uuid),
       data: Value(data),
-      startAtMillisMin: startAtMillisMin == null && nullToAbsent ? const Value.absent() : Value(startAtMillisMin),
-      startAtMillisMax: startAtMillisMax == null && nullToAbsent ? const Value.absent() : Value(startAtMillisMax),
+      startAtMillisMin: startAtMillisMin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startAtMillisMin),
+      startAtMillisMax: startAtMillisMax == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startAtMillisMax),
       qsoCount: Value(qsoCount),
       deleted: Value(deleted),
     );
   }
 
-  factory OperationBackupRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory OperationBackupRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return OperationBackupRow(
       id: serializer.fromJson<int>(json['id']),
@@ -1456,8 +1901,12 @@ class OperationBackupRow extends DataClass implements Insertable<OperationBackup
     backupAtMillis: backupAtMillis ?? this.backupAtMillis,
     uuid: uuid ?? this.uuid,
     data: data ?? this.data,
-    startAtMillisMin: startAtMillisMin.present ? startAtMillisMin.value : this.startAtMillisMin,
-    startAtMillisMax: startAtMillisMax.present ? startAtMillisMax.value : this.startAtMillisMax,
+    startAtMillisMin: startAtMillisMin.present
+        ? startAtMillisMin.value
+        : this.startAtMillisMin,
+    startAtMillisMax: startAtMillisMax.present
+        ? startAtMillisMax.value
+        : this.startAtMillisMax,
     qsoCount: qsoCount ?? this.qsoCount,
     deleted: deleted ?? this.deleted,
   );
@@ -1465,11 +1914,17 @@ class OperationBackupRow extends DataClass implements Insertable<OperationBackup
     return OperationBackupRow(
       id: data.id.present ? data.id.value : this.id,
       backupId: data.backupId.present ? data.backupId.value : this.backupId,
-      backupAtMillis: data.backupAtMillis.present ? data.backupAtMillis.value : this.backupAtMillis,
+      backupAtMillis: data.backupAtMillis.present
+          ? data.backupAtMillis.value
+          : this.backupAtMillis,
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       data: data.data.present ? data.data.value : this.data,
-      startAtMillisMin: data.startAtMillisMin.present ? data.startAtMillisMin.value : this.startAtMillisMin,
-      startAtMillisMax: data.startAtMillisMax.present ? data.startAtMillisMax.value : this.startAtMillisMax,
+      startAtMillisMin: data.startAtMillisMin.present
+          ? data.startAtMillisMin.value
+          : this.startAtMillisMin,
+      startAtMillisMax: data.startAtMillisMax.present
+          ? data.startAtMillisMax.value
+          : this.startAtMillisMax,
       qsoCount: data.qsoCount.present ? data.qsoCount.value : this.qsoCount,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
     );
@@ -1492,7 +1947,17 @@ class OperationBackupRow extends DataClass implements Insertable<OperationBackup
   }
 
   @override
-  int get hashCode => Object.hash(id, backupId, backupAtMillis, uuid, data, startAtMillisMin, startAtMillisMax, qsoCount, deleted);
+  int get hashCode => Object.hash(
+    id,
+    backupId,
+    backupAtMillis,
+    uuid,
+    data,
+    startAtMillisMin,
+    startAtMillisMax,
+    qsoCount,
+    deleted,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1641,7 +2106,8 @@ class OperationsBackupCompanion extends UpdateCompanion<OperationBackupRow> {
   }
 }
 
-class $QsosBackupTable extends QsosBackup with TableInfo<$QsosBackupTable, QsoBackupRow> {
+class $QsosBackupTable extends QsosBackup
+    with TableInfo<$QsosBackupTable, QsoBackupRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1655,12 +2121,24 @@ class $QsosBackupTable extends QsosBackup with TableInfo<$QsosBackupTable, QsoBa
     hasAutoIncrement: true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
   );
-  static const VerificationMeta _backupIdMeta = const VerificationMeta('backupId');
+  static const VerificationMeta _backupIdMeta = const VerificationMeta(
+    'backupId',
+  );
   @override
-  late final GeneratedColumn<String> backupId = GeneratedColumn<String>('backup_id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _backupAtMillisMeta = const VerificationMeta('backupAtMillis');
+  late final GeneratedColumn<String> backupId = GeneratedColumn<String>(
+    'backup_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _backupAtMillisMeta = const VerificationMeta(
+    'backupAtMillis',
+  );
   @override
   late final GeneratedColumn<int> backupAtMillis = GeneratedColumn<int>(
     'backup_at_millis',
@@ -1671,8 +2149,16 @@ class $QsosBackupTable extends QsosBackup with TableInfo<$QsosBackupTable, QsoBa
   );
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>('uuid', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _operationMeta = const VerificationMeta('operation');
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
   @override
   late final GeneratedColumn<String> operation = GeneratedColumn<String>(
     'operation',
@@ -1683,8 +2169,16 @@ class $QsosBackupTable extends QsosBackup with TableInfo<$QsosBackupTable, QsoBa
   );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
-  late final GeneratedColumn<String> data = GeneratedColumn<String>('data', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
   @override
   late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
     'deleted',
@@ -1692,50 +2186,84 @@ class $QsosBackupTable extends QsosBackup with TableInfo<$QsosBackupTable, QsoBa
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, backupId, backupAtMillis, uuid, operation, data, deleted];
+  List<GeneratedColumn> get $columns => [
+    id,
+    backupId,
+    backupAtMillis,
+    uuid,
+    operation,
+    data,
+    deleted,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'qsos_backup';
   @override
-  VerificationContext validateIntegrity(Insertable<QsoBackupRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<QsoBackupRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('backup_id')) {
-      context.handle(_backupIdMeta, backupId.isAcceptableOrUnknown(data['backup_id']!, _backupIdMeta));
+      context.handle(
+        _backupIdMeta,
+        backupId.isAcceptableOrUnknown(data['backup_id']!, _backupIdMeta),
+      );
     } else if (isInserting) {
       context.missing(_backupIdMeta);
     }
     if (data.containsKey('backup_at_millis')) {
-      context.handle(_backupAtMillisMeta, backupAtMillis.isAcceptableOrUnknown(data['backup_at_millis']!, _backupAtMillisMeta));
+      context.handle(
+        _backupAtMillisMeta,
+        backupAtMillis.isAcceptableOrUnknown(
+          data['backup_at_millis']!,
+          _backupAtMillisMeta,
+        ),
+      );
     } else if (isInserting) {
       context.missing(_backupAtMillisMeta);
     }
     if (data.containsKey('uuid')) {
-      context.handle(_uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
     if (data.containsKey('operation')) {
-      context.handle(_operationMeta, operation.isAcceptableOrUnknown(data['operation']!, _operationMeta));
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
     } else if (isInserting) {
       context.missing(_operationMeta);
     }
     if (data.containsKey('data')) {
-      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
     } else if (isInserting) {
       context.missing(_dataMeta);
     }
     if (data.containsKey('deleted')) {
-      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
     }
     return context;
   }
@@ -1746,13 +2274,34 @@ class $QsosBackupTable extends QsosBackup with TableInfo<$QsosBackupTable, QsoBa
   QsoBackupRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return QsoBackupRow(
-      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      backupId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}backup_id'])!,
-      backupAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}backup_at_millis'])!,
-      uuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      operation: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}operation'])!,
-      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data'])!,
-      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      backupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}backup_id'],
+      )!,
+      backupAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}backup_at_millis'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
     );
   }
 
@@ -1804,7 +2353,10 @@ class QsoBackupRow extends DataClass implements Insertable<QsoBackupRow> {
     );
   }
 
-  factory QsoBackupRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory QsoBackupRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return QsoBackupRow(
       id: serializer.fromJson<int>(json['id']),
@@ -1830,7 +2382,15 @@ class QsoBackupRow extends DataClass implements Insertable<QsoBackupRow> {
     };
   }
 
-  QsoBackupRow copyWith({int? id, String? backupId, int? backupAtMillis, String? uuid, String? operation, String? data, bool? deleted}) => QsoBackupRow(
+  QsoBackupRow copyWith({
+    int? id,
+    String? backupId,
+    int? backupAtMillis,
+    String? uuid,
+    String? operation,
+    String? data,
+    bool? deleted,
+  }) => QsoBackupRow(
     id: id ?? this.id,
     backupId: backupId ?? this.backupId,
     backupAtMillis: backupAtMillis ?? this.backupAtMillis,
@@ -1843,7 +2403,9 @@ class QsoBackupRow extends DataClass implements Insertable<QsoBackupRow> {
     return QsoBackupRow(
       id: data.id.present ? data.id.value : this.id,
       backupId: data.backupId.present ? data.backupId.value : this.backupId,
-      backupAtMillis: data.backupAtMillis.present ? data.backupAtMillis.value : this.backupAtMillis,
+      backupAtMillis: data.backupAtMillis.present
+          ? data.backupAtMillis.value
+          : this.backupAtMillis,
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       operation: data.operation.present ? data.operation.value : this.operation,
       data: data.data.present ? data.data.value : this.data,
@@ -1866,7 +2428,8 @@ class QsoBackupRow extends DataClass implements Insertable<QsoBackupRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, backupId, backupAtMillis, uuid, operation, data, deleted);
+  int get hashCode =>
+      Object.hash(id, backupId, backupAtMillis, uuid, operation, data, deleted);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1997,10 +2560,20 @@ class $LookupsTable extends Lookups with TableInfo<$LookupsTable, LookupRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $LookupsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _categoryMeta = const VerificationMeta('category');
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
   @override
-  late final GeneratedColumn<String> category = GeneratedColumn<String>('category', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _subCategoryMeta = const VerificationMeta('subCategory');
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subCategoryMeta = const VerificationMeta(
+    'subCategory',
+  );
   @override
   late final GeneratedColumn<String> subCategory = GeneratedColumn<String>(
     'sub_category',
@@ -2011,66 +2584,153 @@ class $LookupsTable extends Lookups with TableInfo<$LookupsTable, LookupRow> {
   );
   static const VerificationMeta _keyMeta = const VerificationMeta('key');
   @override
-  late final GeneratedColumn<String> key = GeneratedColumn<String>('key', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>('name', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
-  late final GeneratedColumn<String> data = GeneratedColumn<String>('data', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _latMeta = const VerificationMeta('lat');
   @override
-  late final GeneratedColumn<double> lat = GeneratedColumn<double>('lat', aliasedName, true, type: DriftSqlType.double, requiredDuringInsert: false);
+  late final GeneratedColumn<double> lat = GeneratedColumn<double>(
+    'lat',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lonMeta = const VerificationMeta('lon');
   @override
-  late final GeneratedColumn<double> lon = GeneratedColumn<double>('lon', aliasedName, true, type: DriftSqlType.double, requiredDuringInsert: false);
+  late final GeneratedColumn<double> lon = GeneratedColumn<double>(
+    'lon',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _flagsMeta = const VerificationMeta('flags');
   @override
-  late final GeneratedColumn<int> flags = GeneratedColumn<int>('flags', aliasedName, true, type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _updatedMeta = const VerificationMeta('updated');
+  late final GeneratedColumn<int> flags = GeneratedColumn<int>(
+    'flags',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedMeta = const VerificationMeta(
+    'updated',
+  );
   @override
-  late final GeneratedColumn<int> updated = GeneratedColumn<int>('updated', aliasedName, true, type: DriftSqlType.int, requiredDuringInsert: false);
+  late final GeneratedColumn<int> updated = GeneratedColumn<int>(
+    'updated',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
-  List<GeneratedColumn> get $columns => [category, subCategory, key, name, data, lat, lon, flags, updated];
+  List<GeneratedColumn> get $columns => [
+    category,
+    subCategory,
+    key,
+    name,
+    data,
+    lat,
+    lon,
+    flags,
+    updated,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'lookups';
   @override
-  VerificationContext validateIntegrity(Insertable<LookupRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<LookupRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('category')) {
-      context.handle(_categoryMeta, category.isAcceptableOrUnknown(data['category']!, _categoryMeta));
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
     } else if (isInserting) {
       context.missing(_categoryMeta);
     }
     if (data.containsKey('sub_category')) {
-      context.handle(_subCategoryMeta, subCategory.isAcceptableOrUnknown(data['sub_category']!, _subCategoryMeta));
+      context.handle(
+        _subCategoryMeta,
+        subCategory.isAcceptableOrUnknown(
+          data['sub_category']!,
+          _subCategoryMeta,
+        ),
+      );
     }
     if (data.containsKey('key')) {
-      context.handle(_keyMeta, key.isAcceptableOrUnknown(data['key']!, _keyMeta));
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
     } else if (isInserting) {
       context.missing(_keyMeta);
     }
     if (data.containsKey('name')) {
-      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
     }
     if (data.containsKey('data')) {
-      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
     }
     if (data.containsKey('lat')) {
-      context.handle(_latMeta, lat.isAcceptableOrUnknown(data['lat']!, _latMeta));
+      context.handle(
+        _latMeta,
+        lat.isAcceptableOrUnknown(data['lat']!, _latMeta),
+      );
     }
     if (data.containsKey('lon')) {
-      context.handle(_lonMeta, lon.isAcceptableOrUnknown(data['lon']!, _lonMeta));
+      context.handle(
+        _lonMeta,
+        lon.isAcceptableOrUnknown(data['lon']!, _lonMeta),
+      );
     }
     if (data.containsKey('flags')) {
-      context.handle(_flagsMeta, flags.isAcceptableOrUnknown(data['flags']!, _flagsMeta));
+      context.handle(
+        _flagsMeta,
+        flags.isAcceptableOrUnknown(data['flags']!, _flagsMeta),
+      );
     }
     if (data.containsKey('updated')) {
-      context.handle(_updatedMeta, updated.isAcceptableOrUnknown(data['updated']!, _updatedMeta));
+      context.handle(
+        _updatedMeta,
+        updated.isAcceptableOrUnknown(data['updated']!, _updatedMeta),
+      );
     }
     return context;
   }
@@ -2081,15 +2741,42 @@ class $LookupsTable extends Lookups with TableInfo<$LookupsTable, LookupRow> {
   LookupRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LookupRow(
-      category: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}category'])!,
-      subCategory: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sub_category']),
-      key: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}key'])!,
-      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name']),
-      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data']),
-      lat: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}lat']),
-      lon: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}lon']),
-      flags: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}flags']),
-      updated: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated']),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      subCategory: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sub_category'],
+      ),
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      ),
+      lat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lat'],
+      ),
+      lon: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lon'],
+      ),
+      flags: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}flags'],
+      ),
+      updated: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated'],
+      ),
     );
   }
 
@@ -2109,7 +2796,17 @@ class LookupRow extends DataClass implements Insertable<LookupRow> {
   final double? lon;
   final int? flags;
   final int? updated;
-  const LookupRow({required this.category, this.subCategory, required this.key, this.name, this.data, this.lat, this.lon, this.flags, this.updated});
+  const LookupRow({
+    required this.category,
+    this.subCategory,
+    required this.key,
+    this.name,
+    this.data,
+    this.lat,
+    this.lon,
+    this.flags,
+    this.updated,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2142,18 +2839,27 @@ class LookupRow extends DataClass implements Insertable<LookupRow> {
   LookupsCompanion toCompanion(bool nullToAbsent) {
     return LookupsCompanion(
       category: Value(category),
-      subCategory: subCategory == null && nullToAbsent ? const Value.absent() : Value(subCategory),
+      subCategory: subCategory == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subCategory),
       key: Value(key),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
       data: data == null && nullToAbsent ? const Value.absent() : Value(data),
       lat: lat == null && nullToAbsent ? const Value.absent() : Value(lat),
       lon: lon == null && nullToAbsent ? const Value.absent() : Value(lon),
-      flags: flags == null && nullToAbsent ? const Value.absent() : Value(flags),
-      updated: updated == null && nullToAbsent ? const Value.absent() : Value(updated),
+      flags: flags == null && nullToAbsent
+          ? const Value.absent()
+          : Value(flags),
+      updated: updated == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updated),
     );
   }
 
-  factory LookupRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory LookupRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LookupRow(
       category: serializer.fromJson<String>(json['category']),
@@ -2207,7 +2913,9 @@ class LookupRow extends DataClass implements Insertable<LookupRow> {
   LookupRow copyWithCompanion(LookupsCompanion data) {
     return LookupRow(
       category: data.category.present ? data.category.value : this.category,
-      subCategory: data.subCategory.present ? data.subCategory.value : this.subCategory,
+      subCategory: data.subCategory.present
+          ? data.subCategory.value
+          : this.subCategory,
       key: data.key.present ? data.key.value : this.key,
       name: data.name.present ? data.name.value : this.name,
       data: data.data.present ? data.data.value : this.data,
@@ -2235,7 +2943,17 @@ class LookupRow extends DataClass implements Insertable<LookupRow> {
   }
 
   @override
-  int get hashCode => Object.hash(category, subCategory, key, name, data, lat, lon, flags, updated);
+  int get hashCode => Object.hash(
+    category,
+    subCategory,
+    key,
+    name,
+    data,
+    lat,
+    lon,
+    flags,
+    updated,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2393,12 +3111,15 @@ class LookupsCompanion extends UpdateCompanion<LookupRow> {
   }
 }
 
-class $SequencesTable extends Sequences with TableInfo<$SequencesTable, SequenceRow> {
+class $SequencesTable extends Sequences
+    with TableInfo<$SequencesTable, SequenceRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $SequencesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _operationMeta = const VerificationMeta('operation');
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
   @override
   late final GeneratedColumn<String> operation = GeneratedColumn<String>(
     'operation',
@@ -2409,11 +3130,27 @@ class $SequencesTable extends Sequences with TableInfo<$SequencesTable, Sequence
   );
   static const VerificationMeta _labelMeta = const VerificationMeta('label');
   @override
-  late final GeneratedColumn<String> label = GeneratedColumn<String>('label', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _nextValueMeta = const VerificationMeta('nextValue');
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nextValueMeta = const VerificationMeta(
+    'nextValue',
+  );
   @override
-  late final GeneratedColumn<int> nextValue = GeneratedColumn<int>('next_value', aliasedName, false, type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _startValueMeta = const VerificationMeta('startValue');
+  late final GeneratedColumn<int> nextValue = GeneratedColumn<int>(
+    'next_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startValueMeta = const VerificationMeta(
+    'startValue',
+  );
   @override
   late final GeneratedColumn<int> startValue = GeneratedColumn<int>(
     'start_value',
@@ -2423,7 +3160,9 @@ class $SequencesTable extends Sequences with TableInfo<$SequencesTable, Sequence
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta('updatedAtMillis');
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
     'updated_at_millis',
@@ -2433,36 +3172,63 @@ class $SequencesTable extends Sequences with TableInfo<$SequencesTable, Sequence
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [operation, label, nextValue, startValue, updatedAtMillis];
+  List<GeneratedColumn> get $columns => [
+    operation,
+    label,
+    nextValue,
+    startValue,
+    updatedAtMillis,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'sequences';
   @override
-  VerificationContext validateIntegrity(Insertable<SequenceRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<SequenceRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('operation')) {
-      context.handle(_operationMeta, operation.isAcceptableOrUnknown(data['operation']!, _operationMeta));
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
     } else if (isInserting) {
       context.missing(_operationMeta);
     }
     if (data.containsKey('label')) {
-      context.handle(_labelMeta, label.isAcceptableOrUnknown(data['label']!, _labelMeta));
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
     } else if (isInserting) {
       context.missing(_labelMeta);
     }
     if (data.containsKey('next_value')) {
-      context.handle(_nextValueMeta, nextValue.isAcceptableOrUnknown(data['next_value']!, _nextValueMeta));
+      context.handle(
+        _nextValueMeta,
+        nextValue.isAcceptableOrUnknown(data['next_value']!, _nextValueMeta),
+      );
     } else if (isInserting) {
       context.missing(_nextValueMeta);
     }
     if (data.containsKey('start_value')) {
-      context.handle(_startValueMeta, startValue.isAcceptableOrUnknown(data['start_value']!, _startValueMeta));
+      context.handle(
+        _startValueMeta,
+        startValue.isAcceptableOrUnknown(data['start_value']!, _startValueMeta),
+      );
     }
     if (data.containsKey('updated_at_millis')) {
-      context.handle(_updatedAtMillisMeta, updatedAtMillis.isAcceptableOrUnknown(data['updated_at_millis']!, _updatedAtMillisMeta));
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
     }
     return context;
   }
@@ -2473,11 +3239,26 @@ class $SequencesTable extends Sequences with TableInfo<$SequencesTable, Sequence
   SequenceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SequenceRow(
-      operation: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}operation'])!,
-      label: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}label'])!,
-      nextValue: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}next_value'])!,
-      startValue: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}start_value'])!,
-      updatedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at_millis']),
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      nextValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}next_value'],
+      )!,
+      startValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_value'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
     );
   }
 
@@ -2503,7 +3284,13 @@ class SequenceRow extends DataClass implements Insertable<SequenceRow> {
   /// logged the first hour on paper.
   final int startValue;
   final int? updatedAtMillis;
-  const SequenceRow({required this.operation, required this.label, required this.nextValue, required this.startValue, this.updatedAtMillis});
+  const SequenceRow({
+    required this.operation,
+    required this.label,
+    required this.nextValue,
+    required this.startValue,
+    this.updatedAtMillis,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2523,11 +3310,16 @@ class SequenceRow extends DataClass implements Insertable<SequenceRow> {
       label: Value(label),
       nextValue: Value(nextValue),
       startValue: Value(startValue),
-      updatedAtMillis: updatedAtMillis == null && nullToAbsent ? const Value.absent() : Value(updatedAtMillis),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
     );
   }
 
-  factory SequenceRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory SequenceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SequenceRow(
       operation: serializer.fromJson<String>(json['operation']),
@@ -2549,20 +3341,32 @@ class SequenceRow extends DataClass implements Insertable<SequenceRow> {
     };
   }
 
-  SequenceRow copyWith({String? operation, String? label, int? nextValue, int? startValue, Value<int?> updatedAtMillis = const Value.absent()}) => SequenceRow(
+  SequenceRow copyWith({
+    String? operation,
+    String? label,
+    int? nextValue,
+    int? startValue,
+    Value<int?> updatedAtMillis = const Value.absent(),
+  }) => SequenceRow(
     operation: operation ?? this.operation,
     label: label ?? this.label,
     nextValue: nextValue ?? this.nextValue,
     startValue: startValue ?? this.startValue,
-    updatedAtMillis: updatedAtMillis.present ? updatedAtMillis.value : this.updatedAtMillis,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
   );
   SequenceRow copyWithCompanion(SequencesCompanion data) {
     return SequenceRow(
       operation: data.operation.present ? data.operation.value : this.operation,
       label: data.label.present ? data.label.value : this.label,
       nextValue: data.nextValue.present ? data.nextValue.value : this.nextValue,
-      startValue: data.startValue.present ? data.startValue.value : this.startValue,
-      updatedAtMillis: data.updatedAtMillis.present ? data.updatedAtMillis.value : this.updatedAtMillis,
+      startValue: data.startValue.present
+          ? data.startValue.value
+          : this.startValue,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
     );
   }
 
@@ -2579,7 +3383,8 @@ class SequenceRow extends DataClass implements Insertable<SequenceRow> {
   }
 
   @override
-  int get hashCode => Object.hash(operation, label, nextValue, startValue, updatedAtMillis);
+  int get hashCode =>
+      Object.hash(operation, label, nextValue, startValue, updatedAtMillis);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2690,18 +3495,33 @@ class SequencesCompanion extends UpdateCompanion<SequenceRow> {
   }
 }
 
-class $InboundCapturesTable extends InboundCaptures with TableInfo<$InboundCapturesTable, InboundCaptureRow> {
+class $InboundCapturesTable extends InboundCaptures
+    with TableInfo<$InboundCapturesTable, InboundCaptureRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $InboundCapturesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>('uuid', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
-  late final GeneratedColumn<String> source = GeneratedColumn<String>('source', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _dedupeKeyMeta = const VerificationMeta('dedupeKey');
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dedupeKeyMeta = const VerificationMeta(
+    'dedupeKey',
+  );
   @override
   late final GeneratedColumn<String> dedupeKey = GeneratedColumn<String>(
     'dedupe_key',
@@ -2712,8 +3532,16 @@ class $InboundCapturesTable extends InboundCaptures with TableInfo<$InboundCaptu
   );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
-  late final GeneratedColumn<String> data = GeneratedColumn<String>('data', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _receivedAtMillisMeta = const VerificationMeta('receivedAtMillis');
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _receivedAtMillisMeta = const VerificationMeta(
+    'receivedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> receivedAtMillis = GeneratedColumn<int>(
     'received_at_millis',
@@ -2722,7 +3550,9 @@ class $InboundCapturesTable extends InboundCaptures with TableInfo<$InboundCaptu
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _addedToOperationMeta = const VerificationMeta('addedToOperation');
+  static const VerificationMeta _addedToOperationMeta = const VerificationMeta(
+    'addedToOperation',
+  );
   @override
   late final GeneratedColumn<String> addedToOperation = GeneratedColumn<String>(
     'added_to_operation',
@@ -2733,48 +3563,92 @@ class $InboundCapturesTable extends InboundCaptures with TableInfo<$InboundCaptu
   );
   static const VerificationMeta _senderMeta = const VerificationMeta('sender');
   @override
-  late final GeneratedColumn<String> sender = GeneratedColumn<String>('sender', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  late final GeneratedColumn<String> sender = GeneratedColumn<String>(
+    'sender',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
-  List<GeneratedColumn> get $columns => [uuid, source, dedupeKey, data, receivedAtMillis, addedToOperation, sender];
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    source,
+    dedupeKey,
+    data,
+    receivedAtMillis,
+    addedToOperation,
+    sender,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'inbound_captures';
   @override
-  VerificationContext validateIntegrity(Insertable<InboundCaptureRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<InboundCaptureRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('uuid')) {
-      context.handle(_uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
     if (data.containsKey('source')) {
-      context.handle(_sourceMeta, source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
     } else if (isInserting) {
       context.missing(_sourceMeta);
     }
     if (data.containsKey('dedupe_key')) {
-      context.handle(_dedupeKeyMeta, dedupeKey.isAcceptableOrUnknown(data['dedupe_key']!, _dedupeKeyMeta));
+      context.handle(
+        _dedupeKeyMeta,
+        dedupeKey.isAcceptableOrUnknown(data['dedupe_key']!, _dedupeKeyMeta),
+      );
     } else if (isInserting) {
       context.missing(_dedupeKeyMeta);
     }
     if (data.containsKey('data')) {
-      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
     } else if (isInserting) {
       context.missing(_dataMeta);
     }
     if (data.containsKey('received_at_millis')) {
-      context.handle(_receivedAtMillisMeta, receivedAtMillis.isAcceptableOrUnknown(data['received_at_millis']!, _receivedAtMillisMeta));
+      context.handle(
+        _receivedAtMillisMeta,
+        receivedAtMillis.isAcceptableOrUnknown(
+          data['received_at_millis']!,
+          _receivedAtMillisMeta,
+        ),
+      );
     } else if (isInserting) {
       context.missing(_receivedAtMillisMeta);
     }
     if (data.containsKey('added_to_operation')) {
-      context.handle(_addedToOperationMeta, addedToOperation.isAcceptableOrUnknown(data['added_to_operation']!, _addedToOperationMeta));
+      context.handle(
+        _addedToOperationMeta,
+        addedToOperation.isAcceptableOrUnknown(
+          data['added_to_operation']!,
+          _addedToOperationMeta,
+        ),
+      );
     }
     if (data.containsKey('sender')) {
-      context.handle(_senderMeta, sender.isAcceptableOrUnknown(data['sender']!, _senderMeta));
+      context.handle(
+        _senderMeta,
+        sender.isAcceptableOrUnknown(data['sender']!, _senderMeta),
+      );
     }
     return context;
   }
@@ -2785,13 +3659,34 @@ class $InboundCapturesTable extends InboundCaptures with TableInfo<$InboundCaptu
   InboundCaptureRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return InboundCaptureRow(
-      uuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      source: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source'])!,
-      dedupeKey: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}dedupe_key'])!,
-      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data'])!,
-      receivedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}received_at_millis'])!,
-      addedToOperation: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}added_to_operation']),
-      sender: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sender']),
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      dedupeKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dedupe_key'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      receivedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}received_at_millis'],
+      )!,
+      addedToOperation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}added_to_operation'],
+      ),
+      sender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sender'],
+      ),
     );
   }
 
@@ -2801,7 +3696,8 @@ class $InboundCapturesTable extends InboundCaptures with TableInfo<$InboundCaptu
   }
 }
 
-class InboundCaptureRow extends DataClass implements Insertable<InboundCaptureRow> {
+class InboundCaptureRow extends DataClass
+    implements Insertable<InboundCaptureRow> {
   final String uuid;
 
   /// The program that sent it, e.g. `n1mm`. Only one exists today, but the
@@ -2864,12 +3760,19 @@ class InboundCaptureRow extends DataClass implements Insertable<InboundCaptureRo
       dedupeKey: Value(dedupeKey),
       data: Value(data),
       receivedAtMillis: Value(receivedAtMillis),
-      addedToOperation: addedToOperation == null && nullToAbsent ? const Value.absent() : Value(addedToOperation),
-      sender: sender == null && nullToAbsent ? const Value.absent() : Value(sender),
+      addedToOperation: addedToOperation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(addedToOperation),
+      sender: sender == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sender),
     );
   }
 
-  factory InboundCaptureRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory InboundCaptureRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return InboundCaptureRow(
       uuid: serializer.fromJson<String>(json['uuid']),
@@ -2909,7 +3812,9 @@ class InboundCaptureRow extends DataClass implements Insertable<InboundCaptureRo
     dedupeKey: dedupeKey ?? this.dedupeKey,
     data: data ?? this.data,
     receivedAtMillis: receivedAtMillis ?? this.receivedAtMillis,
-    addedToOperation: addedToOperation.present ? addedToOperation.value : this.addedToOperation,
+    addedToOperation: addedToOperation.present
+        ? addedToOperation.value
+        : this.addedToOperation,
     sender: sender.present ? sender.value : this.sender,
   );
   InboundCaptureRow copyWithCompanion(InboundCapturesCompanion data) {
@@ -2918,8 +3823,12 @@ class InboundCaptureRow extends DataClass implements Insertable<InboundCaptureRo
       source: data.source.present ? data.source.value : this.source,
       dedupeKey: data.dedupeKey.present ? data.dedupeKey.value : this.dedupeKey,
       data: data.data.present ? data.data.value : this.data,
-      receivedAtMillis: data.receivedAtMillis.present ? data.receivedAtMillis.value : this.receivedAtMillis,
-      addedToOperation: data.addedToOperation.present ? data.addedToOperation.value : this.addedToOperation,
+      receivedAtMillis: data.receivedAtMillis.present
+          ? data.receivedAtMillis.value
+          : this.receivedAtMillis,
+      addedToOperation: data.addedToOperation.present
+          ? data.addedToOperation.value
+          : this.addedToOperation,
       sender: data.sender.present ? data.sender.value : this.sender,
     );
   }
@@ -2939,7 +3848,15 @@ class InboundCaptureRow extends DataClass implements Insertable<InboundCaptureRo
   }
 
   @override
-  int get hashCode => Object.hash(uuid, source, dedupeKey, data, receivedAtMillis, addedToOperation, sender);
+  int get hashCode => Object.hash(
+    uuid,
+    source,
+    dedupeKey,
+    data,
+    receivedAtMillis,
+    addedToOperation,
+    sender,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3076,7 +3993,8 @@ class InboundCapturesCompanion extends UpdateCompanion<InboundCaptureRow> {
   }
 }
 
-class $PeerEventsTable extends PeerEvents with TableInfo<$PeerEventsTable, PeerEventRow> {
+class $PeerEventsTable extends PeerEvents
+    with TableInfo<$PeerEventsTable, PeerEventRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -3090,9 +4008,13 @@ class $PeerEventsTable extends PeerEvents with TableInfo<$PeerEventsTable, PeerE
     hasAutoIncrement: true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
   );
-  static const VerificationMeta _operationUuidMeta = const VerificationMeta('operationUuid');
+  static const VerificationMeta _operationUuidMeta = const VerificationMeta(
+    'operationUuid',
+  );
   @override
   late final GeneratedColumn<String> operationUuid = GeneratedColumn<String>(
     'operation_uuid',
@@ -3103,8 +4025,16 @@ class $PeerEventsTable extends PeerEvents with TableInfo<$PeerEventsTable, PeerE
   );
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   @override
-  late final GeneratedColumn<String> kind = GeneratedColumn<String>('kind', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _recordUuidMeta = const VerificationMeta('recordUuid');
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordUuidMeta = const VerificationMeta(
+    'recordUuid',
+  );
   @override
   late final GeneratedColumn<String> recordUuid = GeneratedColumn<String>(
     'record_uuid',
@@ -3113,7 +4043,9 @@ class $PeerEventsTable extends PeerEvents with TableInfo<$PeerEventsTable, PeerE
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta('updatedAtMillis');
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
     'updated_at_millis',
@@ -3124,41 +4056,81 @@ class $PeerEventsTable extends PeerEvents with TableInfo<$PeerEventsTable, PeerE
   );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
-  late final GeneratedColumn<String> data = GeneratedColumn<String>('data', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   @override
-  List<GeneratedColumn> get $columns => [seq, operationUuid, kind, recordUuid, updatedAtMillis, data];
+  List<GeneratedColumn> get $columns => [
+    seq,
+    operationUuid,
+    kind,
+    recordUuid,
+    updatedAtMillis,
+    data,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'peer_events';
   @override
-  VerificationContext validateIntegrity(Insertable<PeerEventRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<PeerEventRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('seq')) {
-      context.handle(_seqMeta, seq.isAcceptableOrUnknown(data['seq']!, _seqMeta));
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
     }
     if (data.containsKey('operation_uuid')) {
-      context.handle(_operationUuidMeta, operationUuid.isAcceptableOrUnknown(data['operation_uuid']!, _operationUuidMeta));
+      context.handle(
+        _operationUuidMeta,
+        operationUuid.isAcceptableOrUnknown(
+          data['operation_uuid']!,
+          _operationUuidMeta,
+        ),
+      );
     } else if (isInserting) {
       context.missing(_operationUuidMeta);
     }
     if (data.containsKey('kind')) {
-      context.handle(_kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
     if (data.containsKey('record_uuid')) {
-      context.handle(_recordUuidMeta, recordUuid.isAcceptableOrUnknown(data['record_uuid']!, _recordUuidMeta));
+      context.handle(
+        _recordUuidMeta,
+        recordUuid.isAcceptableOrUnknown(data['record_uuid']!, _recordUuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_recordUuidMeta);
     }
     if (data.containsKey('updated_at_millis')) {
-      context.handle(_updatedAtMillisMeta, updatedAtMillis.isAcceptableOrUnknown(data['updated_at_millis']!, _updatedAtMillisMeta));
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
     }
     if (data.containsKey('data')) {
-      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
     } else if (isInserting) {
       context.missing(_dataMeta);
     }
@@ -3171,12 +4143,30 @@ class $PeerEventsTable extends PeerEvents with TableInfo<$PeerEventsTable, PeerE
   PeerEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PeerEventRow(
-      seq: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}seq'])!,
-      operationUuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}operation_uuid'])!,
-      kind: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
-      recordUuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}record_uuid'])!,
-      updatedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at_millis']),
-      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data'])!,
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      operationUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_uuid'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      recordUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}record_uuid'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
     );
   }
 
@@ -3196,7 +4186,14 @@ class PeerEventRow extends DataClass implements Insertable<PeerEventRow> {
   final String recordUuid;
   final int? updatedAtMillis;
   final String data;
-  const PeerEventRow({required this.seq, required this.operationUuid, required this.kind, required this.recordUuid, this.updatedAtMillis, required this.data});
+  const PeerEventRow({
+    required this.seq,
+    required this.operationUuid,
+    required this.kind,
+    required this.recordUuid,
+    this.updatedAtMillis,
+    required this.data,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3217,12 +4214,17 @@ class PeerEventRow extends DataClass implements Insertable<PeerEventRow> {
       operationUuid: Value(operationUuid),
       kind: Value(kind),
       recordUuid: Value(recordUuid),
-      updatedAtMillis: updatedAtMillis == null && nullToAbsent ? const Value.absent() : Value(updatedAtMillis),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
       data: Value(data),
     );
   }
 
-  factory PeerEventRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory PeerEventRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PeerEventRow(
       seq: serializer.fromJson<int>(json['seq']),
@@ -3258,16 +4260,24 @@ class PeerEventRow extends DataClass implements Insertable<PeerEventRow> {
     operationUuid: operationUuid ?? this.operationUuid,
     kind: kind ?? this.kind,
     recordUuid: recordUuid ?? this.recordUuid,
-    updatedAtMillis: updatedAtMillis.present ? updatedAtMillis.value : this.updatedAtMillis,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
     data: data ?? this.data,
   );
   PeerEventRow copyWithCompanion(PeerEventsCompanion data) {
     return PeerEventRow(
       seq: data.seq.present ? data.seq.value : this.seq,
-      operationUuid: data.operationUuid.present ? data.operationUuid.value : this.operationUuid,
+      operationUuid: data.operationUuid.present
+          ? data.operationUuid.value
+          : this.operationUuid,
       kind: data.kind.present ? data.kind.value : this.kind,
-      recordUuid: data.recordUuid.present ? data.recordUuid.value : this.recordUuid,
-      updatedAtMillis: data.updatedAtMillis.present ? data.updatedAtMillis.value : this.updatedAtMillis,
+      recordUuid: data.recordUuid.present
+          ? data.recordUuid.value
+          : this.recordUuid,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
       data: data.data.present ? data.data.value : this.data,
     );
   }
@@ -3286,7 +4296,8 @@ class PeerEventRow extends DataClass implements Insertable<PeerEventRow> {
   }
 
   @override
-  int get hashCode => Object.hash(seq, operationUuid, kind, recordUuid, updatedAtMillis, data);
+  int get hashCode =>
+      Object.hash(seq, operationUuid, kind, recordUuid, updatedAtMillis, data);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3399,12 +4410,15 @@ class PeerEventsCompanion extends UpdateCompanion<PeerEventRow> {
   }
 }
 
-class $PeerCursorsTable extends PeerCursors with TableInfo<$PeerCursorsTable, PeerCursorRow> {
+class $PeerCursorsTable extends PeerCursors
+    with TableInfo<$PeerCursorsTable, PeerCursorRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $PeerCursorsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _peerDeviceIdMeta = const VerificationMeta('peerDeviceId');
+  static const VerificationMeta _peerDeviceIdMeta = const VerificationMeta(
+    'peerDeviceId',
+  );
   @override
   late final GeneratedColumn<String> peerDeviceId = GeneratedColumn<String>(
     'peer_device_id',
@@ -3413,7 +4427,9 @@ class $PeerCursorsTable extends PeerCursors with TableInfo<$PeerCursorsTable, Pe
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _operationUuidMeta = const VerificationMeta('operationUuid');
+  static const VerificationMeta _operationUuidMeta = const VerificationMeta(
+    'operationUuid',
+  );
   @override
   late final GeneratedColumn<String> operationUuid = GeneratedColumn<String>(
     'operation_uuid',
@@ -3422,7 +4438,9 @@ class $PeerCursorsTable extends PeerCursors with TableInfo<$PeerCursorsTable, Pe
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _lastAppliedSeqMeta = const VerificationMeta('lastAppliedSeq');
+  static const VerificationMeta _lastAppliedSeqMeta = const VerificationMeta(
+    'lastAppliedSeq',
+  );
   @override
   late final GeneratedColumn<int> lastAppliedSeq = GeneratedColumn<int>(
     'last_applied_seq',
@@ -3433,28 +4451,53 @@ class $PeerCursorsTable extends PeerCursors with TableInfo<$PeerCursorsTable, Pe
     defaultValue: const Constant(0),
   );
   @override
-  List<GeneratedColumn> get $columns => [peerDeviceId, operationUuid, lastAppliedSeq];
+  List<GeneratedColumn> get $columns => [
+    peerDeviceId,
+    operationUuid,
+    lastAppliedSeq,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'peer_cursors';
   @override
-  VerificationContext validateIntegrity(Insertable<PeerCursorRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<PeerCursorRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('peer_device_id')) {
-      context.handle(_peerDeviceIdMeta, peerDeviceId.isAcceptableOrUnknown(data['peer_device_id']!, _peerDeviceIdMeta));
+      context.handle(
+        _peerDeviceIdMeta,
+        peerDeviceId.isAcceptableOrUnknown(
+          data['peer_device_id']!,
+          _peerDeviceIdMeta,
+        ),
+      );
     } else if (isInserting) {
       context.missing(_peerDeviceIdMeta);
     }
     if (data.containsKey('operation_uuid')) {
-      context.handle(_operationUuidMeta, operationUuid.isAcceptableOrUnknown(data['operation_uuid']!, _operationUuidMeta));
+      context.handle(
+        _operationUuidMeta,
+        operationUuid.isAcceptableOrUnknown(
+          data['operation_uuid']!,
+          _operationUuidMeta,
+        ),
+      );
     } else if (isInserting) {
       context.missing(_operationUuidMeta);
     }
     if (data.containsKey('last_applied_seq')) {
-      context.handle(_lastAppliedSeqMeta, lastAppliedSeq.isAcceptableOrUnknown(data['last_applied_seq']!, _lastAppliedSeqMeta));
+      context.handle(
+        _lastAppliedSeqMeta,
+        lastAppliedSeq.isAcceptableOrUnknown(
+          data['last_applied_seq']!,
+          _lastAppliedSeqMeta,
+        ),
+      );
     }
     return context;
   }
@@ -3465,9 +4508,18 @@ class $PeerCursorsTable extends PeerCursors with TableInfo<$PeerCursorsTable, Pe
   PeerCursorRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PeerCursorRow(
-      peerDeviceId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}peer_device_id'])!,
-      operationUuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}operation_uuid'])!,
-      lastAppliedSeq: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_applied_seq'])!,
+      peerDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}peer_device_id'],
+      )!,
+      operationUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_uuid'],
+      )!,
+      lastAppliedSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_applied_seq'],
+      )!,
     );
   }
 
@@ -3481,7 +4533,11 @@ class PeerCursorRow extends DataClass implements Insertable<PeerCursorRow> {
   final String peerDeviceId;
   final String operationUuid;
   final int lastAppliedSeq;
-  const PeerCursorRow({required this.peerDeviceId, required this.operationUuid, required this.lastAppliedSeq});
+  const PeerCursorRow({
+    required this.peerDeviceId,
+    required this.operationUuid,
+    required this.lastAppliedSeq,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3492,10 +4548,17 @@ class PeerCursorRow extends DataClass implements Insertable<PeerCursorRow> {
   }
 
   PeerCursorsCompanion toCompanion(bool nullToAbsent) {
-    return PeerCursorsCompanion(peerDeviceId: Value(peerDeviceId), operationUuid: Value(operationUuid), lastAppliedSeq: Value(lastAppliedSeq));
+    return PeerCursorsCompanion(
+      peerDeviceId: Value(peerDeviceId),
+      operationUuid: Value(operationUuid),
+      lastAppliedSeq: Value(lastAppliedSeq),
+    );
   }
 
-  factory PeerCursorRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory PeerCursorRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PeerCursorRow(
       peerDeviceId: serializer.fromJson<String>(json['peerDeviceId']),
@@ -3513,16 +4576,26 @@ class PeerCursorRow extends DataClass implements Insertable<PeerCursorRow> {
     };
   }
 
-  PeerCursorRow copyWith({String? peerDeviceId, String? operationUuid, int? lastAppliedSeq}) => PeerCursorRow(
+  PeerCursorRow copyWith({
+    String? peerDeviceId,
+    String? operationUuid,
+    int? lastAppliedSeq,
+  }) => PeerCursorRow(
     peerDeviceId: peerDeviceId ?? this.peerDeviceId,
     operationUuid: operationUuid ?? this.operationUuid,
     lastAppliedSeq: lastAppliedSeq ?? this.lastAppliedSeq,
   );
   PeerCursorRow copyWithCompanion(PeerCursorsCompanion data) {
     return PeerCursorRow(
-      peerDeviceId: data.peerDeviceId.present ? data.peerDeviceId.value : this.peerDeviceId,
-      operationUuid: data.operationUuid.present ? data.operationUuid.value : this.operationUuid,
-      lastAppliedSeq: data.lastAppliedSeq.present ? data.lastAppliedSeq.value : this.lastAppliedSeq,
+      peerDeviceId: data.peerDeviceId.present
+          ? data.peerDeviceId.value
+          : this.peerDeviceId,
+      operationUuid: data.operationUuid.present
+          ? data.operationUuid.value
+          : this.operationUuid,
+      lastAppliedSeq: data.lastAppliedSeq.present
+          ? data.lastAppliedSeq.value
+          : this.lastAppliedSeq,
     );
   }
 
@@ -3579,7 +4652,12 @@ class PeerCursorsCompanion extends UpdateCompanion<PeerCursorRow> {
     });
   }
 
-  PeerCursorsCompanion copyWith({Value<String>? peerDeviceId, Value<String>? operationUuid, Value<int>? lastAppliedSeq, Value<int>? rowid}) {
+  PeerCursorsCompanion copyWith({
+    Value<String>? peerDeviceId,
+    Value<String>? operationUuid,
+    Value<int>? lastAppliedSeq,
+    Value<int>? rowid,
+  }) {
     return PeerCursorsCompanion(
       peerDeviceId: peerDeviceId ?? this.peerDeviceId,
       operationUuid: operationUuid ?? this.operationUuid,
@@ -3618,12 +4696,15 @@ class PeerCursorsCompanion extends UpdateCompanion<PeerCursorRow> {
   }
 }
 
-class $PeerTrustTable extends PeerTrust with TableInfo<$PeerTrustTable, PeerTrustRow> {
+class $PeerTrustTable extends PeerTrust
+    with TableInfo<$PeerTrustTable, PeerTrustRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $PeerTrustTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _peerDeviceIdMeta = const VerificationMeta('peerDeviceId');
+  static const VerificationMeta _peerDeviceIdMeta = const VerificationMeta(
+    'peerDeviceId',
+  );
   @override
   late final GeneratedColumn<String> peerDeviceId = GeneratedColumn<String>(
     'peer_device_id',
@@ -3634,8 +4715,16 @@ class $PeerTrustTable extends PeerTrust with TableInfo<$PeerTrustTable, PeerTrus
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>('name', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _pairedAtMillisMeta = const VerificationMeta('pairedAtMillis');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pairedAtMillisMeta = const VerificationMeta(
+    'pairedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> pairedAtMillis = GeneratedColumn<int>(
     'paired_at_millis',
@@ -3644,7 +4733,9 @@ class $PeerTrustTable extends PeerTrust with TableInfo<$PeerTrustTable, PeerTrus
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _lastSeenAtMillisMeta = const VerificationMeta('lastSeenAtMillis');
+  static const VerificationMeta _lastSeenAtMillisMeta = const VerificationMeta(
+    'lastSeenAtMillis',
+  );
   @override
   late final GeneratedColumn<int> lastSeenAtMillis = GeneratedColumn<int>(
     'last_seen_at_millis',
@@ -3654,33 +4745,62 @@ class $PeerTrustTable extends PeerTrust with TableInfo<$PeerTrustTable, PeerTrus
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [peerDeviceId, name, pairedAtMillis, lastSeenAtMillis];
+  List<GeneratedColumn> get $columns => [
+    peerDeviceId,
+    name,
+    pairedAtMillis,
+    lastSeenAtMillis,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'peer_trust';
   @override
-  VerificationContext validateIntegrity(Insertable<PeerTrustRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<PeerTrustRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('peer_device_id')) {
-      context.handle(_peerDeviceIdMeta, peerDeviceId.isAcceptableOrUnknown(data['peer_device_id']!, _peerDeviceIdMeta));
+      context.handle(
+        _peerDeviceIdMeta,
+        peerDeviceId.isAcceptableOrUnknown(
+          data['peer_device_id']!,
+          _peerDeviceIdMeta,
+        ),
+      );
     } else if (isInserting) {
       context.missing(_peerDeviceIdMeta);
     }
     if (data.containsKey('name')) {
-      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('paired_at_millis')) {
-      context.handle(_pairedAtMillisMeta, pairedAtMillis.isAcceptableOrUnknown(data['paired_at_millis']!, _pairedAtMillisMeta));
+      context.handle(
+        _pairedAtMillisMeta,
+        pairedAtMillis.isAcceptableOrUnknown(
+          data['paired_at_millis']!,
+          _pairedAtMillisMeta,
+        ),
+      );
     } else if (isInserting) {
       context.missing(_pairedAtMillisMeta);
     }
     if (data.containsKey('last_seen_at_millis')) {
-      context.handle(_lastSeenAtMillisMeta, lastSeenAtMillis.isAcceptableOrUnknown(data['last_seen_at_millis']!, _lastSeenAtMillisMeta));
+      context.handle(
+        _lastSeenAtMillisMeta,
+        lastSeenAtMillis.isAcceptableOrUnknown(
+          data['last_seen_at_millis']!,
+          _lastSeenAtMillisMeta,
+        ),
+      );
     }
     return context;
   }
@@ -3691,10 +4811,22 @@ class $PeerTrustTable extends PeerTrust with TableInfo<$PeerTrustTable, PeerTrus
   PeerTrustRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PeerTrustRow(
-      peerDeviceId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}peer_device_id'])!,
-      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      pairedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}paired_at_millis'])!,
-      lastSeenAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_seen_at_millis']),
+      peerDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}peer_device_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      pairedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paired_at_millis'],
+      )!,
+      lastSeenAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_seen_at_millis'],
+      ),
     );
   }
 
@@ -3709,7 +4841,12 @@ class PeerTrustRow extends DataClass implements Insertable<PeerTrustRow> {
   final String name;
   final int pairedAtMillis;
   final int? lastSeenAtMillis;
-  const PeerTrustRow({required this.peerDeviceId, required this.name, required this.pairedAtMillis, this.lastSeenAtMillis});
+  const PeerTrustRow({
+    required this.peerDeviceId,
+    required this.name,
+    required this.pairedAtMillis,
+    this.lastSeenAtMillis,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3727,11 +4864,16 @@ class PeerTrustRow extends DataClass implements Insertable<PeerTrustRow> {
       peerDeviceId: Value(peerDeviceId),
       name: Value(name),
       pairedAtMillis: Value(pairedAtMillis),
-      lastSeenAtMillis: lastSeenAtMillis == null && nullToAbsent ? const Value.absent() : Value(lastSeenAtMillis),
+      lastSeenAtMillis: lastSeenAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSeenAtMillis),
     );
   }
 
-  factory PeerTrustRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory PeerTrustRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PeerTrustRow(
       peerDeviceId: serializer.fromJson<String>(json['peerDeviceId']),
@@ -3751,18 +4893,31 @@ class PeerTrustRow extends DataClass implements Insertable<PeerTrustRow> {
     };
   }
 
-  PeerTrustRow copyWith({String? peerDeviceId, String? name, int? pairedAtMillis, Value<int?> lastSeenAtMillis = const Value.absent()}) => PeerTrustRow(
+  PeerTrustRow copyWith({
+    String? peerDeviceId,
+    String? name,
+    int? pairedAtMillis,
+    Value<int?> lastSeenAtMillis = const Value.absent(),
+  }) => PeerTrustRow(
     peerDeviceId: peerDeviceId ?? this.peerDeviceId,
     name: name ?? this.name,
     pairedAtMillis: pairedAtMillis ?? this.pairedAtMillis,
-    lastSeenAtMillis: lastSeenAtMillis.present ? lastSeenAtMillis.value : this.lastSeenAtMillis,
+    lastSeenAtMillis: lastSeenAtMillis.present
+        ? lastSeenAtMillis.value
+        : this.lastSeenAtMillis,
   );
   PeerTrustRow copyWithCompanion(PeerTrustCompanion data) {
     return PeerTrustRow(
-      peerDeviceId: data.peerDeviceId.present ? data.peerDeviceId.value : this.peerDeviceId,
+      peerDeviceId: data.peerDeviceId.present
+          ? data.peerDeviceId.value
+          : this.peerDeviceId,
       name: data.name.present ? data.name.value : this.name,
-      pairedAtMillis: data.pairedAtMillis.present ? data.pairedAtMillis.value : this.pairedAtMillis,
-      lastSeenAtMillis: data.lastSeenAtMillis.present ? data.lastSeenAtMillis.value : this.lastSeenAtMillis,
+      pairedAtMillis: data.pairedAtMillis.present
+          ? data.pairedAtMillis.value
+          : this.pairedAtMillis,
+      lastSeenAtMillis: data.lastSeenAtMillis.present
+          ? data.lastSeenAtMillis.value
+          : this.lastSeenAtMillis,
     );
   }
 
@@ -3778,7 +4933,8 @@ class PeerTrustRow extends DataClass implements Insertable<PeerTrustRow> {
   }
 
   @override
-  int get hashCode => Object.hash(peerDeviceId, name, pairedAtMillis, lastSeenAtMillis);
+  int get hashCode =>
+      Object.hash(peerDeviceId, name, pairedAtMillis, lastSeenAtMillis);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3884,14 +5040,36 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, ClaimRow> {
   $ClaimsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>('uuid', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _programMeta = const VerificationMeta('program');
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _programMeta = const VerificationMeta(
+    'program',
+  );
   @override
-  late final GeneratedColumn<String> program = GeneratedColumn<String>('program', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> program = GeneratedColumn<String>(
+    'program',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _holderMeta = const VerificationMeta('holder');
   @override
-  late final GeneratedColumn<String> holder = GeneratedColumn<String>('holder', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _editionMeta = const VerificationMeta('edition');
+  late final GeneratedColumn<String> holder = GeneratedColumn<String>(
+    'holder',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editionMeta = const VerificationMeta(
+    'edition',
+  );
   @override
   late final GeneratedColumn<String> edition = GeneratedColumn<String>(
     'edition',
@@ -3903,25 +5081,69 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, ClaimRow> {
   );
   static const VerificationMeta _refMeta = const VerificationMeta('ref');
   @override
-  late final GeneratedColumn<String> ref = GeneratedColumn<String>('ref', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> ref = GeneratedColumn<String>(
+    'ref',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _bandMeta = const VerificationMeta('band');
   @override
-  late final GeneratedColumn<String> band = GeneratedColumn<String>('band', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  late final GeneratedColumn<String> band = GeneratedColumn<String>(
+    'band',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _modeMeta = const VerificationMeta('mode');
   @override
-  late final GeneratedColumn<String> mode = GeneratedColumn<String>('mode', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
-  late final GeneratedColumn<String> source = GeneratedColumn<String>('source', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _levelMeta = const VerificationMeta('level');
   @override
-  late final GeneratedColumn<String> level = GeneratedColumn<String>('level', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _atMillisMeta = const VerificationMeta('atMillis');
+  late final GeneratedColumn<String> level = GeneratedColumn<String>(
+    'level',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMillisMeta = const VerificationMeta(
+    'atMillis',
+  );
   @override
-  late final GeneratedColumn<int> atMillis = GeneratedColumn<int>('at_millis', aliasedName, true, type: DriftSqlType.int, requiredDuringInsert: false);
+  late final GeneratedColumn<int> atMillis = GeneratedColumn<int>(
+    'at_millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _qsoMeta = const VerificationMeta('qso');
   @override
-  late final GeneratedColumn<String> qso = GeneratedColumn<String>('qso', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  late final GeneratedColumn<String> qso = GeneratedColumn<String>(
+    'qso',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
   late final GeneratedColumn<String> data = GeneratedColumn<String>(
@@ -3932,9 +5154,17 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, ClaimRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
-  static const VerificationMeta _versionMeta = const VerificationMeta('version');
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
   @override
-  late final GeneratedColumn<int> version = GeneratedColumn<int>('version', aliasedName, false, type: DriftSqlType.int, requiredDuringInsert: true);
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _epochMeta = const VerificationMeta('epoch');
   @override
   late final GeneratedColumn<int> epoch = GeneratedColumn<int>(
@@ -3945,7 +5175,9 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, ClaimRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
   @override
   late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
     'deleted',
@@ -3953,7 +5185,9 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, ClaimRow> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
@@ -3964,10 +5198,14 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, ClaimRow> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("synced" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta('updatedAtMillis');
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
     'updated_at_millis',
@@ -4002,73 +5240,130 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, ClaimRow> {
   String get actualTableName => $name;
   static const String $name = 'claims';
   @override
-  VerificationContext validateIntegrity(Insertable<ClaimRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<ClaimRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('uuid')) {
-      context.handle(_uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
     if (data.containsKey('program')) {
-      context.handle(_programMeta, program.isAcceptableOrUnknown(data['program']!, _programMeta));
+      context.handle(
+        _programMeta,
+        program.isAcceptableOrUnknown(data['program']!, _programMeta),
+      );
     } else if (isInserting) {
       context.missing(_programMeta);
     }
     if (data.containsKey('holder')) {
-      context.handle(_holderMeta, holder.isAcceptableOrUnknown(data['holder']!, _holderMeta));
+      context.handle(
+        _holderMeta,
+        holder.isAcceptableOrUnknown(data['holder']!, _holderMeta),
+      );
     } else if (isInserting) {
       context.missing(_holderMeta);
     }
     if (data.containsKey('edition')) {
-      context.handle(_editionMeta, edition.isAcceptableOrUnknown(data['edition']!, _editionMeta));
+      context.handle(
+        _editionMeta,
+        edition.isAcceptableOrUnknown(data['edition']!, _editionMeta),
+      );
     }
     if (data.containsKey('ref')) {
-      context.handle(_refMeta, ref.isAcceptableOrUnknown(data['ref']!, _refMeta));
+      context.handle(
+        _refMeta,
+        ref.isAcceptableOrUnknown(data['ref']!, _refMeta),
+      );
     } else if (isInserting) {
       context.missing(_refMeta);
     }
     if (data.containsKey('band')) {
-      context.handle(_bandMeta, band.isAcceptableOrUnknown(data['band']!, _bandMeta));
+      context.handle(
+        _bandMeta,
+        band.isAcceptableOrUnknown(data['band']!, _bandMeta),
+      );
     }
     if (data.containsKey('mode')) {
-      context.handle(_modeMeta, mode.isAcceptableOrUnknown(data['mode']!, _modeMeta));
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
     }
     if (data.containsKey('source')) {
-      context.handle(_sourceMeta, source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
     } else if (isInserting) {
       context.missing(_sourceMeta);
     }
     if (data.containsKey('level')) {
-      context.handle(_levelMeta, level.isAcceptableOrUnknown(data['level']!, _levelMeta));
+      context.handle(
+        _levelMeta,
+        level.isAcceptableOrUnknown(data['level']!, _levelMeta),
+      );
     } else if (isInserting) {
       context.missing(_levelMeta);
     }
     if (data.containsKey('at_millis')) {
-      context.handle(_atMillisMeta, atMillis.isAcceptableOrUnknown(data['at_millis']!, _atMillisMeta));
+      context.handle(
+        _atMillisMeta,
+        atMillis.isAcceptableOrUnknown(data['at_millis']!, _atMillisMeta),
+      );
     }
     if (data.containsKey('qso')) {
-      context.handle(_qsoMeta, qso.isAcceptableOrUnknown(data['qso']!, _qsoMeta));
+      context.handle(
+        _qsoMeta,
+        qso.isAcceptableOrUnknown(data['qso']!, _qsoMeta),
+      );
     }
     if (data.containsKey('data')) {
-      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
     }
     if (data.containsKey('version')) {
-      context.handle(_versionMeta, version.isAcceptableOrUnknown(data['version']!, _versionMeta));
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
     } else if (isInserting) {
       context.missing(_versionMeta);
     }
     if (data.containsKey('epoch')) {
-      context.handle(_epochMeta, epoch.isAcceptableOrUnknown(data['epoch']!, _epochMeta));
+      context.handle(
+        _epochMeta,
+        epoch.isAcceptableOrUnknown(data['epoch']!, _epochMeta),
+      );
     }
     if (data.containsKey('deleted')) {
-      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
     }
     if (data.containsKey('synced')) {
-      context.handle(_syncedMeta, synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta));
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
     }
     if (data.containsKey('updated_at_millis')) {
-      context.handle(_updatedAtMillisMeta, updatedAtMillis.isAcceptableOrUnknown(data['updated_at_millis']!, _updatedAtMillisMeta));
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
     }
     return context;
   }
@@ -4079,23 +5374,74 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, ClaimRow> {
   ClaimRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ClaimRow(
-      uuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      program: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}program'])!,
-      holder: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}holder'])!,
-      edition: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}edition'])!,
-      ref: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}ref'])!,
-      band: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}band']),
-      mode: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}mode']),
-      source: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source'])!,
-      level: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}level'])!,
-      atMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}at_millis']),
-      qso: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}qso']),
-      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data'])!,
-      version: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}version'])!,
-      epoch: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}epoch'])!,
-      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
-      synced: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}synced'])!,
-      updatedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at_millis']),
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      program: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}program'],
+      )!,
+      holder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}holder'],
+      )!,
+      edition: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edition'],
+      )!,
+      ref: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ref'],
+      )!,
+      band: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}band'],
+      ),
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      level: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}level'],
+      )!,
+      atMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at_millis'],
+      ),
+      qso: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}qso'],
+      ),
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      epoch: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}epoch'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
     );
   }
 
@@ -4206,18 +5552,25 @@ class ClaimRow extends DataClass implements Insertable<ClaimRow> {
       mode: mode == null && nullToAbsent ? const Value.absent() : Value(mode),
       source: Value(source),
       level: Value(level),
-      atMillis: atMillis == null && nullToAbsent ? const Value.absent() : Value(atMillis),
+      atMillis: atMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atMillis),
       qso: qso == null && nullToAbsent ? const Value.absent() : Value(qso),
       data: Value(data),
       version: Value(version),
       epoch: Value(epoch),
       deleted: Value(deleted),
       synced: Value(synced),
-      updatedAtMillis: updatedAtMillis == null && nullToAbsent ? const Value.absent() : Value(updatedAtMillis),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
     );
   }
 
-  factory ClaimRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory ClaimRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ClaimRow(
       uuid: serializer.fromJson<String>(json['uuid']),
@@ -4298,7 +5651,9 @@ class ClaimRow extends DataClass implements Insertable<ClaimRow> {
     epoch: epoch ?? this.epoch,
     deleted: deleted ?? this.deleted,
     synced: synced ?? this.synced,
-    updatedAtMillis: updatedAtMillis.present ? updatedAtMillis.value : this.updatedAtMillis,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
   );
   ClaimRow copyWithCompanion(ClaimsCompanion data) {
     return ClaimRow(
@@ -4318,7 +5673,9 @@ class ClaimRow extends DataClass implements Insertable<ClaimRow> {
       epoch: data.epoch.present ? data.epoch.value : this.epoch,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       synced: data.synced.present ? data.synced.value : this.synced,
-      updatedAtMillis: data.updatedAtMillis.present ? data.updatedAtMillis.value : this.updatedAtMillis,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
     );
   }
 
@@ -4347,8 +5704,25 @@ class ClaimRow extends DataClass implements Insertable<ClaimRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(uuid, program, holder, edition, ref, band, mode, source, level, atMillis, qso, data, version, epoch, deleted, synced, updatedAtMillis);
+  int get hashCode => Object.hash(
+    uuid,
+    program,
+    holder,
+    edition,
+    ref,
+    band,
+    mode,
+    source,
+    level,
+    atMillis,
+    qso,
+    data,
+    version,
+    epoch,
+    deleted,
+    synced,
+    updatedAtMillis,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4607,17 +5981,30 @@ class ClaimsCompanion extends UpdateCompanion<ClaimRow> {
   }
 }
 
-class $ReviewSetsTable extends ReviewSets with TableInfo<$ReviewSetsTable, ReviewSetRow> {
+class $ReviewSetsTable extends ReviewSets
+    with TableInfo<$ReviewSetsTable, ReviewSetRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ReviewSetsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>('uuid', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
-  late final GeneratedColumn<String> source = GeneratedColumn<String>('source', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
   late final GeneratedColumn<String> data = GeneratedColumn<String>(
@@ -4628,7 +6015,9 @@ class $ReviewSetsTable extends ReviewSets with TableInfo<$ReviewSetsTable, Revie
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
-  static const VerificationMeta _expiresAtMillisMeta = const VerificationMeta('expiresAtMillis');
+  static const VerificationMeta _expiresAtMillisMeta = const VerificationMeta(
+    'expiresAtMillis',
+  );
   @override
   late final GeneratedColumn<int> expiresAtMillis = GeneratedColumn<int>(
     'expires_at_millis',
@@ -4637,7 +6026,9 @@ class $ReviewSetsTable extends ReviewSets with TableInfo<$ReviewSetsTable, Revie
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
   @override
   late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
     'deleted',
@@ -4645,7 +6036,9 @@ class $ReviewSetsTable extends ReviewSets with TableInfo<$ReviewSetsTable, Revie
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
@@ -4656,10 +6049,14 @@ class $ReviewSetsTable extends ReviewSets with TableInfo<$ReviewSetsTable, Revie
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("synced" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta('updatedAtMillis');
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
     'updated_at_millis',
@@ -4669,40 +6066,78 @@ class $ReviewSetsTable extends ReviewSets with TableInfo<$ReviewSetsTable, Revie
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [uuid, source, data, expiresAtMillis, deleted, synced, updatedAtMillis];
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    source,
+    data,
+    expiresAtMillis,
+    deleted,
+    synced,
+    updatedAtMillis,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'review_sets';
   @override
-  VerificationContext validateIntegrity(Insertable<ReviewSetRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<ReviewSetRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('uuid')) {
-      context.handle(_uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
     if (data.containsKey('source')) {
-      context.handle(_sourceMeta, source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
     } else if (isInserting) {
       context.missing(_sourceMeta);
     }
     if (data.containsKey('data')) {
-      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
     }
     if (data.containsKey('expires_at_millis')) {
-      context.handle(_expiresAtMillisMeta, expiresAtMillis.isAcceptableOrUnknown(data['expires_at_millis']!, _expiresAtMillisMeta));
+      context.handle(
+        _expiresAtMillisMeta,
+        expiresAtMillis.isAcceptableOrUnknown(
+          data['expires_at_millis']!,
+          _expiresAtMillisMeta,
+        ),
+      );
     }
     if (data.containsKey('deleted')) {
-      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
     }
     if (data.containsKey('synced')) {
-      context.handle(_syncedMeta, synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta));
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
     }
     if (data.containsKey('updated_at_millis')) {
-      context.handle(_updatedAtMillisMeta, updatedAtMillis.isAcceptableOrUnknown(data['updated_at_millis']!, _updatedAtMillisMeta));
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
     }
     return context;
   }
@@ -4713,13 +6148,34 @@ class $ReviewSetsTable extends ReviewSets with TableInfo<$ReviewSetsTable, Revie
   ReviewSetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ReviewSetRow(
-      uuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      source: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source'])!,
-      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data'])!,
-      expiresAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}expires_at_millis']),
-      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
-      synced: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}synced'])!,
-      updatedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at_millis']),
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      expiresAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expires_at_millis'],
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
     );
   }
 
@@ -4770,14 +6226,21 @@ class ReviewSetRow extends DataClass implements Insertable<ReviewSetRow> {
       uuid: Value(uuid),
       source: Value(source),
       data: Value(data),
-      expiresAtMillis: expiresAtMillis == null && nullToAbsent ? const Value.absent() : Value(expiresAtMillis),
+      expiresAtMillis: expiresAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiresAtMillis),
       deleted: Value(deleted),
       synced: Value(synced),
-      updatedAtMillis: updatedAtMillis == null && nullToAbsent ? const Value.absent() : Value(updatedAtMillis),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
     );
   }
 
-  factory ReviewSetRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory ReviewSetRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ReviewSetRow(
       uuid: serializer.fromJson<String>(json['uuid']),
@@ -4815,20 +6278,28 @@ class ReviewSetRow extends DataClass implements Insertable<ReviewSetRow> {
     uuid: uuid ?? this.uuid,
     source: source ?? this.source,
     data: data ?? this.data,
-    expiresAtMillis: expiresAtMillis.present ? expiresAtMillis.value : this.expiresAtMillis,
+    expiresAtMillis: expiresAtMillis.present
+        ? expiresAtMillis.value
+        : this.expiresAtMillis,
     deleted: deleted ?? this.deleted,
     synced: synced ?? this.synced,
-    updatedAtMillis: updatedAtMillis.present ? updatedAtMillis.value : this.updatedAtMillis,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
   );
   ReviewSetRow copyWithCompanion(ReviewSetsCompanion data) {
     return ReviewSetRow(
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       source: data.source.present ? data.source.value : this.source,
       data: data.data.present ? data.data.value : this.data,
-      expiresAtMillis: data.expiresAtMillis.present ? data.expiresAtMillis.value : this.expiresAtMillis,
+      expiresAtMillis: data.expiresAtMillis.present
+          ? data.expiresAtMillis.value
+          : this.expiresAtMillis,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       synced: data.synced.present ? data.synced.value : this.synced,
-      updatedAtMillis: data.updatedAtMillis.present ? data.updatedAtMillis.value : this.updatedAtMillis,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
     );
   }
 
@@ -4847,7 +6318,15 @@ class ReviewSetRow extends DataClass implements Insertable<ReviewSetRow> {
   }
 
   @override
-  int get hashCode => Object.hash(uuid, source, data, expiresAtMillis, deleted, synced, updatedAtMillis);
+  int get hashCode => Object.hash(
+    uuid,
+    source,
+    data,
+    expiresAtMillis,
+    deleted,
+    synced,
+    updatedAtMillis,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4981,27 +6460,64 @@ class ReviewSetsCompanion extends UpdateCompanion<ReviewSetRow> {
   }
 }
 
-class $ImportFilesTable extends ImportFiles with TableInfo<$ImportFilesTable, ImportFileRow> {
+class $ImportFilesTable extends ImportFiles
+    with TableInfo<$ImportFilesTable, ImportFileRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ImportFilesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>('uuid', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _filenameMeta = const VerificationMeta('filename');
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _filenameMeta = const VerificationMeta(
+    'filename',
+  );
   @override
-  late final GeneratedColumn<String> filename = GeneratedColumn<String>('filename', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> filename = GeneratedColumn<String>(
+    'filename',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _formatMeta = const VerificationMeta('format');
   @override
-  late final GeneratedColumn<String> format = GeneratedColumn<String>('format', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> format = GeneratedColumn<String>(
+    'format',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
   @override
-  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>('sha256', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _byteSizeMeta = const VerificationMeta('byteSize');
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _byteSizeMeta = const VerificationMeta(
+    'byteSize',
+  );
   @override
-  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>('byte_size', aliasedName, false, type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _headerRawMeta = const VerificationMeta('headerRaw');
+  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>(
+    'byte_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _headerRawMeta = const VerificationMeta(
+    'headerRaw',
+  );
   @override
   late final GeneratedColumn<Uint8List> headerRaw = GeneratedColumn<Uint8List>(
     'header_raw',
@@ -5010,7 +6526,9 @@ class $ImportFilesTable extends ImportFiles with TableInfo<$ImportFilesTable, Im
     type: DriftSqlType.blob,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _trailerRawMeta = const VerificationMeta('trailerRaw');
+  static const VerificationMeta _trailerRawMeta = const VerificationMeta(
+    'trailerRaw',
+  );
   @override
   late final GeneratedColumn<Uint8List> trailerRaw = GeneratedColumn<Uint8List>(
     'trailer_raw',
@@ -5019,7 +6537,9 @@ class $ImportFilesTable extends ImportFiles with TableInfo<$ImportFilesTable, Im
     type: DriftSqlType.blob,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _headersMeta = const VerificationMeta('headers');
+  static const VerificationMeta _headersMeta = const VerificationMeta(
+    'headers',
+  );
   @override
   late final GeneratedColumn<String> headers = GeneratedColumn<String>(
     'headers',
@@ -5031,8 +6551,16 @@ class $ImportFilesTable extends ImportFiles with TableInfo<$ImportFilesTable, Im
   );
   static const VerificationMeta _deviceMeta = const VerificationMeta('device');
   @override
-  late final GeneratedColumn<String> device = GeneratedColumn<String>('device', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _importedAtMillisMeta = const VerificationMeta('importedAtMillis');
+  late final GeneratedColumn<String> device = GeneratedColumn<String>(
+    'device',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _importedAtMillisMeta = const VerificationMeta(
+    'importedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> importedAtMillis = GeneratedColumn<int>(
     'imported_at_millis',
@@ -5051,7 +6579,9 @@ class $ImportFilesTable extends ImportFiles with TableInfo<$ImportFilesTable, Im
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
-  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
   @override
   late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
     'deleted',
@@ -5059,7 +6589,9 @@ class $ImportFilesTable extends ImportFiles with TableInfo<$ImportFilesTable, Im
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
@@ -5070,10 +6602,14 @@ class $ImportFilesTable extends ImportFiles with TableInfo<$ImportFilesTable, Im
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("synced" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta('updatedAtMillis');
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
     'updated_at_millis',
@@ -5105,62 +6641,113 @@ class $ImportFilesTable extends ImportFiles with TableInfo<$ImportFilesTable, Im
   String get actualTableName => $name;
   static const String $name = 'import_files';
   @override
-  VerificationContext validateIntegrity(Insertable<ImportFileRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<ImportFileRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('uuid')) {
-      context.handle(_uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
     if (data.containsKey('filename')) {
-      context.handle(_filenameMeta, filename.isAcceptableOrUnknown(data['filename']!, _filenameMeta));
+      context.handle(
+        _filenameMeta,
+        filename.isAcceptableOrUnknown(data['filename']!, _filenameMeta),
+      );
     } else if (isInserting) {
       context.missing(_filenameMeta);
     }
     if (data.containsKey('format')) {
-      context.handle(_formatMeta, format.isAcceptableOrUnknown(data['format']!, _formatMeta));
+      context.handle(
+        _formatMeta,
+        format.isAcceptableOrUnknown(data['format']!, _formatMeta),
+      );
     } else if (isInserting) {
       context.missing(_formatMeta);
     }
     if (data.containsKey('sha256')) {
-      context.handle(_sha256Meta, sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta));
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
     } else if (isInserting) {
       context.missing(_sha256Meta);
     }
     if (data.containsKey('byte_size')) {
-      context.handle(_byteSizeMeta, byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta));
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
     } else if (isInserting) {
       context.missing(_byteSizeMeta);
     }
     if (data.containsKey('header_raw')) {
-      context.handle(_headerRawMeta, headerRaw.isAcceptableOrUnknown(data['header_raw']!, _headerRawMeta));
+      context.handle(
+        _headerRawMeta,
+        headerRaw.isAcceptableOrUnknown(data['header_raw']!, _headerRawMeta),
+      );
     }
     if (data.containsKey('trailer_raw')) {
-      context.handle(_trailerRawMeta, trailerRaw.isAcceptableOrUnknown(data['trailer_raw']!, _trailerRawMeta));
+      context.handle(
+        _trailerRawMeta,
+        trailerRaw.isAcceptableOrUnknown(data['trailer_raw']!, _trailerRawMeta),
+      );
     }
     if (data.containsKey('headers')) {
-      context.handle(_headersMeta, headers.isAcceptableOrUnknown(data['headers']!, _headersMeta));
+      context.handle(
+        _headersMeta,
+        headers.isAcceptableOrUnknown(data['headers']!, _headersMeta),
+      );
     }
     if (data.containsKey('device')) {
-      context.handle(_deviceMeta, device.isAcceptableOrUnknown(data['device']!, _deviceMeta));
+      context.handle(
+        _deviceMeta,
+        device.isAcceptableOrUnknown(data['device']!, _deviceMeta),
+      );
     }
     if (data.containsKey('imported_at_millis')) {
-      context.handle(_importedAtMillisMeta, importedAtMillis.isAcceptableOrUnknown(data['imported_at_millis']!, _importedAtMillisMeta));
+      context.handle(
+        _importedAtMillisMeta,
+        importedAtMillis.isAcceptableOrUnknown(
+          data['imported_at_millis']!,
+          _importedAtMillisMeta,
+        ),
+      );
     } else if (isInserting) {
       context.missing(_importedAtMillisMeta);
     }
     if (data.containsKey('counts')) {
-      context.handle(_countsMeta, counts.isAcceptableOrUnknown(data['counts']!, _countsMeta));
+      context.handle(
+        _countsMeta,
+        counts.isAcceptableOrUnknown(data['counts']!, _countsMeta),
+      );
     }
     if (data.containsKey('deleted')) {
-      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
     }
     if (data.containsKey('synced')) {
-      context.handle(_syncedMeta, synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta));
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
     }
     if (data.containsKey('updated_at_millis')) {
-      context.handle(_updatedAtMillisMeta, updatedAtMillis.isAcceptableOrUnknown(data['updated_at_millis']!, _updatedAtMillisMeta));
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
     }
     return context;
   }
@@ -5171,20 +6758,62 @@ class $ImportFilesTable extends ImportFiles with TableInfo<$ImportFilesTable, Im
   ImportFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ImportFileRow(
-      uuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      filename: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}filename'])!,
-      format: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}format'])!,
-      sha256: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sha256'])!,
-      byteSize: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}byte_size'])!,
-      headerRaw: attachedDatabase.typeMapping.read(DriftSqlType.blob, data['${effectivePrefix}header_raw']),
-      trailerRaw: attachedDatabase.typeMapping.read(DriftSqlType.blob, data['${effectivePrefix}trailer_raw']),
-      headers: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}headers'])!,
-      device: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}device']),
-      importedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}imported_at_millis'])!,
-      counts: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}counts'])!,
-      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
-      synced: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}synced'])!,
-      updatedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at_millis']),
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      filename: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}filename'],
+      )!,
+      format: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}format'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      )!,
+      headerRaw: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}header_raw'],
+      ),
+      trailerRaw: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}trailer_raw'],
+      ),
+      headers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}headers'],
+      )!,
+      device: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device'],
+      ),
+      importedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}imported_at_millis'],
+      )!,
+      counts: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}counts'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
     );
   }
 
@@ -5282,19 +6911,30 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
       format: Value(format),
       sha256: Value(sha256),
       byteSize: Value(byteSize),
-      headerRaw: headerRaw == null && nullToAbsent ? const Value.absent() : Value(headerRaw),
-      trailerRaw: trailerRaw == null && nullToAbsent ? const Value.absent() : Value(trailerRaw),
+      headerRaw: headerRaw == null && nullToAbsent
+          ? const Value.absent()
+          : Value(headerRaw),
+      trailerRaw: trailerRaw == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trailerRaw),
       headers: Value(headers),
-      device: device == null && nullToAbsent ? const Value.absent() : Value(device),
+      device: device == null && nullToAbsent
+          ? const Value.absent()
+          : Value(device),
       importedAtMillis: Value(importedAtMillis),
       counts: Value(counts),
       deleted: Value(deleted),
       synced: Value(synced),
-      updatedAtMillis: updatedAtMillis == null && nullToAbsent ? const Value.absent() : Value(updatedAtMillis),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
     );
   }
 
-  factory ImportFileRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory ImportFileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ImportFileRow(
       uuid: serializer.fromJson<String>(json['uuid']),
@@ -5363,7 +7003,9 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
     counts: counts ?? this.counts,
     deleted: deleted ?? this.deleted,
     synced: synced ?? this.synced,
-    updatedAtMillis: updatedAtMillis.present ? updatedAtMillis.value : this.updatedAtMillis,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
   );
   ImportFileRow copyWithCompanion(ImportFilesCompanion data) {
     return ImportFileRow(
@@ -5373,14 +7015,20 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
       sha256: data.sha256.present ? data.sha256.value : this.sha256,
       byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
       headerRaw: data.headerRaw.present ? data.headerRaw.value : this.headerRaw,
-      trailerRaw: data.trailerRaw.present ? data.trailerRaw.value : this.trailerRaw,
+      trailerRaw: data.trailerRaw.present
+          ? data.trailerRaw.value
+          : this.trailerRaw,
       headers: data.headers.present ? data.headers.value : this.headers,
       device: data.device.present ? data.device.value : this.device,
-      importedAtMillis: data.importedAtMillis.present ? data.importedAtMillis.value : this.importedAtMillis,
+      importedAtMillis: data.importedAtMillis.present
+          ? data.importedAtMillis.value
+          : this.importedAtMillis,
       counts: data.counts.present ? data.counts.value : this.counts,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       synced: data.synced.present ? data.synced.value : this.synced,
-      updatedAtMillis: data.updatedAtMillis.present ? data.updatedAtMillis.value : this.updatedAtMillis,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
     );
   }
 
@@ -5643,27 +7291,62 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
   }
 }
 
-class $ImportRecordsTable extends ImportRecords with TableInfo<$ImportRecordsTable, ImportRecordRow> {
+class $ImportRecordsTable extends ImportRecords
+    with TableInfo<$ImportRecordsTable, ImportRecordRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ImportRecordsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>('uuid', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
   @override
-  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>('sha256', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _rawMeta = const VerificationMeta('raw');
   @override
-  late final GeneratedColumn<Uint8List> raw = GeneratedColumn<Uint8List>('raw', aliasedName, true, type: DriftSqlType.blob, requiredDuringInsert: false);
+  late final GeneratedColumn<Uint8List> raw = GeneratedColumn<Uint8List>(
+    'raw',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _fileMeta = const VerificationMeta('file');
   @override
-  late final GeneratedColumn<String> file = GeneratedColumn<String>('file', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _positionMeta = const VerificationMeta('position');
+  late final GeneratedColumn<String> file = GeneratedColumn<String>(
+    'file',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
   @override
-  late final GeneratedColumn<int> position = GeneratedColumn<int>('position', aliasedName, false, type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _loggerKeyMeta = const VerificationMeta('loggerKey');
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _loggerKeyMeta = const VerificationMeta(
+    'loggerKey',
+  );
   @override
   late final GeneratedColumn<String> loggerKey = GeneratedColumn<String>(
     'logger_key',
@@ -5674,11 +7357,27 @@ class $ImportRecordsTable extends ImportRecords with TableInfo<$ImportRecordsTab
   );
   static const VerificationMeta _qsoMeta = const VerificationMeta('qso');
   @override
-  late final GeneratedColumn<String> qso = GeneratedColumn<String>('qso', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _refusedMeta = const VerificationMeta('refused');
+  late final GeneratedColumn<String> qso = GeneratedColumn<String>(
+    'qso',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _refusedMeta = const VerificationMeta(
+    'refused',
+  );
   @override
-  late final GeneratedColumn<String> refused = GeneratedColumn<String>('refused', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  late final GeneratedColumn<String> refused = GeneratedColumn<String>(
+    'refused',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
   @override
   late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
     'deleted',
@@ -5686,7 +7385,9 @@ class $ImportRecordsTable extends ImportRecords with TableInfo<$ImportRecordsTab
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
@@ -5697,10 +7398,14 @@ class $ImportRecordsTable extends ImportRecords with TableInfo<$ImportRecordsTab
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("synced" IN (0, 1))'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta('updatedAtMillis');
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
   @override
   late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
     'updated_at_millis',
@@ -5710,56 +7415,107 @@ class $ImportRecordsTable extends ImportRecords with TableInfo<$ImportRecordsTab
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [uuid, sha256, raw, file, position, loggerKey, qso, refused, deleted, synced, updatedAtMillis];
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    sha256,
+    raw,
+    file,
+    position,
+    loggerKey,
+    qso,
+    refused,
+    deleted,
+    synced,
+    updatedAtMillis,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'import_records';
   @override
-  VerificationContext validateIntegrity(Insertable<ImportRecordRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<ImportRecordRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('uuid')) {
-      context.handle(_uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
     if (data.containsKey('sha256')) {
-      context.handle(_sha256Meta, sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta));
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
     } else if (isInserting) {
       context.missing(_sha256Meta);
     }
     if (data.containsKey('raw')) {
-      context.handle(_rawMeta, raw.isAcceptableOrUnknown(data['raw']!, _rawMeta));
+      context.handle(
+        _rawMeta,
+        raw.isAcceptableOrUnknown(data['raw']!, _rawMeta),
+      );
     }
     if (data.containsKey('file')) {
-      context.handle(_fileMeta, file.isAcceptableOrUnknown(data['file']!, _fileMeta));
+      context.handle(
+        _fileMeta,
+        file.isAcceptableOrUnknown(data['file']!, _fileMeta),
+      );
     } else if (isInserting) {
       context.missing(_fileMeta);
     }
     if (data.containsKey('position')) {
-      context.handle(_positionMeta, position.isAcceptableOrUnknown(data['position']!, _positionMeta));
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
     if (data.containsKey('logger_key')) {
-      context.handle(_loggerKeyMeta, loggerKey.isAcceptableOrUnknown(data['logger_key']!, _loggerKeyMeta));
+      context.handle(
+        _loggerKeyMeta,
+        loggerKey.isAcceptableOrUnknown(data['logger_key']!, _loggerKeyMeta),
+      );
     }
     if (data.containsKey('qso')) {
-      context.handle(_qsoMeta, qso.isAcceptableOrUnknown(data['qso']!, _qsoMeta));
+      context.handle(
+        _qsoMeta,
+        qso.isAcceptableOrUnknown(data['qso']!, _qsoMeta),
+      );
     }
     if (data.containsKey('refused')) {
-      context.handle(_refusedMeta, refused.isAcceptableOrUnknown(data['refused']!, _refusedMeta));
+      context.handle(
+        _refusedMeta,
+        refused.isAcceptableOrUnknown(data['refused']!, _refusedMeta),
+      );
     }
     if (data.containsKey('deleted')) {
-      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
     }
     if (data.containsKey('synced')) {
-      context.handle(_syncedMeta, synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta));
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
     }
     if (data.containsKey('updated_at_millis')) {
-      context.handle(_updatedAtMillisMeta, updatedAtMillis.isAcceptableOrUnknown(data['updated_at_millis']!, _updatedAtMillisMeta));
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
     }
     return context;
   }
@@ -5770,17 +7526,50 @@ class $ImportRecordsTable extends ImportRecords with TableInfo<$ImportRecordsTab
   ImportRecordRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ImportRecordRow(
-      uuid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      sha256: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sha256'])!,
-      raw: attachedDatabase.typeMapping.read(DriftSqlType.blob, data['${effectivePrefix}raw']),
-      file: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}file'])!,
-      position: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}position'])!,
-      loggerKey: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}logger_key']),
-      qso: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}qso']),
-      refused: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}refused']),
-      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
-      synced: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}synced'])!,
-      updatedAtMillis: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at_millis']),
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      raw: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}raw'],
+      ),
+      file: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      loggerKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}logger_key'],
+      ),
+      qso: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}qso'],
+      ),
+      refused: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}refused'],
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
     );
   }
 
@@ -5865,16 +7654,25 @@ class ImportRecordRow extends DataClass implements Insertable<ImportRecordRow> {
       raw: raw == null && nullToAbsent ? const Value.absent() : Value(raw),
       file: Value(file),
       position: Value(position),
-      loggerKey: loggerKey == null && nullToAbsent ? const Value.absent() : Value(loggerKey),
+      loggerKey: loggerKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loggerKey),
       qso: qso == null && nullToAbsent ? const Value.absent() : Value(qso),
-      refused: refused == null && nullToAbsent ? const Value.absent() : Value(refused),
+      refused: refused == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refused),
       deleted: Value(deleted),
       synced: Value(synced),
-      updatedAtMillis: updatedAtMillis == null && nullToAbsent ? const Value.absent() : Value(updatedAtMillis),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
     );
   }
 
-  factory ImportRecordRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory ImportRecordRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ImportRecordRow(
       uuid: serializer.fromJson<String>(json['uuid']),
@@ -5931,7 +7729,9 @@ class ImportRecordRow extends DataClass implements Insertable<ImportRecordRow> {
     refused: refused.present ? refused.value : this.refused,
     deleted: deleted ?? this.deleted,
     synced: synced ?? this.synced,
-    updatedAtMillis: updatedAtMillis.present ? updatedAtMillis.value : this.updatedAtMillis,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
   );
   ImportRecordRow copyWithCompanion(ImportRecordsCompanion data) {
     return ImportRecordRow(
@@ -5945,7 +7745,9 @@ class ImportRecordRow extends DataClass implements Insertable<ImportRecordRow> {
       refused: data.refused.present ? data.refused.value : this.refused,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       synced: data.synced.present ? data.synced.value : this.synced,
-      updatedAtMillis: data.updatedAtMillis.present ? data.updatedAtMillis.value : this.updatedAtMillis,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
     );
   }
 
@@ -5968,7 +7770,19 @@ class ImportRecordRow extends DataClass implements Insertable<ImportRecordRow> {
   }
 
   @override
-  int get hashCode => Object.hash(uuid, sha256, $driftBlobEquality.hash(raw), file, position, loggerKey, qso, refused, deleted, synced, updatedAtMillis);
+  int get hashCode => Object.hash(
+    uuid,
+    sha256,
+    $driftBlobEquality.hash(raw),
+    file,
+    position,
+    loggerKey,
+    qso,
+    refused,
+    deleted,
+    synced,
+    updatedAtMillis,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6152,15 +7966,26 @@ class ImportRecordsCompanion extends UpdateCompanion<ImportRecordRow> {
   }
 }
 
-class $ExternalIdsTable extends ExternalIds with TableInfo<$ExternalIdsTable, ExternalIdRow> {
+class $ExternalIdsTable extends ExternalIds
+    with TableInfo<$ExternalIdsTable, ExternalIdRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ExternalIdsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _serviceMeta = const VerificationMeta('service');
+  static const VerificationMeta _serviceMeta = const VerificationMeta(
+    'service',
+  );
   @override
-  late final GeneratedColumn<String> service = GeneratedColumn<String>('service', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _externalIdMeta = const VerificationMeta('externalId');
+  late final GeneratedColumn<String> service = GeneratedColumn<String>(
+    'service',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _externalIdMeta = const VerificationMeta(
+    'externalId',
+  );
   @override
   late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
     'external_id',
@@ -6171,8 +7996,16 @@ class $ExternalIdsTable extends ExternalIds with TableInfo<$ExternalIdsTable, Ex
   );
   static const VerificationMeta _qsoMeta = const VerificationMeta('qso');
   @override
-  late final GeneratedColumn<String> qso = GeneratedColumn<String>('qso', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _recordKeyMeta = const VerificationMeta('recordKey');
+  late final GeneratedColumn<String> qso = GeneratedColumn<String>(
+    'qso',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordKeyMeta = const VerificationMeta(
+    'recordKey',
+  );
   @override
   late final GeneratedColumn<String> recordKey = GeneratedColumn<String>(
     'record_key',
@@ -6189,26 +8022,41 @@ class $ExternalIdsTable extends ExternalIds with TableInfo<$ExternalIdsTable, Ex
   String get actualTableName => $name;
   static const String $name = 'external_ids';
   @override
-  VerificationContext validateIntegrity(Insertable<ExternalIdRow> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<ExternalIdRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('service')) {
-      context.handle(_serviceMeta, service.isAcceptableOrUnknown(data['service']!, _serviceMeta));
+      context.handle(
+        _serviceMeta,
+        service.isAcceptableOrUnknown(data['service']!, _serviceMeta),
+      );
     } else if (isInserting) {
       context.missing(_serviceMeta);
     }
     if (data.containsKey('external_id')) {
-      context.handle(_externalIdMeta, externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta));
+      context.handle(
+        _externalIdMeta,
+        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
+      );
     } else if (isInserting) {
       context.missing(_externalIdMeta);
     }
     if (data.containsKey('qso')) {
-      context.handle(_qsoMeta, qso.isAcceptableOrUnknown(data['qso']!, _qsoMeta));
+      context.handle(
+        _qsoMeta,
+        qso.isAcceptableOrUnknown(data['qso']!, _qsoMeta),
+      );
     } else if (isInserting) {
       context.missing(_qsoMeta);
     }
     if (data.containsKey('record_key')) {
-      context.handle(_recordKeyMeta, recordKey.isAcceptableOrUnknown(data['record_key']!, _recordKeyMeta));
+      context.handle(
+        _recordKeyMeta,
+        recordKey.isAcceptableOrUnknown(data['record_key']!, _recordKeyMeta),
+      );
     } else if (isInserting) {
       context.missing(_recordKeyMeta);
     }
@@ -6221,10 +8069,22 @@ class $ExternalIdsTable extends ExternalIds with TableInfo<$ExternalIdsTable, Ex
   ExternalIdRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ExternalIdRow(
-      service: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}service'])!,
-      externalId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}external_id'])!,
-      qso: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}qso'])!,
-      recordKey: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}record_key'])!,
+      service: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}service'],
+      )!,
+      externalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_id'],
+      )!,
+      qso: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}qso'],
+      )!,
+      recordKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}record_key'],
+      )!,
     );
   }
 
@@ -6239,7 +8099,12 @@ class ExternalIdRow extends DataClass implements Insertable<ExternalIdRow> {
   final String externalId;
   final String qso;
   final String recordKey;
-  const ExternalIdRow({required this.service, required this.externalId, required this.qso, required this.recordKey});
+  const ExternalIdRow({
+    required this.service,
+    required this.externalId,
+    required this.qso,
+    required this.recordKey,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -6251,10 +8116,18 @@ class ExternalIdRow extends DataClass implements Insertable<ExternalIdRow> {
   }
 
   ExternalIdsCompanion toCompanion(bool nullToAbsent) {
-    return ExternalIdsCompanion(service: Value(service), externalId: Value(externalId), qso: Value(qso), recordKey: Value(recordKey));
+    return ExternalIdsCompanion(
+      service: Value(service),
+      externalId: Value(externalId),
+      qso: Value(qso),
+      recordKey: Value(recordKey),
+    );
   }
 
-  factory ExternalIdRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory ExternalIdRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ExternalIdRow(
       service: serializer.fromJson<String>(json['service']),
@@ -6274,12 +8147,23 @@ class ExternalIdRow extends DataClass implements Insertable<ExternalIdRow> {
     };
   }
 
-  ExternalIdRow copyWith({String? service, String? externalId, String? qso, String? recordKey}) =>
-      ExternalIdRow(service: service ?? this.service, externalId: externalId ?? this.externalId, qso: qso ?? this.qso, recordKey: recordKey ?? this.recordKey);
+  ExternalIdRow copyWith({
+    String? service,
+    String? externalId,
+    String? qso,
+    String? recordKey,
+  }) => ExternalIdRow(
+    service: service ?? this.service,
+    externalId: externalId ?? this.externalId,
+    qso: qso ?? this.qso,
+    recordKey: recordKey ?? this.recordKey,
+  );
   ExternalIdRow copyWithCompanion(ExternalIdsCompanion data) {
     return ExternalIdRow(
       service: data.service.present ? data.service.value : this.service,
-      externalId: data.externalId.present ? data.externalId.value : this.externalId,
+      externalId: data.externalId.present
+          ? data.externalId.value
+          : this.externalId,
       qso: data.qso.present ? data.qso.value : this.qso,
       recordKey: data.recordKey.present ? data.recordKey.value : this.recordKey,
     );
@@ -6347,7 +8231,13 @@ class ExternalIdsCompanion extends UpdateCompanion<ExternalIdRow> {
     });
   }
 
-  ExternalIdsCompanion copyWith({Value<String>? service, Value<String>? externalId, Value<String>? qso, Value<String>? recordKey, Value<int>? rowid}) {
+  ExternalIdsCompanion copyWith({
+    Value<String>? service,
+    Value<String>? externalId,
+    Value<String>? qso,
+    Value<String>? recordKey,
+    Value<int>? rowid,
+  }) {
     return ExternalIdsCompanion(
       service: service ?? this.service,
       externalId: externalId ?? this.externalId,
@@ -6396,11 +8286,15 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   $HaLoDatabaseManager get managers => $HaLoDatabaseManager(this);
   late final $OperationsTable operations = $OperationsTable(this);
   late final $QsosTable qsos = $QsosTable(this);
-  late final $OperationsBackupTable operationsBackup = $OperationsBackupTable(this);
+  late final $OperationsBackupTable operationsBackup = $OperationsBackupTable(
+    this,
+  );
   late final $QsosBackupTable qsosBackup = $QsosBackupTable(this);
   late final $LookupsTable lookups = $LookupsTable(this);
   late final $SequencesTable sequences = $SequencesTable(this);
-  late final $InboundCapturesTable inboundCaptures = $InboundCapturesTable(this);
+  late final $InboundCapturesTable inboundCaptures = $InboundCapturesTable(
+    this,
+  );
   late final $PeerEventsTable peerEvents = $PeerEventsTable(this);
   late final $PeerCursorsTable peerCursors = $PeerCursorsTable(this);
   late final $PeerTrustTable peerTrust = $PeerTrustTable(this);
@@ -6409,13 +8303,22 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   late final $ImportFilesTable importFiles = $ImportFilesTable(this);
   late final $ImportRecordsTable importRecords = $ImportRecordsTable(this);
   late final $ExternalIdsTable externalIds = $ExternalIdsTable(this);
-  late final Index qsosOperationStart = Index('qsos_operation_start', 'CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)');
-  late final Index qsosTheirCallStart = Index('qsos_their_call_start', 'CREATE INDEX qsos_their_call_start ON qsos (their_call, start_at_millis)');
+  late final Index qsosOperationStart = Index(
+    'qsos_operation_start',
+    'CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)',
+  );
+  late final Index qsosTheirCallStart = Index(
+    'qsos_their_call_start',
+    'CREATE INDEX qsos_their_call_start ON qsos (their_call, start_at_millis)',
+  );
   late final Index qsosOperationCounters = Index(
     'qsos_operation_counters',
     'CREATE INDEX qsos_operation_counters ON qsos (operation, deleted, band, start_at_millis)',
   );
-  late final Index qsosSyncedStart = Index('qsos_synced_start', 'CREATE INDEX qsos_synced_start ON qsos (synced, start_at_millis)');
+  late final Index qsosSyncedStart = Index(
+    'qsos_synced_start',
+    'CREATE INDEX qsos_synced_start ON qsos (synced, start_at_millis)',
+  );
   late final Index qsosTheirCallMatchedStart = Index(
     'qsos_their_call_matched_start',
     'CREATE INDEX qsos_their_call_matched_start ON qsos (upper(trim(their_call, char(9, 10, 11, 12, 13, 32, 133, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279))), start_at_millis)',
@@ -6432,12 +8335,25 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     'peer_events_operation_record',
     'CREATE INDEX peer_events_operation_record ON peer_events (operation_uuid, record_uuid)',
   );
-  late final Index claimsQso = Index('claims_qso', 'CREATE INDEX claims_qso ON claims (qso)');
-  late final Index claimsChecklist = Index('claims_checklist', 'CREATE INDEX claims_checklist ON claims (program, holder, edition)');
-  late final Index importRecordsLoggerKey = Index('import_records_logger_key', 'CREATE INDEX import_records_logger_key ON import_records (logger_key)');
-  late final Index importRecordsQso = Index('import_records_qso', 'CREATE INDEX import_records_qso ON import_records (qso)');
+  late final Index claimsQso = Index(
+    'claims_qso',
+    'CREATE INDEX claims_qso ON claims (qso)',
+  );
+  late final Index claimsChecklist = Index(
+    'claims_checklist',
+    'CREATE INDEX claims_checklist ON claims (program, holder, edition)',
+  );
+  late final Index importRecordsLoggerKey = Index(
+    'import_records_logger_key',
+    'CREATE INDEX import_records_logger_key ON import_records (logger_key)',
+  );
+  late final Index importRecordsQso = Index(
+    'import_records_qso',
+    'CREATE INDEX import_records_qso ON import_records (qso)',
+  );
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     operations,
@@ -6503,7 +8419,8 @@ typedef $$OperationsTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-class $$OperationsTableFilterComposer extends Composer<_$HaLoDatabase, $OperationsTable> {
+class $$OperationsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $OperationsTable> {
   $$OperationsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -6511,32 +8428,69 @@ class $$OperationsTableFilterComposer extends Composer<_$HaLoDatabase, $Operatio
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get localData => $composableBuilder(column: $table.localData, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get localData => $composableBuilder(
+    column: $table.localData,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get startAtMillisMin => $composableBuilder(column: $table.startAtMillisMin, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get startAtMillisMin => $composableBuilder(
+    column: $table.startAtMillisMin,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get startAtMillisMax => $composableBuilder(column: $table.startAtMillisMax, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get startAtMillisMax => $composableBuilder(
+    column: $table.startAtMillisMax,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get qsoCount => $composableBuilder(column: $table.qsoCount, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get qsoCount => $composableBuilder(
+    column: $table.qsoCount,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get purged => $composableBuilder(column: $table.purged, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get purged => $composableBuilder(
+    column: $table.purged,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get purgedLocally => $composableBuilder(column: $table.purgedLocally, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get purgedLocally => $composableBuilder(
+    column: $table.purgedLocally,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get status => $composableBuilder(column: $table.status, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$OperationsTableOrderingComposer extends Composer<_$HaLoDatabase, $OperationsTable> {
+class $$OperationsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $OperationsTable> {
   $$OperationsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -6544,32 +8498,69 @@ class $$OperationsTableOrderingComposer extends Composer<_$HaLoDatabase, $Operat
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get localData => $composableBuilder(column: $table.localData, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get localData => $composableBuilder(
+    column: $table.localData,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get startAtMillisMin => $composableBuilder(column: $table.startAtMillisMin, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get startAtMillisMin => $composableBuilder(
+    column: $table.startAtMillisMin,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get startAtMillisMax => $composableBuilder(column: $table.startAtMillisMax, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get startAtMillisMax => $composableBuilder(
+    column: $table.startAtMillisMax,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get qsoCount => $composableBuilder(column: $table.qsoCount, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get qsoCount => $composableBuilder(
+    column: $table.qsoCount,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get purged => $composableBuilder(column: $table.purged, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get purged => $composableBuilder(
+    column: $table.purged,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get purgedLocally => $composableBuilder(column: $table.purgedLocally, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get purgedLocally => $composableBuilder(
+    column: $table.purgedLocally,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get status => $composableBuilder(column: $table.status, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$OperationsTableAnnotationComposer extends Composer<_$HaLoDatabase, $OperationsTable> {
+class $$OperationsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $OperationsTable> {
   $$OperationsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -6577,29 +8568,49 @@ class $$OperationsTableAnnotationComposer extends Composer<_$HaLoDatabase, $Oper
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => column);
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get data => $composableBuilder(column: $table.data, builder: (column) => column);
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
 
-  GeneratedColumn<String> get localData => $composableBuilder(column: $table.localData, builder: (column) => column);
+  GeneratedColumn<String> get localData =>
+      $composableBuilder(column: $table.localData, builder: (column) => column);
 
-  GeneratedColumn<int> get startAtMillisMin => $composableBuilder(column: $table.startAtMillisMin, builder: (column) => column);
+  GeneratedColumn<int> get startAtMillisMin => $composableBuilder(
+    column: $table.startAtMillisMin,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get startAtMillisMax => $composableBuilder(column: $table.startAtMillisMax, builder: (column) => column);
+  GeneratedColumn<int> get startAtMillisMax => $composableBuilder(
+    column: $table.startAtMillisMax,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get qsoCount => $composableBuilder(column: $table.qsoCount, builder: (column) => column);
+  GeneratedColumn<int> get qsoCount =>
+      $composableBuilder(column: $table.qsoCount, builder: (column) => column);
 
-  GeneratedColumn<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => column);
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
 
-  GeneratedColumn<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => column);
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
 
-  GeneratedColumn<bool> get purged => $composableBuilder(column: $table.purged, builder: (column) => column);
+  GeneratedColumn<bool> get purged =>
+      $composableBuilder(column: $table.purged, builder: (column) => column);
 
-  GeneratedColumn<bool> get purgedLocally => $composableBuilder(column: $table.purgedLocally, builder: (column) => column);
+  GeneratedColumn<bool> get purgedLocally => $composableBuilder(
+    column: $table.purgedLocally,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get status => $composableBuilder(column: $table.status, builder: (column) => column);
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
 }
 
 class $$OperationsTableTableManager
@@ -6613,7 +8624,10 @@ class $$OperationsTableTableManager
           $$OperationsTableAnnotationComposer,
           $$OperationsTableCreateCompanionBuilder,
           $$OperationsTableUpdateCompanionBuilder,
-          (OperationRow, BaseReferences<_$HaLoDatabase, $OperationsTable, OperationRow>),
+          (
+            OperationRow,
+            BaseReferences<_$HaLoDatabase, $OperationsTable, OperationRow>,
+          ),
           OperationRow,
           PrefetchHooks Function()
         > {
@@ -6622,9 +8636,12 @@ class $$OperationsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$OperationsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$OperationsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$OperationsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$OperationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OperationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OperationsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
@@ -6686,7 +8703,16 @@ class $$OperationsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable<$OperationsTable, OperationRow>(table), BaseReferences<_$HaLoDatabase, $OperationsTable, OperationRow>(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$OperationsTable, OperationRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $OperationsTable,
+                    OperationRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6703,7 +8729,10 @@ typedef $$OperationsTableProcessedTableManager =
       $$OperationsTableAnnotationComposer,
       $$OperationsTableCreateCompanionBuilder,
       $$OperationsTableUpdateCompanionBuilder,
-      (OperationRow, BaseReferences<_$HaLoDatabase, $OperationsTable, OperationRow>),
+      (
+        OperationRow,
+        BaseReferences<_$HaLoDatabase, $OperationsTable, OperationRow>,
+      ),
       OperationRow,
       PrefetchHooks Function()
     >;
@@ -6750,31 +8779,70 @@ class $$QsosTableFilterComposer extends Composer<_$HaLoDatabase, $QsosTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get operation => $composableBuilder(column: $table.operation, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get ourCall => $composableBuilder(column: $table.ourCall, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get ourCall => $composableBuilder(
+    column: $table.ourCall,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get theirCall => $composableBuilder(column: $table.theirCall, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get theirCall => $composableBuilder(
+    column: $table.theirCall,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get band => $composableBuilder(column: $table.band, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get band => $composableBuilder(
+    column: $table.band,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get mode => $composableBuilder(column: $table.mode, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get startAtMillis => $composableBuilder(column: $table.startAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get startAtMillis => $composableBuilder(
+    column: $table.startAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get purged => $composableBuilder(column: $table.purged, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get purged => $composableBuilder(
+    column: $table.purged,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get scoreCache => $composableBuilder(column: $table.scoreCache, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get scoreCache => $composableBuilder(
+    column: $table.scoreCache,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$QsosTableOrderingComposer extends Composer<_$HaLoDatabase, $QsosTable> {
@@ -6785,34 +8853,74 @@ class $$QsosTableOrderingComposer extends Composer<_$HaLoDatabase, $QsosTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get operation => $composableBuilder(column: $table.operation, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get ourCall => $composableBuilder(column: $table.ourCall, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get ourCall => $composableBuilder(
+    column: $table.ourCall,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get theirCall => $composableBuilder(column: $table.theirCall, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get theirCall => $composableBuilder(
+    column: $table.theirCall,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get band => $composableBuilder(column: $table.band, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get band => $composableBuilder(
+    column: $table.band,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get mode => $composableBuilder(column: $table.mode, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get startAtMillis => $composableBuilder(column: $table.startAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get startAtMillis => $composableBuilder(
+    column: $table.startAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get purged => $composableBuilder(column: $table.purged, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get purged => $composableBuilder(
+    column: $table.purged,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get scoreCache => $composableBuilder(column: $table.scoreCache, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get scoreCache => $composableBuilder(
+    column: $table.scoreCache,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$QsosTableAnnotationComposer extends Composer<_$HaLoDatabase, $QsosTable> {
+class $$QsosTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $QsosTable> {
   $$QsosTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -6820,31 +8928,50 @@ class $$QsosTableAnnotationComposer extends Composer<_$HaLoDatabase, $QsosTable>
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => column);
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get operation => $composableBuilder(column: $table.operation, builder: (column) => column);
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
 
-  GeneratedColumn<String> get ourCall => $composableBuilder(column: $table.ourCall, builder: (column) => column);
+  GeneratedColumn<String> get ourCall =>
+      $composableBuilder(column: $table.ourCall, builder: (column) => column);
 
-  GeneratedColumn<String> get theirCall => $composableBuilder(column: $table.theirCall, builder: (column) => column);
+  GeneratedColumn<String> get theirCall =>
+      $composableBuilder(column: $table.theirCall, builder: (column) => column);
 
-  GeneratedColumn<String> get band => $composableBuilder(column: $table.band, builder: (column) => column);
+  GeneratedColumn<String> get band =>
+      $composableBuilder(column: $table.band, builder: (column) => column);
 
-  GeneratedColumn<String> get mode => $composableBuilder(column: $table.mode, builder: (column) => column);
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
 
-  GeneratedColumn<int> get startAtMillis => $composableBuilder(column: $table.startAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get startAtMillis => $composableBuilder(
+    column: $table.startAtMillis,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get data => $composableBuilder(column: $table.data, builder: (column) => column);
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
 
-  GeneratedColumn<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => column);
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
 
-  GeneratedColumn<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => column);
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
 
-  GeneratedColumn<bool> get purged => $composableBuilder(column: $table.purged, builder: (column) => column);
+  GeneratedColumn<bool> get purged =>
+      $composableBuilder(column: $table.purged, builder: (column) => column);
 
-  GeneratedColumn<String> get scoreCache => $composableBuilder(column: $table.scoreCache, builder: (column) => column);
+  GeneratedColumn<String> get scoreCache => $composableBuilder(
+    column: $table.scoreCache,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
 }
 
 class $$QsosTableTableManager
@@ -6867,9 +8994,12 @@ class $$QsosTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$QsosTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$QsosTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$QsosTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$QsosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QsosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QsosTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
@@ -6934,8 +9064,18 @@ class $$QsosTableTableManager
                 updatedAtMillis: updatedAtMillis,
                 rowid: rowid,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable<$QsosTable, QsoRow>(table), BaseReferences<_$HaLoDatabase, $QsosTable, QsoRow>(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QsosTable, QsoRow>(table),
+                  BaseReferences<_$HaLoDatabase, $QsosTable, QsoRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -6980,7 +9120,8 @@ typedef $$OperationsBackupTableUpdateCompanionBuilder =
       Value<bool> deleted,
     });
 
-class $$OperationsBackupTableFilterComposer extends Composer<_$HaLoDatabase, $OperationsBackupTable> {
+class $$OperationsBackupTableFilterComposer
+    extends Composer<_$HaLoDatabase, $OperationsBackupTable> {
   $$OperationsBackupTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -6988,26 +9129,54 @@ class $$OperationsBackupTableFilterComposer extends Composer<_$HaLoDatabase, $Op
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get backupId => $composableBuilder(column: $table.backupId, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get backupId => $composableBuilder(
+    column: $table.backupId,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get backupAtMillis => $composableBuilder(column: $table.backupAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get backupAtMillis => $composableBuilder(
+    column: $table.backupAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get startAtMillisMin => $composableBuilder(column: $table.startAtMillisMin, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get startAtMillisMin => $composableBuilder(
+    column: $table.startAtMillisMin,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get startAtMillisMax => $composableBuilder(column: $table.startAtMillisMax, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get startAtMillisMax => $composableBuilder(
+    column: $table.startAtMillisMax,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get qsoCount => $composableBuilder(column: $table.qsoCount, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get qsoCount => $composableBuilder(
+    column: $table.qsoCount,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$OperationsBackupTableOrderingComposer extends Composer<_$HaLoDatabase, $OperationsBackupTable> {
+class $$OperationsBackupTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $OperationsBackupTable> {
   $$OperationsBackupTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -7015,26 +9184,54 @@ class $$OperationsBackupTableOrderingComposer extends Composer<_$HaLoDatabase, $
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get backupId => $composableBuilder(column: $table.backupId, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get backupId => $composableBuilder(
+    column: $table.backupId,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get backupAtMillis => $composableBuilder(column: $table.backupAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get backupAtMillis => $composableBuilder(
+    column: $table.backupAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get startAtMillisMin => $composableBuilder(column: $table.startAtMillisMin, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get startAtMillisMin => $composableBuilder(
+    column: $table.startAtMillisMin,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get startAtMillisMax => $composableBuilder(column: $table.startAtMillisMax, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get startAtMillisMax => $composableBuilder(
+    column: $table.startAtMillisMax,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get qsoCount => $composableBuilder(column: $table.qsoCount, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get qsoCount => $composableBuilder(
+    column: $table.qsoCount,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$OperationsBackupTableAnnotationComposer extends Composer<_$HaLoDatabase, $OperationsBackupTable> {
+class $$OperationsBackupTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $OperationsBackupTable> {
   $$OperationsBackupTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -7042,23 +9239,38 @@ class $$OperationsBackupTableAnnotationComposer extends Composer<_$HaLoDatabase,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get backupId => $composableBuilder(column: $table.backupId, builder: (column) => column);
+  GeneratedColumn<String> get backupId =>
+      $composableBuilder(column: $table.backupId, builder: (column) => column);
 
-  GeneratedColumn<int> get backupAtMillis => $composableBuilder(column: $table.backupAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get backupAtMillis => $composableBuilder(
+    column: $table.backupAtMillis,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => column);
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get data => $composableBuilder(column: $table.data, builder: (column) => column);
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
 
-  GeneratedColumn<int> get startAtMillisMin => $composableBuilder(column: $table.startAtMillisMin, builder: (column) => column);
+  GeneratedColumn<int> get startAtMillisMin => $composableBuilder(
+    column: $table.startAtMillisMin,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get startAtMillisMax => $composableBuilder(column: $table.startAtMillisMax, builder: (column) => column);
+  GeneratedColumn<int> get startAtMillisMax => $composableBuilder(
+    column: $table.startAtMillisMax,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get qsoCount => $composableBuilder(column: $table.qsoCount, builder: (column) => column);
+  GeneratedColumn<int> get qsoCount =>
+      $composableBuilder(column: $table.qsoCount, builder: (column) => column);
 
-  GeneratedColumn<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => column);
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
 }
 
 class $$OperationsBackupTableTableManager
@@ -7072,18 +9284,30 @@ class $$OperationsBackupTableTableManager
           $$OperationsBackupTableAnnotationComposer,
           $$OperationsBackupTableCreateCompanionBuilder,
           $$OperationsBackupTableUpdateCompanionBuilder,
-          (OperationBackupRow, BaseReferences<_$HaLoDatabase, $OperationsBackupTable, OperationBackupRow>),
+          (
+            OperationBackupRow,
+            BaseReferences<
+              _$HaLoDatabase,
+              $OperationsBackupTable,
+              OperationBackupRow
+            >,
+          ),
           OperationBackupRow,
           PrefetchHooks Function()
         > {
-  $$OperationsBackupTableTableManager(_$HaLoDatabase db, $OperationsBackupTable table)
-    : super(
+  $$OperationsBackupTableTableManager(
+    _$HaLoDatabase db,
+    $OperationsBackupTable table,
+  ) : super(
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$OperationsBackupTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$OperationsBackupTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$OperationsBackupTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$OperationsBackupTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OperationsBackupTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OperationsBackupTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
@@ -7131,8 +9355,14 @@ class $$OperationsBackupTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$OperationsBackupTable, OperationBackupRow>(table),
-                  BaseReferences<_$HaLoDatabase, $OperationsBackupTable, OperationBackupRow>(db, table, e),
+                  e.readTable<$OperationsBackupTable, OperationBackupRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $OperationsBackupTable,
+                    OperationBackupRow
+                  >(db, table, e),
                 ),
               )
               .toList(),
@@ -7151,7 +9381,14 @@ typedef $$OperationsBackupTableProcessedTableManager =
       $$OperationsBackupTableAnnotationComposer,
       $$OperationsBackupTableCreateCompanionBuilder,
       $$OperationsBackupTableUpdateCompanionBuilder,
-      (OperationBackupRow, BaseReferences<_$HaLoDatabase, $OperationsBackupTable, OperationBackupRow>),
+      (
+        OperationBackupRow,
+        BaseReferences<
+          _$HaLoDatabase,
+          $OperationsBackupTable,
+          OperationBackupRow
+        >,
+      ),
       OperationBackupRow,
       PrefetchHooks Function()
     >;
@@ -7176,7 +9413,8 @@ typedef $$QsosBackupTableUpdateCompanionBuilder =
       Value<bool> deleted,
     });
 
-class $$QsosBackupTableFilterComposer extends Composer<_$HaLoDatabase, $QsosBackupTable> {
+class $$QsosBackupTableFilterComposer
+    extends Composer<_$HaLoDatabase, $QsosBackupTable> {
   $$QsosBackupTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -7184,22 +9422,44 @@ class $$QsosBackupTableFilterComposer extends Composer<_$HaLoDatabase, $QsosBack
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get backupId => $composableBuilder(column: $table.backupId, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get backupId => $composableBuilder(
+    column: $table.backupId,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get backupAtMillis => $composableBuilder(column: $table.backupAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get backupAtMillis => $composableBuilder(
+    column: $table.backupAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get operation => $composableBuilder(column: $table.operation, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$QsosBackupTableOrderingComposer extends Composer<_$HaLoDatabase, $QsosBackupTable> {
+class $$QsosBackupTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $QsosBackupTable> {
   $$QsosBackupTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -7207,22 +9467,44 @@ class $$QsosBackupTableOrderingComposer extends Composer<_$HaLoDatabase, $QsosBa
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get backupId => $composableBuilder(column: $table.backupId, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get backupId => $composableBuilder(
+    column: $table.backupId,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get backupAtMillis => $composableBuilder(column: $table.backupAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get backupAtMillis => $composableBuilder(
+    column: $table.backupAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get operation => $composableBuilder(column: $table.operation, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$QsosBackupTableAnnotationComposer extends Composer<_$HaLoDatabase, $QsosBackupTable> {
+class $$QsosBackupTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $QsosBackupTable> {
   $$QsosBackupTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -7230,19 +9512,28 @@ class $$QsosBackupTableAnnotationComposer extends Composer<_$HaLoDatabase, $Qsos
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get backupId => $composableBuilder(column: $table.backupId, builder: (column) => column);
+  GeneratedColumn<String> get backupId =>
+      $composableBuilder(column: $table.backupId, builder: (column) => column);
 
-  GeneratedColumn<int> get backupAtMillis => $composableBuilder(column: $table.backupAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get backupAtMillis => $composableBuilder(
+    column: $table.backupAtMillis,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => column);
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get operation => $composableBuilder(column: $table.operation, builder: (column) => column);
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
 
-  GeneratedColumn<String> get data => $composableBuilder(column: $table.data, builder: (column) => column);
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
 
-  GeneratedColumn<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => column);
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
 }
 
 class $$QsosBackupTableTableManager
@@ -7256,7 +9547,10 @@ class $$QsosBackupTableTableManager
           $$QsosBackupTableAnnotationComposer,
           $$QsosBackupTableCreateCompanionBuilder,
           $$QsosBackupTableUpdateCompanionBuilder,
-          (QsoBackupRow, BaseReferences<_$HaLoDatabase, $QsosBackupTable, QsoBackupRow>),
+          (
+            QsoBackupRow,
+            BaseReferences<_$HaLoDatabase, $QsosBackupTable, QsoBackupRow>,
+          ),
           QsoBackupRow,
           PrefetchHooks Function()
         > {
@@ -7265,9 +9559,12 @@ class $$QsosBackupTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$QsosBackupTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$QsosBackupTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$QsosBackupTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$QsosBackupTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QsosBackupTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QsosBackupTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
@@ -7305,7 +9602,16 @@ class $$QsosBackupTableTableManager
                 deleted: deleted,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable<$QsosBackupTable, QsoBackupRow>(table), BaseReferences<_$HaLoDatabase, $QsosBackupTable, QsoBackupRow>(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$QsosBackupTable, QsoBackupRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $QsosBackupTable,
+                    QsoBackupRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -7322,7 +9628,10 @@ typedef $$QsosBackupTableProcessedTableManager =
       $$QsosBackupTableAnnotationComposer,
       $$QsosBackupTableCreateCompanionBuilder,
       $$QsosBackupTableUpdateCompanionBuilder,
-      (QsoBackupRow, BaseReferences<_$HaLoDatabase, $QsosBackupTable, QsoBackupRow>),
+      (
+        QsoBackupRow,
+        BaseReferences<_$HaLoDatabase, $QsosBackupTable, QsoBackupRow>,
+      ),
       QsoBackupRow,
       PrefetchHooks Function()
     >;
@@ -7353,7 +9662,8 @@ typedef $$LookupsTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-class $$LookupsTableFilterComposer extends Composer<_$HaLoDatabase, $LookupsTable> {
+class $$LookupsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $LookupsTable> {
   $$LookupsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -7361,26 +9671,54 @@ class $$LookupsTableFilterComposer extends Composer<_$HaLoDatabase, $LookupsTabl
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get category => $composableBuilder(column: $table.category, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get subCategory => $composableBuilder(column: $table.subCategory, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get subCategory => $composableBuilder(
+    column: $table.subCategory,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get key => $composableBuilder(column: $table.key, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get name => $composableBuilder(column: $table.name, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<double> get lat => $composableBuilder(column: $table.lat, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<double> get lon => $composableBuilder(column: $table.lon, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get flags => $composableBuilder(column: $table.flags, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get flags => $composableBuilder(
+    column: $table.flags,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get updated => $composableBuilder(column: $table.updated, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get updated => $composableBuilder(
+    column: $table.updated,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$LookupsTableOrderingComposer extends Composer<_$HaLoDatabase, $LookupsTable> {
+class $$LookupsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $LookupsTable> {
   $$LookupsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -7388,26 +9726,54 @@ class $$LookupsTableOrderingComposer extends Composer<_$HaLoDatabase, $LookupsTa
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get category => $composableBuilder(column: $table.category, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get subCategory => $composableBuilder(column: $table.subCategory, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get subCategory => $composableBuilder(
+    column: $table.subCategory,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get key => $composableBuilder(column: $table.key, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get name => $composableBuilder(column: $table.name, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<double> get lat => $composableBuilder(column: $table.lat, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<double> get lon => $composableBuilder(column: $table.lon, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get flags => $composableBuilder(column: $table.flags, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get flags => $composableBuilder(
+    column: $table.flags,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get updated => $composableBuilder(column: $table.updated, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get updated => $composableBuilder(
+    column: $table.updated,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$LookupsTableAnnotationComposer extends Composer<_$HaLoDatabase, $LookupsTable> {
+class $$LookupsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $LookupsTable> {
   $$LookupsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -7415,23 +9781,34 @@ class $$LookupsTableAnnotationComposer extends Composer<_$HaLoDatabase, $Lookups
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get category => $composableBuilder(column: $table.category, builder: (column) => column);
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
 
-  GeneratedColumn<String> get subCategory => $composableBuilder(column: $table.subCategory, builder: (column) => column);
+  GeneratedColumn<String> get subCategory => $composableBuilder(
+    column: $table.subCategory,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get key => $composableBuilder(column: $table.key, builder: (column) => column);
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
 
-  GeneratedColumn<String> get name => $composableBuilder(column: $table.name, builder: (column) => column);
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<String> get data => $composableBuilder(column: $table.data, builder: (column) => column);
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
 
-  GeneratedColumn<double> get lat => $composableBuilder(column: $table.lat, builder: (column) => column);
+  GeneratedColumn<double> get lat =>
+      $composableBuilder(column: $table.lat, builder: (column) => column);
 
-  GeneratedColumn<double> get lon => $composableBuilder(column: $table.lon, builder: (column) => column);
+  GeneratedColumn<double> get lon =>
+      $composableBuilder(column: $table.lon, builder: (column) => column);
 
-  GeneratedColumn<int> get flags => $composableBuilder(column: $table.flags, builder: (column) => column);
+  GeneratedColumn<int> get flags =>
+      $composableBuilder(column: $table.flags, builder: (column) => column);
 
-  GeneratedColumn<int> get updated => $composableBuilder(column: $table.updated, builder: (column) => column);
+  GeneratedColumn<int> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => column);
 }
 
 class $$LookupsTableTableManager
@@ -7454,9 +9831,12 @@ class $$LookupsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$LookupsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$LookupsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$LookupsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$LookupsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LookupsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LookupsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> category = const Value.absent(),
@@ -7505,8 +9885,18 @@ class $$LookupsTableTableManager
                 updated: updated,
                 rowid: rowid,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable<$LookupsTable, LookupRow>(table), BaseReferences<_$HaLoDatabase, $LookupsTable, LookupRow>(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LookupsTable, LookupRow>(table),
+                  BaseReferences<_$HaLoDatabase, $LookupsTable, LookupRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -7545,7 +9935,8 @@ typedef $$SequencesTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-class $$SequencesTableFilterComposer extends Composer<_$HaLoDatabase, $SequencesTable> {
+class $$SequencesTableFilterComposer
+    extends Composer<_$HaLoDatabase, $SequencesTable> {
   $$SequencesTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -7553,18 +9944,34 @@ class $$SequencesTableFilterComposer extends Composer<_$HaLoDatabase, $Sequences
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get operation => $composableBuilder(column: $table.operation, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get label => $composableBuilder(column: $table.label, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get nextValue => $composableBuilder(column: $table.nextValue, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get nextValue => $composableBuilder(
+    column: $table.nextValue,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get startValue => $composableBuilder(column: $table.startValue, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get startValue => $composableBuilder(
+    column: $table.startValue,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$SequencesTableOrderingComposer extends Composer<_$HaLoDatabase, $SequencesTable> {
+class $$SequencesTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $SequencesTable> {
   $$SequencesTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -7572,18 +9979,34 @@ class $$SequencesTableOrderingComposer extends Composer<_$HaLoDatabase, $Sequenc
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get operation => $composableBuilder(column: $table.operation, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get label => $composableBuilder(column: $table.label, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get nextValue => $composableBuilder(column: $table.nextValue, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get nextValue => $composableBuilder(
+    column: $table.nextValue,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get startValue => $composableBuilder(column: $table.startValue, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get startValue => $composableBuilder(
+    column: $table.startValue,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$SequencesTableAnnotationComposer extends Composer<_$HaLoDatabase, $SequencesTable> {
+class $$SequencesTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $SequencesTable> {
   $$SequencesTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -7591,15 +10014,24 @@ class $$SequencesTableAnnotationComposer extends Composer<_$HaLoDatabase, $Seque
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get operation => $composableBuilder(column: $table.operation, builder: (column) => column);
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
 
-  GeneratedColumn<String> get label => $composableBuilder(column: $table.label, builder: (column) => column);
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
 
-  GeneratedColumn<int> get nextValue => $composableBuilder(column: $table.nextValue, builder: (column) => column);
+  GeneratedColumn<int> get nextValue =>
+      $composableBuilder(column: $table.nextValue, builder: (column) => column);
 
-  GeneratedColumn<int> get startValue => $composableBuilder(column: $table.startValue, builder: (column) => column);
+  GeneratedColumn<int> get startValue => $composableBuilder(
+    column: $table.startValue,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
 }
 
 class $$SequencesTableTableManager
@@ -7613,7 +10045,10 @@ class $$SequencesTableTableManager
           $$SequencesTableAnnotationComposer,
           $$SequencesTableCreateCompanionBuilder,
           $$SequencesTableUpdateCompanionBuilder,
-          (SequenceRow, BaseReferences<_$HaLoDatabase, $SequencesTable, SequenceRow>),
+          (
+            SequenceRow,
+            BaseReferences<_$HaLoDatabase, $SequencesTable, SequenceRow>,
+          ),
           SequenceRow,
           PrefetchHooks Function()
         > {
@@ -7622,9 +10057,12 @@ class $$SequencesTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$SequencesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$SequencesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$SequencesTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$SequencesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SequencesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SequencesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> operation = const Value.absent(),
@@ -7658,7 +10096,16 @@ class $$SequencesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable<$SequencesTable, SequenceRow>(table), BaseReferences<_$HaLoDatabase, $SequencesTable, SequenceRow>(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SequencesTable, SequenceRow>(table),
+                  BaseReferences<_$HaLoDatabase, $SequencesTable, SequenceRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -7675,7 +10122,10 @@ typedef $$SequencesTableProcessedTableManager =
       $$SequencesTableAnnotationComposer,
       $$SequencesTableCreateCompanionBuilder,
       $$SequencesTableUpdateCompanionBuilder,
-      (SequenceRow, BaseReferences<_$HaLoDatabase, $SequencesTable, SequenceRow>),
+      (
+        SequenceRow,
+        BaseReferences<_$HaLoDatabase, $SequencesTable, SequenceRow>,
+      ),
       SequenceRow,
       PrefetchHooks Function()
     >;
@@ -7702,7 +10152,8 @@ typedef $$InboundCapturesTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-class $$InboundCapturesTableFilterComposer extends Composer<_$HaLoDatabase, $InboundCapturesTable> {
+class $$InboundCapturesTableFilterComposer
+    extends Composer<_$HaLoDatabase, $InboundCapturesTable> {
   $$InboundCapturesTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -7710,22 +10161,44 @@ class $$InboundCapturesTableFilterComposer extends Composer<_$HaLoDatabase, $Inb
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get source => $composableBuilder(column: $table.source, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get dedupeKey => $composableBuilder(column: $table.dedupeKey, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get receivedAtMillis => $composableBuilder(column: $table.receivedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get receivedAtMillis => $composableBuilder(
+    column: $table.receivedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get addedToOperation => $composableBuilder(column: $table.addedToOperation, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get addedToOperation => $composableBuilder(
+    column: $table.addedToOperation,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get sender => $composableBuilder(column: $table.sender, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get sender => $composableBuilder(
+    column: $table.sender,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$InboundCapturesTableOrderingComposer extends Composer<_$HaLoDatabase, $InboundCapturesTable> {
+class $$InboundCapturesTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $InboundCapturesTable> {
   $$InboundCapturesTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -7733,22 +10206,44 @@ class $$InboundCapturesTableOrderingComposer extends Composer<_$HaLoDatabase, $I
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get source => $composableBuilder(column: $table.source, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get dedupeKey => $composableBuilder(column: $table.dedupeKey, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get receivedAtMillis => $composableBuilder(column: $table.receivedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get receivedAtMillis => $composableBuilder(
+    column: $table.receivedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get addedToOperation => $composableBuilder(column: $table.addedToOperation, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get addedToOperation => $composableBuilder(
+    column: $table.addedToOperation,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get sender => $composableBuilder(column: $table.sender, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get sender => $composableBuilder(
+    column: $table.sender,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$InboundCapturesTableAnnotationComposer extends Composer<_$HaLoDatabase, $InboundCapturesTable> {
+class $$InboundCapturesTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $InboundCapturesTable> {
   $$InboundCapturesTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -7756,19 +10251,30 @@ class $$InboundCapturesTableAnnotationComposer extends Composer<_$HaLoDatabase, 
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => column);
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get source => $composableBuilder(column: $table.source, builder: (column) => column);
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
 
-  GeneratedColumn<String> get dedupeKey => $composableBuilder(column: $table.dedupeKey, builder: (column) => column);
+  GeneratedColumn<String> get dedupeKey =>
+      $composableBuilder(column: $table.dedupeKey, builder: (column) => column);
 
-  GeneratedColumn<String> get data => $composableBuilder(column: $table.data, builder: (column) => column);
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
 
-  GeneratedColumn<int> get receivedAtMillis => $composableBuilder(column: $table.receivedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get receivedAtMillis => $composableBuilder(
+    column: $table.receivedAtMillis,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get addedToOperation => $composableBuilder(column: $table.addedToOperation, builder: (column) => column);
+  GeneratedColumn<String> get addedToOperation => $composableBuilder(
+    column: $table.addedToOperation,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get sender => $composableBuilder(column: $table.sender, builder: (column) => column);
+  GeneratedColumn<String> get sender =>
+      $composableBuilder(column: $table.sender, builder: (column) => column);
 }
 
 class $$InboundCapturesTableTableManager
@@ -7782,18 +10288,30 @@ class $$InboundCapturesTableTableManager
           $$InboundCapturesTableAnnotationComposer,
           $$InboundCapturesTableCreateCompanionBuilder,
           $$InboundCapturesTableUpdateCompanionBuilder,
-          (InboundCaptureRow, BaseReferences<_$HaLoDatabase, $InboundCapturesTable, InboundCaptureRow>),
+          (
+            InboundCaptureRow,
+            BaseReferences<
+              _$HaLoDatabase,
+              $InboundCapturesTable,
+              InboundCaptureRow
+            >,
+          ),
           InboundCaptureRow,
           PrefetchHooks Function()
         > {
-  $$InboundCapturesTableTableManager(_$HaLoDatabase db, $InboundCapturesTable table)
-    : super(
+  $$InboundCapturesTableTableManager(
+    _$HaLoDatabase db,
+    $InboundCapturesTable table,
+  ) : super(
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$InboundCapturesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$InboundCapturesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$InboundCapturesTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$InboundCapturesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InboundCapturesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InboundCapturesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
@@ -7838,7 +10356,11 @@ class $$InboundCapturesTableTableManager
               .map(
                 (e) => (
                   e.readTable<$InboundCapturesTable, InboundCaptureRow>(table),
-                  BaseReferences<_$HaLoDatabase, $InboundCapturesTable, InboundCaptureRow>(db, table, e),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $InboundCapturesTable,
+                    InboundCaptureRow
+                  >(db, table, e),
                 ),
               )
               .toList(),
@@ -7857,7 +10379,14 @@ typedef $$InboundCapturesTableProcessedTableManager =
       $$InboundCapturesTableAnnotationComposer,
       $$InboundCapturesTableCreateCompanionBuilder,
       $$InboundCapturesTableUpdateCompanionBuilder,
-      (InboundCaptureRow, BaseReferences<_$HaLoDatabase, $InboundCapturesTable, InboundCaptureRow>),
+      (
+        InboundCaptureRow,
+        BaseReferences<
+          _$HaLoDatabase,
+          $InboundCapturesTable,
+          InboundCaptureRow
+        >,
+      ),
       InboundCaptureRow,
       PrefetchHooks Function()
     >;
@@ -7880,7 +10409,8 @@ typedef $$PeerEventsTableUpdateCompanionBuilder =
       Value<String> data,
     });
 
-class $$PeerEventsTableFilterComposer extends Composer<_$HaLoDatabase, $PeerEventsTable> {
+class $$PeerEventsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $PeerEventsTable> {
   $$PeerEventsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -7888,20 +10418,39 @@ class $$PeerEventsTableFilterComposer extends Composer<_$HaLoDatabase, $PeerEven
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<int> get seq => $composableBuilder(column: $table.seq, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get operationUuid => $composableBuilder(column: $table.operationUuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get operationUuid => $composableBuilder(
+    column: $table.operationUuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get kind => $composableBuilder(column: $table.kind, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get recordUuid => $composableBuilder(column: $table.recordUuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get recordUuid => $composableBuilder(
+    column: $table.recordUuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$PeerEventsTableOrderingComposer extends Composer<_$HaLoDatabase, $PeerEventsTable> {
+class $$PeerEventsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $PeerEventsTable> {
   $$PeerEventsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -7909,20 +10458,39 @@ class $$PeerEventsTableOrderingComposer extends Composer<_$HaLoDatabase, $PeerEv
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<int> get seq => $composableBuilder(column: $table.seq, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get operationUuid => $composableBuilder(column: $table.operationUuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get operationUuid => $composableBuilder(
+    column: $table.operationUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get kind => $composableBuilder(column: $table.kind, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get recordUuid => $composableBuilder(column: $table.recordUuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get recordUuid => $composableBuilder(
+    column: $table.recordUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$PeerEventsTableAnnotationComposer extends Composer<_$HaLoDatabase, $PeerEventsTable> {
+class $$PeerEventsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $PeerEventsTable> {
   $$PeerEventsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -7930,17 +10498,29 @@ class $$PeerEventsTableAnnotationComposer extends Composer<_$HaLoDatabase, $Peer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<int> get seq => $composableBuilder(column: $table.seq, builder: (column) => column);
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
 
-  GeneratedColumn<String> get operationUuid => $composableBuilder(column: $table.operationUuid, builder: (column) => column);
+  GeneratedColumn<String> get operationUuid => $composableBuilder(
+    column: $table.operationUuid,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get kind => $composableBuilder(column: $table.kind, builder: (column) => column);
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
 
-  GeneratedColumn<String> get recordUuid => $composableBuilder(column: $table.recordUuid, builder: (column) => column);
+  GeneratedColumn<String> get recordUuid => $composableBuilder(
+    column: $table.recordUuid,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get data => $composableBuilder(column: $table.data, builder: (column) => column);
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
 }
 
 class $$PeerEventsTableTableManager
@@ -7954,7 +10534,10 @@ class $$PeerEventsTableTableManager
           $$PeerEventsTableAnnotationComposer,
           $$PeerEventsTableCreateCompanionBuilder,
           $$PeerEventsTableUpdateCompanionBuilder,
-          (PeerEventRow, BaseReferences<_$HaLoDatabase, $PeerEventsTable, PeerEventRow>),
+          (
+            PeerEventRow,
+            BaseReferences<_$HaLoDatabase, $PeerEventsTable, PeerEventRow>,
+          ),
           PeerEventRow,
           PrefetchHooks Function()
         > {
@@ -7963,9 +10546,12 @@ class $$PeerEventsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$PeerEventsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$PeerEventsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$PeerEventsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$PeerEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PeerEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PeerEventsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<int> seq = const Value.absent(),
@@ -7974,8 +10560,14 @@ class $$PeerEventsTableTableManager
                 Value<String> recordUuid = const Value.absent(),
                 Value<int?> updatedAtMillis = const Value.absent(),
                 Value<String> data = const Value.absent(),
-              }) =>
-                  PeerEventsCompanion(seq: seq, operationUuid: operationUuid, kind: kind, recordUuid: recordUuid, updatedAtMillis: updatedAtMillis, data: data),
+              }) => PeerEventsCompanion(
+                seq: seq,
+                operationUuid: operationUuid,
+                kind: kind,
+                recordUuid: recordUuid,
+                updatedAtMillis: updatedAtMillis,
+                data: data,
+              ),
           createCompanionCallback:
               ({
                 Value<int> seq = const Value.absent(),
@@ -7993,7 +10585,16 @@ class $$PeerEventsTableTableManager
                 data: data,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable<$PeerEventsTable, PeerEventRow>(table), BaseReferences<_$HaLoDatabase, $PeerEventsTable, PeerEventRow>(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PeerEventsTable, PeerEventRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $PeerEventsTable,
+                    PeerEventRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -8010,16 +10611,30 @@ typedef $$PeerEventsTableProcessedTableManager =
       $$PeerEventsTableAnnotationComposer,
       $$PeerEventsTableCreateCompanionBuilder,
       $$PeerEventsTableUpdateCompanionBuilder,
-      (PeerEventRow, BaseReferences<_$HaLoDatabase, $PeerEventsTable, PeerEventRow>),
+      (
+        PeerEventRow,
+        BaseReferences<_$HaLoDatabase, $PeerEventsTable, PeerEventRow>,
+      ),
       PeerEventRow,
       PrefetchHooks Function()
     >;
 typedef $$PeerCursorsTableCreateCompanionBuilder =
-    PeerCursorsCompanion Function({required String peerDeviceId, required String operationUuid, Value<int> lastAppliedSeq, Value<int> rowid});
+    PeerCursorsCompanion Function({
+      required String peerDeviceId,
+      required String operationUuid,
+      Value<int> lastAppliedSeq,
+      Value<int> rowid,
+    });
 typedef $$PeerCursorsTableUpdateCompanionBuilder =
-    PeerCursorsCompanion Function({Value<String> peerDeviceId, Value<String> operationUuid, Value<int> lastAppliedSeq, Value<int> rowid});
+    PeerCursorsCompanion Function({
+      Value<String> peerDeviceId,
+      Value<String> operationUuid,
+      Value<int> lastAppliedSeq,
+      Value<int> rowid,
+    });
 
-class $$PeerCursorsTableFilterComposer extends Composer<_$HaLoDatabase, $PeerCursorsTable> {
+class $$PeerCursorsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $PeerCursorsTable> {
   $$PeerCursorsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8027,14 +10642,24 @@ class $$PeerCursorsTableFilterComposer extends Composer<_$HaLoDatabase, $PeerCur
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get peerDeviceId => $composableBuilder(column: $table.peerDeviceId, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get peerDeviceId => $composableBuilder(
+    column: $table.peerDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get operationUuid => $composableBuilder(column: $table.operationUuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get operationUuid => $composableBuilder(
+    column: $table.operationUuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get lastAppliedSeq => $composableBuilder(column: $table.lastAppliedSeq, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get lastAppliedSeq => $composableBuilder(
+    column: $table.lastAppliedSeq,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$PeerCursorsTableOrderingComposer extends Composer<_$HaLoDatabase, $PeerCursorsTable> {
+class $$PeerCursorsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $PeerCursorsTable> {
   $$PeerCursorsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8042,14 +10667,24 @@ class $$PeerCursorsTableOrderingComposer extends Composer<_$HaLoDatabase, $PeerC
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get peerDeviceId => $composableBuilder(column: $table.peerDeviceId, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get peerDeviceId => $composableBuilder(
+    column: $table.peerDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get operationUuid => $composableBuilder(column: $table.operationUuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get operationUuid => $composableBuilder(
+    column: $table.operationUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get lastAppliedSeq => $composableBuilder(column: $table.lastAppliedSeq, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get lastAppliedSeq => $composableBuilder(
+    column: $table.lastAppliedSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$PeerCursorsTableAnnotationComposer extends Composer<_$HaLoDatabase, $PeerCursorsTable> {
+class $$PeerCursorsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $PeerCursorsTable> {
   $$PeerCursorsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8057,11 +10692,20 @@ class $$PeerCursorsTableAnnotationComposer extends Composer<_$HaLoDatabase, $Pee
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get peerDeviceId => $composableBuilder(column: $table.peerDeviceId, builder: (column) => column);
+  GeneratedColumn<String> get peerDeviceId => $composableBuilder(
+    column: $table.peerDeviceId,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get operationUuid => $composableBuilder(column: $table.operationUuid, builder: (column) => column);
+  GeneratedColumn<String> get operationUuid => $composableBuilder(
+    column: $table.operationUuid,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get lastAppliedSeq => $composableBuilder(column: $table.lastAppliedSeq, builder: (column) => column);
+  GeneratedColumn<int> get lastAppliedSeq => $composableBuilder(
+    column: $table.lastAppliedSeq,
+    builder: (column) => column,
+  );
 }
 
 class $$PeerCursorsTableTableManager
@@ -8075,7 +10719,10 @@ class $$PeerCursorsTableTableManager
           $$PeerCursorsTableAnnotationComposer,
           $$PeerCursorsTableCreateCompanionBuilder,
           $$PeerCursorsTableUpdateCompanionBuilder,
-          (PeerCursorRow, BaseReferences<_$HaLoDatabase, $PeerCursorsTable, PeerCursorRow>),
+          (
+            PeerCursorRow,
+            BaseReferences<_$HaLoDatabase, $PeerCursorsTable, PeerCursorRow>,
+          ),
           PeerCursorRow,
           PrefetchHooks Function()
         > {
@@ -8084,26 +10731,46 @@ class $$PeerCursorsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$PeerCursorsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$PeerCursorsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$PeerCursorsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$PeerCursorsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PeerCursorsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PeerCursorsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> peerDeviceId = const Value.absent(),
                 Value<String> operationUuid = const Value.absent(),
                 Value<int> lastAppliedSeq = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => PeerCursorsCompanion(peerDeviceId: peerDeviceId, operationUuid: operationUuid, lastAppliedSeq: lastAppliedSeq, rowid: rowid),
+              }) => PeerCursorsCompanion(
+                peerDeviceId: peerDeviceId,
+                operationUuid: operationUuid,
+                lastAppliedSeq: lastAppliedSeq,
+                rowid: rowid,
+              ),
           createCompanionCallback:
               ({
                 required String peerDeviceId,
                 required String operationUuid,
                 Value<int> lastAppliedSeq = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => PeerCursorsCompanion.insert(peerDeviceId: peerDeviceId, operationUuid: operationUuid, lastAppliedSeq: lastAppliedSeq, rowid: rowid),
+              }) => PeerCursorsCompanion.insert(
+                peerDeviceId: peerDeviceId,
+                operationUuid: operationUuid,
+                lastAppliedSeq: lastAppliedSeq,
+                rowid: rowid,
+              ),
           withReferenceMapper: (p0) => p0
               .map(
-                (e) => (e.readTable<$PeerCursorsTable, PeerCursorRow>(table), BaseReferences<_$HaLoDatabase, $PeerCursorsTable, PeerCursorRow>(db, table, e)),
+                (e) => (
+                  e.readTable<$PeerCursorsTable, PeerCursorRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $PeerCursorsTable,
+                    PeerCursorRow
+                  >(db, table, e),
+                ),
               )
               .toList(),
           prefetchHooksCallback: null,
@@ -8121,7 +10788,10 @@ typedef $$PeerCursorsTableProcessedTableManager =
       $$PeerCursorsTableAnnotationComposer,
       $$PeerCursorsTableCreateCompanionBuilder,
       $$PeerCursorsTableUpdateCompanionBuilder,
-      (PeerCursorRow, BaseReferences<_$HaLoDatabase, $PeerCursorsTable, PeerCursorRow>),
+      (
+        PeerCursorRow,
+        BaseReferences<_$HaLoDatabase, $PeerCursorsTable, PeerCursorRow>,
+      ),
       PeerCursorRow,
       PrefetchHooks Function()
     >;
@@ -8134,9 +10804,16 @@ typedef $$PeerTrustTableCreateCompanionBuilder =
       Value<int> rowid,
     });
 typedef $$PeerTrustTableUpdateCompanionBuilder =
-    PeerTrustCompanion Function({Value<String> peerDeviceId, Value<String> name, Value<int> pairedAtMillis, Value<int?> lastSeenAtMillis, Value<int> rowid});
+    PeerTrustCompanion Function({
+      Value<String> peerDeviceId,
+      Value<String> name,
+      Value<int> pairedAtMillis,
+      Value<int?> lastSeenAtMillis,
+      Value<int> rowid,
+    });
 
-class $$PeerTrustTableFilterComposer extends Composer<_$HaLoDatabase, $PeerTrustTable> {
+class $$PeerTrustTableFilterComposer
+    extends Composer<_$HaLoDatabase, $PeerTrustTable> {
   $$PeerTrustTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8144,16 +10821,29 @@ class $$PeerTrustTableFilterComposer extends Composer<_$HaLoDatabase, $PeerTrust
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get peerDeviceId => $composableBuilder(column: $table.peerDeviceId, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get peerDeviceId => $composableBuilder(
+    column: $table.peerDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get name => $composableBuilder(column: $table.name, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get pairedAtMillis => $composableBuilder(column: $table.pairedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get pairedAtMillis => $composableBuilder(
+    column: $table.pairedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get lastSeenAtMillis => $composableBuilder(column: $table.lastSeenAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get lastSeenAtMillis => $composableBuilder(
+    column: $table.lastSeenAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$PeerTrustTableOrderingComposer extends Composer<_$HaLoDatabase, $PeerTrustTable> {
+class $$PeerTrustTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $PeerTrustTable> {
   $$PeerTrustTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8161,16 +10851,29 @@ class $$PeerTrustTableOrderingComposer extends Composer<_$HaLoDatabase, $PeerTru
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get peerDeviceId => $composableBuilder(column: $table.peerDeviceId, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get peerDeviceId => $composableBuilder(
+    column: $table.peerDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get name => $composableBuilder(column: $table.name, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get pairedAtMillis => $composableBuilder(column: $table.pairedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get pairedAtMillis => $composableBuilder(
+    column: $table.pairedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get lastSeenAtMillis => $composableBuilder(column: $table.lastSeenAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get lastSeenAtMillis => $composableBuilder(
+    column: $table.lastSeenAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$PeerTrustTableAnnotationComposer extends Composer<_$HaLoDatabase, $PeerTrustTable> {
+class $$PeerTrustTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $PeerTrustTable> {
   $$PeerTrustTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8178,13 +10881,23 @@ class $$PeerTrustTableAnnotationComposer extends Composer<_$HaLoDatabase, $PeerT
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get peerDeviceId => $composableBuilder(column: $table.peerDeviceId, builder: (column) => column);
+  GeneratedColumn<String> get peerDeviceId => $composableBuilder(
+    column: $table.peerDeviceId,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get name => $composableBuilder(column: $table.name, builder: (column) => column);
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<int> get pairedAtMillis => $composableBuilder(column: $table.pairedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get pairedAtMillis => $composableBuilder(
+    column: $table.pairedAtMillis,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get lastSeenAtMillis => $composableBuilder(column: $table.lastSeenAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get lastSeenAtMillis => $composableBuilder(
+    column: $table.lastSeenAtMillis,
+    builder: (column) => column,
+  );
 }
 
 class $$PeerTrustTableTableManager
@@ -8198,7 +10911,10 @@ class $$PeerTrustTableTableManager
           $$PeerTrustTableAnnotationComposer,
           $$PeerTrustTableCreateCompanionBuilder,
           $$PeerTrustTableUpdateCompanionBuilder,
-          (PeerTrustRow, BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>),
+          (
+            PeerTrustRow,
+            BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>,
+          ),
           PeerTrustRow,
           PrefetchHooks Function()
         > {
@@ -8207,9 +10923,12 @@ class $$PeerTrustTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$PeerTrustTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$PeerTrustTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$PeerTrustTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$PeerTrustTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PeerTrustTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PeerTrustTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> peerDeviceId = const Value.absent(),
@@ -8217,8 +10936,13 @@ class $$PeerTrustTableTableManager
                 Value<int> pairedAtMillis = const Value.absent(),
                 Value<int?> lastSeenAtMillis = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) =>
-                  PeerTrustCompanion(peerDeviceId: peerDeviceId, name: name, pairedAtMillis: pairedAtMillis, lastSeenAtMillis: lastSeenAtMillis, rowid: rowid),
+              }) => PeerTrustCompanion(
+                peerDeviceId: peerDeviceId,
+                name: name,
+                pairedAtMillis: pairedAtMillis,
+                lastSeenAtMillis: lastSeenAtMillis,
+                rowid: rowid,
+              ),
           createCompanionCallback:
               ({
                 required String peerDeviceId,
@@ -8234,7 +10958,16 @@ class $$PeerTrustTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable<$PeerTrustTable, PeerTrustRow>(table), BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PeerTrustTable, PeerTrustRow>(table),
+                  BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -8251,7 +10984,10 @@ typedef $$PeerTrustTableProcessedTableManager =
       $$PeerTrustTableAnnotationComposer,
       $$PeerTrustTableCreateCompanionBuilder,
       $$PeerTrustTableUpdateCompanionBuilder,
-      (PeerTrustRow, BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>),
+      (
+        PeerTrustRow,
+        BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>,
+      ),
       PeerTrustRow,
       PrefetchHooks Function()
     >;
@@ -8298,7 +11034,8 @@ typedef $$ClaimsTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-class $$ClaimsTableFilterComposer extends Composer<_$HaLoDatabase, $ClaimsTable> {
+class $$ClaimsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $ClaimsTable> {
   $$ClaimsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8306,42 +11043,94 @@ class $$ClaimsTableFilterComposer extends Composer<_$HaLoDatabase, $ClaimsTable>
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get program => $composableBuilder(column: $table.program, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get program => $composableBuilder(
+    column: $table.program,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get holder => $composableBuilder(column: $table.holder, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get holder => $composableBuilder(
+    column: $table.holder,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get edition => $composableBuilder(column: $table.edition, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get edition => $composableBuilder(
+    column: $table.edition,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get ref => $composableBuilder(column: $table.ref, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get ref => $composableBuilder(
+    column: $table.ref,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get band => $composableBuilder(column: $table.band, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get band => $composableBuilder(
+    column: $table.band,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get mode => $composableBuilder(column: $table.mode, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get source => $composableBuilder(column: $table.source, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get level => $composableBuilder(column: $table.level, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get atMillis => $composableBuilder(column: $table.atMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get atMillis => $composableBuilder(
+    column: $table.atMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get qso => $composableBuilder(column: $table.qso, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get qso => $composableBuilder(
+    column: $table.qso,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get version => $composableBuilder(column: $table.version, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get epoch => $composableBuilder(column: $table.epoch, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get epoch => $composableBuilder(
+    column: $table.epoch,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$ClaimsTableOrderingComposer extends Composer<_$HaLoDatabase, $ClaimsTable> {
+class $$ClaimsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $ClaimsTable> {
   $$ClaimsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8349,42 +11138,94 @@ class $$ClaimsTableOrderingComposer extends Composer<_$HaLoDatabase, $ClaimsTabl
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get program => $composableBuilder(column: $table.program, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get program => $composableBuilder(
+    column: $table.program,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get holder => $composableBuilder(column: $table.holder, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get holder => $composableBuilder(
+    column: $table.holder,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get edition => $composableBuilder(column: $table.edition, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get edition => $composableBuilder(
+    column: $table.edition,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get ref => $composableBuilder(column: $table.ref, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get ref => $composableBuilder(
+    column: $table.ref,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get band => $composableBuilder(column: $table.band, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get band => $composableBuilder(
+    column: $table.band,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get mode => $composableBuilder(column: $table.mode, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get source => $composableBuilder(column: $table.source, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get level => $composableBuilder(column: $table.level, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get atMillis => $composableBuilder(column: $table.atMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get atMillis => $composableBuilder(
+    column: $table.atMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get qso => $composableBuilder(column: $table.qso, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get qso => $composableBuilder(
+    column: $table.qso,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get version => $composableBuilder(column: $table.version, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get epoch => $composableBuilder(column: $table.epoch, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get epoch => $composableBuilder(
+    column: $table.epoch,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$ClaimsTableAnnotationComposer extends Composer<_$HaLoDatabase, $ClaimsTable> {
+class $$ClaimsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $ClaimsTable> {
   $$ClaimsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8392,39 +11233,58 @@ class $$ClaimsTableAnnotationComposer extends Composer<_$HaLoDatabase, $ClaimsTa
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => column);
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get program => $composableBuilder(column: $table.program, builder: (column) => column);
+  GeneratedColumn<String> get program =>
+      $composableBuilder(column: $table.program, builder: (column) => column);
 
-  GeneratedColumn<String> get holder => $composableBuilder(column: $table.holder, builder: (column) => column);
+  GeneratedColumn<String> get holder =>
+      $composableBuilder(column: $table.holder, builder: (column) => column);
 
-  GeneratedColumn<String> get edition => $composableBuilder(column: $table.edition, builder: (column) => column);
+  GeneratedColumn<String> get edition =>
+      $composableBuilder(column: $table.edition, builder: (column) => column);
 
-  GeneratedColumn<String> get ref => $composableBuilder(column: $table.ref, builder: (column) => column);
+  GeneratedColumn<String> get ref =>
+      $composableBuilder(column: $table.ref, builder: (column) => column);
 
-  GeneratedColumn<String> get band => $composableBuilder(column: $table.band, builder: (column) => column);
+  GeneratedColumn<String> get band =>
+      $composableBuilder(column: $table.band, builder: (column) => column);
 
-  GeneratedColumn<String> get mode => $composableBuilder(column: $table.mode, builder: (column) => column);
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
 
-  GeneratedColumn<String> get source => $composableBuilder(column: $table.source, builder: (column) => column);
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
 
-  GeneratedColumn<String> get level => $composableBuilder(column: $table.level, builder: (column) => column);
+  GeneratedColumn<String> get level =>
+      $composableBuilder(column: $table.level, builder: (column) => column);
 
-  GeneratedColumn<int> get atMillis => $composableBuilder(column: $table.atMillis, builder: (column) => column);
+  GeneratedColumn<int> get atMillis =>
+      $composableBuilder(column: $table.atMillis, builder: (column) => column);
 
-  GeneratedColumn<String> get qso => $composableBuilder(column: $table.qso, builder: (column) => column);
+  GeneratedColumn<String> get qso =>
+      $composableBuilder(column: $table.qso, builder: (column) => column);
 
-  GeneratedColumn<String> get data => $composableBuilder(column: $table.data, builder: (column) => column);
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
 
-  GeneratedColumn<int> get version => $composableBuilder(column: $table.version, builder: (column) => column);
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
 
-  GeneratedColumn<int> get epoch => $composableBuilder(column: $table.epoch, builder: (column) => column);
+  GeneratedColumn<int> get epoch =>
+      $composableBuilder(column: $table.epoch, builder: (column) => column);
 
-  GeneratedColumn<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => column);
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
 
-  GeneratedColumn<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => column);
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
 
-  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
 }
 
 class $$ClaimsTableTableManager
@@ -8447,9 +11307,12 @@ class $$ClaimsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$ClaimsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$ClaimsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$ClaimsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$ClaimsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ClaimsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ClaimsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
@@ -8530,8 +11393,18 @@ class $$ClaimsTableTableManager
                 updatedAtMillis: updatedAtMillis,
                 rowid: rowid,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable<$ClaimsTable, ClaimRow>(table), BaseReferences<_$HaLoDatabase, $ClaimsTable, ClaimRow>(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ClaimsTable, ClaimRow>(table),
+                  BaseReferences<_$HaLoDatabase, $ClaimsTable, ClaimRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -8574,7 +11447,8 @@ typedef $$ReviewSetsTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-class $$ReviewSetsTableFilterComposer extends Composer<_$HaLoDatabase, $ReviewSetsTable> {
+class $$ReviewSetsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $ReviewSetsTable> {
   $$ReviewSetsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8582,22 +11456,44 @@ class $$ReviewSetsTableFilterComposer extends Composer<_$HaLoDatabase, $ReviewSe
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get source => $composableBuilder(column: $table.source, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get expiresAtMillis => $composableBuilder(column: $table.expiresAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get expiresAtMillis => $composableBuilder(
+    column: $table.expiresAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$ReviewSetsTableOrderingComposer extends Composer<_$HaLoDatabase, $ReviewSetsTable> {
+class $$ReviewSetsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $ReviewSetsTable> {
   $$ReviewSetsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8605,22 +11501,44 @@ class $$ReviewSetsTableOrderingComposer extends Composer<_$HaLoDatabase, $Review
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get source => $composableBuilder(column: $table.source, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get data => $composableBuilder(column: $table.data, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get expiresAtMillis => $composableBuilder(column: $table.expiresAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get expiresAtMillis => $composableBuilder(
+    column: $table.expiresAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$ReviewSetsTableAnnotationComposer extends Composer<_$HaLoDatabase, $ReviewSetsTable> {
+class $$ReviewSetsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $ReviewSetsTable> {
   $$ReviewSetsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8628,19 +11546,30 @@ class $$ReviewSetsTableAnnotationComposer extends Composer<_$HaLoDatabase, $Revi
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => column);
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get source => $composableBuilder(column: $table.source, builder: (column) => column);
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
 
-  GeneratedColumn<String> get data => $composableBuilder(column: $table.data, builder: (column) => column);
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
 
-  GeneratedColumn<int> get expiresAtMillis => $composableBuilder(column: $table.expiresAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get expiresAtMillis => $composableBuilder(
+    column: $table.expiresAtMillis,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => column);
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
 
-  GeneratedColumn<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => column);
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
 
-  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
 }
 
 class $$ReviewSetsTableTableManager
@@ -8654,7 +11583,10 @@ class $$ReviewSetsTableTableManager
           $$ReviewSetsTableAnnotationComposer,
           $$ReviewSetsTableCreateCompanionBuilder,
           $$ReviewSetsTableUpdateCompanionBuilder,
-          (ReviewSetRow, BaseReferences<_$HaLoDatabase, $ReviewSetsTable, ReviewSetRow>),
+          (
+            ReviewSetRow,
+            BaseReferences<_$HaLoDatabase, $ReviewSetsTable, ReviewSetRow>,
+          ),
           ReviewSetRow,
           PrefetchHooks Function()
         > {
@@ -8663,9 +11595,12 @@ class $$ReviewSetsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$ReviewSetsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$ReviewSetsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$ReviewSetsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$ReviewSetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReviewSetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReviewSetsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
@@ -8707,7 +11642,16 @@ class $$ReviewSetsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable<$ReviewSetsTable, ReviewSetRow>(table), BaseReferences<_$HaLoDatabase, $ReviewSetsTable, ReviewSetRow>(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ReviewSetsTable, ReviewSetRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $ReviewSetsTable,
+                    ReviewSetRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -8724,7 +11668,10 @@ typedef $$ReviewSetsTableProcessedTableManager =
       $$ReviewSetsTableAnnotationComposer,
       $$ReviewSetsTableCreateCompanionBuilder,
       $$ReviewSetsTableUpdateCompanionBuilder,
-      (ReviewSetRow, BaseReferences<_$HaLoDatabase, $ReviewSetsTable, ReviewSetRow>),
+      (
+        ReviewSetRow,
+        BaseReferences<_$HaLoDatabase, $ReviewSetsTable, ReviewSetRow>,
+      ),
       ReviewSetRow,
       PrefetchHooks Function()
     >;
@@ -8765,7 +11712,8 @@ typedef $$ImportFilesTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-class $$ImportFilesTableFilterComposer extends Composer<_$HaLoDatabase, $ImportFilesTable> {
+class $$ImportFilesTableFilterComposer
+    extends Composer<_$HaLoDatabase, $ImportFilesTable> {
   $$ImportFilesTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8773,36 +11721,79 @@ class $$ImportFilesTableFilterComposer extends Composer<_$HaLoDatabase, $ImportF
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get filename => $composableBuilder(column: $table.filename, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get filename => $composableBuilder(
+    column: $table.filename,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get format => $composableBuilder(column: $table.format, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get sha256 => $composableBuilder(column: $table.sha256, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get byteSize => $composableBuilder(column: $table.byteSize, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<Uint8List> get headerRaw => $composableBuilder(column: $table.headerRaw, builder: (column) => ColumnFilters(column));
+  ColumnFilters<Uint8List> get headerRaw => $composableBuilder(
+    column: $table.headerRaw,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<Uint8List> get trailerRaw => $composableBuilder(column: $table.trailerRaw, builder: (column) => ColumnFilters(column));
+  ColumnFilters<Uint8List> get trailerRaw => $composableBuilder(
+    column: $table.trailerRaw,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get headers => $composableBuilder(column: $table.headers, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get headers => $composableBuilder(
+    column: $table.headers,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get device => $composableBuilder(column: $table.device, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get device => $composableBuilder(
+    column: $table.device,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get importedAtMillis => $composableBuilder(column: $table.importedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get importedAtMillis => $composableBuilder(
+    column: $table.importedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get counts => $composableBuilder(column: $table.counts, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get counts => $composableBuilder(
+    column: $table.counts,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$ImportFilesTableOrderingComposer extends Composer<_$HaLoDatabase, $ImportFilesTable> {
+class $$ImportFilesTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $ImportFilesTable> {
   $$ImportFilesTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8810,36 +11801,79 @@ class $$ImportFilesTableOrderingComposer extends Composer<_$HaLoDatabase, $Impor
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get filename => $composableBuilder(column: $table.filename, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get filename => $composableBuilder(
+    column: $table.filename,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get format => $composableBuilder(column: $table.format, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get sha256 => $composableBuilder(column: $table.sha256, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get byteSize => $composableBuilder(column: $table.byteSize, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<Uint8List> get headerRaw => $composableBuilder(column: $table.headerRaw, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<Uint8List> get headerRaw => $composableBuilder(
+    column: $table.headerRaw,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<Uint8List> get trailerRaw => $composableBuilder(column: $table.trailerRaw, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<Uint8List> get trailerRaw => $composableBuilder(
+    column: $table.trailerRaw,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get headers => $composableBuilder(column: $table.headers, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get headers => $composableBuilder(
+    column: $table.headers,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get device => $composableBuilder(column: $table.device, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get device => $composableBuilder(
+    column: $table.device,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get importedAtMillis => $composableBuilder(column: $table.importedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get importedAtMillis => $composableBuilder(
+    column: $table.importedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get counts => $composableBuilder(column: $table.counts, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get counts => $composableBuilder(
+    column: $table.counts,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$ImportFilesTableAnnotationComposer extends Composer<_$HaLoDatabase, $ImportFilesTable> {
+class $$ImportFilesTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $ImportFilesTable> {
   $$ImportFilesTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8847,33 +11881,53 @@ class $$ImportFilesTableAnnotationComposer extends Composer<_$HaLoDatabase, $Imp
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => column);
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get filename => $composableBuilder(column: $table.filename, builder: (column) => column);
+  GeneratedColumn<String> get filename =>
+      $composableBuilder(column: $table.filename, builder: (column) => column);
 
-  GeneratedColumn<String> get format => $composableBuilder(column: $table.format, builder: (column) => column);
+  GeneratedColumn<String> get format =>
+      $composableBuilder(column: $table.format, builder: (column) => column);
 
-  GeneratedColumn<String> get sha256 => $composableBuilder(column: $table.sha256, builder: (column) => column);
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
 
-  GeneratedColumn<int> get byteSize => $composableBuilder(column: $table.byteSize, builder: (column) => column);
+  GeneratedColumn<int> get byteSize =>
+      $composableBuilder(column: $table.byteSize, builder: (column) => column);
 
-  GeneratedColumn<Uint8List> get headerRaw => $composableBuilder(column: $table.headerRaw, builder: (column) => column);
+  GeneratedColumn<Uint8List> get headerRaw =>
+      $composableBuilder(column: $table.headerRaw, builder: (column) => column);
 
-  GeneratedColumn<Uint8List> get trailerRaw => $composableBuilder(column: $table.trailerRaw, builder: (column) => column);
+  GeneratedColumn<Uint8List> get trailerRaw => $composableBuilder(
+    column: $table.trailerRaw,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get headers => $composableBuilder(column: $table.headers, builder: (column) => column);
+  GeneratedColumn<String> get headers =>
+      $composableBuilder(column: $table.headers, builder: (column) => column);
 
-  GeneratedColumn<String> get device => $composableBuilder(column: $table.device, builder: (column) => column);
+  GeneratedColumn<String> get device =>
+      $composableBuilder(column: $table.device, builder: (column) => column);
 
-  GeneratedColumn<int> get importedAtMillis => $composableBuilder(column: $table.importedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get importedAtMillis => $composableBuilder(
+    column: $table.importedAtMillis,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get counts => $composableBuilder(column: $table.counts, builder: (column) => column);
+  GeneratedColumn<String> get counts =>
+      $composableBuilder(column: $table.counts, builder: (column) => column);
 
-  GeneratedColumn<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => column);
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
 
-  GeneratedColumn<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => column);
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
 
-  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
 }
 
 class $$ImportFilesTableTableManager
@@ -8887,7 +11941,10 @@ class $$ImportFilesTableTableManager
           $$ImportFilesTableAnnotationComposer,
           $$ImportFilesTableCreateCompanionBuilder,
           $$ImportFilesTableUpdateCompanionBuilder,
-          (ImportFileRow, BaseReferences<_$HaLoDatabase, $ImportFilesTable, ImportFileRow>),
+          (
+            ImportFileRow,
+            BaseReferences<_$HaLoDatabase, $ImportFilesTable, ImportFileRow>,
+          ),
           ImportFileRow,
           PrefetchHooks Function()
         > {
@@ -8896,9 +11953,12 @@ class $$ImportFilesTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$ImportFilesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$ImportFilesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$ImportFilesTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$ImportFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ImportFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ImportFilesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
@@ -8969,7 +12029,14 @@ class $$ImportFilesTableTableManager
               ),
           withReferenceMapper: (p0) => p0
               .map(
-                (e) => (e.readTable<$ImportFilesTable, ImportFileRow>(table), BaseReferences<_$HaLoDatabase, $ImportFilesTable, ImportFileRow>(db, table, e)),
+                (e) => (
+                  e.readTable<$ImportFilesTable, ImportFileRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $ImportFilesTable,
+                    ImportFileRow
+                  >(db, table, e),
+                ),
               )
               .toList(),
           prefetchHooksCallback: null,
@@ -8987,7 +12054,10 @@ typedef $$ImportFilesTableProcessedTableManager =
       $$ImportFilesTableAnnotationComposer,
       $$ImportFilesTableCreateCompanionBuilder,
       $$ImportFilesTableUpdateCompanionBuilder,
-      (ImportFileRow, BaseReferences<_$HaLoDatabase, $ImportFilesTable, ImportFileRow>),
+      (
+        ImportFileRow,
+        BaseReferences<_$HaLoDatabase, $ImportFilesTable, ImportFileRow>,
+      ),
       ImportFileRow,
       PrefetchHooks Function()
     >;
@@ -9022,7 +12092,8 @@ typedef $$ImportRecordsTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-class $$ImportRecordsTableFilterComposer extends Composer<_$HaLoDatabase, $ImportRecordsTable> {
+class $$ImportRecordsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $ImportRecordsTable> {
   $$ImportRecordsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -9030,30 +12101,64 @@ class $$ImportRecordsTableFilterComposer extends Composer<_$HaLoDatabase, $Impor
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get sha256 => $composableBuilder(column: $table.sha256, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<Uint8List> get raw => $composableBuilder(column: $table.raw, builder: (column) => ColumnFilters(column));
+  ColumnFilters<Uint8List> get raw => $composableBuilder(
+    column: $table.raw,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get file => $composableBuilder(column: $table.file, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get file => $composableBuilder(
+    column: $table.file,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get position => $composableBuilder(column: $table.position, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get loggerKey => $composableBuilder(column: $table.loggerKey, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get loggerKey => $composableBuilder(
+    column: $table.loggerKey,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get qso => $composableBuilder(column: $table.qso, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get qso => $composableBuilder(
+    column: $table.qso,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get refused => $composableBuilder(column: $table.refused, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get refused => $composableBuilder(
+    column: $table.refused,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnFilters(column));
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$ImportRecordsTableOrderingComposer extends Composer<_$HaLoDatabase, $ImportRecordsTable> {
+class $$ImportRecordsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $ImportRecordsTable> {
   $$ImportRecordsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -9061,30 +12166,64 @@ class $$ImportRecordsTableOrderingComposer extends Composer<_$HaLoDatabase, $Imp
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get sha256 => $composableBuilder(column: $table.sha256, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<Uint8List> get raw => $composableBuilder(column: $table.raw, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<Uint8List> get raw => $composableBuilder(
+    column: $table.raw,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get file => $composableBuilder(column: $table.file, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get file => $composableBuilder(
+    column: $table.file,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get position => $composableBuilder(column: $table.position, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get loggerKey => $composableBuilder(column: $table.loggerKey, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get loggerKey => $composableBuilder(
+    column: $table.loggerKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get qso => $composableBuilder(column: $table.qso, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get qso => $composableBuilder(
+    column: $table.qso,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get refused => $composableBuilder(column: $table.refused, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get refused => $composableBuilder(
+    column: $table.refused,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$ImportRecordsTableAnnotationComposer extends Composer<_$HaLoDatabase, $ImportRecordsTable> {
+class $$ImportRecordsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $ImportRecordsTable> {
   $$ImportRecordsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -9092,27 +12231,40 @@ class $$ImportRecordsTableAnnotationComposer extends Composer<_$HaLoDatabase, $I
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get uuid => $composableBuilder(column: $table.uuid, builder: (column) => column);
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get sha256 => $composableBuilder(column: $table.sha256, builder: (column) => column);
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
 
-  GeneratedColumn<Uint8List> get raw => $composableBuilder(column: $table.raw, builder: (column) => column);
+  GeneratedColumn<Uint8List> get raw =>
+      $composableBuilder(column: $table.raw, builder: (column) => column);
 
-  GeneratedColumn<String> get file => $composableBuilder(column: $table.file, builder: (column) => column);
+  GeneratedColumn<String> get file =>
+      $composableBuilder(column: $table.file, builder: (column) => column);
 
-  GeneratedColumn<int> get position => $composableBuilder(column: $table.position, builder: (column) => column);
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
 
-  GeneratedColumn<String> get loggerKey => $composableBuilder(column: $table.loggerKey, builder: (column) => column);
+  GeneratedColumn<String> get loggerKey =>
+      $composableBuilder(column: $table.loggerKey, builder: (column) => column);
 
-  GeneratedColumn<String> get qso => $composableBuilder(column: $table.qso, builder: (column) => column);
+  GeneratedColumn<String> get qso =>
+      $composableBuilder(column: $table.qso, builder: (column) => column);
 
-  GeneratedColumn<String> get refused => $composableBuilder(column: $table.refused, builder: (column) => column);
+  GeneratedColumn<String> get refused =>
+      $composableBuilder(column: $table.refused, builder: (column) => column);
 
-  GeneratedColumn<bool> get deleted => $composableBuilder(column: $table.deleted, builder: (column) => column);
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
 
-  GeneratedColumn<bool> get synced => $composableBuilder(column: $table.synced, builder: (column) => column);
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
 
-  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(column: $table.updatedAtMillis, builder: (column) => column);
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
 }
 
 class $$ImportRecordsTableTableManager
@@ -9126,7 +12278,14 @@ class $$ImportRecordsTableTableManager
           $$ImportRecordsTableAnnotationComposer,
           $$ImportRecordsTableCreateCompanionBuilder,
           $$ImportRecordsTableUpdateCompanionBuilder,
-          (ImportRecordRow, BaseReferences<_$HaLoDatabase, $ImportRecordsTable, ImportRecordRow>),
+          (
+            ImportRecordRow,
+            BaseReferences<
+              _$HaLoDatabase,
+              $ImportRecordsTable,
+              ImportRecordRow
+            >,
+          ),
           ImportRecordRow,
           PrefetchHooks Function()
         > {
@@ -9135,9 +12294,12 @@ class $$ImportRecordsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$ImportRecordsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$ImportRecordsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$ImportRecordsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$ImportRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ImportRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ImportRecordsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
@@ -9198,7 +12360,11 @@ class $$ImportRecordsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$ImportRecordsTable, ImportRecordRow>(table),
-                  BaseReferences<_$HaLoDatabase, $ImportRecordsTable, ImportRecordRow>(db, table, e),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $ImportRecordsTable,
+                    ImportRecordRow
+                  >(db, table, e),
                 ),
               )
               .toList(),
@@ -9217,16 +12383,32 @@ typedef $$ImportRecordsTableProcessedTableManager =
       $$ImportRecordsTableAnnotationComposer,
       $$ImportRecordsTableCreateCompanionBuilder,
       $$ImportRecordsTableUpdateCompanionBuilder,
-      (ImportRecordRow, BaseReferences<_$HaLoDatabase, $ImportRecordsTable, ImportRecordRow>),
+      (
+        ImportRecordRow,
+        BaseReferences<_$HaLoDatabase, $ImportRecordsTable, ImportRecordRow>,
+      ),
       ImportRecordRow,
       PrefetchHooks Function()
     >;
 typedef $$ExternalIdsTableCreateCompanionBuilder =
-    ExternalIdsCompanion Function({required String service, required String externalId, required String qso, required String recordKey, Value<int> rowid});
+    ExternalIdsCompanion Function({
+      required String service,
+      required String externalId,
+      required String qso,
+      required String recordKey,
+      Value<int> rowid,
+    });
 typedef $$ExternalIdsTableUpdateCompanionBuilder =
-    ExternalIdsCompanion Function({Value<String> service, Value<String> externalId, Value<String> qso, Value<String> recordKey, Value<int> rowid});
+    ExternalIdsCompanion Function({
+      Value<String> service,
+      Value<String> externalId,
+      Value<String> qso,
+      Value<String> recordKey,
+      Value<int> rowid,
+    });
 
-class $$ExternalIdsTableFilterComposer extends Composer<_$HaLoDatabase, $ExternalIdsTable> {
+class $$ExternalIdsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $ExternalIdsTable> {
   $$ExternalIdsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -9234,16 +12416,29 @@ class $$ExternalIdsTableFilterComposer extends Composer<_$HaLoDatabase, $Externa
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get service => $composableBuilder(column: $table.service, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get service => $composableBuilder(
+    column: $table.service,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get externalId => $composableBuilder(column: $table.externalId, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get qso => $composableBuilder(column: $table.qso, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get qso => $composableBuilder(
+    column: $table.qso,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get recordKey => $composableBuilder(column: $table.recordKey, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get recordKey => $composableBuilder(
+    column: $table.recordKey,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$ExternalIdsTableOrderingComposer extends Composer<_$HaLoDatabase, $ExternalIdsTable> {
+class $$ExternalIdsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $ExternalIdsTable> {
   $$ExternalIdsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -9251,16 +12446,29 @@ class $$ExternalIdsTableOrderingComposer extends Composer<_$HaLoDatabase, $Exter
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get service => $composableBuilder(column: $table.service, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get service => $composableBuilder(
+    column: $table.service,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get externalId => $composableBuilder(column: $table.externalId, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get qso => $composableBuilder(column: $table.qso, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get qso => $composableBuilder(
+    column: $table.qso,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get recordKey => $composableBuilder(column: $table.recordKey, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get recordKey => $composableBuilder(
+    column: $table.recordKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$ExternalIdsTableAnnotationComposer extends Composer<_$HaLoDatabase, $ExternalIdsTable> {
+class $$ExternalIdsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $ExternalIdsTable> {
   $$ExternalIdsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -9268,13 +12476,19 @@ class $$ExternalIdsTableAnnotationComposer extends Composer<_$HaLoDatabase, $Ext
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get service => $composableBuilder(column: $table.service, builder: (column) => column);
+  GeneratedColumn<String> get service =>
+      $composableBuilder(column: $table.service, builder: (column) => column);
 
-  GeneratedColumn<String> get externalId => $composableBuilder(column: $table.externalId, builder: (column) => column);
+  GeneratedColumn<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get qso => $composableBuilder(column: $table.qso, builder: (column) => column);
+  GeneratedColumn<String> get qso =>
+      $composableBuilder(column: $table.qso, builder: (column) => column);
 
-  GeneratedColumn<String> get recordKey => $composableBuilder(column: $table.recordKey, builder: (column) => column);
+  GeneratedColumn<String> get recordKey =>
+      $composableBuilder(column: $table.recordKey, builder: (column) => column);
 }
 
 class $$ExternalIdsTableTableManager
@@ -9288,7 +12502,10 @@ class $$ExternalIdsTableTableManager
           $$ExternalIdsTableAnnotationComposer,
           $$ExternalIdsTableCreateCompanionBuilder,
           $$ExternalIdsTableUpdateCompanionBuilder,
-          (ExternalIdRow, BaseReferences<_$HaLoDatabase, $ExternalIdsTable, ExternalIdRow>),
+          (
+            ExternalIdRow,
+            BaseReferences<_$HaLoDatabase, $ExternalIdsTable, ExternalIdRow>,
+          ),
           ExternalIdRow,
           PrefetchHooks Function()
         > {
@@ -9297,9 +12514,12 @@ class $$ExternalIdsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$ExternalIdsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$ExternalIdsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$ExternalIdsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$ExternalIdsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExternalIdsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExternalIdsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> service = const Value.absent(),
@@ -9307,7 +12527,13 @@ class $$ExternalIdsTableTableManager
                 Value<String> qso = const Value.absent(),
                 Value<String> recordKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => ExternalIdsCompanion(service: service, externalId: externalId, qso: qso, recordKey: recordKey, rowid: rowid),
+              }) => ExternalIdsCompanion(
+                service: service,
+                externalId: externalId,
+                qso: qso,
+                recordKey: recordKey,
+                rowid: rowid,
+              ),
           createCompanionCallback:
               ({
                 required String service,
@@ -9315,10 +12541,23 @@ class $$ExternalIdsTableTableManager
                 required String qso,
                 required String recordKey,
                 Value<int> rowid = const Value.absent(),
-              }) => ExternalIdsCompanion.insert(service: service, externalId: externalId, qso: qso, recordKey: recordKey, rowid: rowid),
+              }) => ExternalIdsCompanion.insert(
+                service: service,
+                externalId: externalId,
+                qso: qso,
+                recordKey: recordKey,
+                rowid: rowid,
+              ),
           withReferenceMapper: (p0) => p0
               .map(
-                (e) => (e.readTable<$ExternalIdsTable, ExternalIdRow>(table), BaseReferences<_$HaLoDatabase, $ExternalIdsTable, ExternalIdRow>(db, table, e)),
+                (e) => (
+                  e.readTable<$ExternalIdsTable, ExternalIdRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $ExternalIdsTable,
+                    ExternalIdRow
+                  >(db, table, e),
+                ),
               )
               .toList(),
           prefetchHooksCallback: null,
@@ -9336,7 +12575,10 @@ typedef $$ExternalIdsTableProcessedTableManager =
       $$ExternalIdsTableAnnotationComposer,
       $$ExternalIdsTableCreateCompanionBuilder,
       $$ExternalIdsTableUpdateCompanionBuilder,
-      (ExternalIdRow, BaseReferences<_$HaLoDatabase, $ExternalIdsTable, ExternalIdRow>),
+      (
+        ExternalIdRow,
+        BaseReferences<_$HaLoDatabase, $ExternalIdsTable, ExternalIdRow>,
+      ),
       ExternalIdRow,
       PrefetchHooks Function()
     >;
@@ -9344,19 +12586,33 @@ typedef $$ExternalIdsTableProcessedTableManager =
 class $HaLoDatabaseManager {
   final _$HaLoDatabase _db;
   $HaLoDatabaseManager(this._db);
-  $$OperationsTableTableManager get operations => $$OperationsTableTableManager(_db, _db.operations);
+  $$OperationsTableTableManager get operations =>
+      $$OperationsTableTableManager(_db, _db.operations);
   $$QsosTableTableManager get qsos => $$QsosTableTableManager(_db, _db.qsos);
-  $$OperationsBackupTableTableManager get operationsBackup => $$OperationsBackupTableTableManager(_db, _db.operationsBackup);
-  $$QsosBackupTableTableManager get qsosBackup => $$QsosBackupTableTableManager(_db, _db.qsosBackup);
-  $$LookupsTableTableManager get lookups => $$LookupsTableTableManager(_db, _db.lookups);
-  $$SequencesTableTableManager get sequences => $$SequencesTableTableManager(_db, _db.sequences);
-  $$InboundCapturesTableTableManager get inboundCaptures => $$InboundCapturesTableTableManager(_db, _db.inboundCaptures);
-  $$PeerEventsTableTableManager get peerEvents => $$PeerEventsTableTableManager(_db, _db.peerEvents);
-  $$PeerCursorsTableTableManager get peerCursors => $$PeerCursorsTableTableManager(_db, _db.peerCursors);
-  $$PeerTrustTableTableManager get peerTrust => $$PeerTrustTableTableManager(_db, _db.peerTrust);
-  $$ClaimsTableTableManager get claims => $$ClaimsTableTableManager(_db, _db.claims);
-  $$ReviewSetsTableTableManager get reviewSets => $$ReviewSetsTableTableManager(_db, _db.reviewSets);
-  $$ImportFilesTableTableManager get importFiles => $$ImportFilesTableTableManager(_db, _db.importFiles);
-  $$ImportRecordsTableTableManager get importRecords => $$ImportRecordsTableTableManager(_db, _db.importRecords);
-  $$ExternalIdsTableTableManager get externalIds => $$ExternalIdsTableTableManager(_db, _db.externalIds);
+  $$OperationsBackupTableTableManager get operationsBackup =>
+      $$OperationsBackupTableTableManager(_db, _db.operationsBackup);
+  $$QsosBackupTableTableManager get qsosBackup =>
+      $$QsosBackupTableTableManager(_db, _db.qsosBackup);
+  $$LookupsTableTableManager get lookups =>
+      $$LookupsTableTableManager(_db, _db.lookups);
+  $$SequencesTableTableManager get sequences =>
+      $$SequencesTableTableManager(_db, _db.sequences);
+  $$InboundCapturesTableTableManager get inboundCaptures =>
+      $$InboundCapturesTableTableManager(_db, _db.inboundCaptures);
+  $$PeerEventsTableTableManager get peerEvents =>
+      $$PeerEventsTableTableManager(_db, _db.peerEvents);
+  $$PeerCursorsTableTableManager get peerCursors =>
+      $$PeerCursorsTableTableManager(_db, _db.peerCursors);
+  $$PeerTrustTableTableManager get peerTrust =>
+      $$PeerTrustTableTableManager(_db, _db.peerTrust);
+  $$ClaimsTableTableManager get claims =>
+      $$ClaimsTableTableManager(_db, _db.claims);
+  $$ReviewSetsTableTableManager get reviewSets =>
+      $$ReviewSetsTableTableManager(_db, _db.reviewSets);
+  $$ImportFilesTableTableManager get importFiles =>
+      $$ImportFilesTableTableManager(_db, _db.importFiles);
+  $$ImportRecordsTableTableManager get importRecords =>
+      $$ImportRecordsTableTableManager(_db, _db.importRecords);
+  $$ExternalIdsTableTableManager get externalIds =>
+      $$ExternalIdsTableTableManager(_db, _db.externalIds);
 }
