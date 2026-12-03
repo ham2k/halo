@@ -393,6 +393,70 @@ millisecond is a constant offset, not jitter, so two packets of silence
 ahead of the first (10.7 ms) are a margin the radio's own buffer may make
 unnecessary.
 
+**The loop is measured over the air** (DEVLATENCY, developer mode). Its
+dialog keys the radio picked a few times. Each time, it measures how long
+the signal takes to come back on the radios picked among those heard in
+HaLo: another slice of the same Flex in full duplex, or a second radio. Start
+tunes those receivers to the transmitter's frequency and mode, and leaves them
+there. Before each run keys anything, it checks the radio may transmit and
+that the other radio of an SO2R pair is not on the air: a tune or a dah
+goes straight to the radio, past the turns the operator's own keying waits
+for. Stop, or closing the dialog, takes the key off at once. Every time is
+on the engine's monotonic clock:
+
+- The radio's reports (its answer to the command, its interlock going to
+  TRANSMITTING, its first FWDPWR reading of half a watt or more) are timed
+  as they are read off the wire.
+- Each endpoint's arrival is timed by the engine's **onset probe**
+  (`halo_audio_engine_probe_arm`). Armed, every endpoint's own thread first
+  learns its floor over 300 ms: the loudest 1 ms block, and the loudest
+  each of 14 pitches between 200 Hz and 2.8 kHz reached over a 5 ms
+  window. It then notes the first block 6 dB over either: as it was
+  captured, for a microphone; as its packet arrives or is sent, for a
+  radio's stream. A receiver's AGC holds a carrier at the loudness of the
+  noise it replaces, so a carrier stands out by its pitch alone, found up
+  to a few ms late, never early.
+- The headphones are timed as the first radio to hear the signal, plus
+  that radio's route on to them as the engine measures its ring. Measured
+  at the headphones themselves, every other radio in the mix would hide
+  what that one brings.
+
+A run is started in one of four ways:
+
+- **TUNE** keys the radio's tune carrier, `transmit tune`. It measures the
+  network and the radio, with none of HaLo's audio on the way out.
+- **VOICE** keys the operator's PTT and asks them to say "ta". It measures
+  everything from the microphone on.
+- **TONE** puts a 1 kHz tone where the microphone would be. It measures
+  from the engine on, the same way every run. Its "sent to the radio"
+  includes the 10 ms the tone is fed ahead.
+- **CW** sends a dah through the radio's own keyer, in CW. It measures the
+  keyer and the radio. A keyer with break-in off keys only its sidetone,
+  and the measurement stops saying so.
+
+Start can put the transmitter and the receivers in one mode — USB, or DIGU
+for a FlexRadio's data filters — and puts the transmitter back in its own
+after. The dialog also sets the Flex's full duplex, the radio's own
+setting, kept after it closes.
+
+A TUNE run sends the radio no audio, so it has no "sent to the radio".
+What the headphones time leaves out is the playback device's own buffer,
+which the engine cannot see.
+
+The table shows each run as steps, each from the step before it, with a
+total from the start to the audio output: a receiver is timed from the
+audio sent to the radio, or with none from the radio going on the air, and
+"Heard to sent to audio output" is the App's own buffer.
+
+Each run also times the end, in steps of its own and a total: a probe that has
+fired goes on marking the last block that stands out, and a sound has
+ended there once nothing has for 300 ms. A TUNE run's end is timed from
+the tune-off command; a TONE or VOICE run's from where the sound ended at
+its source, with the key held until it has ended at every probe, so what
+is timed is the sound's end and not the key's. The headphones fall silent
+once the last receiver has, plus its route. A CW run times no end: the
+dah ends when the radio's keyer has sent it, which nothing here sees.
+
 ## 9. The peer and external audio protocol
 
 HaLo-to-HaLo audio uses **UDP**, with the control on the existing peer link

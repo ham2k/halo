@@ -11,6 +11,8 @@ class AudioEngine {
 
   static const rate = 48000;
 
+  static double nowMicros() => throw UnsupportedError('halo_audio: no audio on this platform');
+
   AudioEndpoint openInput({String? deviceId, int channels = 1}) => throw UnsupportedError('halo_audio: no audio on this platform');
 
   AudioEndpoint openOutput({String? deviceId, int channels = 2}) => throw UnsupportedError('halo_audio: no audio on this platform');
@@ -32,6 +34,10 @@ class AudioEngine {
     Duration start = const Duration(milliseconds: 10),
     Duration max = const Duration(milliseconds: 200),
   }) => throw UnsupportedError('halo_audio: no audio on this platform');
+
+  void armProbe({int learnFrames = rate * 3 ~/ 10, double riseDb = 6, double minDb = -60}) {}
+
+  void disarmProbe() {}
 
   void close() {}
 }
@@ -60,6 +66,10 @@ class AudioEndpoint {
   AudioReceiverStats get receiverStats => throw UnsupportedError('halo_audio: no audio on this platform');
 
   double takePeak() => 0;
+
+  AudioProbe? get probe => null;
+
+  bool get isClosed => true;
 
   void close() {}
 }

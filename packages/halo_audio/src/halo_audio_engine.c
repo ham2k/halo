@@ -48,12 +48,25 @@
 // The deepest a route's ring may be asked to grow.
 #define BRIDGE_MAX_MS 10000
 
-#define ENDPOINT_INPUT 1
-#define ENDPOINT_OUTPUT 2
-#define ENDPOINT_PUSHED 3
-#define ENDPOINT_PULLED 4
-#define ENDPOINT_RECEIVED 5  // a source a socket's receive thread pushes to
-#define ENDPOINT_SENT 6      // a sink a sender thread pulls from
+#define ENDPOINT_INPUT HALO_AUDIO_KIND_INPUT
+#define ENDPOINT_OUTPUT HALO_AUDIO_KIND_OUTPUT
+#define ENDPOINT_PUSHED HALO_AUDIO_KIND_PUSHED
+#define ENDPOINT_PULLED HALO_AUDIO_KIND_PULLED
+#define ENDPOINT_RECEIVED HALO_AUDIO_KIND_RECEIVED  // a source a socket's receive thread pushes to
+#define ENDPOINT_SENT HALO_AUDIO_KIND_SENT          // a sink a sender thread pulls from
+
+// The onset probe's block: 1 ms.
+#define PROBE_BLOCK_FRAMES 48
+// The probe's pitch watch: a window of 5 ms, read every block, at pitches
+// 200 Hz apart across the voice band. A radio's AGC holds a carrier at the
+// loudness of the noise it replaces, so its loudness never stands out; its
+// energy all at one pitch does, by about the band's width over a pitch's.
+// A pitch stands out once the carrier fills part of the window: the onset
+// it finds is up to a few ms late, never early.
+#define PROBE_WINDOW_FRAMES 240
+#define PROBE_PITCHES 14
+#define PROBE_PITCH_LOW_HZ 200
+#define PROBE_PITCH_STEP_HZ 200
 
 #define ENGINE_MAX_SOCKETS 16
 
@@ -410,6 +423,27 @@ typedef struct Endpoint {
   float scratch[ENGINE_SCRATCH_FRAMES * 2];
   float mix[ENGINE_SCRATCH_FRAMES * 2];
   struct NetEndpoint* net;  // a network endpoint's (halo_audio_net.c)
+  // The onset probe: the endpoint's thread's, but for what it publishes.
+  ma_uint32 probe_generation;  // the arming it is working to; 0 for none
+  int probe_phase;
+  ma_uint64 probe_frames;      // frames since it began learning
+  float probe_floor;           // mean square of the loudest block learnt
+  double probe_sum;            // the block so far
+  int probe_block;
+  float probe_window[PROBE_WINDOW_FRAMES];  // mono, a ring
+  int probe_window_at;
+  float probe_pitch_floor[PROBE_PITCHES];   // each pitch's loudest learnt
+  // Published for the control side: the generation last, so a reader that
+  // sees it current sees the rest of what was written with it.
+  volatile ma_uint64 probe_onset_ns;
+  volatile ma_uint64 probe_frame;
+  volatile ma_uint32 probe_level;  // f32, mean square
+  volatile ma_uint32 probe_floor_published;
+  volatile ma_uint32 probe_peak;  // f32, mean square: the loudest block while watching
+  volatile ma_uint64 probe_last_ns;  // the end of the last block that stood out, once one has
+  volatile ma_uint64 probe_last_frame;
+  volatile ma_uint32 probe_state;
+  volatile ma_uint32 probe_published_generation;
 } Endpoint;
 
 // What a replaced graph, a removed route or a closed endpoint leaves to
@@ -432,11 +466,127 @@ struct HaloAudioEngine {
   Retired* retired_head;
   Retired* retired_tail;
   struct NetSocket* sockets[ENGINE_MAX_SOCKETS];
+  // The probe's arming: its parameters, then its generation, which a new
+  // arming advances and a disarming sets to 0.
+  volatile ma_uint32 probe_learn_frames;
+  volatile ma_uint32 probe_rise;  // f32, a ratio of mean squares
+  volatile ma_uint32 probe_min;   // f32, a mean square
+  volatile ma_uint32 probe_generation;
+  ma_uint32 probe_armings;
 };
 
 // halo_audio_net.c's, which comes after this file.
 static void net_endpoint_closing(Endpoint* ep);
 static void net_free_all(HaloAudioEngine* engine);
+static uint64_t mono_ns(void);
+
+static void probe_publish(Endpoint* ep, ma_uint32 generation, int state) {
+  ma_atomic_store_32(&ep->probe_state, (ma_uint32)state);
+  ma_atomic_store_32(&ep->probe_published_generation, generation);
+}
+
+// The power at each probe pitch over [ep]'s window, oldest frame first.
+static void probe_pitches(const Endpoint* ep, float* power) {
+  for (int k = 0; k < PROBE_PITCHES; k++) {
+    double hz = PROBE_PITCH_LOW_HZ + k * PROBE_PITCH_STEP_HZ;
+    double coeff = 2.0 * cos(2.0 * 3.14159265358979323846 * hz / HALO_AUDIO_ENGINE_RATE);
+    double s1 = 0, s2 = 0;
+    for (int i = 0; i < PROBE_WINDOW_FRAMES; i++) {
+      double s = ep->probe_window[(ep->probe_window_at + i) % PROBE_WINDOW_FRAMES] + coeff * s1 - s2;
+      s2 = s1;
+      s1 = s;
+    }
+    double p = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+    // A full-scale sine at the pitch reads 0 dBFS, as its mean square, 0.5, would.
+    power[k] = (float)(2.0 * p / ((double)PROBE_WINDOW_FRAMES * PROBE_WINDOW_FRAMES));
+  }
+}
+
+// The endpoint's thread: [frames] interleaved frames through [ep], as they
+// pass it. Learns the floor, then times the first block that stands out.
+static void probe_process(Endpoint* ep, const float* samples, ma_uint32 frames) {
+  HaloAudioEngine* e = ep->engine;
+  ma_uint32 generation = ma_atomic_load_32(&e->probe_generation);
+  if (generation == 0 && ep->probe_generation == 0) return;
+  if (generation != ep->probe_generation) {
+    ep->probe_generation = generation;
+    ep->probe_phase = generation == 0 ? HALO_AUDIO_PROBE_OFF : HALO_AUDIO_PROBE_LEARNING;
+    ep->probe_frames = 0;
+    ep->probe_floor = 0;
+    ep->probe_sum = 0;
+    ep->probe_block = 0;
+    memset(ep->probe_window, 0, sizeof ep->probe_window);
+    ep->probe_window_at = 0;
+    memset(ep->probe_pitch_floor, 0, sizeof ep->probe_pitch_floor);
+    probe_publish(ep, generation, ep->probe_phase);
+  }
+  if (ep->probe_phase == HALO_AUDIO_PROBE_OFF) return;
+  uint64_t now = mono_ns();
+  ma_uint64 learn = ma_atomic_load_32(&e->probe_learn_frames);
+  float rise = load_f32(&e->probe_rise), least = load_f32(&e->probe_min);
+  int channels = ep->channels;
+  for (ma_uint32 i = 0; i < frames; i++) {
+    double mono = 0;
+    for (int c = 0; c < channels; c++) {
+      double s = samples[i * channels + c];
+      ep->probe_sum += s * s;
+      mono += s;
+    }
+    ep->probe_window[ep->probe_window_at] = (float)(mono / channels);
+    ep->probe_window_at = (ep->probe_window_at + 1) % PROBE_WINDOW_FRAMES;
+    ep->probe_frames++;
+    if (++ep->probe_block < PROBE_BLOCK_FRAMES) continue;
+    float level = (float)(ep->probe_sum / (PROBE_BLOCK_FRAMES * channels));
+    ep->probe_sum = 0;
+    ep->probe_block = 0;
+    ma_uint64 first = ep->probe_frames - PROBE_BLOCK_FRAMES;
+    // Before the window has filled once, its pitches read the zeros it
+    // started from.
+    int windowed = ep->probe_frames >= PROBE_WINDOW_FRAMES;
+    float pitch[PROBE_PITCHES];
+    if (windowed) probe_pitches(ep, pitch);
+    if (ep->probe_phase == HALO_AUDIO_PROBE_LEARNING) {
+      if (level > ep->probe_floor) ep->probe_floor = level;
+      for (int k = 0; windowed && k < PROBE_PITCHES; k++) {
+        if (pitch[k] > ep->probe_pitch_floor[k]) ep->probe_pitch_floor[k] = pitch[k];
+      }
+      if (ep->probe_frames >= learn) {
+        ep->probe_phase = HALO_AUDIO_PROBE_WATCHING;
+        store_f32(&ep->probe_floor_published, ep->probe_floor);
+        store_f32(&ep->probe_peak, 0);
+        probe_publish(ep, generation, HALO_AUDIO_PROBE_WATCHING);
+      }
+      continue;
+    }
+    if (level > load_f32(&ep->probe_peak)) store_f32(&ep->probe_peak, level);
+    int loud = level > ep->probe_floor * rise && level > least;
+    for (int k = 0; !loud && windowed && k < PROBE_PITCHES; k++) {
+      if (pitch[k] > ep->probe_pitch_floor[k] * rise && pitch[k] > least) {
+        loud = 1;
+        level = pitch[k];
+      }
+    }
+    if (!loud) continue;
+    // Where the block's first frame sits against this call: frames before
+    // it are already through the endpoint, frames after it still to come.
+    double offset_frames = (double)i + 1 - PROBE_BLOCK_FRAMES;
+    double ns_per_frame = 1e9 / HALO_AUDIO_ENGINE_RATE;
+    double at = (double)now;
+    if (ep->kind == ENDPOINT_INPUT) at -= ((double)frames - offset_frames) * ns_per_frame;
+    else if (ep->kind == ENDPOINT_OUTPUT) at += offset_frames * ns_per_frame;
+    // Fired, it goes on with the same test, for where the sound ends: the
+    // pitches' window holds a sound up to 5 ms after it stops, as it holds
+    // its start back as long.
+    ma_atomic_store_64(&ep->probe_last_ns, (ma_uint64)(at + PROBE_BLOCK_FRAMES * ns_per_frame));
+    ma_atomic_store_64(&ep->probe_last_frame, first + PROBE_BLOCK_FRAMES);
+    if (ep->probe_phase == HALO_AUDIO_PROBE_FIRED) continue;
+    ma_atomic_store_64(&ep->probe_onset_ns, (ma_uint64)at);
+    ma_atomic_store_64(&ep->probe_frame, first);
+    store_f32(&ep->probe_level, level);
+    ep->probe_phase = HALO_AUDIO_PROBE_FIRED;
+    probe_publish(ep, generation, HALO_AUDIO_PROBE_FIRED);
+  }
+}
 
 static void enter(Endpoint* ep) { ma_atomic_fetch_add_32(&ep->busy, 1); }
 static void leave(Endpoint* ep) { ma_atomic_fetch_add_32(&ep->busy, 1); }
@@ -458,6 +608,7 @@ static void source_process(Endpoint* ep, const float* in, ma_uint32 frames) {
     if (s > loudest) loudest = s;
   }
   raise_peak(&ep->peak, loudest);
+  probe_process(ep, in, frames);
   leave(ep);
 }
 
@@ -525,6 +676,7 @@ static void sink_process(Endpoint* ep, float* out, ma_uint32 frames) {
     done += (ma_uint32)n;
   }
   raise_peak(&ep->peak, loudest);
+  probe_process(ep, out, frames);
   leave(ep);
 }
 
@@ -896,6 +1048,43 @@ float halo_audio_engine_take_peak(HaloAudioEngine* engine, int32_t endpoint) {
   float v;
   memcpy(&v, &bits, sizeof(v));
   return v;
+}
+
+double halo_audio_engine_now_us(void) { return (double)mono_ns() / 1000.0; }
+
+static float db_to_power(float db) { return powf(10.0f, db / 10.0f); }
+
+static double power_to_db(float power) { return power > 0 ? 10.0 * log10(power) : -200.0; }
+
+void halo_audio_engine_probe_arm(HaloAudioEngine* engine, int learn_frames, float rise_db, float min_db) {
+  ma_atomic_store_32(&engine->probe_learn_frames, (ma_uint32)(learn_frames > PROBE_BLOCK_FRAMES ? learn_frames : PROBE_BLOCK_FRAMES));
+  store_f32(&engine->probe_rise, db_to_power(rise_db));
+  store_f32(&engine->probe_min, db_to_power(min_db));
+  if (++engine->probe_armings == 0) engine->probe_armings = 1;
+  ma_atomic_store_32(&engine->probe_generation, engine->probe_armings);
+}
+
+void halo_audio_engine_probe_disarm(HaloAudioEngine* engine) { ma_atomic_store_32(&engine->probe_generation, 0); }
+
+int halo_audio_engine_probe_read(HaloAudioEngine* engine, int32_t endpoint, double* out) {
+  Endpoint* ep = find_endpoint(engine, endpoint);
+  if (ep == NULL) return -1;
+  ma_uint32 generation = ma_atomic_load_32(&engine->probe_generation);
+  // An endpoint whose thread has not run since this arming has nothing of
+  // it to say: what it published was for an arming before.
+  int current = generation != 0 && ma_atomic_load_32(&ep->probe_published_generation) == generation;
+  int state = current ? (int)ma_atomic_load_32(&ep->probe_state) : HALO_AUDIO_PROBE_OFF;
+  out[HALO_AUDIO_PROBE_STATE] = state;
+  out[HALO_AUDIO_PROBE_KIND] = ep->kind;
+  int fired = state == HALO_AUDIO_PROBE_FIRED;
+  out[HALO_AUDIO_PROBE_ONSET_US] = fired ? (double)ma_atomic_load_64(&ep->probe_onset_ns) / 1000.0 : 0;
+  out[HALO_AUDIO_PROBE_FRAME] = fired ? (double)ma_atomic_load_64(&ep->probe_frame) : 0;
+  out[HALO_AUDIO_PROBE_LEVEL_DB] = fired ? power_to_db(load_f32(&ep->probe_level)) : 0;
+  out[HALO_AUDIO_PROBE_FLOOR_DB] = state >= HALO_AUDIO_PROBE_WATCHING ? power_to_db(load_f32(&ep->probe_floor_published)) : 0;
+  out[HALO_AUDIO_PROBE_PEAK_DB] = state >= HALO_AUDIO_PROBE_WATCHING ? power_to_db(load_f32(&ep->probe_peak)) : 0;
+  out[HALO_AUDIO_PROBE_LAST_US] = fired ? (double)ma_atomic_load_64(&ep->probe_last_ns) / 1000.0 : 0;
+  out[HALO_AUDIO_PROBE_LAST_FRAME] = fired ? (double)ma_atomic_load_64(&ep->probe_last_frame) : 0;
+  return 0;
 }
 
 void halo_audio_engine_free(HaloAudioEngine* engine) {

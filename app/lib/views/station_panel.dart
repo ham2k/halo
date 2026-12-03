@@ -25,7 +25,7 @@ import 'package:halo_audio/halo_audio.dart' show AudioDevice;
 
 import '../services/cat/capability.dart';
 import '../services/cat/cat_amplifier.dart';
-import '../services/cat/driver.dart' show AmplifierKey;
+import '../services/cat/driver.dart' show AmplifierKey, FullDuplexSession;
 import '../services/cat/equipment.dart';
 import '../services/cat/telemetry_poller.dart';
 import '../services/cat/transports/everyware_transport.dart' show EverywareDeviceTransport;
@@ -996,6 +996,7 @@ class StationPanel extends StatelessWidget {
           ?_scopeAdjustRow(context, localRadio1, inset: detailsInset),
           ?_scopeRow(context, localRadio1, radio: null, inset: detailsInset),
           ?_radioAudioRow(context, localRadio1, inset: detailsInset),
+          ?_fullDuplexRow(context, localRadio1, inset: detailsInset),
           if (offersKey || offersPhone)
             Padding(
               padding: EdgeInsets.fromLTRB(detailsInset.left, 0, detailsInset.right, Space.md),
@@ -1014,6 +1015,7 @@ class StationPanel extends StatelessWidget {
             ?_scopeAdjustRow(context, radio2, inset: detailsInset),
             ?_scopeRow(context, radio2, radio: radio2, inset: detailsInset),
             ?_radioAudioRow(context, radio2, inset: detailsInset),
+            ?_fullDuplexRow(context, radio2, inset: detailsInset, alsoOn: localRadio1),
             if (keys.isNotEmpty) _radio2PickRow(context, kCategoryKey, keys, inset: detailsInset),
             if (offersPhoneB)
               Padding(

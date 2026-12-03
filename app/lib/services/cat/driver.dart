@@ -14,6 +14,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
+
 import 'package:halo_audio/halo_audio.dart' show AudioEndpoint, AudioEngine, AudioOutput, AudioRoute;
 import 'package:halo_core/halo_core.dart' show realNowMillis;
 
@@ -369,6 +371,43 @@ abstract class TunerSink {
 /// [TunerStatus.tuning], not this.
 abstract class TuneCarrierSink {
   void reportTuneCarrier(bool on);
+}
+
+/// What a radio says of its transmitter, as the loop latency measurement
+/// times it (DEVLATENCY, docs/design/audio.md § 8).
+enum TransmitReport {
+  /// The radio says it is on the air.
+  onAir,
+
+  /// The radio says it is receiving.
+  receiving,
+
+  /// A reading of its power out, in watts.
+  power,
+}
+
+/// A radio the loop latency measurement keys with its own tune carrier and
+/// watches transmit: a developer's tool, never the operator's Tune.
+abstract interface class TransmitTimingSession {
+  /// Turns the radio's tune carrier on or off on this session's slice;
+  /// [answered] is told whether the radio took it, when it answers.
+  void setTuneCarrier(bool on, {void Function(bool accepted)? answered});
+
+  /// Told each transmitter report as it is read off the wire, and nothing
+  /// once set back to null; [watts] for [TransmitReport.power] only.
+  set transmitReports(void Function(TransmitReport report, double? watts)? listener);
+}
+
+/// A radio that can keep receiving on its other receivers while it
+/// transmits — a FlexRadio's full duplex.
+abstract interface class FullDuplexSession {
+  /// Whether it does, as the radio last said; null before it has.
+  ValueListenable<bool?> get fullDuplex;
+
+  /// [refused] is called when the radio will not take it, as a multiFLEX
+  /// client without the right to change it gets: the switch stays put, and
+  /// without a word would read as a click that did nothing.
+  void setFullDuplex(bool on, {void Function()? refused});
 }
 
 /// Where a session whose connection carries the radio's transmit audio

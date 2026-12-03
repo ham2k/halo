@@ -36,6 +36,15 @@ final _engineRouteStats = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int3
   'halo_audio_engine_route_stats',
 );
 final _engineTakePeak = _lib.lookupFunction<Float Function(Pointer<Void>, Int32), double Function(Pointer<Void>, int)>('halo_audio_engine_take_peak');
+final _engineNowUs = _lib.lookupFunction<Double Function(), double Function()>('halo_audio_engine_now_us');
+final _engineProbeArm = _lib.lookupFunction<Void Function(Pointer<Void>, Int32, Float, Float), void Function(Pointer<Void>, int, double, double)>(
+  'halo_audio_engine_probe_arm',
+);
+final _engineProbeDisarm = _lib.lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>('halo_audio_engine_probe_disarm');
+final _engineProbeRead = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int32, Pointer<Double>), int Function(Pointer<Void>, int, Pointer<Double>)>(
+  'halo_audio_engine_probe_read',
+);
+const _probeCount = 9;
 
 final _engineOpenSocket = _lib
     .lookupFunction<Int32 Function(Pointer<Void>, Int32, Int64, Int64, Pointer<Utf8>, Int32), int Function(Pointer<Void>, int, int, int, Pointer<Utf8>, int)>(
@@ -99,6 +108,10 @@ class AudioEngine {
   }
 
   static const rate = 48000;
+
+  /// The monotonic clock [AudioProbe.onsetMicros] is on, in microseconds:
+  /// what to stamp an event with that is to be set against a probe's.
+  static double nowMicros() => _engineNowUs();
 
   Pointer<Void> _handle;
   final _endpoints = <AudioEndpoint>{};
@@ -214,6 +227,15 @@ class AudioEngine {
     return AudioRoute._(this, id);
   }
 
+  /// Arms the onset probe on every endpoint, those opened later among them,
+  /// each afresh: it learns its floor, the loudest 1 ms block, over the
+  /// first [learnFrames] frames it passes, then notes the first block louder
+  /// than that floor by [riseDb] and louder than [minDb] dBFS
+  /// ([AudioEndpoint.probe]).
+  void armProbe({int learnFrames = rate * 3 ~/ 10, double riseDb = 6, double minDb = -60}) => _engineProbeArm(_live, learnFrames, riseDb, minDb);
+
+  void disarmProbe() => _engineProbeDisarm(_live);
+
   /// Closes every endpoint and the engine. Safe to call more than once.
   void close() {
     if (_handle == nullptr) return;
@@ -320,6 +342,21 @@ class AudioEndpoint {
 
   /// The loudest sample through this endpoint since the last call, 0..1.
   double takePeak() => _closed ? 0 : _engineTakePeak(engine._live, id);
+
+  /// What the onset probe ([AudioEngine.armProbe]) has seen here; null once
+  /// the endpoint is closed.
+  AudioProbe? get probe {
+    if (_closed || engine._handle == nullptr) return null;
+    final out = malloc<Double>(_probeCount);
+    try {
+      if (_engineProbeRead(engine._handle, id, out) != 0) return null;
+      return AudioProbe.fromNative(out.asTypedList(_probeCount));
+    } finally {
+      malloc.free(out);
+    }
+  }
+
+  bool get isClosed => _closed;
 
   /// Closes this endpoint and its routes. Safe to call more than once.
   void close() {

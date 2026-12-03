@@ -6,6 +6,12 @@
 
 part of 'cat_service.dart';
 
+extension CatRadioAudio on CatService {
+  /// The audio engine as it is, without making it: null until a radio's
+  /// audio was first wanted.
+  RadioAudio? get radioAudio => _radioAudio;
+}
+
 extension _RadioAudioLinks on CatService {
   /// The engine's link for [node]'s receive audio, while the operator hears
   /// it in HaLo: the experiment on, an engine on this device, and the node
@@ -25,7 +31,7 @@ extension _RadioAudioLinks on CatService {
   TalkAudioLink? _talkAudioLink(EquipmentNode node) {
     if (!talksThroughHalo(node.uuid) || !_inASet(node.uuid)) return null;
     if (!radioAudioAvailable(_settings)) return null;
-    return _engineAudio.talkLink();
+    return _engineAudio.talkLink(radio: node.uuid);
   }
 
   /// What [kComputerDevice] offers: its sound cards as the engine lists
@@ -189,7 +195,7 @@ extension _RadioAudioLinks on CatService {
       _setState(uuid, stateFor(uuid).copyWith(audioProblem: reason));
     }
 
-    if (!_engineAudio.speakToCard(card, why)) return false;
+    if (!_engineAudio.speakToCard(card, why, radio: uuid)) return false;
     try {
       // A radio may refuse from inside the key, before [CatPtt] holds it as
       // an over through the card: the over is closed here, not by its unkey.

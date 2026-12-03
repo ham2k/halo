@@ -188,6 +188,60 @@ HALO_AUDIO_API int halo_audio_engine_sender_stats(HaloAudioEngine* engine, int32
 /// The loudest sample through [endpoint] since the last call, 0..1, or -1.
 HALO_AUDIO_API float halo_audio_engine_take_peak(HaloAudioEngine* engine, int32_t endpoint);
 
+// --- The onset probe ----------------------------------------------------------
+//
+// Times a sound's arrival at each endpoint, for measuring a radio loop's
+// latency (docs/design/audio.md § 8): the moment a 1 ms block through an
+// endpoint first stands out from what came through it before. Off, it costs
+// each audio thread one atomic load per call.
+
+/// The monotonic clock the probe stamps with, in microseconds: what the
+/// control side stamps its own events with, so they and the probe's agree.
+HALO_AUDIO_API double halo_audio_engine_now_us(void);
+
+/// Arms the probe on every endpoint, those opened later among them, and
+/// starts every one afresh. Each learns its floor — the loudest 1 ms block —
+/// over the first [learn_frames] frames it passes, then notes the first
+/// block louder than that floor by [rise_db] and louder than [min_db] dBFS —
+/// and from then on, the last such block: where the sound ended, once it
+/// has.
+HALO_AUDIO_API void halo_audio_engine_probe_arm(HaloAudioEngine* engine, int learn_frames, float rise_db, float min_db);
+
+/// Disarms the probe on every endpoint.
+HALO_AUDIO_API void halo_audio_engine_probe_disarm(HaloAudioEngine* engine);
+
+/// What [halo_audio_engine_probe_read] writes, in order.
+#define HALO_AUDIO_PROBE_STATE 0     // HALO_AUDIO_PROBE_* below
+#define HALO_AUDIO_PROBE_KIND 1      // HALO_AUDIO_KIND_* below
+#define HALO_AUDIO_PROBE_ONSET_US 2  // when the block passed, on halo_audio_engine_now_us's clock
+#define HALO_AUDIO_PROBE_FRAME 3     // the block's first frame, counted from the first the probe learnt from
+#define HALO_AUDIO_PROBE_LEVEL_DB 4  // the block's level, dBFS
+#define HALO_AUDIO_PROBE_FLOOR_DB 5  // the floor learnt, dBFS
+#define HALO_AUDIO_PROBE_PEAK_DB 6   // the loudest block since the floor was learnt, dBFS
+#define HALO_AUDIO_PROBE_LAST_US 7   // when the last block that stood out had passed: its end, on the same clock
+#define HALO_AUDIO_PROBE_LAST_FRAME 8  // the frame after that block, counted as HALO_AUDIO_PROBE_FRAME is
+#define HALO_AUDIO_PROBE_COUNT 9
+
+#define HALO_AUDIO_PROBE_OFF 0       // not armed, or nothing passed since it was
+#define HALO_AUDIO_PROBE_LEARNING 1
+#define HALO_AUDIO_PROBE_WATCHING 2
+#define HALO_AUDIO_PROBE_FIRED 3
+
+/// An endpoint's kind, which sets what "passed" means for the probe: a
+/// capture device's block was captured before its callback ran, a playback
+/// device's is played after it, and every other endpoint's passes as its
+/// thread handles it — a packet's as it arrives or is sent.
+#define HALO_AUDIO_KIND_INPUT 1
+#define HALO_AUDIO_KIND_OUTPUT 2
+#define HALO_AUDIO_KIND_PUSHED 3
+#define HALO_AUDIO_KIND_PULLED 4
+#define HALO_AUDIO_KIND_RECEIVED 5
+#define HALO_AUDIO_KIND_SENT 6
+
+/// Writes [endpoint]'s probe into [out], HALO_AUDIO_PROBE_COUNT values. 0, or
+/// -1 for an id that is not open.
+HALO_AUDIO_API int halo_audio_engine_probe_read(HaloAudioEngine* engine, int32_t endpoint, double* out);
+
 #ifdef __cplusplus
 }
 #endif

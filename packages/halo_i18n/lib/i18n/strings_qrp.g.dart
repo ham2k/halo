@@ -3246,6 +3246,10 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get flexSliceInvalid => 'pick one of the radio\'s slices, a through h';
 	@override String flexSliceMissing({required Object letter}) => 'slice ${letter} is not in use on this radio — pick another slice, or create it in smartsdr';
 	@override String get listenToAudio => 'listen to audio';
+	@override String get fullDuplex => 'full duplex';
+	@override String get fullDuplexOn => 'the radio\'s other slices keep receiving while it transmits';
+	@override String get fullDuplexOff => 'the radio\'s other slices are muted while it transmits';
+	@override String get fullDuplexRefused => 'the radio would not change full duplex';
 	@override String get audioMixing => 'audio mixing';
 	@override String get audioVolume => 'volume';
 	@override String get audioOutput => 'output';
@@ -7944,6 +7948,10 @@ extension on TranslationsQrp {
 			'settings.station.flexSliceInvalid' => 'pick one of the radio\'s slices, a through h',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'slice ${letter} is not in use on this radio — pick another slice, or create it in smartsdr',
 			'settings.station.listenToAudio' => 'listen to audio',
+			'settings.station.fullDuplex' => 'full duplex',
+			'settings.station.fullDuplexOn' => 'the radio\'s other slices keep receiving while it transmits',
+			'settings.station.fullDuplexOff' => 'the radio\'s other slices are muted while it transmits',
+			'settings.station.fullDuplexRefused' => 'the radio would not change full duplex',
 			'settings.station.audioMixing' => 'audio mixing',
 			'settings.station.audioVolume' => 'volume',
 			'settings.station.audioOutput' => 'output',
@@ -8370,12 +8378,12 @@ extension on TranslationsQrp {
 			'settings.station.midi.needsEncoder' => 'needs a knob sending cc — try another',
 			'settings.station.midi.needsFader' => 'needs a knob or slider — try another',
 			'settings.station.midi.coding' => 'coding',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.codings.relative' => 'relative (auto)',
 			'settings.station.midi.codings.twos' => 'relative (two’s complement)',
 			'settings.station.midi.codings.offset64' => 'relative (offset 64)',
 			'settings.station.midi.codings.sign' => 'relative (sign bit)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.codings.absolute' => 'absolute knob',
 			'settings.station.midi.step' => 'step',
 			'settings.station.midi.stepCw' => 'cw step',
@@ -8884,12 +8892,12 @@ extension on TranslationsQrp {
 			'sets.deleteSet' => 'delete set',
 			'sets.deleteConfirm' => ({required Object name}) => 'delete ${name}? this cannot be undone.',
 			'sets.deleteFailed' => ({required Object name, required Object error}) => 'could not delete ${name}: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.inUse' => 'in use',
 			'sets.actions' => ({required Object name}) => 'actions for ${name}',
 			'sets.empty' => 'empty folder',
 			'sets.exported' => ({required Object location}) => 'saved to ${location}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',

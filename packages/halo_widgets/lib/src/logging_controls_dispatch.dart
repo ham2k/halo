@@ -145,6 +145,8 @@ extension _ActionDispatch on _LoggingControlsState {
         await widget.commands.onCommandAction?.call('devBench', (map['devBench'] as Map).cast<String, dynamic>());
       } else if (map['devLogCat'] is Map) {
         await widget.commands.onCommandAction?.call('devLogCat');
+      } else if (map['devLatency'] is Map) {
+        await widget.commands.onCommandAction?.call('devLatency');
       } else if (map['devMapInfo'] is Map) {
         await widget.commands.onCommandAction?.call('devMapInfo');
       } else if (map['devIdle'] is Map) {

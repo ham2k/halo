@@ -893,6 +893,8 @@ Future<void> dispatchCommandActions(
       await runAction('devBench', (map['devBench'] as Map).cast<String, dynamic>());
     } else if (map['devLogCat'] is Map) {
       await runAction('devLogCat', null);
+    } else if (map['devLatency'] is Map) {
+      await runAction('devLatency', null);
     } else if (map['devMapInfo'] is Map) {
       await runAction('devMapInfo', null);
     } else if (map['devIdle'] is Map) {

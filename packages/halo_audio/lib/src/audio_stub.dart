@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'devices.dart';
+import 'probe.dart';
 
 part 'engine_stub.dart';
 

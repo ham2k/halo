@@ -7,4 +7,5 @@
 // nothing else here may be called.
 
 export 'src/devices.dart';
+export 'src/probe.dart';
 export 'src/audio_stub.dart' if (dart.library.ffi) 'src/audio_ffi.dart';

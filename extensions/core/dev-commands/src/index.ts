@@ -13,7 +13,7 @@
 // Sentry wiring. DEVFYIALERT, DEVFYIWARN and DEVFYIINFO post a message of
 // that category to the FYI area under the call info, to exercise how the
 // area shares its line. DEVSUGGEST offers the log's matches as draft
-// suggestions on that line. DEVLOGCAT records radio traffic for a field report. DEVPOPUP reopens the app in a standalone, phone-sized popup
+// suggestions on that line. DEVLOGCAT records radio traffic for a field report. DEVLATENCY times a radio's loop, key to signal heard back (docs/design/audio.md § 8). DEVPOPUP reopens the app in a standalone, phone-sized popup
 // window (web only). RELOAD forces a data-file re-sync (bypassing the normal 30-day
 // staleness check), for both developers iterating on `csvToLookupEntry`
 // mapping logic and anyone troubleshooting stale/missing lookup data.
@@ -386,6 +386,21 @@ const DevLogCatCommand = {
   catalog: devCatalog("DEVLOGCAT", "Record radio traffic, or stop and send it", { keywords: ["CAT TRAFFIC", "RADIO TRAFFIC"] }),
 }
 
+// DEVLATENCY: opens the loop latency dialog, where the radios to key and to
+// hear are picked and the runs made. The app re-checks developer mode, as
+// what it opens keys a transmitter.
+const DevLatencyCommand = {
+  async interpret({ input }: { input: string }, _ctx: HookContext): Promise<CommandInterpretation | null> {
+    if (input.trim().toUpperCase() !== "DEVLATENCY") return null
+    return {
+      describe: "Time a radio's loop, key to signal heard back?",
+      commands: [{ devLatency: {} }],
+    }
+  },
+
+  catalog: devCatalog("DEVLATENCY", "Time a radio's loop, key to signal heard back", { keywords: ["LATENCY", "LOOP", "DELAY"] }),
+}
+
 const DevMapInfoCommand = {
   async interpret({ input }: { input: string }, _ctx: HookContext): Promise<CommandInterpretation | null> {
     if (input.trim().toUpperCase() !== "DEVMAPINFO") return null
@@ -749,6 +764,7 @@ defineExtension({
     registerHook("command", { key: "dev-commands-devtimetravel", hook: DevTimeTravelCommand, priority: 100 })
     registerHook("command", { key: "dev-commands-devbench", hook: DevBenchCommand, priority: 100 })
     registerHook("command", { key: "dev-commands-devlogcat", hook: DevLogCatCommand, priority: 100 })
+    registerHook("command", { key: "dev-commands-devlatency", hook: DevLatencyCommand, priority: 100 })
     registerHook("command", { key: "dev-commands-devmapinfo", hook: DevMapInfoCommand, priority: 100 })
     registerHook("command", { key: "dev-commands-devidle", hook: DevIdleCommand, priority: 100 })
     registerHook("command", { key: "dev-commands-devreview", hook: DevReviewCommand, priority: 100 })

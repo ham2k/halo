@@ -272,7 +272,9 @@ class FlexRadioSession
         RawCommandSession,
         ReceiveLevelSession,
         TransmitGatedSession,
-        TalkPttSession {
+        TalkPttSession,
+        TransmitTimingSession,
+        FullDuplexSession {
   final EquipmentSink _sink;
 
   /// Which slice this node reads from and tunes. Symmetric on purpose: a
@@ -664,6 +666,36 @@ class FlexRadioSession
 
   @override
   void startTune() {}
+
+  /// `transmit tune`, on the transmit slice: this one, taken as a key takes
+  /// it.
+  @override
+  void setTuneCarrier(bool on, {void Function(bool accepted)? answered}) {
+    if (on) _takeTx();
+    _radio._tunedByUs = on;
+    _radio._sendCommand('transmit tune ${on ? 1 : 0}', onReply: answered == null ? null : (code, _) => answered(code == 0));
+  }
+
+  @override
+  set transmitReports(void Function(TransmitReport report, double? watts)? listener) => _radio._transmitReports = listener;
+
+  /// The radio's, not this slice's: every slice of it, every station's.
+  @override
+  ValueListenable<bool?> get fullDuplex => _radio.fullDuplex;
+
+  /// Read as set once the radio takes it: its status does not always echo a
+  /// change to the client that made it.
+  @override
+  void setFullDuplex(bool on, {void Function()? refused}) => _radio._sendCommand(
+    'radio set full_duplex_enabled=${on ? 1 : 0}',
+    onReply: (code, _) {
+      if (code == 0) {
+        _radio.fullDuplex.value = on;
+      } else {
+        refused?.call();
+      }
+    },
+  );
 
   @override
   void stopTune() {}

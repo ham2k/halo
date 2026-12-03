@@ -393,6 +393,38 @@ extension _SetRows on StationPanel {
   /// said once, as it happens, with nothing on any row to show for it.
   void _flexSliceNotice(String text) => services.statusBar.showNotice(key: 'flex:slice', icon: 'radio', text: text, persist: false);
 
+  /// Whether the set's radio keeps receiving on its other slices while it
+  /// transmits, for a radio that can: the radio's own setting, shared by
+  /// every slice and every client of it, and shown as the radio last said.
+  ///
+  /// Absent until the radio has said, so a set with nothing else to fold
+  /// shows no fold; and absent for [alsoOn]'s radio when it is the same one,
+  /// as two slices of one Flex would otherwise show two switches that move
+  /// together.
+  Widget? _fullDuplexRow(BuildContext context, String? uuid, {required EdgeInsets inset, String? alsoOn}) {
+    if (uuid == null || _cat.connectedSession(uuid) is! FullDuplexSession) return null;
+    final radio = _cat.connectedSession(uuid)! as FullDuplexSession;
+    if (radio.fullDuplex.value == null) return null;
+    final other = alsoOn == null ? null : _cat.connectedSession(alsoOn);
+    if (other case final FullDuplexSession shared when identical(shared.fullDuplex, radio.fullDuplex)) return null;
+    final st = context.t.settings.station;
+    return ValueListenableBuilder(
+      valueListenable: radio.fullDuplex,
+      builder: (context, on, _) => on == null
+          ? const SizedBox.shrink()
+          : SwitchListTile(
+              contentPadding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, 0),
+              title: Text(st.fullDuplex),
+              subtitle: Text(on ? st.fullDuplexOn : st.fullDuplexOff),
+              value: on,
+              onChanged: (on) => radio.setFullDuplex(
+                on,
+                refused: () => services.statusBar.showNotice(key: 'flex:fullDuplex', icon: 'radio', text: st.fullDuplexRefused, persist: false),
+              ),
+            ),
+    );
+  }
+
   /// Where the set's radio is heard, and where its microphone is: in HaLo,
   /// or on the radio itself. Chosen per set's radio, since a slice of a
   /// Flex is a receiver the radio's editor does not reach.

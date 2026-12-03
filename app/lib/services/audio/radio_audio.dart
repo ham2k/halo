@@ -57,6 +57,22 @@ const _cardDelayMs = 50;
 const _talkStart = Duration(milliseconds: 10);
 const _talkMax = Duration(milliseconds: 100);
 
+/// What an endpoint of the operator's audio is, as the loop latency
+/// measurement (DEVLATENCY, docs/design/audio.md § 8) names it.
+enum LoopRole {
+  /// A radio's receive audio, as it reaches the engine.
+  receive,
+
+  /// The operator's microphone, for one over.
+  microphone,
+
+  /// What stands in for the microphone for one over ([RadioAudio.talkStimulus]).
+  stimulus,
+
+  /// A radio's transmit audio, as it leaves the engine.
+  transmit,
+}
+
 class RadioAudio {
   RadioAudio({
     AudioEngine Function()? engine,
@@ -135,6 +151,44 @@ class RadioAudio {
   final _routes = <String, List<AudioRoute>>{};
 
   AudioEngine get engine => _engine ??= _newEngine();
+
+  /// What each endpoint is, as it was opened for it: read by
+  /// [loopEndpoints]. Those closed since are forgotten as each is added, or
+  /// an over through each PTT press would hold one for the session.
+  final _roles = <AudioEndpoint, ({LoopRole role, String? radio})>{};
+
+  void _noteRole(AudioEndpoint endpoint, LoopRole role, [String? radio]) {
+    _roles.removeWhere((endpoint, _) => endpoint.isClosed);
+    _roles[endpoint] = (role: role, radio: radio);
+  }
+
+  /// Each radio's receive endpoint's route to the headphones.
+  final _heardThrough = <AudioEndpoint, AudioRoute>{};
+
+  /// How long [source]'s audio waits in HaLo on its way to the headphones,
+  /// as the route's ring has averaged over the last half second; null for an
+  /// endpoint no longer heard. The playback device's own buffer is not in it.
+  double? toHeadphonesMs(AudioEndpoint source) {
+    if (source.isClosed) return null;
+    try {
+      return _heardThrough[source]?.stats.depthMs;
+    } on StateError {
+      return null;
+    }
+  }
+
+  /// The endpoints the operator's audio runs through now, each with what it
+  /// is and, for a radio's receive or transmit, the radio's uuid.
+  List<({AudioEndpoint endpoint, LoopRole role, String? radio})> get loopEndpoints {
+    _roles.removeWhere((endpoint, _) => endpoint.isClosed);
+    _heardThrough.removeWhere((endpoint, _) => endpoint.isClosed);
+    return [for (final MapEntry(key: endpoint, value: (:role, :radio)) in _roles.entries) (endpoint: endpoint, role: role, radio: radio)];
+  }
+
+  /// Opened in place of the operator's microphone for each over while set:
+  /// a test tone, for the loop latency measurement. Closed with the over, as
+  /// the microphone is.
+  AudioEndpoint Function(AudioEngine engine)? talkStimulus;
 
   /// The sound cards this computer lists each way, each with how many
   /// channels it has: none when they will not list.
@@ -235,6 +289,9 @@ class RadioAudio {
         start: _receiveStart,
         max: Duration(milliseconds: 2 * delayMs),
       );
+      _noteRole(source, LoopRole.receive, radio);
+      _heardThrough.removeWhere((endpoint, _) => endpoint.isClosed);
+      _heardThrough[source] = route;
       final gains = _gainsFor(radio);
       final (left, right) = gains;
       if (left != 1 || right != 1) route.setGain(left, right);
@@ -312,7 +369,7 @@ class RadioAudio {
   /// computer, and routes the one into the other, for one over: a radio on
   /// a USB codec takes its transmit audio from the card. False, with the
   /// reason given to [why], when either will not open.
-  bool speakToCard(({String? id, String? name}) card, void Function(String reason) why) {
+  bool speakToCard(({String? id, String? name}) card, void Function(String reason) why, {String? radio}) {
     endCardOver();
     final AudioEndpoint output;
     try {
@@ -339,6 +396,7 @@ class RadioAudio {
       why(t.settings.station.audioProblemMicrophoneOpen);
       return false;
     }
+    _noteRole(output, LoopRole.transmit, radio);
     _cardOver = (microphone: microphone, card: output);
     return true;
   }
@@ -352,10 +410,10 @@ class RadioAudio {
     over?.card.close();
   }
 
-  /// A link that carries the station's microphone to a radio.
-  TalkAudioLink talkLink() => _Talk(this);
+  /// A link that carries the station's microphone to [radio].
+  TalkAudioLink talkLink({String? radio}) => _Talk(this, radio);
 
-  TalkRoute? _speak(AudioEndpoint sink, void Function(String reason) why) {
+  TalkRoute? _speak(AudioEndpoint sink, String? radio, void Function(String reason) why) {
     final microphone = _openMicrophone(why);
     if (microphone == null) return null;
     try {
@@ -366,6 +424,7 @@ class RadioAudio {
       why(t.settings.station.audioProblemMicrophoneOpen);
       return null;
     }
+    _noteRole(sink, LoopRole.transmit, radio);
     return _Over(microphone);
   }
 
@@ -373,6 +432,17 @@ class RadioAudio {
   /// open microphone is one the system shows as listening, and HaLo listens
   /// only to transmit.
   AudioEndpoint? _openMicrophone(void Function(String reason) why) {
+    if (talkStimulus case final stimulus?) {
+      final source = stimulus(engine);
+      _noteRole(source, LoopRole.stimulus);
+      return source;
+    }
+    final microphone = _openOperatorMicrophone(why);
+    if (microphone != null) _noteRole(microphone, LoopRole.microphone);
+    return microphone;
+  }
+
+  AudioEndpoint? _openOperatorMicrophone(void Function(String reason) why) {
     final wanted = _microphone();
     String? deviceId;
     if (wanted != null) {
@@ -440,6 +510,8 @@ class RadioAudio {
   }
 
   void close() {
+    _roles.clear();
+    _heardThrough.clear();
     _applied.clear();
     _cardOver = null;
     _cardInputs.clear();
@@ -469,15 +541,16 @@ class _Link implements RadioAudioLink {
 }
 
 class _Talk implements TalkAudioLink {
-  _Talk(this._audio);
+  _Talk(this._audio, this._radio);
 
   final RadioAudio _audio;
+  final String? _radio;
 
   @override
   AudioEngine get engine => _audio.engine;
 
   @override
-  TalkRoute? speak(AudioEndpoint sink, {required void Function(String reason) why}) => _audio._speak(sink, why);
+  TalkRoute? speak(AudioEndpoint sink, {required void Function(String reason) why}) => _audio._speak(sink, _radio, why);
 }
 
 /// One over: the microphone, whose route goes with it.

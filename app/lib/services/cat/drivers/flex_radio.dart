@@ -381,11 +381,17 @@ class FlexRadio implements SharedConnectionOwner {
   /// said; null before it has.
   int? freeSlices;
 
+  /// Whether the radio receives on its other slices while it transmits
+  /// (`radio full_duplex_enabled=`), as it last said; null before it has.
+  final fullDuplex = ValueNotifier<bool?>(null);
+
   static final _radioPattern = RegExp(r'^S[0-9a-fA-F]+\|radio (.+)$');
 
   void _handleStatusLine(String line) {
     if (_radioPattern.firstMatch(line) case final radio?) {
-      if (int.tryParse(_parseFields(radio[1]!)['slices'] ?? '') case final free?) freeSlices = free;
+      final fields = _parseFields(radio[1]!);
+      if (int.tryParse(fields['slices'] ?? '') case final free?) freeSlices = free;
+      if (fields['full_duplex_enabled'] case final on?) fullDuplex.value = on == '1';
     }
     final sliceMatch = _slicePattern.firstMatch(line);
     if (sliceMatch != null) {
@@ -481,7 +487,8 @@ class FlexRadio implements SharedConnectionOwner {
     _sendCommand('sub license all');
     // The tuner: `atu status=… atu_enabled=…`.
     _sendCommand('sub atu all');
-    // How many slices the radio has free: `radio slices=`, for "New Slice".
+    // How many slices the radio has free: `radio slices=`, for "New Slice",
+    // whether it is in full duplex, and which filters its data modes take.
     _sendCommand('sub radio all');
     for (final session in _sessions) {
       session._scopes.subscribe();
@@ -808,6 +815,7 @@ class FlexRadio implements SharedConnectionOwner {
         }
         final tx = _meters.transmit(data);
         if (tx.watts case final watts?) {
+          _transmitReports?.call(TransmitReport.power, watts);
           if (_powerThrottle.accept(watts, now) case final value?) _broadcast((sink) => sink.reportMeter(RadioMeter.powerOut, value));
         }
         if (tx.swr case final swr?) {
@@ -962,6 +970,9 @@ class FlexRadio implements SharedConnectionOwner {
   /// one transmitter whatever slice it is on.
   bool? _transmitting;
 
+  /// The loop latency measurement's ([TransmitTimingSession.transmitReports]).
+  void Function(TransmitReport report, double? watts)? _transmitReports;
+
   /// `interlock state=TRANSMITTING …`, on the `tx` subscription this driver
   /// already takes — so a Flex costs nothing at all to watch, unlike every
   /// polled radio here.
@@ -978,6 +989,8 @@ class FlexRadio implements SharedConnectionOwner {
     // nothing about transmitting rather than saying "receiving".
     if (state == null) return;
     final transmitting = const {'PTT_REQUESTED', 'TRANSMITTING', 'UNKEY_REQUESTED'}.contains(state);
+    if (state == 'TRANSMITTING') _transmitReports?.call(TransmitReport.onAir, null);
+    if (!transmitting) _transmitReports?.call(TransmitReport.receiving, null);
     _transmitting = transmitting;
     _daxSwitch.interlock(transmitting: transmitting, onAir: state == 'TRANSMITTING');
     if (!transmitting && _reopenAfterUnkey) _reopenForAudio();
@@ -1051,6 +1064,9 @@ class FlexRadio implements SharedConnectionOwner {
 
   /// Whether the app keyed the radio, so [teardown] can unkey it.
   bool _keyedByUs = false;
+
+  /// Whether a `transmit tune 1` of ours is up ([FlexRadioSession.setTuneCarrier]).
+  bool _tunedByUs = false;
 
   /// The slice whose key is down: an unkey from another slice does not
   /// lift it.
@@ -1433,6 +1449,11 @@ class FlexRadio implements SharedConnectionOwner {
       // will unkey this radio.
       _keyedByUs = false;
       _sendCommand('xmit 0');
+    }
+    if (_tunedByUs) {
+      // As the key above: a tune carrier stays up with no client to end it.
+      _tunedByUs = false;
+      _sendCommand('transmit tune 0');
     }
     _daxSwitch.teardown();
     for (final session in _sessions.toList()) {

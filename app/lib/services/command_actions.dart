@@ -3,7 +3,7 @@
 //
 // Runs one command action and makes sure its answer reaches someone: the bar
 // that asked, or failing that the status bar. The actions that need the UI —
-// two that confirm in a dialog, GO's navigation, and UPDATE's app and
+// two that confirm in a dialog, DEVLATENCY's dialog, GO's navigation, and UPDATE's app and
 // extension checks, which open a store page or a dialog — are intercepted here,
 // with UPDATE's data files kept beside those two;
 // the rest go through HaLoServices.handleCommandAction.
@@ -18,6 +18,7 @@ import '../config/experiments.dart';
 import '../config/navigation.dart';
 import '../settings/cluster_console.dart';
 import '../views/app_shell/home_rail_state.dart';
+import '../views/loop_latency_dialog.dart' show showLoopLatencyDialog;
 import '../views/operation_dialogs.dart';
 import '../views/review_set_request.dart';
 
@@ -53,13 +54,12 @@ import 'halo_services.dart';
 ///
 /// Returns true when the action had something to say at all.
 ///
-/// [context] is only needed for `purgeTests` (PURGETESTS) and `syncAll`
-/// (SYNCALL): unlike every other action, which
-/// [HaLoServices.handleCommandAction] can run with no UI at all, both have
-/// to ask for confirmation before doing anything irreversible — so they're
-/// intercepted here rather than reaching that switch. Every real call site
-/// (home, ⌘K, the logging panel) has a BuildContext to pass; omitting it
-/// only degrades those two commands.
+/// [context] is only needed for the actions that open a dialog, which
+/// [HaLoServices.handleCommandAction] runs without: `devLatency`
+/// (DEVLATENCY), and `purgeTests` (PURGETESTS) and `syncAll` (SYNCALL),
+/// which ask for confirmation before doing anything irreversible. Every real
+/// call site (home, ⌘K, the logging panel) has a BuildContext to pass;
+/// omitting it only degrades those three commands.
 Future<bool> runCommandAction(HaLoServices services, String action, [Map<String, dynamic>? params, BuildContext? context]) async {
   // A statement switch rather than an expression: only one arm runs, but the
   // analyzer reads an expression's arms in sequence and sees the second
@@ -83,6 +83,8 @@ Future<bool> runCommandAction(HaLoServices services, String action, [Map<String,
     case 'devSuggest':
       services.extensions.draftSuggestions.devStandIn.value = params?['on'] != false;
       outcome = null;
+    case 'devLatency':
+      outcome = _runDevLatency(services, context);
     case 'devReview':
       outcome = await _runDevReview(services, asQsonNum(params?['count'])?.toInt() ?? 5);
     default:
@@ -91,6 +93,17 @@ Future<bool> runCommandAction(HaLoServices services, String action, [Map<String,
   if (outcome == null) return false;
   services.reportCommandOutcome(outcome);
   return true;
+}
+
+/// DEVLATENCY: opens the loop latency dialog (docs/design/audio.md § 8),
+/// where the radios are picked and the runs made. Developer mode is checked
+/// again here, as what it opens keys a transmitter.
+CommandActionOutcome? _runDevLatency(HaLoServices services, BuildContext? context) {
+  services.track('command_executed', {'command': 'devLatency'});
+  if (!services.settings.developerMode) return (text: 'DEVLATENCY needs developer mode', failed: true);
+  if (context == null || !context.mounted) return (text: 'DEVLATENCY needs the app open', failed: true);
+  unawaited(showLoopLatencyDialog(context, cat: services.cat, settings: services.settings));
+  return null;
 }
 
 /// DEVREVIEW: the latest [count] contacts in a Review Set, each with a

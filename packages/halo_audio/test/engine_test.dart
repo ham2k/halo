@@ -233,6 +233,117 @@ void main() {
     });
   });
 
+  group('the onset probe', () {
+    // A receiver's hiss, at about -43 dBFS, the same every run.
+    final noise = math.Random(7);
+    Float32List hiss(int frames) => Float32List.fromList([for (var i = 0; i < frames; i++) (noise.nextDouble() - 0.5) * 0.02]);
+    Float32List tone(int frames, {double amplitude = 0.3}) =>
+        Float32List.fromList([for (var i = 0; i < frames; i++) amplitude * math.sin(2 * math.pi * i / 48)]);
+
+    const learn = 4800; // 100 ms
+
+    test('times the block a tone starts in, not one of the hiss before it', () {
+      final source = engine.addPushed();
+      engine.armProbe(learnFrames: learn);
+      for (var i = 0; i < 30; i++) {
+        source.push(hiss(256)); // 160 ms of hiss: learnt, then watched
+      }
+      expect(source.probe!.phase, AudioProbePhase.watching);
+      final before = AudioEngine.nowMicros();
+      // The tone starts 100 frames into this push, inside the block that
+      // covers frames 7680..7727 of the endpoint's.
+      source.push(Float32List.fromList([...hiss(100), ...tone(156)]));
+      final after = AudioEngine.nowMicros();
+      final probe = source.probe!;
+      expect(probe.fired, isTrue, reason: '$probe');
+      expect(probe.frame, 30 * 256 + 96, reason: 'the block the tone begins in, which may be a block late but never early');
+      expect(probe.onsetMicros, inInclusiveRange(before, after), reason: 'a pushed source passes what it is given as it is given it');
+      expect(probe.levelDb! - probe.floorDb!, greaterThan(6));
+    });
+
+    test('finds a carrier a receiver holds at the loudness of its hiss, by its pitch', () {
+      final source = engine.addPushed();
+      engine.armProbe(learnFrames: learn);
+      for (var i = 0; i < 30; i++) {
+        source.push(hiss(256));
+      }
+      // The hiss's mean square, 0.02² / 12; a sine's is half its amplitude².
+      final held = 0.02 / math.sqrt(6);
+      source.push(tone(4800, amplitude: held));
+      final probe = source.probe!;
+      expect(probe.fired, isTrue, reason: 'an AGC keeps it as loud as the hiss, never 6 dB over: $probe');
+      expect(probe.frame! - 30 * 256, inInclusiveRange(0, 240), reason: 'late by part of the 5 ms it watches pitches over, never early');
+    });
+
+    test('marks where a sound ends, by its pitch too, whatever hiss follows it', () {
+      final source = engine.addPushed();
+      engine.armProbe(learnFrames: learn);
+      for (var i = 0; i < 30; i++) {
+        source.push(hiss(256));
+      }
+      source.push(tone(4800, amplitude: 0.02 / math.sqrt(6)));
+      final ended = 30 * 256 + 4800;
+      for (var i = 0; i < 40; i++) {
+        source.push(hiss(256));
+      }
+      final probe = source.probe!;
+      expect(probe.lastFrame! - ended, inInclusiveRange(0, 240 + 48), reason: 'late by the pitch window and a block at most, never early: $probe');
+      expect(probe.lastMicros, greaterThanOrEqualTo(probe.onsetMicros!));
+    });
+
+    test('never fires on hiss alone, its louder moments among it', () {
+      final source = engine.addPushed();
+      engine.armProbe(learnFrames: learn);
+      for (var i = 0; i < 200; i++) {
+        source.push(hiss(256)); // a second, after 100 ms learnt
+      }
+      expect(source.probe!.phase, AudioProbePhase.watching, reason: 'a floor learnt from the loudest block, not the mean');
+    });
+
+    test('a new arming forgets the last one, whatever it found', () {
+      final source = engine.addPushed();
+      engine.armProbe(learnFrames: learn);
+      source
+        ..push(hiss(learn))
+        ..push(tone(256));
+      expect(source.probe!.fired, isTrue);
+      engine.armProbe(learnFrames: learn);
+      expect(source.probe!.phase, AudioProbePhase.off, reason: 'what it found was for the arming before, until its thread runs again');
+      source.push(tone(learn)); // the tone, now the floor
+      expect(source.probe!.phase, AudioProbePhase.watching);
+      source.push(tone(4800));
+      expect(source.probe!.fired, isFalse, reason: 'as loud as what it learnt is no onset');
+      engine.disarmProbe();
+      expect(source.probe!.phase, AudioProbePhase.off);
+    });
+
+    test('over silence, waits for a sound louder than its least', () {
+      final source = engine.addPushed();
+      engine.armProbe(learnFrames: learn, minDb: -60);
+      source
+        ..push(Float32List(learn))
+        ..push(tone(4800, amplitude: 0.0005)); // -69 dBFS
+      expect(source.probe!.fired, isFalse, reason: 'a whisper over digital silence is no signal');
+      source.push(tone(480, amplitude: 0.01));
+      expect(source.probe!.fired, isTrue);
+    });
+
+    test('sees what a sink sends, and an endpoint opened after the arming', () {
+      engine.armProbe(learnFrames: learn);
+      final sim = simulation(engine, gated: true);
+      sim.run(0.2, signal: (_) => 0);
+      expect(sim.sink.probe!.phase, AudioProbePhase.watching);
+      sim.sink.gate = true;
+      sim.run(0.2, signal: sine);
+      final probe = sim.sink.probe!;
+      expect(probe.fired, isTrue, reason: '$probe');
+      expect(probe.kind, AudioEndpointKind.pulled);
+      // The gate's opening drops what the route held, which then refills to
+      // its start, 10 ms, before the sink plays it.
+      expect(probe.frame, inInclusiveRange(0.2 * rate + 480, 0.2 * rate + 480 + 48 * 2), reason: 'within the route\'s start of the gate opening');
+    });
+  });
+
   group('mixing', () {
     test('a mono source pans into a stereo sink, ramped', () {
       final sim = simulation(engine, sinkChannels: 2)..run(0.2);

@@ -42,6 +42,7 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
     'devSentry',
     'devBench',
     'devLogCat',
+    'devLatency',
     'devMapInfo',
     'devIdle',
     'devReview',

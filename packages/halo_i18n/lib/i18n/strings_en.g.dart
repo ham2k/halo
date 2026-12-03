@@ -7116,6 +7116,18 @@ class Translations$settings$station$en {
 	/// en: 'Listen to Audio'
 	String get listenToAudio => 'Listen to Audio';
 
+	/// en: 'Full Duplex'
+	String get fullDuplex => 'Full Duplex';
+
+	/// en: 'The radio's other slices keep receiving while it transmits'
+	String get fullDuplexOn => 'The radio\'s other slices keep receiving while it transmits';
+
+	/// en: 'The radio's other slices are muted while it transmits'
+	String get fullDuplexOff => 'The radio\'s other slices are muted while it transmits';
+
+	/// en: 'The radio would not change Full Duplex'
+	String get fullDuplexRefused => 'The radio would not change Full Duplex';
+
 	/// en: 'Audio Mixing'
 	String get audioMixing => 'Audio Mixing';
 
@@ -15043,6 +15055,10 @@ extension on Translations {
 			'settings.station.flexSliceInvalid' => 'Pick one of the radio\'s slices, A through H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'Slice ${letter} is not in use on this radio — pick another slice, or create it in SmartSDR',
 			'settings.station.listenToAudio' => 'Listen to Audio',
+			'settings.station.fullDuplex' => 'Full Duplex',
+			'settings.station.fullDuplexOn' => 'The radio\'s other slices keep receiving while it transmits',
+			'settings.station.fullDuplexOff' => 'The radio\'s other slices are muted while it transmits',
+			'settings.station.fullDuplexRefused' => 'The radio would not change Full Duplex',
 			'settings.station.audioMixing' => 'Audio Mixing',
 			'settings.station.audioVolume' => 'Volume',
 			'settings.station.audioOutput' => 'Output',
@@ -15469,12 +15485,12 @@ extension on Translations {
 			'settings.station.midi.needsEncoder' => 'Needs a knob sending CC — try another',
 			'settings.station.midi.needsFader' => 'Needs a knob or slider — try another',
 			'settings.station.midi.coding' => 'Coding',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.codings.relative' => 'Relative (auto)',
 			'settings.station.midi.codings.twos' => 'Relative (two’s complement)',
 			'settings.station.midi.codings.offset64' => 'Relative (offset 64)',
 			'settings.station.midi.codings.sign' => 'Relative (sign bit)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.codings.absolute' => 'Absolute knob',
 			'settings.station.midi.step' => 'Step',
 			'settings.station.midi.stepCw' => 'CW step',
@@ -15983,12 +15999,12 @@ extension on Translations {
 			'sets.deleteSet' => 'Delete Set',
 			'sets.deleteConfirm' => ({required Object name}) => 'Delete ${name}? This cannot be undone.',
 			'sets.deleteFailed' => ({required Object name, required Object error}) => 'Could not delete ${name}: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.inUse' => 'In use',
 			'sets.actions' => ({required Object name}) => 'Actions for ${name}',
 			'sets.empty' => 'Empty folder',
 			'sets.exported' => ({required Object location}) => 'Saved to ${location}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',

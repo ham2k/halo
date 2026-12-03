@@ -10,6 +10,7 @@ upcoming:
     - "New Elecraft K4 meters: receive signal, forward power, and SWR (thanks to N1RWJ)"
     - "New built-in antenna tuner controls for Elecraft K4 radios (thanks to N1RWJ)"
     - "New `KI2D:SPOT` and `KI2D:?` commands spot or find the station you typed"
+    - "New Full Duplex switch for FlexRadio, in the station panel"
 
 "197":
   changes:

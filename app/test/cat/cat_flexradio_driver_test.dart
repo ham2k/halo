@@ -880,6 +880,38 @@ void main() {
       });
     });
 
+    test('full duplex reads as the radio states it, and as set only once the radio takes it', () {
+      fakeAsync((async) {
+        final radio = station(clientId: '1DF30D74');
+        final own = radio.attach(_FakeSink(), receiver: 'own-A') as FlexRadioSession;
+        own.startUpdates();
+        expect(own.fullDuplex.value, isNull, reason: 'unknown until the radio says, not off');
+        say(radio, '${_handshakeLines.join('\n')}\nS5AC2F980|radio slices=2 full_duplex_enabled=0\n');
+        expect(own.fullDuplex.value, isFalse);
+        // A push that leaves it out says nothing about it.
+        say(radio, 'S5AC2F980|radio slices=1\n');
+        expect(own.fullDuplex.value, isFalse);
+
+        own.setFullDuplex(true);
+        final set = sink.sent.lastWhere((line) => line.contains('radio set full_duplex_enabled='));
+        expect(set.trim(), endsWith('radio set full_duplex_enabled=1'));
+        expect(own.fullDuplex.value, isFalse, reason: 'a radio that refuses leaves it off');
+        say(radio, 'R${set.substring(1, set.indexOf('|'))}|0|\n');
+        expect(own.fullDuplex.value, isTrue, reason: 'the radio does not always echo its status to the client that set it');
+
+        // A refusal is said, as the switch staying put would not say it.
+        var told = 0;
+        own.setFullDuplex(false, refused: () => told++);
+        final refused = sink.sent.lastWhere((line) => line.contains('radio set full_duplex_enabled='));
+        say(radio, 'R${refused.substring(1, refused.indexOf('|'))}|50000016|\n');
+        expect(own.fullDuplex.value, isTrue);
+        expect(told, 1);
+        own.teardown();
+        radio.teardown();
+        async.flushTimers();
+      });
+    });
+
     test('opens a slice with the panadapter it comes with, and answers its letter; closes it with its panadapter', () {
       fakeAsync((async) {
         final radio = station(clientId: '1DF30D74');
@@ -2327,6 +2359,20 @@ void main() {
         expect(commands(), ['xmit 1', 'xmit 0']);
         expect(sink.txReports, isEmpty, reason: 'keyed is what the interlock says, never what was asked');
         session.teardown();
+        async.flushTimers();
+      });
+    });
+
+    // A tune carrier stays up with no client to end it, as a key does: the
+    // tune-off a measurement sends after a reconnect goes to a closed wire.
+    test('a tune carrier of ours comes off as the connection closes', () {
+      fakeAsync((async) {
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        session.setTuneCarrier(true);
+        sink.sent.clear();
+        session.teardown();
+        expect(commands(), contains('transmit tune 0'));
         async.flushTimers();
       });
     });

@@ -15,6 +15,7 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 
 import 'devices.dart';
+import 'probe.dart';
 
 part 'engine_ffi.dart';
 

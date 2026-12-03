@@ -2556,6 +2556,10 @@ export interface CommandAction {
   /// stops and sends the recording. The app owns the recording and reports
   /// where it is.
   devLogCat?: Record<string, never>
+  /// Developer-only: opens the loop latency dialog (DEVLATENCY), which keys
+  /// a radio and times how long it takes to come back over the air on the
+  /// radios heard in HaLo. Developer mode is re-checked app-side.
+  devLatency?: Record<string, never>
   /// Shows or hides the maps' zoom and viewport-size box (DEVMAPINFO). The
   /// app owns the setting and reports which way it went.
   devMapInfo?: Record<string, never>

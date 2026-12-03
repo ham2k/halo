@@ -3246,6 +3246,10 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get flexSliceInvalid => '·——· ·· —·—· —·— / ——— —· · / ——— ··—· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·—·· ·· —·—· · ··· ——··—— / ·— / — ···· ·—· ——— ··— ——· ···· / ····';
 	@override String flexSliceMissing({required Object letter}) => '··· ·—·· ·· —·—· · / ${letter} / ·· ··· / —· ——— — / ·· —· / ··— ··· · / ——— —· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — / ·——· ·· —·—· —·— / ·— —· ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ——··—— / ——— ·—· / —·—· ·—· · ·— — · / ·· — / ·· —· / ··· —— ·— ·—· — ··· —·· ·—·';
 	@override String get listenToAudio => '·—·· ·· ··· — · —· / — ——— / ·— ··— —·· ·· ———';
+	@override String get fullDuplex => '··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—';
+	@override String get fullDuplexOn => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / —·— · · ·——· / ·—· · —·—· · ·· ···— ·· —· ——· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···';
+	@override String get fullDuplexOff => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / ·— ·—· · / —— ··— — · —·· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···';
+	@override String get fullDuplexRefused => '— ···· · / ·—· ·— —·· ·· ——— / ·—— ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—';
 	@override String get audioMixing => '·— ··— —·· ·· ——— / —— ·· —··— ·· —· ——·';
 	@override String get audioVolume => '···— ——— ·—·· ··— —— ·';
 	@override String get audioOutput => '——— ··— — ·——· ··— —';
@@ -7944,6 +7948,10 @@ extension on TranslationsCw {
 			'settings.station.flexSliceInvalid' => '·——· ·· —·—· —·— / ——— —· · / ——— ··—· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·—·· ·· —·—· · ··· ——··—— / ·— / — ···· ·—· ——— ··— ——· ···· / ····',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => '··· ·—·· ·· —·—· · / ${letter} / ·· ··· / —· ——— — / ·· —· / ··— ··· · / ——— —· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — / ·——· ·· —·—· —·— / ·— —· ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ——··—— / ——— ·—· / —·—· ·—· · ·— — · / ·· — / ·· —· / ··· —— ·— ·—· — ··· —·· ·—·',
 			'settings.station.listenToAudio' => '·—·· ·· ··· — · —· / — ——— / ·— ··— —·· ·· ———',
+			'settings.station.fullDuplex' => '··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—',
+			'settings.station.fullDuplexOn' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / —·— · · ·——· / ·—· · —·—· · ·· ···— ·· —· ——· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···',
+			'settings.station.fullDuplexOff' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / ·— ·—· · / —— ··— — · —·· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···',
+			'settings.station.fullDuplexRefused' => '— ···· · / ·—· ·— —·· ·· ——— / ·—— ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—',
 			'settings.station.audioMixing' => '·— ··— —·· ·· ——— / —— ·· —··— ·· —· ——·',
 			'settings.station.audioVolume' => '···— ——— ·—·· ··— —— ·',
 			'settings.station.audioOutput' => '——— ··— — ·——· ··— —',
@@ -8370,12 +8378,12 @@ extension on TranslationsCw {
 			'settings.station.midi.needsEncoder' => '—· · · —·· ··· / ·— / —·— —· ——— —··· / ··· · —· —·· ·· —· ——· / —·—· —·—· / — / — ·—· —·—— / ·— —· ——— — ···· · ·—·',
 			'settings.station.midi.needsFader' => '—· · · —·· ··· / ·— / —·— —· ——— —··· / ——— ·—· / ··· ·—·· ·· —·· · ·—· / — / — ·—· —·—— / ·— —· ——— — ···· · ·—·',
 			'settings.station.midi.coding' => '—·—· ——— —·· ·· —· ——·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.codings.relative' => '·—· · ·—·· ·— — ·· ···— · / —·——· ·— ··— — ——— —·——·—',
 			'settings.station.midi.codings.twos' => '·—· · ·—·· ·— — ·· ···— · / —·——· — ·—— ——— ’ ··· / —·—· ——— —— ·——· ·—·· · —— · —· — —·——·—',
 			'settings.station.midi.codings.offset64' => '·—· · ·—·· ·— — ·· ···— · / —·——· ——— ··—· ··—· ··· · — / —···· ····— —·——·—',
 			'settings.station.midi.codings.sign' => '·—· · ·—·· ·— — ·· ···— · / —·——· ··· ·· ——· —· / —··· ·· — —·——·—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.codings.absolute' => '·— —··· ··· ——— ·—·· ··— — · / —·— —· ——— —···',
 			'settings.station.midi.step' => '··· — · ·——·',
 			'settings.station.midi.stepCw' => '—·—· ·—— / ··· — · ·——·',
@@ -8884,12 +8892,12 @@ extension on TranslationsCw {
 			'sets.deleteSet' => '—·· · ·—·· · — · / ··· · —',
 			'sets.deleteConfirm' => ({required Object name}) => '—·· · ·—·· · — · / ${name} ··——·· / — ···· ·· ··· / —·—· ·— —· —· ——— — / —··· · / ··— —· —·· ——— —· · ·—·—·—',
 			'sets.deleteFailed' => ({required Object name, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·· · ·—·· · — · / ${name} ———··· / ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.inUse' => '·· —· / ··— ··· ·',
 			'sets.actions' => ({required Object name}) => '·— —·—· — ·· ——— —· ··· / ··—· ——— ·—· / ${name}',
 			'sets.empty' => '· —— ·——· — —·—— / ··—· ——— ·—·· —·· · ·—·',
 			'sets.exported' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.exportedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'sets.exportFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / · —··— ·——· ——— ·—· — ———··· / ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
