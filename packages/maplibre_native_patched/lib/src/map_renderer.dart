@@ -178,6 +178,7 @@ final class MapRenderer implements FrameTargetHost {
     RuntimeHandle? runtime;
     MapHandle? map;
     final RenderSessionHandle session;
+    var sessionEnded = true;
     try {
       runtime = await createRuntime();
       await runtime.setEventHandler(
@@ -204,13 +205,22 @@ final class MapRenderer implements FrameTargetHost {
       try {
         await session.ready;
       } on Object {
-        await target.endSession(session);
+        sessionEnded = await _cleanUpStep(
+          'ending the session',
+          () => target.endSession(session),
+        );
         rethrow;
       }
     } on Object {
-      await map?.release();
-      await runtime?.release();
-      target.dispose();
+      if (sessionEnded &&
+          await _cleanUpStep('releasing the map', () async {
+            await map?.release();
+          }) &&
+          await _cleanUpStep('releasing the runtime', () async {
+            await runtime?.release();
+          })) {
+        await _cleanUpStep('disposing the texture', target.dispose);
+      }
       rethrow;
     }
 
@@ -219,6 +229,27 @@ final class MapRenderer implements FrameTargetHost {
       ..onFrameShown = onFrameShown
       .._early = early
       ..demandFrame();
+  }
+
+  /// Runs [release], a step of the cleanup after a failed [create], and
+  /// says whether it succeeded. A failed step ends the cleanup: a map is
+  /// released only once its session ended, a runtime once its map went, and
+  /// the texture once all three are closed. The handles after it are left to
+  /// the binding's finalizers, and the texture stays registered. The
+  /// creation's own error is the one that propagates.
+  static Future<bool> _cleanUpStep(
+    String step,
+    FutureOr<void> Function() release,
+  ) async {
+    try {
+      await release();
+      return true;
+    } on Object catch (error) {
+      debugPrint(
+        'maplibre_native: $step after a failed creation failed: $error',
+      );
+      return false;
+    }
   }
 
   var _started = false;
