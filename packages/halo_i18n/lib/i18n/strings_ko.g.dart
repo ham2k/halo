@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$ko extends Translations$home$logs$import$en
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => '콜사인: ${calls}';
 	@override String get skippedOne => '기록 1개를 읽을 수 없습니다';
 	@override String skippedOther({required Object count}) => '기록 ${count}개를 읽을 수 없습니다';
 	@override String get readingTitle => 'ADIF 파일 읽는 중…';
@@ -4664,7 +4663,6 @@ extension on TranslationsKo {
 			'home.logs.panels.infoDescription' => '전체 QSO 수 또는 선택한 QSO의 콜사인 조회 결과.',
 			'home.logs.panels.map' => '지도',
 			'home.logs.panels.mapDescription' => '선택한 QSO의 위치.',
-			'home.logs.import.callsigns' => ({required Object calls}) => '콜사인: ${calls}',
 			'home.logs.import.skippedOne' => '기록 1개를 읽을 수 없습니다',
 			'home.logs.import.skippedOther' => ({required Object count}) => '기록 ${count}개를 읽을 수 없습니다',
 			'home.logs.import.readingTitle' => 'ADIF 파일 읽는 중…',
@@ -4915,9 +4913,9 @@ extension on TranslationsKo {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel}을(를) 표시할 수 없습니다: 레이아웃의 중첩 깊이가 ${max}단계를 초과합니다',
 			'operation.layout.panelRenderRetry' => '다시 시도',
 			'operation.layout.panelActionFailed' => '패널 작업에 실패했습니다. 다시 시도하세요.',
+			'operation.layout.panels.loggingDescription' => '로그와 입력 필드',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => '로그와 입력 필드',
 			'operation.layout.panels.infoDescription' => '교신 중인 무선국에 대한 정보',
 			'operation.layout.panels.spotsDescription' => '클러스터와 활동 프로그램의 스팟',
 			'operation.layout.panels.mapDescription' => '교신 상대의 위치',
@@ -5429,9 +5427,9 @@ extension on TranslationsKo {
 			'loggingControls.info.noticeOurLocation' => '내 카운티 설정',
 			'loggingControls.info.noticeShortGrid' => '그리드가 너무 짧음',
 			'formChrome.untitled' => '(제목 없음)',
+			'formChrome.showMore' => '더 보기',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => '더 보기',
 			'formChrome.showAll' => '모두 보기',
 			'formChrome.showFewer' => '간략히 보기',
 			'formChrome.defaults' => '기본값',
@@ -5943,9 +5941,9 @@ extension on TranslationsKo {
 			'settings.peers.screenUnsupportedPlatform' => '이 기기는 화면을 공유할 수 없습니다. macOS는 가능하며, 모든 기기는 다른 기기가 공유한 화면을 표시할 수 있습니다.',
 			'settings.peers.screenUnsupportedVersion' => '화면 공유에는 macOS 12.3 이상이 필요합니다. 이 기기에서도 다른 기기가 공유한 화면은 표시할 수 있습니다.',
 			'settings.peers.screenNeedsPermission' => '이 앱이 화면을 공유하려면 macOS의 화면 기록 권한이 필요합니다.',
+			'settings.peers.screenGrantPermission' => '권한 요청',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => '권한 요청',
 			'settings.peers.screenRelaunchAfterGranting' => '시스템 설정의 개인정보 보호 및 보안 → 화면 기록에서 허용한 후, 이 앱을 종료하고 다시 여세요. macOS는 앱을 다시 실행해야 변경 사항을 알려줍니다.',
 			'settings.peers.screenProblem' => ({required Object error}) => '화면 공유: ${error}',
 			'settings.peers.screenChooseTitle' => '공유할 항목 선택',
@@ -6457,9 +6455,9 @@ extension on TranslationsKo {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '안테나 ${antennas}개, 무전기 1대',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '안테나 1개, 무전기 ${radios}대',
 			'settings.station.switchCommonPort' => '공통',
+			'settings.station.dcnAddress' => '장치 주소',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => '장치 주소',
 			'settings.station.dcnAddressDescription' => '모듈의 DIP 스위치에 설정된 주소. 동축 릴레이 모듈의 출고값은 2입니다.',
 			'settings.station.dcnAddressRequired' => '1에서 99 사이의 장치 주소여야 합니다',
 			'settings.station.switchPortLabel' => ({required Object port}) => '포트 ${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsKo {
 			'offline.syncService' => 'Ham2K LoFi 동기화',
 			'offline.retryInFlight' => '이미 시도 중입니다. 잠시 기다리세요.',
 			'exportSettings.defaultsDescription' => '모든 내보내기의 기본 설정이며, 레퍼런스 활동과 기타 활동에 대해 별도의 파일 이름 및 제목 템플릿이 있습니다. 내보내기 유형마다 자체 기본값이나 사용자 정의 설정을 제공할 수 있습니다.',
+			'exportSettings.referenceActivities' => '레퍼런스 활동',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => '레퍼런스 활동',
 			'exportSettings.otherActivities' => '기타 활동',
 			'exportSettings.adifFields' => 'ADIF 필드',
 			'exportSettings.loadFailed' => '내보내기 설정을 불러올 수 없습니다.',

@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$ja extends Translations$home$logs$import$en
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'コールサイン：${calls}';
 	@override String get skippedOne => '1件のレコードを読み取れませんでした';
 	@override String skippedOther({required Object count}) => '${count}件のレコードを読み取れませんでした';
 	@override String get readingTitle => 'ADIFファイルを読み込み中…';
@@ -4664,7 +4663,6 @@ extension on TranslationsJa {
 			'home.logs.panels.infoDescription' => 'QSOの総数、または選択したQSOのコールサイン検索結果。',
 			'home.logs.panels.map' => '地図',
 			'home.logs.panels.mapDescription' => '選択したQSOの位置。',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'コールサイン：${calls}',
 			'home.logs.import.skippedOne' => '1件のレコードを読み取れませんでした',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count}件のレコードを読み取れませんでした',
 			'home.logs.import.readingTitle' => 'ADIFファイルを読み込み中…',
@@ -4915,9 +4913,9 @@ extension on TranslationsJa {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel}を表示できませんでした：レイアウトのネストが${max}階層を超えています',
 			'operation.layout.panelRenderRetry' => '再試行',
 			'operation.layout.panelActionFailed' => 'パネルの操作に失敗しました。再試行してください。',
+			'operation.layout.panels.loggingDescription' => 'ログと入力フィールド',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => 'ログと入力フィールド',
 			'operation.layout.panels.infoDescription' => '交信中の局について分かっている情報',
 			'operation.layout.panels.spotsDescription' => 'クラスターとアクティビティプログラムからのスポット',
 			'operation.layout.panels.mapDescription' => 'コンタクトの位置',
@@ -5429,9 +5427,9 @@ extension on TranslationsJa {
 			'loggingControls.info.noticeOurLocation' => '自局の郡を設定',
 			'loggingControls.info.noticeShortGrid' => 'グリッドが短すぎます',
 			'formChrome.untitled' => '（無題）',
+			'formChrome.showMore' => 'さらに表示',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => 'さらに表示',
 			'formChrome.showAll' => 'すべて表示',
 			'formChrome.showFewer' => '表示を減らす',
 			'formChrome.defaults' => 'デフォルト',
@@ -5943,9 +5941,9 @@ extension on TranslationsJa {
 			'settings.peers.screenUnsupportedPlatform' => 'このデバイスは画面を共有できません。macOSでは共有でき、どのデバイスでも他のデバイスが共有した画面を表示できます。',
 			'settings.peers.screenUnsupportedVersion' => '画面の共有にはmacOS 12.3以降が必要です。このデバイスでも他のデバイスが共有した画面は表示できます。',
 			'settings.peers.screenNeedsPermission' => 'このアプリが画面を共有するには、macOSで画面収録の許可が必要です。',
+			'settings.peers.screenGrantPermission' => '許可をリクエスト',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => '許可をリクエスト',
 			'settings.peers.screenRelaunchAfterGranting' => 'システム設定の「プライバシーとセキュリティ」→「画面収録」で許可してから、このアプリを終了して開き直してください。macOSは次回起動時にのみ変更をアプリに伝えます。',
 			'settings.peers.screenProblem' => ({required Object error}) => '画面共有：${error}',
 			'settings.peers.screenChooseTitle' => '共有するものを選択',
@@ -6457,9 +6455,9 @@ extension on TranslationsJa {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => 'アンテナ${antennas}本、無線機1台',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => 'アンテナ1本、無線機${radios}台',
 			'settings.station.switchCommonPort' => '共通',
+			'settings.station.dcnAddress' => 'デバイスアドレス',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => 'デバイスアドレス',
 			'settings.station.dcnAddressDescription' => 'モジュールのDIPスイッチで設定したアドレス。同軸リレーモジュールの出荷時設定は2です。',
 			'settings.station.dcnAddressRequired' => '1〜99のデバイスアドレスを入力してください',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'ポート${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsJa {
 			'offline.syncService' => 'Ham2K LoFi 同期',
 			'offline.retryInFlight' => 'すでに試行中です。お待ちください。',
 			'exportSettings.defaultsDescription' => 'すべてのエクスポートの基本設定です。リファレンス付きアクティビティとその他のアクティビティで、ファイル名とタイトルのテンプレートを別々に設定できます。エクスポート種別ごとに、独自のデフォルトまたはカスタム設定を提供できます。',
+			'exportSettings.referenceActivities' => 'リファレンス付きアクティビティ',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => 'リファレンス付きアクティビティ',
 			'exportSettings.otherActivities' => 'その他のアクティビティ',
 			'exportSettings.adifFields' => 'ADIFフィールド',
 			'exportSettings.loadFailed' => 'エクスポート設定を読み込めませんでした。',

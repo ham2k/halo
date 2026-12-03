@@ -292,7 +292,6 @@
         "mapDescription": "De locatie van het geselecteerde QSO."
       },
       "import": {
-        "callsigns": "Roepnamen: ${calls}",
         "skippedOne": "1 record kon niet worden gelezen",
         "skippedOther": "${count} records konden niet worden gelezen",
         "readingTitle": "ADIF-bestand lezen…",

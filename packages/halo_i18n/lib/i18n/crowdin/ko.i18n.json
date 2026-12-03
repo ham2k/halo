@@ -292,7 +292,6 @@
         "mapDescription": "선택한 QSO의 위치."
       },
       "import": {
-        "callsigns": "콜사인: ${calls}",
         "skippedOne": "기록 1개를 읽을 수 없습니다",
         "skippedOther": "기록 ${count}개를 읽을 수 없습니다",
         "readingTitle": "ADIF 파일 읽는 중…",

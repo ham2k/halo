@@ -292,7 +292,6 @@
         "mapDescription": "Plasseringen til den valgte QSOen."
       },
       "import": {
-        "callsigns": "Kallesignaler: ${calls}",
         "skippedOne": "1 post kunne ikke leses",
         "skippedOther": "${count} poster kunne ikke leses",
         "readingTitle": "Leser ADIF-fil…",

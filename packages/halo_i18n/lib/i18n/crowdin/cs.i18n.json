@@ -292,7 +292,6 @@
         "mapDescription": "Poloha vybraného QSO."
       },
       "import": {
-        "callsigns": "Značky: ${calls}",
         "skippedOne": "1 záznam se nepodařilo přečíst",
         "skippedOther": "${count} záznamů se nepodařilo přečíst",
         "readingTitle": "Čtení souboru ADIF…",

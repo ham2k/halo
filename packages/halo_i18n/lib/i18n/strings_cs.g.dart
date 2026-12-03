@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$cs extends Translations$home$logs$import$en
 	final TranslationsCs _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'Značky: ${calls}';
 	@override String get skippedOne => '1 záznam se nepodařilo přečíst';
 	@override String skippedOther({required Object count}) => '${count} záznamů se nepodařilo přečíst';
 	@override String get readingTitle => 'Čtení souboru ADIF…';
@@ -4664,7 +4663,6 @@ extension on TranslationsCs {
 			'home.logs.panels.infoDescription' => 'Celkový počet QSO, nebo vyhledání značky vybraného QSO.',
 			'home.logs.panels.map' => 'Mapa',
 			'home.logs.panels.mapDescription' => 'Poloha vybraného QSO.',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'Značky: ${calls}',
 			'home.logs.import.skippedOne' => '1 záznam se nepodařilo přečíst',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} záznamů se nepodařilo přečíst',
 			'home.logs.import.readingTitle' => 'Čtení souboru ADIF…',
@@ -4915,9 +4913,9 @@ extension on TranslationsCs {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} nelze zobrazit: jeho rozložení je vnořené do více než ${max} úrovní',
 			'operation.layout.panelRenderRetry' => 'Zkusit znovu',
 			'operation.layout.panelActionFailed' => 'Akce panelu selhala. Zkuste to znovu.',
+			'operation.layout.panels.loggingDescription' => 'Log a vstupní pole',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => 'Log a vstupní pole',
 			'operation.layout.panels.infoDescription' => 'Co víme o protistanici',
 			'operation.layout.panels.spotsDescription' => 'Spoty z clusterů a aktivačních programů',
 			'operation.layout.panels.mapDescription' => 'Kde jsou spojení',
@@ -5429,9 +5427,9 @@ extension on TranslationsCs {
 			'loggingControls.info.noticeOurLocation' => 'Nastavte náš okres',
 			'loggingControls.info.noticeShortGrid' => 'Krátký lokátor',
 			'formChrome.untitled' => '(bez názvu)',
+			'formChrome.showMore' => 'Zobrazit více',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => 'Zobrazit více',
 			'formChrome.showAll' => 'Zobrazit vše',
 			'formChrome.showFewer' => 'Zobrazit méně',
 			'formChrome.defaults' => 'Výchozí',
@@ -5943,9 +5941,9 @@ extension on TranslationsCs {
 			'settings.peers.screenUnsupportedPlatform' => 'Toto zařízení nemůže sdílet svou obrazovku. macOS to umí; každé zařízení ale může zobrazit obrazovku sdílenou jiným.',
 			'settings.peers.screenUnsupportedVersion' => 'Sdílení obrazovky vyžaduje macOS 12.3 nebo novější. Toto zařízení stále může zobrazit obrazovku sdílenou jiným.',
 			'settings.peers.screenNeedsPermission' => 'macOS potřebuje vaše oprávnění k nahrávání obrazovky, než ji tato aplikace bude moci sdílet.',
+			'settings.peers.screenGrantPermission' => 'Požádat o oprávnění',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => 'Požádat o oprávnění',
 			'settings.peers.screenRelaunchAfterGranting' => 'Povolte to v Nastavení systému v části Soukromí a zabezpečení → Nahrávání obrazovky, pak tuto aplikaci ukončete a znovu otevřete — macOS aplikaci o změně informuje až při dalším spuštění.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Sdílení obrazovky: ${error}',
 			'settings.peers.screenChooseTitle' => 'Vyberte, co sdílet',
@@ -6457,9 +6455,9 @@ extension on TranslationsCs {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => 'Antény: ${antennas}, 1 rádio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 anténa, rádia: ${radios}',
 			'settings.station.switchCommonPort' => 'Společný',
+			'settings.station.dcnAddress' => 'Adresa zařízení',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => 'Adresa zařízení',
 			'settings.station.dcnAddressDescription' => 'Adresa nastavená na DIP přepínačích modulu. Modul koaxiálního relé má z výroby 2.',
 			'settings.station.dcnAddressRequired' => 'Musí být adresa zařízení od 1 do 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsCs {
 			'offline.syncService' => 'Synchronizace Ham2K LoFi',
 			'offline.retryInFlight' => 'Už se zkouší — vydržte.',
 			'exportSettings.defaultsDescription' => 'Základní nastavení pro všechny exporty, se samostatnými šablonami názvu souboru a titulku pro aktivity s referencemi a ostatní aktivity. Každý typ exportu může mít své vlastní výchozí hodnoty nebo vlastní nastavení.',
+			'exportSettings.referenceActivities' => 'Aktivity s referencemi',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => 'Aktivity s referencemi',
 			'exportSettings.otherActivities' => 'Ostatní aktivity',
 			'exportSettings.adifFields' => 'Pole ADIF',
 			'exportSettings.loadFailed' => 'Nastavení exportu nelze načíst.',

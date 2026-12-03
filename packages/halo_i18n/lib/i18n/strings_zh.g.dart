@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$zh extends Translations$home$logs$import$en
 	final TranslationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => '呼号：${calls}';
 	@override String get skippedOne => '1 条记录无法读取';
 	@override String skippedOther({required Object count}) => '${count} 条记录无法读取';
 	@override String get readingTitle => '正在读取 ADIF 文件…';
@@ -4664,7 +4663,6 @@ extension on TranslationsZh {
 			'home.logs.panels.infoDescription' => 'QSO 总数，或所选 QSO 的呼号查询结果。',
 			'home.logs.panels.map' => '地图',
 			'home.logs.panels.mapDescription' => '所选 QSO 的位置。',
-			'home.logs.import.callsigns' => ({required Object calls}) => '呼号：${calls}',
 			'home.logs.import.skippedOne' => '1 条记录无法读取',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} 条记录无法读取',
 			'home.logs.import.readingTitle' => '正在读取 ADIF 文件…',
@@ -4915,9 +4913,9 @@ extension on TranslationsZh {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} 无法显示：其布局嵌套超过 ${max} 层',
 			'operation.layout.panelRenderRetry' => '重试',
 			'operation.layout.panelActionFailed' => '该面板操作失败，请重试。',
+			'operation.layout.panels.loggingDescription' => '日志和输入字段',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => '日志和输入字段',
 			'operation.layout.panels.infoDescription' => '关于正在通联电台的信息',
 			'operation.layout.panels.spotsDescription' => '来自 DX 集群和活动项目的信号',
 			'operation.layout.panels.mapDescription' => '通联对象的位置',
@@ -5429,9 +5427,9 @@ extension on TranslationsZh {
 			'loggingControls.info.noticeOurLocation' => '设置我方县',
 			'loggingControls.info.noticeShortGrid' => '网格太短',
 			'formChrome.untitled' => '（无标题）',
+			'formChrome.showMore' => '显示更多',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => '显示更多',
 			'formChrome.showAll' => '全部显示',
 			'formChrome.showFewer' => '显示更少',
 			'formChrome.defaults' => '默认',
@@ -5943,9 +5941,9 @@ extension on TranslationsZh {
 			'settings.peers.screenUnsupportedPlatform' => '此设备无法共享屏幕。macOS 可以；所有设备都能显示其他设备共享的屏幕。',
 			'settings.peers.screenUnsupportedVersion' => '共享屏幕需要 macOS 12.3 或更高版本。此设备仍可显示其他设备共享的屏幕。',
 			'settings.peers.screenNeedsPermission' => '需要您授予 macOS 屏幕录制权限，此应用才能共享屏幕。',
+			'settings.peers.screenGrantPermission' => '请求权限',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => '请求权限',
 			'settings.peers.screenRelaunchAfterGranting' => '请在 系统设置 → 隐私与安全性 → 屏幕录制 中允许，然后退出并重新打开此应用——macOS 只在应用下次启动时才告知此更改。',
 			'settings.peers.screenProblem' => ({required Object error}) => '屏幕共享：${error}',
 			'settings.peers.screenChooseTitle' => '选择要共享的内容',
@@ -6457,9 +6455,9 @@ extension on TranslationsZh {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} 副天线，1 台电台',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 副天线，${radios} 台电台',
 			'settings.station.switchCommonPort' => '公共端',
+			'settings.station.dcnAddress' => '设备地址',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => '设备地址',
 			'settings.station.dcnAddressDescription' => '模块 DIP 开关上设置的地址。同轴继电器模块出厂为 2。',
 			'settings.station.dcnAddressRequired' => '必须是 1 到 99 之间的设备地址',
 			'settings.station.switchPortLabel' => ({required Object port}) => '端口 ${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsZh {
 			'offline.syncService' => 'Ham2K LoFi 同步',
 			'offline.retryInFlight' => '正在尝试——请稍候。',
 			'exportSettings.defaultsDescription' => '所有导出的基本设置，参考活动和其他活动分别使用各自的文件名和标题模板。每种导出类型都可以提供自己的默认设置或自定义设置。',
+			'exportSettings.referenceActivities' => '参考活动',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => '参考活动',
 			'exportSettings.otherActivities' => '其他活动',
 			'exportSettings.adifFields' => 'ADIF 字段',
 			'exportSettings.loadFailed' => '无法加载导出设置。',

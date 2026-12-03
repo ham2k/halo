@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$ro extends Translations$home$logs$import$en
 	final TranslationsRo _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'Indicative: ${calls}';
 	@override String get skippedOne => '1 înregistrare nu a putut fi citită';
 	@override String skippedOther({required Object count}) => '${count} înregistrări nu au putut fi citite';
 	@override String get readingTitle => 'Se citește fișierul ADIF…';
@@ -4664,7 +4663,6 @@ extension on TranslationsRo {
 			'home.logs.panels.infoDescription' => 'Numărul total de QSO-uri sau căutarea indicativului QSO-ului selectat.',
 			'home.logs.panels.map' => 'Hartă',
 			'home.logs.panels.mapDescription' => 'Locația QSO-ului selectat.',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'Indicative: ${calls}',
 			'home.logs.import.skippedOne' => '1 înregistrare nu a putut fi citită',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} înregistrări nu au putut fi citite',
 			'home.logs.import.readingTitle' => 'Se citește fișierul ADIF…',
@@ -4915,9 +4913,9 @@ extension on TranslationsRo {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} nu a putut fi afișat: aranjamentul lui are mai mult de ${max} niveluri de imbricare',
 			'operation.layout.panelRenderRetry' => 'Încercați din nou',
 			'operation.layout.panelActionFailed' => 'Acțiunea panoului a eșuat. Încercați din nou.',
+			'operation.layout.panels.loggingDescription' => 'Jurnalul și câmpurile de introducere',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => 'Jurnalul și câmpurile de introducere',
 			'operation.layout.panels.infoDescription' => 'Ce știm despre stația lucrată',
 			'operation.layout.panels.spotsDescription' => 'Spoturi din clustere și programe de activitate',
 			'operation.layout.panels.mapDescription' => 'Unde se află contactele',
@@ -5429,9 +5427,9 @@ extension on TranslationsRo {
 			'loggingControls.info.noticeOurLocation' => 'Setați județul nostru',
 			'loggingControls.info.noticeShortGrid' => 'Grila e prea scurtă',
 			'formChrome.untitled' => '(fără titlu)',
+			'formChrome.showMore' => 'Arată mai multe',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => 'Arată mai multe',
 			'formChrome.showAll' => 'Afișează tot',
 			'formChrome.showFewer' => 'Arată mai puține',
 			'formChrome.defaults' => 'Setări implicite',
@@ -5943,9 +5941,9 @@ extension on TranslationsRo {
 			'settings.peers.screenUnsupportedPlatform' => 'Acest dispozitiv nu își poate partaja ecranul. macOS poate; orice dispozitiv poate afișa un ecran partajat de altul.',
 			'settings.peers.screenUnsupportedVersion' => 'Partajarea ecranului necesită macOS 12.3 sau mai nou. Acest dispozitiv poate totuși afișa un ecran partajat de altul.',
 			'settings.peers.screenNeedsPermission' => 'macOS are nevoie de permisiunea dvs. de înregistrare a ecranului înainte ca această aplicație să poată partaja unul.',
+			'settings.peers.screenGrantPermission' => 'Cere permisiunea',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => 'Cere permisiunea',
 			'settings.peers.screenRelaunchAfterGranting' => 'Permiteți-o în System Settings la Privacy & Security → Screen Recording, apoi închideți și redeschideți aplicația — macOS anunță aplicația despre schimbare abia la următoarea pornire.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Partajare ecran: ${error}',
 			'settings.peers.screenChooseTitle' => 'Alegeți ce partajați',
@@ -6457,9 +6455,9 @@ extension on TranslationsRo {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antene, 1 stație radio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenă, ${radios} stații radio',
 			'settings.station.switchCommonPort' => 'Comun',
+			'settings.station.dcnAddress' => 'Adresa dispozitivului',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => 'Adresa dispozitivului',
 			'settings.station.dcnAddressDescription' => 'Adresa setată pe comutatoarele DIP ale modulului. Un modul releu coaxial vine din fabrică setat pe 2.',
 			'settings.station.dcnAddressRequired' => 'Trebuie să fie o adresă de dispozitiv între 1 și 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Portul ${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsRo {
 			'offline.syncService' => 'Sincronizare Ham2K LoFi',
 			'offline.retryInFlight' => 'Se încearcă deja — așteptați.',
 			'exportSettings.defaultsDescription' => 'Setări de bază pentru toate exporturile, cu șabloane separate de nume de fișier și titlu pentru activitățile de referință și alte activități. Fiecare tip de export poate avea propriile valori implicite sau setări personalizate.',
+			'exportSettings.referenceActivities' => 'Activități de referință',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => 'Activități de referință',
 			'exportSettings.otherActivities' => 'Alte activități',
 			'exportSettings.adifFields' => 'Câmpuri ADIF',
 			'exportSettings.loadFailed' => 'Setările de export nu au putut fi încărcate.',

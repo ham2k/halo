@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$nb extends Translations$home$logs$import$en
 	final TranslationsNb _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'Kallesignaler: ${calls}';
 	@override String get skippedOne => '1 post kunne ikke leses';
 	@override String skippedOther({required Object count}) => '${count} poster kunne ikke leses';
 	@override String get readingTitle => 'Leser ADIF-fil…';
@@ -4664,7 +4663,6 @@ extension on TranslationsNb {
 			'home.logs.panels.infoDescription' => 'Totalt antall QSOer, eller kallesignaloppslaget for den valgte QSOen.',
 			'home.logs.panels.map' => 'Kart',
 			'home.logs.panels.mapDescription' => 'Plasseringen til den valgte QSOen.',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'Kallesignaler: ${calls}',
 			'home.logs.import.skippedOne' => '1 post kunne ikke leses',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} poster kunne ikke leses',
 			'home.logs.import.readingTitle' => 'Leser ADIF-fil…',
@@ -4915,9 +4913,9 @@ extension on TranslationsNb {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} kunne ikke vises: oppsettet er nøstet mer enn ${max} nivåer dypt',
 			'operation.layout.panelRenderRetry' => 'Prøv igjen',
 			'operation.layout.panelActionFailed' => 'Panelhandlingen mislyktes. Prøv igjen.',
+			'operation.layout.panels.loggingDescription' => 'Loggen og registreringsfeltene',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => 'Loggen og registreringsfeltene',
 			'operation.layout.panels.infoDescription' => 'Det vi vet om stasjonen vi har kontakt med',
 			'operation.layout.panels.spotsDescription' => 'Spotter fra clusterne og aktivitetsprogrammene',
 			'operation.layout.panels.mapDescription' => 'Hvor kontaktene er',
@@ -5429,9 +5427,9 @@ extension on TranslationsNb {
 			'loggingControls.info.noticeOurLocation' => 'Angi vårt fylke',
 			'loggingControls.info.noticeShortGrid' => 'Rutenett for kort',
 			'formChrome.untitled' => '(uten tittel)',
+			'formChrome.showMore' => 'Vis mer',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => 'Vis mer',
 			'formChrome.showAll' => 'Vis alle',
 			'formChrome.showFewer' => 'Vis færre',
 			'formChrome.defaults' => 'Standard',
@@ -5943,9 +5941,9 @@ extension on TranslationsNb {
 			'settings.peers.screenUnsupportedPlatform' => 'Denne enheten kan ikke dele skjermen sin. macOS kan det; alle enheter kan vise en skjerm som deles av en annen.',
 			'settings.peers.screenUnsupportedVersion' => 'Skjermdeling krever macOS 12.3 eller nyere. Denne enheten kan likevel vise en skjerm som deles av en annen.',
 			'settings.peers.screenNeedsPermission' => 'macOS trenger tillatelsen din til å ta opp skjermen før denne appen kan dele en.',
+			'settings.peers.screenGrantPermission' => 'Be om tillatelse',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => 'Be om tillatelse',
 			'settings.peers.screenRelaunchAfterGranting' => 'Tillat det i Systeminnstillinger under Personvern og sikkerhet → Skjermopptak, og avslutt og åpne denne appen på nytt — macOS forteller bare en app om endringen neste gang den starter.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Skjermdeling: ${error}',
 			'settings.peers.screenChooseTitle' => 'Velg hva som skal deles',
@@ -6457,9 +6455,9 @@ extension on TranslationsNb {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antenner, 1 radio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenne, ${radios} radioer',
 			'settings.station.switchCommonPort' => 'Felles',
+			'settings.station.dcnAddress' => 'Enhetsadresse',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => 'Enhetsadresse',
 			'settings.station.dcnAddressDescription' => 'Adressen som er satt med DIP-bryterne på modulen. En koaksrelémodul leveres fra fabrikken med 2.',
 			'settings.station.dcnAddressRequired' => 'Må være en enhetsadresse fra 1 til 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsNb {
 			'offline.syncService' => 'Ham2K LoFi-synkronisering',
 			'offline.retryInFlight' => 'Prøver allerede — vent litt.',
 			'exportSettings.defaultsDescription' => 'Grunninnstillinger for alle eksporter, med egne maler for filnavn og tittel for referanseaktiviteter og andre aktiviteter. Hver eksporttype kan ha sine egne standarder eller tilpassede innstillinger.',
+			'exportSettings.referenceActivities' => 'Referanseaktiviteter',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => 'Referanseaktiviteter',
 			'exportSettings.otherActivities' => 'Andre aktiviteter',
 			'exportSettings.adifFields' => 'ADIF-felt',
 			'exportSettings.loadFailed' => 'Eksportinnstillingene kunne ikke lastes.',

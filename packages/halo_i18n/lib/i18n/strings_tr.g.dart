@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$tr extends Translations$home$logs$import$en
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'Çağrı işaretleri: ${calls}';
 	@override String get skippedOne => '1 kayıt okunamadı';
 	@override String skippedOther({required Object count}) => '${count} kayıt okunamadı';
 	@override String get readingTitle => 'ADIF dosyası okunuyor…';
@@ -4664,7 +4663,6 @@ extension on TranslationsTr {
 			'home.logs.panels.infoDescription' => 'Toplam QSO sayısı veya seçilen QSO\'nun çağrı işareti sorgusu.',
 			'home.logs.panels.map' => 'Harita',
 			'home.logs.panels.mapDescription' => 'Seçilen QSO\'nun konumu.',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'Çağrı işaretleri: ${calls}',
 			'home.logs.import.skippedOne' => '1 kayıt okunamadı',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} kayıt okunamadı',
 			'home.logs.import.readingTitle' => 'ADIF dosyası okunuyor…',
@@ -4915,9 +4913,9 @@ extension on TranslationsTr {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} görüntülenemedi: düzeni ${max} seviyeden derin iç içe geçiyor',
 			'operation.layout.panelRenderRetry' => 'Tekrar dene',
 			'operation.layout.panelActionFailed' => 'Bu panel eylemi başarısız oldu. Tekrar deneyin.',
+			'operation.layout.panels.loggingDescription' => 'Günlük ve giriş alanları',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => 'Günlük ve giriş alanları',
 			'operation.layout.panels.infoDescription' => 'Çalışılan istasyon hakkında bildiklerimiz',
 			'operation.layout.panels.spotsDescription' => 'DX cluster\'lardan ve aktivite programlarından gelen spotlar',
 			'operation.layout.panels.mapDescription' => 'QSO\'ların nerede olduğu',
@@ -5429,9 +5427,9 @@ extension on TranslationsTr {
 			'loggingControls.info.noticeOurLocation' => 'İlçemizi Ayarla',
 			'loggingControls.info.noticeShortGrid' => 'Grid Çok Kısa',
 			'formChrome.untitled' => '(başlıksız)',
+			'formChrome.showMore' => 'Daha fazla göster',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => 'Daha fazla göster',
 			'formChrome.showAll' => 'Tümünü göster',
 			'formChrome.showFewer' => 'Daha az göster',
 			'formChrome.defaults' => 'Varsayılanlar',
@@ -5943,9 +5941,9 @@ extension on TranslationsTr {
 			'settings.peers.screenUnsupportedPlatform' => 'Bu cihaz ekranını paylaşamaz. macOS paylaşabilir; her cihaz başka bir cihazın paylaştığı ekranı gösterebilir.',
 			'settings.peers.screenUnsupportedVersion' => 'Ekran paylaşmak için macOS 12.3 veya üstü gerekir. Bu cihaz yine de başka bir cihazın paylaştığı ekranı gösterebilir.',
 			'settings.peers.screenNeedsPermission' => 'Bu uygulamanın ekran paylaşabilmesi için macOS\'in ekranı kaydetme izninize ihtiyacı var.',
+			'settings.peers.screenGrantPermission' => 'İzin iste',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => 'İzin iste',
 			'settings.peers.screenRelaunchAfterGranting' => 'Sistem Ayarları\'nda Gizlilik ve Güvenlik → Ekran Kaydı altında izin verin, ardından bu uygulamadan çıkıp yeniden açın — macOS değişikliği uygulamaya yalnızca bir sonraki açılışta bildirir.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Ekran paylaşımı: ${error}',
 			'settings.peers.screenChooseTitle' => 'Neyin Paylaşılacağını Seçin',
@@ -6457,9 +6455,9 @@ extension on TranslationsTr {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} Anten, 1 Radyo',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 Anten, ${radios} Radyo',
 			'settings.station.switchCommonPort' => 'Ortak',
+			'settings.station.dcnAddress' => 'Cihaz adresi',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => 'Cihaz adresi',
 			'settings.station.dcnAddressDescription' => 'Modülün DIP anahtarlarında ayarlanan adres. Koaksiyel röle modülü fabrikadan 2 olarak çıkar.',
 			'settings.station.dcnAddressRequired' => '1 ile 99 arasında bir cihaz adresi olmalı',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsTr {
 			'offline.syncService' => 'Ham2K LoFi senkronizasyonu',
 			'offline.retryInFlight' => 'Zaten deneniyor — bekleyin.',
 			'exportSettings.defaultsDescription' => 'Tüm dışa aktarımlar için temel ayarlar; referans aktiviteleri ve diğer aktiviteler için ayrı dosya adı ve başlık şablonlarıyla. Her dışa aktarma türü kendi varsayılanlarını veya özel ayarlarını sağlayabilir.',
+			'exportSettings.referenceActivities' => 'Referans Aktiviteleri',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => 'Referans Aktiviteleri',
 			'exportSettings.otherActivities' => 'Diğer Aktiviteler',
 			'exportSettings.adifFields' => 'ADIF Alanları',
 			'exportSettings.loadFailed' => 'Dışa aktarma ayarları yüklenemedi.',

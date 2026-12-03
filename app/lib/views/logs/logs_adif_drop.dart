@@ -359,25 +359,30 @@ mixin _LogsAdifDrop on State<LogsView> {
     // number from `applyHooks`'s extension host can come back as a double,
     // and a raw `as int?` throws on that outside the try block above.
     final dateRange = _millisRange(log.qsos.map((record) => qsoStartMillis(record.qso)));
-    final dateRangeLabel = dateRange == null ? null : _dateRangeLabel(dateRange.$1, dateRange.$2);
+    final datesLabel = switch (dateRange) {
+      null => null,
+      (final first, final last) when _dateRangeLabel(first, last) == _dateRangeLabel(first, first) => importT.date(date: _dateRangeLabel(first, first)),
+      (final first, final last) => importT.dateRange(range: _dateRangeLabel(first, last)),
+    };
     progress.keepCopy = widget.services.settings.importKeepsCopy;
     final confirmed = await progress.decide((dialogContext) {
       final repeated = adifRepeatedRows(triage, plan);
       final totalInFile = repeated == 0
           ? t.totalInFile(count: log.qsos.length, formatted: formatNumber(log.qsos.length))
-          : t.totalInFileUnique(count: log.qsos.length, formatted: formatNumber(log.qsos.length), unique: formatNumber(log.qsos.length - repeated));
+          : t.totalInFileUnique(count: log.qsos.length - repeated, total: formatNumber(log.qsos.length), unique: formatNumber(log.qsos.length - repeated));
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(importT.callsigns(calls: calls.join(', '))),
+          Text(importT.fileCallsigns(count: calls.length, calls: calls.join(', '))),
+          if (datesLabel != null) Text(datesLabel),
           const SizedBox(height: Space.sm),
           // Three separate counts, not one combined figure — a re-import
           // of a file already fully in the log matches every record and
           // imports none of them, and "0 QSOs" on its own reads as
           // nothing in the file was recognized rather than as "nothing
           // has changed since last time."
-          Text(dateRangeLabel == null ? totalInFile : '$totalInFile ($dateRangeLabel)'),
+          Text(totalInFile),
           ...adifTriageLines(dialogContext, triage).map(Text.new),
           if (plan.alreadyLoggedCount > 0) Text(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount))),
           if (match.gone.isNotEmpty) Text(t.keptDeleted(count: match.gone.length, formatted: formatNumber(match.gone.length))),

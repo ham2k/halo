@@ -292,7 +292,6 @@
         "mapDescription": "Locația QSO-ului selectat."
       },
       "import": {
-        "callsigns": "Indicative: ${calls}",
         "skippedOne": "1 înregistrare nu a putut fi citită",
         "skippedOther": "${count} înregistrări nu au putut fi citite",
         "readingTitle": "Se citește fișierul ADIF…",

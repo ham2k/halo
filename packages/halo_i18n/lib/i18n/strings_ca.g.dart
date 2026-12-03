@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$ca extends Translations$home$logs$import$en
 	final TranslationsCa _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'Indicatius: ${calls}';
 	@override String get skippedOne => 'No s\'ha pogut llegir 1 registre';
 	@override String skippedOther({required Object count}) => 'No s\'han pogut llegir ${count} registres';
 	@override String get readingTitle => 'Llegint el fitxer ADIF…';
@@ -4664,7 +4663,6 @@ extension on TranslationsCa {
 			'home.logs.panels.infoDescription' => 'Nombre total de QSOs, o la consulta de l\'indicatiu del QSO seleccionat.',
 			'home.logs.panels.map' => 'Mapa',
 			'home.logs.panels.mapDescription' => 'La ubicació del QSO seleccionat.',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'Indicatius: ${calls}',
 			'home.logs.import.skippedOne' => 'No s\'ha pogut llegir 1 registre',
 			'home.logs.import.skippedOther' => ({required Object count}) => 'No s\'han pogut llegir ${count} registres',
 			'home.logs.import.readingTitle' => 'Llegint el fitxer ADIF…',
@@ -4915,9 +4913,9 @@ extension on TranslationsCa {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => 'No s\'ha pogut mostrar ${panel}: la seva disposició té més de ${max} nivells d\'imbricació',
 			'operation.layout.panelRenderRetry' => 'Torna-ho a provar',
 			'operation.layout.panelActionFailed' => 'L\'acció del panell ha fallat. Torna-ho a provar.',
+			'operation.layout.panels.loggingDescription' => 'El registre i els camps d\'entrada',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => 'El registre i els camps d\'entrada',
 			'operation.layout.panels.infoDescription' => 'El que sabem de l\'estació amb qui contactem',
 			'operation.layout.panels.spotsDescription' => 'Anuncis dels clústers i dels programes d\'activitats',
 			'operation.layout.panels.mapDescription' => 'On són els contactes',
@@ -5429,9 +5427,9 @@ extension on TranslationsCa {
 			'loggingControls.info.noticeOurLocation' => 'Defineix el nostre comtat',
 			'loggingControls.info.noticeShortGrid' => 'Graella massa curta',
 			'formChrome.untitled' => '(sense títol)',
+			'formChrome.showMore' => 'Mostra\'n més',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => 'Mostra\'n més',
 			'formChrome.showAll' => 'Mostra-ho tot',
 			'formChrome.showFewer' => 'Mostra\'n menys',
 			'formChrome.defaults' => 'Valors per defecte',
@@ -5943,9 +5941,9 @@ extension on TranslationsCa {
 			'settings.peers.screenUnsupportedPlatform' => 'Aquest dispositiu no pot compartir la seva pantalla. macOS sí que pot; qualsevol dispositiu pot mostrar-ne una compartida per un altre.',
 			'settings.peers.screenUnsupportedVersion' => 'Compartir una pantalla requereix macOS 12.3 o posterior. Aquest dispositiu encara pot mostrar una pantalla compartida per un altre.',
 			'settings.peers.screenNeedsPermission' => 'macOS necessita el teu permís per gravar la pantalla abans que aquesta aplicació en pugui compartir una.',
+			'settings.peers.screenGrantPermission' => 'Demana permís',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => 'Demana permís',
 			'settings.peers.screenRelaunchAfterGranting' => 'Permet-ho a Configuració del Sistema, a Privacitat i seguretat → Gravació de pantalla, i després surt i torna a obrir aquesta aplicació: macOS només informa una aplicació del canvi en el següent inici.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Compartició de pantalla: ${error}',
 			'settings.peers.screenChooseTitle' => 'Tria què vols compartir',
@@ -6457,9 +6455,9 @@ extension on TranslationsCa {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antenes, 1 ràdio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antena, ${radios} ràdios',
 			'settings.station.switchCommonPort' => 'Comú',
+			'settings.station.dcnAddress' => 'Adreça del dispositiu',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => 'Adreça del dispositiu',
 			'settings.station.dcnAddressDescription' => 'L\'adreça configurada als interruptors DIP del mòdul. Un mòdul de relé coaxial surt de fàbrica amb el 2.',
 			'settings.station.dcnAddressRequired' => 'Ha de ser una adreça de dispositiu de l\'1 al 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsCa {
 			'offline.syncService' => 'Sincronització LoFi de Ham2K',
 			'offline.retryInFlight' => 'Ja s\'està provant — espera.',
 			'exportSettings.defaultsDescription' => 'Configuració base per a totes les exportacions, amb plantilles de nom de fitxer i de títol separades per a activitats de referència i altres activitats. Cada tipus d\'exportació pot tenir els seus propis valors per defecte o una configuració personalitzada.',
+			'exportSettings.referenceActivities' => 'Activitats de referència',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => 'Activitats de referència',
 			'exportSettings.otherActivities' => 'Altres activitats',
 			'exportSettings.adifFields' => 'Camps ADIF',
 			'exportSettings.loadFailed' => 'No s\'ha pogut carregar la configuració d\'exportació.',

@@ -292,7 +292,6 @@
         "mapDescription": "La posizione del QSO selezionato."
       },
       "import": {
-        "callsigns": "Nominativi: ${calls}",
         "skippedOne": "1 record non leggibile",
         "skippedOther": "${count} record non leggibili",
         "readingTitle": "Lettura del file ADIF…",

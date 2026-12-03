@@ -292,7 +292,6 @@
         "mapDescription": "所选 QSO 的位置。"
       },
       "import": {
-        "callsigns": "呼号：${calls}",
         "skippedOne": "1 条记录无法读取",
         "skippedOther": "${count} 条记录无法读取",
         "readingTitle": "正在读取 ADIF 文件…",

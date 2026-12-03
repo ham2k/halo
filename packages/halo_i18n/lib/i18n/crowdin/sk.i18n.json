@@ -292,7 +292,6 @@
         "mapDescription": "Poloha vybraného QSO."
       },
       "import": {
-        "callsigns": "Volacie znaky: ${calls}",
         "skippedOne": "1 záznam sa nepodarilo prečítať",
         "skippedOther": "${count} záznamov sa nepodarilo prečítať",
         "readingTitle": "Číta sa súbor ADIF…",

@@ -1465,12 +1465,12 @@ class _Translations$adifImport$qrp extends Translations$adifImport$en {
 	@override String saving({required Object filename}) => 'keeping a copy of ${filename}…';
 	@override String recording({required Object filename}) => 'noting what was imported from ${filename}…';
 	@override String totalInFile({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
-		one: '${count} qso in this file',
-		other: '${formatted} qsos in this file',
+		one: '${count} record',
+		other: '${formatted} records',
 	);
-	@override String totalInFileUnique({required num count, required Object unique, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
-		one: '${count} qso in this file, ${unique} unique',
-		other: '${formatted} qsos in this file, ${unique} unique',
+	@override String totalInFileUnique({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: '${total} records, ${unique} unique qso',
+		other: '${total} records, ${unique} unique qsos',
 	);
 	@override String alreadyLogged({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
 		one: '${count} already in your log',
@@ -4291,11 +4291,16 @@ class _Translations$home$logs$import$qrp extends Translations$home$logs$import$e
 	final TranslationsQrp _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'callsigns: ${calls}';
+	@override String fileCallsigns({required num count, required Object calls}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: 'callsign: ${calls}',
+		other: 'callsigns: ${calls}',
+	);
+	@override String date({required Object date}) => 'date: ${date}';
+	@override String dateRange({required Object range}) => 'date range: ${range}';
 	@override String get skippedOne => '1 record could not be read';
 	@override String skippedOther({required Object count}) => '${count} records could not be read';
 	@override String get readingTitle => 'reading adif file…';
-	@override String get parsingTitle => 'reading contacts…';
+	@override String get parsingTitle => 'parsing records…';
 	@override String get comparingTitle => 'comparing with earlier imports…';
 	@override String get savingTitle => 'keeping a copy of the file…';
 	@override String get recordingTitle => 'noting what was imported…';
@@ -6110,11 +6115,13 @@ extension on TranslationsQrp {
 			'home.logs.panels.infoDescription' => 'total qso count, or the selected qso\'s callsign lookup.',
 			'home.logs.panels.map' => 'map',
 			'home.logs.panels.mapDescription' => 'the selected qso\'s location.',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'callsigns: ${calls}',
+			'home.logs.import.fileCallsigns' => ({required num count, required Object calls}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'callsign: ${calls}', other: 'callsigns: ${calls}', ), 
+			'home.logs.import.date' => ({required Object date}) => 'date: ${date}',
+			'home.logs.import.dateRange' => ({required Object range}) => 'date range: ${range}',
 			'home.logs.import.skippedOne' => '1 record could not be read',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} records could not be read',
 			'home.logs.import.readingTitle' => 'reading adif file…',
-			'home.logs.import.parsingTitle' => 'reading contacts…',
+			'home.logs.import.parsingTitle' => 'parsing records…',
 			'home.logs.import.comparingTitle' => 'comparing with earlier imports…',
 			'home.logs.import.savingTitle' => 'keeping a copy of the file…',
 			'home.logs.import.recordingTitle' => 'noting what was imported…',
@@ -6304,10 +6311,10 @@ extension on TranslationsQrp {
 			'operation.menu.mapSettingsTitle' => 'map settings',
 			'operation.menu.actionsSection' => 'actions',
 			'operation.layout.title' => 'add a panel',
-			'operation.layout.availableSection' => 'available panels',
-			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.availableSection' => 'available panels',
+			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
 			'operation.layout.panelSettingsAction' => 'panel settings',
 			'operation.layout.panelImportFile' => 'import from file…',
 			'operation.layout.panelExportFile' => 'export to file…',
@@ -6818,10 +6825,10 @@ extension on TranslationsQrp {
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'save to photos',
 			'map.postcard.saveToGallery' => 'save to gallery',
-			'map.postcard.saveToFiles' => 'save to files…',
-			'map.postcard.savedToPhotos' => 'saved to photos',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.saveToFiles' => 'save to files…',
+			'map.postcard.savedToPhotos' => 'saved to photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'saved ${count} images to photos',
 			'map.postcard.savedToGallery' => 'saved to the gallery',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'saved ${count} images to the gallery',
@@ -7332,10 +7339,10 @@ extension on TranslationsQrp {
 			'settings.radio.units.kHz' => 'khz',
 			'settings.radio.units.kHzPerSecond' => 'khz/s',
 			'settings.radio.units.hz' => 'hz',
-			'settings.radio.pttKey.title' => 'control ptt with keyboard',
-			'settings.radio.pttKey.modes.off' => 'no',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.pttKey.title' => 'control ptt with keyboard',
+			'settings.radio.pttKey.modes.off' => 'no',
 			'settings.radio.pttKey.modes.toggle' => 'toggle',
 			'settings.radio.pttKey.modes.hold' => 'hold',
 			'settings.radio.pttKey.descriptions.off' => 'the keyboard does not key the radio.',
@@ -7846,10 +7853,10 @@ extension on TranslationsQrp {
 			'settings.station.reportManufacturerRequired' => 'a manufacturer is required',
 			'settings.station.reportModel' => 'model',
 			'settings.station.reportModelDescription' => 'the model, as the radio itself calls it — "ic-7300", "ft-991a".',
-			'settings.station.reportModelRequired' => 'a model is required',
-			'settings.station.reportOutcome' => 'how did it go?',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.reportModelRequired' => 'a model is required',
+			'settings.station.reportOutcome' => 'how did it go?',
 			'settings.station.reportOutcomeWorks' => 'worked well',
 			'settings.station.reportOutcomeIssues' => 'worked, with issues',
 			'settings.station.reportOutcomeFails' => 'didn\'t work at all',
@@ -8360,10 +8367,10 @@ extension on TranslationsQrp {
 			'settings.station.midi.codings.offset64' => 'relative (offset 64)',
 			'settings.station.midi.codings.sign' => 'relative (sign bit)',
 			'settings.station.midi.codings.absolute' => 'absolute knob',
-			'settings.station.midi.step' => 'step',
-			'settings.station.midi.stepCw' => 'cw step',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.step' => 'step',
+			'settings.station.midi.stepCw' => 'cw step',
 			'settings.station.midi.pttHold' => 'hold',
 			'settings.station.midi.pttToggle' => 'toggle',
 			'settings.station.midi.pttMode' => 'ptt mode',
@@ -8874,10 +8881,10 @@ extension on TranslationsQrp {
 			'sets.empty' => 'empty folder',
 			'sets.exported' => ({required Object location}) => 'saved to ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
-			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
-			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
 			_ => null,
 		} ?? switch (path) {
+			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
+			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			'sets.imported' => ({required Object name}) => 'imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
@@ -9215,8 +9222,8 @@ extension on TranslationsQrp {
 			'adifImport.comparing' => ({required Object filename}) => 'comparing ${filename} with earlier imports…',
 			'adifImport.saving' => ({required Object filename}) => 'keeping a copy of ${filename}…',
 			'adifImport.recording' => ({required Object filename}) => 'noting what was imported from ${filename}…',
-			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso in this file', other: '${formatted} qsos in this file', ), 
-			'adifImport.totalInFileUnique' => ({required num count, required Object unique, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso in this file, ${unique} unique', other: '${formatted} qsos in this file, ${unique} unique', ), 
+			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} record', other: '${formatted} records', ), 
+			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${total} records, ${unique} unique qso', other: '${total} records, ${unique} unique qsos', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 
 			'adifImport.keptDeleted' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} you deleted stays deleted', other: '${formatted} you deleted stay deleted', ), 
 			'adifImport.alreadyImported' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} already imported from an earlier file', other: '${formatted} already imported from an earlier file', ), 

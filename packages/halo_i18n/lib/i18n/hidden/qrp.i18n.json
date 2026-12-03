@@ -361,11 +361,16 @@
         "mapDescription": "the selected qso's location."
       },
       "import": {
-        "callsigns": "callsigns: ${calls}",
+        "fileCallsigns": {
+          "one": "callsign: ${calls}",
+          "other": "callsigns: ${calls}"
+        },
+        "date": "date: ${date}",
+        "dateRange": "date range: ${range}",
         "skippedOne": "1 record could not be read",
         "skippedOther": "${count} records could not be read",
         "readingTitle": "reading adif file…",
-        "parsingTitle": "reading contacts…",
+        "parsingTitle": "parsing records…",
         "comparingTitle": "comparing with earlier imports…",
         "savingTitle": "keeping a copy of the file…",
         "recordingTitle": "noting what was imported…",
@@ -4019,12 +4024,12 @@
     "saving": "keeping a copy of ${filename}…",
     "recording": "noting what was imported from ${filename}…",
     "totalInFile": {
-      "one": "${count} qso in this file",
-      "other": "${formatted} qsos in this file"
+      "one": "${count} record",
+      "other": "${formatted} records"
     },
     "totalInFileUnique": {
-      "one": "${count} qso in this file, ${unique} unique",
-      "other": "${formatted} qsos in this file, ${unique} unique"
+      "one": "${total} records, ${unique} unique qso",
+      "other": "${total} records, ${unique} unique qsos"
     },
     "alreadyLogged": {
       "one": "${count} already in your log",

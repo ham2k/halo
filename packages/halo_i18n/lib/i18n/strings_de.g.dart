@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$de extends Translations$home$logs$import$en
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'Rufzeichen: ${calls}';
 	@override String get skippedOne => '1 Eintrag konnte nicht gelesen werden';
 	@override String skippedOther({required Object count}) => '${count} Einträge konnten nicht gelesen werden';
 	@override String get readingTitle => 'ADIF-Datei wird gelesen…';
@@ -4664,7 +4663,6 @@ extension on TranslationsDe {
 			'home.logs.panels.infoDescription' => 'Gesamtzahl der QSOs oder die Rufzeichenabfrage des ausgewählten QSOs.',
 			'home.logs.panels.map' => 'Karte',
 			'home.logs.panels.mapDescription' => 'Der Standort des ausgewählten QSOs.',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'Rufzeichen: ${calls}',
 			'home.logs.import.skippedOne' => '1 Eintrag konnte nicht gelesen werden',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} Einträge konnten nicht gelesen werden',
 			'home.logs.import.readingTitle' => 'ADIF-Datei wird gelesen…',
@@ -4915,9 +4913,9 @@ extension on TranslationsDe {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} konnte nicht angezeigt werden: sein Layout ist mehr als ${max} Stufen tief verschachtelt',
 			'operation.layout.panelRenderRetry' => 'Erneut versuchen',
 			'operation.layout.panelActionFailed' => 'Diese Panel-Aktion ist fehlgeschlagen. Versuche es erneut.',
+			'operation.layout.panels.loggingDescription' => 'Das Log und die Eingabefelder',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => 'Das Log und die Eingabefelder',
 			'operation.layout.panels.infoDescription' => 'Was wir über die gearbeitete Station wissen',
 			'operation.layout.panels.spotsDescription' => 'Spots von Clustern und Aktivitätsprogrammen',
 			'operation.layout.panels.mapDescription' => 'Wo die Kontakte sind',
@@ -5429,9 +5427,9 @@ extension on TranslationsDe {
 			'loggingControls.info.noticeOurLocation' => 'Unseren Landkreis setzen',
 			'loggingControls.info.noticeShortGrid' => 'Locator zu kurz',
 			'formChrome.untitled' => '(ohne Titel)',
+			'formChrome.showMore' => 'Mehr anzeigen',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => 'Mehr anzeigen',
 			'formChrome.showAll' => 'Alle anzeigen',
 			'formChrome.showFewer' => 'Weniger anzeigen',
 			'formChrome.defaults' => 'Standardwerte',
@@ -5943,9 +5941,9 @@ extension on TranslationsDe {
 			'settings.peers.screenUnsupportedPlatform' => 'Dieses Gerät kann seinen Bildschirm nicht teilen. macOS kann das; jedes Gerät kann einen von einem anderen geteilten Bildschirm anzeigen.',
 			'settings.peers.screenUnsupportedVersion' => 'Bildschirmfreigabe erfordert macOS 12.3 oder neuer. Dieses Gerät kann aber einen von einem anderen geteilten Bildschirm anzeigen.',
 			'settings.peers.screenNeedsPermission' => 'macOS braucht deine Erlaubnis zur Bildschirmaufnahme, bevor diese App einen Bildschirm teilen kann.',
+			'settings.peers.screenGrantPermission' => 'Um Erlaubnis bitten',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => 'Um Erlaubnis bitten',
 			'settings.peers.screenRelaunchAfterGranting' => 'Erlaube es in den Systemeinstellungen unter Datenschutz & Sicherheit → Bildschirmaufnahme, beende dann diese App und öffne sie neu — macOS teilt einer App die Änderung erst beim nächsten Start mit.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Bildschirmfreigabe: ${error}',
 			'settings.peers.screenChooseTitle' => 'Auswählen, was geteilt wird',
@@ -6457,9 +6455,9 @@ extension on TranslationsDe {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} Antennen, 1 Funkgerät',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 Antenne, ${radios} Funkgeräte',
 			'settings.station.switchCommonPort' => 'Gemeinsam',
+			'settings.station.dcnAddress' => 'Geräteadresse',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => 'Geräteadresse',
 			'settings.station.dcnAddressDescription' => 'Die an den DIP-Schaltern des Moduls eingestellte Adresse. Ein Koax-Relaismodul ist ab Werk auf 2 eingestellt.',
 			'settings.station.dcnAddressRequired' => 'Muss eine Geräteadresse von 1 bis 99 sein',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsDe {
 			'offline.syncService' => 'Ham2K LoFi Sync',
 			'offline.retryInFlight' => 'Versuche bereits — einen Moment.',
 			'exportSettings.defaultsDescription' => 'Grundeinstellungen für alle Exporte, mit getrennten Vorlagen für Dateiname und Titel für Referenzaktivitäten und andere Aktivitäten. Jede Exportart kann eigene Standardwerte oder benutzerdefinierte Einstellungen haben.',
+			'exportSettings.referenceActivities' => 'Referenzaktivitäten',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => 'Referenzaktivitäten',
 			'exportSettings.otherActivities' => 'Andere Aktivitäten',
 			'exportSettings.adifFields' => 'ADIF-Felder',
 			'exportSettings.loadFailed' => 'Export-Einstellungen konnten nicht geladen werden.',

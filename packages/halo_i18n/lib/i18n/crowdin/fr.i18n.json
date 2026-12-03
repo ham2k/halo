@@ -292,7 +292,6 @@
         "mapDescription": "L'emplacement du QSO sélectionné."
       },
       "import": {
-        "callsigns": "Indicatifs : ${calls}",
         "skippedOne": "1 enregistrement n'a pas pu être lu",
         "skippedOther": "${count} enregistrements n'ont pas pu être lus",
         "readingTitle": "Lecture du fichier ADIF…",

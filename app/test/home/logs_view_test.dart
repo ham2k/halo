@@ -1057,7 +1057,7 @@ void main() {
       await tester.tap(find.text(t.adifImport.stationCallConfirm));
       await until(t.adifImport.confirm);
       // The summary names the call the rows will carry, not the file's none.
-      expect(find.text(t.home.logs.import.callsigns(calls: 'KI2D')), findsOneWidget);
+      expect(find.text(t.home.logs.import.fileCallsigns(count: 1, calls: 'KI2D')), findsOneWidget);
       await tester.tap(find.text(t.adifImport.confirm));
       await settleFrames(tester, frames: 6);
       for (var i = 0; i < 20; i++) {
@@ -1088,7 +1088,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
-      expect(find.textContaining(t.adifImport.totalInFileUnique(count: 3, formatted: '3', unique: '2')), findsOneWidget);
+      expect(find.text(t.adifImport.totalInFileUnique(count: 2, total: '3', unique: '2')), findsOneWidget);
+      // One day reads as a date, not a range from a day to itself.
+      expect(find.text(t.home.logs.import.date(date: '2026-09-01')), findsOneWidget);
       expect(find.text(t.adifImport.willImport(count: 2, formatted: '2')), findsOneWidget);
       await tester.tap(find.text(t.common.cancel));
       await settleFrames(tester, frames: 6);

@@ -3324,7 +3324,6 @@ class _Translations$home$logs$import$pt_BR extends Translations$home$logs$import
 	final TranslationsPtBr _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'Indicativos: ${calls}';
 	@override String get skippedOne => '1 registro não pôde ser lido';
 	@override String skippedOther({required Object count}) => '${count} registros não puderam ser lidos';
 	@override String get readingTitle => 'Lendo arquivo ADIF…';
@@ -4665,7 +4664,6 @@ extension on TranslationsPtBr {
 			'home.logs.panels.infoDescription' => 'Total de QSOs ou a consulta do indicativo do QSO selecionado.',
 			'home.logs.panels.map' => 'Mapa',
 			'home.logs.panels.mapDescription' => 'A localização do QSO selecionado.',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'Indicativos: ${calls}',
 			'home.logs.import.skippedOne' => '1 registro não pôde ser lido',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} registros não puderam ser lidos',
 			'home.logs.import.readingTitle' => 'Lendo arquivo ADIF…',
@@ -4916,9 +4914,9 @@ extension on TranslationsPtBr {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => 'Não foi possível exibir ${panel}: o layout dele aninha mais de ${max} níveis',
 			'operation.layout.panelRenderRetry' => 'Tentar novamente',
 			'operation.layout.panelActionFailed' => 'A ação do painel falhou. Tente novamente.',
+			'operation.layout.panels.loggingDescription' => 'O log e os campos de entrada',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => 'O log e os campos de entrada',
 			'operation.layout.panels.infoDescription' => 'O que sabemos sobre a estação contatada',
 			'operation.layout.panels.spotsDescription' => 'Spots dos clusters e dos programas de atividades',
 			'operation.layout.panels.mapDescription' => 'Onde estão os contatos',
@@ -5430,9 +5428,9 @@ extension on TranslationsPtBr {
 			'loggingControls.info.noticeOurLocation' => 'Defina nosso condado',
 			'loggingControls.info.noticeShortGrid' => 'Grid muito curto',
 			'formChrome.untitled' => '(sem título)',
+			'formChrome.showMore' => 'Mostrar mais',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => 'Mostrar mais',
 			'formChrome.showAll' => 'Mostrar tudo',
 			'formChrome.showFewer' => 'Mostrar menos',
 			'formChrome.defaults' => 'Padrões',
@@ -5944,9 +5942,9 @@ extension on TranslationsPtBr {
 			'settings.peers.screenUnsupportedPlatform' => 'Este dispositivo não pode compartilhar a tela. O macOS pode; qualquer dispositivo pode mostrar uma tela compartilhada por outro.',
 			'settings.peers.screenUnsupportedVersion' => 'Compartilhar uma tela requer macOS 12.3 ou posterior. Este dispositivo ainda pode mostrar uma tela compartilhada por outro.',
 			'settings.peers.screenNeedsPermission' => 'O macOS precisa da sua permissão para gravar a tela antes que este app possa compartilhar uma.',
+			'settings.peers.screenGrantPermission' => 'Pedir permissão',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => 'Pedir permissão',
 			'settings.peers.screenRelaunchAfterGranting' => 'Permita em Ajustes do Sistema, em Privacidade e Segurança → Gravação de Tela, depois feche e reabra este app — o macOS só informa a mudança a um app na próxima vez que ele é aberto.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Compartilhamento de tela: ${error}',
 			'settings.peers.screenChooseTitle' => 'Escolha o que compartilhar',
@@ -6458,9 +6456,9 @@ extension on TranslationsPtBr {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antenas, 1 rádio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antena, ${radios} rádios',
 			'settings.station.switchCommonPort' => 'Comum',
+			'settings.station.dcnAddress' => 'Endereço do dispositivo',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => 'Endereço do dispositivo',
 			'settings.station.dcnAddressDescription' => 'O endereço definido nas chaves DIP do módulo. Um módulo de relé coaxial sai de fábrica com 2.',
 			'settings.station.dcnAddressRequired' => 'Deve ser um endereço de dispositivo de 1 a 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Porta ${port}',
@@ -6972,9 +6970,9 @@ extension on TranslationsPtBr {
 			'offline.syncService' => 'Sincronização Ham2K LoFi',
 			'offline.retryInFlight' => 'Já está tentando — aguarde.',
 			'exportSettings.defaultsDescription' => 'Configurações base para todas as exportações, com modelos separados de nome de arquivo e título para atividades de referência e outras atividades. Cada tipo de exportação pode fornecer seus próprios padrões ou configurações personalizadas.',
+			'exportSettings.referenceActivities' => 'Atividades de referência',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => 'Atividades de referência',
 			'exportSettings.otherActivities' => 'Outras atividades',
 			'exportSettings.adifFields' => 'Campos ADIF',
 			'exportSettings.loadFailed' => 'Não foi possível carregar as configurações de exportação.',

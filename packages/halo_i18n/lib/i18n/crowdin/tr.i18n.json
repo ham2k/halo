@@ -292,7 +292,6 @@
         "mapDescription": "Seçilen QSO'nun konumu."
       },
       "import": {
-        "callsigns": "Çağrı işaretleri: ${calls}",
         "skippedOne": "1 kayıt okunamadı",
         "skippedOther": "${count} kayıt okunamadı",
         "readingTitle": "ADIF dosyası okunuyor…",

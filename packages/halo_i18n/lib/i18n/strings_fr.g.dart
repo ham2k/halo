@@ -3323,7 +3323,6 @@ class _Translations$home$logs$import$fr extends Translations$home$logs$import$en
 	final TranslationsFr _root; // ignore: unused_field
 
 	// Translations
-	@override String callsigns({required Object calls}) => 'Indicatifs : ${calls}';
 	@override String get skippedOne => '1 enregistrement n\'a pas pu être lu';
 	@override String skippedOther({required Object count}) => '${count} enregistrements n\'ont pas pu être lus';
 	@override String get readingTitle => 'Lecture du fichier ADIF…';
@@ -4664,7 +4663,6 @@ extension on TranslationsFr {
 			'home.logs.panels.infoDescription' => 'Le nombre total de QSOs, ou la recherche d\'indicatif du QSO sélectionné.',
 			'home.logs.panels.map' => 'Carte',
 			'home.logs.panels.mapDescription' => 'L\'emplacement du QSO sélectionné.',
-			'home.logs.import.callsigns' => ({required Object calls}) => 'Indicatifs : ${calls}',
 			'home.logs.import.skippedOne' => '1 enregistrement n\'a pas pu être lu',
 			'home.logs.import.skippedOther' => ({required Object count}) => '${count} enregistrements n\'ont pas pu être lus',
 			'home.logs.import.readingTitle' => 'Lecture du fichier ADIF…',
@@ -4915,9 +4913,9 @@ extension on TranslationsFr {
 			'operation.layout.panelOverLayoutDepth' => ({required Object panel, required Object max}) => '${panel} n\'a pas pu être affiché : sa disposition est imbriquée sur plus de ${max} niveaux',
 			'operation.layout.panelRenderRetry' => 'Réessayer',
 			'operation.layout.panelActionFailed' => 'L\'action du panneau a échoué. Réessayez.',
+			'operation.layout.panels.loggingDescription' => 'Le journal et les champs de saisie',
 			_ => null,
 		} ?? switch (path) {
-			'operation.layout.panels.loggingDescription' => 'Le journal et les champs de saisie',
 			'operation.layout.panels.infoDescription' => 'Ce que nous savons de la station contactée',
 			'operation.layout.panels.spotsDescription' => 'Les spots des clusters et des programmes d\'activité',
 			'operation.layout.panels.mapDescription' => 'L\'emplacement des contacts',
@@ -5429,9 +5427,9 @@ extension on TranslationsFr {
 			'loggingControls.info.noticeOurLocation' => 'Définir notre comté',
 			'loggingControls.info.noticeShortGrid' => 'Grille trop courte',
 			'formChrome.untitled' => '(sans titre)',
+			'formChrome.showMore' => 'Afficher plus',
 			_ => null,
 		} ?? switch (path) {
-			'formChrome.showMore' => 'Afficher plus',
 			'formChrome.showAll' => 'Tout afficher',
 			'formChrome.showFewer' => 'Afficher moins',
 			'formChrome.defaults' => 'Valeurs par défaut',
@@ -5943,9 +5941,9 @@ extension on TranslationsFr {
 			'settings.peers.screenUnsupportedPlatform' => 'Cet appareil ne peut pas partager son écran. macOS le peut ; tout appareil peut afficher un écran partagé par un autre.',
 			'settings.peers.screenUnsupportedVersion' => 'Le partage d\'écran nécessite macOS 12.3 ou ultérieur. Cet appareil peut tout de même afficher un écran partagé par un autre.',
 			'settings.peers.screenNeedsPermission' => 'macOS a besoin de votre autorisation pour enregistrer l\'écran avant que cette application puisse en partager un.',
+			'settings.peers.screenGrantPermission' => 'Demander l\'autorisation',
 			_ => null,
 		} ?? switch (path) {
-			'settings.peers.screenGrantPermission' => 'Demander l\'autorisation',
 			'settings.peers.screenRelaunchAfterGranting' => 'Autorisez-la dans Réglages Système, sous Confidentialité et sécurité → Enregistrement de l\'écran, puis quittez et rouvrez cette application — macOS ne signale le changement à une application qu\'à son prochain lancement.',
 			'settings.peers.screenProblem' => ({required Object error}) => 'Partage d\'écran : ${error}',
 			'settings.peers.screenChooseTitle' => 'Choisir ce qu\'il faut partager',
@@ -6457,9 +6455,9 @@ extension on TranslationsFr {
 			'settings.station.switchLayoutSidesOneRadio' => ({required Object antennas}) => '${antennas} antennes, 1 radio',
 			'settings.station.switchLayoutSidesOneAntenna' => ({required Object radios}) => '1 antenne, ${radios} radios',
 			'settings.station.switchCommonPort' => 'Commun',
+			'settings.station.dcnAddress' => 'Adresse du périphérique',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.dcnAddress' => 'Adresse du périphérique',
 			'settings.station.dcnAddressDescription' => 'L\'adresse réglée sur les interrupteurs DIP du module. Un module relais coaxial sort d\'usine à 2.',
 			'settings.station.dcnAddressRequired' => 'Doit être une adresse de périphérique de 1 à 99',
 			'settings.station.switchPortLabel' => ({required Object port}) => 'Port ${port}',
@@ -6971,9 +6969,9 @@ extension on TranslationsFr {
 			'offline.syncService' => 'Synchronisation Ham2K LoFi',
 			'offline.retryInFlight' => 'Tentative déjà en cours — patientez.',
 			'exportSettings.defaultsDescription' => 'Paramètres de base pour tous les exports, avec des modèles de nom de fichier et de titre distincts pour les activités de référence et les autres activités. Chaque type d\'export peut fournir ses propres valeurs par défaut ou des paramètres personnalisés.',
+			'exportSettings.referenceActivities' => 'Activités de référence',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.referenceActivities' => 'Activités de référence',
 			'exportSettings.otherActivities' => 'Autres activités',
 			'exportSettings.adifFields' => 'Champs ADIF',
 			'exportSettings.loadFailed' => 'Les paramètres d\'export n\'ont pas pu être chargés.',

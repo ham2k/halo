@@ -292,7 +292,6 @@
         "mapDescription": "選択したQSOの位置。"
       },
       "import": {
-        "callsigns": "コールサイン：${calls}",
         "skippedOne": "1件のレコードを読み取れませんでした",
         "skippedOther": "${count}件のレコードを読み取れませんでした",
         "readingTitle": "ADIFファイルを読み込み中…",
