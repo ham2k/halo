@@ -58,10 +58,41 @@ const segmentOverrideKeys = ['stationCall', ...poloStationCallKeys, 'refs', 'gri
 /// alone and reads the others off the base operation.
 Map<String, dynamic> segmentOverrideOf(Map<String, dynamic> operationData) => {for (final key in segmentOverrideKeys) key: operationData[key]};
 
+/// [override] with app-polo's call keys stated as absent when it names a
+/// `stationCall` without them. On an operation not in app-polo's shape such a
+/// row's call is its stretch's whole list; once the operation's other calls
+/// sit beside `stationCall`, the row would read them too, and an earlier
+/// stretch would gain calls that joined after it. Written onto the rows by
+/// whatever moves an operation into that shape ([movesIntoPoloShape]).
+Map<String, dynamic> withCallsSealed(Map<String, dynamic> override) {
+  if (!override.containsKey('stationCall') || poloStationCallKeys.any(override.containsKey)) return override;
+  return {...override, for (final key in poloStationCallKeys) key: null};
+}
+
+/// Whether a write from [before] (null for a new operation) to [after] puts
+/// an operation's station calls in app-polo's shape — when its segment rows
+/// need [withCallsSealed].
+bool movesIntoPoloShape(Map<String, dynamic>? before, Map<String, dynamic> after) {
+  bool polo(Map<String, dynamic> data) => poloStationCallKeys.any((key) => data[key] != null);
+  return polo(after) && !(before != null && polo(before));
+}
+
 /// Whether an edit from [before] to [after] changes anything a segment
 /// restates — the test for whether the latest segment has to follow it.
 bool segmentOverrideDiffers(Map<String, dynamic> before, Map<String, dynamic> after) =>
     jsonEncode(segmentOverrideOf(before)) != jsonEncode(segmentOverrideOf(after));
+
+/// Whether [before] and [after] restate the same stretch, their station
+/// calls compared as a list: moved into app-polo's shape, or respaced, they
+/// still name the same station.
+bool segmentRestatesSame(Map<String, dynamic> before, Map<String, dynamic> after) =>
+    jsonEncode(segmentOverrideOf(_callsAsRead(before))) == jsonEncode(segmentOverrideOf(_callsAsRead(after)));
+
+Map<String, dynamic> _callsAsRead(Map<String, dynamic> data) => {
+  ...data,
+  'stationCall': stationCallsOfData(data).join(', '),
+  for (final key in poloStationCallKeys) key: null,
+};
 
 /// Whether an event row of [kind] opens a segment. `stop` (polo's kind for
 /// the operation's end; `end` in older rows) closes the operation, so any

@@ -170,12 +170,12 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
     // who sets a new square through the Location screen after a BREAK would
     // otherwise keep scoring from the break's old one (contests.md §5.1.3).
     onLocalSave: (before, after) async {
+      if (movesIntoPoloShape(before?.data, after.data)) await qsos.sealSegmentStationCalls(after.uuid);
       final override = segmentOverrideOf(after.data);
-      if (before == null || segmentOverrideDiffers(before.data, after.data)) {
+      if (before == null || !segmentRestatesSame(before.data, after.data)) {
         // The segment's contacts follow its station call, unasked: the
         // segment states which station was on the air for that stretch, so a
-        // contact inside it cannot say otherwise. The FIRST call — several
-        // live in the field as one string, and a contact holds one (HALO-507).
+        // contact inside it cannot say otherwise. The FIRST call — a contact holds one.
         await qsos.restampSegmentStationCall(after.uuid, after.stationCalls.first);
       }
       // On EVERY local save, not only one that moves a segment key: a row's

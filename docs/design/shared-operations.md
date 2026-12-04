@@ -508,9 +508,10 @@ until its device says it has purged the operation (§6.7).
 A member device is **eligible** for a copy when its account's callsign,
 reduced to its base call, is one of the operation's station calls, each
 reduced the same way, so a portable suffix or a location prefix on either
-side matches. Those are
-the calls in `data.stationCall` (a comma-separated list) together with the
-distinct `our.call` of its live contacts. The second half is how LoFi sees a
+side matches. Those are the calls the operation lists — `data.stationCall`
+and `data.stationCallPlusArray`, where the apps keep several calls; a
+`stationCall` written before that may itself be a comma-separated list —
+together with the distinct `our.call` of its live contacts. The second half is how LoFi sees a
 per-segment callsign (HALO-510): the restamp rewrites a segment's contacts,
 and LoFi knows nothing of segments otherwise.
 

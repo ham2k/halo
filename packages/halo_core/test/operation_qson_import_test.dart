@@ -211,6 +211,50 @@ void main() {
     expect(copy.stationCall, 'N0DEV');
   });
 
+  test("several calls joined in the file's station call are stored in app-polo's shape", () async {
+    // Kept joined, the copy reaches app-polo as one call named
+    // "N0DEV, K1ABC" until somebody happens to edit it.
+    final copy = await import({
+      'operation': {'stationCall': 'N0DEV, K1ABC'},
+      'qsos': <Object>[],
+    });
+
+    expect(copy.data['stationCall'], 'N0DEV');
+    expect(copy.data['stationCallPlusArray'], ['K1ABC']);
+  });
+
+  test('a stretch the file ran under one call keeps that call alone', () async {
+    // The copy's other calls sit beside `stationCall`, where a segment row
+    // naming its call alone would read them too.
+    final copy = await import({
+      'operation': {'stationCall': 'N0DEV, K1ABC'},
+      'qsos': [
+        {
+          'uuid': 'start',
+          'band': 'event',
+          'startAtMillis': 1000,
+          'event': {
+            'event': 'start',
+            'operation': {'stationCall': 'N0DEV'},
+          },
+        },
+        {
+          'uuid': 'break',
+          'band': 'event',
+          'startAtMillis': 3000,
+          'event': {
+            'event': 'break',
+            'operation': {'stationCall': 'N0DEV, K1ABC'},
+          },
+        },
+      ],
+    });
+
+    final segmented = SegmentedOperation.from(operation: copy.data, qsos: await qsos.eventsForOperation(copy.uuid));
+    expect(stationCallsOfData(segmented.effectiveAt(2000)), ['N0DEV']);
+    expect(stationCallsOfData(segmented.effectiveAt(4000)), ['N0DEV', 'K1ABC']);
+  });
+
   test('a file saved with a byte order mark still reads', () async {
     final copy = await import([
       0xEF,

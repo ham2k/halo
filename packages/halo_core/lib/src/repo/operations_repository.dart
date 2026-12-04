@@ -18,6 +18,7 @@ import '../models/location_repair.dart';
 import '../models/models.dart';
 import '../models/operation_lifecycle.dart';
 import '../models/operation_operator.dart';
+import '../models/operation_station_calls.dart';
 import '../models/qson_values.dart';
 import '../models/transfer.dart';
 import '../uuid.dart';
@@ -154,11 +155,24 @@ class OperationsRepository {
     // Unmarked here, not only where the row is encoded: the operation handed
     // back must be the one stored.
     final data = withoutContestMarks(marked);
+    // Every call marked, not only `stationCall`'s: app-polo keeps the others
+    // beside it, and one left unmarked is a real call on a travelled log.
+    // Several calls go in app-polo's shape, as any save here writes them; one
+    // already in it stays as written unless a call is marked, or its
+    // `allStationCalls` would lose the list as typed.
+    // Deduped once marked: "KI2D, KI2D/TEST" is one call then.
+    final calls = splitStationCalls(stationCallsOfData(data).map(markedForTravel).join(','));
+    final asWritten = !AppClock.instance.isTravelling && poloStationCallKeys.any((key) => data[key] != null);
     final operation = Operation(
       uuid: uuidGenerator.v4(),
       data: {
-        ...data,
-        'stationCall': markedForTravel((asQsonString(data['stationCall']) ?? '').toUpperCase()),
+        ...asWritten
+            ? {...data, 'stationCall': (asQsonString(data['stationCall']) ?? '').toUpperCase()}
+            : withStationCalls(
+                data,
+                calls,
+                off: stationCallsOffFor(Operation(uuid: '', data: data)).map(markedForTravel),
+              ),
         // A new operation starts the lifecycle; one read from a file keeps the
         // state it was exported in, and the sweep takes it from there. The
         // log-domain clock, so the thresholds line up with QSO times

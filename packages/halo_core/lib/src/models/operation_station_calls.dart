@@ -4,15 +4,15 @@
 // Which of an operation's station calls are on the air, and which of them
 // each contact was made under.
 //
-// An operation run under several calls (`stationCall`, one comma-separated
-// field) owes each call its own submission. Who is present changes during
+// An operation run under several calls (`stationCallsOfData`) owes each call
+// its own submission. Who is present changes during
 // the operation — an operator leaves for an hour, a third joins late — and
 // that is a fact about each CONTACT, the same way the operator is
 // (`operation_operator.dart`): a contact records the calls on the air as it
 // is logged, in `our.stationCalls`, and a call's export takes exactly the
 // contacts that list it.
 //
-// The operation keeps the full list in `stationCall`; the calls currently
+// The operation keeps the full list (`stationCallsOfData`); the calls currently
 // off the air are `stationCallsOff`, synced, so every device logging the
 // operation stamps the same set. Unchecking a call writes only that key —
 // nothing in the log changes.
@@ -29,15 +29,15 @@ import 'models.dart';
 import 'qson_values.dart';
 import 'segments.dart';
 
-/// The operation `data` key listing the calls of `stationCall` that are not
-/// on the air right now.
+/// The operation `data` key listing the station calls ([stationCallsOfData])
+/// that are not on the air right now.
 const stationCallsOffKey = 'stationCallsOff';
 
 /// The contact's `our` key listing the station calls it was made under.
 const ourStationCallsKey = 'stationCalls';
 
-/// The calls in [operation]'s `stationCall` that are on the air — every one
-/// that [stationCallsOffKey] doesn't name.
+/// [operation]'s station calls that are on the air — every one that
+/// [stationCallsOffKey] doesn't name.
 ///
 /// Never empty: with every call marked off — a stale key synced from a device
 /// that saw a different list — all of them are on the air, because a contact
@@ -55,28 +55,29 @@ List<String> onAirStationCalls(Operation operation) {
 /// count; [onAirStationCalls] is the reader.
 Set<String> stationCallsOffFor(Operation operation) => {...?_callList(operation.data[stationCallsOffKey])};
 
-/// [data] with `stationCall` set to [calls] and [stationCallsOffKey] kept to
-/// the calls still in it — a call taken off the list and typed back later
-/// joins on the air, not silently off. The key goes away when nothing is off,
-/// and with a single call there is nothing to be off.
+/// [data] with its station calls set to [calls] and [stationCallsOffKey]
+/// kept to the calls still in it — a call taken off the list and typed back
+/// later joins on the air, not silently off. The key goes away when nothing
+/// is off, and with a single call there is nothing to be off.
 ///
-/// An operation app-polo made ([poloStationCallKeys]) gets its list back in
-/// app-polo's shape, as app-polo writes it: in HaLo's one field, app-polo
-/// would read the list as a single call named "K8ERS, W8BKS" — in its
-/// exports, its spots and its titles.
+/// Several calls are written in app-polo's shape ([poloStationCallKeys]), as
+/// app-polo writes them: the list in one `stationCall` reads there as a
+/// single call named "K8ERS, W8BKS" — in its exports, its spots and its
+/// titles. So is one call on an operation already in that shape, which
+/// clears the others. One call on any other operation is `stationCall`
+/// alone.
 Map<String, dynamic> withStationCalls(Map<String, dynamic> data, List<String> calls, {Iterable<String>? off}) {
   final listed = {for (final call in calls) call.trim().toUpperCase()};
   final keptOff = [
     for (final call in off ?? stationCallsOffFor(Operation(uuid: '', data: data)))
       if (listed.contains(call)) call,
   ];
-  final polo = poloStationCallKeys.any((key) => data[key] != null);
+  final polo = calls.length > 1 || poloStationCallKeys.any((key) => data[key] != null);
   final first = calls.firstOrNull ?? '';
   final result = {
     ...data,
-    if (!polo) 'stationCall': calls.join(', '),
+    'stationCall': first,
     if (polo) ...{
-      'stationCall': first,
       'stationCallPlusArray': calls.length > 1 ? calls.sublist(1) : null,
       'allStationCalls': calls.join(', '),
       'stationCallPlus': calls.length > 1 ? '$first+${calls.length - 1}' : first,
@@ -88,8 +89,8 @@ Map<String, dynamic> withStationCalls(Map<String, dynamic> data, List<String> ca
 
 /// [data] with [stationCallsOffKey] set to [off] and nothing else changed —
 /// what a checkbox writes. `stationCall` is left exactly as stored: rewritten,
-/// even only respaced, it reads as a changed segment, and the save restamps
-/// the log (`segmentOverrideDiffers`).
+/// even only respaced, it reads as a changed segment, and the save rewrites
+/// the latest segment row (`segmentOverrideDiffers`).
 Map<String, dynamic> withStationCallsOff(Map<String, dynamic> data, Iterable<String> off) {
   final listed = Operation(uuid: '', data: data).stationCalls;
   final kept = [

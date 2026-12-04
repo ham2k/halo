@@ -222,6 +222,31 @@ void main() {
   });
 
   group('while travelling, test records stay writable', () {
+    test("an operation created then has every call marked, app-polo's others too", () async {
+      // A call left unmarked beside `stationCall` is a real call on a
+      // travelled log: its exports and pushes go out as genuine.
+      travel();
+      final op = await operations.createFromData({
+        'stationCall': 'K8ERS',
+        'stationCallPlusArray': ['W8BKS'],
+        'allStationCalls': 'K8ERS, W8BKS',
+        'stationCallPlus': 'K8ERS+1',
+      });
+
+      final stored = (await operations.get(op.uuid))!;
+      expect(stored.stationCalls, ['K8ERS/TEST', 'W8BKS/TEST']);
+      expect(stored.data['stationCallPlusArray'], ['W8BKS/TEST']);
+    });
+
+    test('a call and its test twin become one call once marked', () async {
+      // Kept twice, app-polo reads two identical calls and writes two files
+      // under one name.
+      travel();
+      final op = await operations.createFromData({'stationCall': 'KI2D, KI2D/TEST'});
+      expect(op.stationCalls, ['KI2D/TEST']);
+      expect(op.data['stationCallPlusArray'], isNull);
+    });
+
     test('a test operation and its contacts work normally', () async {
       final op = await operations.create(stationCall: 'KI2D/T');
       travel();

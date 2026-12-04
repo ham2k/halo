@@ -253,6 +253,27 @@ void main() {
       expect(edited.data['stationCallPlusArray'], ['K1ABC', 'W1AW'], reason: "an edited list goes back in app-polo's shape");
     });
 
+    // Several calls stored joined in `stationCall` reach app-polo as one call
+    // named "N0DEV, K1ABC". Left as stored until the list itself is edited,
+    // an operation whose calls never change would never reach app-polo whole.
+    // The calls stay the same, so the contacts do too: restamped as a
+    // changed station, K1ABC's contacts would be handed to N0DEV.
+    testWidgets("saving other details puts several calls stored in one field into app-polo's shape", (tester) async {
+      await operations.saveData(Operation(uuid: operation.uuid, data: {...operation.data, 'stationCall': 'N0DEV, K1ABC'}));
+      operation = (await operations.get(operation.uuid))!;
+      expect(operation.data['stationCall'], 'N0DEV, K1ABC', reason: 'stored joined, as an operation saved by an older build is');
+      await logContact('W1AW', ourCall: 'K1ABC');
+      await openDialog(tester);
+      await tester.enterText(find.widgetWithText(TextField, t.home.titleOptional), 'Weekend activation');
+      await save(tester);
+
+      final saved = (await operations.get(operation.uuid))!;
+      expect(saved.data['stationCall'], 'N0DEV');
+      expect(saved.data['stationCallPlusArray'], ['K1ABC']);
+      expect(saved.stationCalls, ['N0DEV', 'K1ABC']);
+      expect((await storedContacts()).single.ourCall, 'K1ABC');
+    });
+
     testWidgets('Enter with an empty station callsign discards nothing', (tester) async {
       // Save is disabled for it, but every field submits on Enter and would
       // otherwise walk straight past the button — dropping the title, the

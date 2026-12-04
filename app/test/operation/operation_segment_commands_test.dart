@@ -491,6 +491,70 @@ void main() {
     expect(((restamped.event!['operation'] as Map)['refs'] as List).single['ref'], 'US-0001');
   });
 
+  group("moving the station calls into app-polo's shape", () {
+    Future<void> saveJoined() => services.operations.saveData(Operation(uuid: operation.uuid, data: {...operation.data, 'stationCall': 'N0DEV, K1ABC'}));
+    Future<Map<String, dynamic>> stored() async => (await services.operations.get(operation.uuid))!.data;
+
+    test('keeps each earlier stretch to the calls it ran under', () async {
+      // A row an older build wrote names its stretch's call alone. Once the
+      // operation's other calls sit beside `stationCall`, that row would read
+      // them too, and K1ABC's files would claim a stretch it was not on the
+      // air for.
+      await mark('break');
+      final start = segmentRows(await rows()).first;
+      await services.qsos.update(
+        Qso(
+          uuid: start.uuid,
+          operationUuid: start.operationUuid,
+          data: {
+            ...start.data,
+            'event': {
+              ...start.event!,
+              'operation': {
+                for (final MapEntry(:key, :value) in (start.event!['operation'] as Map<String, dynamic>).entries)
+                  if (!poloStationCallKeys.contains(key)) key: value,
+              },
+            },
+          },
+        ),
+      );
+      await saveJoined();
+
+      await services.operations.saveData(Operation(uuid: operation.uuid, data: withStationCalls(await stored(), ['N0DEV', 'K1ABC'])));
+
+      final segmented = SegmentedOperation.from(operation: await stored(), qsos: await rows());
+      expect(stationCallsOfData(segmented.effectiveAt(10000)), ['N0DEV']);
+      expect(stationCallsOfData(segmented.current), ['N0DEV', 'K1ABC']);
+    });
+
+    test('keeps a row\'s description when no new one can be composed', () async {
+      // Only the shape changed, so the row still names the same station; with
+      // the runtime down, clearing its description would sync a row that says
+      // less than it did.
+      operation = Operation(
+        uuid: operation.uuid,
+        data: {
+          ...operation.data,
+          'refs': [
+            {'type': 'satellite', 'ref': 'AO-91'},
+          ],
+        },
+      );
+      await services.operations.saveData(operation);
+      await mark('break');
+      await saveJoined();
+      final described = segmentRows(await rows()).last.event!['description'];
+      expect(described, isNotNull);
+
+      final throwing = HaLoServices(services.db, services.settings, extensions: ExtensionServiceWithFakeHost(_ThrowingTitleHost()));
+      await throwing.operations.saveData(Operation(uuid: operation.uuid, data: withStationCalls(await stored(), ['N0DEV', 'K1ABC'])));
+
+      final row = segmentRows(await rows()).last;
+      expect((row.event!['operation'] as Map)['stationCallPlusArray'], ['K1ABC']);
+      expect(row.event!['description'], described);
+    });
+  });
+
   test('every segment row is re-worded on save, not just the one whose override moved', () async {
     // A row's description is composed from the operation's title, so a change
     // to how a stretch is worded — a party naming its county, a reference

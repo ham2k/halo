@@ -97,8 +97,9 @@ class Operation {
     this.localData = const {},
   });
 
-  /// The station call field as HaLo writes it: every call, comma-separated —
-  /// app-polo's several calls ([stationCallsOfData]) joined the same way.
+  /// Every station call, comma-separated — app-polo's several
+  /// ([stationCallsOfData]) joined with ", ", and a list stored in one field
+  /// as it is stored.
   String get stationCall => _poloStationCalls(data)?.join(', ') ?? asQsonString(data['stationCall']) ?? '';
 
   /// The station callsigns this operation was run under, in the order they
@@ -270,13 +271,15 @@ List<String> splitStationCalls(String raw) {
 /// The station calls an operation's (or a segment's) [data] lists — the
 /// contract of [Operation.stationCalls].
 ///
-/// HaLo writes them all into `stationCall`, comma-separated. app-polo writes
-/// the first there and the rest in `stationCallPlusArray`, with the whole
-/// list as typed in `allStationCalls`, and an operation it created reaches
-/// HaLo that way through sync. Read as `stationCall` alone, that operation is
-/// the first call's only: the other calls get no files, and the first call's
-/// files claim the contacts the operators made with each other, as QSOs with
-/// itself.
+/// Two shapes. app-polo writes the first call in `stationCall` and the rest
+/// in `stationCallPlusArray`, with the whole list as typed in
+/// `allStationCalls`, and HaLo writes several calls the same way
+/// ([withStationCalls]). The other shape holds them all in `stationCall`,
+/// comma-separated: an operation still stored that way, or a segment row
+/// restating a joined list, reads correctly through this too. Read as
+/// `stationCall` alone, an operation in app-polo's shape is the first call's
+/// only: the other calls get no files, and the first call's files claim the
+/// contacts the operators made with each other, as QSOs with itself.
 List<String> stationCallsOfData(Map<String, dynamic>? data) => _poloStationCalls(data) ?? splitStationCalls(asQsonString(data?['stationCall']) ?? '');
 
 /// app-polo's several calls, or null when [data] is not in its shape.
@@ -298,16 +301,15 @@ List<String>? _poloStationCalls(Map<String, dynamic>? data) {
 
 /// The keys app-polo keeps beside `stationCall` for an operation's station
 /// calls ([stationCallsOfData]). It writes them on every change to the calls,
-/// one call included, and HaLo never writes them to an operation of its own:
-/// an operation holding one is app-polo's, and [withStationCalls] writes its
-/// list back in app-polo's shape.
+/// one call included; HaLo writes them for several calls, and keeps them on
+/// an operation that has them ([withStationCalls]).
 const poloStationCallKeys = ['stationCallPlusArray', 'allStationCalls', 'stationCallPlus'];
 
-/// [data] with every station call in `stationCall`, as HaLo writes the field,
-/// and app-polo's keys gone: the one shape a hook reads, whichever app made
-/// the operation. [data] itself when those keys hold nothing, as a segment's
-/// explicit nulls do: rebuilt, HaLo's own list would come back re-spaced and
-/// a missing call as `''`. With app-polo's keys left in, a hook splitting
+/// [data] with every station call in `stationCall`, comma-separated, and
+/// app-polo's keys gone: the one shape a hook reads, however the operation
+/// stores them. [data] itself when those keys hold nothing, as a segment's
+/// explicit nulls do: rebuilt, a list stored in one field would come back
+/// re-spaced and a missing call as `''`. With app-polo's keys left in, a hook splitting
 /// `stationCall` sees its first call alone, and one reading both shapes
 /// counts the others twice.
 Map<String, dynamic> withJoinedStationCalls(Map<String, dynamic> data) {

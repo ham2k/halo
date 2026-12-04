@@ -561,7 +561,10 @@ override is `segmentOverrideOf` (halo_core `segments.dart`): the station calls
 (`stationCall` and the keys polo keeps beside it), refs, and the location keys (`grid`, `gridSource`, `lat`, `lon`, `state`,
 `county`), absent ones as explicit nulls, so it is the complete statement the
 paragraph above requires. A row naming its first call alone, as older builds write on a polo
-operation, reads the others off the base. A log getting its first `break` also gets a `start` at its top
+operation, reads the others off the base. On an operation not in polo's shape
+such a row's call is the stretch's whole list, so whatever moves an operation
+into that shape (a save, an import) first seals its rows with polo's keys as
+explicit nulls (`withCallsSealed`). A log getting its first `break` also gets a `start` at its top
 holding what the contacts so far were made under — otherwise, the moment the
 base moves, they would all silently move with it. `stop` (polo's kind, and
 `end` in older rows) closes the operation and opens nothing.

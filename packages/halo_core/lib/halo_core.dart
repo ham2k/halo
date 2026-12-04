@@ -68,6 +68,7 @@ export 'src/repo/history_filter.dart';
 export 'src/repo/qso_log.dart';
 export 'src/repo/qsos_repository.dart';
 export 'src/repo/qsos_freeze_locations.dart';
+export 'src/repo/qsos_station_calls.dart';
 export 'src/repo/unreadable_qsos.dart';
 export 'src/repo/lookup_repository.dart';
 export 'src/repo/inbound_capture_repository.dart';

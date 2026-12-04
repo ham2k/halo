@@ -8,6 +8,7 @@ import '../models/location_repair.dart';
 import '../models/models.dart';
 import '../models/qso_change_history.dart';
 import '../models/qson_values.dart';
+import '../models/segments.dart';
 import 'operations_repository.dart';
 import 'qsos_repository.dart';
 import 'repo_support.dart';
@@ -117,14 +118,29 @@ Future<Operation> importQsonOperation({
 
   return db.transaction(() async {
     final created = await operations.createFromData(data);
+    // Several calls joined in the file go in app-polo's shape, and its
+    // segment rows are sealed with them ([withCallsSealed]).
+    final sealed = movesIntoPoloShape(data, created.data);
     // The file's own status stands: `createFromData` kept it, and reading
     // these contacts as new would reopen a log its source had finished.
     await qsos.writeBatch(
       operationUuid: created.uuid,
-      inserts: inserts,
+      inserts: sealed ? [for (final qso in inserts) _withRowSealed(qso)] : inserts,
       followLifecycle: false,
       source: QsoChangeSource.import('qson', file: filename),
     );
     return (await operations.get(created.uuid))!;
   });
+}
+
+/// [qso] with its segment row's station call sealed ([withCallsSealed]), when
+/// it is one.
+Map<String, dynamic> _withRowSealed(Map<String, dynamic> qso) {
+  final event = asQsonMap(qso['event']);
+  final override = asQsonMap(event?['operation']);
+  if (event == null || override == null) return qso;
+  return {
+    ...qso,
+    'event': {...event, 'operation': withCallsSealed(override)},
+  };
 }

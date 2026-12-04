@@ -407,8 +407,11 @@ Future<Operation?> editOperationDetails(BuildContext context, HaLoServices servi
       // Only an edited list is written, and as parsed. Respaced, an unchanged
       // list reads as a changed segment and the save restamps the log; as
       // typed, "N0DEW, " would store a trailing comma that segments and the
-      // exporter's STATION_CALLSIGN repeat.
-      ...listEquals(splitStationCalls(newStationCall), operation.stationCalls)
+      // exporter's STATION_CALLSIGN repeat. One more is rewritten unedited:
+      // several calls stored in `stationCall` alone, which app-polo reads as
+      // one call named "K8ERS, W8BKS" until they are in its shape.
+      ...listEquals(splitStationCalls(newStationCall), operation.stationCalls) &&
+              splitStationCalls(asQsonString(operation.data['stationCall']) ?? '').length < 2
           ? operation.data
           : withStationCalls(operation.data, splitStationCalls(newStationCall)),
       'userTitle': result.userTitle.trim(),

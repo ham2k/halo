@@ -107,9 +107,10 @@ fixes four rules it carries but never awards.
   jump-after-RST.
 
 ### Station & operator model
-- Multi-station ✅ and in places ahead: several station callsigns in one
-  comma-separated `stationCall` (`Operation.stationCalls`, where PoLo splits
-  `stationCall` + `stationCallPlusArray`), the operating position in
+- Multi-station ✅ and in places ahead: several station callsigns stored in
+  PoLo's shape, `stationCall` + `stationCallPlusArray`, and read from it or
+  from one comma-separated `stationCall`, as older HaLo operations hold them
+  (`Operation.stationCalls`), the operating position in
   `localData['multiIdentifier']` (`b83dbeb6`) written through one canonicalizer
   by both the details dialog and `POSITION`, appended to self-spots and
   exported as `APP_HAM2K_POSITION` — PoLo landed the same `/OP{n}` spotting in

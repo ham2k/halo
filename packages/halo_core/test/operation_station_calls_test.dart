@@ -243,7 +243,7 @@ void main() {
     test('keeps only off-marks for calls still listed', () {
       // A call removed while off and typed back later must join on the air.
       final data = withStationCalls(operation('N0A, N0B, N0C', off: ['N0B', 'N0C']).data, ['N0A', 'N0C', 'N0D']);
-      expect(data['stationCall'], 'N0A, N0C, N0D');
+      expect(Operation(uuid: 'op', data: data).stationCalls, ['N0A', 'N0C', 'N0D']);
       expect(data[stationCallsOffKey], ['N0C']);
     });
 
@@ -251,7 +251,7 @@ void main() {
       expect(withStationCalls(operation('N0A, N0B', off: ['N0B']).data, ['N0A']).containsKey(stationCallsOffKey), isFalse);
     });
 
-    // In HaLo's one field, app-polo would read the list as a single call
+    // In one `stationCall`, app-polo would read the list as a single call
     // named "K8ERS, W8BKS, N0ABC": no files for W8BKS or N0ABC, and that
     // string as STATION_CALLSIGN in K8ERS's.
     test("writes an operation app-polo made back in app-polo's shape", () {
@@ -267,10 +267,23 @@ void main() {
       expect(withStationCalls(one, ['K8ERS', 'W8BKS']), containsPair('stationCallPlusArray', ['W8BKS']), reason: 'still app-polo\'s with one call');
     });
 
-    test('never gives an operation of its own app-polo\'s keys', () {
-      final data = withStationCalls(operation('N0A').data, ['N0A', 'N0B']);
-      expect(data['stationCall'], 'N0A, N0B');
-      expect(data.keys, isNot(contains('stationCallPlusArray')));
+    test("writes HaLo's own several calls in app-polo's shape too", () {
+      // An operation made here syncs to app-polo just the same, and the
+      // joined field is the same malformed call there.
+      final data = withStationCalls(operation('N0A, N0B').data, ['N0A', 'N0B', 'N0C']);
+      expect(data, containsPair('stationCall', 'N0A'));
+      expect(data, containsPair('stationCallPlusArray', ['N0B', 'N0C']));
+      expect(data, containsPair('allStationCalls', 'N0A, N0B, N0C'));
+      expect(data, containsPair('stationCallPlus', 'N0A+2'));
+      expect(Operation(uuid: 'op', data: data).stationCalls, ['N0A', 'N0B', 'N0C']);
+    });
+
+    test("leaves one call alone in `stationCall`, without app-polo's keys", () {
+      // Written on every single-call operation, the keys would put the
+      // shape's guard in front of every reader for nothing.
+      final data = withStationCalls(operation('N0A, N0B').data, ['N0A']);
+      expect(data['stationCall'], 'N0A');
+      expect(data.keys.toSet().intersection(poloStationCallKeys.toSet()), isEmpty);
     });
   });
 
@@ -285,7 +298,7 @@ void main() {
       final data = withJoinedStationCalls(_polo);
       expect(data['stationCall'], 'K8ERS, W8BKS');
       expect(data.keys.toSet().intersection(poloStationCallKeys.toSet()), isEmpty);
-      expect(withJoinedStationCalls(operation('N0A,N0B').data)['stationCall'], 'N0A,N0B', reason: "HaLo's own field is passed as stored");
+      expect(withJoinedStationCalls(operation('N0A,N0B').data)['stationCall'], 'N0A,N0B', reason: 'a joined field is passed as stored');
     });
 
     test('are read as the operation\'s calls, the first one first', () {
