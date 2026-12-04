@@ -25,11 +25,13 @@ const _forCallsKey = 'forCalls';
 const _deletedKey = 'deleted';
 
 /// Keys whose changes are bookkeeping, never part of an entry's `previous`:
-/// identity, revision stamps, sync and transfer records, and the history
-/// itself. A write that changes only these records nothing.
+/// identity, revision stamps and their makers, sync and transfer records, and
+/// the history itself. A write that changes only these records nothing.
 const _untrackedKeys = {
   qsoHistoryKey,
   'uuid',
+  'createdBy',
+  'changedBy',
   'operation',
   'key',
   'createdAtMillis',

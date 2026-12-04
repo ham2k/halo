@@ -41,6 +41,7 @@ import 'extensions/extension_service.dart';
 import 'flags_service.dart' show fetchFlagsDefaultsBeforeStart;
 import 'unclean_quit.dart';
 import 'metrics_service.dart';
+import 'peer/peer_account_tag.dart' show followRecordMaker;
 import 'purchase_flows.dart';
 import 'purchase_service.dart';
 import 'settings_service.dart';
@@ -200,6 +201,9 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
     updates: updates ?? (kIsWeb || kDebugMode ? const NoopUpdateService() : ShorebirdUpdateService(settings)),
     updateCheck: updateCheck,
   );
+  // Every contact and operation record this device writes names it as its
+  // maker, as the account it is signed in to at that moment.
+  db.recordMaker = followRecordMaker(settings, refreshAccount: extensions.syncAccountData);
   // Claims are passed on only once the extension runtime is up (below), but
   // sync and peers merge contacts before then, and a change nobody heard is
   // never caught up.

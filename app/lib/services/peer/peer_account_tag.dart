@@ -5,10 +5,11 @@
 // in to the same LoFi account may take each other's UNSEEN operations; every
 // other pair is limited to operations both already have.
 
-import 'dart:convert';
+import 'dart:async';
 
-import 'package:crypto/crypto.dart';
+import 'package:halo_core/halo_core.dart' show RecordMaker, accountTagOf, deviceTagOf;
 
+import '../error_reporting_service.dart';
 import '../settings_service.dart';
 
 /// A stable, opaque tag for the account this device is signed in to, or null
@@ -27,5 +28,60 @@ String? peerAccountTag(SettingsService settings) {
   final current = accountData is Map ? accountData['current_account'] : null;
   final uuid = current is Map ? current['uuid'] : null;
   if (uuid is! String || uuid.isEmpty) return null;
-  return sha256.convert(utf8.encode('ham2k-peer-account:$uuid')).toString().substring(0, 32);
+  return accountTagOf(uuid);
+}
+
+/// [recordMakerOf] as of the latest settings, worked out again only when
+/// they change rather than at every write: it decodes the whole sync state.
+///
+/// The client a device tag comes from is known only from the account data
+/// the Sync panel shows, a copy nothing refreshes as sync goes on. So when
+/// that copy names another account than the one sync is on, or none, this
+/// asks for it again through [refreshAccount], one request at a time, and
+/// again at the next change while it is still behind (a runtime not up yet
+/// answers nothing); until it arrives, [recordMakerOf] stamps nothing rather
+/// than another account's tags.
+RecordMaker? Function() followRecordMaker(SettingsService settings, {required Future<void> Function() refreshAccount}) {
+  RecordMaker? maker;
+  var refreshing = false;
+  void follow() {
+    maker = recordMakerOf(settings);
+    if (refreshing || !_accountDataBehind(settings)) return;
+    refreshing = true;
+    unawaited(
+      refreshAccount()
+          .then((_) {}, onError: (Object e, StackTrace stack) => ErrorReportingService.report(e, stack, context: 'sync:account-data'))
+          .whenComplete(() => refreshing = false),
+    );
+  }
+
+  follow();
+  settings.addListener(follow);
+  return () => maker;
+}
+
+/// This device as the maker of what it writes (docs/design/shared-operations.md
+/// §2): its LoFi client's device tag and its account's tag, or null while it
+/// is signed in to no account, when it stamps nothing, and while the account
+/// data it would read them from is not the sync account's.
+RecordMaker? recordMakerOf(SettingsService settings) {
+  if (_accountDataBehind(settings)) return null;
+  final accountTag = peerAccountTag(settings);
+  final accountData = settings.syncState['accountData'];
+  final client = accountData is Map ? accountData['current_client'] : null;
+  final clientUuid = client is Map ? client['uuid'] : null;
+  if (accountTag == null || clientUuid is! String || clientUuid.isEmpty) return null;
+  return (deviceTag: deviceTagOf(clientUuid), accountTag: accountTag);
+}
+
+/// Whether sync is on an account the stored account data does not name:
+/// adopted by a sync round, or reached by a keychain move, since the
+/// operator last opened the Sync panel.
+bool _accountDataBehind(SettingsService settings) {
+  final state = settings.syncState;
+  final syncing = state['lastSyncAccountUUID'];
+  if (!settings.syncEnabled || syncing is! String || syncing.isEmpty) return false;
+  final accountData = state['accountData'];
+  final current = accountData is Map ? accountData['current_account'] : null;
+  return current is! Map || current['uuid'] != syncing;
 }

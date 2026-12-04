@@ -46,6 +46,10 @@ mixin _SyncIdentity {
     }
     await extensions.setSyncCredentials(deviceKey: key, operatorCall: settings.activeProfile.operatorCall);
     await MacKeychainMove.settleSyncClientSplit();
+    // The account stays, so nothing else says the stored account data names
+    // the client this device no longer is: the device tag it stamps comes
+    // from there (shared-operations.md §2).
+    await extensions.syncAccountData();
   }
 
   /// The sync engine moved this device to a new account without asking

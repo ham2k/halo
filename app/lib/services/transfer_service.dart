@@ -519,10 +519,12 @@ class TransferService {
     bool unmoved(Qso qso) {
       final written = merged[qso.uuid];
       if (written == null) return added.contains(qso.uuid);
-      // `history` too: the write adds the pull's own entry to what it merged.
+      // `history` too: the write adds the pull's own entry to what it merged,
+      // and `changedBy`, which names the write's maker at its own stamp.
       Map<String, dynamic> content(Map<String, dynamic> data) => {...data}
         ..remove('uuid')
         ..remove('updatedAtMillis')
+        ..remove('changedBy')
         ..remove(qsoHistoryKey);
       return const DeepCollectionEquality().equals(content(qso.data), content(written));
     }
@@ -1000,7 +1002,8 @@ class TransferService {
   /// What [operation] writes into its contacts' records beyond their own
   /// data: its fields and its segments' [events], without the bookkeeping
   /// that moves on every status change (status, transfer summaries,
-  /// timestamps), which would make every contact read as changed after each.
+  /// timestamps, the maker of each version), which would make every contact
+  /// read as changed after each.
   ///
   /// Keys are sorted, and null or empty values dropped, at every depth: a
   /// status change rewrites the events with empty fields filled in, and a
@@ -1019,7 +1022,7 @@ class TransferService {
       normal({
         'operation': {
           for (final MapEntry(:key, :value) in operation.data.entries)
-            if (key != 'status' && key != qsoTransferKey && !key.endsWith('Millis')) key: value,
+            if (key != 'status' && key != qsoTransferKey && key != 'changedBy' && !key.endsWith('Millis')) key: value,
         },
         'segments': [
           for (final event in events)

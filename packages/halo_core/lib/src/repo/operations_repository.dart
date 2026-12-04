@@ -24,6 +24,7 @@ import '../models/transfer.dart';
 import '../uuid.dart';
 import 'write_policy.dart';
 
+import 'record_makers.dart';
 import 'repo_support.dart';
 
 /// Tracks the min/max `syncedAtMillis` seen while merging one inbound sync
@@ -163,28 +164,33 @@ class OperationsRepository {
     // Deduped once marked: "KI2D, KI2D/TEST" is one call then.
     final calls = splitStationCalls(stationCallsOfData(data).map(markedForTravel).join(','));
     final asWritten = !AppClock.instance.isTravelling && poloStationCallKeys.any((key) => data[key] != null);
+    final uuid = uuidGenerator.v4();
     final operation = Operation(
-      uuid: uuidGenerator.v4(),
-      data: {
-        ...asWritten
-            ? {...data, 'stationCall': (asQsonString(data['stationCall']) ?? '').toUpperCase()}
-            : withStationCalls(
-                data,
-                calls,
-                off: stationCallsOffFor(Operation(uuid: '', data: data)).map(markedForTravel),
-              ),
-        // A new operation starts the lifecycle; one read from a file keeps the
-        // state it was exported in, and the sweep takes it from there. The
-        // log-domain clock, so the thresholds line up with QSO times
-        // (docs/design/time.md §1).
-        'status': asQsonString(data['status']) ?? OperationStatus.fresh,
-        'statusAtMillis': asQsonNum(data['statusAtMillis'])?.toInt() ?? nowMillis(),
-        // The creation DATE is what the operator reads, so it travels; the
-        // revision stamp is what another device compares against, so it does
-        // not (realNowMillis's doc comment, docs/design/time.md §1).
-        'createdAtMillis': asQsonNum(data['createdAtMillis'])?.toInt() ?? nowMillis(),
-        'updatedAtMillis': realNowMillis(),
-      },
+      uuid: uuid,
+      data: stampedBy(
+        {
+          ...asWritten
+              ? {...data, 'stationCall': (asQsonString(data['stationCall']) ?? '').toUpperCase()}
+              : withStationCalls(
+                  data,
+                  calls,
+                  off: stationCallsOffFor(Operation(uuid: '', data: data)).map(markedForTravel),
+                ),
+          // A new operation starts the lifecycle; one read from a file keeps the
+          // state it was exported in, and the sweep takes it from there. The
+          // log-domain clock, so the thresholds line up with QSO times
+          // (docs/design/time.md §1).
+          'status': asQsonString(data['status']) ?? OperationStatus.fresh,
+          'statusAtMillis': asQsonNum(data['statusAtMillis'])?.toInt() ?? nowMillis(),
+          // The creation DATE is what the operator reads, so it travels; the
+          // revision stamp is what another device compares against, so it does
+          // not (realNowMillis's doc comment, docs/design/time.md §1).
+          'createdAtMillis': asQsonNum(data['createdAtMillis'])?.toInt() ?? nowMillis(),
+        },
+        realNowMillis(),
+        await makerStampFor(db, uuid),
+        keepCreatedBy: true,
+      ),
     );
     await db
         .into(db.operations)
@@ -277,7 +283,7 @@ class OperationsRepository {
     final now = realNowMillis();
     // Unmarked before anything reads it, not only where the row is encoded:
     // the segments restamped from it after the write would store the mark.
-    final data = withoutContestMarks({...operation.data, 'updatedAtMillis': now});
+    final data = stampedBy(withoutContestMarks(operation.data), now, await makerStampFor(db, operation.uuid), keepCreatedBy: true);
     // Read before anything is written, and judged on the STORED row: an edit
     // that adds /TEST to a real operation must not be the thing that lets
     // itself through. One transaction with the write: a status set between
@@ -627,7 +633,7 @@ class OperationsRepository {
         deleted: const Value(false),
         synced: const Value(false),
         updatedAtMillis: Value(now),
-        data: Value(encodeOperationData({...operation.data, 'updatedAtMillis': now}, 'operations:undelete')),
+        data: Value(encodeOperationData(stampedBy(operation.data, now, await makerStampFor(db, uuid), keepCreatedBy: true), 'operations:undelete')),
       ),
     );
     onChange?.call();
@@ -671,7 +677,8 @@ class OperationsRepository {
       updatedAtMillis: Value(now),
     );
     if (operation != null) {
-      companion = companion.copyWith(data: Value(encodeOperationData({...operation.data, 'updatedAtMillis': now}, 'operations:delete')));
+      final data = stampedBy(operation.data, now, await makerStampFor(db, uuid), keepCreatedBy: true);
+      companion = companion.copyWith(data: Value(encodeOperationData(data, 'operations:delete')));
     }
     await (db.update(db.operations)..where((op) => op.uuid.equals(uuid))).write(companion);
     onChange?.call();
@@ -1037,13 +1044,16 @@ class OperationsRepository {
         // device's own newer revision instead, which is what the stamp bump
         // says (a revision stamp reads the real clock — time.md §1).
         if ((existing?.deleted ?? false) != deleted) deletionsChanged.add(uuid);
+        noteStaleChangedBy(data, record: 'operation', uuid: uuid, from: 'sync');
         final kept = _keepingLifecycleKeys(data, existing);
-        final merged = _keepingOwnSeatOperator(kept, existing);
+        var merged = _keepingOwnSeatOperator(kept, existing);
         // Against `kept`, not `data`: a lifecycle key restored above is not a
         // change this device is asserting, and must not turn an ordinary
         // inbound record into an outbound push.
         final defended = !identical(merged, kept);
-        if (defended) merged['updatedAtMillis'] = _repairedStamp(asQsonNum(data['updatedAtMillis'])?.toInt());
+        if (defended) {
+          merged = stampedBy(merged, _repairedStamp(asQsonNum(data['updatedAtMillis'])?.toInt()), await makerStampFor(db, uuid), keepCreatedBy: true);
+        }
         repaired = repaired || defended;
         await db
             .into(db.operations)
@@ -1118,13 +1128,14 @@ class OperationsRepository {
         // device's version compares equal everywhere it lands, and
         // `inboundIsStale` (>=) drops it — the repair would never leave here.
         if ((existing?.deleted ?? false) != deleted) deletionsChanged.add(uuid);
+        noteStaleChangedBy(data, record: 'operation', uuid: uuid, from: 'peer');
         final kept = _keepingLifecycleKeys(data, existing);
-        final merged = _keepingOwnSeatOperator(kept, existing);
+        var merged = _keepingOwnSeatOperator(kept, existing);
         // See `mergeFromSync`: only a DEFENDED seat earns a new stamp, and a
         // restored lifecycle key is not one — so this compares against the
         // restore's own output rather than the record as it arrived.
         if (!identical(merged, kept)) {
-          merged['updatedAtMillis'] = _repairedStamp(asQsonNum(data['updatedAtMillis'])?.toInt());
+          merged = stampedBy(merged, _repairedStamp(asQsonNum(data['updatedAtMillis'])?.toInt()), await makerStampFor(db, uuid), keepCreatedBy: true);
         }
         await db
             .into(db.operations)

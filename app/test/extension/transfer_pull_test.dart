@@ -60,7 +60,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final settings = await SettingsService.load();
     await settings.setExperimentEnabled(kPushExperiment, true);
-    final db = HaLoDatabase(NativeDatabase.memory());
+    // Signed in, as a device pulling is: every write stamps its maker, which
+    // must not read as the contact having moved since the plan.
+    final db = HaLoDatabase(NativeDatabase.memory())..recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
     addTearDown(db.close);
     final extensions = ExtensionService();
     services = HaLoServices(db, settings, extensions: extensions);

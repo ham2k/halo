@@ -427,7 +427,16 @@ void main() {
       expect(
         sameControlsInput(
           op(base),
-          op({...base, 'status': 'active', 'statusAtMillis': 2, 'updatedAtMillis': 2, 'createdAtMillis': 2, 'title': 'Other', 'userTitle': 'Other'}),
+          op({
+            ...base,
+            'status': 'active',
+            'statusAtMillis': 2,
+            'updatedAtMillis': 2,
+            'changedBy': {'dev': 'a', 'at': 2},
+            'createdAtMillis': 2,
+            'title': 'Other',
+            'userTitle': 'Other',
+          }),
         ),
         isTrue,
       );

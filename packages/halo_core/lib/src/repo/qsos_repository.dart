@@ -30,7 +30,10 @@ import 'live_log_queries.dart';
 import 'qso_history_queries.dart';
 import 'qso_log_stream.dart';
 import 'qso_sync_queries.dart';
+import 'record_makers.dart';
 import 'repo_support.dart';
+
+part 'qsos_purges.dart';
 
 /// What [QsosRepository.changesSince] found: the log's rows that joined or
 /// changed, the uuids that left it, and the cursor to ask from next time. A
@@ -229,7 +232,8 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     var data = Map<String, dynamic>.from(withoutContestMarks(qsoData));
     data['startAtMillis'] ??= nowMillis();
     data['uuid'] ??= uuidGenerator.v4();
-    data['updatedAtMillis'] = realNowMillis();
+    final by = await makerStampFor(db, operationUuid);
+    data = stampedBy(data, realNowMillis(), by, createdBy: by?.maker.deviceTag);
     data = withQsoOrigin(withImportedIdsSent(data), origin, atMillis: data['updatedAtMillis'] as int);
 
     var qso = Qso(uuid: data['uuid'] as String, operationUuid: operationUuid, data: data);
@@ -371,6 +375,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     // land them inside a real operation, where nothing can find them again:
     // every cleanup path this feature relies on works per operation.
     await _refuseNewQso(operationUuid);
+    final by = await makerStampFor(db, operationUuid);
 
     final toInsert = <Qso>[];
     for (final data in inserts) {
@@ -381,15 +386,19 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
       final supplied = data['uuid'];
       final uuid = supplied is String && supplied.isNotEmpty ? supplied : uuidGenerator.v4();
       final stamp = realNowMillis();
-      final stamped = {
-        ...data,
-        'uuid': uuid,
-        // Coerced, not passed through: a file can carry "1721736000000" as
-        // a string, and drift's typed column would throw a cast error
-        // partway through the batch rather than rejecting the record.
-        'startAtMillis': _millisOf(data['startAtMillis']) ?? nowMillis(),
-        'updatedAtMillis': stamp,
-      };
+      final stamped = stampedBy(
+        {
+          ...data,
+          'uuid': uuid,
+          // Coerced, not passed through: a file can carry "1721736000000" as
+          // a string, and drift's typed column would throw a cast error
+          // partway through the batch rather than rejecting the record.
+          'startAtMillis': _millisOf(data['startAtMillis']) ?? nowMillis(),
+        },
+        stamp,
+        by,
+        createdBy: by?.maker.deviceTag,
+      );
       toInsert.add(
         Qso(
           uuid: uuid,
@@ -453,7 +462,12 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
         // `watchForOperation`, which excludes deleted rows, so a plan should
         // never target one.
         final stampedByUuid = <String, Qso>{
-          for (final qso in updates) qso.uuid: _restamped(Qso(uuid: qso.uuid, operationUuid: qso.operationUuid, data: {...qso.data, 'uuid': qso.uuid})),
+          for (final qso in updates)
+            qso.uuid: _restamped(
+              Qso(uuid: qso.uuid, operationUuid: qso.operationUuid, data: {...qso.data, 'uuid': qso.uuid}),
+              by,
+              createdBy: createdByOf(qso.data),
+            ),
         };
         // `batch.update` has no return value, unlike the row-by-row `.write()`
         // this replaces — so which uuids actually exist is checked up front,
@@ -480,15 +494,23 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
             // [qsosFromRows] routes through an isolate above 200 rows —
             // and a single corrupt blob would abort a batch whose UPDATE
             // would have overwritten it anyway.
+            // The stored creator comes along by itself: a merged update can
+            // carry the file's record, which names none, and a creator never
+            // changes. Guarded like the rest of this read: a corrupt blob,
+            // or a creator that is no tag, reads as none.
+            final createdBy = const CustomExpression<String>(
+              r"CASE WHEN json_valid(data) AND json_type(data, '$.createdBy') = 'text' THEN NULLIF(json_extract(data, '$.createdBy'), '') END",
+            );
             final rows =
                 await (db.selectOnly(db.qsos)
-                      ..addColumns([db.qsos.uuid, db.qsos.operation])
+                      ..addColumns([db.qsos.uuid, db.qsos.operation, createdBy])
                       ..where(db.qsos.uuid.isIn(chunk)))
-                    .map((row) => (uuid: row.read(db.qsos.uuid)!, operation: row.read(db.qsos.operation)!))
+                    .map((row) => (uuid: row.read(db.qsos.uuid)!, operation: row.read(db.qsos.operation)!, createdBy: row.read(createdBy)))
                     .get();
             for (final row in rows) {
               existingUuids.add(row.uuid);
               leaving.add(row.operation);
+              stampedByUuid[row.uuid] = _restamped(stampedByUuid[row.uuid]!, by, createdBy: row.createdBy);
             }
             continue;
           }
@@ -500,12 +522,25 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
             existingUuids.add(row.uuid);
             leaving.add(row.operation);
             final current = qsoFromRowOrNull(row);
-            if (current == null) continue;
             final planned = stampedByUuid[row.uuid]!;
+            if (current == null) {
+              // The stored creator cannot be read, so the caller's does not
+              // stand in for it: the contact is the owner's.
+              stampedByUuid[row.uuid] = _restamped(planned, by, createdBy: null);
+              continue;
+            }
             final base = updateBases[row.uuid];
             final moved = base != null && current.data['updatedAtMillis'] != base.data['updatedAtMillis'];
             final merged = moved ? mergeConcurrentEdit(base: base.data, current: current.data, edited: planned.data) : planned.data;
-            stampedByUuid[row.uuid] = qsoWithChange(current, _restamped(Qso(uuid: row.uuid, operationUuid: planned.operationUuid, data: merged)), source);
+            stampedByUuid[row.uuid] = qsoWithChange(
+              current,
+              _restamped(
+                Qso(uuid: row.uuid, operationUuid: planned.operationUuid, data: merged),
+                by,
+                createdBy: createdByOf(current.data),
+              ),
+              source,
+            );
           }
         }
         await db.batch((batch) {
@@ -555,7 +590,8 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   Future<void> update(Qso qso, {Qso? basedOn, bool operatorEdit = true, QsoChangeSource? source}) async {
     await _refuseStoredQso(qso.uuid);
     final changeSource = source ?? (operatorEdit ? await editorSource?.call(qso.operationUuid) : null);
-    var stamped = _restamped(qso);
+    var by = await makerStampFor(db, qso.operationUuid);
+    var stamped = _restamped(qso, by, createdBy: createdByOf(qso.data));
     String? leaving;
     var wrote = false;
     await db.transaction(() async {
@@ -564,18 +600,21 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
       // since moved MOVES the row back, and the log it leaves has to hear it.
       final row = await (db.select(db.qsos)..where((q) => q.uuid.equals(qso.uuid))).getSingleOrNull();
       leaving = row?.operation;
+      if (row != null && row.operation != qso.operationUuid) by = lowerStamp(by, await makerStampFor(db, row.operation));
       final current = row == null ? null : (basedOn != null ? qsoFromRow(row) : qsoFromRowOrNull(row));
       if (basedOn != null && current != null) {
         if (current.data['updatedAtMillis'] != basedOn.data['updatedAtMillis']) {
-          stamped = _restamped(
-            Qso(
-              uuid: qso.uuid,
-              operationUuid: qso.operationUuid,
-              data: mergeConcurrentEdit(base: basedOn.data, current: current.data, edited: qso.data),
-            ),
+          stamped = Qso(
+            uuid: qso.uuid,
+            operationUuid: qso.operationUuid,
+            data: mergeConcurrentEdit(base: basedOn.data, current: current.data, edited: qso.data),
           );
         }
       }
+      // The stored creator, whatever the edit carries: a creator never
+      // changes (shared-operations.md §2). One the stored row no longer
+      // reads out is none, the owner's, rather than the caller's.
+      if (row != null) stamped = _restamped(stamped, by, createdBy: createdByOf(current?.data));
       if (current != null) stamped = qsoWithChange(current, stamped, changeSource);
       final rows = await (db.update(db.qsos)..where((q) => q.uuid.equals(stamped.uuid))).write(_companionFor(stamped, 'qsos:update'));
       await refreshOperationCounters(stamped.operationUuid);
@@ -651,7 +690,8 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     await db.transaction(() async {
       final row = await (db.select(db.qsos)..where((q) => q.uuid.equals(qso.uuid))).getSingleOrNull();
       if (row == null) return; // hard-deleted since selection — nothing to flip
-      final stamped = _restamped(qsoFromRow(row));
+      final stored = qsoFromRow(row);
+      final stamped = _restamped(stored, await makerStampFor(db, row.operation), createdBy: createdByOf(stored.data));
       await (db.update(db.qsos)..where((q) => q.uuid.equals(stamped.uuid))).write(
         QsosCompanion(
           deleted: Value(deleted),
@@ -676,13 +716,14 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   Future<void> undeleteStamped(String operationUuid, int stamp) => db.transaction(() async {
     final rows = await (db.select(db.qsos)..where((q) => q.operation.equals(operationUuid) & q.deleted.equals(true) & q.updatedAtMillis.equals(stamp))).get();
     final now = realNowMillis();
+    final by = await makerStampFor(db, operationUuid);
     for (final row in rows) {
       await (db.update(db.qsos)..where((q) => q.uuid.equals(row.uuid))).write(
         QsosCompanion(
           deleted: const Value(false),
           synced: const Value(false),
           // The column mirrors the data's own stamp — see [_restamped].
-          data: Value(encodeQsoData({...qsoFromRow(row).data, 'updatedAtMillis': now}, 'qsos:undeleteForOperation')),
+          data: Value(encodeQsoData(stampedBy(qsoFromRow(row).data, now, by, keepCreatedBy: true), 'qsos:undeleteForOperation')),
           updatedAtMillis: Value(now),
         ),
       );
@@ -691,166 +732,17 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     if (rows.isNotEmpty) _touch([operationUuid], [for (final row in rows) row.uuid]);
   });
 
-  /// Live test contacts that belong to no operation.
-  ///
-  /// Purging works per operation everywhere else — `purgeTestOperations` walks
-  /// operations, and the received-purge prompt is keyed on operation uuids —
-  /// so a contact with no operation is reachable by none of it. The travelled
-  /// clock can author exactly these (a test call is the only thing identifying
-  /// one), which is what makes the omission a leak rather than a corner.
-  ///
-  /// Filtered in Dart, not SQL: [isTestCall] matches `/`-separated SEGMENTS,
-  /// which no LIKE pattern expresses, and the set being scanned is contacts
-  /// with no operation at all — every loose contact on the account, since sync
-  /// carries them between devices, but still not the size of the log.
-  Future<List<Qso>> testQsosWithoutOperation() async {
-    final rows = await (db.select(db.qsos)..where((q) => q.operation.equals('') & q.purged.equals(false))).get();
-    return (await qsosFromRows(rows)).where((qso) => isTestCall(qso.ourCall)).toList();
-  }
-
-  /// Tombstones [uuids] as purged, the same two-step [purgeForOperation]
-  /// applies: the row stays until sync has carried the tombstone, and
-  /// [hardDeletePurgedOrphans] removes it after that.
-  ///
-  /// Only ever called with contacts that have no operation, and only for TEST
-  /// data — see `testQsosWithoutOperation`. A contact with no operation is
-  /// ordinary data that happens to belong to nothing, and purging one is the
-  /// operator's explicit act, never a consequence of having no operation.
-  ///
-  /// Removal is not prompt, and does not have to be: the row is `deleted` as
-  /// well as `purged` from the moment this returns, so nothing shows it. The
-  /// hard delete waits for a sync round that runs the gated sweep — in
-  /// practice the first round of a later session — and on a device with sync
-  /// switched off it never comes at all, since `synced` never becomes true.
-  /// That is the same deal [purgeForOperation] and `hardDeletePurged` have
-  /// always made for operations.
-  Future<int> purgeQsos(Iterable<String> uuids) async {
-    final ids = uuids.toList();
-    if (ids.isEmpty) return 0;
-    var purged = 0;
-    final touched = <String>[];
-    await db.transaction(() async {
-      for (final uuid in ids) {
-        final row = await (db.select(db.qsos)..where((q) => q.uuid.equals(uuid))).getSingleOrNull();
-        if (row == null) continue;
-        // Re-checked inside the transaction, not trusted from the caller's
-        // list: that list is built before a confirmation dialog the operator
-        // may sit on indefinitely, and sync rounds run while travelling now,
-        // so an inbound edit can give a row an operation — or a real call —
-        // in between. A purge is unrecoverable and invisible once done.
-        final stored = qsoFromRow(row);
-        if (stored.operationUuid.isNotEmpty || !isTestCall(stored.ourCall)) continue;
-        final stamped = _restamped(qsoFromRow(row));
-        await (db.update(db.qsos)..where((q) => q.uuid.equals(uuid))).write(
-          QsosCompanion(
-            deleted: const Value(true),
-            purged: const Value(true),
-            synced: const Value(false),
-            data: Value(encodeQsoData(stamped.data, 'qsos:purge')),
-            updatedAtMillis: Value(stamped.updatedAtMillis),
-          ),
-        );
-        purged++;
-        touched.add(uuid);
-      }
-      if (touched.isNotEmpty) _touch([''], touched);
-    });
-    if (purged > 0) onChange?.call();
-    return purged;
-  }
-
-  /// Soft-deletes with `purged: true` every QSO of [operationUuid],
-  /// regardless of its current `deleted` state — the QSO-side half of
-  /// `OperationsRepository.purge`. Unlike a normal operation delete (which
-  /// deliberately leaves QSOs alone, see [historyForCall]'s doc), a purge is
-  /// unrecoverable by design, so touching every QSO row directly is safe:
-  /// there's no "undelete" state left to lose track of.
-  Future<void> purgeForOperation(String operationUuid) async {
-    await _refuseNewQso(operationUuid);
-    await db.transaction(() async {
-      final rows = await (db.select(db.qsos)..where((q) => q.operation.equals(operationUuid))).get();
-      for (final row in rows) {
-        // The mirrored column must match `stamped.data`'s own
-        // `updatedAtMillis`, not a separately-captured timestamp — a
-        // divergence here is exactly what makes `markSynced`'s stamp
-        // comparison fail forever and the row re-push in a loop.
-        final stamped = _restamped(qsoFromRow(row));
-        await (db.update(db.qsos)..where((q) => q.uuid.equals(stamped.uuid))).write(
-          QsosCompanion(
-            deleted: const Value(true),
-            purged: const Value(true),
-            synced: const Value(false),
-            data: Value(encodeQsoData(stamped.data, 'qsos:purge')),
-            updatedAtMillis: Value(stamped.updatedAtMillis),
-          ),
-        );
-      }
-      if (rows.isNotEmpty) _touch([operationUuid], [for (final row in rows) row.uuid]);
-    });
-    onChange?.call();
-  }
-
-  /// See `OperationsRepository.hardDeletePurged` — the QSO-side half, run
-  /// after a purged operation's row has already been hard-deleted so an
-  /// orphaned QSO never outlives its operation.
-  Future<void> hardDeletePurgedForOperation(String operationUuid) => db.transaction(() async {
-    final removed = await (db.delete(db.qsos)..where((q) => q.operation.equals(operationUuid) & q.purged.equals(true) & q.synced.equals(true))).go();
-    if (removed > 0) _touchAllTombstones();
-  });
-
-  /// Removes every QSO of [operationUuid], no flags checked — for a
-  /// confirmed RECEIVED purge (`OperationsRepository.confirmReceivedPurges`),
-  /// where [hardDeletePurgedForOperation]'s `purged && synced` predicate
-  /// isn't reliable: operations and QSOs arrive in separate sync batches, so
-  /// an operator can confirm as soon as the operation record lands, before
-  /// this operation's QSOs' own purge tombstones have. A QSO left behind by
-  /// that predicate would have no operation row to belong to any more, yet
-  /// would keep surfacing in call history and dupe checks forever. Once the
-  /// operator has agreed the whole operation goes, every QSO under it goes
-  /// too — there is no partial-purge state left to preserve.
-  Future<void> hardDeleteAllForOperation(String operationUuid) => db.transaction(() async {
-    final removed = await (db.delete(db.qsos)..where((q) => q.operation.equals(operationUuid))).go();
-    if (removed > 0) _touchAll();
-  });
-
-  /// Removes every purged QSO whose operation no longer exists on this
-  /// device — QSOs whose own purge tombstone arrived after the operation
-  /// they belong to was already gone (removed here through the
-  /// received-purge confirmation, or hard-deleted by
-  /// `OperationsRepository.hardDeletePurged` after this device's own purge
-  /// synced). Nothing else can ever reach them: every other purge sweep is
-  /// keyed by an operation uuid that has to still be there to be found, so
-  /// without this they are unreclaimable — invisible (a purged QSO always
-  /// carries `deleted: true`, which every read filters on) yet growing the
-  /// database for the life of the install, with no operation left to name
-  /// them in any future sweep.
-  ///
-  /// Safe precisely because a QSO is only ever purged as part of its whole
-  /// operation ([purgeForOperation] is the only writer of `purged`): an
-  /// orphaned purged QSO always belongs to an operation someone confirmed
-  /// removing. Still gated on `synced`, so a local purge that hasn't
-  /// reached the server yet keeps its tombstone to push.
-  /// "Orphan" here means PURGED and already pushed — never merely
-  /// operation-less. All three conditions are load-bearing, and the name
-  /// invites dropping the first one: a contact with no operation, or one
-  /// whose operation was deleted, is ordinary data and must survive this
-  /// however long it sits there. Only an explicit purge marks a contact for
-  /// removal, and `synced` is what proves the other devices have been told.
-  Future<int> hardDeletePurgedOrphans() => db.transaction(() async {
-    final liveOperations = db.selectOnly(db.operations)..addColumns([db.operations.uuid]);
-    final removed = await (db.delete(db.qsos)..where((q) => q.purged.equals(true) & q.synced.equals(true) & q.operation.isNotInQuery(liveOperations))).go();
-    if (removed > 0) _touchAllTombstones();
-    return removed;
-  });
-
   /// A copy of [qso] with a fresh revision stamp in its data — every local
   /// write goes through this so `data.updatedAtMillis` and the mirrored
   /// column never diverge (a divergent pair would make `markSynced`'s
   /// stamp comparison fail forever and the row re-push in a loop).
-  Qso _restamped(Qso qso) => Qso(
+  ///
+  /// [by] and [createdBy] as [stampedBy] takes them: the version names this
+  /// device as its maker, and the contact its creator.
+  Qso _restamped(Qso qso, MakerStamp? by, {required String? createdBy}) => Qso(
     uuid: qso.uuid,
     operationUuid: qso.operationUuid,
-    data: {...qso.data, 'updatedAtMillis': realNowMillis()},
+    data: stampedBy(qso.data, realNowMillis(), by, createdBy: createdBy),
     deleted: qso.deleted,
     purged: qso.purged,
     scoreCache: qso.scoreCache,
@@ -1112,12 +1004,21 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     final revision = realNowMillis();
     final footprint = <String, Set<String>>{};
     await db.transaction(() async {
+      final stored = await getMany(records.keys.toList());
+      final makers = {
+        for (final operationUuid in {for (final qso in stored) qso.operationUuid}) operationUuid: await makerStampFor(db, operationUuid),
+      };
       final written = [
-        for (final qso in await getMany(records.keys.toList()))
+        for (final qso in stored)
           Qso(
             uuid: qso.uuid,
             operationUuid: qso.operationUuid,
-            data: withTransferRecord(qso.data, key, records[qso.uuid], revision: revision, sentFrom: sentFrom[qso.uuid]),
+            data: stampedBy(
+              withTransferRecord(qso.data, key, records[qso.uuid], revision: revision, sentFrom: sentFrom[qso.uuid]),
+              revision,
+              makers[qso.operationUuid],
+              keepCreatedBy: true,
+            ),
           ),
       ];
       if (written.isEmpty) return;
@@ -1227,6 +1128,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
           continue;
         }
 
+        noteStaleChangedBy(data, record: 'qso', uuid: uuid, from: 'sync');
         final qso = Qso(uuid: uuid, operationUuid: operationUuid, data: data);
 
         await db
@@ -1302,6 +1204,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
           continue;
         }
 
+        noteStaleChangedBy(data, record: 'qso', uuid: uuid, from: 'peer');
         final qso = Qso(uuid: uuid, operationUuid: operationUuid, data: data);
         await db.into(db.qsos).insertOnConflictUpdate(_companionFor(qso, 'qsos:mergeFromPeer').copyWith(deleted: Value(deleted), purged: Value(purged)));
         (touched[operationUuid] ??= {}).add(uuid);

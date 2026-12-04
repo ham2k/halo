@@ -12,7 +12,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:halo_core/halo_core.dart' show Qso, ReviewItem, asQsonNum, asQsonString, reviewSetUuid;
+import 'package:halo_core/halo_core.dart' show Qso, QsosPurges, ReviewItem, asQsonNum, asQsonString, reviewSetUuid;
 
 import '../config/experiments.dart';
 import '../config/navigation.dart';

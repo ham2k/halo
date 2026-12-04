@@ -16,6 +16,7 @@ import 'package:drift/isolate.dart' show DriftRemoteException;
 
 import '../dev_log.dart';
 import '../models/location_repair.dart';
+import '../repo/record_makers.dart' show RecordMaker;
 
 part 'database.g.dart';
 
@@ -642,6 +643,11 @@ final kExternalIdTriggers = [
 )
 class HaLoDatabase extends _$HaLoDatabase {
   HaLoDatabase(super.executor);
+
+  /// This device as the maker of what it writes (shared-operations.md §2),
+  /// read at each write: it changes as the device signs in and out. Unset,
+  /// or answering null, nothing written names a maker.
+  RecordMaker? Function()? recordMaker;
 
   @override
   int get schemaVersion => 23;

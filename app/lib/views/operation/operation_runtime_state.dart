@@ -22,7 +22,17 @@ bool sameRefs(Object? a, Object? b) => jsonEncode(a) == jsonEncode(b);
 /// The operation's own bookkeeping, which no extension's controls depend on
 /// and which moves without anyone editing anything — a status flip at the
 /// first QSO, the title a refs edit re-derives, an export or a sync stamp.
-const _controlsIgnoredKeys = {'status', 'statusAtMillis', 'updatedAtMillis', 'createdAtMillis', 'processedAtMillis', 'syncedAtMillis', 'title', 'userTitle'};
+const _controlsIgnoredKeys = {
+  'status',
+  'statusAtMillis',
+  'updatedAtMillis',
+  'changedBy',
+  'createdAtMillis',
+  'processedAtMillis',
+  'syncedAtMillis',
+  'title',
+  'userTitle',
+};
 
 /// Whether [a] and [b] would get the same logging controls: the hooks are
 /// handed the operation's whole `data`, so any of it — the station call an
