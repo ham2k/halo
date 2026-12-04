@@ -98,8 +98,8 @@ import yazl from "yazl"
 /// descriptor's `listener`, the hook's `listen`, `host.captures` with
 /// its `requiresCapture` grant, and a cluster subscription's `filter`,
 /// with the node's `program` and the `filters` in `clusterStatus`; 33
-/// `sendSpots`' `call` target and `findInLog`'s `focus`, and an integration
-/// descriptor's `chasing`.
+/// `sendSpots`' `call` target and `findInLog`'s `focus`, an integration
+/// descriptor's `chasing`, and the `operationLocation` hook.
 export const H2KEXT_API_VERSION = 33
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
@@ -143,6 +143,9 @@ export const IMPORT_API_VERSION = 31
 /// refused under an older one: the app would install it and refuse every
 /// contact it hands over.
 export const CAPTURE_API_VERSION = 32
+
+/// The first API that calls `operationLocation` hooks.
+export const OPERATION_LOCATION_API_VERSION = 33
 
 /// The first API with `host.updateDraft`. Refused under an older one for the
 /// same reason as `requiresRadioRaw`: the app would install it and refuse
@@ -610,6 +613,13 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
 
   if (Array.isArray(manifest.hooks) && manifest.hooks.includes("import") && Number.isInteger(manifest.api) && manifest.api < IMPORT_API_VERSION) {
     say(`'import' needs 'api' ${IMPORT_API_VERSION} or later — an app older than that would install this and never call it`)
+  }
+
+  if (Array.isArray(manifest.hooks) && manifest.hooks.includes("operationLocation")) {
+    if (Number.isInteger(manifest.api) && manifest.api < OPERATION_LOCATION_API_VERSION) {
+      say(`'operationLocation' needs 'api' ${OPERATION_LOCATION_API_VERSION} or later`)
+    }
+    if (manifest.requiresLocation !== true) say("'operationLocation' needs 'requiresLocation: true'")
   }
 
   const clusterGrant = ["requiresClusterRead", "requiresClusterSpot", "requiresClusterCommand"].find((grant) => manifest[grant] === true)

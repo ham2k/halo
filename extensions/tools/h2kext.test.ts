@@ -291,6 +291,13 @@ test("a bundle registering an import hook must declare the api that calls it", (
   assert.equal(validateManifest({ ...reader, api: 31 }).length, 0)
 })
 
+test("an operation location provider declares API 33 and permission to receive a fix", () => {
+  const provider = { ...validManifest, hooks: ["operationLocation"], requiresLocation: true }
+  assert.match(validateManifest({ ...provider, api: 32 }).join(), /'operationLocation' needs 'api' 33/)
+  assert.match(validateManifest({ ...provider, api: 33, requiresLocation: false }).join(), /requiresLocation: true/)
+  assert.deepEqual(validateManifest({ ...provider, api: 33 }), [])
+})
+
 test("a bundle declaring requiresRadioRaw must declare the api that answers it", () => {
   // An older app knows no such grant: its install screen would show the
   // bundle as asking for nothing it can name, and refuse every raw command.
