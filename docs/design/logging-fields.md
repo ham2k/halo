@@ -1173,14 +1173,15 @@ settings ESM always kept it in. Switching ESM off leaves it where it is.
 **Whether it is tracked at all is the operator's setting**, Track run /
 S&P operating styles in Logging (`SettingsService.opStyleTracking`):
 
-- **When using a Keyer**, the default: tracked in an operation once, this
-  session, the operator has keyed a CW message or a voice memory there (an
-  audition in the memory editor is not keying), or picked a style by hand —
-  ⌥U, `RUN`/`SNP`, the ESM pill, SO2R's Run / S&P line. A self-spot alone
+- **When using a Keyer**, the default: tracking starts separately in each
+  operation and in Chasing. It starts when the operator first keys a CW
+  message or voice memory there during the session, or picks a style by
+  hand with ⌥U, `RUN`/`SNP`, the ESM pill, or SO2R's Run / S&P line.
+  Auditioning a memory in its editor doesn't start tracking. A self-spot alone
   is neither: an activator who only spots and never keys would otherwise
   record Run on every contact after the first spot, by a style nothing on
   their screen shows. A radio dropping later leaves it tracked; SWAP and an
-  operation already tracked coming back to the front start nothing.
+  view already tracked coming back to the front start nothing.
   Tracking that starts — here, or by the setting — starts in S&P with no
   run frequency, so a Run kept from an earlier session or operation is not
   recorded on the next contacts; message 1 keyed makes it Run at once. ESM
@@ -1188,8 +1189,8 @@ S&P operating styles in Logging (`SettingsService.opStyleTracking`):
 - **Always**: tracked from the start, a self-spot included.
 - **Never**: not tracked. ⌥U and `RUN`/`SNP` say so rather than change a
   style nothing shows; the ESM pill still picks the side of the pileup ESM
-  plays. Under When using a Keyer, `RUN`/`SNP` with no operation open say
-  to open one, for the same reason.
+  plays. Under When using a Keyer, `RUN`/`SNP` outside an operation or
+  Chasing ask the operator to open an operation, for the same reason.
 
 Untracked (`CatService.tracksStyle`), nothing below moves the style, a new
 contact records no `opStyle`, no pill shows it, and extensions read none.

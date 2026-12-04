@@ -57,6 +57,75 @@ void main() {
     expect(find.text('K4JKL'), findsNothing, reason: 'a contact in an operation belongs to that operation');
   });
 
+  testWidgets('Chasing follows Run and S&P only when logging field order is by style', (tester) async {
+    final harness = await makeHaLoServices();
+    final services = harness.services;
+    await services.setOperatorCall('N0DEV');
+    expect(harness.settings.opStyleTracking, OpStyleTracking.keyer);
+    await harness.settings.setSettingValue(SettingsService.loggingGroup, 'alwaysShowStyle', true);
+    services.styleWatch.start();
+    addTearDown(services.styleWatch.dispose);
+
+    Future<void> setOrder(String order) => harness.settings.setSettingValue(SettingsService.loggingGroup, 'swapLoggingFields', order);
+    await setOrder('byStyle');
+
+    var visible = true;
+    late StateSetter setVisible;
+    await pumpHaLo(
+      tester,
+      (services) => StatefulBuilder(
+        builder: (context, setState) {
+          setVisible = setState;
+          return Offstage(
+            offstage: !visible,
+            child: ChaseView(services: services, visible: visible),
+          );
+        },
+      ),
+      harness: harness,
+      size: const Size(1400, 900),
+    );
+    await settleFrames(tester);
+
+    double positionOf(String label) => tester.getTopLeft(find.widgetWithText(TextField, label)).dx;
+    void expectOrder(String first, String second) => expect(positionOf(first), lessThan(positionOf(second)), reason: '$first before $second');
+
+    Future<void> toggleStyle(String current) async {
+      await tester.tap(find.text(current));
+      await settleFrames(tester);
+    }
+
+    expectOrder('Sent', 'Rcvd');
+    expect(services.openOperationUuids, isEmpty, reason: 'Chasing logs without an operation');
+    final controls = tester.widget<LoggingControls>(find.byType(LoggingControls));
+    await controls.commands.onCommandAction!('setOpStyle', {'opStyle': 'normal'}); // SNP
+    await settleFrames(tester);
+    expectOrder('Rcvd', 'Sent');
+    await toggleStyle('S&P');
+    expectOrder('Sent', 'Rcvd');
+    await toggleStyle('Run');
+    expectOrder('Rcvd', 'Sent');
+
+    await setOrder('oursFirst');
+    await settleFrames(tester);
+    expectOrder('Sent', 'Rcvd');
+    await toggleStyle('S&P');
+    expect(find.text('Run'), findsOneWidget);
+    expectOrder('Sent', 'Rcvd');
+
+    await setOrder('theirsFirst');
+    await settleFrames(tester);
+    expectOrder('Rcvd', 'Sent');
+    await toggleStyle('Run');
+    expect(find.text('S&P'), findsOneWidget);
+    expectOrder('Rcvd', 'Sent');
+
+    setVisible(() => visible = false);
+    await settleFrames(tester);
+    final outcome = await services.handleCommandAction('setOpStyle', {'opStyle': 'run'});
+    expect(outcome?.failed, isTrue, reason: 'the hidden Chasing view cannot start tracking from Home');
+  });
+
   // The operation sheet remembers its Activity Types band the same way: an
   // operator who folded it away does not want it back open every time.
   testWidgets('the extensions band stays as the operator left it, across closing and reopening the sheet', (tester) async {
