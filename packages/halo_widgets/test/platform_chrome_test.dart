@@ -378,6 +378,57 @@ void main() {
     }
   });
 
+  testWidgets('a page pushed over a dialog takes the barrier down until it leaves', (tester) async {
+    // A notice's action can open Settings while a dialog is up. The page
+    // hides the dialog and its barrier, so chrome outside the navigator that
+    // stayed scrimmed beneath it would be dead under a fully lit page, and a
+    // tap on it would pop the page in the hidden dialog's name.
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [ModalBarrierRouteObserver()],
+          home: const Scaffold(body: SizedBox()),
+        ),
+      );
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+      unawaited(
+        showDialog<void>(
+          context: navigator.context,
+          builder: (_) => const AlertDialog(content: Text('dialog')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(modalBarrierIsVisible.value, isTrue);
+
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: SizedBox()))));
+      await tester.pumpAndSettle();
+      expect(modalBarrierIsVisible.value, isFalse, reason: 'the page covers the dialog');
+      expect(modalBarrierIsDismissible.value, isFalse);
+
+      // A menu over the page dims nothing and covers nothing: still no barrier.
+      unawaited(
+        showMenu<void>(
+          context: navigator.context,
+          position: RelativeRect.fill,
+          items: const [PopupMenuItem(child: Text('item'))],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(modalBarrierIsVisible.value, isFalse);
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(modalBarrierIsVisible.value, isTrue, reason: 'the dialog is in sight again');
+      expect(modalBarrierIsDismissible.value, isTrue);
+    } finally {
+      modalBarrierIsVisible.value = false;
+      modalBarrierIsDismissible.value = false;
+    }
+  });
+
   testWidgets('the dismissible signal follows the TOP dialog, not the first one up', (tester) async {
     // Chrome outside the navigator paints its own copy of the barrier, and a
     // copy that dismisses what the real one would not — or refuses what it

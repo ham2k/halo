@@ -11,6 +11,7 @@
 
 import 'package:flutter/foundation.dart' show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'display_regions.dart';
@@ -262,25 +263,51 @@ abstract interface class TapDismissibleRoute {
 final ValueNotifier<bool> modalBarrierIsDismissible = ValueNotifier<bool>(false);
 
 /// Keeps [modalBarrierIsVisible] in sync with the navigator's route stack.
-/// Counts live routes that actually dim the window (a non-transparent
-/// [ModalRoute.barrierColor]) so it stays correct across stacked dialogs;
-/// opaque page routes (no barrier) and transparent-barrier popups (dropdown /
-/// menu overlays) are deliberately ignored — the mask only hides for the
-/// dimming dialogs and panes the design cares about.
+///
+/// A barrier is up when the topmost route that covers anything dims the
+/// window: a dialog or pane with a non-transparent [ModalRoute.barrierColor].
+/// Transparent-barrier popups (dropdown and menu overlays) sit above it
+/// without answering either way. An opaque page pushed over a dialog DOES
+/// answer: it hides the dialog and its barrier, so the signal goes off while
+/// it is up — without that, a page a notice opened over a dialog keeps the
+/// chrome outside the navigator scrimmed and dead beneath it, and a tap on
+/// that chrome pops the page in the dialog's name.
 class ModalBarrierRouteObserver extends NavigatorObserver {
-  /// The live dimming routes, innermost last — a list rather than a count
-  /// because [modalBarrierIsDismissible] is a property of the TOP one, and
-  /// stacked dialogs need not agree about it.
-  final List<ModalRoute<dynamic>> _dimming = [];
+  /// The live routes, innermost last — the whole stack rather than the
+  /// dimming ones alone, because whether a dimming route is SEEN depends on
+  /// what sits above it, and [modalBarrierIsDismissible] is a property of the
+  /// visible one.
+  final List<Route<dynamic>> _stack = [];
 
   ModalRoute<dynamic>? _dims(Route<dynamic>? route) {
     final color = route is ModalRoute ? route.barrierColor : null;
     return color != null && color.a > 0 ? route as ModalRoute<dynamic> : null;
   }
 
+  /// The dimming route the operator sees, if any: the first one down from the
+  /// top, unless an opaque route covers it first.
+  ModalRoute<dynamic>? get _visible {
+    for (final route in _stack.reversed) {
+      final dimming = _dims(route);
+      if (dimming != null) return dimming;
+      if (route is TransitionRoute && route.opaque) return null;
+    }
+    return null;
+  }
+
+  /// After the frame when the stack changes mid-build: a Navigator pushes
+  /// its initial routes while it is being built, and notifying the chrome's
+  /// builders from there is markNeedsBuild-during-build, which the framework
+  /// refuses. Read again when it runs, so a stack that moved on since answers
+  /// for itself.
   void _publish() {
-    modalBarrierIsVisible.value = _dimming.isNotEmpty;
-    modalBarrierIsDismissible.value = _dimming.isNotEmpty && _tapDismissible(_dimming.last);
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _publish());
+      return;
+    }
+    final visible = _visible;
+    modalBarrierIsVisible.value = visible != null;
+    modalBarrierIsDismissible.value = visible != null && _tapDismissible(visible);
   }
 
   /// [ModalRoute.barrierDismissible] is not the answer for this app's own
@@ -290,9 +317,7 @@ class ModalBarrierRouteObserver extends NavigatorObserver {
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    final dimming = _dims(route);
-    if (dimming == null) return;
-    _dimming.add(dimming);
+    _stack.add(route);
     _publish();
   }
 
@@ -303,11 +328,11 @@ class ModalBarrierRouteObserver extends NavigatorObserver {
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _release(route);
 
   void _release(Route<dynamic> route) {
-    if (!_dimming.remove(route)) {
+    if (!_stack.remove(route)) {
       // A dimming route that leaves without ever having been counted in means
       // this observer missed its push — and the list is identity-keyed, so
-      // unlike the count this replaced, nothing self-heals: the mask would
-      // stay up for the rest of the session over chrome nobody can reach.
+      // nothing self-heals: the mask would stay up for the rest of the
+      // session over chrome nobody can reach.
       if (_dims(route) != null) {
         debugPrint('[modal-barrier] a dimming route left without being counted in: $route');
       }
@@ -319,14 +344,11 @@ class ModalBarrierRouteObserver extends NavigatorObserver {
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     // In the replaced route's PLACE, not on the end: the list's order is the
-    // stack's, and [_publish] reads the last entry as the topmost one — a
-    // route swapped in below the top would otherwise start answering for it.
-    final at = oldRoute == null ? -1 : _dimming.indexOf(oldRoute as ModalRoute<dynamic>);
-    if (at >= 0) _dimming.removeAt(at);
-    final dimming = _dims(newRoute);
-    if (dimming != null) {
-      _dimming.insert(at >= 0 ? at : _dimming.length, dimming);
-    }
+    // stack's, and [_visible] reads it from the top — a route swapped in
+    // below the top would otherwise start answering for it.
+    final at = oldRoute == null ? -1 : _stack.indexOf(oldRoute);
+    if (at >= 0) _stack.removeAt(at);
+    if (newRoute != null) _stack.insert(at >= 0 ? at : _stack.length, newRoute);
     _publish();
   }
 }

@@ -69,30 +69,41 @@ class _ChromeScrim extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: modalBarrierIsVisible,
+      builder: (context, scrimmed, child) => Stack(
+        children: [
+          ExcludeSemantics(excluding: scrimmed, child: child!),
+          const Positioned.fill(child: _ChromeBarrier()),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The barrier's paint and its tap, while a dimming route is up, and nothing
+/// otherwise — the part of [_ChromeScrim] that the notice band lays UNDER its
+/// card rather than over it (`NoticeStack.backdrop`).
+class _ChromeBarrier extends StatelessWidget {
+  const _ChromeBarrier();
+
+  @override
+  Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([modalBarrierIsVisible, modalBarrierIsDismissible]),
-      builder: (context, child) {
-        final scrimmed = modalBarrierIsVisible.value;
-        return Stack(
-          children: [
-            ExcludeSemantics(excluding: scrimmed, child: child!),
-            if (scrimmed)
-              Positioned.fill(
-                child: ExcludeSemantics(
-                  child: GestureDetector(
-                    // Opaque with no callback still absorbs, which is what a
-                    // non-dismissible barrier has to do: the chrome under it
-                    // must not take the tap either way.
-                    behavior: HitTestBehavior.opaque,
-                    onTap: modalBarrierIsDismissible.value ? () => navigatorKey.currentState?.maybePop() : null,
-                    child: ColoredBox(color: haloBarrierColor(context)),
-                  ),
-                ),
+      builder: (context, _) => !modalBarrierIsVisible.value
+          ? const SizedBox.shrink()
+          : ExcludeSemantics(
+              child: GestureDetector(
+                // Opaque with no callback still absorbs, which is what a
+                // non-dismissible barrier has to do: the chrome under it
+                // must not take the tap either way.
+                behavior: HitTestBehavior.opaque,
+                onTap: modalBarrierIsDismissible.value ? () => navigatorKey.currentState?.maybePop() : null,
+                child: ColoredBox(color: haloBarrierColor(context)),
               ),
-          ],
-        );
-      },
-      child: child,
+            ),
     );
   }
 }
@@ -678,12 +689,36 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
                     child: ModalBarrier(color: haloBarrierColor(context), dismissible: true, onDismiss: () => setState(() => _footerExpanded = false)),
                   )
                 : null,
+            // Keyed by what each holds, so the footer keeps its element as a
+            // notice comes and goes above it: mounted afresh, it loses every
+            // animation in flight (its lift off the home indicator lands in
+            // one frame).
             chrome: [
-              for (final piece in [
-                if (notices.isNotEmpty)
-                  NoticeStack(notices: notices, onDismiss: statusBar.dismissNotice, maxHeight: bottom.noticeMax, dismissLabel: context.t.common.dismiss),
-                if (bottom.showFooter)
-                  StatusBarFooter(
+              // The band dims with the window and a tap on it does what a tap
+              // on the dialog's barrier does, but the CARD is never scrimmed,
+              // unlike the footer below. A notice is what ErrorPolicy raises
+              // to, often about the very dialog that is open; dimmed and dead,
+              // it is a message the operator can read and cannot put away
+              // until the dialog closes. Its actions stay live too: one that
+              // opens something pushes it over the dialog, not behind it.
+              if (notices.isNotEmpty)
+                NoticeStack(
+                  key: const ValueKey(NoticeStack),
+                  backdrop: const _ChromeBarrier(),
+                  notices: notices,
+                  onDismiss: statusBar.dismissNotice,
+                  maxHeight: bottom.noticeMax,
+                  dismissLabel: context.t.common.dismiss,
+                ),
+              // Modal means modal for the footer. Its rows open dialogs of
+              // their own (the full message, peers, station config), so a lit,
+              // pressable footer beside a dimmed window stacks a second dialog
+              // on the first from a strip that looks like part of the window
+              // the dialog is meant to be holding.
+              if (bottom.showFooter)
+                _ChromeScrim(
+                  key: const ValueKey(StatusBarFooter),
+                  child: StatusBarFooter(
                     items: footerItems,
                     perma: perma,
                     // Rides with the perma icons: over a keyboard the band is
@@ -700,19 +735,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
                     maxExpandedHeight: bottom.footerMax,
                     dismissLabel: context.t.common.dismiss,
                   ),
-              ])
-                // Modal means modal. The chrome is drawn OUTSIDE the
-                // Navigator (it owns the bottom of the window across every
-                // route), so a dialog's own barrier stops at the routes and
-                // leaves a lit, pressable footer beside a dimmed window —
-                // where a tap opens a second dialog behind the first, or
-                // dismisses a notice the operator cannot see.
-                //
-                // Keyed by what it holds: the pieces come and go, and an
-                // unkeyed footer that moved down a slot as a notice arrived
-                // would be mounted afresh, losing every animation in flight
-                // (its lift off the home indicator lands in one frame).
-                _ChromeScrim(key: ValueKey(piece.runtimeType), child: piece),
+                ),
             ],
             keyboard: [
               // The mobile numbers row, published by whichever field has focus

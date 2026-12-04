@@ -49,7 +49,13 @@ class NoticeStack extends StatefulWidget {
   /// one piece that silently shrinks to nothing.
   static double minHeightOf(BuildContext context) => LayoutDensity.metricsOf(context).statusBarRow + _noticeBandHeight;
 
-  const NoticeStack({super.key, required this.notices, required this.onDismiss, this.maxHeight, this.dismissLabel = 'Dismiss'});
+  /// Laid across the whole band, over its colour and under the cards: what a
+  /// caller paints there while something else is modal — a dialog's barrier,
+  /// which stops short of this band — so the band dims and takes the taps
+  /// around the card while the card itself stays lit and live.
+  final Widget? backdrop;
+
+  const NoticeStack({super.key, required this.notices, required this.onDismiss, this.maxHeight, this.dismissLabel = 'Dismiss', this.backdrop});
 
   @override
   State<NoticeStack> createState() => _NoticeStackState();
@@ -126,106 +132,122 @@ class _NoticeStackState extends State<NoticeStack> {
                   key: const ValueKey('notice_active'),
                   width: double.infinity,
                   color: footerColor,
-                  padding: _bandFor(_stackCap(context)),
-                  // Hold the notice card to the ideal pane width, centered, rather than
-                  // letting it stretch across a wide window (the full-width band behind it
-                  // stays, matching the footer).
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: idealPaneWidth),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          // Invisible sizing reference: once the real cards below are
-                          // `Positioned` (needed for the peek/expand animation), the
-                          // Stack has no unpositioned child left to size itself from, so
-                          // this ghost copy of the top card's content establishes its
-                          // box — which is also how the peeking card ends up the same
-                          // height as the top one, rather than a fixed decorative sliver.
-                          // `onDismiss` must be non-null here too so the ghost renders
-                          // the same close button as the real top card — otherwise it's
-                          // shorter and the real (Positioned-constrained) card overflows
-                          // its box.
-                          //
-                          // `ExcludeSemantics` states what `Opacity(0)` already achieves
-                          // (RenderOpacity drops its child's semantics at zero alpha) so
-                          // that raising the opacity for a fade one day cannot silently
-                          // publish a duplicate of the notice — and a dead close button —
-                          // to assistive tech. The peek below is the case that got that
-                          // wrong.
-                          ExcludeSemantics(
-                            child: Opacity(
-                              opacity: 0,
-                              child: IgnorePointer(
-                                child: _capHeight(context, NoticeCard(notice: top, onDismiss: () {}, dismissLabel: widget.dismissLabel)),
-                              ),
-                            ),
-                          ),
-                          if (second != null)
-                            AnimatedPositioned(
-                              key: ValueKey(second.key),
-                              duration: _noticeDismissDuration,
-                              curve: Curves.easeInOut,
-                              left: isDismissingTop ? 0 : 6,
-                              top: isDismissingTop ? 0 : 6,
-                              right: isDismissingTop ? 0 : -6,
-                              bottom: isDismissingTop ? 0 : -6,
-                              // A few pixels of card edge showing behind the top one, to
-                              // say "there is another". Purely visual, and it must stay
-                              // that way: `IgnorePointer` takes it out of hit testing but
-                              // NOT out of semantics (`ignoringSemantics` defaults to
-                              // null, which reads as false), and at 0.7 opacity the
-                              // subtree is not dropped either — so without the exclusion
-                              // a screen reader is read the second notice in full, ahead
-                              // of the one actually on top, along with a close button
-                              // wired to a no-op. It is also churn: the whole card's
-                              // worth of nodes appears and vanishes as notices stack, and
-                              // freed nodes get recycled onto other widgets — including,
-                              // on web, a focused text field, whose `<input>` the engine
-                              // then disposes mid-word (see StatusBarFooter.build).
-                              //
-                              // This does cost something, and it is not only the label:
-                              // `NoticeCard` renders `notice.actions` as live buttons, so
-                              // a stacked notice's actions become unreachable to assistive
-                              // tech until it reaches the top. That is the intended
-                              // trade — activating a button on a card sitting visually
-                              // behind another is worse than waiting for it to surface —
-                              // but it is a trade, not a free silence.
-                              child: ExcludeSemantics(
-                                child: IgnorePointer(
-                                  child: AnimatedOpacity(
-                                    duration: _noticeDismissDuration,
-                                    opacity: isDismissingTop ? 1 : 0.7,
-                                    // A no-op `onDismiss` (rather than none) keeps this
-                                    // card's rendered height identical to the ghost/top
-                                    // cards — see the ghost's comment above. It's inert
-                                    // either way since this whole subtree is wrapped in
-                                    // `IgnorePointer`.
-                                    child: _capHeight(context, NoticeCard(notice: second, onDismiss: () {}, dismissLabel: widget.dismissLabel)),
+                  child: Stack(
+                    children: [
+                      if (widget.backdrop != null) Positioned.fill(child: widget.backdrop!),
+                      Padding(
+                        padding: _bandFor(_stackCap(context)),
+                        // Hold the notice card to the ideal pane width, centered, rather than
+                        // letting it stretch across a wide window (the full-width band behind it
+                        // stays, matching the footer).
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: idealPaneWidth),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                // Invisible sizing reference: once the real cards below are
+                                // `Positioned` (needed for the peek/expand animation), the
+                                // Stack has no unpositioned child left to size itself from, so
+                                // this ghost copy of the top card's content establishes its
+                                // box — which is also how the peeking card ends up the same
+                                // height as the top one, rather than a fixed decorative sliver.
+                                // `onDismiss` must be non-null here too so the ghost renders
+                                // the same close button as the real top card — otherwise it's
+                                // shorter and the real (Positioned-constrained) card overflows
+                                // its box.
+                                //
+                                // `ExcludeSemantics` states what `Opacity(0)` already achieves
+                                // (RenderOpacity drops its child's semantics at zero alpha) so
+                                // that raising the opacity for a fade one day cannot silently
+                                // publish a duplicate of the notice — and a dead close button —
+                                // to assistive tech. The peek below is the case that got that
+                                // wrong.
+                                //
+                                // `AbsorbPointer`, not `IgnorePointer`: painted first, it loses
+                                // every tap to the live card above it, and takes the ones the
+                                // live card refuses while it animates out. Let through, those
+                                // land on [NoticeStack.backdrop] — a second tap on the close
+                                // button would close the dialog the notice sits beside.
+                                ExcludeSemantics(
+                                  child: Opacity(
+                                    opacity: 0,
+                                    child: AbsorbPointer(
+                                      child: _capHeight(context, NoticeCard(notice: top, onDismiss: () {}, dismissLabel: widget.dismissLabel)),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          AnimatedPositioned(
-                            key: ValueKey(top.key),
-                            duration: _noticeDismissDuration,
-                            curve: Curves.easeInOut,
-                            left: 0,
-                            top: isDismissingTop ? 80 : 0,
-                            right: 0,
-                            bottom: isDismissingTop ? -80 : 0,
-                            child: IgnorePointer(
-                              ignoring: isDismissingTop,
-                              child: AnimatedOpacity(
-                                duration: _noticeDismissDuration,
-                                opacity: isDismissingTop ? 0 : 1,
-                                child: _capHeight(context, NoticeCard(notice: top, onDismiss: () => _startDismiss(top.key), dismissLabel: widget.dismissLabel)),
-                              ),
+                                if (second != null)
+                                  AnimatedPositioned(
+                                    key: ValueKey(second.key),
+                                    duration: _noticeDismissDuration,
+                                    curve: Curves.easeInOut,
+                                    left: isDismissingTop ? 0 : 6,
+                                    top: isDismissingTop ? 0 : 6,
+                                    right: isDismissingTop ? 0 : -6,
+                                    bottom: isDismissingTop ? 0 : -6,
+                                    // A few pixels of card edge showing behind the top one, to
+                                    // say "there is another". Purely visual, and it must stay
+                                    // that way: `IgnorePointer` takes it out of hit testing but
+                                    // NOT out of semantics (`ignoringSemantics` defaults to
+                                    // null, which reads as false), and at 0.7 opacity the
+                                    // subtree is not dropped either — so without the exclusion
+                                    // a screen reader is read the second notice in full, ahead
+                                    // of the one actually on top, along with a close button
+                                    // wired to a no-op. It is also churn: the whole card's
+                                    // worth of nodes appears and vanishes as notices stack, and
+                                    // freed nodes get recycled onto other widgets — including,
+                                    // on web, a focused text field, whose `<input>` the engine
+                                    // then disposes mid-word (see StatusBarFooter.build).
+                                    //
+                                    // This does cost something, and it is not only the label:
+                                    // `NoticeCard` renders `notice.actions` as live buttons, so
+                                    // a stacked notice's actions become unreachable to assistive
+                                    // tech until it reaches the top. That is the intended
+                                    // trade — activating a button on a card sitting visually
+                                    // behind another is worse than waiting for it to surface —
+                                    // but it is a trade, not a free silence.
+                                    child: ExcludeSemantics(
+                                      child: IgnorePointer(
+                                        child: AnimatedOpacity(
+                                          duration: _noticeDismissDuration,
+                                          opacity: isDismissingTop ? 1 : 0.7,
+                                          // A no-op `onDismiss` (rather than none) keeps this
+                                          // card's rendered height identical to the ghost/top
+                                          // cards — see the ghost's comment above. It's inert
+                                          // either way since this whole subtree is wrapped in
+                                          // `IgnorePointer`.
+                                          child: _capHeight(context, NoticeCard(notice: second, onDismiss: () {}, dismissLabel: widget.dismissLabel)),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                AnimatedPositioned(
+                                  key: ValueKey(top.key),
+                                  duration: _noticeDismissDuration,
+                                  curve: Curves.easeInOut,
+                                  left: 0,
+                                  top: isDismissingTop ? 80 : 0,
+                                  right: 0,
+                                  bottom: isDismissingTop ? -80 : 0,
+                                  child: IgnorePointer(
+                                    ignoring: isDismissingTop,
+                                    child: AnimatedOpacity(
+                                      duration: _noticeDismissDuration,
+                                      opacity: isDismissingTop ? 0 : 1,
+                                      child: _capHeight(
+                                        context,
+                                        NoticeCard(notice: top, onDismiss: () => _startDismiss(top.key), dismissLabel: widget.dismissLabel),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
         ),

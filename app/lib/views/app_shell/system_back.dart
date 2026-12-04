@@ -102,6 +102,15 @@ class SystemBack with WidgetsBindingObserver {
       _covers.last.dismiss();
       return true;
     }
+    return askHandlers();
+  }
+
+  /// One press's worth of the handlers alone, newest first, as a press would
+  /// reach them with no cover up — for code that closes routes on the
+  /// operator's behalf and must put back what Back puts back before the
+  /// Navigator is asked (a full-size pane refuses the pop until it is). True
+  /// when one took it.
+  bool askHandlers() {
     for (final handler in _handlers.reversed.toList()) {
       if (handler()) return true;
     }

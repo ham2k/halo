@@ -46,9 +46,9 @@ class HaLoApp extends StatefulWidget {
 }
 
 class _HaLoAppState extends State<HaLoApp> {
-  // Held as a field (not rebuilt per frame) so its route count survives
-  // MaterialApp rebuilds; drives `modalBarrierIsVisible` for the window-chrome
-  // mask. See navigatorObservers below.
+  // Held as a field (not rebuilt per frame) so the route stack it tracks
+  // survives MaterialApp rebuilds; drives `modalBarrierIsVisible` for the
+  // window-chrome mask and the bottom chrome. See navigatorObservers below.
   final _modalBarrierObserver = ModalBarrierRouteObserver();
 
   /// Whether the ⌘K command dialog is currently up, so a second ⌘K closes it
