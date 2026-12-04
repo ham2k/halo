@@ -314,4 +314,53 @@ mixin _ExtensionSyncCalls {
   /// Mails the account's own address a link to its stash: `{'ok': true}`,
   /// `{'error': ...}`, or null when the runtime couldn't answer.
   Future<Map<String, dynamic>?> emailStashLink() => _syncTransportCall(Hooks.syncTransportEmailStashLink, const {});
+
+  // Shared operations (docs/design/shared-operations.md §4.4, §6.8). Each
+  // answers the server's map, a refusal as `error` and `error_status` with the
+  // server's own answer beside them, or null when the runtime couldn't answer
+  // or the transport predates the call.
+
+  /// This device's shared operations; [uuids] asks about those only.
+  Future<Map<String, dynamic>?> listSharedOperations({List<String>? uuids}) => _syncTransportCall(Hooks.syncTransportListSharedOperations, {'uuids': ?uuids});
+
+  /// Asks to join the operation [code] names, labelled by [call] and [deviceName].
+  Future<Map<String, dynamic>?> joinSharedOperation({required String code, String? call, required String deviceName, String? note}) =>
+      _syncTransportCall(Hooks.syncTransportJoinSharedOperation, {'code': code, 'call': ?call, 'deviceName': deviceName, 'note': ?note});
+
+  /// Leaves operation [uuid]; with [purged], says this device removed its copy.
+  Future<Map<String, dynamic>?> leaveSharedOperation(String uuid, {bool purged = false}) =>
+      _syncTransportCall(Hooks.syncTransportLeaveSharedOperation, {'uuid': uuid, if (purged) 'purged': true});
+
+  /// Copies ended operation [uuid] into this device's own account.
+  Future<Map<String, dynamic>?> copySharedOperation(String uuid) => _syncTransportCall(Hooks.syncTransportCopySharedOperation, {'uuid': uuid});
+
+  /// One sync round of shared operation [uuid]. A whole log can go up in one,
+  /// so it gets the account sync round's room rather than a button's.
+  Future<Map<String, dynamic>?> syncSharedOperation(String uuid, Map<String, dynamic> payload) =>
+      _syncTransportCall(Hooks.syncTransportSyncSharedOperation, {'uuid': uuid, 'payload': payload}, timeout: const Duration(seconds: 60));
+
+  Future<Map<String, dynamic>?> listMembers(String uuid) => _syncTransportCall(Hooks.syncTransportListMembers, {'uuid': uuid});
+
+  /// A change to the member row of [deviceTag] in operation [uuid].
+  Future<Map<String, dynamic>?> putMember(String uuid, String deviceTag, Map<String, dynamic> member) =>
+      _syncTransportCall(Hooks.syncTransportPutMember, {'uuid': uuid, 'deviceTag': deviceTag, 'member': member});
+
+  /// The sharing of operation [uuid] and its code; [own] when this device is
+  /// the owner's, whose own operation of that uuid is the one meant.
+  Future<Map<String, dynamic>?> getSharing(String uuid, {required bool own}) =>
+      _syncTransportCall(Hooks.syncTransportGetSharing, {'uuid': uuid, if (own) 'own': true});
+
+  /// Shares operation [uuid] under [code], minted on this device. [at] is
+  /// when the operator did it, in real-clock millis: it may reach the server
+  /// hours later, and the later of two changes wins there.
+  Future<Map<String, dynamic>?> startSharing(String uuid, {required String code, required bool autoAdmit, required int at}) =>
+      _syncTransportCall(Hooks.syncTransportStartSharing, {'uuid': uuid, 'code': code, 'autoAdmit': autoAdmit ? 'watch' : null, 'at': at});
+
+  Future<Map<String, dynamic>?> setAutoAdmit(String uuid, {required bool autoAdmit, required int at}) =>
+      _syncTransportCall(Hooks.syncTransportSetAutoAdmit, {'uuid': uuid, 'autoAdmit': autoAdmit ? 'watch' : null, 'at': at});
+
+  Future<Map<String, dynamic>?> rotateJoinCode(String uuid, {required String code, required int at}) =>
+      _syncTransportCall(Hooks.syncTransportRotateJoinCode, {'uuid': uuid, 'code': code, 'at': at});
+
+  Future<Map<String, dynamic>?> endSharing(String uuid, {required int at}) => _syncTransportCall(Hooks.syncTransportEndSharing, {'uuid': uuid, 'at': at});
 }

@@ -8281,6 +8281,1107 @@ class ExternalIdsCompanion extends UpdateCompanion<ExternalIdRow> {
   }
 }
 
+class $SharedOperationsTable extends SharedOperations
+    with TableInfo<$SharedOperationsTable, SharedOperationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SharedOperationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _levelMeta = const VerificationMeta('level');
+  @override
+  late final GeneratedColumn<String> level = GeneratedColumn<String>(
+    'level',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _removedMeta = const VerificationMeta(
+    'removed',
+  );
+  @override
+  late final GeneratedColumn<bool> removed = GeneratedColumn<bool>(
+    'removed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("removed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerTagMeta = const VerificationMeta(
+    'ownerTag',
+  );
+  @override
+  late final GeneratedColumn<String> ownerTag = GeneratedColumn<String>(
+    'owner_tag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ownerCallMeta = const VerificationMeta(
+    'ownerCall',
+  );
+  @override
+  late final GeneratedColumn<String> ownerCall = GeneratedColumn<String>(
+    'owner_call',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _learnedFromMeta = const VerificationMeta(
+    'learnedFrom',
+  );
+  @override
+  late final GeneratedColumn<String> learnedFrom = GeneratedColumn<String>(
+    'learned_from',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unknownToLofiSinceMillisMeta =
+      const VerificationMeta('unknownToLofiSinceMillis');
+  @override
+  late final GeneratedColumn<int> unknownToLofiSinceMillis =
+      GeneratedColumn<int>(
+        'unknown_to_lofi_since_millis',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _copyMeta = const VerificationMeta('copy');
+  @override
+  late final GeneratedColumn<String> copy = GeneratedColumn<String>(
+    'copy',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    role,
+    level,
+    status,
+    removed,
+    state,
+    ownerTag,
+    ownerCall,
+    code,
+    learnedFrom,
+    unknownToLofiSinceMillis,
+    copy,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shared_operations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SharedOperationRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('level')) {
+      context.handle(
+        _levelMeta,
+        level.isAcceptableOrUnknown(data['level']!, _levelMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('removed')) {
+      context.handle(
+        _removedMeta,
+        removed.isAcceptableOrUnknown(data['removed']!, _removedMeta),
+      );
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stateMeta);
+    }
+    if (data.containsKey('owner_tag')) {
+      context.handle(
+        _ownerTagMeta,
+        ownerTag.isAcceptableOrUnknown(data['owner_tag']!, _ownerTagMeta),
+      );
+    }
+    if (data.containsKey('owner_call')) {
+      context.handle(
+        _ownerCallMeta,
+        ownerCall.isAcceptableOrUnknown(data['owner_call']!, _ownerCallMeta),
+      );
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    }
+    if (data.containsKey('learned_from')) {
+      context.handle(
+        _learnedFromMeta,
+        learnedFrom.isAcceptableOrUnknown(
+          data['learned_from']!,
+          _learnedFromMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_learnedFromMeta);
+    }
+    if (data.containsKey('unknown_to_lofi_since_millis')) {
+      context.handle(
+        _unknownToLofiSinceMillisMeta,
+        unknownToLofiSinceMillis.isAcceptableOrUnknown(
+          data['unknown_to_lofi_since_millis']!,
+          _unknownToLofiSinceMillisMeta,
+        ),
+      );
+    }
+    if (data.containsKey('copy')) {
+      context.handle(
+        _copyMeta,
+        copy.isAcceptableOrUnknown(data['copy']!, _copyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  SharedOperationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SharedOperationRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      level: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}level'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      ),
+      removed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}removed'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      ownerTag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_tag'],
+      ),
+      ownerCall: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_call'],
+      ),
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      ),
+      learnedFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}learned_from'],
+      )!,
+      unknownToLofiSinceMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unknown_to_lofi_since_millis'],
+      ),
+      copy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}copy'],
+      ),
+    );
+  }
+
+  @override
+  $SharedOperationsTable createAlias(String alias) {
+    return $SharedOperationsTable(attachedDatabase, alias);
+  }
+}
+
+class SharedOperationRow extends DataClass
+    implements Insertable<SharedOperationRow> {
+  final String uuid;
+
+  /// `owner` or `member`.
+  final String role;
+  final String? level;
+  final String? status;
+  final bool removed;
+
+  /// `shared` or `ended`.
+  final String state;
+  final String? ownerTag;
+  final String? ownerCall;
+  final String? code;
+
+  /// `lofi` or `peer`.
+  final String learnedFrom;
+  final int? unknownToLofiSinceMillis;
+
+  /// `eligible`, `taken` or `declined`; null when no copy is on offer.
+  final String? copy;
+  const SharedOperationRow({
+    required this.uuid,
+    required this.role,
+    this.level,
+    this.status,
+    required this.removed,
+    required this.state,
+    this.ownerTag,
+    this.ownerCall,
+    this.code,
+    required this.learnedFrom,
+    this.unknownToLofiSinceMillis,
+    this.copy,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    map['role'] = Variable<String>(role);
+    if (!nullToAbsent || level != null) {
+      map['level'] = Variable<String>(level);
+    }
+    if (!nullToAbsent || status != null) {
+      map['status'] = Variable<String>(status);
+    }
+    map['removed'] = Variable<bool>(removed);
+    map['state'] = Variable<String>(state);
+    if (!nullToAbsent || ownerTag != null) {
+      map['owner_tag'] = Variable<String>(ownerTag);
+    }
+    if (!nullToAbsent || ownerCall != null) {
+      map['owner_call'] = Variable<String>(ownerCall);
+    }
+    if (!nullToAbsent || code != null) {
+      map['code'] = Variable<String>(code);
+    }
+    map['learned_from'] = Variable<String>(learnedFrom);
+    if (!nullToAbsent || unknownToLofiSinceMillis != null) {
+      map['unknown_to_lofi_since_millis'] = Variable<int>(
+        unknownToLofiSinceMillis,
+      );
+    }
+    if (!nullToAbsent || copy != null) {
+      map['copy'] = Variable<String>(copy);
+    }
+    return map;
+  }
+
+  SharedOperationsCompanion toCompanion(bool nullToAbsent) {
+    return SharedOperationsCompanion(
+      uuid: Value(uuid),
+      role: Value(role),
+      level: level == null && nullToAbsent
+          ? const Value.absent()
+          : Value(level),
+      status: status == null && nullToAbsent
+          ? const Value.absent()
+          : Value(status),
+      removed: Value(removed),
+      state: Value(state),
+      ownerTag: ownerTag == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ownerTag),
+      ownerCall: ownerCall == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ownerCall),
+      code: code == null && nullToAbsent ? const Value.absent() : Value(code),
+      learnedFrom: Value(learnedFrom),
+      unknownToLofiSinceMillis: unknownToLofiSinceMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unknownToLofiSinceMillis),
+      copy: copy == null && nullToAbsent ? const Value.absent() : Value(copy),
+    );
+  }
+
+  factory SharedOperationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SharedOperationRow(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      role: serializer.fromJson<String>(json['role']),
+      level: serializer.fromJson<String?>(json['level']),
+      status: serializer.fromJson<String?>(json['status']),
+      removed: serializer.fromJson<bool>(json['removed']),
+      state: serializer.fromJson<String>(json['state']),
+      ownerTag: serializer.fromJson<String?>(json['ownerTag']),
+      ownerCall: serializer.fromJson<String?>(json['ownerCall']),
+      code: serializer.fromJson<String?>(json['code']),
+      learnedFrom: serializer.fromJson<String>(json['learnedFrom']),
+      unknownToLofiSinceMillis: serializer.fromJson<int?>(
+        json['unknownToLofiSinceMillis'],
+      ),
+      copy: serializer.fromJson<String?>(json['copy']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'role': serializer.toJson<String>(role),
+      'level': serializer.toJson<String?>(level),
+      'status': serializer.toJson<String?>(status),
+      'removed': serializer.toJson<bool>(removed),
+      'state': serializer.toJson<String>(state),
+      'ownerTag': serializer.toJson<String?>(ownerTag),
+      'ownerCall': serializer.toJson<String?>(ownerCall),
+      'code': serializer.toJson<String?>(code),
+      'learnedFrom': serializer.toJson<String>(learnedFrom),
+      'unknownToLofiSinceMillis': serializer.toJson<int?>(
+        unknownToLofiSinceMillis,
+      ),
+      'copy': serializer.toJson<String?>(copy),
+    };
+  }
+
+  SharedOperationRow copyWith({
+    String? uuid,
+    String? role,
+    Value<String?> level = const Value.absent(),
+    Value<String?> status = const Value.absent(),
+    bool? removed,
+    String? state,
+    Value<String?> ownerTag = const Value.absent(),
+    Value<String?> ownerCall = const Value.absent(),
+    Value<String?> code = const Value.absent(),
+    String? learnedFrom,
+    Value<int?> unknownToLofiSinceMillis = const Value.absent(),
+    Value<String?> copy = const Value.absent(),
+  }) => SharedOperationRow(
+    uuid: uuid ?? this.uuid,
+    role: role ?? this.role,
+    level: level.present ? level.value : this.level,
+    status: status.present ? status.value : this.status,
+    removed: removed ?? this.removed,
+    state: state ?? this.state,
+    ownerTag: ownerTag.present ? ownerTag.value : this.ownerTag,
+    ownerCall: ownerCall.present ? ownerCall.value : this.ownerCall,
+    code: code.present ? code.value : this.code,
+    learnedFrom: learnedFrom ?? this.learnedFrom,
+    unknownToLofiSinceMillis: unknownToLofiSinceMillis.present
+        ? unknownToLofiSinceMillis.value
+        : this.unknownToLofiSinceMillis,
+    copy: copy.present ? copy.value : this.copy,
+  );
+  SharedOperationRow copyWithCompanion(SharedOperationsCompanion data) {
+    return SharedOperationRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      role: data.role.present ? data.role.value : this.role,
+      level: data.level.present ? data.level.value : this.level,
+      status: data.status.present ? data.status.value : this.status,
+      removed: data.removed.present ? data.removed.value : this.removed,
+      state: data.state.present ? data.state.value : this.state,
+      ownerTag: data.ownerTag.present ? data.ownerTag.value : this.ownerTag,
+      ownerCall: data.ownerCall.present ? data.ownerCall.value : this.ownerCall,
+      code: data.code.present ? data.code.value : this.code,
+      learnedFrom: data.learnedFrom.present
+          ? data.learnedFrom.value
+          : this.learnedFrom,
+      unknownToLofiSinceMillis: data.unknownToLofiSinceMillis.present
+          ? data.unknownToLofiSinceMillis.value
+          : this.unknownToLofiSinceMillis,
+      copy: data.copy.present ? data.copy.value : this.copy,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedOperationRow(')
+          ..write('uuid: $uuid, ')
+          ..write('role: $role, ')
+          ..write('level: $level, ')
+          ..write('status: $status, ')
+          ..write('removed: $removed, ')
+          ..write('state: $state, ')
+          ..write('ownerTag: $ownerTag, ')
+          ..write('ownerCall: $ownerCall, ')
+          ..write('code: $code, ')
+          ..write('learnedFrom: $learnedFrom, ')
+          ..write('unknownToLofiSinceMillis: $unknownToLofiSinceMillis, ')
+          ..write('copy: $copy')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    uuid,
+    role,
+    level,
+    status,
+    removed,
+    state,
+    ownerTag,
+    ownerCall,
+    code,
+    learnedFrom,
+    unknownToLofiSinceMillis,
+    copy,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SharedOperationRow &&
+          other.uuid == this.uuid &&
+          other.role == this.role &&
+          other.level == this.level &&
+          other.status == this.status &&
+          other.removed == this.removed &&
+          other.state == this.state &&
+          other.ownerTag == this.ownerTag &&
+          other.ownerCall == this.ownerCall &&
+          other.code == this.code &&
+          other.learnedFrom == this.learnedFrom &&
+          other.unknownToLofiSinceMillis == this.unknownToLofiSinceMillis &&
+          other.copy == this.copy);
+}
+
+class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
+  final Value<String> uuid;
+  final Value<String> role;
+  final Value<String?> level;
+  final Value<String?> status;
+  final Value<bool> removed;
+  final Value<String> state;
+  final Value<String?> ownerTag;
+  final Value<String?> ownerCall;
+  final Value<String?> code;
+  final Value<String> learnedFrom;
+  final Value<int?> unknownToLofiSinceMillis;
+  final Value<String?> copy;
+  final Value<int> rowid;
+  const SharedOperationsCompanion({
+    this.uuid = const Value.absent(),
+    this.role = const Value.absent(),
+    this.level = const Value.absent(),
+    this.status = const Value.absent(),
+    this.removed = const Value.absent(),
+    this.state = const Value.absent(),
+    this.ownerTag = const Value.absent(),
+    this.ownerCall = const Value.absent(),
+    this.code = const Value.absent(),
+    this.learnedFrom = const Value.absent(),
+    this.unknownToLofiSinceMillis = const Value.absent(),
+    this.copy = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SharedOperationsCompanion.insert({
+    required String uuid,
+    required String role,
+    this.level = const Value.absent(),
+    this.status = const Value.absent(),
+    this.removed = const Value.absent(),
+    required String state,
+    this.ownerTag = const Value.absent(),
+    this.ownerCall = const Value.absent(),
+    this.code = const Value.absent(),
+    required String learnedFrom,
+    this.unknownToLofiSinceMillis = const Value.absent(),
+    this.copy = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : uuid = Value(uuid),
+       role = Value(role),
+       state = Value(state),
+       learnedFrom = Value(learnedFrom);
+  static Insertable<SharedOperationRow> custom({
+    Expression<String>? uuid,
+    Expression<String>? role,
+    Expression<String>? level,
+    Expression<String>? status,
+    Expression<bool>? removed,
+    Expression<String>? state,
+    Expression<String>? ownerTag,
+    Expression<String>? ownerCall,
+    Expression<String>? code,
+    Expression<String>? learnedFrom,
+    Expression<int>? unknownToLofiSinceMillis,
+    Expression<String>? copy,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (role != null) 'role': role,
+      if (level != null) 'level': level,
+      if (status != null) 'status': status,
+      if (removed != null) 'removed': removed,
+      if (state != null) 'state': state,
+      if (ownerTag != null) 'owner_tag': ownerTag,
+      if (ownerCall != null) 'owner_call': ownerCall,
+      if (code != null) 'code': code,
+      if (learnedFrom != null) 'learned_from': learnedFrom,
+      if (unknownToLofiSinceMillis != null)
+        'unknown_to_lofi_since_millis': unknownToLofiSinceMillis,
+      if (copy != null) 'copy': copy,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SharedOperationsCompanion copyWith({
+    Value<String>? uuid,
+    Value<String>? role,
+    Value<String?>? level,
+    Value<String?>? status,
+    Value<bool>? removed,
+    Value<String>? state,
+    Value<String?>? ownerTag,
+    Value<String?>? ownerCall,
+    Value<String?>? code,
+    Value<String>? learnedFrom,
+    Value<int?>? unknownToLofiSinceMillis,
+    Value<String?>? copy,
+    Value<int>? rowid,
+  }) {
+    return SharedOperationsCompanion(
+      uuid: uuid ?? this.uuid,
+      role: role ?? this.role,
+      level: level ?? this.level,
+      status: status ?? this.status,
+      removed: removed ?? this.removed,
+      state: state ?? this.state,
+      ownerTag: ownerTag ?? this.ownerTag,
+      ownerCall: ownerCall ?? this.ownerCall,
+      code: code ?? this.code,
+      learnedFrom: learnedFrom ?? this.learnedFrom,
+      unknownToLofiSinceMillis:
+          unknownToLofiSinceMillis ?? this.unknownToLofiSinceMillis,
+      copy: copy ?? this.copy,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (level.present) {
+      map['level'] = Variable<String>(level.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (removed.present) {
+      map['removed'] = Variable<bool>(removed.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (ownerTag.present) {
+      map['owner_tag'] = Variable<String>(ownerTag.value);
+    }
+    if (ownerCall.present) {
+      map['owner_call'] = Variable<String>(ownerCall.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (learnedFrom.present) {
+      map['learned_from'] = Variable<String>(learnedFrom.value);
+    }
+    if (unknownToLofiSinceMillis.present) {
+      map['unknown_to_lofi_since_millis'] = Variable<int>(
+        unknownToLofiSinceMillis.value,
+      );
+    }
+    if (copy.present) {
+      map['copy'] = Variable<String>(copy.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedOperationsCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('role: $role, ')
+          ..write('level: $level, ')
+          ..write('status: $status, ')
+          ..write('removed: $removed, ')
+          ..write('state: $state, ')
+          ..write('ownerTag: $ownerTag, ')
+          ..write('ownerCall: $ownerCall, ')
+          ..write('code: $code, ')
+          ..write('learnedFrom: $learnedFrom, ')
+          ..write('unknownToLofiSinceMillis: $unknownToLofiSinceMillis, ')
+          ..write('copy: $copy, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SharedMembersTable extends SharedMembers
+    with TableInfo<$SharedMembersTable, SharedMemberRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SharedMembersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  @override
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceTagMeta = const VerificationMeta(
+    'deviceTag',
+  );
+  @override
+  late final GeneratedColumn<String> deviceTag = GeneratedColumn<String>(
+    'device_tag',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
+  @override
+  late final GeneratedColumn<bool> synced = GeneratedColumn<bool>(
+    'synced',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
+    'updated_at_millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    operation,
+    deviceTag,
+    data,
+    synced,
+    updatedAtMillis,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shared_members';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SharedMemberRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operationMeta);
+    }
+    if (data.containsKey('device_tag')) {
+      context.handle(
+        _deviceTagMeta,
+        deviceTag.isAcceptableOrUnknown(data['device_tag']!, _deviceTagMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceTagMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    }
+    if (data.containsKey('synced')) {
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
+    }
+    if (data.containsKey('updated_at_millis')) {
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {operation, deviceTag};
+  @override
+  SharedMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SharedMemberRow(
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      deviceTag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_tag'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      ),
+    );
+  }
+
+  @override
+  $SharedMembersTable createAlias(String alias) {
+    return $SharedMembersTable(attachedDatabase, alias);
+  }
+}
+
+class SharedMemberRow extends DataClass implements Insertable<SharedMemberRow> {
+  final String operation;
+  final String deviceTag;
+  final String data;
+  final bool synced;
+  final int? updatedAtMillis;
+  const SharedMemberRow({
+    required this.operation,
+    required this.deviceTag,
+    required this.data,
+    required this.synced,
+    this.updatedAtMillis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['operation'] = Variable<String>(operation);
+    map['device_tag'] = Variable<String>(deviceTag);
+    map['data'] = Variable<String>(data);
+    map['synced'] = Variable<bool>(synced);
+    if (!nullToAbsent || updatedAtMillis != null) {
+      map['updated_at_millis'] = Variable<int>(updatedAtMillis);
+    }
+    return map;
+  }
+
+  SharedMembersCompanion toCompanion(bool nullToAbsent) {
+    return SharedMembersCompanion(
+      operation: Value(operation),
+      deviceTag: Value(deviceTag),
+      data: Value(data),
+      synced: Value(synced),
+      updatedAtMillis: updatedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAtMillis),
+    );
+  }
+
+  factory SharedMemberRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SharedMemberRow(
+      operation: serializer.fromJson<String>(json['operation']),
+      deviceTag: serializer.fromJson<String>(json['deviceTag']),
+      data: serializer.fromJson<String>(json['data']),
+      synced: serializer.fromJson<bool>(json['synced']),
+      updatedAtMillis: serializer.fromJson<int?>(json['updatedAtMillis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'operation': serializer.toJson<String>(operation),
+      'deviceTag': serializer.toJson<String>(deviceTag),
+      'data': serializer.toJson<String>(data),
+      'synced': serializer.toJson<bool>(synced),
+      'updatedAtMillis': serializer.toJson<int?>(updatedAtMillis),
+    };
+  }
+
+  SharedMemberRow copyWith({
+    String? operation,
+    String? deviceTag,
+    String? data,
+    bool? synced,
+    Value<int?> updatedAtMillis = const Value.absent(),
+  }) => SharedMemberRow(
+    operation: operation ?? this.operation,
+    deviceTag: deviceTag ?? this.deviceTag,
+    data: data ?? this.data,
+    synced: synced ?? this.synced,
+    updatedAtMillis: updatedAtMillis.present
+        ? updatedAtMillis.value
+        : this.updatedAtMillis,
+  );
+  SharedMemberRow copyWithCompanion(SharedMembersCompanion data) {
+    return SharedMemberRow(
+      operation: data.operation.present ? data.operation.value : this.operation,
+      deviceTag: data.deviceTag.present ? data.deviceTag.value : this.deviceTag,
+      data: data.data.present ? data.data.value : this.data,
+      synced: data.synced.present ? data.synced.value : this.synced,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedMemberRow(')
+          ..write('operation: $operation, ')
+          ..write('deviceTag: $deviceTag, ')
+          ..write('data: $data, ')
+          ..write('synced: $synced, ')
+          ..write('updatedAtMillis: $updatedAtMillis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(operation, deviceTag, data, synced, updatedAtMillis);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SharedMemberRow &&
+          other.operation == this.operation &&
+          other.deviceTag == this.deviceTag &&
+          other.data == this.data &&
+          other.synced == this.synced &&
+          other.updatedAtMillis == this.updatedAtMillis);
+}
+
+class SharedMembersCompanion extends UpdateCompanion<SharedMemberRow> {
+  final Value<String> operation;
+  final Value<String> deviceTag;
+  final Value<String> data;
+  final Value<bool> synced;
+  final Value<int?> updatedAtMillis;
+  final Value<int> rowid;
+  const SharedMembersCompanion({
+    this.operation = const Value.absent(),
+    this.deviceTag = const Value.absent(),
+    this.data = const Value.absent(),
+    this.synced = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SharedMembersCompanion.insert({
+    required String operation,
+    required String deviceTag,
+    this.data = const Value.absent(),
+    this.synced = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : operation = Value(operation),
+       deviceTag = Value(deviceTag);
+  static Insertable<SharedMemberRow> custom({
+    Expression<String>? operation,
+    Expression<String>? deviceTag,
+    Expression<String>? data,
+    Expression<bool>? synced,
+    Expression<int>? updatedAtMillis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (operation != null) 'operation': operation,
+      if (deviceTag != null) 'device_tag': deviceTag,
+      if (data != null) 'data': data,
+      if (synced != null) 'synced': synced,
+      if (updatedAtMillis != null) 'updated_at_millis': updatedAtMillis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SharedMembersCompanion copyWith({
+    Value<String>? operation,
+    Value<String>? deviceTag,
+    Value<String>? data,
+    Value<bool>? synced,
+    Value<int?>? updatedAtMillis,
+    Value<int>? rowid,
+  }) {
+    return SharedMembersCompanion(
+      operation: operation ?? this.operation,
+      deviceTag: deviceTag ?? this.deviceTag,
+      data: data ?? this.data,
+      synced: synced ?? this.synced,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
+    if (deviceTag.present) {
+      map['device_tag'] = Variable<String>(deviceTag.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (synced.present) {
+      map['synced'] = Variable<bool>(synced.value);
+    }
+    if (updatedAtMillis.present) {
+      map['updated_at_millis'] = Variable<int>(updatedAtMillis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedMembersCompanion(')
+          ..write('operation: $operation, ')
+          ..write('deviceTag: $deviceTag, ')
+          ..write('data: $data, ')
+          ..write('synced: $synced, ')
+          ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$HaLoDatabase extends GeneratedDatabase {
   _$HaLoDatabase(QueryExecutor e) : super(e);
   $HaLoDatabaseManager get managers => $HaLoDatabaseManager(this);
@@ -8303,6 +9404,10 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   late final $ImportFilesTable importFiles = $ImportFilesTable(this);
   late final $ImportRecordsTable importRecords = $ImportRecordsTable(this);
   late final $ExternalIdsTable externalIds = $ExternalIdsTable(this);
+  late final $SharedOperationsTable sharedOperations = $SharedOperationsTable(
+    this,
+  );
+  late final $SharedMembersTable sharedMembers = $SharedMembersTable(this);
   late final Index qsosOperationStart = Index(
     'qsos_operation_start',
     'CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)',
@@ -8371,6 +9476,8 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     importFiles,
     importRecords,
     externalIds,
+    sharedOperations,
+    sharedMembers,
     qsosOperationStart,
     qsosTheirCallStart,
     qsosOperationCounters,
@@ -12582,6 +13689,579 @@ typedef $$ExternalIdsTableProcessedTableManager =
       ExternalIdRow,
       PrefetchHooks Function()
     >;
+typedef $$SharedOperationsTableCreateCompanionBuilder =
+    SharedOperationsCompanion Function({
+      required String uuid,
+      required String role,
+      Value<String?> level,
+      Value<String?> status,
+      Value<bool> removed,
+      required String state,
+      Value<String?> ownerTag,
+      Value<String?> ownerCall,
+      Value<String?> code,
+      required String learnedFrom,
+      Value<int?> unknownToLofiSinceMillis,
+      Value<String?> copy,
+      Value<int> rowid,
+    });
+typedef $$SharedOperationsTableUpdateCompanionBuilder =
+    SharedOperationsCompanion Function({
+      Value<String> uuid,
+      Value<String> role,
+      Value<String?> level,
+      Value<String?> status,
+      Value<bool> removed,
+      Value<String> state,
+      Value<String?> ownerTag,
+      Value<String?> ownerCall,
+      Value<String?> code,
+      Value<String> learnedFrom,
+      Value<int?> unknownToLofiSinceMillis,
+      Value<String?> copy,
+      Value<int> rowid,
+    });
+
+class $$SharedOperationsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $SharedOperationsTable> {
+  $$SharedOperationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get removed => $composableBuilder(
+    column: $table.removed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerTag => $composableBuilder(
+    column: $table.ownerTag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerCall => $composableBuilder(
+    column: $table.ownerCall,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get learnedFrom => $composableBuilder(
+    column: $table.learnedFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unknownToLofiSinceMillis => $composableBuilder(
+    column: $table.unknownToLofiSinceMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get copy => $composableBuilder(
+    column: $table.copy,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SharedOperationsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $SharedOperationsTable> {
+  $$SharedOperationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get removed => $composableBuilder(
+    column: $table.removed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerTag => $composableBuilder(
+    column: $table.ownerTag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerCall => $composableBuilder(
+    column: $table.ownerCall,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get learnedFrom => $composableBuilder(
+    column: $table.learnedFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unknownToLofiSinceMillis => $composableBuilder(
+    column: $table.unknownToLofiSinceMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get copy => $composableBuilder(
+    column: $table.copy,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SharedOperationsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $SharedOperationsTable> {
+  $$SharedOperationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get level =>
+      $composableBuilder(column: $table.level, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<bool> get removed =>
+      $composableBuilder(column: $table.removed, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerTag =>
+      $composableBuilder(column: $table.ownerTag, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerCall =>
+      $composableBuilder(column: $table.ownerCall, builder: (column) => column);
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get learnedFrom => $composableBuilder(
+    column: $table.learnedFrom,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get unknownToLofiSinceMillis => $composableBuilder(
+    column: $table.unknownToLofiSinceMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get copy =>
+      $composableBuilder(column: $table.copy, builder: (column) => column);
+}
+
+class $$SharedOperationsTableTableManager
+    extends
+        RootTableManager<
+          _$HaLoDatabase,
+          $SharedOperationsTable,
+          SharedOperationRow,
+          $$SharedOperationsTableFilterComposer,
+          $$SharedOperationsTableOrderingComposer,
+          $$SharedOperationsTableAnnotationComposer,
+          $$SharedOperationsTableCreateCompanionBuilder,
+          $$SharedOperationsTableUpdateCompanionBuilder,
+          (
+            SharedOperationRow,
+            BaseReferences<
+              _$HaLoDatabase,
+              $SharedOperationsTable,
+              SharedOperationRow
+            >,
+          ),
+          SharedOperationRow,
+          PrefetchHooks Function()
+        > {
+  $$SharedOperationsTableTableManager(
+    _$HaLoDatabase db,
+    $SharedOperationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SharedOperationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SharedOperationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SharedOperationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uuid = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String?> level = const Value.absent(),
+                Value<String?> status = const Value.absent(),
+                Value<bool> removed = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<String?> ownerTag = const Value.absent(),
+                Value<String?> ownerCall = const Value.absent(),
+                Value<String?> code = const Value.absent(),
+                Value<String> learnedFrom = const Value.absent(),
+                Value<int?> unknownToLofiSinceMillis = const Value.absent(),
+                Value<String?> copy = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SharedOperationsCompanion(
+                uuid: uuid,
+                role: role,
+                level: level,
+                status: status,
+                removed: removed,
+                state: state,
+                ownerTag: ownerTag,
+                ownerCall: ownerCall,
+                code: code,
+                learnedFrom: learnedFrom,
+                unknownToLofiSinceMillis: unknownToLofiSinceMillis,
+                copy: copy,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uuid,
+                required String role,
+                Value<String?> level = const Value.absent(),
+                Value<String?> status = const Value.absent(),
+                Value<bool> removed = const Value.absent(),
+                required String state,
+                Value<String?> ownerTag = const Value.absent(),
+                Value<String?> ownerCall = const Value.absent(),
+                Value<String?> code = const Value.absent(),
+                required String learnedFrom,
+                Value<int?> unknownToLofiSinceMillis = const Value.absent(),
+                Value<String?> copy = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SharedOperationsCompanion.insert(
+                uuid: uuid,
+                role: role,
+                level: level,
+                status: status,
+                removed: removed,
+                state: state,
+                ownerTag: ownerTag,
+                ownerCall: ownerCall,
+                code: code,
+                learnedFrom: learnedFrom,
+                unknownToLofiSinceMillis: unknownToLofiSinceMillis,
+                copy: copy,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SharedOperationsTable, SharedOperationRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $SharedOperationsTable,
+                    SharedOperationRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SharedOperationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$HaLoDatabase,
+      $SharedOperationsTable,
+      SharedOperationRow,
+      $$SharedOperationsTableFilterComposer,
+      $$SharedOperationsTableOrderingComposer,
+      $$SharedOperationsTableAnnotationComposer,
+      $$SharedOperationsTableCreateCompanionBuilder,
+      $$SharedOperationsTableUpdateCompanionBuilder,
+      (
+        SharedOperationRow,
+        BaseReferences<
+          _$HaLoDatabase,
+          $SharedOperationsTable,
+          SharedOperationRow
+        >,
+      ),
+      SharedOperationRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SharedMembersTableCreateCompanionBuilder =
+    SharedMembersCompanion Function({
+      required String operation,
+      required String deviceTag,
+      Value<String> data,
+      Value<bool> synced,
+      Value<int?> updatedAtMillis,
+      Value<int> rowid,
+    });
+typedef $$SharedMembersTableUpdateCompanionBuilder =
+    SharedMembersCompanion Function({
+      Value<String> operation,
+      Value<String> deviceTag,
+      Value<String> data,
+      Value<bool> synced,
+      Value<int?> updatedAtMillis,
+      Value<int> rowid,
+    });
+
+class $$SharedMembersTableFilterComposer
+    extends Composer<_$HaLoDatabase, $SharedMembersTable> {
+  $$SharedMembersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceTag => $composableBuilder(
+    column: $table.deviceTag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SharedMembersTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $SharedMembersTable> {
+  $$SharedMembersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceTag => $composableBuilder(
+    column: $table.deviceTag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SharedMembersTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $SharedMembersTable> {
+  $$SharedMembersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceTag =>
+      $composableBuilder(column: $table.deviceTag, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
+}
+
+class $$SharedMembersTableTableManager
+    extends
+        RootTableManager<
+          _$HaLoDatabase,
+          $SharedMembersTable,
+          SharedMemberRow,
+          $$SharedMembersTableFilterComposer,
+          $$SharedMembersTableOrderingComposer,
+          $$SharedMembersTableAnnotationComposer,
+          $$SharedMembersTableCreateCompanionBuilder,
+          $$SharedMembersTableUpdateCompanionBuilder,
+          (
+            SharedMemberRow,
+            BaseReferences<
+              _$HaLoDatabase,
+              $SharedMembersTable,
+              SharedMemberRow
+            >,
+          ),
+          SharedMemberRow,
+          PrefetchHooks Function()
+        > {
+  $$SharedMembersTableTableManager(_$HaLoDatabase db, $SharedMembersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SharedMembersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SharedMembersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SharedMembersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> operation = const Value.absent(),
+                Value<String> deviceTag = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
+                Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SharedMembersCompanion(
+                operation: operation,
+                deviceTag: deviceTag,
+                data: data,
+                synced: synced,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String operation,
+                required String deviceTag,
+                Value<String> data = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
+                Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SharedMembersCompanion.insert(
+                operation: operation,
+                deviceTag: deviceTag,
+                data: data,
+                synced: synced,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SharedMembersTable, SharedMemberRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $SharedMembersTable,
+                    SharedMemberRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SharedMembersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$HaLoDatabase,
+      $SharedMembersTable,
+      SharedMemberRow,
+      $$SharedMembersTableFilterComposer,
+      $$SharedMembersTableOrderingComposer,
+      $$SharedMembersTableAnnotationComposer,
+      $$SharedMembersTableCreateCompanionBuilder,
+      $$SharedMembersTableUpdateCompanionBuilder,
+      (
+        SharedMemberRow,
+        BaseReferences<_$HaLoDatabase, $SharedMembersTable, SharedMemberRow>,
+      ),
+      SharedMemberRow,
+      PrefetchHooks Function()
+    >;
 
 class $HaLoDatabaseManager {
   final _$HaLoDatabase _db;
@@ -12615,4 +14295,8 @@ class $HaLoDatabaseManager {
       $$ImportRecordsTableTableManager(_db, _db.importRecords);
   $$ExternalIdsTableTableManager get externalIds =>
       $$ExternalIdsTableTableManager(_db, _db.externalIds);
+  $$SharedOperationsTableTableManager get sharedOperations =>
+      $$SharedOperationsTableTableManager(_db, _db.sharedOperations);
+  $$SharedMembersTableTableManager get sharedMembers =>
+      $$SharedMembersTableTableManager(_db, _db.sharedMembers);
 }

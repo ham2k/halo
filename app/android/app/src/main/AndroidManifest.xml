@@ -60,7 +60,7 @@
                      names exactly one installed app. PoLo's com.ham2k.polo*
                      are deliberately NOT claimed: a claim here would make this
                      app a candidate for a link meant for PoLo (HALO-526). -->
-                <!-- Public api, any Ham2K app: /qso, /vfo, /link_client. -->
+                <!-- Public api, any Ham2K app: /qso, /vfo, /link_client, /join. -->
                 <data android:scheme="com.ham2k"/>
                 <!-- Official HaLo prefix. -->
                 <data android:scheme="com.ham2k.logger"/>

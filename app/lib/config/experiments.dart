@@ -34,6 +34,10 @@ const kImportVaultExperiment = 'vault';
 /// written through the levels of the cascade instead of one flat map each.
 const kSettingsExperiment = 'settings';
 
+/// Shared operations (docs/design/shared-operations.md): the join link
+/// answers only with it on.
+const kSharedOperationsExperiment = 'shared';
+
 class ExperimentDefinition {
   final String key;
   final String name;

@@ -62,6 +62,18 @@ defineExtension({
         uploadStashFile,
         listStashFiles,
         emailStashLink,
+        listSharedOperations,
+        joinSharedOperation,
+        leaveSharedOperation,
+        copySharedOperation,
+        syncSharedOperation,
+        listMembers,
+        putMember,
+        getSharing,
+        startSharing,
+        setAutoAdmit,
+        rotateJoinCode,
+        endSharing,
       },
     })
     registerHook("command", { key: "ham2k-lofi-syncall", hook: { interpret: syncAllCommand, catalog: syncAllCatalog } })
@@ -286,6 +298,101 @@ async function emailStashLink(_args: Record<string, never>, ctx: HookContext): P
   }
 }
 
+// Shared operations (shared-operations.md §4.4, §6.8). Every route under
+// `v1/operations/<uuid>` says which operation it means: this account may also
+// hold one of that uuid, the copy of a shared operation whose sharing ended,
+// and LoFi refuses to guess between them. A member's calls mean the shared
+// one; the owner's mean its own, which a copy shared again in turn is too.
+
+/// The server's answer, or a refusal as `{ error, error_status }` with the
+/// server's own body beside it: a refusal's `code`, and a sync round's
+/// `taken` and `proposed`, decide what the app does next. A server error
+/// throws, as the account's own sync does, so the host counts and reports
+/// it rather than read an outage as an answer.
+async function sharedCall(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: JSONValue): Promise<Record<string, JSONValue>> {
+  try {
+    return await request(method, path, body)
+  } catch (e) {
+    if (e instanceof LoFiRequestError && e.status >= 400 && e.status < 500) {
+      return { ...((e.body ?? {}) as Record<string, JSONValue>), error: e.message, error_status: e.status }
+    }
+    throw e
+  }
+}
+
+function operationPath(uuid: string, rest: string, prefer: "own" | "shared"): string {
+  return `v1/operations/${encodeURIComponent(uuid)}${rest}?prefer=${prefer}`
+}
+
+async function listSharedOperations({ uuids }: { uuids?: string[] }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
+  const query = uuids ? `?uuids=${uuids.map(encodeURIComponent).join(",")}` : ""
+  return sharedCall("GET", `v1/shared_operations${query}`)
+}
+
+async function joinSharedOperation(
+  { code, call, deviceName, note }: { code: string; call?: string; deviceName: string; note?: string },
+  _ctx: HookContext,
+): Promise<Record<string, JSONValue>> {
+  return sharedCall("POST", "v1/shared_operations/join", {
+    code,
+    ...(call === undefined ? {} : { call }),
+    deviceName,
+    ...(note === undefined ? {} : { note }),
+  })
+}
+
+async function leaveSharedOperation({ uuid, purged }: { uuid: string; purged?: boolean }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
+  return sharedCall("DELETE", `v1/shared_operations/${encodeURIComponent(uuid)}${purged ? "?purged=true" : ""}`)
+}
+
+async function copySharedOperation({ uuid }: { uuid: string }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
+  return sharedCall("POST", `v1/shared_operations/${encodeURIComponent(uuid)}/copy`)
+}
+
+async function syncSharedOperation(
+  { uuid, payload }: { uuid: string; payload: Record<string, JSONValue> },
+  _ctx: HookContext,
+): Promise<Record<string, JSONValue>> {
+  return sharedCall("POST", operationPath(uuid, "/sync", "shared"), payload)
+}
+
+async function listMembers({ uuid }: { uuid: string }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
+  return sharedCall("GET", operationPath(uuid, "/members", "shared"))
+}
+
+async function putMember(
+  { uuid, deviceTag, member }: { uuid: string; deviceTag: string; member: Record<string, JSONValue> },
+  _ctx: HookContext,
+): Promise<Record<string, JSONValue>> {
+  return sharedCall("PUT", operationPath(uuid, `/members/${encodeURIComponent(deviceTag)}`, "shared"), { member })
+}
+
+async function getSharing({ uuid, own }: { uuid: string; own?: boolean }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
+  return sharedCall("GET", operationPath(uuid, "/sharing", own ? "own" : "shared"))
+}
+
+async function startSharing(
+  { uuid, code, autoAdmit, at }: { uuid: string; code: string; autoAdmit: "watch" | null; at: number },
+  _ctx: HookContext,
+): Promise<Record<string, JSONValue>> {
+  return sharedCall("POST", operationPath(uuid, "/sharing", "own"), { code, autoAdmit, at })
+}
+
+async function setAutoAdmit(
+  { uuid, autoAdmit, at }: { uuid: string; autoAdmit: "watch" | null; at: number },
+  _ctx: HookContext,
+): Promise<Record<string, JSONValue>> {
+  return sharedCall("PATCH", operationPath(uuid, "/sharing", "own"), { autoAdmit, at })
+}
+
+async function rotateJoinCode({ uuid, code, at }: { uuid: string; code: string; at: number }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
+  return sharedCall("POST", operationPath(uuid, "/sharing/code", "own"), { code, at })
+}
+
+async function endSharing({ uuid, at }: { uuid: string; at: number }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
+  return sharedCall("POST", operationPath(uuid, "/sharing/end", "own"), { at })
+}
+
 async function reportCatalog(ctx: HookContext): Promise<CommandCatalogEntry[]> {
   const t = tFor(ctx)
   return [
@@ -401,7 +508,7 @@ async function cacheClientIdentity(client: JSONValue | undefined): Promise<{ pus
 /// [body] goes as JSON; [raw] instead goes as-is under its own content type,
 /// for the one upload that isn't JSON (see stash.ts).
 async function request(
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
   body?: JSONValue,
   { raw }: { raw?: { contentType: string; body: string } } = {},
@@ -433,7 +540,7 @@ async function request(
     }
     const json = parseJson(response.body)
     if (response.status < 200 || response.status >= 300) {
-      throw new LoFiRequestError(`LoFi request failed: ${loFiErrorMessage(json) ?? `HTTP ${response.status}`}`, response.status, path)
+      throw new LoFiRequestError(`LoFi request failed: ${loFiErrorMessage(json) ?? `HTTP ${response.status}`}`, response.status, path, json)
     }
     // A 2xx whose body isn't JSON is a proxy or error page, not the server
     // — parseJson folded it into `{}` above, and callers persist what this

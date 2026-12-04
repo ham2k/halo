@@ -272,7 +272,7 @@
 			<string>com.ham2k.halo.deeplinks</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<!-- Public api, any Ham2K app: /qso, /vfo, /link_client. -->
+				<!-- Public api, any Ham2K app: /qso, /vfo, /link_client, /join. -->
 				<string>com.ham2k</string>
 				<!-- Official HaLo prefix. -->
 				<string>com.ham2k.logger</string>

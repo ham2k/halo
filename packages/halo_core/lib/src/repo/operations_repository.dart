@@ -191,11 +191,23 @@ class OperationsRepository {
   /// [includeDeleted] adds soft-deleted operations, which the operator can
   /// still undelete — never purged ones: those are on their way to a hard
   /// delete and have their own flow ([watchReceivedPurgesPending]).
-  Stream<List<Operation>> watchAll({bool includeDeleted = false}) {
+  ///
+  /// [includeShared] false leaves out the operations the list's Shared group
+  /// shows instead (docs/design/shared-operations.md §6.1): every one with a
+  /// sharing role on this device, except the owner's own once its sharing has
+  /// ended, which is an ordinary operation of theirs again. Everything else
+  /// that lists operations, opening one by a link included, keeps them.
+  Stream<List<Operation>> watchAll({bool includeDeleted = false, bool includeShared = true}) {
     // Sorting falls back to fields within the JSON data blob (like
     // createdAtMillis) for operations with no QSOs, so the sort happens
     // in Dart rather than SQL.
     final query = (db.select(db.operations)..where((op) => includeDeleted ? op.purged.equals(false) : op.deleted.equals(false)));
+    if (!includeShared) {
+      final inSharedGroup = db.selectOnly(db.sharedOperations)
+        ..addColumns([db.sharedOperations.uuid])
+        ..where(db.sharedOperations.role.equals('member') | db.sharedOperations.state.equals('shared'));
+      query.where((op) => op.uuid.isNotInQuery(inSharedGroup));
+    }
     return query.watch().map((rows) {
       final list = rows.map(_operationFromRow).toList();
       list.sort((a, b) {

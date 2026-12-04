@@ -85,6 +85,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$exportSettings$en exportSettings = Translations$exportSettings$en.internal(_root);
 	late final Translations$templateEditor$en templateEditor = Translations$templateEditor$en.internal(_root);
 	late final Translations$fileOpen$en fileOpen = Translations$fileOpen$en.internal(_root);
+	late final Translations$sharedOperations$en sharedOperations = Translations$sharedOperations$en.internal(_root);
 }
 
 // Path: common
@@ -3028,6 +3029,9 @@ class Translations$deepLink$en {
 	/// en: 'Open the operation for ${refs}, starting one if needed?'
 	String askOperation({required Object refs}) => 'Open the operation for ${refs}, starting one if needed?';
 
+	/// en: 'Ask to join the shared operation this link is for?'
+	String get askJoin => 'Ask to join the shared operation this link is for?';
+
 	/// en: 'Don’t ask again for links from ${sender}'
 	String askRemember({required Object sender}) => 'Don’t ask again for links from ${sender}';
 
@@ -3678,6 +3682,57 @@ class Translations$fileOpen$en {
 
 	/// en: 'Import into Chasing'
 	String get importChaseClaims => 'Import into Chasing';
+}
+
+// Path: sharedOperations
+class Translations$sharedOperations$en {
+	Translations$sharedOperations$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'You joined the shared operation'
+	String get joined => 'You joined the shared operation';
+
+	/// en: 'You joined ${title}'
+	String joinedTo({required Object title}) => 'You joined ${title}';
+
+	/// en: 'You asked to join. The owner or a manager will decide'
+	String get asked => 'You asked to join. The owner or a manager will decide';
+
+	/// en: 'You asked to join ${title}. ${owner} or a manager will decide'
+	String askedTo({required Object title, required Object owner}) => 'You asked to join ${title}. ${owner} or a manager will decide';
+
+	/// en: 'No shared operation has that join code'
+	String get unknownCode => 'No shared operation has that join code';
+
+	/// en: 'This device was removed from that operation'
+	String get removed => 'This device was removed from that operation';
+
+	/// en: 'Too many wrong codes. Try again later'
+	String get rateLimited => 'Too many wrong codes. Try again later';
+
+	/// en: '(one) {Too many wrong codes. Try again in ${count} minute} (other) {Too many wrong codes. Try again in ${count} minutes}'
+	String rateLimitedFor({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'Too many wrong codes. Try again in ${count} minute',
+		other: 'Too many wrong codes. Try again in ${count} minutes',
+	);
+
+	/// en: 'That is one of your operations'
+	String get ownOperation => 'That is one of your operations';
+
+	/// en: 'Could not join: the sync server's answer was not understood'
+	String get unexpected => 'Could not join: the sync server\'s answer was not understood';
+
+	/// en: 'Turn on sync in Settings to join a shared operation'
+	String get noAccount => 'Turn on sync in Settings to join a shared operation';
+
+	/// en: 'Could not join: ${error}'
+	String failed({required Object error}) => 'Could not join: ${error}';
+
+	/// en: 'Could not reach the sync server to join'
+	String get unavailable => 'Could not reach the sync server to join';
 }
 
 // Path: common.list
@@ -16155,6 +16210,7 @@ extension on Translations {
 			'deepLink.askQso' => ({required Object calls}) => 'Fill in a contact with ${calls}?',
 			'deepLink.askQsoTuned' => ({required Object calls, required Object where}) => 'Fill in a contact with ${calls} and tune the radio to ${where}?',
 			'deepLink.askOperation' => ({required Object refs}) => 'Open the operation for ${refs}, starting one if needed?',
+			'deepLink.askJoin' => 'Ask to join the shared operation this link is for?',
 			'deepLink.askRemember' => ({required Object sender}) => 'Don’t ask again for links from ${sender}',
 			'deepLink.askRememberUnknown' => 'Don’t ask again for links from any other apps',
 			'deepLink.allow' => 'Allow',
@@ -16329,6 +16385,19 @@ extension on Translations {
 			'fileOpen.importAsOperation' => 'Import as a new operation',
 			'fileOpen.importLayoutInto' => ({required Object view}) => 'Import as a ${view} layout',
 			'fileOpen.importChaseClaims' => 'Import into Chasing',
+			'sharedOperations.joined' => 'You joined the shared operation',
+			'sharedOperations.joinedTo' => ({required Object title}) => 'You joined ${title}',
+			'sharedOperations.asked' => 'You asked to join. The owner or a manager will decide',
+			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'You asked to join ${title}. ${owner} or a manager will decide',
+			'sharedOperations.unknownCode' => 'No shared operation has that join code',
+			'sharedOperations.removed' => 'This device was removed from that operation',
+			'sharedOperations.rateLimited' => 'Too many wrong codes. Try again later',
+			'sharedOperations.rateLimitedFor' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Too many wrong codes. Try again in ${count} minute', other: 'Too many wrong codes. Try again in ${count} minutes', ), 
+			'sharedOperations.ownOperation' => 'That is one of your operations',
+			'sharedOperations.unexpected' => 'Could not join: the sync server\'s answer was not understood',
+			'sharedOperations.noAccount' => 'Turn on sync in Settings to join a shared operation',
+			'sharedOperations.failed' => ({required Object error}) => 'Could not join: ${error}',
+			'sharedOperations.unavailable' => 'Could not reach the sync server to join',
 			_ => null,
 		};
 	}

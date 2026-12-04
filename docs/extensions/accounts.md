@@ -140,8 +140,8 @@ methods are `sync`, `getAccountData`, `linkClient` and
 `linkClientWithEmail`, and the rest (`setAccountEmail`,
 `resendAccountEmail`, `findLinkRequest`, `findLinkRequestByClient`,
 `approveLinkRequest`, `moveToNewClient`, `createSubscription`,
-`submitReport`, `uploadStashFile`, `listStashFiles`, `emailStashLink`) are
-optional. The conventions every
+`submitReport`, `uploadStashFile`, `listStashFiles`, `emailStashLink`, and
+the shared-operation calls below) are optional. The conventions every
 method follows:
 
 - **A rejection is data, not a throw**: `{ error, error_status }`. Every one
@@ -181,3 +181,18 @@ method follows:
   same sync gate `submitReport` does.
 - **`submitReport`** files a report the app composed; the transport adds who,
   where and what build, and owns the account gate.
+- **Shared operations** (API 33): `listSharedOperations`,
+  `joinSharedOperation`, `leaveSharedOperation` and `copySharedOperation` are
+  this device's own; `syncSharedOperation`, `listMembers` and `putMember`
+  reach an operation it is a member of; `getSharing` reads the join code for
+  managers, and for the owner's devices with `own`; `startSharing`,
+  `setAutoAdmit`, `rotateJoinCode` and `endSharing` are the owner's. The app
+  names an operation by its uuid, and the transport works out the route,
+  including which it means when this account also holds an operation of that
+  uuid: a member's call means the shared one, an owner's its own. A
+  `joinSharedOperation` with no `call` is labeled with the account's. A
+  sharing change carries `at`, when the operator made it, in milliseconds,
+  since it may reach the server hours later. A refusal keeps the server's
+  answer beside `error` and `error_status`: its `code`, and for a sync round
+  what the server took before refusing it. A server error throws, as it does
+  for `sync`.

@@ -27,8 +27,10 @@ import 'extensions/installed_extensions.dart';
 import 'status_bar_service.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
+import '../config/experiments.dart' show kSharedOperationsExperiment;
 import '../config/navigation.dart';
 import 'halo_services.dart';
+import 'shared_operations_service.dart';
 
 /// Opens the "Confirm a device" pane for an incoming `link_client` deep
 /// link — the QR code a device asking to join this account displays (see
@@ -86,6 +88,25 @@ void listenForDeepLinks(HaLoServices services) {
       );
       return;
     }
+    final joinCode = DeepLinkService.joinCode(uri);
+    if (joinCode != null) {
+      if (!services.settings.experimentEnabled(kSharedOperationsExperiment)) {
+        debugPrint('[deep-link] $uri ignored: the shared experiment is off');
+        return;
+      }
+      // Asked before the question: with no account of this device's own,
+      // there is nobody to ask LoFi as.
+      if (!services.settings.syncEnabled) {
+        _showNeedsSync(services, key: 'shared-operations:join', text: t.sharedOperations.noAccount);
+        return;
+      }
+      unawaited(
+        approveDeepLink(services, uri, t.deepLink.askJoin, alwaysAsk: true).then((ok) async {
+          if (ok) _reportJoin(services, await services.sharedOps.join(joinCode));
+        }),
+      );
+      return;
+    }
     final request = DeepLinkService.linkClientRequest(uri);
     if (request == null) return;
     // A device with no account of its own has nothing to admit anybody to,
@@ -93,26 +114,57 @@ void listenForDeepLinks(HaLoServices services) {
     // operator is looking instead — they just scanned a code and are owed
     // an answer either way.
     if (!services.settings.syncEnabled) {
-      services.statusBar.showNotice(
-        key: 'sync:link-request-needs-sync',
-        icon: 'cloud-off',
-        title: t.confirmDevice.needsSyncTitle,
-        text: t.confirmDevice.needsSyncText,
-        actions: [
-          StatusBarAction(
-            label: t.settings.syncPanel.openSettings,
-            onTap: () => navigatorKey.currentState?.push(
-              MaterialPageRoute<void>(
-                builder: (_) => SettingsView(services: services, initialPanel: 'sync'),
-              ),
-            ),
-          ),
-        ],
-      );
+      _showNeedsSync(services, key: 'sync:link-request-needs-sync', title: t.confirmDevice.needsSyncTitle, text: t.confirmDevice.needsSyncText);
       return;
     }
     _openConfirmDevicePane(services, request);
   }, onError: (Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'deep-link'));
+}
+
+/// Says that a link needs sync turned on first, with the way to Settings.
+void _showNeedsSync(HaLoServices services, {required String key, String? title, required String text}) {
+  services.statusBar.showNotice(
+    key: key,
+    icon: 'cloud-off',
+    title: title,
+    text: text,
+    actions: [
+      StatusBarAction(
+        label: t.settings.syncPanel.openSettings,
+        onTap: () => navigatorKey.currentState?.push(
+          MaterialPageRoute<void>(
+            builder: (_) => SettingsView(services: services, initialPanel: 'sync'),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Tells the operator how a join from a link went (§7.3). The join screen
+/// says more; a link has only this.
+void _reportJoin(HaLoServices services, JoinOutcome outcome) {
+  final strings = t.sharedOperations;
+  if (outcome.state == JoinState.refused && outcome.code == 'no_account') {
+    _showNeedsSync(services, key: 'shared-operations:join', text: strings.noAccount);
+    return;
+  }
+  final (title, owner, retryAfter) = (outcome.title, outcome.ownerCall, outcome.retryAfter);
+  final text = switch (outcome.state) {
+    JoinState.joined => title == null ? strings.joined : strings.joinedTo(title: title),
+    JoinState.asked => title == null || owner == null ? strings.asked : strings.askedTo(title: title, owner: owner),
+    JoinState.unavailable => strings.unavailable,
+    JoinState.refused => switch (outcome.code) {
+      'unknown_code' => strings.unknownCode,
+      'removed' => strings.removed,
+      'rate_limited' when retryAfter != null => strings.rateLimitedFor(count: (retryAfter.inSeconds / 60).ceil()),
+      'rate_limited' => strings.rateLimited,
+      'own_operation' => strings.ownOperation,
+      'unexpected' => strings.unexpected,
+      _ => strings.failed(error: outcome.error ?? ''),
+    },
+  };
+  services.statusBar.showNotice(key: 'shared-operations:join', icon: 'account-group', text: text);
 }
 
 /// How recent an operation has to be for an `/operation` link to reuse it

@@ -342,6 +342,63 @@ class PeerTrust extends Table {
   Set<Column> get primaryKey => {peerDeviceId};
 }
 
+/// One row per operation this device holds a sharing role in
+/// (docs/design/shared-operations.md §6.1): device-local, never synced. The
+/// operation and its contacts stay in `Operations` and `Qsos`, so every view,
+/// export and scorer works on a shared operation unchanged; this says what
+/// this device is to it.
+///
+/// [level], [status] and [removed] are this device's own member row as LoFi
+/// or a peer last reported it, null for the owner's devices. [code] is kept
+/// only on the owner's and managers' devices. [unknownToLofiSinceMillis] is
+/// set while a membership learned from a peer is one LoFi does not list yet,
+/// on the real clock, for the 7-day rule (§6.3).
+@DataClassName('SharedOperationRow')
+class SharedOperations extends Table {
+  TextColumn get uuid => text()();
+
+  /// `owner` or `member`.
+  TextColumn get role => text()();
+  TextColumn get level => text().nullable()();
+  TextColumn get status => text().nullable()();
+  BoolColumn get removed => boolean().withDefault(const Constant(false))();
+
+  /// `shared` or `ended`.
+  TextColumn get state => text()();
+  TextColumn get ownerTag => text().nullable()();
+  TextColumn get ownerCall => text().nullable()();
+  TextColumn get code => text().nullable()();
+
+  /// `lofi` or `peer`.
+  TextColumn get learnedFrom => text()();
+  IntColumn get unknownToLofiSinceMillis => integer().nullable()();
+
+  /// `eligible`, `taken` or `declined`; null when no copy is on offer.
+  TextColumn get copy => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {uuid};
+}
+
+/// The member rows of each shared operation this device holds (§4.3), with
+/// the synced and dirty bookkeeping contacts have, so they go up to LoFi and
+/// across peer links the way contacts do. [data] is the row as the wire
+/// carries it, its per-field `at` stamps and `by` writers included: rows
+/// merge field by field, so the stamps are the row. [updatedAtMillis] is the
+/// latest of them, which `markSynced`-style bookkeeping compares against what
+/// was sent.
+@DataClassName('SharedMemberRow')
+class SharedMembers extends Table {
+  TextColumn get operation => text()();
+  TextColumn get deviceTag => text()();
+  TextColumn get data => text().withDefault(const Constant('{}'))();
+  BoolColumn get synced => boolean().withDefault(const Constant(false))();
+  IntColumn get updatedAtMillis => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {operation, deviceTag};
+}
+
 /// The best claim per checklist slot, per source (docs/design/claims.md §5).
 /// Synced through LoFi and backed up, but never over peer links: a claim is
 /// about the whole log, not one shared operation.
@@ -579,13 +636,15 @@ final kExternalIdTriggers = [
     ImportFiles,
     ImportRecords,
     ExternalIds,
+    SharedOperations,
+    SharedMembers,
   ],
 )
 class HaLoDatabase extends _$HaLoDatabase {
   HaLoDatabase(super.executor);
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
@@ -710,6 +769,10 @@ class HaLoDatabase extends _$HaLoDatabase {
             await m.createTrigger(trigger);
           }
           await m.database.customStatement('INSERT OR REPLACE INTO external_ids (service, external_id, qso, record_key) ${_externalIdRowsOf('qsos')}');
+        }
+        if (from < 23) {
+          await m.createTable(sharedOperations);
+          await m.createTable(sharedMembers);
         }
       });
     },

@@ -3920,6 +3920,7 @@
     "askQso": "FILL IN A CONTACT WITH ${calls}?",
     "askQsoTuned": "FILL IN A CONTACT WITH ${calls} AND TUNE THE RADIO TO ${where}?",
     "askOperation": "OPEN THE OPERATION FOR ${refs}, STARTING ONE IF NEEDED?",
+    "askJoin": "ASK TO JOIN THE SHARED OPERATION THIS LINK IS FOR?",
     "askRemember": "DON’T ASK AGAIN FOR LINKS FROM ${sender}",
     "askRememberUnknown": "DON’T ASK AGAIN FOR LINKS FROM ANY OTHER APPS",
     "allow": "ALLOW",
@@ -4167,5 +4168,23 @@
     "importAsOperation": "IMPORT AS A NEW OPERATION",
     "importLayoutInto": "IMPORT AS A ${view} LAYOUT",
     "importChaseClaims": "IMPORT INTO CHASING"
+  },
+  "sharedOperations": {
+    "joined": "YOU JOINED THE SHARED OPERATION",
+    "joinedTo": "YOU JOINED ${title}",
+    "asked": "YOU ASKED TO JOIN. THE OWNER OR A MANAGER WILL DECIDE",
+    "askedTo": "YOU ASKED TO JOIN ${title}. ${owner} OR A MANAGER WILL DECIDE",
+    "unknownCode": "NO SHARED OPERATION HAS THAT JOIN CODE",
+    "removed": "THIS DEVICE WAS REMOVED FROM THAT OPERATION",
+    "rateLimited": "TOO MANY WRONG CODES. TRY AGAIN LATER",
+    "rateLimitedFor": {
+      "one": "TOO MANY WRONG CODES. TRY AGAIN IN ${count} MINUTE",
+      "other": "TOO MANY WRONG CODES. TRY AGAIN IN ${count} MINUTES"
+    },
+    "ownOperation": "THAT IS ONE OF YOUR OPERATIONS",
+    "unexpected": "COULD NOT JOIN: THE SYNC SERVER'S ANSWER WAS NOT UNDERSTOOD",
+    "noAccount": "TURN ON SYNC IN SETTINGS TO JOIN A SHARED OPERATION",
+    "failed": "COULD NOT JOIN: ${error}",
+    "unavailable": "COULD NOT REACH THE SYNC SERVER TO JOIN"
   }
 }

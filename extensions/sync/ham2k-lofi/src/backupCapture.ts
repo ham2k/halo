@@ -18,10 +18,15 @@ export class LoFiRequestError extends Error {
   /// accountless client, a 404 from `v1/client` is a server that isn't LoFi.
   /// Undefined for a rejection this client synthesized rather than received.
   path?: string
-  constructor(message: string, status: number, path?: string) {
+  /// The server's reply, where it answered with one. Some refusals say what
+  /// to do next in it: a shared operation's `code`, and what a sync round
+  /// took before it was refused.
+  body?: Record<string, unknown>
+  constructor(message: string, status: number, path?: string, body?: Record<string, unknown>) {
     super(message)
     this.status = status
     this.path = path
+    this.body = body
   }
 }
 

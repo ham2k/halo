@@ -18,9 +18,10 @@ typedef LinkSender = ({String id, String label});
 /// Ham2K's schema catalog (mirrors app-polo's DeepLinks.jsx):
 ///
 ///   - `com.ham2k://…` — the PUBLIC deep-link api, for links that any Ham2K
-///     app on the device may answer: `/qso`, `/vfo`, `/operation`, and the
+///     app on the device may answer: `/qso`, `/vfo`, `/operation`, the
 ///     LoFi account links (`/link_client`) a companion app or an email sends
-///     without knowing which logger is installed. **Never an OAuth redirect**
+///     without knowing which logger is installed, and a shared operation's
+///     join link (`/join`). **Never an OAuth redirect**
 ///     — a callback carrying an authorization code has to reach the one app
 ///     that asked for it, and this scheme names no particular app.
 ///   - `com.ham2k.logger://…`, `com.ham2k.logger.<edition>://…`,
@@ -122,6 +123,16 @@ class DeepLinkService {
     if (clientUuid == null || clientUuid.isEmpty) return null;
     if (challengeToken == null || challengeToken.isEmpty) return null;
     return (clientUuid: clientUuid, challengeToken: challengeToken);
+  }
+
+  /// The join code a `com.ham2k:///join?code=<code>` link carries, or null
+  /// when [uri] isn't one: what the join QR code of a shared operation holds
+  /// (docs/design/shared-operations.md §5.2). The code alone names the
+  /// operation to LoFi.
+  static String? joinCode(Uri uri) {
+    if (!_isCommand(uri, 'join')) return null;
+    final code = uri.queryParameters['code'];
+    return code == null || code.isEmpty ? null : code;
   }
 
   /// The extension a `com.ham2k:///install_extension?url=<https url>` link

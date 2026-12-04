@@ -182,6 +182,18 @@ abstract final class Hooks {
   static const syncTransportUploadStashFile = HookRef(HookCategories.syncTransport, 'uploadStashFile');
   static const syncTransportListStashFiles = HookRef(HookCategories.syncTransport, 'listStashFiles');
   static const syncTransportEmailStashLink = HookRef(HookCategories.syncTransport, 'emailStashLink');
+  static const syncTransportListSharedOperations = HookRef(HookCategories.syncTransport, 'listSharedOperations');
+  static const syncTransportJoinSharedOperation = HookRef(HookCategories.syncTransport, 'joinSharedOperation');
+  static const syncTransportLeaveSharedOperation = HookRef(HookCategories.syncTransport, 'leaveSharedOperation');
+  static const syncTransportCopySharedOperation = HookRef(HookCategories.syncTransport, 'copySharedOperation');
+  static const syncTransportSyncSharedOperation = HookRef(HookCategories.syncTransport, 'syncSharedOperation');
+  static const syncTransportListMembers = HookRef(HookCategories.syncTransport, 'listMembers');
+  static const syncTransportPutMember = HookRef(HookCategories.syncTransport, 'putMember');
+  static const syncTransportGetSharing = HookRef(HookCategories.syncTransport, 'getSharing');
+  static const syncTransportStartSharing = HookRef(HookCategories.syncTransport, 'startSharing');
+  static const syncTransportSetAutoAdmit = HookRef(HookCategories.syncTransport, 'setAutoAdmit');
+  static const syncTransportRotateJoinCode = HookRef(HookCategories.syncTransport, 'rotateJoinCode');
+  static const syncTransportEndSharing = HookRef(HookCategories.syncTransport, 'endSharing');
 
   static const templateRender = HookRef(HookCategories.template, 'render');
   static const templateRenderMany = HookRef(HookCategories.template, 'renderMany');

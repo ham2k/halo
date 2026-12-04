@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // Any web page or installed app can open a `com.ham2k://` link, and a
-// `/vfo`, `/qso` or `/operation` one retunes the radio, fills in a contact
-// or creates an operation. The traps: one that acts before the operator
-// says so; a "don't ask again" for one sender that lets every other sender
-// through; and a sender put back to asking that still goes through.
+// `/vfo`, `/qso`, `/operation` or `/join` one retunes the radio, fills in a
+// contact, creates an operation or asks to join one. The traps: one that
+// acts before the operator says so; a "don't ask again" for one sender that
+// lets every other sender through; a sender put back to asking that still
+// goes through; and a sender trusted for other links that joins unasked.
 
 import 'dart:async';
 
@@ -13,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
+import 'package:ham2k_logger/config/experiments.dart' show kSharedOperationsExperiment;
 import 'package:ham2k_logger/config/navigation.dart' show navigatorKey;
 import 'package:ham2k_logger/services/deep_link_router.dart';
 import 'package:ham2k_logger/services/deep_link_service.dart';
@@ -51,9 +53,13 @@ const _stranger = (id: 'android-app://com.example.stranger', label: 'Stranger');
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<({HaLoServices services, _FakeDeepLinks links})> pump(WidgetTester tester) async {
+  Future<({HaLoServices services, _FakeDeepLinks links})> pump(
+    WidgetTester tester, {
+    Map<String, Object> prefs = const {},
+    Map<String, Object?> stubs = const {},
+  }) async {
     final links = _FakeDeepLinks();
-    final harness = await makeHaLoServices(deepLinks: links);
+    final harness = await makeHaLoServices(deepLinks: links, prefs: prefs, stubs: stubs);
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
@@ -250,6 +256,42 @@ void main() {
 
     await group.commit('linkSender:${_stranger.id}', 'remove');
     expect(await group.buildElements(), isEmpty, reason: 'nothing decided, nothing listed');
+    await unmount(tester);
+  });
+
+  // A join hands the operator's call and this device's name to whoever holds
+  // the code, so a sender trusted for every other link must not make one
+  // unasked, nor be trusted for joins from here on.
+  testWidgets('a join link asks every time, even for a sender allowed for good, and offers no "don\'t ask again"', (tester) async {
+    final joins = <Object?>[];
+    final (:services, :links) = await pump(
+      tester,
+      prefs: const {'syncEnabled': true},
+      stubs: {
+        'syncTransport:null:joinSharedOperation': (Object? args) {
+          joins.add(args);
+          return {'error': 'No such code', 'error_status': 404, 'code': 'unknown_code'};
+        },
+      },
+    );
+    await services.settings.decideLinkSender(_sotacat.id, label: _sotacat.label, allow: true);
+
+    links.deliver('com.ham2k:///join?code=K7Q2XM', from: _sotacat);
+    await settle(tester);
+    expect(find.byType(Dialog), findsNothing, reason: 'nothing answers a join link with its experiment off');
+
+    await services.settings.setExperimentEnabled(kSharedOperationsExperiment, true);
+    links.deliver('com.ham2k:///join?code=K7Q2XM', from: _sotacat);
+    await settle(tester);
+    expect(find.text('Ask to join the shared operation this link is for?'), findsOneWidget);
+    expect(find.textContaining('ask again'), findsNothing);
+    expect(joins, isEmpty);
+
+    await tester.tap(allow());
+    await settle(tester);
+    expect(joins, [
+      {'code': 'K7Q2XM', 'deviceName': isA<String>()},
+    ]);
     await unmount(tester);
   });
 }

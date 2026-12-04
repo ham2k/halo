@@ -83,6 +83,7 @@ class TranslationsQrp extends Translations with BaseTranslations<AppLocale, Tran
 	@override late final _Translations$exportSettings$qrp exportSettings = _Translations$exportSettings$qrp._(_root);
 	@override late final _Translations$templateEditor$qrp templateEditor = _Translations$templateEditor$qrp._(_root);
 	@override late final _Translations$fileOpen$qrp fileOpen = _Translations$fileOpen$qrp._(_root);
+	@override late final _Translations$sharedOperations$qrp sharedOperations = _Translations$sharedOperations$qrp._(_root);
 }
 
 // Path: common
@@ -1348,6 +1349,7 @@ class _Translations$deepLink$qrp extends Translations$deepLink$en {
 	@override String askQso({required Object calls}) => 'fill in a contact with ${calls}?';
 	@override String askQsoTuned({required Object calls, required Object where}) => 'fill in a contact with ${calls} and tune the radio to ${where}?';
 	@override String askOperation({required Object refs}) => 'open the operation for ${refs}, starting one if needed?';
+	@override String get askJoin => 'ask to join the shared operation this link is for?';
 	@override String askRemember({required Object sender}) => 'don’t ask again for links from ${sender}';
 	@override String get askRememberUnknown => 'don’t ask again for links from any other apps';
 	@override String get allow => 'allow';
@@ -1651,6 +1653,31 @@ class _Translations$fileOpen$qrp extends Translations$fileOpen$en {
 	@override String get importAsOperation => 'import as a new operation';
 	@override String importLayoutInto({required Object view}) => 'import as a ${view} layout';
 	@override String get importChaseClaims => 'import into chasing';
+}
+
+// Path: sharedOperations
+class _Translations$sharedOperations$qrp extends Translations$sharedOperations$en {
+	_Translations$sharedOperations$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String get joined => 'you joined the shared operation';
+	@override String joinedTo({required Object title}) => 'you joined ${title}';
+	@override String get asked => 'you asked to join. the owner or a manager will decide';
+	@override String askedTo({required Object title, required Object owner}) => 'you asked to join ${title}. ${owner} or a manager will decide';
+	@override String get unknownCode => 'no shared operation has that join code';
+	@override String get removed => 'this device was removed from that operation';
+	@override String get rateLimited => 'too many wrong codes. try again later';
+	@override String rateLimitedFor({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: 'too many wrong codes. try again in ${count} minute',
+		other: 'too many wrong codes. try again in ${count} minutes',
+	);
+	@override String get ownOperation => 'that is one of your operations';
+	@override String get unexpected => 'could not join: the sync server\'s answer was not understood';
+	@override String get noAccount => 'turn on sync in settings to join a shared operation';
+	@override String failed({required Object error}) => 'could not join: ${error}';
+	@override String get unavailable => 'could not reach the sync server to join';
 }
 
 // Path: common.list
@@ -9112,6 +9139,7 @@ extension on TranslationsQrp {
 			'deepLink.askQso' => ({required Object calls}) => 'fill in a contact with ${calls}?',
 			'deepLink.askQsoTuned' => ({required Object calls, required Object where}) => 'fill in a contact with ${calls} and tune the radio to ${where}?',
 			'deepLink.askOperation' => ({required Object refs}) => 'open the operation for ${refs}, starting one if needed?',
+			'deepLink.askJoin' => 'ask to join the shared operation this link is for?',
 			'deepLink.askRemember' => ({required Object sender}) => 'don’t ask again for links from ${sender}',
 			'deepLink.askRememberUnknown' => 'don’t ask again for links from any other apps',
 			'deepLink.allow' => 'allow',
@@ -9286,6 +9314,19 @@ extension on TranslationsQrp {
 			'fileOpen.importAsOperation' => 'import as a new operation',
 			'fileOpen.importLayoutInto' => ({required Object view}) => 'import as a ${view} layout',
 			'fileOpen.importChaseClaims' => 'import into chasing',
+			'sharedOperations.joined' => 'you joined the shared operation',
+			'sharedOperations.joinedTo' => ({required Object title}) => 'you joined ${title}',
+			'sharedOperations.asked' => 'you asked to join. the owner or a manager will decide',
+			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'you asked to join ${title}. ${owner} or a manager will decide',
+			'sharedOperations.unknownCode' => 'no shared operation has that join code',
+			'sharedOperations.removed' => 'this device was removed from that operation',
+			'sharedOperations.rateLimited' => 'too many wrong codes. try again later',
+			'sharedOperations.rateLimitedFor' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'too many wrong codes. try again in ${count} minute', other: 'too many wrong codes. try again in ${count} minutes', ), 
+			'sharedOperations.ownOperation' => 'that is one of your operations',
+			'sharedOperations.unexpected' => 'could not join: the sync server\'s answer was not understood',
+			'sharedOperations.noAccount' => 'turn on sync in settings to join a shared operation',
+			'sharedOperations.failed' => ({required Object error}) => 'could not join: ${error}',
+			'sharedOperations.unavailable' => 'could not reach the sync server to join',
 			_ => null,
 		};
 	}

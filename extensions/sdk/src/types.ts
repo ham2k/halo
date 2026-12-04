@@ -2929,6 +2929,49 @@ export interface SyncTransportHook {
   /// Mails the account's address a link to its stash: `{ ok: true }` or
   /// `{ error }`.
   emailStashLink?(args: Record<string, never>, ctx: HookContext): Promise<Record<string, JSONValue>>
+
+  // Shared operations (extension API 33). Each answers the server's own
+  // reply; a refusal is `{ error, error_status }` with the server's body
+  // beside it (its `code`, and for `syncSharedOperation` its `taken`,
+  // `proposed` and `errors`), since what the app does next depends on it.
+  // The app names an operation by its uuid; the transport works out the
+  // route, and which of a device's own operation and a shared one of the
+  // same uuid it means. All optional, so transports predating them keep
+  // compiling.
+
+  /// This device's shared operations, each with its grant, member row and
+  /// `copy` state. `uuids` asks about particular operations only.
+  listSharedOperations?(args: { uuids?: string[] }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// Asks to join the operation a join code names. `call` and `deviceName`
+  /// label this device's member row; with no `call`, the account's labels it.
+  joinSharedOperation?(args: { code: string; call?: string; deviceName: string; note?: string }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// Leaves a shared operation; with `purged`, says this device has removed
+  /// its copy.
+  leaveSharedOperation?(args: { uuid: string; purged?: boolean }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// Copies an ended shared operation into this device's own account.
+  copySharedOperation?(args: { uuid: string }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// One sync round of a shared operation: its record, its contacts and its
+  /// member rows, both ways, with this device's `call` and `deviceName`.
+  syncSharedOperation?(
+    args: { uuid: string; payload: SyncPayload & { members?: Record<string, JSONValue>[]; device?: { call?: string; deviceName?: string } } },
+    ctx: HookContext,
+  ): Promise<Record<string, JSONValue>>
+  /// The operation's member rows.
+  listMembers?(args: { uuid: string }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// A change to one member row, made on this device or carried for another.
+  putMember?(args: { uuid: string; deviceTag: string; member: Record<string, JSONValue> }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// The sharing and its join code, for the owner's devices (`own`) and
+  /// managers.
+  getSharing?(args: { uuid: string; own?: boolean }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// Starts sharing an operation of this account, with the join code this
+  /// device minted. `at` is when the operator did it, in milliseconds.
+  startSharing?(args: { uuid: string; code: string; autoAdmit: "watch" | null; at: number }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// Turns auto-admit on (`"watch"`) or off (`null`).
+  setAutoAdmit?(args: { uuid: string; autoAdmit: "watch" | null; at: number }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// Replaces the join code with one this device minted.
+  rotateJoinCode?(args: { uuid: string; code: string; at: number }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// Ends the sharing, for good.
+  endSharing?(args: { uuid: string; at: number }, ctx: HookContext): Promise<Record<string, JSONValue>>
 }
 
 export interface AccountField {

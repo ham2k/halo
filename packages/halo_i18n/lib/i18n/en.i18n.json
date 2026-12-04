@@ -3920,6 +3920,7 @@
     "askQso": "Fill in a contact with ${calls}?",
     "askQsoTuned": "Fill in a contact with ${calls} and tune the radio to ${where}?",
     "askOperation": "Open the operation for ${refs}, starting one if needed?",
+    "askJoin": "Ask to join the shared operation this link is for?",
     "askRemember": "Don’t ask again for links from ${sender}",
     "askRememberUnknown": "Don’t ask again for links from any other apps",
     "allow": "Allow",
@@ -4167,5 +4168,23 @@
     "importAsOperation": "Import as a new operation",
     "importLayoutInto": "Import as a ${view} layout",
     "importChaseClaims": "Import into Chasing"
+  },
+  "sharedOperations": {
+    "joined": "You joined the shared operation",
+    "joinedTo": "You joined ${title}",
+    "asked": "You asked to join. The owner or a manager will decide",
+    "askedTo": "You asked to join ${title}. ${owner} or a manager will decide",
+    "unknownCode": "No shared operation has that join code",
+    "removed": "This device was removed from that operation",
+    "rateLimited": "Too many wrong codes. Try again later",
+    "rateLimitedFor": {
+      "one": "Too many wrong codes. Try again in ${count} minute",
+      "other": "Too many wrong codes. Try again in ${count} minutes"
+    },
+    "ownOperation": "That is one of your operations",
+    "unexpected": "Could not join: the sync server's answer was not understood",
+    "noAccount": "Turn on sync in Settings to join a shared operation",
+    "failed": "Could not join: ${error}",
+    "unavailable": "Could not reach the sync server to join"
   }
 }

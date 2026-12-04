@@ -240,3 +240,11 @@ experiments:
     name: Layered Settings
     description: Store each setting at the profile, device or account level, and read it through the cascade.
     private: true
+  # Shared operations (docs/design/shared-operations.md): an operation shared
+  # through LoFi with other operators' devices. Gated, and private, while
+  # its build order lands: today only the join link answers, and nothing
+  # shows the operation it joins.
+  - key: shared
+    name: Shared Operations
+    description: Join an operation another operator shares, and log into it from this device.
+    private: true
