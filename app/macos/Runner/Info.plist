@@ -337,5 +337,16 @@
 	     runs without the operator asking. -->
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Ham2K Power Logger finds your other devices on this network to share an operation's log with them, listens for QSOs logged in other programs like N1MM Logger+ and WSJT-X, and finds radios on this network when you add equipment. None of this happens until you turn it on or ask for it.</string>
+	<!-- Skia, not Impeller (Flutter's macOS default since 3.47). Impeller is
+	     the suspect for a window that, deep into a logging session, flickers
+	     and freezes with its contents drawn out of step with its frame until
+	     the app is switched away from and back. Drop this only after a long
+	     session under Impeller stays clean. This is only the default: a
+	     FLTEnableImpeller user default or launch argument outranks it for a
+	     launch (MainFlutterWindow.swift's renderer override). Flutter plans
+	     to remove the opt-out; the engine log's "Using the … rendering
+	     backend" line says which renderer a launch actually runs. -->
+	<key>FLTEnableImpeller</key>
+	<false/>
 </dict>
 </plist>

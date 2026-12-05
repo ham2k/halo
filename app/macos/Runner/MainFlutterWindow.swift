@@ -39,6 +39,9 @@ class MainFlutterWindow: NSWindow {
   private var restoredFrame: NSRect?
 
   override func awakeFromNib() {
+    // Before the view controller: creating it starts the engine, which reads
+    // the renderer choice exactly once.
+    Bundle.installRendererOverride()
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
@@ -313,5 +316,54 @@ class MainFlutterWindow: NSWindow {
       frame.origin.y = buttonY
       button.frame = frame
     }
+  }
+}
+
+// The renderer a launch draws with, chosen per launch rather than per build.
+//
+// Every macOS build carries both Skia and Impeller; in a release build the
+// engine picks one from a single source, the `FLTEnableImpeller` Info.plist
+// key, read once as it starts. Info.plist sets the default (Skia — see the
+// comment there). A `FLTEnableImpeller` user default outranks it, so a tester
+// can run the same build both ways without a rebuild:
+//
+//   defaults write <bundle-id> FLTEnableImpeller -bool true   # until deleted
+//   open -b <bundle-id> --args -FLTEnableImpeller YES         # one launch
+//
+// The engine only ever sees the answer through
+// `-[NSBundle objectForInfoDictionaryKey:]`, so that is what this answers for
+// the one key; everything else passes through untouched. If a Flutter upgrade
+// stops reading the key that way, the override goes quiet rather than wrong:
+// the engine log's "Using the … rendering backend" line names the renderer a
+// launch actually got, whatever was asked for.
+extension Bundle {
+  private static let rendererKey = "FLTEnableImpeller"
+
+  private static let swizzleRendererLookup: Void = {
+    guard
+      let original = class_getInstanceMethod(
+        Bundle.self, #selector(Bundle.object(forInfoDictionaryKey:))),
+      let replacement = class_getInstanceMethod(
+        Bundle.self, #selector(Bundle.halo_object(forInfoDictionaryKey:)))
+    else { return }
+    method_exchangeImplementations(original, replacement)
+  }()
+
+  /// Idempotent: exchanging twice would restore the original lookup.
+  static func installRendererOverride() {
+    _ = swizzleRendererLookup
+  }
+
+  // After the exchange, `halo_object` names the ORIGINAL implementation, so
+  // the call at the end is the plain Info.plist lookup, not recursion.
+  @objc private func halo_object(forInfoDictionaryKey key: String) -> Any? {
+    if key == Bundle.rendererKey, self == Bundle.main,
+      UserDefaults.standard.object(forKey: key) != nil
+    {
+      // bool(forKey:) rather than a cast: a launch argument arrives as the
+      // string "YES" or "NO", a `defaults write -bool` as a number.
+      return NSNumber(value: UserDefaults.standard.bool(forKey: key))
+    }
+    return halo_object(forInfoDictionaryKey: key)
   }
 }
