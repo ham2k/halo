@@ -342,6 +342,19 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
       key: 'adifImport:status',
       text: t.importing(filename: filename),
     );
+    // Before the write: a contact the service already holds is stamped sent
+    // as of its operation's content (transfer.md §2), and an activation
+    // added after it would change that content, offering every one of them
+    // to the service again. A failure here costs the activation, not the
+    // contacts. The operation keeps the activation if the write then fails,
+    // and importing again does not add it twice.
+    try {
+      if (decision.addActivation && plan.hoistedOperationRefs.isNotEmpty) {
+        await addActivationToOperation(services, operation, plan.hoistedOperationRefs);
+      }
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'adifImport:activation');
+    }
     var written = 0;
     // What a write that fails partway has not reached: its rows must not
     // name contacts that were never written.
@@ -359,15 +372,15 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
       for (final qso in plan.merges) {
         mergesByOperation.putIfAbsent(qso.operationUuid, () => []).add(qso);
       }
-      final here = mergesByOperation.remove(operation.uuid) ?? const <Qso>[];
+      final mergesHere = mergesByOperation.remove(operation.uuid) ?? const <Qso>[];
       written += await services.qsos.writeBatch(
         operationUuid: operation.uuid,
-        inserts: plan.additions,
-        updates: here,
+        inserts: await withOperationContent(services, operation.uuid, plan.additions),
+        updates: mergesHere,
         updateBases: plan.mergeBases,
         source: source,
       );
-      unwritten.removeAll([for (final data in plan.additions) data['uuid'], for (final qso in here) qso.uuid]);
+      unwritten.removeAll([for (final data in plan.additions) data['uuid'], for (final qso in mergesHere) qso.uuid]);
       for (final MapEntry(key: operationUuid, value: merges) in mergesByOperation.entries) {
         written += await services.qsos.writeBatch(operationUuid: operationUuid, updates: merges, updateBases: plan.mergeBases, source: source);
         unwritten.removeAll([for (final qso in merges) qso.uuid]);
@@ -385,18 +398,6 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
     }
 
     await recordFile(imported: written);
-
-    // Guarded for the same reason the write is, from the other direction: the
-    // contacts are committed, so a throw here must not look like a failed
-    // import — but it must also not leave the indeterminate "Importing…"
-    // progress item running forever with no result.
-    try {
-      if (decision.addActivation && plan.hoistedOperationRefs.isNotEmpty) {
-        await addActivationToOperation(services, operation, plan.hoistedOperationRefs);
-      }
-    } catch (e, stack) {
-      ErrorReportingService.report(e, stack, context: 'adifImport:activation');
-    }
 
     statusBar.setMessage(
       key: 'adifImport:status',

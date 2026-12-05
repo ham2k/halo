@@ -93,9 +93,13 @@ that a QRZ export writes as `APP_QRZLOG_LOGID`. An import writes the id it
 reads into the record for the row's own station call's logbook,
 `qrz:ki2d`, as a record holding only the `id`: a file never names its
 logbook, and a QRZ logbook is named by its callsign. The write that stores
-it stamps its `sentRevision`, so a contact the import added, or found by
-that id, counts as sent as of the import, and an edit after it is what
-makes it behind. A contact the import matched by call and time instead
+it stamps its `sentRevision`, and gives it the `operationHash` of the
+operation the contact is in (§7), so a contact the import added counts as
+sent as of the import, and an edit to it or to its operation after it is
+what makes it behind. A contact the import found by that id keeps the
+record it had. A pull's records take their operation's hash the same way,
+unless they hold one already: an operation edit since the last push is
+still owed one. A contact the import matched by call and time instead
 gets the id marked never sent (`sentRevision: 0`): it may hold what the
 service lacks, and stays due, as one a pull matches does (§8).
 

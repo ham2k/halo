@@ -14,6 +14,31 @@ import 'package:halo_core/halo_core.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('a record an import learned', () {
+    // An id with nothing a push or pull writes: the contact is at the service
+    // as of the import, and as of its operation's content then.
+    final imported = {
+      'updatedAtMillis': 200,
+      'transfer': {
+        'qrz:ki2d': {'id': '1'},
+        'qrz:n0club': {'key': 'ham2k-qrz', 'id': '2'},
+      },
+    };
+
+    test("takes its operation's content, and is stamped sent with it", () {
+      final data = withImportedIdsSent(withImportedIdsFrom(imported, 'h1'));
+
+      expect(transferRecordOf(data, 'qrz:ki2d'), {'id': '1', 'operationHash': 'h1', 'sentRevision': 200});
+      expect(transferRecordOf(data, 'qrz:n0club'), {'key': 'ham2k-qrz', 'id': '2'}, reason: "a pull's record is the pull's to write");
+    });
+
+    test('once stamped, is no longer one: a later write leaves it alone', () {
+      final stamped = withImportedIdsSent(imported);
+
+      expect(withImportedIdsFrom(stamped, 'h2'), stamped);
+    });
+  });
+
   test('a record key is the service and the destination, in lower case', () {
     expect(transferKey('qrz', 'KI2D'), 'qrz:ki2d', reason: 'a destination named in other capitals must not make a second record');
   });

@@ -22,7 +22,8 @@ String transferKey(String service, String destination) => '$service:$destination
 Map<String, dynamic>? transferRecordOf(Map<String, dynamic> qsoData, String key) => asQsonMap(asQsonMap(qsoData[qsoTransferKey])?[key]);
 
 /// [qsoData], about to be stored at its `updatedAtMillis`, with each
-/// transfer record holding nothing but an `id` stamped sent as of then.
+/// transfer record an import learned ([holdsImportedIds]) stamped sent as
+/// of then.
 /// Only an import writes one ([tagLoggerId]): the id came from the
 /// service's own file, so the contact is there already, and an edit after
 /// the import is what makes it behind (transfer.md §2). Applied where a row
@@ -30,18 +31,37 @@ Map<String, dynamic>? transferRecordOf(Map<String, dynamic> qsoData, String key)
 /// stamps a contact twice leaves the record behind its own write. From the
 /// row's own stamp, so every device storing a copy stamps it alike.
 Map<String, dynamic> withImportedIdsSent(Map<String, dynamic> qsoData) {
-  final transfers = asQsonMap(qsoData[qsoTransferKey]);
   final revision = asQsonNum(qsoData['updatedAtMillis'])?.toInt();
-  if (transfers == null || revision == null || !transfers.values.any(_onlyAnId)) return qsoData;
+  return revision == null ? qsoData : _withImportedIds(qsoData, {'sentRevision': revision});
+}
+
+/// [qsoData] with [operationHash], the content its operation writes into
+/// its contacts' records (`TransferService.operationHash`), in each
+/// transfer record an import learned ([withImportedIdsSent]), as a push
+/// writes it: an edit to the operation after the import (a park, a grid)
+/// makes the contact due again. Without it, the push reads every contact
+/// of an operation as changed since.
+Map<String, dynamic> withImportedIdsFrom(Map<String, dynamic> qsoData, String operationHash) => _withImportedIds(qsoData, {'operationHash': operationHash});
+
+Map<String, dynamic> _withImportedIds(Map<String, dynamic> qsoData, Map<String, dynamic> fields) {
+  final transfers = asQsonMap(qsoData[qsoTransferKey]);
+  if (transfers == null || !transfers.values.any(_learnedByImport)) return qsoData;
   return {
     ...qsoData,
     qsoTransferKey: {
-      for (final MapEntry(:key, :value) in transfers.entries) key: _onlyAnId(value) ? {...value as Map, 'sentRevision': revision} : value,
+      for (final MapEntry(:key, :value) in transfers.entries) key: _learnedByImport(value) ? {...value as Map, ...fields} : value,
     },
   };
 }
 
-bool _onlyAnId(Object? record) => record is Map && record.length == 1 && record.containsKey('id');
+/// Whether [qsoData] holds a transfer record an import learned and no
+/// write has stamped yet ([withImportedIdsSent]).
+bool holdsImportedIds(Map<String, dynamic> qsoData) => asQsonMap(qsoData[qsoTransferKey])?.values.any(_learnedByImport) ?? false;
+
+/// A record an import wrote ([tagLoggerId]) and no write has stamped yet:
+/// an id, with neither a sent revision nor the extension a push or pull
+/// writes.
+bool _learnedByImport(Object? record) => record is Map && record.containsKey('id') && !record.containsKey('sentRevision') && !record.containsKey('key');
 
 /// Whether the contact changed after its record under [key] was written —
 /// false for one never sent there, which is [transferRecordOf] being null.

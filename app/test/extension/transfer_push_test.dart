@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException;
 import 'package:ham2k_logger/config/experiments.dart';
+import 'package:ham2k_logger/services/adif_import_records.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/halo_services.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
@@ -340,6 +341,28 @@ void main() {
       2,
       reason: 'what the service holds, not what this push sent',
     );
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  test("an imported contact the service holds stays sent in its operation until the operation changes", () async {
+    // The id came from the service's own file. Written without the
+    // operation's content, the record reads as written from other content,
+    // and every imported contact of an operation goes again on the next push.
+    final imported = await withOperationContent(services, operation.uuid, [
+      {
+        'band': '20m',
+        'mode': 'CW',
+        'startAtMillis': 1794000000000,
+        'their': {'call': 'W1AW'},
+        'transfer': {
+          'echo:n0dev': {'id': 'qrz-1'},
+        },
+      },
+    ]);
+    await services.qsos.writeBatch(operationUuid: operation.uuid, inserts: imported);
+
+    expect(await suggestion('updates'), isNull);
+    await services.operations.saveData(Operation(uuid: operation.uuid, data: {...(await stored()).data, 'grid': 'FN31pr'}));
+    expect((await suggestion('updates'))?.count, 1, reason: 'the park or grid it carries now is not what the service holds');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
   // An operation edit rewrites every contact's record without touching any

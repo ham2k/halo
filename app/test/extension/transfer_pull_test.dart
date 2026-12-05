@@ -158,6 +158,49 @@ void main() {
     expect([for (final qso in plan.additions) transferRecordOf(qso, row.recordKey)?['id']], ['e4'], reason: 'e2 stays deleted, and N4CC is new');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  test("a pulled contact in an operation is up to date with the operation's content", () async {
+    // Without it, the push reads the record as written from other content,
+    // and offers every pulled contact of an operation again.
+    final row = (await services.transfers.pullRows()).single;
+    final operation = await services.operations.create(stationCall: 'N0DEV');
+    final held = await contact('W1AW', operation: operation.uuid, record: {'key': 'echo', 'id': 'e1'}, sent: true);
+
+    final (file, _, match, plan) = await planPull();
+    final settled = match.settled(plan, row.recordKey);
+    await services.qsos.writeBatch(
+      operationUuid: operation.uuid,
+      updates: plan.merges.where((qso) => qso.uuid == held.uuid).toList(),
+      updateBases: plan.mergeBases,
+    );
+    await services.transfers.recordPull(file, added: settled.added, merged: settled.merged, advance: false);
+
+    final record = transferRecordOf((await services.qsos.getMany([held.uuid])).single.data, row.recordKey);
+    final hash = await services.transfers.operationHashOf(operation.uuid);
+    expect(hash, isNotNull, reason: 'an operation that cannot be read stamps nothing, and proves nothing here');
+    expect(record?['operationHash'], hash);
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('a pulled contact keeps the operation content it was pushed with', () async {
+    // An operation edit after the push (a corrected park) is owed to the
+    // service. Stamped with the operation's current content, the pull would
+    // mark it sent, and the service would keep the old park for good.
+    final row = (await services.transfers.pullRows()).single;
+    final operation = await services.operations.create(stationCall: 'N0DEV');
+    final held = await contact('W1AW', operation: operation.uuid, record: {'key': 'echo', 'id': 'e1', 'operationHash': 'before the edit'}, sent: true);
+
+    final (file, _, match, plan) = await planPull();
+    final settled = match.settled(plan, row.recordKey);
+    await services.qsos.writeBatch(
+      operationUuid: operation.uuid,
+      updates: plan.merges.where((qso) => qso.uuid == held.uuid).toList(),
+      updateBases: plan.mergeBases,
+    );
+    await services.transfers.recordPull(file, added: settled.added, merged: settled.merged, advance: false);
+
+    final record = transferRecordOf((await services.qsos.getMany([held.uuid])).single.data, row.recordKey);
+    expect(record?['operationHash'], 'before the edit');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   test('once imported, what the service holds is up to date there, the rest still owes a push, and the next pull starts where this one ended', () async {
     final row = (await services.transfers.pullRows()).single;
     final edited = await contact('W1AW', record: {'key': 'echo', 'id': 'e1', 'sentRevision': 1});

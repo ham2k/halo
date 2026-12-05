@@ -516,6 +516,7 @@ class TransferService {
   /// again.
   Future<void> recordPull(PulledFile file, {Set<String> added = const {}, Map<String, Map<String, dynamic>> merged = const {}, required bool advance}) async {
     final key = file.row.recordKey;
+    final hashes = <String, Future<String?>>{};
     bool unmoved(Qso qso) {
       final written = merged[qso.uuid];
       if (written == null) return added.contains(qso.uuid);
@@ -536,7 +537,16 @@ class TransferService {
     await qsos.writeTransfers(
       key,
       {
-        for (final qso in contacts) qso.uuid: {...?transferRecordOf(qso.data, key), 'key': file.row.hookKey},
+        // With its operation's content, as a push writes it: without, the
+        // push reads a contact in an operation as changed since. A record
+        // that has one keeps it: the service holds the contact as that
+        // content, and an operation edit since is still owed a push.
+        for (final qso in contacts)
+          qso.uuid: {
+            'operationHash': ?await (hashes[qso.operationUuid] ??= operationHashOf(qso.operationUuid)),
+            ...?transferRecordOf(qso.data, key),
+            'key': file.row.hookKey,
+          },
       },
       sentFrom: {for (final qso in contacts) qso.uuid: asQsonNum(qso.data['updatedAtMillis'])?.toInt()},
     );
@@ -997,6 +1007,20 @@ class TransferService {
     }
     await qsos.writeTransfers(recordKey, writes, sentFrom: sentFrom);
     return touched;
+  }
+
+  /// The content [operationUuid] writes into its contacts' records now
+  /// ([operationHash]); null for contacts in no operation. Null too, and
+  /// reported, when the operation cannot be read: a record without it reads
+  /// as written from other content, which costs a later push the contacts it
+  /// offers again, never the import or pull writing it.
+  Future<String?> operationHashOf(String operationUuid) async {
+    try {
+      return (await _logReader()(operationUuid)).hash;
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'transfer:operationHash');
+      return null;
+    }
   }
 
   /// What [operation] writes into its contacts' records beyond their own

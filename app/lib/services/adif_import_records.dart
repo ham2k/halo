@@ -51,6 +51,18 @@ void tagLoggerIds(HaLoServices services, Iterable<AdifRecord> records, {String? 
   }
 }
 
+/// The contacts an import adds to [operationUuid], with the operation's
+/// content in each transfer record the import learned
+/// ([withImportedIdsFrom]), so a contact counted as sent stays sent until
+/// the operation changes. Taken right before the write, so it is the
+/// content the contacts land in. Only additions hold such a record: a merge
+/// keeps the record it had, or gets the id marked never sent. The operation
+/// is read only when an addition holds one.
+Future<List<Map<String, dynamic>>> withOperationContent(HaLoServices services, String operationUuid, List<Map<String, dynamic>> inserts) async {
+  final hash = operationUuid.isEmpty || !inserts.any(holdsImportedIds) ? null : await services.transfers.operationHashOf(operationUuid);
+  return hash == null ? inserts : [for (final data in inserts) withImportedIdsFrom(data, hash)];
+}
+
 /// The records with no station call — neither `STATION_CALLSIGN` nor
 /// `OPERATOR`, which the mapper takes as the station's call when it is alone.
 /// The import asks which call they were made as (imports.md §6).

@@ -173,6 +173,74 @@ void main() {
     });
   });
 
+  testWidgets("a QRZ row imported into an operation is sent there as of the operation's content", (tester) async {
+    // Without the operation's content in its record, the push reads the
+    // contact as written from other content and offers it to QRZ again,
+    // with every other contact the file brought into the operation.
+    final harness = await makeHaLoServices(stubs: coreAdifReaderStubs);
+    await harness.settings.setExperimentEnabled(kImportVaultExperiment, true);
+    late Operation operation;
+    await tester.runAsync(() async => operation = await harness.services.operations.create(stationCall: 'N0DEV'));
+    await _mount(tester, harness, () => operation, () => _file(_row('W1AW', station: 'N0DEV', extra: '<APP_QRZLOG_LOGID:3>111')));
+
+    await tester.tap(find.text('import'));
+    await _until(tester, find.text(t.adifImport.confirm));
+    await _confirm(tester);
+
+    await tester.runAsync(() async {
+      final imported = (await harness.services.qsos.forOperation(operation.uuid)).single;
+      final record = transferRecordOf(imported.data, 'qrz:n0dev');
+      expect(record?['id'], '111');
+      final hash = await harness.services.transfers.operationHashOf(operation.uuid);
+      expect(hash, isNotNull, reason: 'an operation that cannot be read stamps nothing, and proves nothing here');
+      expect(record?['operationHash'], hash);
+      expect(transferIsBehind(imported.data, 'qrz:n0dev'), isFalse);
+    });
+  });
+
+  testWidgets('a QRZ row imported with its activation is sent as of the operation the activation makes', (tester) async {
+    // Added after the contacts were written, the park, the title it gives
+    // and the grid it moves change the operation's content, and every
+    // contact the file brought is offered to QRZ again.
+    final harness = await makeHaLoServices(
+      stubs: {
+        ...coreAdifReaderStubs,
+        'adifImport:*:refsForRecords': (Object? args) => [
+          {
+            'key': 'pota',
+            'ok': true,
+            'value': [
+              for (final _ in (args as Map)['records'] as List)
+                {
+                  'refs': [
+                    {'type': 'potaActivation', 'ref': 'K-0001', 'for': 'operation'},
+                  ],
+                },
+            ],
+          },
+        ],
+      },
+    );
+    await harness.settings.setExperimentEnabled(kImportVaultExperiment, true);
+    late Operation operation;
+    await tester.runAsync(() async => operation = await harness.services.operations.create(stationCall: 'N0DEV'));
+    await _mount(tester, harness, () => operation, () => _file(_row('W1AW', station: 'N0DEV', extra: '<APP_QRZLOG_LOGID:3>111')));
+
+    await tester.tap(find.text('import'));
+    await _until(tester, find.text(t.adifImport.confirm));
+    await tester.tap(find.text(t.adifImport.addActivation));
+    await tester.pump();
+    await _confirm(tester);
+
+    await tester.runAsync(() async {
+      expect([for (final ref in (await harness.services.operations.get(operation.uuid))!.refs) ref['ref']], ['K-0001']);
+      final imported = (await harness.services.qsos.forOperation(operation.uuid)).single;
+      final hash = await harness.services.transfers.operationHashOf(operation.uuid);
+      expect(hash, isNotNull);
+      expect(transferRecordOf(imported.data, 'qrz:n0dev')?['operationHash'], hash);
+    });
+  });
+
   testWidgets('rows with no station call get the one the operator names', (tester) async {
     // A multi-operator operation imposes no call, so the rows that carry none
     // would land with none and match any contact by anyone.
