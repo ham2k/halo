@@ -41,6 +41,9 @@ String dataFileFetchUrl(String urlString, {required bool isWeb}) {
       'n1mmwp.hamdocs.com',
       // Super Check Partial's files (SCP.DB): no CORS headers.
       'www.supercheckpartial.com',
+      // Super Check History's call history files, plain data files at a
+      // fixed address per contest: no CORS headers.
+      'supercheckhistory.com',
     };
     if (allowedDomains.contains(uri.host)) {
       return 'https://services.ham2k.net/${uri.host}${uri.path}${uri.hasQuery ? "?${uri.query}" : ""}';
