@@ -12,6 +12,10 @@
 // With a position set, the operator is stored PER POSITION — `operator1`,
 // `operator2`, … — so each seat names its own operator in data every device
 // can read, and a device that knows it is seat 2 reads seat 2's operator.
+//
+// A shared operation's member below `manage` may not write the record, so its
+// operator stays on the device ([ownOperatorCallKey]), and the other devices
+// learn it from the contacts it logs (shared-operations.md §6.2).
 
 import 'models.dart';
 import 'operation_station_calls.dart';
@@ -21,11 +25,18 @@ import 'qson_values.dart';
 /// legacy `localData` key, from when the operator itself was device-local.
 const operatorCallKey = 'operatorCall';
 
+/// The `localData` key naming who is at this device's key, where the
+/// operation's record is not this device's to write. It outranks the synced
+/// seat, which still names whoever a device that may write it set there last.
+/// A null value is no override, so writing the record can clear it.
+const ownOperatorCallKey = 'ownOperatorCall';
+
 /// The `data` key holding the operator sitting at [position] — the plain
 /// [operatorCallKey] when there is no position, `operator<n>` when there is.
 String operatorCallKeyFor(String position) => position.isEmpty ? operatorCallKey : 'operator$position';
 
-/// Who is at the key on this device — empty when nobody is named.
+/// Who is at the key on this device — empty when nobody is named. This
+/// device's own word ([ownOperatorCallKey]) first, where it has one.
 ///
 /// Falls back to the legacy device-local `localData['operatorCall']` while the
 /// operation's data has no slot for this position at all: operations set up
@@ -38,6 +49,8 @@ String operatorCallKeyFor(String position) => position.isEmpty ? operatorCallKey
 /// read the stale local value back the moment the operator blanked the field,
 /// and nothing they could type would remove it.
 String operatorCallFor(Operation operation) {
+  final own = asQsonString(operation.localData[ownOperatorCallKey]);
+  if (own != null) return own.trim();
   final key = operatorCallKeyFor(multiIdentifierFor(operation));
   if (operation.data.containsKey(key)) return (asQsonString(operation.data[key]) ?? '').trim();
   return (asQsonString(operation.localData[operatorCallKey]) ?? '').trim();

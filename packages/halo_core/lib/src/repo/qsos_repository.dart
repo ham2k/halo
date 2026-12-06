@@ -119,38 +119,112 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   void _touchAllTombstones() => _ledger.record(null);
 
   /// Throws [WriteRefused] if a NEW contact in [operationUuid] may not be
-  /// written right now — see [WritePolicy].
+  /// written right now — see [WritePolicy] — and returns this device's
+  /// standing in it as a member, null where it is none.
   ///
   /// [ourCall] is consulted only when [operationUuid] is empty: a contact
   /// inside an operation is made with that operation's station call, so the
   /// operation decides. For a contact with no operation the declared call is
   /// the only identity there is, exactly as a new operation's own callsign is
-  /// (`markedForTravel`).
+  /// (`markedForTravel`). [eventKinds] are those of the event rows the write
+  /// adds, which a member's level may not hold.
   ///
-  /// Reads nothing at all unless the clock is travelled, so the ordinary
-  /// logging path pays for this with one boolean.
-  Future<void> _refuseNewQso(String operationUuid, {String ourCall = ''}) async {
-    if (!AppClock.instance.isTravelling) return;
-    final refusal = WritePolicy.forQso(operation: await _operationFor(operationUuid), ourCall: operationUuid.isEmpty ? ourCall : '');
-    if (refusal != null) throw refusal;
+  /// Reads the operation only while the clock is travelled, and the
+  /// membership by its key.
+  Future<MemberAccess?> _refuseNewQso(String operationUuid, {String ourCall = '', Iterable<String?> eventKinds = const []}) async {
+    if (AppClock.instance.isTravelling) {
+      final refusal = WritePolicy.forQso(operation: await _operationFor(operationUuid), ourCall: operationUuid.isEmpty ? ourCall : '');
+      if (refusal != null) throw refusal;
+    }
+    final member = await memberAccessFor(db, operationUuid);
+    for (final kind in {null, ...eventKinds}) {
+      final refusal = WritePolicy.forMemberContact(member, eventKind: kind, isNew: true);
+      if (refusal != null) throw refusal;
+    }
+    return member;
   }
 
-  /// Throws [WriteRefused] if the STORED contact [uuid] may not be written.
+  /// Throws [WriteRefused] if the STORED contact [uuid] may not be written,
+  /// or, given [into], may not become [into]: an event of another kind, or a
+  /// contact of another operation, where it is new, and where a `log` member
+  /// may bring in only a contact it created.
   ///
   /// Judged on the row in the database, never on the caller's copy. The
   /// caller's is a selection-time snapshot — the same one [_writeDeleted]
   /// already refuses to trust for its own write — and an edit that declared
-  /// `our.call` as a test call would otherwise be its own permission slip,
-  /// admitting a rewrite of a real contact's times in a single step.
+  /// `our.call` as a test call, or named this device its creator, would
+  /// otherwise be its own permission slip.
   ///
   /// A row that is gone is not refused: the write below finds nothing and
   /// does nothing, which is the same outcome by a quieter route.
-  Future<void> _refuseStoredQso(String uuid) async {
-    if (!AppClock.instance.isTravelling) return;
+  ///
+  /// The row is decoded only where a rule reads it: a row that cannot be
+  /// read is left to the write, which reports it, and on a member's device
+  /// is judged as the owner's contact, which a logger may not change.
+  Future<void> _refuseStoredQso(String uuid, {Qso? into}) async {
     final row = await (db.select(db.qsos)..where((q) => q.uuid.equals(uuid))).getSingleOrNull();
     if (row == null) return;
-    final stored = qsoFromRow(row);
-    final refusal = WritePolicy.forQso(operation: await _operationFor(stored.operationUuid), ourCall: stored.operationUuid.isEmpty ? stored.ourCall : '');
+    if (AppClock.instance.isTravelling) {
+      final stored = qsoFromRow(row);
+      final refusal = WritePolicy.forQso(operation: await _operationFor(stored.operationUuid), ourCall: stored.operationUuid.isEmpty ? stored.ourCall : '');
+      if (refusal != null) throw refusal;
+    }
+    final member = await memberAccessFor(db, row.operation);
+    final moving = into != null && into.operationUuid != row.operation;
+    final destination = moving ? await _refuseNewQso(into.operationUuid, ourCall: into.ourCall, eventKinds: [into.eventKind]) : null;
+    if (member == null && destination == null) return;
+    var data = const <String, dynamic>{};
+    try {
+      if (jsonDecode(row.data) case final Map<String, dynamic> decoded) data = decoded;
+    } on FormatException {
+      // Judged as the owner's contact, with no kind.
+    }
+    final stored = Qso(uuid: uuid, operationUuid: row.operation, data: data);
+    for (final kind in {stored.eventKind, ?into?.eventKind}) {
+      final refusal =
+          WritePolicy.forMemberContact(member, eventKind: kind, createdBy: createdByOf(data), isNew: false) ??
+          WritePolicy.forMemberContact(destination, eventKind: kind, createdBy: createdByOf(data), isNew: false);
+      if (refusal != null) throw refusal;
+    }
+  }
+
+  /// Whether [_refuseStoredQso] can refuse anything on this device: a write
+  /// of many contacts asks once, rather than reading each row and its
+  /// operation's membership on a device travelling nowhere and a member of
+  /// nothing.
+  Future<bool> _storedRowsGated() async => AppClock.instance.isTravelling || await _memberOfAny();
+
+  Future<bool> _memberOfAny() async =>
+      (await (db.select(db.sharedOperations)
+                ..where((s) => s.role.equals('member'))
+                ..limit(1))
+              .get())
+          .isNotEmpty;
+
+  /// The uuids of [rows] this device's membership forbids it to change:
+  /// another device's contact where it logs, any contact where it may write
+  /// nothing. A write that merely enriches contacts it matched (an import, a
+  /// pull) leaves these alone rather than have the whole write refused.
+  /// Travel is not judged here: it refuses the write itself.
+  Future<Set<String>> unchangeableHere(Iterable<Qso> rows) async {
+    if (!await _memberOfAny()) return const {};
+    final members = <String, MemberAccess?>{};
+    final unchangeable = <String>{};
+    for (final row in rows) {
+      if (!members.containsKey(row.operationUuid)) members[row.operationUuid] = await memberAccessFor(db, row.operationUuid);
+      final member = members[row.operationUuid];
+      if (WritePolicy.forMemberContact(member, eventKind: row.eventKind, createdBy: createdByOf(row.data), isNew: false) != null) unchangeable.add(row.uuid);
+    }
+    return unchangeable;
+  }
+
+  /// Throws [WriteRefused] if this device may not write every contact of
+  /// [operationUuid] at once, as purging the operation does: the owner's
+  /// alone in a shared operation, and nobody's while travelling over a real
+  /// one.
+  Future<void> _refuseWholeLog(String operationUuid) async {
+    await _refuseNewQso(operationUuid);
+    final refusal = WritePolicy.forMemberOperation(await memberAccessFor(db, operationUuid), owner: true);
     if (refusal != null) throw refusal;
   }
 
@@ -235,7 +309,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     data = withQsoOrigin(withImportedIdsSent(data), origin, atMillis: data['updatedAtMillis'] as int);
 
     var qso = Qso(uuid: data['uuid'] as String, operationUuid: operationUuid, data: data);
-    await _refuseNewQso(operationUuid, ourCall: qso.ourCall);
+    await _refuseNewQso(operationUuid, ourCall: qso.ourCall, eventKinds: [qso.eventKind]);
 
     await db.transaction(() async {
       // Serial numbers are allocated HERE — once, at commit, atomically with
@@ -372,7 +446,14 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     // operation, and letting individual test-called records through would
     // land them inside a real operation, where nothing can find them again:
     // every cleanup path this feature relies on works per operation.
-    await _refuseNewQso(operationUuid);
+    await _refuseNewQso(
+      operationUuid,
+      eventKinds: [for (final data in inserts) Qso(uuid: '', operationUuid: '', data: data).eventKind],
+    );
+    // Each update judged on its stored row, which may sit in another
+    // operation than the batch's by now: a read per row that only a
+    // member's device, or a travelling one, pays.
+    if (await _storedRowsGated()) await Future.forEach(updates, (qso) => _refuseStoredQso(qso.uuid, into: qso));
     final by = await makerStampFor(db, operationUuid);
 
     final toInsert = <Qso>[];
@@ -586,7 +667,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// it an [operatorEdit] is [editorSource]'s and any other write adds no
   /// entry. The stored history is kept either way.
   Future<void> update(Qso qso, {Qso? basedOn, bool operatorEdit = true, QsoChangeSource? source}) async {
-    await _refuseStoredQso(qso.uuid);
+    await _refuseStoredQso(qso.uuid, into: qso);
     final changeSource = source ?? (operatorEdit ? await editorSource?.call(qso.operationUuid) : null);
     var by = await makerStampFor(db, qso.operationUuid);
     var stamped = _restamped(qso, by, createdBy: createdByOf(qso.data));
@@ -647,18 +728,26 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
       final qso = Qso(uuid: row.uuid, operationUuid: row.operation, data: jsonDecode(row.data) as Map<String, dynamic>, deleted: row.deleted);
       if (qso.isEvent || qso.serialConflict || !request.includes(qso)) continue;
       if (request.serialOn(qso) != number) continue;
-      await update(
-        Qso(
-          uuid: qso.uuid,
-          operationUuid: qso.operationUuid,
-          data: {...qso.data, Qso.serialConflictKey: true},
-          deleted: qso.deleted,
-          scoreCache: qso.scoreCache,
-        ),
-        // Another position's report, not this operator's edit: a sent log
-        // walked back to `completed` by it is a revision nobody here made.
-        operatorEdit: false,
-      );
+      try {
+        await update(
+          Qso(
+            uuid: qso.uuid,
+            operationUuid: qso.operationUuid,
+            data: {...qso.data, Qso.serialConflictKey: true},
+            deleted: qso.deleted,
+            scoreCache: qso.scoreCache,
+          ),
+          // Another position's report, not this operator's edit: a sent log
+          // walked back to `completed` by it is a revision nobody here made.
+          operatorEdit: false,
+        );
+      } on WriteRefused catch (refusal) {
+        // Nobody here asked for it: a member's device that may not change
+        // the contact leaves it to one that may (shared-operations.md §6.2).
+        // Travel is the operator's own doing, and reaches them.
+        if (refusal.kind == WriteRefusalKind.travel) rethrow;
+        DevLog.instance.log('serial', {'conflict': 'skipped', 'qso': qso.uuid, 'refused': refusal.kind.name});
+      }
       return;
     }
   }
@@ -906,8 +995,13 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
       }),
     );
 
+    final member = await memberAccessFor(db, operationUuid);
     var written = false;
     for (final (i, row) in rows.indexed) {
+      // Nobody asked for this rewrite: a row a member's device may not
+      // change, the end of the log below owner, is left to one that may,
+      // rather than refusing the save that set the pass off.
+      if (WritePolicy.forMemberContact(member, eventKind: row.eventKind, createdBy: createdByOf(row.data), isNew: false) != null) continue;
       final event = row.event ?? const <String, dynamic>{};
       final stored = (event['operation'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
       final rowOverride = row.uuid == latest.uuid ? override : stored;
@@ -984,7 +1078,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// ([withTransferRecord]). Returns how many contacts were written.
   Future<int> writeTransfers(String key, Map<String, Map<String, dynamic>?> records, {Map<String, int?> sentFrom = const {}}) async {
     if (records.isEmpty) return 0;
-    await Future.forEach(records.keys, _refuseStoredQso);
+    if (await _storedRowsGated()) await Future.forEach(records.keys, _refuseStoredQso);
     final revision = realNowMillis();
     final footprint = <String, Set<String>>{};
     await db.transaction(() async {

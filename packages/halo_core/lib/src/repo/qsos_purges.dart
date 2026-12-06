@@ -82,7 +82,7 @@ extension QsosPurges on QsosRepository {
   /// unrecoverable by design, so touching every QSO row directly is safe:
   /// there's no "undelete" state left to lose track of.
   Future<void> purgeForOperation(String operationUuid) async {
-    await _refuseNewQso(operationUuid);
+    await _refuseWholeLog(operationUuid);
     await db.transaction(() async {
       final rows = await (db.select(db.qsos)..where((q) => q.operation.equals(operationUuid))).get();
       final by = await makerStampFor(db, operationUuid);

@@ -174,7 +174,7 @@ extension _CallInfo on _LoggingControlsState {
     // eventKind, e.g. "NOTE"/"BREAK") — "QSO" is wrong for a row that isn't one.
     final kind = widget.session.editingQso?.eventKind?.toUpperCase();
     return (refusal != null)
-        ? refusal.reason
+        ? writeRefusalText(refusal)
         : (kind != null)
         ? (deletedQso
               ? t.loggingControls.deletedEventWarning(kind: kind)

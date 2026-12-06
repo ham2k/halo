@@ -4177,6 +4177,16 @@
     "unexpected": "could not join: the sync server's answer was not understood",
     "noAccount": "turn on sync in settings to join a shared operation",
     "failed": "could not join: ${error}",
-    "unavailable": "could not reach the sync server to join"
+    "unavailable": "could not reach the sync server to join",
+    "refused": {
+      "title": "change not saved",
+      "sharingEnded": "this shared operation has ended. you can still read it, but not change it",
+      "notAdmitted": "this device is not taking part in this shared operation right now, so it cannot change it",
+      "noMaker": "turn on sync in settings to log into this shared operation",
+      "viewOnly": "you can view this shared operation, but not log into it",
+      "notOwnContact": "in this shared operation, you can change only the contacts this device logged",
+      "needsManage": "only the owner or a manager of this shared operation can change that",
+      "needsOwner": "only the owner of this shared operation can change that"
+    }
   }
 }

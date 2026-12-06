@@ -1669,6 +1669,7 @@ class _Translations$sharedOperations$qro extends Translations$sharedOperations$e
 	@override String get noAccount => 'TURN ON SYNC IN SETTINGS TO JOIN A SHARED OPERATION';
 	@override String failed({required Object error}) => 'COULD NOT JOIN: ${error}';
 	@override String get unavailable => 'COULD NOT REACH THE SYNC SERVER TO JOIN';
+	@override late final _Translations$sharedOperations$refused$qro refused = _Translations$sharedOperations$refused$qro._(_root);
 }
 
 // Path: common.list
@@ -4129,6 +4130,23 @@ class _Translations$keyboardShortcuts$platform$qro extends Translations$keyboard
 	@override String get windows => 'WINDOWS';
 	@override String get linux => 'LINUX';
 	@override String get android => 'ANDROID';
+}
+
+// Path: sharedOperations.refused
+class _Translations$sharedOperations$refused$qro extends Translations$sharedOperations$refused$en {
+	_Translations$sharedOperations$refused$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'CHANGE NOT SAVED';
+	@override String get sharingEnded => 'THIS SHARED OPERATION HAS ENDED. YOU CAN STILL READ IT, BUT NOT CHANGE IT';
+	@override String get notAdmitted => 'THIS DEVICE IS NOT TAKING PART IN THIS SHARED OPERATION RIGHT NOW, SO IT CANNOT CHANGE IT';
+	@override String get noMaker => 'TURN ON SYNC IN SETTINGS TO LOG INTO THIS SHARED OPERATION';
+	@override String get viewOnly => 'YOU CAN VIEW THIS SHARED OPERATION, BUT NOT LOG INTO IT';
+	@override String get notOwnContact => 'IN THIS SHARED OPERATION, YOU CAN CHANGE ONLY THE CONTACTS THIS DEVICE LOGGED';
+	@override String get needsManage => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN CHANGE THAT';
+	@override String get needsOwner => 'ONLY THE OWNER OF THIS SHARED OPERATION CAN CHANGE THAT';
 }
 
 // Path: home.logs.unreadable
@@ -9314,6 +9332,14 @@ extension on TranslationsQro {
 			'sharedOperations.noAccount' => 'TURN ON SYNC IN SETTINGS TO JOIN A SHARED OPERATION',
 			'sharedOperations.failed' => ({required Object error}) => 'COULD NOT JOIN: ${error}',
 			'sharedOperations.unavailable' => 'COULD NOT REACH THE SYNC SERVER TO JOIN',
+			'sharedOperations.refused.title' => 'CHANGE NOT SAVED',
+			'sharedOperations.refused.sharingEnded' => 'THIS SHARED OPERATION HAS ENDED. YOU CAN STILL READ IT, BUT NOT CHANGE IT',
+			'sharedOperations.refused.notAdmitted' => 'THIS DEVICE IS NOT TAKING PART IN THIS SHARED OPERATION RIGHT NOW, SO IT CANNOT CHANGE IT',
+			'sharedOperations.refused.noMaker' => 'TURN ON SYNC IN SETTINGS TO LOG INTO THIS SHARED OPERATION',
+			'sharedOperations.refused.viewOnly' => 'YOU CAN VIEW THIS SHARED OPERATION, BUT NOT LOG INTO IT',
+			'sharedOperations.refused.notOwnContact' => 'IN THIS SHARED OPERATION, YOU CAN CHANGE ONLY THE CONTACTS THIS DEVICE LOGGED',
+			'sharedOperations.refused.needsManage' => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN CHANGE THAT',
+			'sharedOperations.refused.needsOwner' => 'ONLY THE OWNER OF THIS SHARED OPERATION CAN CHANGE THAT',
 			_ => null,
 		};
 	}

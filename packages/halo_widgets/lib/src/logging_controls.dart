@@ -60,6 +60,7 @@ import 'logging_controls_refs.dart';
 import 'logging_controls_so2r.dart';
 import 'logging_controls_esm.dart';
 import 'logging_controls_metrics.dart';
+import 'write_refusal_text.dart';
 import 'logging_controls_spotting.dart';
 import 'logging_controls_time.dart';
 import 'logging_controls_types.dart';
@@ -412,13 +413,12 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
   /// read as the VFO does (a mode the VFO never named, a resolved sideband).
   Vfo? _composingStart;
 
-  /// Why this operation may not be written right now, or null when it may —
-  /// a travelled clock over a non-test operation today, a shared operation
-  /// this device only reads later (`WritePolicy`).
+  /// Why this operation, or the contact in hand, may not be written right
+  /// now, or null when it may ([LogHooks.writeRefusal]).
   ///
   /// Live rather than cached: the answer changes when the clock does, and
   /// `ClockTravel` is what rebuilds this widget when it happens.
-  WriteRefused? get _writeRefusal => WritePolicy.forOperation(widget.log.operation);
+  WriteRefused? get _writeRefusal => widget.log.writeRefusal(widget.session.editingQso);
 
   /// Travel started or ended, so whether this operation is writable may have
   /// changed. Guarded on `mounted` because `ClockTravel` is a process-wide

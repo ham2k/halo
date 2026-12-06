@@ -363,7 +363,7 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
       String withProgress(String failed) =>
           written > 0 ? '$failed\n\n${progressT.importingDetail(imported: formatNumber(written), total: formatNumber(plan.importCount))}' : failed;
       _reportFailure(services, 'adifImport:write', e, stack, withProgress(t.failed(filename: filename, error: ErrorReportingService.messageOf(e))));
-      if (context.mounted) await _showNotice(context, withProgress(t.failed(filename: filename, error: e.toString())));
+      if (context.mounted) await _showNotice(context, withProgress(t.failed(filename: filename, error: ErrorReportingService.messageOf(e))));
       return;
     }
 
@@ -575,6 +575,7 @@ Future<AdifImportPlan> _planFor(
     operationUuid: operation.uuid,
     pinned: pins,
     unsent: loggerKeyUnsent(pins, outcome.records),
+    unchangeable: await unchangeableTargets(services.qsos, existing, pins),
   );
 }
 

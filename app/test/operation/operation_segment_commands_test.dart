@@ -10,6 +10,7 @@
 // EARLIER contact to the new one. `SegmentedOperation` is the judge here,
 // not the row contents.
 
+import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -348,6 +349,66 @@ void main() {
       expect(withDeleted.singleWhere((q) => q.uuid == pause.uuid).deleted, isTrue);
       expect((await services.operations.get(operation.uuid))!.status, OperationStatus.active);
     });
+  });
+
+  // Each command writes several rows: refused at the one it may not write,
+  // the rows before it would stay, and the timeline and the status disagree.
+  test('a manager\'s Finish, and a reopening of a finished log, are refused before anything is written, and a break is not', () async {
+    await mark('start');
+    services.db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+    await services.db
+        .into(services.db.sharedOperations)
+        .insert(
+          SharedOperationsCompanion.insert(
+            uuid: operation.uuid,
+            role: 'member',
+            state: 'shared',
+            learnedFrom: 'lofi',
+            level: const Value('manage'),
+            status: const Value('active'),
+          ),
+        );
+    Future<List<String?>> kinds() async => eventRows(await rows()).map((q) => q.eventKind).toList();
+    final refusedAsOwners = throwsA(isA<WriteRefused>().having((r) => r.kind, 'kind', WriteRefusalKind.needsOwner));
+
+    // A restart from another device, after everything: the Finish drops it
+    // before writing its own row, so a check made only at that row leaves
+    // the restart gone and the log still open.
+    final start = eventRows(await rows()).singleWhere((q) => q.eventKind == 'start');
+    await services.qsos.mergeFromSync([
+      {
+        ...start.data,
+        'uuid': 'back',
+        'operation': operation.uuid,
+        'startAtMillis': nowMillis() + 500,
+        'their': {'call': 'RESTART'},
+        'event': {'event': 'restart'},
+        'updatedAtMillis': 1000,
+      },
+    ]);
+    await expectLater(mark('stop'), refusedAsOwners);
+    expect(await kinds(), ['start', 'restart']);
+
+    await (services.db.update(
+      services.db.sharedOperations,
+    )..where((s) => s.uuid.equals(operation.uuid))).write(const SharedOperationsCompanion(role: Value('owner')));
+    await mark('stop');
+    // A contact after the finish, as sync delivers one, so the restart is a
+    // row of its own rather than the finish taken back.
+    await services.qsos.mergeFromSync([
+      {'uuid': 'late', 'operation': operation.uuid, 'band': '3cm', 'startAtMillis': nowMillis() + 1000, 'updatedAtMillis': 1000},
+    ]);
+    await (services.db.update(
+      services.db.sharedOperations,
+    )..where((s) => s.uuid.equals(operation.uuid))).write(const SharedOperationsCompanion(role: Value('member')));
+    await expectLater(mark('restart'), refusedAsOwners);
+    expect(await kinds(), ['start', 'stop']);
+    expect((await services.operations.get(operation.uuid))!.status, OperationStatus.completed);
+
+    // A break moves no status, so it is a manager's on a finished log too.
+    await mark('break');
+    expect(await kinds(), ['start', 'stop', 'break']);
+    expect((await services.operations.get(operation.uuid))!.status, OperationStatus.completed);
   });
 
   test('an unrecognized kind names the real fault instead of borrowing the no-operation message', () async {

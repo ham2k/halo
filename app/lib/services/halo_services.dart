@@ -1812,13 +1812,7 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
     if (multiIdentifier != null && multiIdentifier != multiIdentifierFor(operation)) {
       await operations.updateLocalData(operation.uuid, {multiIdentifierKey: multiIdentifier});
     }
-    if (operatorCall != null) {
-      final key = operatorCallKeyFor(multiIdentifier ?? multiIdentifierFor(operation));
-      final seatOperatorCall = (asQsonString(operation.data[key]) ?? '').trim();
-      if (operatorCall != seatOperatorCall) {
-        await operations.saveData(Operation(uuid: operation.uuid, data: {...operation.data, key: operatorCall}));
-      }
-    }
+    if (operatorCall != null) await operations.setOperatorCall(operation.uuid, operatorCall, position: multiIdentifier);
     return null;
   }
 

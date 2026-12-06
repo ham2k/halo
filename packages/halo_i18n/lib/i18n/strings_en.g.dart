@@ -3718,6 +3718,8 @@ class Translations$sharedOperations$en {
 
 	/// en: 'Could not reach the sync server to join'
 	String get unavailable => 'Could not reach the sync server to join';
+
+	late final Translations$sharedOperations$refused$en refused = Translations$sharedOperations$refused$en.internal(_root);
 }
 
 // Path: common.list
@@ -9384,6 +9386,39 @@ class Translations$keyboardShortcuts$platform$en {
 
 	/// en: 'Android'
 	String get android => 'Android';
+}
+
+// Path: sharedOperations.refused
+class Translations$sharedOperations$refused$en {
+	Translations$sharedOperations$refused$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Change not saved'
+	String get title => 'Change not saved';
+
+	/// en: 'This shared operation has ended. You can still read it, but not change it'
+	String get sharingEnded => 'This shared operation has ended. You can still read it, but not change it';
+
+	/// en: 'This device is not taking part in this shared operation right now, so it cannot change it'
+	String get notAdmitted => 'This device is not taking part in this shared operation right now, so it cannot change it';
+
+	/// en: 'Turn on sync in Settings to log into this shared operation'
+	String get noMaker => 'Turn on sync in Settings to log into this shared operation';
+
+	/// en: 'You can view this shared operation, but not log into it'
+	String get viewOnly => 'You can view this shared operation, but not log into it';
+
+	/// en: 'In this shared operation, you can change only the contacts this device logged'
+	String get notOwnContact => 'In this shared operation, you can change only the contacts this device logged';
+
+	/// en: 'Only the owner or a manager of this shared operation can change that'
+	String get needsManage => 'Only the owner or a manager of this shared operation can change that';
+
+	/// en: 'Only the owner of this shared operation can change that'
+	String get needsOwner => 'Only the owner of this shared operation can change that';
 }
 
 // Path: home.logs.unreadable
@@ -16375,6 +16410,14 @@ extension on Translations {
 			'sharedOperations.noAccount' => 'Turn on sync in Settings to join a shared operation',
 			'sharedOperations.failed' => ({required Object error}) => 'Could not join: ${error}',
 			'sharedOperations.unavailable' => 'Could not reach the sync server to join',
+			'sharedOperations.refused.title' => 'Change not saved',
+			'sharedOperations.refused.sharingEnded' => 'This shared operation has ended. You can still read it, but not change it',
+			'sharedOperations.refused.notAdmitted' => 'This device is not taking part in this shared operation right now, so it cannot change it',
+			'sharedOperations.refused.noMaker' => 'Turn on sync in Settings to log into this shared operation',
+			'sharedOperations.refused.viewOnly' => 'You can view this shared operation, but not log into it',
+			'sharedOperations.refused.notOwnContact' => 'In this shared operation, you can change only the contacts this device logged',
+			'sharedOperations.refused.needsManage' => 'Only the owner or a manager of this shared operation can change that',
+			'sharedOperations.refused.needsOwner' => 'Only the owner of this shared operation can change that',
 			_ => null,
 		};
 	}

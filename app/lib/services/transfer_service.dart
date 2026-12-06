@@ -694,8 +694,24 @@ class TransferService {
       for (final qso in await qsos.forOperation('', includeDeleted: true))
         if (!qso.isEvent && qso.ourCall.toUpperCase() == stationCall.trim().toUpperCase()) qso,
     ],
-    LogPushScope(:final stationCall) => await qsos.forOurCall(stationCall, includeDeleted: true),
+    LogPushScope(:final stationCall) => await _pushableHere(await qsos.forOurCall(stationCall, includeDeleted: true)),
   });
+
+  /// [contacts] without those of a shared operation this device may not
+  /// push ([push] refuses it as an [OperationPushScope]): sent, they would be
+  /// refused at the write-back, with the service already holding them.
+  Future<List<Qso>> _pushableHere(List<Qso> contacts) async {
+    final refused = <String>{
+      for (final uuid in {for (final qso in contacts) qso.operationUuid})
+        if (WritePolicy.forMemberOperation(await memberAccessFor(operations.db, uuid)) != null) uuid,
+    };
+    return refused.isEmpty
+        ? contacts
+        : [
+            for (final qso in contacts)
+              if (!refused.contains(qso.operationUuid)) qso,
+          ];
+  }
 
   /// [contacts] with each tombstone's records for an id a live contact also
   /// holds there left out. That contact is the service's record now (a
@@ -746,9 +762,12 @@ class TransferService {
     if (destination == null) throw StateError('"${row.service}" names no destination to push to');
     // Refused before anything is sent: refused at the write-back instead, the
     // service would hold contacts with no id saved here, and the next push
-    // would make copies.
+    // would make copies. A shared operation is pushed from its owner's and
+    // managers' devices only: the push writes its summary to the operation
+    // record, and a member's partial copy of the log is a partial upload.
     final refusal = switch (scope) {
-      OperationPushScope(:final operation) => WritePolicy.forQso(operation: operation),
+      OperationPushScope(:final operation) =>
+        WritePolicy.forQso(operation: operation) ?? WritePolicy.forMemberOperation(await memberAccessFor(operations.db, operation.uuid)),
       ChasingPushScope(:final stationCall) => WritePolicy.forQso(operation: null, ourCall: stationCall),
       LogPushScope(:final stationCall) => WritePolicy.forQso(operation: null, ourCall: stationCall ?? ''),
     };

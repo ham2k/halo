@@ -1541,5 +1541,49 @@ void main() {
 
       expect(enabledFields(tester), greaterThan(0));
     });
+
+    // A member's device (shared-operations.md §6.2): the repositories refuse
+    // what its level may not write, and the panel must not let it be typed.
+    testWidgets('a shared operation this device only views', (tester) async {
+      await tester.pumpWidget(
+        host(
+          log: baseLog().copyWith(
+            member: const MemberAccess(level: 'watch', deviceTag: 'mine'),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(enabledFields(tester), 0);
+      expect(find.text('You can view this shared operation, but not log into it'), findsOneWidget);
+    });
+
+    testWidgets('a logger\'s new contact, but not a contact another device logged', (tester) async {
+      const logger = MemberAccess(level: 'log', deviceTag: 'mine');
+      final theirs = Qso(
+        uuid: 'q1',
+        operationUuid: operation.uuid,
+        data: {
+          'their': {'call': 'W1AW'},
+          'startAtMillis': 1000000,
+          'freq': 7100,
+          'mode': 'SSB',
+          'createdBy': 'theirs',
+        },
+      );
+      await tester.pumpWidget(host(log: baseLog().copyWith(member: logger)));
+      await tester.pump();
+      expect(enabledFields(tester), greaterThan(0));
+
+      await tester.pumpWidget(
+        host(
+          log: baseLog().copyWith(member: logger),
+          session: LoggingSession(editingQso: theirs),
+        ),
+      );
+      await tester.pump();
+      expect(enabledFields(tester), 0);
+      expect(find.text('In this shared operation, you can change only the contacts this device logged'), findsOneWidget);
+    });
   });
 }

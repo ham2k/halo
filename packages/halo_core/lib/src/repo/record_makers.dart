@@ -15,6 +15,7 @@ import 'package:crypto/crypto.dart';
 import '../dev_log.dart';
 import '../db/database.dart';
 import '../models/qson_values.dart';
+import 'write_policy.dart';
 
 /// This device as a maker: its device tag and its account's tag (§1). Null,
 /// from [HaLoDatabase.recordMaker], on a device signed in to no account,
@@ -36,29 +37,59 @@ typedef MakerStamp = ({RecordMaker maker, String level});
 
 /// The stamp this device puts on what it writes in operation [operationUuid],
 /// or null when it is signed in to no account. The level is its own member
-/// row's where it is a member; everywhere else this device writes as the
-/// owner, since an operation it holds no membership in is its account's own.
-/// A member row's level holds only while the row is active and the sharing
-/// live (§4.3): a request still waiting, a device removed, one that left,
-/// and every member once the sharing ends write as `watch`, the level that
-/// may change nothing. Receivers judge a change by this level alone.
+/// row's where it is a member ([memberAccessOf]); everywhere else this device
+/// writes as the owner, since an operation it holds no membership in is its
+/// account's own. Receivers judge a change by this level alone.
 Future<MakerStamp?> makerStampFor(HaLoDatabase db, String operationUuid) async {
   final maker = db.recordMaker?.call();
   if (maker == null) return null;
-  if (operationUuid.isEmpty) return (maker: maker, level: 'owner');
-  final membership = await (db.select(db.sharedOperations)..where((s) => s.uuid.equals(operationUuid))).getSingleOrNull();
-  if (membership == null || membership.role != 'member') return (maker: maker, level: 'owner');
-  final holds = membership.status == 'active' && !membership.removed && membership.state == 'shared';
-  return (maker: maker, level: holds ? (membership.level ?? 'watch') : 'watch');
+  final member = memberAccessOf(await _membershipOf(db, operationUuid), maker);
+  return (maker: maker, level: member?.level ?? 'owner');
 }
 
-const _levels = ['watch', 'log', 'edit', 'manage', 'owner'];
+/// What this device may write in operation [operationUuid] as a member of it
+/// (§6.2), or null when it is not one.
+Future<MemberAccess?> memberAccessFor(HaLoDatabase db, String operationUuid) async =>
+    memberAccessOf(await _membershipOf(db, operationUuid), db.recordMaker?.call());
+
+/// [memberAccessFor] for the stored row [membership] and this device's
+/// [maker]. A member row's level holds only while the row is active and the
+/// sharing live (§4.3): a request still waiting, a device removed, one that
+/// left, and every member once the sharing ends write nothing, and are
+/// stamped `watch`, the level that may change nothing. A member device with
+/// no maker writes nothing either: what it wrote would carry no `changedBy`,
+/// which every receiver reads as the owner's.
+MemberAccess? memberAccessOf(SharedOperationRow? membership, RecordMaker? maker) {
+  if (membership == null || membership.role != 'member') return null;
+  final blocked = membership.state != 'shared'
+      ? WriteRefusalKind.sharingEnded
+      : membership.status != 'active' || membership.removed
+      ? WriteRefusalKind.notAdmitted
+      : maker == null
+      ? WriteRefusalKind.noMaker
+      : null;
+  // A level this build does not know writes nothing: read as `log`, it
+  // would write what LoFi then refuses.
+  final level = membership.level;
+  return MemberAccess(
+    level: blocked == null && level != null && _memberLevels.contains(level) ? level : 'watch',
+    deviceTag: maker?.deviceTag,
+    blocked: blocked,
+  );
+}
+
+Future<SharedOperationRow?> _membershipOf(HaLoDatabase db, String operationUuid) async {
+  if (operationUuid.isEmpty) return null;
+  return (db.select(db.sharedOperations)..where((s) => s.uuid.equals(operationUuid))).getSingleOrNull();
+}
+
+const _memberLevels = {'watch', 'log', 'edit', 'manage'};
 
 /// The lower of two stamps' levels: a contact moved between operations is a
 /// change to both, held to the level this device has in each.
 MakerStamp? lowerStamp(MakerStamp? a, MakerStamp? b) {
   if (a == null || b == null) return a ?? b;
-  return _levels.indexOf(a.level) <= _levels.indexOf(b.level) ? a : b;
+  return accessLevels.indexOf(a.level) <= accessLevels.indexOf(b.level) ? a : b;
 }
 
 /// [data] as this device's version of the record, stamped [at]:

@@ -24,6 +24,8 @@ import 'dart:io' show FileSystemException, OSError;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show WriteRefused, WriteRefusalKind;
+import 'package:halo_i18n/halo_i18n.dart' show t;
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException, HookTimeoutException;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -476,6 +478,27 @@ void main() {
         expect(notice.actions.map((a) => a.label), contains('Copy details'), reason: 'the trace is what a support request needs');
         expect(backend.exceptions, hasLength(1), reason: 'telling the operator is not a reason to keep the backend from the failure');
       }, backend: backend);
+    });
+
+    // halo_core cannot word a shared operation's refusal, so its message is
+    // the log line's; a caller's "Could not save: …" around it, beside the
+    // refusal's own notice, shows the operator that line, twice.
+    test("a refused write shows its own reason, in place of the caller's notice", () async {
+      await withErrorHooks(() async {
+        final statusBar = await attachedStatusBar();
+        const refusal = WriteRefused('Refused in a shared operation: needsManage', kind: WriteRefusalKind.needsManage);
+        expect(ErrorReportingService.messageOf(refusal), t.sharedOperations.refused.needsManage);
+
+        ErrorReportingService.report(
+          refusal,
+          StackTrace.current,
+          notice: ErrorNotice(statusBar, key: 'test:failed', title: "Couldn't save"),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(statusBar.activeNotices.map((n) => n.key), isNot(contains('test:failed')));
+        expect(statusBar.activeNotices.singleWhere((n) => n.key == 'write-policy:refused').text, t.sharedOperations.refused.needsManage);
+      });
     });
 
     test("the caller's notice stays in history across a restart, unlike the generic one", () async {

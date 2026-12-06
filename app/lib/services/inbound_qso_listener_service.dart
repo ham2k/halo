@@ -558,14 +558,17 @@ class InboundQsoListenerService extends ChangeNotifier {
         // up. Nothing re-drives the backlog on its own: a later datagram
         // carries only its own row, so the panel is the recovery path.
         //
-        // Logged rather than reported: the refusal notice says "add /T or
-        // /TEST to the station callsign", which is advice for someone who just
-        // typed a contact, not for a program that sent one.
+        // A travelled clock's refusal is logged rather than reported: its
+        // notice says "add /T or /TEST to the station callsign", which is
+        // advice for someone who just typed a contact, not for a program that
+        // sent one. A shared operation's says why this device cannot log
+        // there, which is the one thing the waiting count does not.
         final Qso qso;
         try {
           qso = await qsos.add(operation?.uuid ?? operationUuid, data, origin: QsoChangeSource(row.source));
         } on WriteRefused catch (refusal) {
           debugPrint('[inbound-qso] refused into $operationUuid, left pending: $refusal');
+          if (refusal.kind != WriteRefusalKind.travel) ErrorReportingService.noticeWriteRefused(refusal);
           break;
         }
         added.add(qso);

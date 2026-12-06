@@ -56,7 +56,7 @@ export 'src/peer/peer_session.dart';
 export 'src/peer/peer_trust.dart';
 export 'src/repo/claims_repository.dart';
 export 'src/repo/review_sets_repository.dart';
-export 'src/repo/record_makers.dart' show RecordMaker, accountTagOf, deviceTagOf;
+export 'src/repo/record_makers.dart' show RecordMaker, accountTagOf, createdByOf, deviceTagOf, memberAccessFor, memberAccessOf;
 export 'src/repo/shared_operations_repository.dart';
 export 'src/repo/imports_repository.dart';
 export 'src/imports/logger_ids.dart';

@@ -76,7 +76,7 @@ mixin _LogsAdifDrop on State<LogsView> {
       isAdif = await fileLooksLikeAdif(file);
     } catch (e, stack) {
       ErrorReportingService.report(e, stack, context: 'logsImport:sniff', told: mounted);
-      if (mounted) await _showAdifNotice(failed(filename: file.name, error: e.toString()));
+      if (mounted) await _showAdifNotice(failed(filename: file.name, error: ErrorReportingService.messageOf(e)));
       return;
     }
     if (!mounted) return;
@@ -334,14 +334,16 @@ mixin _LogsAdifDrop on State<LogsView> {
       // does — dropping these silently degrades a ref-hook failure into a
       // clean-looking import with no references, indistinguishable from a
       // file that genuinely had none.
+      final pinned = {...keyPins, ...match.pinned};
       plan = await planAdifImportPaced(
         filename: file.name,
         records: records,
         existing: existing,
         deleted: deleted,
         unusable: triage.unusable,
-        pinned: {...keyPins, ...match.pinned},
+        pinned: pinned,
         unsent: {...loggerKeyUnsent(keyPins, records), ...match.unsent},
+        unchangeable: await unchangeableTargets(widget.services.qsos, existing, pinned),
         failedHooks: hookOutcome.failedHooks,
         recordsUnreachable: hookOutcome.recordsUnreachable,
         recordsWithFailedHooks: hookOutcome.recordsWithFailedHooks,
@@ -351,7 +353,7 @@ mixin _LogsAdifDrop on State<LogsView> {
       progress.finish(_AdifStep.checking);
     } catch (e, stack) {
       ErrorReportingService.report(e, stack, context: 'logsAdifImport', told: true);
-      await failWith(t.failed(filename: file.name, error: e.toString()));
+      await failWith(t.failed(filename: file.name, error: ErrorReportingService.messageOf(e)));
       return;
     }
     if (!mounted) {
@@ -575,9 +577,9 @@ mixin _LogsAdifDrop on State<LogsView> {
       // whole.
       await failWith(
         written > 0
-            ? '${t.failed(filename: file.name, error: e.toString())}\n\n'
+            ? '${t.failed(filename: file.name, error: ErrorReportingService.messageOf(e))}\n\n'
                   '${importT.importingDetail(imported: formatNumber(written), total: formatNumber(totalPlanned))}'
-            : t.failed(filename: file.name, error: e.toString()),
+            : t.failed(filename: file.name, error: ErrorReportingService.messageOf(e)),
       );
       return;
     }

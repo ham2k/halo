@@ -9,6 +9,8 @@ import '../models/operation_station_calls.dart';
 import '../models/qson_values.dart';
 import '../models/segments.dart';
 import 'qsos_repository.dart';
+import 'record_makers.dart';
+import 'write_policy.dart';
 
 extension QsosStationCalls on QsosRepository {
   /// Seals the station call of every segment row of [operationUuid]
@@ -18,8 +20,11 @@ extension QsosStationCalls on QsosRepository {
   /// Runs before anything reads the rows against the new shape: a row naming
   /// its call alone would otherwise read the others off it.
   Future<int> sealSegmentStationCalls(String operationUuid) async {
+    final member = await memberAccessFor(db, operationUuid);
     var written = 0;
     for (final row in await eventsForOperation(operationUuid)) {
+      // As [QsosRepository.restampSegments] leaves them: nobody asked.
+      if (WritePolicy.forMemberContact(member, eventKind: row.eventKind, createdBy: createdByOf(row.data), isNew: false) != null) continue;
       final event = row.event ?? const <String, dynamic>{};
       if (event['operation'] case final Map<String, dynamic> override) {
         final sealed = withCallsSealed(override);
@@ -97,6 +102,11 @@ extension QsosStationCalls on QsosRepository {
   /// [operationData] as it stands BEFORE the list changes. Returns how many
   /// were written.
   Future<int> freezeStationCalls(String operationUuid, Map<String, dynamic> operationData) async {
+    // The contacts' half of a change to the operation record, which goes
+    // first: refused only at the record, an editor's device would have
+    // rewritten every contact for a change that never lands (§6.2).
+    final refusal = WritePolicy.forMemberOperation(await memberAccessFor(db, operationUuid));
+    if (refusal != null) throw refusal;
     final log = await forOperation(operationUuid);
     final updates = freezeStationCallsUpdates(operationData, log);
     if (updates.isEmpty) return 0;

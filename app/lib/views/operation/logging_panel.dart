@@ -42,6 +42,7 @@ import 'operation_lifecycle_presentation.dart';
 import 'respot_countdown.dart';
 
 part 'logging_panel_so2r.dart';
+part 'logging_panel_membership.dart';
 part 'logging_panel_styles.dart';
 
 /// Builds the QSO list's day-header/event-row vocabulary for the active
@@ -256,7 +257,7 @@ class LoggingPanel extends StatefulWidget {
   State<LoggingPanel> createState() => _LoggingPanelState();
 }
 
-class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _LoggingPanelStyles {
+class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _LoggingPanelStyles, _LoggingPanelMembership {
   @override
   Qso? _selectedQso;
 
@@ -1061,6 +1062,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         },
         onWriteError: (error, stack, {required context, required told}) => ErrorReportingService.report(error, stack, context: context, told: told),
         operationsRepository: widget.services.operations,
+        member: _member,
         serialNumbers: widget.serialNumbers ?? (so2r == null ? null : _setSerials.forSet(radio)),
         onLogged: (qso) {
           // Event rows (NOTE/TODO/SOLAR/WEATHER annotations, operation
@@ -1331,7 +1333,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
     // calls could answer it either side of a minute boundary. None when chasing: no operation of its own.
     final lifecycle = widget.scope == LoggingScope.chase
         ? null
-        : operationLifecycleSpec(context, widget.services, widget.operation, loggedAtMillis: _loggedAtMillis);
+        : operationLifecycleSpec(context, widget.services, widget.operation, loggedAtMillis: _loggedAtMillis, quiet: _member?.atLeast('manage') ?? true);
     // Cached by `ScoringService.rescoreOperation` into `Operation.localData`
     // (never synced — DESIGN.md §4); absent until the first rescore lands.
     final scoring = widget.operation.localData['scoring'] as Map<String, dynamic>?;

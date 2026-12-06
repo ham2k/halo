@@ -18,6 +18,7 @@
 // already has.
 
 import 'models.dart';
+import 'qson_values.dart';
 
 /// The seven states, as stored in `operation.data['status']` and mirrored to
 /// the `status` column.
@@ -94,7 +95,11 @@ const operationArchiveAfterProcessed = Duration(days: 7);
 ///   Without this the operation is stranded — those two states are otherwise
 ///   terminal, and nothing else would ever move it.
 /// - [OperationStatus.active] falls to [OperationStatus.paused] after
-///   [operationPauseAfterSilence] with nothing logged.
+///   [operationPauseAfterSilence] with nothing logged, unless the operation is
+///   shared: the silence one device sees says nothing about the others, and
+///   a paused shared log locks out every logger who may not reopen it
+///   (shared-operations.md §6.2). A shared operation's contacts derive
+///   `active` for the same reason, however old the newest is.
 /// - [OperationStatus.processed] falls to [OperationStatus.archived] after
 ///   [operationArchiveAfterProcessed].
 ///
@@ -114,6 +119,7 @@ String? sweptStatusFor(Operation operation, {required int nowMillis}) {
     case OperationStatus.ready:
       if (operation.qsoCount > 0) return _derivedStatusFor(operation, nowMillis: nowMillis);
     case OperationStatus.active:
+      if (_isShared(operation)) return null;
       final since = operationLastActivityMillis(operation);
       if (since != null && nowMillis - since >= operationPauseAfterSilence.inMilliseconds) {
         return OperationStatus.paused;
@@ -127,6 +133,10 @@ String? sweptStatusFor(Operation operation, {required int nowMillis}) {
   return null;
 }
 
+/// Whether [operation] is shared now: the silence one device sees in it says
+/// nothing about the others, so it is never paused for one (§6.2).
+bool _isShared(Operation operation) => asQsonString(asQsonMap(operation.data['sharing'])?['state']) == 'shared';
+
 /// What an operation that has never carried a status is worth calling now.
 ///
 /// Never [OperationStatus.completed] or later: those are claims about the
@@ -138,6 +148,7 @@ String _derivedStatusFor(Operation operation, {required int nowMillis}) {
     // and a pre-lifecycle operation carrying references had it accepted.
     return operation.refs.isEmpty ? OperationStatus.fresh : OperationStatus.ready;
   }
+  if (_isShared(operation)) return OperationStatus.active;
   // The last contact alone: a `new` or `ready` stamp records when the log was
   // created or set up — an import's creation is today, whatever its contacts
   // say — and is no sign of anyone at the radio.

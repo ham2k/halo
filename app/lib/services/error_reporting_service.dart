@@ -38,6 +38,7 @@ import 'package:flutter/widgets.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException;
 import 'package:halo_i18n/halo_i18n.dart';
+import 'package:halo_widgets/halo_widgets.dart' show writeRefusalText;
 
 import '../config/version.dart' show Edition, kEdition;
 import 'cat/computer_voice_keyer.dart' show VoiceAudioFailure;
@@ -113,6 +114,8 @@ class ErrorReportingService {
   /// caller already told the operator its own way (a snackbar). Either one
   /// keeps the generic [notify] notice off this error: it would say strictly
   /// less, on top. Neither changes the upload, which is the policy's alone.
+  /// A refused write shows [noticeWriteRefused] instead of [notice]: the
+  /// refusal's own words are the whole of what the operator can act on.
   ///
   /// A failure is uploaded once, however many catches report it on its way
   /// up: a catch that reports and rethrows, under one that reports what
@@ -124,7 +127,7 @@ class ErrorReportingService {
     if (notice != null || told) _mark(_told, error);
     _upload(error, stackTrace, context: context);
     // After the upload, so a notice that cannot be shown never costs it.
-    if (notice != null) _showErrorNotice(notice, error, stackTrace);
+    if (notice != null && error is! WriteRefused) _showErrorNotice(notice, error, stackTrace);
   }
 
   static void _upload(Object error, StackTrace? stackTrace, {String? context}) {
@@ -341,7 +344,15 @@ class ErrorReportingService {
       return;
     }
     scheduleMicrotask(() {
-      statusBar.showNotice(key: 'write-policy:refused', icon: 'clock-alert', title: 'Change not saved', text: refusal.reason, persist: false);
+      // Travel's notice stays in its developer-mode English, title included.
+      final travel = refusal.kind == WriteRefusalKind.travel;
+      statusBar.showNotice(
+        key: 'write-policy:refused',
+        icon: travel ? 'clock-alert' : 'lock-outline',
+        title: travel ? 'Change not saved' : t.sharedOperations.refused.title,
+        text: writeRefusalText(refusal),
+        persist: false,
+      );
     });
   }
 
@@ -455,6 +466,7 @@ class ErrorReportingService {
   /// the system's own reason ("No space left on device"), not the path and
   /// errno around it.
   static String messageOf(Object error) {
+    if (error is WriteRefused) return writeRefusalText(error);
     if (error is ExtensionHostException) return error.message;
     if (error is VoiceAudioFailure) return error.detail;
     if (error is FileSystemException) {

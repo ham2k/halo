@@ -4,6 +4,7 @@
 // The logging panel's half of the operation lifecycle: which logs it offers
 // one for, and what it counts as the operator being at the radio.
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,5 +84,31 @@ void main() {
     await tester.pumpWidget(panel(operation, qsos!));
     await tester.pump();
     expect(find.textContaining('Paused for'), findsOneWidget);
+  });
+
+  // Its Continue writes a restart, which a member below manage may not: the
+  // row would lock with nothing the operator could do to open it again.
+  testWidgets('a quiet log is no pause to a member below manage', (tester) async {
+    db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+    final operation = await tester.runAsync(() async {
+      final created = await services.operations.create(stationCall: 'N0CALL');
+      await services.operations.setStatus(created.uuid, OperationStatus.active, atMillis: nowMillis() - 3 * _hour);
+      await SharedOperationsRepository(db).put(
+        SharedOperationsCompanion.insert(
+          uuid: created.uuid,
+          role: 'member',
+          state: 'shared',
+          learnedFrom: 'lofi',
+          level: const Value('log'),
+          status: const Value('active'),
+        ),
+      );
+      return (await services.operations.get(created.uuid))!;
+    });
+
+    await tester.pumpWidget(panel(operation!, const []));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    expect(find.textContaining('Paused for'), findsNothing);
   });
 }

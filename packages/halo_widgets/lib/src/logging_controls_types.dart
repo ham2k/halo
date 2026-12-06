@@ -179,6 +179,7 @@ class LogHooks {
     this.decorateQsoBeforeSave,
     this.onWriteError,
     this.operationsRepository,
+    this.member,
   });
 
   final Operation operation;
@@ -239,6 +240,21 @@ class LogHooks {
   /// calls. Null leaves the control showing them without changing them.
   final OperationsRepository? operationsRepository;
 
+  /// What this device may write in [operation] as a member of it
+  /// (docs/design/shared-operations.md §6.2), null where it is none.
+  final MemberAccess? member;
+
+  /// Why the panel may not write right now, with [editing] loaded or a new
+  /// contact composed, or null when it may: a travelled clock over a
+  /// non-test operation, or a shared operation this device may not log into,
+  /// or whose contact in hand it may not change. The repositories judge the
+  /// write again; this is what locks the panel before the operator types.
+  WriteRefused? writeRefusal(Qso? editing) =>
+      WritePolicy.forOperation(operation) ??
+      (editing == null
+          ? WritePolicy.forMember(member)
+          : WritePolicy.forMemberContact(member, eventKind: editing.eventKind, createdBy: createdByOf(editing.data), isNew: false));
+
   /// The log with some of it replaced — what a caller holding one of these
   /// writes to vary a field instead of restating the rest. A null argument
   /// keeps what is here, so nothing can be cleared through it. Offered for
@@ -259,6 +275,7 @@ class LogHooks {
     Future<Map<String, dynamic>> Function(Map<String, dynamic> qso, Map<String, dynamic> operation)? decorateQsoBeforeSave,
     WriteErrorHandler? onWriteError,
     OperationsRepository? operationsRepository,
+    MemberAccess? member,
   }) => LogHooks(
     operation: operation ?? this.operation,
     qsosRepository: qsosRepository ?? this.qsosRepository,
@@ -272,6 +289,7 @@ class LogHooks {
     decorateQsoBeforeSave: decorateQsoBeforeSave ?? this.decorateQsoBeforeSave,
     onWriteError: onWriteError ?? this.onWriteError,
     operationsRepository: operationsRepository ?? this.operationsRepository,
+    member: member ?? this.member,
   );
 }
 

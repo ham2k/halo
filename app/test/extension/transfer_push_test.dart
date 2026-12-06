@@ -8,6 +8,7 @@
 // longer has; and a hook pushing to a service it does not declare would overwrite
 // another extension's records.
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -634,6 +635,28 @@ void main() {
       expect(row.due.singleWhere((s) => s.key == 'updates').deletes.map((q) => q.uuid), [second.uuid], reason: 'the service still holds it');
     }, timeout: const Timeout(Duration(seconds: 90)));
 
+    // Sent, they would be refused at the write-back with the service already
+    // holding them, and the next push would send them again as copies.
+    test('the Logs scope leaves out a shared operation this device may not push', () async {
+      await logUnder(operation.uuid, 'N0DEV', 'W1AW');
+      final loose = await logUnder('', 'N0DEV', 'W3AW');
+      await services.db
+          .into(services.db.sharedOperations)
+          .insert(
+            SharedOperationsCompanion.insert(
+              uuid: operation.uuid,
+              role: 'member',
+              state: 'shared',
+              learnedFrom: 'lofi',
+              level: const Value('log'),
+              status: const Value('active'),
+            ),
+          );
+
+      final row = rowFor(await services.transfers.servicesFor(const LogPushScope('N0DEV')), 'N0DEV');
+      expect(row.due.singleWhere((s) => s.key == 'new').contacts.map((q) => q.uuid), [loose.uuid]);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+
     test('a purged contact the service holds is still owed its delete from the Logs view', () async {
       // Purged test contacts stay as tombstones until sync carries them; the
       // operation and Chasing scopes send their deletes, and a Logs push that
@@ -726,6 +749,28 @@ void main() {
     AppClock.instance.travel(delta: const Duration(days: 1));
     addTearDown(AppClock.instance.reset);
     await expectLater(push(offered), throwsA(isA<WriteRefused>()));
+    expect(await lastSent(), isNull);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  // A push writes its summary to the operation record, a manager's to write,
+  // and a member's copy of the log may lack what the others logged
+  // (shared-operations.md §6.2).
+  test('a shared operation is pushed from its owner\'s and managers\' devices only', () async {
+    await log('W1AW');
+    final offered = (await suggestion('new'))!;
+    await services.db
+        .into(services.db.sharedOperations)
+        .insert(
+          SharedOperationsCompanion.insert(
+            uuid: operation.uuid,
+            role: 'member',
+            state: 'shared',
+            learnedFrom: 'lofi',
+            level: const Value('edit'),
+            status: const Value('active'),
+          ),
+        );
+    await expectLater(push(offered), throwsA(isA<WriteRefused>().having((r) => r.kind, 'kind', WriteRefusalKind.needsManage)));
     expect(await lastSent(), isNull);
   }, timeout: const Timeout(Duration(seconds: 90)));
 

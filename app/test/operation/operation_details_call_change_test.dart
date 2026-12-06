@@ -11,6 +11,7 @@
 // asked, and must not reach contacts made from another operating position.
 
 import 'package:material_ui/material_ui.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 
@@ -353,6 +354,45 @@ void main() {
       final stored = (await storedContacts()).single;
       expect(stored.ourOperatorCall, 'KI2D');
       expect(stored.ourCall, 'N0DEV', reason: 'the station call was never edited');
+    });
+
+    // The contacts are written before the operation, and an editor may
+    // change every contact: checked only at the operation's save, the
+    // restamp lands and the operation never learns of it.
+    testWidgets('an editor of a shared operation restamps nothing, since the operation is not theirs to save', (tester) async {
+      await logContact('W1AW');
+      db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+      await SharedOperationsRepository(db).put(
+        SharedOperationsCompanion.insert(
+          uuid: operation.uuid,
+          role: 'member',
+          state: 'shared',
+          learnedFrom: 'lofi',
+          level: const Value('edit'),
+          status: const Value('active'),
+        ),
+      );
+      await openDialog(tester);
+      await tester.enterText(operatorField(), 'KI2D');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Checkbox));
+      await save(tester);
+
+      expect((await storedContacts()).single.ourOperatorCall, isNot('KI2D'));
+      expect((await operations.get(operation.uuid))!.data['operatorCall'], isNot('KI2D'));
+    });
+
+    // Left from when this device could not write the record, the device's
+    // own operator would outrank the one just saved to the seat.
+    testWidgets('an operator saved to the seat drops the one this device kept for itself', (tester) async {
+      await operations.updateLocalData(operation.uuid, {ownOperatorCallKey: 'K1ABC'});
+      operation = (await operations.get(operation.uuid))!;
+      await openDialog(tester);
+      await tester.enterText(operatorField(), 'W2XYZ');
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      expect(operatorCallFor((await operations.get(operation.uuid))!), 'W2XYZ');
     });
 
     testWidgets('an emptied operator field offers no restamp at all', (tester) async {

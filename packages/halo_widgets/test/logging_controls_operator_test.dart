@@ -10,6 +10,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
@@ -418,6 +419,65 @@ void main() {
       reason: '"Could not save" would read as the contact not logged',
     );
     expect(chip('2 calls'), findsOneWidget, reason: 'back to what the operation says');
+  });
+
+  // A member below manage may not write the operation: written there, the
+  // operator is refused, and the contacts keep the one who handed over.
+  testWidgets('a member of a shared operation names their own operator, on this device', (tester) async {
+    await saved(tester, {'operatorCall': 'N0DEV'});
+    db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+    await tester.runAsync(
+      () => SharedOperationsRepository(db).put(
+        SharedOperationsCompanion.insert(
+          uuid: operation.uuid,
+          role: 'member',
+          state: 'shared',
+          learnedFrom: 'lofi',
+          level: const Value('log'),
+          status: const Value('active'),
+        ),
+      ),
+    );
+    final reports = <String>[];
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          rebuild = setState;
+          return host(
+            log: LogHooks(
+              operation: operation,
+              qsosRepository: qsos,
+              operationsRepository: operations,
+              onWriteError: (e, _, {required context, required told}) => reports.add(context),
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pump();
+    await openControl(tester, MdiIcons.account);
+    await tester.enterText(find.widgetWithText(TextField, 'Operator'), 'k1abc');
+    await tester.pump();
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    final op = await stored(tester, (op) => operatorCallFor(op) == 'K1ABC');
+    expect(op.data['operatorCall'], 'N0DEV', reason: 'the record is not this device\'s to write');
+    expect(reports, isEmpty);
+
+    // No newer record comes back to settle what was typed: held past the
+    // operation naming it, it would outrank the OPERATOR command below.
+    rebuild(() => operation = op);
+    await tester.pump();
+    await tester.runAsync(() => operations.setOperatorCall(operation.uuid, 'W2XYZ'));
+    final next = (await current(tester))!;
+    rebuild(() => operation = next);
+    await tester.pump();
+    expect(chip('W2XYZ'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect((await waitForQsos(tester, 1)).single.ourOperatorCall, isNot('K1ABC'), reason: 'the operator is the operation\'s to stamp now');
   });
 
   testWidgets('a tap changes only the off-list, never the station call as stored', (tester) async {

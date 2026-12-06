@@ -6,6 +6,8 @@
 
 import '../models/follow_gps.dart';
 import 'qsos_repository.dart';
+import 'record_makers.dart';
+import 'write_policy.dart';
 
 extension QsosFreezeLocations on QsosRepository {
   /// Stamps every contact of [operationUuid] that records no place of its
@@ -18,6 +20,11 @@ extension QsosFreezeLocations on QsosRepository {
   /// and after — reopening a processed operation over it would mark uploads
   /// stale that are not.
   Future<int> freezeLocations(String operationUuid, Map<String, dynamic> operationData) async {
+    // The contacts' half of a change to the operation record, which goes
+    // first: refused only at the record, an editor's device would have
+    // rewritten every contact for a change that never lands (§6.2).
+    final refusal = WritePolicy.forMemberOperation(await memberAccessFor(db, operationUuid));
+    if (refusal != null) throw refusal;
     final log = await forOperation(operationUuid);
     final updates = freezeLocationsUpdates(operationData, log);
     if (updates.isEmpty) return 0;

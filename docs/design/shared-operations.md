@@ -738,7 +738,32 @@ cannot reopen it. A shared operation pauses only when the owner or a manager
 pauses it, and a member below `manage` then sees the lifecycle read without the
 reopen-by-typing (§7.5). `WriteRefused` exists to reach an operator who asked
 for something. Raising it from a background pass would surface an error nobody
-caused.
+caused. The same goes for the app's other writes of its own on a member's device:
+following GPS moves the operation only where the device may change its record,
+a serial another position reports as taken is marked only on a contact the
+device may change, and a manager's save restates the operation on every segment
+row but the end of the log.
+
+The logging panel locks where the gate would refuse: on a member's device that
+may write nothing, and, at `log`, on a contact another device created. It says
+why in place of the contact's details, as it does for a travelled clock.
+Uploads to a confirmation service are refused before anything is sent below
+`manage`: the upload writes its record to the operation, and a member's copy of
+the log may lack what the others logged. An upload of a callsign's whole log
+leaves those operations out. A lifecycle command is judged before its first row,
+since each writes several, and so is the operation details dialog, which writes
+the contacts before the operation. An import, or a pull from a service, that
+matches a contact the device may not change counts it as already logged and
+merges nothing into it, rather than have the whole file refused. A contact
+another program sends into an operation the device may not log into stays
+waiting, with the reason as a notice.
+
+A member's own operator call is the one write to the operation a member below
+`manage` still makes, since naming who is at its own key is any logger's to
+do. Written to its seat in the record, LoFi would refuse it, so it stays on
+the device (`localData.ownOperatorCall`), where it outranks the seat. The other
+devices learn it from the contacts it logs, which carry `our.operatorCall`. A
+device that may write the record writes the seat and drops its own word.
 
 ### 6.3 Sync
 

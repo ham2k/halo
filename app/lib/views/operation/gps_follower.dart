@@ -141,6 +141,9 @@ class GpsFollower {
       // pinned to where the operation is now.
       final before = await services.operations.get(uuid);
       if (!stillToMove(before)) return;
+      // A background write, skipped rather than refused where this device
+      // may not move the operation (shared-operations.md §6.2).
+      if (WritePolicy.forMemberOperation(await memberAccessFor(services.db, uuid)) != null) return;
       await services.qsos.freezeLocations(uuid, before!.data);
       // Read again for the save: freezing a long log takes a while, and an
       // edit saved meanwhile — the setup sheet closing, a sync from another

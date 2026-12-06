@@ -153,6 +153,9 @@ class OperatorControlModel extends ChangeNotifier with PanelModel {
 
   /// Drops what is pending once the operation has caught up with it.
   void _settle() {
+    // An operator kept on this device brings no newer record back, and
+    // needs none: the operation naming it is the whole of the catching up.
+    if (_inFlight == 0 && _typedOperator != null && _typedOperator == operatorCallFor(config().operation).toUpperCase()) _typedOperator = null;
     final landed = _landedAt;
     if (_inFlight > 0 || landed == null || (config().operation.updatedAtMillis ?? 0) < landed) return;
     _pendingOff = null;
@@ -284,7 +287,7 @@ class OperatorControlModel extends ChangeNotifier with PanelModel {
       if (typed == operatorCallFor(config().operation).toUpperCase()) {
         _typedOperator = null;
       } else if (config().operations != null) {
-        unawaited(_save((data) => {...data, operatorCallKeyFor(multiIdentifierFor(config().operation)): typed}));
+        unawaited(_saveOperator(typed));
       }
     }
     if (typed == null || _editing) operatorController.text = _operatorCall;
@@ -330,26 +333,48 @@ class OperatorControlModel extends ChangeNotifier with PanelModel {
     final operations = config.operations;
     if (operations == null) return Future.value();
     final uuid = config.operation.uuid;
+    return _enqueue(config, () async {
+      final operation = await operations.get(uuid);
+      // Gone — purged, or deleted on another device: nothing to write, and
+      // nothing pending will ever be handed back to settle.
+      if (operation == null) {
+        _dropPending();
+        return;
+      }
+      final edited = edit({...operation.data});
+      if (edited == null) {
+        _dropPending();
+        return;
+      }
+      if (freeze) await config.qsos.freezeStationCalls(uuid, operation.data);
+      // Read before the save, which stamps the row at or after it: the
+      // operation the panel is handed back is ours once it is this new.
+      final savedFrom = realNowMillis();
+      await operations.saveData(Operation(uuid: uuid, data: edited));
+      _landedAt = savedFrom;
+    });
+  }
+
+  /// [typed] as this device's operator, queued like [_save]'s writes. Where
+  /// the operation's record is not this device's to write, it stays on the
+  /// device (`OperationsRepository.setOperatorCall`), and no new record comes
+  /// back to settle it: [_settle] lets it go once the operation names it.
+  Future<void> _saveOperator(String typed) {
+    final config = this.config();
+    final operations = config.operations;
+    if (operations == null) return Future.value();
+    final uuid = config.operation.uuid;
+    return _enqueue(config, () async {
+      final savedFrom = realNowMillis();
+      if (await operations.setOperatorCall(uuid, typed)) _landedAt = savedFrom;
+    });
+  }
+
+  /// Runs [body] after every write already queued, reporting its failure.
+  Future<void> _enqueue(OperatorControlConfig config, Future<void> Function() body) {
     Future<void> write() async {
       try {
-        final operation = await operations.get(uuid);
-        // Gone — purged, or deleted on another device: nothing to write, and
-        // nothing pending will ever be handed back to settle.
-        if (operation == null) {
-          _dropPending();
-          return;
-        }
-        final edited = edit({...operation.data});
-        if (edited == null) {
-          _dropPending();
-          return;
-        }
-        if (freeze) await config.qsos.freezeStationCalls(uuid, operation.data);
-        // Read before the save, which stamps the row at or after it: the
-        // operation the panel is handed back is ours once it is this new.
-        final savedFrom = realNowMillis();
-        await operations.saveData(Operation(uuid: uuid, data: edited));
-        _landedAt = savedFrom;
+        await body();
       } catch (e, stack) {
         _dropPending();
         // Reported whether or not the panel is still there: a write that
@@ -384,8 +409,7 @@ class OperatorControlModel extends ChangeNotifier with PanelModel {
   void dispose() {
     final typed = _typedOperator;
     if (typed != null && typed != operatorCallFor(config().operation).toUpperCase() && config().operations != null) {
-      final key = operatorCallKeyFor(multiIdentifierFor(config().operation));
-      unawaited(_save((data) => {...data, key: typed}));
+      unawaited(_saveOperator(typed));
     }
     focusNode
       ..removeListener(_onFocusChanged)

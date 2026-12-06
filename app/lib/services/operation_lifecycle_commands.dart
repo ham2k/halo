@@ -54,7 +54,7 @@ extension OperationLifecycleCommands on HaLoServices {
       if (outcome == null || !outcome.failed) return;
       failure = outcome.text;
     } on WriteRefused catch (refusal) {
-      failure = refusal.reason;
+      failure = writeRefusalText(refusal);
     } catch (error, stack) {
       ErrorReportingService.report(
         error,
@@ -106,6 +106,21 @@ extension OperationSegmentCommands on HaLoServices {
     final uuid = asQsonString(params['uuid']) ?? '';
     final operation = uuid.isEmpty ? null : await operations.get(uuid);
     if (operation == null) return (text: t.commands.noOperationOpen, failed: true);
+    // Judged before the first row: each command writes several, and one
+    // refused partway leaves the timeline and the status disagreeing. A
+    // break moves no status, and a start never reopens a log: on a finished
+    // one, both are a manager's as much as the owner's.
+    final refusal = WritePolicy.forMemberOperation(
+      await memberAccessFor(operations.db, uuid),
+      status: switch (kind) {
+        'stop' => OperationStatus.completed,
+        'pause' => OperationStatus.paused,
+        'restart' => OperationStatus.active,
+        _ => null,
+      },
+      from: operation.status,
+    );
+    if (refusal != null) throw refusal;
 
     // Event rows only: the whole log would be decoded to read a handful of
     // them, and the one thing needed from the contacts is the earliest time.

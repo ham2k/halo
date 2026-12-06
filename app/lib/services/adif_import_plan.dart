@@ -207,6 +207,10 @@ class AdifImportPlan {
 /// contact in the same file both match the same log entry, and
 /// `writeBatch` refuses a batch that names a row twice — rightly, since the
 /// second update would discard the first's merge.
+///
+/// A contact in [unchangeable] (`QsosRepository.unchangeableHere`) counts as
+/// already logged and takes no merge: another device's, in a shared
+/// operation ([unchangeableTargets]).
 AdifImportPlan planAdifImport({
   required String filename,
   required List<AdifRecord> records,
@@ -223,6 +227,7 @@ AdifImportPlan planAdifImport({
   String? operationUuid,
   Map<int, Qso> pinned = const {},
   Set<String> unsent = const {},
+  Set<String> unchangeable = const {},
 }) {
   late AdifImportPlan plan;
   for (final _ in _planning(
@@ -241,10 +246,17 @@ AdifImportPlan planAdifImport({
     operationUuid: operationUuid,
     pinned: pinned,
     unsent: unsent,
+    unchangeable: unchangeable,
     into: (made) => plan = made,
   )) {}
   return plan;
 }
+
+/// The contacts a plan over [existing] and [pinned] must leave unmerged on
+/// this device, for [planAdifImport]'s `unchangeable`. A pin reaches
+/// contacts [existing] does not hold, so both are asked.
+Future<Set<String>> unchangeableTargets(QsosRepository qsos, List<Qso> existing, Map<int, Qso> pinned) =>
+    qsos.unchangeableHere([...existing, ...pinned.values]);
 
 /// [planAdifImport], pausing for frames as it goes and reporting how far
 /// along it is, from 0 to 1. A whole-log file matched against a log that
@@ -266,6 +278,7 @@ Future<AdifImportPlan> planAdifImportPaced({
   String? operationUuid,
   Map<int, Qso> pinned = const {},
   Set<String> unsent = const {},
+  Set<String> unchangeable = const {},
   void Function(double share)? onProgress,
 }) async {
   late AdifImportPlan plan;
@@ -286,6 +299,7 @@ Future<AdifImportPlan> planAdifImportPaced({
     operationUuid: operationUuid,
     pinned: pinned,
     unsent: unsent,
+    unchangeable: unchangeable,
     into: (made) => plan = made,
   )) {
     if (pace.due) {
@@ -315,6 +329,7 @@ Iterable<double> _planning({
   String? operationUuid,
   Map<int, Qso> pinned = const {},
   Set<String> unsent = const {},
+  Set<String> unchangeable = const {},
   required void Function(AdifImportPlan plan) into,
 }) sync* {
   // Split before anything else: a dateless record is not importable, and
@@ -445,6 +460,10 @@ Iterable<double> _planning({
     yield 0.5 + folded / byExisting.length / 2;
     folded++;
     final target = byUuid[entry.key]!;
+    // Already logged, so never added again; but this device's membership
+    // forbids the change, and the file's copy is not worth refusing the
+    // whole import over.
+    if (unchangeable.contains(target.uuid)) continue;
     var data = target.data;
     // In the order the parser handed them over — by time — each later record
     // taking precedence over what came before, the same rule that governs the

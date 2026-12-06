@@ -300,7 +300,11 @@ class OperationsRepository {
         }
       }
       if (followRefs) locationFollowsRefs(existing?.data, data);
-      final refusal = WritePolicy.forOperation(existing) ?? WritePolicy.forOperationStayingTest(Operation(uuid: operation.uuid, data: data));
+      final status = asQsonString(data['status']);
+      final refusal =
+          WritePolicy.forOperation(existing) ??
+          WritePolicy.forOperationStayingTest(Operation(uuid: operation.uuid, data: data)) ??
+          WritePolicy.forMemberOperation(await memberAccessFor(db, operation.uuid), status: status == existing?.status ? null : status, from: existing?.status);
       if (refusal != null) throw refusal;
       var companion = OperationsCompanion(
         data: Value(encodeOperationData(data, 'operations:saveData')),
@@ -425,6 +429,9 @@ class OperationsRepository {
       }
       return null;
     }
+    // The owner's devices infer a shared operation's status; a member's
+    // would only read its own partial log (shared-operations.md §6.2).
+    if (await _onMemberDevice(uuid)) return null;
     final refusal = WritePolicy.forOperation(operation);
     if (refusal != null) throw refusal;
     final data = _withStatus(operation.data, next.status, atMillis: next.atMillis);
@@ -465,9 +472,9 @@ class OperationsRepository {
   /// sweep; a log already closed it only edits.
   ///
   /// LOCAL writes only — a contact that arrives by sync or from a peer never
-  /// reaches this. shared-operations.md §6.2 moves this write off a member's
-  /// device onto the owner's, which then has to follow the contacts it
-  /// RECEIVES as well; nothing does that yet.
+  /// reaches this. On a member's device it writes nothing: these are the
+  /// owner's device's to make (shared-operations.md §6.2), which then has to
+  /// follow the contacts it RECEIVES as well; nothing does that yet.
   ///
   /// An EDIT to a `processed` or `archived` operation reverts it to
   /// `completed`, and no further: the state is a claim about the log's
@@ -502,11 +509,11 @@ class OperationsRepository {
     if (status != null && status.isNotEmpty && !statusIsKnown(status)) return;
 
     if (isNewContact && !bulk) {
-      if (status != OperationStatus.active) await setStatus(operationUuid, OperationStatus.active);
+      if (status != OperationStatus.active && !await _onMemberDevice(operationUuid)) await setStatus(operationUuid, OperationStatus.active);
       return;
     }
     if (isNewContact && !_closedStatuses.contains(status)) {
-      if (status != OperationStatus.active) {
+      if (status != OperationStatus.active && !await _onMemberDevice(operationUuid)) {
         // Stamped from the contacts, not the clock: stamped `now`, last
         // year's log would read as active for the next twelve hours. The
         // caller's time wins over the column: a chunked import has not
@@ -515,10 +522,15 @@ class OperationsRepository {
       }
       return;
     }
-    if (status == OperationStatus.processed || status == OperationStatus.archived) {
+    if ((status == OperationStatus.processed || status == OperationStatus.archived) && !await _onMemberDevice(operationUuid)) {
       await setStatus(operationUuid, OperationStatus.completed, restamp: false);
     }
   }
+
+  /// Whether this device is a member of operation [uuid], where the
+  /// lifecycle writes the app makes on its own are skipped, never refused
+  /// (shared-operations.md §6.2): a refusal is for an operator who asked.
+  Future<bool> _onMemberDevice(String uuid) async => await memberAccessFor(db, uuid) != null;
 
   /// The operations a lifecycle sweep might have something to say about:
   /// those with no status yet (everything written by a build without the
@@ -594,9 +606,13 @@ class OperationsRepository {
   /// week later with nothing in it. Judged on the STORED status, in one
   /// transaction with the write, because the caller's copy can predate the
   /// first contact.
+  ///
+  /// Never on a member's device: the promotion is the owner's (§2), and an
+  /// export from a manager's goes out without it.
   Future<Operation?> markExported(String uuid) => db.transaction(() async {
     final status = (await get(uuid))?.status;
     if (status != OperationStatus.active && !_closedStatuses.contains(status)) return null;
+    if (await _onMemberDevice(uuid)) return null;
     return setStatus(uuid, OperationStatus.processed, evenIfUnchanged: true);
   });
 
@@ -626,7 +642,7 @@ class OperationsRepository {
     final now = realNowMillis();
     final operation = await get(uuid);
     if (operation == null || !operation.deleted || operation.purged) return false;
-    final refusal = WritePolicy.forOperation(operation);
+    final refusal = WritePolicy.forOperation(operation) ?? WritePolicy.forMemberOperation(await memberAccessFor(db, uuid), owner: true);
     if (refusal != null) throw refusal;
     await (db.update(db.operations)..where((op) => op.uuid.equals(uuid))).write(
       OperationsCompanion(
@@ -666,8 +682,9 @@ class OperationsRepository {
     final operation = await get(uuid);
     // Deleting a real operation is a write to real data like any other, so it
     // is refused while travelling. The Test Operation purge flow is unaffected
-    // — everything it touches is test data by definition.
-    final refusal = WritePolicy.forOperation(operation);
+    // — everything it touches is test data by definition. Deleting a shared
+    // operation is its owner's alone (shared-operations.md §2).
+    final refusal = WritePolicy.forOperation(operation) ?? WritePolicy.forMemberOperation(await memberAccessFor(db, uuid), owner: true);
     if (refusal != null) throw refusal;
     var companion = OperationsCompanion(
       deleted: const Value(true),
@@ -1227,6 +1244,30 @@ class OperationsRepository {
     purged: row.purged,
     localData: row.localData == null ? const {} : jsonDecode(row.localData!) as Map<String, dynamic>,
   );
+
+  /// Names [operatorCall] as who is at this device's key in [uuid] — at
+  /// [position], this device's own when null — and returns whether the
+  /// operation's record was written.
+  ///
+  /// The record's seat slot holds it wherever this device may write the
+  /// record. A shared operation's member below `manage` may not, and LoFi
+  /// would refuse the change at the next sync, so there it stays on this
+  /// device ([ownOperatorCallKey]) (shared-operations.md §6.2).
+  Future<bool> setOperatorCall(String uuid, String operatorCall, {String? position}) async {
+    final operation = await get(uuid);
+    if (operation == null) return false;
+    if (WritePolicy.forMemberOperation(await memberAccessFor(db, uuid)) != null) {
+      if (asQsonString(operation.localData[ownOperatorCallKey]) != operatorCall) await updateLocalData(uuid, {ownOperatorCallKey: operatorCall});
+      return false;
+    }
+    if (operation.localData[ownOperatorCallKey] != null) await updateLocalData(uuid, {ownOperatorCallKey: null});
+    final key = operatorCallKeyFor(position ?? multiIdentifierFor(operation));
+    // An absent seat is not an empty one: blanked, it must still be written,
+    // or `operatorCallFor` reads the legacy local operator back.
+    if (operation.data.containsKey(key) && (asQsonString(operation.data[key]) ?? '').trim() == operatorCall) return false;
+    await saveData(Operation(uuid: uuid, data: {...operation.data, key: operatorCall}));
+    return true;
+  }
 
   /// Merges [patch] into this operation's device-local, never-synced state
   /// (e.g. `ScoringService` writing its `scoring` summary blob under that

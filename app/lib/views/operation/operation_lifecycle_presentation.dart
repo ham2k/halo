@@ -39,7 +39,12 @@ import 'operation_export_panel.dart';
 /// quiet and lock the row between entries. Held by the panel rather than
 /// written per contact, which would move the operation's revision and cost
 /// each contact a full rescore.
-OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoServices services, Operation operation, {int? loggedAtMillis}) {
+///
+/// [quiet] false leaves out the half-hour quiet read, for a shared
+/// operation's member below `manage`: the Continue it offers is not that
+/// device's to write, and the log is still `active` (shared-operations.md
+/// §7.5).
+OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoServices services, Operation operation, {int? loggedAtMillis, bool quiet = true}) {
   if (!services.settings.experimentEnabled('cycle') /* stored key, see experiments.yaml */ ) return null;
   final t = context.t.operation.lifecycle;
 
@@ -54,7 +59,7 @@ OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoService
 
   return OperationLifecycleSpec(
     status: operation.status,
-    lastActivityMillis: lastActivity,
+    lastActivityMillis: quiet ? lastActivity : null,
     statusAtMillis: operation.statusAtMillis,
     // A log sent or archived is still, to the operator at the panel, a
     // completed one: what was done with it afterwards is the exports' story.

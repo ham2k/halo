@@ -3,13 +3,46 @@
 //
 // The one place that decides whether the app may write to a record.
 //
-// One seam rather than a check at each write site. The travelled clock is the
-// only reason today and a shared operation this device may only read is the
-// next one — both answer the same question at the same moment, and a second
-// reason added at nine call sites is a reason that gets missed at one of them.
+// One seam rather than a check at each write site. The travelled clock and a
+// shared operation this device is a member of (docs/design/shared-operations.md
+// §6.2) answer the same question at the same moment, and a reason added at
+// nine call sites is a reason that gets missed at one of them.
 
 import '../app_clock.dart';
 import '../models/models.dart';
+import '../models/operation_lifecycle.dart' show OperationStatus;
+
+/// Why a write was refused.
+enum WriteRefusalKind {
+  /// The clock is travelled and the record is real data.
+  travel,
+
+  /// The shared operation's sharing has ended: a member's copy is read-only.
+  sharingEnded,
+
+  /// This device's membership is not active: a request still waiting, a
+  /// device removed, or one that left.
+  notAdmitted,
+
+  /// This device is signed in to no account, or its account data is not yet
+  /// the sync account's, so nothing it wrote would name its maker (§2), and
+  /// every receiver would take it for the owner's.
+  noMaker,
+
+  /// This device's level is `watch`.
+  viewOnly,
+
+  /// At `log`, a contact another device created.
+  notOwnContact,
+
+  /// A write the `manage` level holds: the operation record, its start,
+  /// pause, restart and break events, and the `active` and `paused` statuses.
+  needsManage,
+
+  /// A write only the owner makes: end events, the `completed`, `processed`
+  /// and `archived` statuses, and deleting the operation.
+  needsOwner,
+}
 
 /// Thrown when a write is refused.
 ///
@@ -17,13 +50,15 @@ import '../models/models.dart';
 /// operator. A write that quietly does nothing is the failure this exists to
 /// prevent, and the one a caller is most likely to write by accident.
 ///
-/// [reason] is operator-facing text. Travel requires developer mode, so it is
-/// plain English with no i18n catalog — the same call the DEVTT command's own
-/// notices make.
+/// [reason] is plain English with no i18n catalog. For [WriteRefusalKind.travel]
+/// it is what the operator reads: travel requires developer mode, the same
+/// call the DEVTT command's own notices make. Every other [kind] is worded by
+/// the app from its catalog, and [reason] is only what a log line says.
 class WriteRefused implements Exception {
   final String reason;
+  final WriteRefusalKind kind;
 
-  const WriteRefused(this.reason);
+  const WriteRefused(this.reason, {this.kind = WriteRefusalKind.travel});
 
   @override
   String toString() => reason;
@@ -45,6 +80,47 @@ String markedForTravel(String stationCall) {
   if (!AppClock.instance.isTravelling) return stationCall;
   return stationCall.split(',').map((part) => part.trim()).map((call) => isTestCall(call) ? call : '$call/TEST').join(', ');
 }
+
+/// What this device may write in a shared operation it is a member of
+/// (§6.2): its [level], and why it may write nothing at all when it may not
+/// ([blocked]). Null, where one is asked for, for every operation this device
+/// is not a member of: its account's own, shared or not, meet no refusal
+/// here.
+class MemberAccess {
+  const MemberAccess({required this.level, this.deviceTag, this.blocked});
+
+  /// `watch`, `log`, `edit` or `manage`; `watch` whenever [blocked] is set.
+  final String level;
+
+  /// This device's tag (§1), which a `log` member's own contacts carry as
+  /// their `createdBy`. Null while it has no maker.
+  final String? deviceTag;
+
+  /// [WriteRefusalKind.sharingEnded], [WriteRefusalKind.notAdmitted] or
+  /// [WriteRefusalKind.noMaker], or null when the level alone decides.
+  final WriteRefusalKind? blocked;
+
+  bool atLeast(String other) => accessLevels.indexOf(level) >= accessLevels.indexOf(other);
+
+  @override
+  bool operator ==(Object other) => other is MemberAccess && other.level == level && other.deviceTag == deviceTag && other.blocked == blocked;
+
+  @override
+  int get hashCode => Object.hash(level, deviceTag, blocked);
+}
+
+/// The levels a device writes at (§2), lowest first.
+const accessLevels = ['watch', 'log', 'edit', 'manage', 'owner'];
+
+/// The event kinds a manager writes (§2): those that run the operation.
+const _managedEvents = {'start', 'pause', 'restart', 'break'};
+
+/// The event kinds only the owner writes: the end of the log. `stop` is the
+/// name app-polo's rows, and so this app's, carry.
+const _ownedEvents = {'stop', 'end'};
+
+/// The statuses on the far side of the end event, the owner's to write.
+const _ownedStatuses = {OperationStatus.completed, OperationStatus.processed, OperationStatus.archived};
 
 /// Whether a record may be written right now.
 ///
@@ -108,6 +184,47 @@ class WritePolicy {
       'the operation would become unwritable. Run DEVTT to return to real time first.',
     );
   }
+
+  /// Refusal for any write at all by [member] (§6.2), or null when its level
+  /// allows some: what the logging panel locks on.
+  static WriteRefused? forMember(MemberAccess? member) {
+    if (member == null) return null;
+    final kind = member.blocked ?? (member.level == 'watch' ? WriteRefusalKind.viewOnly : null);
+    return kind == null ? null : _shared(kind);
+  }
+
+  /// Refusal for [member]'s write to a contact or event row, or null when it
+  /// may proceed. [eventKind] is the row's, null for a contact; [createdBy]
+  /// is the STORED row's creator, null for the owner's. [isNew] says the row
+  /// does not exist yet, which every level from `log` up may add, as long as
+  /// it is no event the level does not hold.
+  ///
+  /// A change to `createdBy` itself needs no rule here: every write keeps the
+  /// stored creator, whatever the edit carries (`stampedBy`).
+  static WriteRefused? forMemberContact(MemberAccess? member, {String? eventKind, String? createdBy, required bool isNew}) {
+    if (member == null) return null;
+    final refusal = forMember(member);
+    if (refusal != null) return refusal;
+    if (_ownedEvents.contains(eventKind)) return _shared(WriteRefusalKind.needsOwner);
+    if (_managedEvents.contains(eventKind)) return member.atLeast('manage') ? null : _shared(WriteRefusalKind.needsManage);
+    if (isNew || member.atLeast('edit')) return null;
+    return createdBy != null && createdBy == member.deviceTag ? null : _shared(WriteRefusalKind.notOwnContact);
+  }
+
+  /// Refusal for [member]'s write to the operation record, or null when it
+  /// may proceed. [status] is the status the write leaves, when it changes
+  /// one, and [from] the stored one it leaves: reopening a finished log is
+  /// the owner's, as finishing it is. [owner] marks a write only the owner
+  /// makes whatever it carries, as deleting the operation is.
+  static WriteRefused? forMemberOperation(MemberAccess? member, {String? status, String? from, bool owner = false}) {
+    if (member == null) return null;
+    final refusal = forMember(member);
+    if (refusal != null) return refusal;
+    if (owner || _ownedStatuses.contains(status) || (status != null && _ownedStatuses.contains(from))) return _shared(WriteRefusalKind.needsOwner);
+    return member.atLeast('manage') ? null : _shared(WriteRefusalKind.needsManage);
+  }
+
+  static WriteRefused _shared(WriteRefusalKind kind) => WriteRefused('Refused in a shared operation: ${kind.name}', kind: kind);
 
   static const _travelMessage =
       'The clock is time travelling, so only test operations and contacts can be changed. '

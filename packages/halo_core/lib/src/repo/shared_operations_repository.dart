@@ -22,6 +22,11 @@ class SharedOperationsRepository {
   /// list's Shared group (§7.4).
   Stream<List<SharedOperationRow>> watchShared() => db.select(db.sharedOperations).watch();
 
+  /// Fires after any write to the table, from this device or from sync: a
+  /// reader of one row [get]s it again. Table updates rather than a query
+  /// stream, whose close outlives its last listener on a timer.
+  Stream<void> get changes => db.tableUpdates(TableUpdateQuery.onTable(db.sharedOperations)).map((_) {});
+
   Future<SharedOperationRow?> get(String uuid) => (db.select(db.sharedOperations)..where((s) => s.uuid.equals(uuid))).getSingleOrNull();
 
   /// Records what this device is to operation [row.uuid]. The columns [row]

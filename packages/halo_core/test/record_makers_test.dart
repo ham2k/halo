@@ -13,6 +13,7 @@
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:halo_core/halo_core.dart';
+import 'package:halo_core/src/repo/record_makers.dart' show makerStampFor;
 import 'package:test/test.dart';
 
 const _me = (deviceTag: 'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1', accountTag: 'b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2');
@@ -104,7 +105,7 @@ void main() {
     expect(inserted['changedBy'], changedBy(inserted));
   });
 
-  test('a member writes at its own member row\'s level, and a request still waiting at watch', () async {
+  test('a member writes at its own member row\'s level, and a request still waiting is stamped at watch', () async {
     final operation = await operations.create(stationCall: 'W1AW');
     final shared = SharedOperationsRepository(db);
     await shared.put(
@@ -131,8 +132,9 @@ void main() {
         status: const Value('pending'),
       ),
     );
-    final waiting = await qsos.add(operation.uuid, {'band': '40m'});
-    expect((waiting.data['changedBy'] as Map)['level'], 'watch');
+    // It may write nothing (member_write_gate_test.dart), so the stamp is
+    // read as a write would take it.
+    expect((await makerStampFor(db, operation.uuid))?.level, 'watch');
   });
 
   test('bookkeeping that restamps a contact stamps its maker at the same moment', () async {
@@ -230,7 +232,9 @@ void main() {
           removed: Value(removed),
         ),
       );
-      return ((await qsos.add(operation.uuid, {'band': '20m'})).data['changedBy'] as Map)['level'] as String;
+      // The stamp a write would take: past the row's end, the gate refuses
+      // the write itself (member_write_gate_test.dart).
+      return (await makerStampFor(db, operation.uuid))!.level;
     }
 
     expect(await levelWith(), 'manage');

@@ -7,6 +7,7 @@
 // up to date at the destination and the next pull starting where it ended.
 
 import 'package:drift/native.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/config/experiments.dart';
@@ -124,7 +125,13 @@ void main() {
     ];
     file.tag(records);
     final existing = await services.qsos.contactsNear(contactLookups(records), window: qsoMergeWindow);
-    return (file, records, match, planAdifImport(filename: file.filename, records: records, existing: existing, pinned: match.pinned, unsent: match.unsent));
+    final unchangeable = await unchangeableTargets(services.qsos, existing, match.pinned);
+    return (
+      file,
+      records,
+      match,
+      planAdifImport(filename: file.filename, records: records, existing: existing, pinned: match.pinned, unsent: match.unsent, unchangeable: unchangeable),
+    );
   }
 
   Map<String, dynamic> mergeOf(AdifImportPlan plan, Qso qso) => plan.merges.singleWhere((merge) => merge.uuid == qso.uuid).data;
@@ -199,6 +206,48 @@ void main() {
 
     final record = transferRecordOf((await services.qsos.getMany([held.uuid])).single.data, row.recordKey);
     expect(record?['operationHash'], 'before the edit');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // Pinned by its id, the contact may lie far outside the window the file
+  // is matched in. Asked of the matches alone, the plan merges into another
+  // device's contact, the write is refused whole, and every later pull fails
+  // the same way.
+  test('a contact pinned by its id that this device may not change takes no merge', () async {
+    final row = (await services.transfers.pullRows()).single;
+    final shared = await services.operations.create(stationCall: 'N0DEV');
+    await services.db
+        .into(services.db.sharedOperations)
+        .insert(
+          SharedOperationsCompanion.insert(
+            uuid: shared.uuid,
+            role: 'member',
+            state: 'shared',
+            learnedFrom: 'lofi',
+            level: const Value('log'),
+            status: const Value('active'),
+          ),
+        );
+    await services.qsos.mergeFromSync([
+      {
+        'uuid': 'theirs',
+        'operation': shared.uuid,
+        'our': {'call': 'N0DEV'},
+        'their': {'call': 'W1AW'},
+        'band': '20m',
+        'mode': 'CW',
+        'startAtMillis': minutes(180),
+        qsoTransferKey: {
+          row.recordKey: {'key': 'echo', 'id': 'e1'},
+        },
+        'createdBy': 'c' * 32,
+        'updatedAtMillis': 1000,
+      },
+    ]);
+
+    final (_, _, match, plan) = await planPull();
+    expect(match.pinned.values.map((qso) => qso.uuid), contains('theirs'));
+    expect(plan.merges.map((merge) => merge.uuid), isNot(contains('theirs')));
+    expect(plan.additions.map((qso) => (qso['their'] as Map)['call']), isNot(contains('W1AW')), reason: 'already logged, never added again');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('once imported, what the service holds is up to date there, the rest still owes a push, and the next pull starts where this one ended', () async {

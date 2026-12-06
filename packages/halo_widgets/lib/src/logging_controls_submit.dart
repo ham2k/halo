@@ -261,8 +261,12 @@ extension _Submit on _LoggingControlsState {
     widget.log.onWriteError?.call(e, stack, context: context, told: mounted);
     if (!mounted) return;
     // A confirm-clear timer from an earlier command would wipe this message
-    // moments after it appears — the failure owns the slot now.
-    _command.showError(message ?? (delete ? t.loggingControls.deleteFailed(error: e) : t.loggingControls.saveFailed(error: e)));
+    // moments after it appears — the failure owns the slot now. A refusal
+    // is its reason alone: "Could not save" adds nothing the operator can
+    // act on.
+    _command.showError(
+      e is WriteRefused ? writeRefusalText(e) : message ?? (delete ? t.loggingControls.deleteFailed(error: e) : t.loggingControls.saveFailed(error: e)),
+    );
   }
 
   /// [focusCall] false leaves the focus alone when the entry is wiped after

@@ -145,6 +145,24 @@ void main() {
     });
   });
 
+  // Another device's contact in a shared operation: matched, so never added
+  // again as a duplicate, and merged into by nothing, since the write would
+  // be refused whole.
+  test('a contact this device may not change is already logged, and takes no merge', () {
+    final plan = planAdifImport(
+      filename: 'f.adi',
+      records: [
+        _record(_data(theirExtra: {'name': 'Hiram'})),
+      ],
+      existing: [_logged(_data())],
+      unchangeable: {'existing-1'},
+    );
+
+    expect(plan.additions, isEmpty);
+    expect(plan.merges, isEmpty);
+    expect(plan.alreadyLoggedCount, 1);
+  });
+
   group('a stacking set that could not be read', () {
     // A fold keeps ONE ref of any type not named in `multiRefTypes`, so an
     // unknown set drops the second park off a park-to-park contact. The plan

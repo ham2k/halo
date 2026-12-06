@@ -380,7 +380,7 @@ Future<Operation?> editOperationDetails(BuildContext context, HaLoServices servi
   // The position is the only device-local field here, so it alone rides the
   // guarded `updateLocalData` write below; the operator is the operation's
   // shared data, stored in the slot of the position being SAVED.
-  final localPatch = {if (newMultiIdentifier != multiIdentifier) multiIdentifierKey: newMultiIdentifier};
+  final localPatch = <String, dynamic>{if (newMultiIdentifier != multiIdentifier) multiIdentifierKey: newMultiIdentifier};
   // The operator FOLLOWS the position: changing the seat number moves whoever
   // the field names into the new seat, because the person at this key is the
   // same person who was at it a moment ago — they have said which seat they
@@ -401,6 +401,9 @@ Future<Operation?> editOperationDetails(BuildContext context, HaLoServices servi
   final writeOperator = newMultiIdentifier != multiIdentifier
       ? newOperatorCall.isNotEmpty
       : newOperatorCall != operatorCall || (newOperatorCall.isNotEmpty && seatOperatorCall.isEmpty);
+  // Written to the seat, the operator is the record's again: this device's
+  // own word, left from when it could not write the record, would outrank it.
+  if (writeOperator && operation.localData[ownOperatorCallKey] != null) localPatch[ownOperatorCallKey] = null;
   final updated = Operation(
     uuid: operation.uuid,
     data: {
@@ -453,6 +456,11 @@ Future<Operation?> editOperationDetails(BuildContext context, HaLoServices servi
     // Only the read and the write are guarded, as `adif_import_flow.dart`
     // guards its own: everything after is reporting, and reporting must never
     // be able to retract a committed fact.
+    //
+    // The operation's own write comes after the contacts', so one it would
+    // refuse is refused here first: the contacts alone would carry the edit.
+    final refusal = WritePolicy.forMemberOperation(await memberAccessFor(operations.db, operation.uuid));
+    if (refusal != null) throw refusal;
     final respread = await _stationCallRespread(qsos, operation, splitStationCalls(newStationCall));
     for (final qso in respread.updates) {
       // The row as read just now is the fresher base for a contact both
