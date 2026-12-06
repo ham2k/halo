@@ -459,6 +459,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
   int _focusRequest = 0;
 
   void _shown() {
+    widget.services.cat.chasingVisible = true;
     _focusRequest++;
     widget.services.track('screen_viewed', {'screen': 'chase'});
     _spotBoardView = widget.services.spotBoard.subscribe();
@@ -470,6 +471,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
   }
 
   void _hidden() {
+    widget.services.cat.chasingVisible = false;
     _spotBoardView?.cancel();
     _spotBoardView = null;
     WallClock.seconds.removeListener(_onTick);

@@ -1753,7 +1753,7 @@
       },
       "trackOpStyleDescription": {
         "never": "not tracking whether you run or search and pounce",
-        "keyer": "tracking once you key a message, or pick run or s&p yourself, in an operation",
+        "keyer": "tracking once you key a message or pick run or s&p while logging",
         "always": "tracking whether you run or search and pounce, and recording it on each contact"
       },
       "alwaysShowStyle": {

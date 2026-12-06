@@ -4850,7 +4850,7 @@ class _Translations$settings$logging$trackOpStyleDescription$qro extends Transla
 
 	// Translations
 	@override String get never => 'NOT TRACKING WHETHER YOU RUN OR SEARCH AND POUNCE';
-	@override String get keyer => 'TRACKING ONCE YOU KEY A MESSAGE, OR PICK RUN OR S&P YOURSELF, IN AN OPERATION';
+	@override String get keyer => 'TRACKING ONCE YOU KEY A MESSAGE OR PICK RUN OR S&P WHILE LOGGING';
 	@override String get always => 'TRACKING WHETHER YOU RUN OR SEARCH AND POUNCE, AND RECORDING IT ON EACH CONTACT';
 }
 
@@ -7229,7 +7229,7 @@ extension on TranslationsQro {
 			'settings.logging.trackOpStyle.keyer' => 'WHEN USING A KEYER',
 			'settings.logging.trackOpStyle.always' => 'ALWAYS',
 			'settings.logging.trackOpStyleDescription.never' => 'NOT TRACKING WHETHER YOU RUN OR SEARCH AND POUNCE',
-			'settings.logging.trackOpStyleDescription.keyer' => 'TRACKING ONCE YOU KEY A MESSAGE, OR PICK RUN OR S&P YOURSELF, IN AN OPERATION',
+			'settings.logging.trackOpStyleDescription.keyer' => 'TRACKING ONCE YOU KEY A MESSAGE OR PICK RUN OR S&P WHILE LOGGING',
 			'settings.logging.trackOpStyleDescription.always' => 'TRACKING WHETHER YOU RUN OR SEARCH AND POUNCE, AND RECORDING IT ON EACH CONTACT',
 			'settings.logging.alwaysShowStyle.title' => 'ALWAYS SHOW RUN/S&P INDICATOR',
 			'settings.logging.alwaysShowStyle.descriptionOn' => 'SHOW WHEN RUNNING OR S&P',

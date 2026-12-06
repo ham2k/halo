@@ -204,12 +204,11 @@ mixin _So2r on _KeyingSurface {
   /// area's pill. False, with nothing changed, while the styles are never
   /// tracked: a style nothing shows or records is no answer to the operator.
   ///
-  /// Under [OpStyleTracking.keyer] with no operation in front it is refused
-  /// too: nothing would track it, and the operation that starts tracking
-  /// next starts in S&P.
+  /// Under [OpStyleTracking.keyer] this needs an operation or Chasing in
+  /// front, so the style has a context in which to be tracked.
   bool setStyle(String radio, OperatingStyle style) {
     final tracking = _settings.opStyleTracking;
-    if (tracking == OpStyleTracking.never || (tracking == OpStyleTracking.keyer && _frontOperation == null)) return false;
+    if (tracking == OpStyleTracking.never || (tracking == OpStyleTracking.keyer && _styleContext == null)) return false;
     pickRunning(radio, style == OperatingStyle.run);
     return true;
   }
@@ -260,10 +259,25 @@ mixin _So2r on _KeyingSurface {
     });
   }
 
-  /// The operations, this session, where the operator keyed a message or
-  /// picked a style by hand. A self-spot is neither: an activator who only
-  /// spots is not tracked under [OpStyleTracking.keyer].
-  final _styleEngaged = <String>{};
+  /// Chasing has a logging surface without an operation UUID. Its context
+  /// is for style tracking alone. Peer keying still requires an operation.
+  static const _chaseStyleContext = Object();
+  bool _chasingVisible = false;
+  Object? get _styleContext => _frontOperation ?? (_chasingVisible ? _chaseStyleContext : null);
+
+  set chasingVisible(bool visible) {
+    if (visible == _chasingVisible) return;
+    _chasingVisible = visible;
+    // Chasing reports visibility during the widget lifecycle, as an
+    // OperationView does. Notify listeners after the tree can rebuild.
+    scheduleMicrotask(() {
+      if (!_disposed) _noteTracking();
+    });
+  }
+
+  /// The logging contexts, this session, where the operator keyed a message
+  /// or picked a style by hand. A self-spot alone starts no tracking.
+  final _styleEngaged = <Object>{};
 
   /// Whether the sets' styles are tracked now, per
   /// [SettingsService.opStyleTracking] — logging-fields.md § Operating
@@ -272,16 +286,16 @@ mixin _So2r on _KeyingSurface {
   bool get tracksStyle => switch (_settings.opStyleTracking) {
     OpStyleTracking.never => false,
     OpStyleTracking.always => true,
-    OpStyleTracking.keyer => _styleEngaged.contains(_frontOperation),
+    OpStyleTracking.keyer => _styleEngaged.contains(_styleContext),
   };
 
   /// The operator keyed, or set a style by hand: under
-  /// [OpStyleTracking.keyer], the operation in front is tracked from here on.
+  /// [OpStyleTracking.keyer], the current logging context is tracked from here on.
   @override
   void _engageStyle() {
-    final operation = _frontOperation;
-    if (operation == null || _settings.opStyleTracking != OpStyleTracking.keyer) return;
-    if (_styleEngaged.add(operation)) _noteTracking(fresh: true);
+    final context = _styleContext;
+    if (context == null || _settings.opStyleTracking != OpStyleTracking.keyer) return;
+    if (_styleEngaged.add(context)) _noteTracking(fresh: true);
   }
 
   /// The tracking setting as last seen: only its own change starts the
@@ -299,9 +313,8 @@ mixin _So2r on _KeyingSurface {
   bool _tracked = false;
 
   /// [tracksStyle] changing reaches [styleChanges]: what a contact records
-  /// and an extension reads changed with it. [fresh] is tracking started by
-  /// the operator — keying in an operation, or the setting — rather than an
-  /// operation already tracked coming back to the front, which keeps its
+  /// and an extension reads changed with it. [fresh] marks tracking started
+  /// by the operator. Returning to an already tracked view keeps the active
   /// style.
   void _noteTracking({bool fresh = false}) {
     final tracked = tracksStyle;
