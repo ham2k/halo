@@ -24,19 +24,3 @@ Future<String> sha256Hex(Uint8List bytes) async {
   sink.close();
   return digest.toString();
 }
-
-/// The SHA-256 of each of [parts], hex, in order. Pauses for the UI's frames,
-/// reporting [onProgress] in parts hashed.
-Future<List<String>> sha256HexEach(List<Uint8List> parts, {void Function(int done, int total)? onProgress}) async {
-  final pace = FrameYield();
-  final hashes = <String>[];
-  for (final part in parts) {
-    hashes.add(sha256.convert(part).toString());
-    if (pace.due) {
-      onProgress?.call(hashes.length, parts.length);
-      await pace.pause();
-    }
-  }
-  onProgress?.call(parts.length, parts.length);
-  return hashes;
-}

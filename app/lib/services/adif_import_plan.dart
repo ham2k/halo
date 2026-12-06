@@ -39,6 +39,11 @@ class AdifImportPlan {
   /// reading as though nothing in it was recognized at all.
   final int alreadyLoggedCount;
 
+  /// Records matching only a contact the operator deleted, or one in an
+  /// operation they deleted. Not imported: a re-import does not undo a
+  /// deletion (imports.md §7).
+  final int deletedCount;
+
   /// Records the parser could not accept as contacts: no callsign. Not
   /// imported.
   final List<AdifRecord> unusable;
@@ -119,9 +124,8 @@ class AdifImportPlan {
   final List<Map<String, dynamic>> hoistedOperationRefs;
 
   /// The contact each imported record becomes or matched, by
-  /// [AdifRecord.number] — an addition's uuid is assigned here, so a record
-  /// can name its contact before it is written (docs/design/imports.md §1).
-  /// Refused records are absent.
+  /// [AdifRecord.number] — an addition's uuid is assigned here. Refused
+  /// records, and those matching a deleted contact, are absent.
   final Map<int, String> qsoForRecord;
 
   const AdifImportPlan({
@@ -130,6 +134,7 @@ class AdifImportPlan {
     this.merges = const [],
     this.mergeBases = const {},
     this.alreadyLoggedCount = 0,
+    this.deletedCount = 0,
     this.unusable = const [],
     this.undated = const [],
     this.flagged = const [],
@@ -162,6 +167,11 @@ class AdifImportPlan {
 /// whichever operation it is in (imports.md §6), and excluding soft-deleted
 /// rows is what keeps a merge from landing inside a tombstone where the
 /// operator would never see it. A merge keeps its contact's operation.
+///
+/// [deleted] holds the hidden contacts near the records — deleted, or in a
+/// deleted operation, never purged (`QsosRepository.contactsNear` with
+/// `hidden`). A record matching none of [existing] but one of these is that
+/// contact, and is skipped ([AdifImportPlan.deletedCount]).
 ///
 /// [multiRefTypes] are the ref types the extensions declare as stacking; it is
 /// passed straight to [mergeQsos].
@@ -201,6 +211,7 @@ AdifImportPlan planAdifImport({
   required String filename,
   required List<AdifRecord> records,
   required List<Qso> existing,
+  List<Qso> deleted = const [],
   Set<String> multiRefTypes = const {},
   Set<String> failedHooks = const {},
   int recordsUnreachable = 0,
@@ -218,6 +229,7 @@ AdifImportPlan planAdifImport({
     filename: filename,
     records: records,
     existing: existing,
+    deleted: deleted,
     multiRefTypes: multiRefTypes,
     failedHooks: failedHooks,
     recordsUnreachable: recordsUnreachable,
@@ -242,6 +254,7 @@ Future<AdifImportPlan> planAdifImportPaced({
   required String filename,
   required List<AdifRecord> records,
   required List<Qso> existing,
+  List<Qso> deleted = const [],
   Set<String> multiRefTypes = const {},
   Set<String> failedHooks = const {},
   int recordsUnreachable = 0,
@@ -261,6 +274,7 @@ Future<AdifImportPlan> planAdifImportPaced({
     filename: filename,
     records: records,
     existing: existing,
+    deleted: deleted,
     multiRefTypes: multiRefTypes,
     failedHooks: failedHooks,
     recordsUnreachable: recordsUnreachable,
@@ -289,6 +303,7 @@ Iterable<double> _planning({
   required String filename,
   required List<AdifRecord> records,
   required List<Qso> existing,
+  List<Qso> deleted = const [],
   Set<String> multiRefTypes = const {},
   Set<String> failedHooks = const {},
   int recordsUnreachable = 0,
@@ -338,11 +353,17 @@ Iterable<double> _planning({
   // allocations per comparison — a 3,000-contact file into a 3,000-QSO
   // operation is millions of comparisons, synchronous, on the UI isolate, with
   // the window frozen and no way to cancel.
-  final existingByCall = <String, List<Qso>>{};
-  for (final qso in existing) {
-    final call = _callKey(qso.data);
-    if (call != null) existingByCall.putIfAbsent(call, () => []).add(qso);
+  Map<String, List<Qso>> byCall(List<Qso> qsos) {
+    final grouped = <String, List<Qso>>{};
+    for (final qso in qsos) {
+      final call = _callKey(qso.data);
+      if (call != null) grouped.putIfAbsent(call, () => []).add(qso);
+    }
+    return grouped;
   }
+
+  final existingByCall = byCall(existing);
+  final deletedByCall = byCall(deleted);
   final byUuid = {
     for (final qso in [...existing, ...pinned.values]) qso.uuid: qso,
   };
@@ -361,6 +382,7 @@ Iterable<double> _planning({
   // records. `merges` covers only the first, and both drop a ref when the
   // stacking types are unknown, so `merges` is the wrong thing to warn on.
   var foldedAny = false;
+  var deletedCount = 0;
 
   // Matching and folding each take half the share: a file the log already
   // holds spends its time folding, one the log has none of in matching.
@@ -393,6 +415,15 @@ Iterable<double> _planning({
     }
     final candidates = call == null ? const <_FreshGroup>[] : (freshByCall[call] ?? const <_FreshGroup>[]);
     final group = _nearest(candidates, record.qso, (g) => g.anchor);
+    // After the live contacts and the file's own new ones: a duplicate the
+    // operator deleted beside the copy they kept is the kept one's to merge
+    // into, and a row folding into a contact this file adds is that contact,
+    // whatever deleted one also lies within its window.
+    if (group == null &&
+        _nearest(deletedByCall[call] ?? const <Qso>[], record.qso, (qso) => qso.data, imposedCall: (qso) => stationedHere(qso) ? stationCall : null) != null) {
+      deletedCount++;
+      continue;
+    }
     if (group != null) {
       // A fold between two FILE records, which becomes an addition rather
       // than a merge — and drops a ref just as readily, so it counts.
@@ -452,12 +483,17 @@ Iterable<double> _planning({
     mergeBases[target.uuid] = target;
   }
 
-  // The file's calls, and those of the contacts it merges into: a contact of
-  // [operationUuid] logged under another call still matches, and its merge
-  // gives it the imposed one.
+  // The calls of the file's rows that are written, and of the contacts they
+  // merge into: a contact of [operationUuid] logged under another call still
+  // matches, and its merge gives it the imposed one. A row skipped as
+  // deleted rewrites nothing.
   final foreign = stationCall == null
       ? const <String>[]
-      : foreignStationCalls([for (final r in records) r.qso, for (final base in mergeBases.values) base.data], stationCall);
+      : foreignStationCalls([
+          for (final r in records)
+            if (qsoForRecord.containsKey(r.number)) r.qso,
+          for (final base in mergeBases.values) base.data,
+        ], stationCall);
 
   into(
     AdifImportPlan(
@@ -468,6 +504,7 @@ Iterable<double> _planning({
       merges: merges,
       mergeBases: mergeBases,
       alreadyLoggedCount: byExisting.length,
+      deletedCount: deletedCount,
       unusable: unusable,
       undated: undated,
       flagged: flagged,

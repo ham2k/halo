@@ -359,9 +359,8 @@ interface PullResult { format: string; content: string | Uint8Array; cursor?: st
 
 **A pull is an import.** The payload goes through the pipeline in
 imports.md §3 (HALO-841), recorded as an import whose source is the
-service instead of a filename: unchanged rows are skipped by their hash, a
-row whose external id is known goes straight to its contact, and the rest
-meet the account-wide matcher. The destination supplies the station
+service instead of a filename: a row whose external id is known goes
+straight to its contact, and the rest meet the account-wide matcher. The destination supplies the station
 callsign, so a pull never asks for one. A matched or added contact gets its
 record for that destination refreshed (`id`), and the `import` interpreters
 read the confirmation fields into `qso.qsl`.

@@ -49,6 +49,102 @@ void main() {
     expect(plan.importCount, 1);
   });
 
+  group('a contact the operator deleted', () {
+    // A re-import must not undo a deletion (imports.md §7). Rows with a
+    // logger id are held back by it; every other row only by matching.
+    test('keeps a row matching it out of the log, and counts it', () {
+      final plan = planAdifImport(
+        filename: 'f.adi',
+        records: [
+          _record(_data()),
+          _record(_data(their: 'K1ABC'), number: 2),
+        ],
+        existing: const [],
+        deleted: [_logged(_data(), uuid: 'gone')],
+      );
+
+      expect([for (final added in plan.additions) added['their']['call']], ['K1ABC']);
+      expect(plan.deletedCount, 1);
+      expect(plan.qsoForRecord.keys, [2], reason: 'a skipped row becomes no contact');
+    });
+
+    test('gives way to a live copy of the same contact', () {
+      // A duplicate deleted beside the copy kept: skipping the row would
+      // leave the kept copy without the file's changes.
+      final plan = planAdifImport(
+        filename: 'f.adi',
+        records: [
+          _record(_data(theirExtra: {'name': 'Hiram'})),
+        ],
+        existing: [_logged(_data(), uuid: 'kept')],
+        deleted: [_logged(_data(), uuid: 'gone')],
+      );
+
+      expect([for (final merge in plan.merges) merge.uuid], ['kept']);
+      expect(plan.deletedCount, 0);
+    });
+
+    test('never takes a row that folds into a contact the file adds', () {
+      // One contact written twice, four minutes apart, beside a deleted one
+      // eight minutes on: the second row is the first's contact, and
+      // skipping it loses its fields and counts a deletion that is not one.
+      final plan = planAdifImport(
+        filename: 'f.adi',
+        records: [
+          _record(_data(at: '2024-07-23T12:00:00Z')),
+          _record(_data(at: '2024-07-23T12:04:00Z', theirExtra: {'name': 'Hiram'}), number: 2),
+        ],
+        existing: const [],
+        deleted: [_logged(_data(at: '2024-07-23T12:08:00Z'), uuid: 'gone')],
+      );
+
+      expect(plan.deletedCount, 0);
+      expect(plan.additions.single['their']['name'], 'Hiram');
+    });
+
+    test('warns of no station a skipped row would have rewritten', () {
+      final plan = planAdifImport(
+        filename: 'f.adi',
+        records: [
+          _record({
+            ..._data(),
+            'our': {'call': 'W1AW/P'},
+          }),
+        ],
+        existing: const [],
+        deleted: [_logged(_data(), uuid: 'gone')],
+        stationCall: 'N0DEV',
+        operationUuid: 'op',
+      );
+
+      expect(plan.deletedCount, 1);
+      expect(plan.foreignStations, isEmpty);
+    });
+
+    test("is another station's contact under an imposed call, unless it was this operation's", () {
+      // Matched on the imposed call, as live contacts are: a contact another
+      // station deleted holds back nothing of this one's.
+      final elsewhere = Qso(
+        uuid: 'gone',
+        operationUuid: 'other',
+        data: {
+          ..._data(),
+          'our': {'call': 'W1AW/P'},
+        },
+      );
+      List<AdifRecord> records() => [_record(_data())];
+      expect(
+        planAdifImport(filename: 'f.adi', records: records(), existing: const [], deleted: [elsewhere], stationCall: 'N0DEV', operationUuid: 'op').deletedCount,
+        0,
+      );
+      final here = Qso(uuid: 'gone', operationUuid: 'op', data: elsewhere.data);
+      expect(
+        planAdifImport(filename: 'f.adi', records: records(), existing: const [], deleted: [here], stationCall: 'N0DEV', operationUuid: 'op').deletedCount,
+        1,
+      );
+    });
+  });
+
   group('a stacking set that could not be read', () {
     // A fold keeps ONE ref of any type not named in `multiRefTypes`, so an
     // unknown set drops the second park off a park-to-park contact. The plan
@@ -657,9 +753,9 @@ void main() {
   });
 
   group('which contact each record became', () {
-    // An import's records name their contacts from this (imports.md §1); a
-    // record naming the wrong one, or none, is re-imported or skipped wrongly
-    // on every later import of the file.
+    // The Logs view counts a file's unique contacts from this: a record
+    // naming the wrong one, or none, reads as a repeat that is not, or hides
+    // one that is.
     test('a merge, a no-op match, a fold and an addition each name theirs', () {
       final plan = planAdifImport(
         filename: 'f.adi',
@@ -771,18 +867,7 @@ void main() {
       },
     );
     final record = _record(_data(their: 'K1AB', band: '40m'), number: 7);
-    ImportTriage pinning(Qso qso) => ImportTriage(
-      draft: null,
-      toPlan: [record],
-      unusable: const [],
-      pinned: {7: qso.uuid},
-      pinnedQsos: [qso],
-      recordByNumber: const {},
-      heldContacts: const {},
-      unchanged: 0,
-      deleted: 0,
-      refusedBefore: 0,
-    );
+    ImportTriage pinning(Qso qso) => ImportTriage(draft: null, toPlan: [record], unusable: const [], pinned: {7: qso.uuid}, pinnedQsos: [qso], deleted: 0);
 
     test("never take over another station's contact", () {
       expect(loggerKeyPins(pinning(theirs), [record], stationCall: 'N0DEV', operationUuid: 'op'), isEmpty);

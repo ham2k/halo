@@ -290,13 +290,14 @@ mixin _LogsAdifDrop on State<LogsView> {
         givenCall = (call: call.toUpperCase(), count: missing.length);
       }
       // Three passes — the extensions' hooks, the lookup of each other
-      // station's contacts, and the matching — each a third of the bar,
-      // counted in rows. Counting the lookup in callsigns would add a second
-      // unit to the total, reading as more rows checked than the file holds.
+      // station's contacts (live, then those the operator deleted, half each
+      // when both run), and the matching — each a third of the bar, counted
+      // in rows. Counting the lookup in callsigns would add a second unit to
+      // the total, reading as more rows checked than the file holds.
       const passes = 3;
       final rowCount = records.length;
-      void reportChecked(int pass, int done, int total) {
-        final checked = ((pass + (total > 0 ? done / total : 1)) * rowCount / passes).floor();
+      void reportChecked(num pass, int done, int total, {double share = 1}) {
+        final checked = ((pass + share * (total > 0 ? done / total : 1)) * rowCount / passes).floor();
         progress.report(_AdifStep.checking, checked, rowCount, importT.checkingDetail(done: formatNumber(checked), total: formatNumber(rowCount)));
       }
 
@@ -304,11 +305,20 @@ mixin _LogsAdifDrop on State<LogsView> {
         widget.services.extensions.host,
       ).applyHooks(records, headers: log.headers, filename: file.name, onBatch: (done, total) => reportChecked(0, done, total));
       records = hookOutcome.records;
+      final lookupShare = progress.keepsRecords ? 0.5 : 1.0;
       final existing = await widget.services.qsos.contactsNear(
         contactLookups(records),
         window: qsoMergeWindow,
-        onChunk: (done, total) => reportChecked(1, done, total),
+        onChunk: (done, total) => reportChecked(1, done, total, share: lookupShare),
       );
+      final deleted = progress.keepsRecords
+          ? await widget.services.qsos.contactsNear(
+              contactLookups(records),
+              window: qsoMergeWindow,
+              hidden: true,
+              onChunk: (done, total) => reportChecked(1.5, done, total, share: 0.5),
+            )
+          : const <Qso>[];
       if (pulled != null) {
         match = await widget.services.transfers.matchPull(pulled, records);
         records = [
@@ -328,6 +338,7 @@ mixin _LogsAdifDrop on State<LogsView> {
         filename: file.name,
         records: records,
         existing: existing,
+        deleted: deleted,
         unusable: triage.unusable,
         pinned: {...keyPins, ...match.pinned},
         unsent: {...loggerKeyUnsent(keyPins, records), ...match.unsent},
@@ -367,9 +378,8 @@ mixin _LogsAdifDrop on State<LogsView> {
       (final first, final last) when _dateRangeLabel(first, last) == _dateRangeLabel(first, first) => importT.date(date: _dateRangeLabel(first, first)),
       (final first, final last) => importT.dateRange(range: _dateRangeLabel(first, last)),
     };
-    progress.keepCopy = widget.services.settings.importKeepsCopy;
     final confirmed = await progress.decide((dialogContext) {
-      final repeated = adifRepeatedRows(triage, plan);
+      final repeated = adifRepeatedRows(plan);
       final totalInFile = repeated == 0
           ? t.totalInFile(count: log.qsos.length, formatted: formatNumber(log.qsos.length))
           : t.totalInFileUnique(count: log.qsos.length - repeated, total: formatNumber(log.qsos.length), unique: formatNumber(log.qsos.length - repeated));
@@ -386,7 +396,7 @@ mixin _LogsAdifDrop on State<LogsView> {
           // nothing in the file was recognized rather than as "nothing
           // has changed since last time."
           Text(totalInFile),
-          ...adifTriageLines(dialogContext, triage).map(Text.new),
+          ...adifTriageLines(dialogContext, triage, plan, fromFile: pulled == null).map(Text.new),
           if (plan.alreadyLoggedCount > 0) Text(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount))),
           if (match.gone.isNotEmpty) Text(t.keptDeleted(count: match.gone.length, formatted: formatNumber(match.gone.length))),
           Text(t.willImport(count: plan.importCount, formatted: formatNumber(plan.importCount))),
@@ -426,35 +436,18 @@ mixin _LogsAdifDrop on State<LogsView> {
           // about earlier imports to say so —
           // gets the same explicit line `adif_import_flow.dart`'s
           // summary shows for the same case.
-          if (plan.isEmpty && plan.refusedCount == 0 && plan.alreadyLoggedCount == 0 && triage.skipped == 0 && match.gone.isEmpty) Text(t.nothingToImport),
+          if (plan.isEmpty && plan.refusedCount == 0 && plan.alreadyLoggedCount == 0 && adifDeletedRows(triage, plan) == 0 && match.gone.isEmpty)
+            Text(t.nothingToImport),
         ],
       );
       // Empty plans get no confirm action, the same way
       // `adif_import_flow.dart` handles them — nothing to write, so the
       // only thing to do is close the summary.
     }, canImport: !plan.isEmpty);
-    final keepCopy = progress.keepCopy;
-    // Remembered only from an import gone through with, as the operation
-    // import does: a cancel takes back the whole summary, the box included.
-    if (confirmed || plan.isEmpty) await rememberImportKeepsCopy(widget.services, keepCopy);
-    // Writes the file and its rows, each naming the contact it became, on
-    // the last row of the dialog.
-    Future<void> recordFile({required int imported, Set<String> unwritten = const {}}) async {
-      if (triage.draft == null) return;
-      progress.start(_AdifStep.saving);
-      await recordAdifOutcome(
-        widget.services,
-        triage,
-        plan,
-        imported: imported,
-        unwritten: unwritten,
-        keepCopy: keepCopy,
-        onProgress: (done, total) => progress.report(_AdifStep.saving, done, total, importT.savingDetail(done: formatNumber(done), total: formatNumber(total))),
-      );
-    }
+    Future<void> recordFile({required int imported}) => recordAdifOutcome(widget.services, triage, plan, imported: imported);
 
     // Closing a summary with nothing to write is going through with it: the
-    // rows still name the contacts they matched.
+    // next import of the file says it was imported before.
     if (!confirmed && plan.isEmpty) await recordFile(imported: 0);
     if (!confirmed || !mounted) {
       closeDialog();
@@ -517,16 +510,15 @@ mixin _LogsAdifDrop on State<LogsView> {
     // below catches up whichever operations were actually written to, once,
     // regardless of whether the import completes or throws partway through.
     final touchedOperations = <String>{};
-    final source = pulled == null ? QsoChangeSource.import('adif', file: file.name) : QsoChangeSource.pull(pulled.row.recordKey);
-    // What a write that fails partway has not reached: its rows must not
-    // name contacts that were never written.
-    final unwritten = {for (final data in plan.additions) data['uuid'] as String, for (final qso in plan.merges) qso.uuid};
+    final importFile = triage.draft?.uuid;
+    final source = pulled == null
+        ? QsoChangeSource.import('adif', file: file.name, importFile: importFile)
+        : QsoChangeSource.pull(pulled.row.recordKey, importFile: importFile);
     Future<void> writeChunked(String operationUuid, {List<Map<String, dynamic>> inserts = const [], List<Qso> updates = const []}) async {
       if (operationUuid.isNotEmpty) touchedOperations.add(operationUuid);
       for (var i = 0; i < inserts.length; i += chunkSize) {
         final chunk = inserts.sublist(i, math.min(i + chunkSize, inserts.length));
         written += await widget.services.qsos.writeBatch(operationUuid: operationUuid, inserts: chunk, refreshCounters: false, source: source);
-        unwritten.removeAll([for (final data in chunk) data['uuid']]);
         reportWritten();
       }
       for (var i = 0; i < updates.length; i += chunkSize) {
@@ -542,7 +534,6 @@ mixin _LogsAdifDrop on State<LogsView> {
           refreshCounters: false,
           source: source,
         );
-        unwritten.removeAll([for (final qso in chunk) qso.uuid]);
         reportWritten();
       }
     }
@@ -574,7 +565,8 @@ mixin _LogsAdifDrop on State<LogsView> {
       }
     } catch (e, stack) {
       await refreshTouchedCounters();
-      await recordFile(imported: written, unwritten: unwritten);
+      // A write that landed nothing is no import of the file.
+      if (written > 0) await recordFile(imported: written);
       resubscribe();
       ErrorReportingService.report(e, stack, context: 'logsAdifImport:write', told: true);
       // `written` still reflects whatever chunks landed before the throw —
@@ -749,7 +741,7 @@ class _PullSection extends StatelessWidget {
 /// The steps of a Logs-view ADIF drop, in the order they run. Each is a row
 /// in [_AdifImportDialog], shown from the start so the operator sees how far
 /// along the import is.
-enum _AdifStep { reading, parsing, comparing, checking, importing, saving }
+enum _AdifStep { reading, parsing, comparing, checking, importing }
 
 enum _AdifStepStatus { waiting, running, done }
 
@@ -771,20 +763,11 @@ class _AdifImportProgress extends ChangeNotifier {
   /// Why the import stopped, when it failed; replaces the summary.
   String? failure;
 
-  /// Whether the import keeps a copy of the file's bytes: the summary's
-  /// checkbox.
-  bool keepCopy = true;
-
   /// Whether the import records the file it reads (`importKeepsRecords`).
-  /// Without, comparing and saving never run, and are not shown.
+  /// Without, comparing never runs, and is not shown.
   bool keepsRecords = true;
 
-  bool shows(_AdifStep step) => keepsRecords || (step != _AdifStep.comparing && step != _AdifStep.saving);
-
-  void setKeepCopy(bool value) {
-    keepCopy = value;
-    notifyListeners();
-  }
+  bool shows(_AdifStep step) => keepsRecords || step != _AdifStep.comparing;
 
   Completer<bool>? _decision;
 
@@ -793,8 +776,7 @@ class _AdifImportProgress extends ChangeNotifier {
   String detailOf(_AdifStep step) => _detail[step] ?? '';
 
   /// Starts [step], and finishes every running step before it. One that
-  /// never ran stays waiting: a file with nothing to import keeps its copy
-  /// without importing anything.
+  /// never ran stays waiting.
   void start(_AdifStep step, {double? progress = 0, String detail = ''}) {
     for (final earlier in _AdifStep.values.takeWhile((s) => s != step)) {
       if (_status[earlier] == _AdifStepStatus.running) {
@@ -878,7 +860,6 @@ class _AdifImportDialog extends StatelessWidget {
             _AdifStep.comparing: importT.comparingTitle,
             _AdifStep.checking: importT.checkingTitle,
             _AdifStep.importing: importT.importingTitle,
-            _AdifStep.saving: progress.keepCopy ? importT.savingTitle : importT.recordingTitle,
           };
           final waiting = progress._decision != null;
           final failure = progress.failure;
@@ -903,19 +884,9 @@ class _AdifImportDialog extends StatelessWidget {
                   ] else if (summary != null) ...[
                     const SizedBox(height: Space.sm),
                     summary(context),
-                    if (waiting && progress.keepsRecords)
-                      CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        dense: true,
-                        value: progress.keepCopy,
-                        onChanged: (value) => progress.setKeepCopy(value ?? true),
-                        title: Text(t.keepCopy),
-                      ),
                     const SizedBox(height: Space.md),
                   ],
                   row(_AdifStep.importing),
-                  if (progress.shows(_AdifStep.saving)) row(_AdifStep.saving),
                 ],
               ),
             ),

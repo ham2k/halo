@@ -45,6 +45,17 @@ import 'package:test/test.dart';
 /// `createTable` is `CREATE TABLE IF NOT EXISTS`, so that step would silently
 /// no-op instead of being exercised.
 const _undoToGetPreviousVersion = <int, List<String>>{
+  24: [
+    'DROP INDEX import_files_sha256',
+    'ALTER TABLE import_files ADD COLUMN header_raw BLOB NULL',
+    'ALTER TABLE import_files ADD COLUMN trailer_raw BLOB NULL',
+    'CREATE TABLE "import_records" ("uuid" TEXT NOT NULL, "sha256" TEXT NOT NULL, "raw" BLOB NULL, "file" TEXT NOT NULL, '
+        '"position" INTEGER NOT NULL, "logger_key" TEXT NULL, "qso" TEXT NULL, "refused" TEXT NULL, '
+        '"deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("deleted" IN (0, 1)), "synced" INTEGER NOT NULL DEFAULT 0 CHECK ("synced" IN (0, 1)), '
+        '"updated_at_millis" INTEGER NULL, PRIMARY KEY ("uuid"))',
+    'CREATE INDEX import_records_logger_key ON import_records (logger_key)',
+    'CREATE INDEX import_records_qso ON import_records (qso)',
+  ],
   23: ['DROP TABLE shared_members', 'DROP TABLE shared_operations'],
   22: ['DROP TRIGGER qsos_external_ids_update', 'DROP TRIGGER qsos_external_ids_insert', 'DROP TABLE external_ids'],
   21: [
@@ -93,7 +104,7 @@ const _undoToGetPreviousVersion = <int, List<String>>{
 /// builds its tests while the file is being declared — before `setUpAll` has
 /// read `schemaVersion` into `currentVersion`. `the upgrade-path loop reaches
 /// the newest version` is what keeps the two in step.
-const _highestUpgradeFrom = 22;
+const _highestUpgradeFrom = 23;
 
 /// The schema every fresh install must produce. Regenerate with
 /// `dart run tool/dump_schema.dart` after a deliberate schema change — and ask
@@ -763,7 +774,7 @@ void main() {
       expect(upgradedIndexes, contains('qsos_their_call_start'));
       expect(upgradedIndexes, contains('qsos_operation_counters'));
       expect(upgradedIndexes, contains('qsos_synced_start'));
-      expect(upgradedIndexes, contains('import_records_logger_key'));
+      expect(upgradedIndexes, contains('import_files_sha256'));
       expect(upgradedIndexes, freshIndexes);
     });
   });

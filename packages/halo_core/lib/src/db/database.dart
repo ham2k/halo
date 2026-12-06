@@ -483,9 +483,14 @@ class ReviewSets extends Table {
 
 /// One file an import read (docs/design/imports.md §1). Written once the
 /// operator goes through with the import; a cancelled one leaves nothing.
+/// The contacts it added or changed name it in their history
+/// (`importFile`, data-model.md § A contact's history).
+///
+/// `import_files_sha256` finds an earlier import of the same file.
 ///
 /// Sync-ready like `Claims`, but nothing syncs it yet.
 @DataClassName('ImportFileRow')
+@TableIndex(name: 'import_files_sha256', columns: {#sha256})
 class ImportFiles extends Table {
   /// Random: the same file imported twice is two imports.
   TextColumn get uuid => text()();
@@ -501,13 +506,6 @@ class ImportFiles extends Table {
   TextColumn get sha256 => text()();
   IntColumn get byteSize => integer()();
 
-  /// The file's bytes up to its first row (through `<EOH>`), and those after
-  /// its last `<EOR>`. With the rows this file first carried, in position
-  /// order, they make the file again (imports.md §4). Null when the operator
-  /// chose not to keep a copy of the file.
-  BlobColumn get headerRaw => blob().nullable()();
-  BlobColumn get trailerRaw => blob().nullable()();
-
   /// JSON: the header fields, names lowercased.
   TextColumn get headers => text().withDefault(const Constant('{}'))();
 
@@ -520,47 +518,6 @@ class ImportFiles extends Table {
   /// JSON: how the file's rows were sorted, and how many were imported once
   /// the operator confirmed.
   TextColumn get counts => text().withDefault(const Constant('{}'))();
-  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
-  BoolColumn get synced => boolean().withDefault(const Constant(false))();
-  IntColumn get updatedAtMillis => integer().nullable()();
-
-  @override
-  Set<Column> get primaryKey => {uuid};
-}
-
-/// One row of an imported file, as bytes (imports.md §1–§3). Immutable apart
-/// from [qso], [refused] and `deleted`: a changed row is a new record.
-///
-/// `import_records_logger_key` finds the earlier versions of a changed row;
-/// `import_records_qso` answers which rows a contact came from.
-@DataClassName('ImportRecordRow')
-@TableIndex(name: 'import_records_logger_key', columns: {#loggerKey})
-@TableIndex(name: 'import_records_qso', columns: {#qso})
-class ImportRecords extends Table {
-  /// `importRecordUuid` of [sha256], so every device names one row the same
-  /// way; a row's second and later copies in one file take
-  /// `importRecordUuid` of `repeatSha256` instead.
-  TextColumn get uuid => text()();
-  TextColumn get sha256 => text()();
-
-  /// The row's exact bytes. Not text: a Latin-1 row decoded as UTF-8 is a
-  /// lossy copy. Null when the operator chose not to keep a copy of the file.
-  BlobColumn get raw => blob().nullable()();
-
-  /// The import file that first carried this row, and where in it (1-based).
-  TextColumn get file => text()();
-  IntColumn get position => integer()();
-
-  /// The writing logger's own id for the contact, `qrz:629033963`.
-  TextColumn get loggerKey => text().nullable()();
-
-  /// The contact this row became. Null when it was refused, or when a
-  /// reference hook failed and the next import is to read it again.
-  TextColumn get qso => text().nullable()();
-
-  /// Why the row is not a contact (an `AdifRecordProblem` name). A refused
-  /// row is not retried on a later import.
-  TextColumn get refused => text().nullable()();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
   BoolColumn get synced => boolean().withDefault(const Constant(false))();
   IntColumn get updatedAtMillis => integer().nullable()();
@@ -635,7 +592,6 @@ final kExternalIdTriggers = [
     Claims,
     ReviewSets,
     ImportFiles,
-    ImportRecords,
     ExternalIds,
     SharedOperations,
     SharedMembers,
@@ -650,7 +606,7 @@ class HaLoDatabase extends _$HaLoDatabase {
   RecordMaker? Function()? recordMaker;
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
@@ -763,10 +719,9 @@ class HaLoDatabase extends _$HaLoDatabase {
           await m.createTable(reviewSets);
         }
         if (from < 21) {
+          // Created in its current shape, and v21's `import_records` not at
+          // all: v24 removes them only from a database that had v21's.
           await m.createTable(importFiles);
-          await m.createTable(importRecords);
-          await m.createIndex(importRecordsLoggerKey);
-          await m.createIndex(importRecordsQso);
           await m.createIndex(qsosTheirCallMatchedStart);
         }
         if (from < 22) {
@@ -779,6 +734,19 @@ class HaLoDatabase extends _$HaLoDatabase {
         if (from < 23) {
           await m.createTable(sharedOperations);
           await m.createTable(sharedMembers);
+        }
+        // A database at v21–v23 holds `import_records` and the file bytes
+        // beside it, which nothing reads and nothing has synced; the ids and
+        // links an import keeps are in the contacts (imports.md §1). Below
+        // v21 the table was created a few steps up without them: dropping
+        // them would throw.
+        if (from >= 21 && from < 24) {
+          await m.database.customStatement('DROP TABLE import_records');
+          await m.database.customStatement('ALTER TABLE import_files DROP COLUMN header_raw');
+          await m.database.customStatement('ALTER TABLE import_files DROP COLUMN trailer_raw');
+        }
+        if (from < 24) {
+          await m.createIndex(importFilesSha256);
         }
       });
     },

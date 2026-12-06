@@ -231,6 +231,10 @@ mixin QsoHistoryQueries {
   /// is never loaded. Calls are normalized as `qsosAreSameContact`
   /// normalizes them; a blank one asks for nothing.
   ///
+  /// With [hidden], the contacts the operator removed instead: deleted, or
+  /// in a deleted operation, but never purged — a purged contact is gone,
+  /// not hidden, and its tombstone only waits for sync.
+  ///
   /// Each contact is a range scan of `qsos_their_call_matched_start`, so a callsign's
   /// contacts outside the window are neither read nor decoded: on a first
   /// import of a whole log, that is nearly all of them. [onChunk] reports
@@ -238,6 +242,7 @@ mixin QsoHistoryQueries {
   Future<List<Qso>> contactsNear(
     Iterable<({String call, int atMillis})> contacts, {
     required Duration window,
+    bool hidden = false,
     void Function(int done, int total)? onChunk,
   }) async {
     final ranges = {
@@ -256,17 +261,27 @@ mixin QsoHistoryQueries {
       final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
         ..where(
           _anyOf([for (final r in chunk) matchedCall.equals(r.call) & db.qsos.startAtMillis.isBetweenValues(r.from, r.to)]) &
-              db.qsos.deleted.equals(false) &
-              (db.operations.deleted.equals(false) | db.operations.uuid.isNull()) &
+              (hidden ? _hidden : _live) &
               isContact,
         );
-      for (final qso in await qsosFromRows([for (final row in await query.get()) row.readTable(db.qsos)])) {
+      final rows = [for (final row in await query.get()) row.readTable(db.qsos)];
+      // A tombstone that does not decode holds no row back: failing the
+      // import over a contact the operator removed, and can no longer see to
+      // repair, would refuse every file near it.
+      for (final qso in hidden ? (await readQsoLog(rows)).qsos : await qsosFromRows(rows)) {
         results[qso.uuid] = qso;
       }
       onChunk?.call(i + chunk.length, ranges.length);
     }
     return results.values.toList();
   }
+
+  /// A contact the operator sees, in a query joining its operation.
+  Expression<bool> get _live => db.qsos.deleted.equals(false) & (db.operations.deleted.equals(false) | db.operations.uuid.isNull());
+
+  /// A contact the operator removed and nothing has purged, in a query
+  /// joining its operation.
+  Expression<bool> get _hidden => _live.not() & db.qsos.purged.equals(false) & (db.operations.purged.equals(false) | db.operations.uuid.isNull());
 
   /// Every station callsign QSOs have been logged under, across every
   /// operation, with how many QSOs each has — the Logs experiment's

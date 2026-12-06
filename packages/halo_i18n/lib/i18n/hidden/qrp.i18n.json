@@ -369,15 +369,12 @@
         "readingTitle": "reading adif file…",
         "parsingTitle": "parsing records…",
         "comparingTitle": "comparing with earlier imports…",
-        "savingTitle": "keeping a copy of the file…",
-        "recordingTitle": "noting what was imported…",
         "checkingTitle": "checking for duplicates…",
         "importingTitle": "importing qsos…",
         "readingDetail": "${kb} kb",
         "checkingDetail": "${done} of ${total} checked",
         "parsingDetail": "${done} of ${total} kb",
         "comparingDetail": "${done} of ${total} compared",
-        "savingDetail": "${done} of ${total} saved",
         "importingDetail": "${imported} imported, out of ${total}"
       },
       "review": {
@@ -4003,8 +4000,6 @@
     "title": "import qsos from adif",
     "reading": "reading ${filename}…",
     "comparing": "comparing ${filename} with earlier imports…",
-    "saving": "keeping a copy of ${filename}…",
-    "recording": "noting what was imported from ${filename}…",
     "totalInFile": {
       "one": "${count} record",
       "other": "${formatted} records"
@@ -4021,14 +4016,7 @@
       "one": "${count} you deleted stays deleted",
       "other": "${formatted} you deleted stay deleted"
     },
-    "alreadyImported": {
-      "one": "${count} already imported from an earlier file",
-      "other": "${formatted} already imported from an earlier file"
-    },
-    "refusedBefore": {
-      "one": "${count} refused by an earlier import",
-      "other": "${formatted} refused by an earlier import"
-    },
+    "importedBefore": "this file was already imported on ${date}",
     "deletedSkipped": {
       "one": "${count} deleted from your log, so not imported again",
       "other": "${formatted} deleted from your log, so not imported again"
@@ -4085,8 +4073,7 @@
     },
     "activationFound": "this file records an activation of ${refs}.",
     "addActivation": "add it to this operation",
-    "keepCopy": "keep a copy of the original adif records",
-    "recordFailed": "the record of importing ${filename} could not be saved. importing the file again will check its qsos again.",
+    "recordFailed": "the record of importing ${filename} could not be saved, so importing it again will not say it was imported before.",
     "shortfall": "only ${written} of ${planned} could be applied — the log changed while you were deciding.",
     "busy": "an import is already running. wait for it to finish before starting another.",
     "tooMany": "${filename} has more than ${limit} qsos, the most an operation can import at a time.",

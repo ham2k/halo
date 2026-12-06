@@ -1460,8 +1460,6 @@ class _Translations$adifImport$cw extends Translations$adifImport$en {
 	@override String get title => '·· —— ·——· ——— ·—· — / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ·— —·· ·· ··—·';
 	@override String reading({required Object filename}) => '·—· · ·— —·· ·· —· ——· / ${filename} …';
 	@override String comparing({required Object filename}) => '—·—· ——— —— ·——· ·— ·—· ·· —· ——· / ${filename} / ·—— ·· — ···· / · ·— ·—· ·—·· ·· · ·—· / ·· —— ·——· ——— ·—· — ··· …';
-	@override String saving({required Object filename}) => '—·— · · ·——· ·· —· ——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${filename} …';
-	@override String recording({required Object filename}) => '—· ——— — ·· —· ——· / ·—— ···· ·— — / ·—— ·— ··· / ·· —— ·——· ——— ·—· — · —·· / ··—· ·—· ——— —— / ${filename} …';
 	@override String totalInFile({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
 		one: '${count} / ·—· · —·—· ——— ·—· —··',
 		other: '${formatted} / ·—· · —·—· ——— ·—· —·· ···',
@@ -1478,14 +1476,7 @@ class _Translations$adifImport$cw extends Translations$adifImport$en {
 		one: '${count} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— ··· / —·· · ·—·· · — · —··',
 		other: '${formatted} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— / —·· · ·—·· · — · —··',
 	);
-	@override String alreadyImported({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
-		one: '${count} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ··—· ·—· ——— —— / ·— —· / · ·— ·—· ·—·· ·· · ·—· / ··—· ·· ·—·· ·',
-		other: '${formatted} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ··—· ·—· ——— —— / ·— —· / · ·— ·—· ·—·· ·· · ·—· / ··—· ·· ·—·· ·',
-	);
-	@override String refusedBefore({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
-		one: '${count} / ·—· · ··—· ··— ··· · —·· / —··· —·—— / ·— —· / · ·— ·—· ·—·· ·· · ·—· / ·· —— ·——· ——— ·—· —',
-		other: '${formatted} / ·—· · ··—· ··— ··· · —·· / —··· —·—— / ·— —· / · ·— ·—· ·—·· ·· · ·—· / ·· —— ·——· ——— ·—· —',
-	);
+	@override String importedBefore({required Object date}) => '— ···· ·· ··· / ··—· ·· ·—·· · / ·—— ·— ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ——— —· / ${date}';
 	@override String deletedSkipped({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
 		one: '${count} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·',
 		other: '${formatted} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·',
@@ -1542,8 +1533,7 @@ class _Translations$adifImport$cw extends Translations$adifImport$en {
 	);
 	@override String activationFound({required Object refs}) => '— ···· ·· ··· / ··—· ·· ·—·· · / ·—· · —·—· ——— ·—· —·· ··· / ·— —· / ·— —·—· — ·· ···— ·— — ·· ——— —· / ——— ··—· / ${refs} ·—·—·—';
 	@override String get addActivation => '·— —·· —·· / ·· — / — ——— / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·';
-	@override String get keepCopy => '—·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / — ···· · / ——— ·—· ·· ——· ·· —· ·— ·—·· / ·— —·· ·· ··—· / ·—· · —·—· ——— ·—· —·· ···';
-	@override String recordFailed({required Object filename}) => '— ···· · / ·—· · —·—· ——— ·—· —·· / ——— ··—· / ·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· ·—·—·— / ·· —— ·——· ——— ·—· — ·· —· ——· / — ···· · / ··—· ·· ·—·· · / ·— ——· ·— ·· —· / ·—— ·· ·—·· ·—·· / —·—· ···· · —·—· —·— / ·· — ··· / ——·— ··· ——— ··· / ·— ——· ·— ·· —· ·—·—·—';
+	@override String recordFailed({required Object filename}) => '— ···· · / ·—· · —·—· ——— ·—· —·· / ——— ··—· / ·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· ——··—— / ··· ——— / ·· —— ·——· ——— ·—· — ·· —· ——· / ·· — / ·— ——· ·— ·· —· / ·—— ·· ·—·· ·—·· / —· ——— — / ··· ·— —·—— / ·· — / ·—— ·— ··· / ·· —— ·——· ——— ·—· — · —·· / —··· · ··—· ——— ·—· · ·—·—·—';
 	@override String shortfall({required Object written, required Object planned}) => '——— —· ·—·· —·—— / ${written} / ——— ··—· / ${planned} / —·—· ——— ··— ·—·· —·· / —··· · / ·— ·——· ·——· ·—·· ·· · —·· / — / — ···· · / ·—·· ——— ——· / —·—· ···· ·— —· ——· · —·· / ·—— ···· ·· ·—·· · / —·—— ——— ··— / ·—— · ·—· · / —·· · —·—· ·· —·· ·· —· ——· ·—·—·—';
 	@override String get busy => '·— —· / ·· —— ·——· ——— ·—· — / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·—· ··— —· —· ·· —· ——· ·—·—·— / ·—— ·— ·· — / ··—· ——— ·—· / ·· — / — ——— / ··—· ·· —· ·· ··· ···· / —··· · ··—· ——— ·—· · / ··· — ·— ·—· — ·· —· ——· / ·— —· ——— — ···· · ·—· ·—·—·—';
 	@override String tooMany({required Object filename, required Object limit}) => '${filename} / ···· ·— ··· / —— ——— ·—· · / — ···· ·— —· / ${limit} / ——·— ··· ——— ··· ——··—— / — ···· · / —— ——— ··· — / ·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / ·· —— ·——· ——— ·—· — / ·— — / ·— / — ·· —— · ·—·—·—';
@@ -4314,15 +4304,12 @@ class _Translations$home$logs$import$cw extends Translations$home$logs$import$en
 	@override String get readingTitle => '·—· · ·— —·· ·· —· ——· / ·— —·· ·· ··—· / ··—· ·· ·—·· · …';
 	@override String get parsingTitle => '·——· ·— ·—· ··· ·· —· ——· / ·—· · —·—· ——— ·—· —·· ··· …';
 	@override String get comparingTitle => '—·—· ——— —— ·——· ·— ·—· ·· —· ——· / ·—— ·· — ···· / · ·— ·—· ·—·· ·· · ·—· / ·· —— ·——· ——— ·—· — ··· …';
-	@override String get savingTitle => '—·— · · ·——· ·· —· ——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / — ···· · / ··—· ·· ·—·· · …';
-	@override String get recordingTitle => '—· ——— — ·· —· ——· / ·—— ···· ·— — / ·—— ·— ··· / ·· —— ·——· ——— ·—· — · —·· …';
 	@override String get checkingTitle => '—·—· ···· · —·—· —·— ·· —· ——· / ··—· ——— ·—· / —·· ··— ·——· ·—·· ·· —·—· ·— — · ··· …';
 	@override String get importingTitle => '·· —— ·——· ——— ·—· — ·· —· ——· / ——·— ··· ——— ··· …';
 	@override String readingDetail({required Object kb}) => '${kb} / —·— —···';
 	@override String checkingDetail({required Object done, required Object total}) => '${done} / ——— ··—· / ${total} / —·—· ···· · —·—· —·— · —··';
 	@override String parsingDetail({required Object done, required Object total}) => '${done} / ——— ··—· / ${total} / —·— —···';
 	@override String comparingDetail({required Object done, required Object total}) => '${done} / ——— ··—· / ${total} / —·—· ——— —— ·——· ·— ·—· · —··';
-	@override String savingDetail({required Object done, required Object total}) => '${done} / ——— ··—· / ${total} / ··· ·— ···— · —··';
 	@override String importingDetail({required Object imported, required Object total}) => '${imported} / ·· —— ·——· ——— ·—· — · —·· ——··—— / ——— ··— — / ——— ··—· / ${total}';
 }
 
@@ -6127,15 +6114,12 @@ extension on TranslationsCw {
 			'home.logs.import.readingTitle' => '·—· · ·— —·· ·· —· ——· / ·— —·· ·· ··—· / ··—· ·· ·—·· · …',
 			'home.logs.import.parsingTitle' => '·——· ·— ·—· ··· ·· —· ——· / ·—· · —·—· ——— ·—· —·· ··· …',
 			'home.logs.import.comparingTitle' => '—·—· ——— —— ·——· ·— ·—· ·· —· ——· / ·—— ·· — ···· / · ·— ·—· ·—·· ·· · ·—· / ·· —— ·——· ——— ·—· — ··· …',
-			'home.logs.import.savingTitle' => '—·— · · ·——· ·· —· ——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / — ···· · / ··—· ·· ·—·· · …',
-			'home.logs.import.recordingTitle' => '—· ——— — ·· —· ——· / ·—— ···· ·— — / ·—— ·— ··· / ·· —— ·——· ——— ·—· — · —·· …',
 			'home.logs.import.checkingTitle' => '—·—· ···· · —·—· —·— ·· —· ——· / ··—· ——— ·—· / —·· ··— ·——· ·—·· ·· —·—· ·— — · ··· …',
 			'home.logs.import.importingTitle' => '·· —— ·——· ——— ·—· — ·· —· ——· / ——·— ··· ——— ··· …',
 			'home.logs.import.readingDetail' => ({required Object kb}) => '${kb} / —·— —···',
 			'home.logs.import.checkingDetail' => ({required Object done, required Object total}) => '${done} / ——— ··—· / ${total} / —·—· ···· · —·—· —·— · —··',
 			'home.logs.import.parsingDetail' => ({required Object done, required Object total}) => '${done} / ——— ··—· / ${total} / —·— —···',
 			'home.logs.import.comparingDetail' => ({required Object done, required Object total}) => '${done} / ——— ··—· / ${total} / —·—· ——— —— ·——· ·— ·—· · —··',
-			'home.logs.import.savingDetail' => ({required Object done, required Object total}) => '${done} / ——— ··—· / ${total} / ··· ·— ···— · —··',
 			'home.logs.import.importingDetail' => ({required Object imported, required Object total}) => '${imported} / ·· —— ·——· ——— ·—· — · —·· ——··—— / ——— ··— — / ——— ··—· / ${total}',
 			'home.logs.review.sheet' => '·—· · ···— ·· · ·—— / ··· · — ···',
 			'home.logs.review.title' => '·—· · ···— ·· · ·——',
@@ -6318,11 +6302,11 @@ extension on TranslationsCw {
 			'operation.layout.panelImportFile' => '·· —— ·——· ——— ·—· — / ··—· ·—· ——— —— / ··—· ·· ·—·· · …',
 			'operation.layout.panelExportFile' => '· —··— ·——· ——— ·—· — / — ——— / ··—· ·· ·—·· · …',
 			'operation.layout.panelFileSaved' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panelFileFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ··· ·— ···— · / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ·—· · ·— —·· / — ···· ·— — / ··—· ·· ·—·· · ———··· / ${error}',
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} / —·—· ——— ··— ·—·· —·· / —· ——— — / — ·— —·— · / — ···· ·— — / ··—· ·· ·—·· ·',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·· ——— / ${entry}',
 			'operation.layout.panelSettingsFailed' => ({required Object panel}) => '${panel} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·· — ··· / ··· · — — ·· —· ——· ···',
 			'operation.layout.viewName' => '——— ·——· · ·—· ·— — ·· ——— —· / ···— ·· · ·——',
@@ -6832,11 +6816,11 @@ extension on TranslationsCw {
 			'map.postcard.savedToGallery' => '··· ·— ···— · —·· / — ——— / — ···· · / ——· ·— ·—·· ·—·· · ·—· —·——',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => '··· ·— ···— · —·· / ${count} / ·· —— ·— ——· · ··· / — ——— / — ···· · / ——· ·— ·—·· ·—·· · ·—· —·——',
 			'map.postcard.photosDenied' => '·——· ···· ——— — ——— ··· / ·— —·—· —·—· · ··· ··· / ·· ··· / ——— ··—· ··—· / ··—· ——— ·—· / — ···· ·· ··· / ·— ·——· ·——· / — / ·— ·—·· ·—·· ——— ·—— / ·— —·· —·· / ·——· ···· ——— — ——— ··· / ——— —· ·—·· —·—— / ·· —· / ··· · — — ·· —· ——· ···',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.photosRestricted' => '·— —·· —·· ·· —· ——· / — ——— / ·——· ···· ——— — ——— ··· / ·· ··· / ·—· · ··· — ·—· ·· —·—· — · —·· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · ——··—— / —··· —·—— / ··· —·—· ·—· · · —· / — ·· —— · / ——— ·—· / ·— / —·· · ···— ·· —·—· · / ·——· ·—· ——— ··—· ·· ·—·· ·',
 			'map.postcard.downloadedMany' => ({required Object count}) => '—·· ——— ·—— —· ·—·· ——— ·— —·· ·· —· ——· / ${count} / ·· —— ·— ——· · ··· / — / ·— ·—·· ·—·· ——— ·—— / — ···· · —— / ·· ··—· / — ···· · / —··· ·—· ——— ·—— ··· · ·—· / ·— ··· —·— ···',
 			'map.postcard.mapLeftOut' => '— ···· · / —— ·— ·——· / —·· ·· —·· —· ·————· — / ·—·· ——— ·— —·· ——··—— / ··· ——— / ·· — / ·—— ·— ··· / ·—·· · ··—· — / ——— ··— —',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} / — / — ···· · / —— ·— ·——· / —·· ·· —·· —· ·————· — / ·—·· ——— ·— —·· ——··—— / ··· ——— / ·· — / ·—— ·— ··· / ·—·· · ··—· — / ——— ··— —',
 			'map.postcard.continued' => ({required Object title}) => '${title} / —·——· —·—· ——— —· — ·· —· ··— · —·· —·——·—',
 			'map.postcard.previousPage' => '·——· ·—· · ···— ·· ——— ··— ··· / ·——· ·— ——· ·',
@@ -7346,11 +7330,11 @@ extension on TranslationsCw {
 			'settings.radio.pttKey.descriptions.hold' => '·· —· / ·——· ···· ——— —· · / —— ——— —·· · ··· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / — ·—· ·— —· ··· —— ·· — ··· / ·—— ···· ·· ·—·· · / — ···· · / ·——· — — / —·— · —·—— / ·· ··· / ···· · ·—·· —·· / —·· ——— ·—— —· ——··—— / ··—· ——— ·—· / ··— ·——· / — ——— / ·— / —— ·· —· ··— — · ·—·—·—',
 			'settings.radio.pttKey.key' => '·——· — — / —·— · —·——',
 			'settings.radio.pttKey.pill' => '— —··—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.transmitting' => '— ·—· ·— —· ··· —— ·· — — ·· —· ——·',
 			'settings.radio.smartVfoSnap.title' => '··· —— ·— ·—· — / ···— ··—· ——— / ··· —· ·— ·——·',
 			'settings.radio.smartVfoSnap.descriptionOn' => '·— ··—· — · ·—· / —·—— ——— ··— / ··· — ——— ·——· / — ··— ·—· —· ·· —· ——· / — ···· · / —·· ·· ·— ·—·· ——··—— / ·—· ——— ··— —· —·· ·· —· ——· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / — ——— / ·— / ··· · —· ··· ·· —··· ·—·· · / ··· — · ·——· ·—·—·— / ···— ——— ·· —·—· · / —— ——— —·· · ··· / ——— —· ·—·· —·—— ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.smartVfoSnap.descriptionOff' => '··· — ·— —·—— ·· —· ——· / · —··— ·— —·—· — ·—·· —·—— / ·—— ···· · ·—· · / —·—— ——— ··— / — ··— —· · —·· / ·· — ·—·—·—',
 			'settings.radio.snapDebounce.title' => '··· —— ·— ·—· — / ··· —· ·— ·——· ———··· / ··· · — — ·—·· · / —·· · ·—·· ·— —·——',
 			'settings.radio.snapDebounce.description' => '···· ——— ·—— / ·—·· ——— —· ——· / — ···· · / —·· ·· ·— ·—·· / ···· ·— ··· / — ——— / ··· — ——— ·——· / —··· · ··—· ——— ·—· · / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ·· ··· / ·—· ——— ··— —· —·· · —·· ·—·—·— / ··· ···· ——— ·—· — · ·—· / ··—· · · ·—·· ··· / ·· —— —— · —·· ·· ·— — · —·—·—· / ·—·· ——— —· ——· · ·—· / ·—·· · ·— ···— · ··· / ·—· ——— ——— —— / ··—· ——— ·—· / ·— / ··· ·—·· ——— ·—— / —— ——— ···— · ·—·—·—',
@@ -7860,11 +7844,11 @@ extension on TranslationsCw {
 			'settings.station.serialPort' => '··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· —',
 			'settings.station.serialPortDescription' => '— ···· · / ·——· ——— ·—· — / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·— — / ·· —· — · ·—· ··—· ·— —·—· · / ·— ·——· ·——· · ·— ·—· ··· / ——— —· ·—·—·—',
 			'settings.station.serialPortRequired' => '—·—· ···· ——— ——— ··· · / ·— / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· —',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => '·——· ——— ·—· — / ${n} / ——— ··—· / ${total}',
 			'settings.station.serialPortSuggested' => '··· ··— ——· ——· · ··· — · —··',
 			'settings.station.serialPortJustNow' => '·—· · —·—· · —· — ·—·· —·—— / —·—· ——— —· —· · —·—· — · —··',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialPortNoDriver' => '—· ——— / —·· ·—· ·· ···— · ·—·',
 			'settings.station.serialDeviceRequest' => '·— —·· —·· / ·— / ··— ··· —··· / —·· · ···— ·· —·—· · …',
 			'settings.station.bleDevice' => '—··· ·—·· ··— · — ——— ——— — ···· / ·—·· · / —·· · ···— ·· —·—· ·',
@@ -8374,11 +8358,11 @@ extension on TranslationsCw {
 			'settings.station.midi.targets.afGain' => '·— ··—· / ——· ·— ·· —·',
 			'settings.station.midi.targets.rfGain' => '·—· ··—· / ——· ·— ·· —·',
 			'settings.station.midi.targets.mute' => '—— ··— — ·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.message' => ({required Object n}) => '—— · ··· ··· ·— ——· · / ${n}',
 			'settings.station.midi.targets.stop' => '··· — ——— ·——· / — ·—· ·— —· ··· —— ·· — — ·· —· ——·',
 			'settings.station.midi.ignored.noRadio' => '—· ——— / ·—· ·— —·· ·· ———',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.ignored.so2rOff' => '··· ——— ··——— ·—· / ·· ··· / ——— ··—· ··—·',
 			'settings.station.midi.ignored.dataMode' => '—· ——— — / — ··— —· · —·· / ·· —· / ·— / —·· ·· ——· ·· — ·— ·—·· / —— ——— —·· ·',
 			'settings.station.midi.ignored.noPtt' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ···· ·— ··· / —· ——— / ·——· — — / — ···· · / ·— ·——· ·——· / —·—· ·— —· / —·— · —·——',
@@ -8888,11 +8872,11 @@ extension on TranslationsCw {
 			'keyboardShortcuts.sets.fileStem' => '—·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — ···',
 			'keyboardShortcuts.resetAll' => '·—· · ··· · — / ·— ·—·· ·—··',
 			'keyboardShortcuts.resetAllTitle' => '·—· · ··· · — / · ···— · ·—· —·—— / ··· ···· ——— ·—· — —·—· ··— — ··——··',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.resetAllBody' => '· ···— · ·—· —·—— / —·—· ——— —— —— ·— —· —·· / ——· ——— · ··· / —··· ·— —·—· —·— / — ——— / ·· — ··· / —·· · ··—· ·— ··— ·—·· — / —·— · —·—— ··· ——··—— / ·— —· —·· / — ···· · / —·— · —·—— ··· / —··· ——— ··— —· —·· / — ——— / — —·—— ·——· · —·· / —·—· ——— —— —— ·— —· —·· ··· / ·— ·—· · / ·—· · —— ——— ···— · —·· ·—·—·—',
 			'keyboardShortcuts.resetAllKeepsMidi' => '—·—· ——— —— —— ·— —· —·· ··· / —·— · · ·——· / — ···· · / —— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—·· ··· / —··· ——— ··— —· —·· / — ——— / — ···· · —— ·—·—·—',
 			'keyboardShortcuts.reset' => '·—· · ··· · —',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.noKey' => '—· ——— / —·— · —·——',
 			'keyboardShortcuts.changed' => '—·—· ···· ·— —· ——· · —··',
 			'keyboardShortcuts.conflict' => ({required Object keys, required Object commands}) => '${keys} / ·· ··· / ·— ·—·· ··· ——— / —··· ——— ··— —· —·· / — ——— / ${commands}',
@@ -9209,14 +9193,11 @@ extension on TranslationsCw {
 			'adifImport.title' => '·· —— ·——· ——— ·—· — / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ·— —·· ·· ··—·',
 			'adifImport.reading' => ({required Object filename}) => '·—· · ·— —·· ·· —· ——· / ${filename} …',
 			'adifImport.comparing' => ({required Object filename}) => '—·—· ——— —— ·——· ·— ·—· ·· —· ——· / ${filename} / ·—— ·· — ···· / · ·— ·—· ·—·· ·· · ·—· / ·· —— ·——· ——— ·—· — ··· …',
-			'adifImport.saving' => ({required Object filename}) => '—·— · · ·——· ·· —· ——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${filename} …',
-			'adifImport.recording' => ({required Object filename}) => '—· ——— — ·· —· ——· / ·—— ···· ·— — / ·—— ·— ··· / ·· —— ·——· ——— ·—· — · —·· / ··—· ·—· ——— —— / ${filename} …',
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·—· · —·—· ——— ·—· —··', other: '${formatted} / ·—· · —·—· ——— ·—· —·· ···', ), 
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${total} / ·—· · —·—· ——— ·—· —·· ··· ——··—— / ${unique} / ··— —· ·· ——·— ··— · / ——·— ··· ———', other: '${total} / ·—· · —·—· ——— ·—· —·· ··· ——··—— / ${unique} / ··— —· ·· ——·— ··— · / ——·— ··· ——— ···', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·', other: '${formatted} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·', ), 
 			'adifImport.keptDeleted' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— ··· / —·· · ·—·· · — · —··', other: '${formatted} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— / —·· · ·—·· · — · —··', ), 
-			'adifImport.alreadyImported' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ··—· ·—· ——— —— / ·— —· / · ·— ·—· ·—·· ·· · ·—· / ··—· ·· ·—·· ·', other: '${formatted} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ··—· ·—· ——— —— / ·— —· / · ·— ·—· ·—·· ·· · ·—· / ··—· ·· ·—·· ·', ), 
-			'adifImport.refusedBefore' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·—· · ··—· ··— ··· · —·· / —··· —·—— / ·— —· / · ·— ·—· ·—·· ·· · ·—· / ·· —— ·——· ——— ·—· —', other: '${formatted} / ·—· · ··—· ··— ··· · —·· / —··· —·—— / ·— —· / · ·— ·—· ·—·· ·· · ·—· / ·· —— ·——· ——— ·—· —', ), 
+			'adifImport.importedBefore' => ({required Object date}) => '— ···· ·· ··· / ··—· ·· ·—·· · / ·—— ·— ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ——— —· / ${date}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·', other: '${formatted} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·', ), 
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·— ··· ——— / —·· ——— · ··· / —· ——— — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·—· ·— ·—·· ·—·· / ·· — / ·—— ·— ··· / —— ·— —·· · / ·—— ·· — ····', other: '${formatted} / ——·— ··· ——— ··· / —·· ——— / —· ——— — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·—· ·— ·—·· ·—·· / — ···· · —·—— / ·—— · ·—· · / —— ·— —·· · / ·—— ·· — ····', ), 
 			'adifImport.stationCallLabel' => '·· —— ·——· ——— ·—· — / — ···· · —— / ·— ···',
@@ -9240,8 +9221,7 @@ extension on TranslationsCw {
 			'adifImport.noDate' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ···· ·— ··· / —· ——— / —·· ·— — · / ·— —· —·· / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —··', other: '${formatted} / ···· ·— ···— · / —· ——— / —·· ·— — · / ·— —· —·· / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —··', ), 
 			'adifImport.activationFound' => ({required Object refs}) => '— ···· ·· ··· / ··—· ·· ·—·· · / ·—· · —·—· ——— ·—· —·· ··· / ·— —· / ·— —·—· — ·· ···— ·— — ·· ——— —· / ——— ··—· / ${refs} ·—·—·—',
 			'adifImport.addActivation' => '·— —·· —·· / ·· — / — ——— / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
-			'adifImport.keepCopy' => '—·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / — ···· · / ——— ·—· ·· ——· ·· —· ·— ·—·· / ·— —·· ·· ··—· / ·—· · —·—· ——— ·—· —·· ···',
-			'adifImport.recordFailed' => ({required Object filename}) => '— ···· · / ·—· · —·—· ——— ·—· —·· / ——— ··—· / ·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· ·—·—·— / ·· —— ·——· ——— ·—· — ·· —· ——· / — ···· · / ··—· ·· ·—·· · / ·— ——· ·— ·· —· / ·—— ·· ·—·· ·—·· / —·—· ···· · —·—· —·— / ·· — ··· / ——·— ··· ——— ··· / ·— ——· ·— ·· —· ·—·—·—',
+			'adifImport.recordFailed' => ({required Object filename}) => '— ···· · / ·—· · —·—· ——— ·—· —·· / ——— ··—· / ·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· ——··—— / ··· ——— / ·· —— ·——· ——— ·—· — ·· —· ——· / ·· — / ·— ——· ·— ·· —· / ·—— ·· ·—·· ·—·· / —· ——— — / ··· ·— —·—— / ·· — / ·—— ·— ··· / ·· —— ·——· ——— ·—· — · —·· / —··· · ··—· ——— ·—· · ·—·—·—',
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => '——— —· ·—·· —·—— / ${written} / ——— ··—· / ${planned} / —·—· ——— ··— ·—·· —·· / —··· · / ·— ·——· ·——· ·—·· ·· · —·· / — / — ···· · / ·—·· ——— ——· / —·—· ···· ·— —· ——· · —·· / ·—— ···· ·· ·—·· · / —·—— ——— ··— / ·—— · ·—· · / —·· · —·—· ·· —·· ·· —· ——· ·—·—·—',
 			'adifImport.busy' => '·— —· / ·· —— ·——· ——— ·—· — / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·—· ··— —· —· ·· —· ——· ·—·—·— / ·—— ·— ·· — / ··—· ——— ·—· / ·· — / — ——— / ··—· ·· —· ·· ··· ···· / —··· · ··—· ——— ·—· · / ··· — ·— ·—· — ·· —· ——· / ·— —· ——— — ···· · ·—· ·—·—·—',
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} / ···· ·— ··· / —— ——— ·—· · / — ···· ·— —· / ${limit} / ——·— ··· ——— ··· ——··—— / — ···· · / —— ——— ··· — / ·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / ·· —— ·——· ——— ·—· — / ·— — / ·— / — ·· —— · ·—·—·—',

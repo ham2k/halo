@@ -369,15 +369,12 @@
         "readingTitle": "READING ADIF FILE…",
         "parsingTitle": "PARSING RECORDS…",
         "comparingTitle": "COMPARING WITH EARLIER IMPORTS…",
-        "savingTitle": "KEEPING A COPY OF THE FILE…",
-        "recordingTitle": "NOTING WHAT WAS IMPORTED…",
         "checkingTitle": "CHECKING FOR DUPLICATES…",
         "importingTitle": "IMPORTING QSOS…",
         "readingDetail": "${kb} KB",
         "checkingDetail": "${done} OF ${total} CHECKED",
         "parsingDetail": "${done} OF ${total} KB",
         "comparingDetail": "${done} OF ${total} COMPARED",
-        "savingDetail": "${done} OF ${total} SAVED",
         "importingDetail": "${imported} IMPORTED, OUT OF ${total}"
       },
       "review": {
@@ -4003,8 +4000,6 @@
     "title": "IMPORT QSOS FROM ADIF",
     "reading": "READING ${filename}…",
     "comparing": "COMPARING ${filename} WITH EARLIER IMPORTS…",
-    "saving": "KEEPING A COPY OF ${filename}…",
-    "recording": "NOTING WHAT WAS IMPORTED FROM ${filename}…",
     "totalInFile": {
       "one": "${count} RECORD",
       "other": "${formatted} RECORDS"
@@ -4021,14 +4016,7 @@
       "one": "${count} YOU DELETED STAYS DELETED",
       "other": "${formatted} YOU DELETED STAY DELETED"
     },
-    "alreadyImported": {
-      "one": "${count} ALREADY IMPORTED FROM AN EARLIER FILE",
-      "other": "${formatted} ALREADY IMPORTED FROM AN EARLIER FILE"
-    },
-    "refusedBefore": {
-      "one": "${count} REFUSED BY AN EARLIER IMPORT",
-      "other": "${formatted} REFUSED BY AN EARLIER IMPORT"
-    },
+    "importedBefore": "THIS FILE WAS ALREADY IMPORTED ON ${date}",
     "deletedSkipped": {
       "one": "${count} DELETED FROM YOUR LOG, SO NOT IMPORTED AGAIN",
       "other": "${formatted} DELETED FROM YOUR LOG, SO NOT IMPORTED AGAIN"
@@ -4085,8 +4073,7 @@
     },
     "activationFound": "THIS FILE RECORDS AN ACTIVATION OF ${refs}.",
     "addActivation": "ADD IT TO THIS OPERATION",
-    "keepCopy": "KEEP A COPY OF THE ORIGINAL ADIF RECORDS",
-    "recordFailed": "THE RECORD OF IMPORTING ${filename} COULD NOT BE SAVED. IMPORTING THE FILE AGAIN WILL CHECK ITS QSOS AGAIN.",
+    "recordFailed": "THE RECORD OF IMPORTING ${filename} COULD NOT BE SAVED, SO IMPORTING IT AGAIN WILL NOT SAY IT WAS IMPORTED BEFORE.",
     "shortfall": "ONLY ${written} OF ${planned} COULD BE APPLIED — THE LOG CHANGED WHILE YOU WERE DECIDING.",
     "busy": "AN IMPORT IS ALREADY RUNNING. WAIT FOR IT TO FINISH BEFORE STARTING ANOTHER.",
     "tooMany": "${filename} HAS MORE THAN ${limit} QSOS, THE MOST AN OPERATION CAN IMPORT AT A TIME.",

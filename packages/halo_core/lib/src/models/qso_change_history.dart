@@ -52,8 +52,13 @@ class QsoChangeSource {
   /// `n1mm`, `import:adif`, `pull:qrz:ki2d`, `halo:ab34f098:KI2D`, `lookup`.
   final String source;
 
-  /// The file an import read.
+  /// The file an import read, by its name.
   final String? file;
+
+  /// The import file row of the import that made the write
+  /// (`import_files`, imports.md §1): the link from a contact to each file
+  /// that added or changed it. Two imports of one file never fold together.
+  final String? importFile;
 
   /// Whether filling a field that had no value is a change worth an entry.
   /// False for a lookup: a contact logged offline gets its guess filled
@@ -66,7 +71,7 @@ class QsoChangeSource {
   /// worth keeping is a guess that changes days or months later.
   final Duration? quietAfterLogging;
 
-  const QsoChangeSource(this.source, {this.file, this.recordsFills = true, this.quietAfterLogging});
+  const QsoChangeSource(this.source, {this.file, this.importFile, this.recordsFills = true, this.quietAfterLogging});
 
   /// A background lookup replacing a guess.
   static const lookup = QsoChangeSource('lookup', recordsFills: false, quietAfterLogging: Duration(hours: 12));
@@ -80,12 +85,14 @@ class QsoChangeSource {
     return QsoChangeSource(call.isEmpty ? 'halo:$device' : 'halo:$device:$call');
   }
 
-  /// A file import in [format] (`adif`, `qson`).
-  factory QsoChangeSource.import(String format, {String? file}) => QsoChangeSource('import:$format', file: file);
+  /// A file import in [format] (`adif`, `qson`), naming [importFile] when
+  /// the import keeps a row for the file.
+  factory QsoChangeSource.import(String format, {String? file, String? importFile}) => QsoChangeSource('import:$format', file: file, importFile: importFile);
 
   /// A pull from a transfer destination, by its record key ([transferKey]):
-  /// `pull:qrz:ki2d`.
-  factory QsoChangeSource.pull(String recordKey) => QsoChangeSource('pull:$recordKey');
+  /// `pull:qrz:ki2d`, naming [importFile] when the pull keeps a row for the
+  /// file it read.
+  factory QsoChangeSource.pull(String recordKey, {String? importFile}) => QsoChangeSource('pull:$recordKey', importFile: importFile);
 
   /// A contact an extension's command added (`addQso`): `extension:<key>`.
   factory QsoChangeSource.extension(String? key) => QsoChangeSource(key == null || key.isEmpty ? 'extension' : 'extension:$key');
@@ -106,11 +113,11 @@ class QsoChangeSource {
   /// it ([withQsoOrigin]). With [forCalls], only a contact with one of those
   /// calls keeps it: the fields outlive the proposal, and a contact the
   /// operator typed over them is not the other app's.
-  Map<String, dynamic> pendingOrigin({List<String>? forCalls}) => {'source': source, 'file': ?file, _forCallsKey: ?forCalls};
+  Map<String, dynamic> pendingOrigin({List<String>? forCalls}) => {'source': source, 'file': ?file, 'importFile': ?importFile, _forCallsKey: ?forCalls};
 
-  bool _wrote(Map<String, dynamic> entry) => entry['source'] == source && entry['file'] == file;
+  bool _wrote(Map<String, dynamic> entry) => entry['source'] == source && entry['file'] == file && entry['importFile'] == importFile;
 
-  Map<String, dynamic> _entry(int atMillis) => {'atMillis': atMillis, 'source': source, 'file': ?file};
+  Map<String, dynamic> _entry(int atMillis) => {'atMillis': atMillis, 'source': source, 'file': ?file, 'importFile': ?importFile};
 
   @override
   String toString() => file == null ? source : '$source ($file)';
@@ -315,14 +322,14 @@ Map<String, dynamic> _withoutRestored(Map<String, dynamic> previous, Map<String,
 }
 
 /// Both histories' entries, oldest first. An entry is identified by its
-/// `atMillis`, `source` and `file`; one on both sides is kept once, its
+/// `atMillis`, `source`, `file` and `importFile`; one on both sides is kept once, its
 /// `previous` combined field by field. A device that folded a later change
 /// into an entry the other side still holds unfolded agrees with it on every
 /// field both recorded, since a fold keeps the oldest value.
 List<Map<String, dynamic>> mergeQsoHistories(List<Map<String, dynamic>> a, List<Map<String, dynamic>> b) {
   final byId = <String, Map<String, dynamic>>{};
   for (final entry in [...a, ...b]) {
-    final id = '${_atOf(entry)}|${entry['source']}|${entry['file']}';
+    final id = '${_atOf(entry)}|${entry['source']}|${entry['file']}|${entry['importFile']}';
     final seen = byId[id];
     if (seen == null) {
       byId[id] = _deepCopyMap(entry);

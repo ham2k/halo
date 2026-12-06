@@ -1,9 +1,10 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The browser hashes rows through `crypto.subtle` (sha256_hex_web.dart), and
-// a record is named by that hash on every device: a browser digest that
-// differs from Dart's, by one byte of a row, names the same row twice.
+// The browser hashes files through `crypto.subtle` (sha256_hex_web.dart),
+// and an import finds an earlier one of the same file by that hash on every
+// device: a browser digest that differs from Dart's never finds one made
+// elsewhere.
 
 @TestOn('browser')
 library;
@@ -31,13 +32,10 @@ void main() {
     expect(await sha256Hex(Uint8List(0)), sha256.convert(const []).toString());
   });
 
-  test('a row sliced out of the file hashes its own bytes, not the whole buffer', () async {
-    // Rows are views into the file. Handed to JavaScript without its offset,
-    // a view hashes from the start of the buffer.
-    final rows = [Uint8List.sublistView(file, 6, 34), Uint8List.sublistView(file, 34)];
-    final reported = <(int, int)>[];
-    final hashes = await sha256HexEach(rows, onProgress: (done, total) => reported.add((done, total)));
-    expect(hashes, [for (final row in rows) sha256.convert(row).toString()]);
-    expect(reported.last, (2, 2));
+  test('a view into a larger buffer hashes its own bytes, not the whole buffer', () async {
+    // Handed to JavaScript without its offset, a view hashes from the start
+    // of the buffer.
+    final view = Uint8List.sublistView(file, 6, 34);
+    expect(await sha256Hex(view), sha256.convert(view).toString());
   });
 }

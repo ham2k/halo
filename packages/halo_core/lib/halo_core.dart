@@ -59,7 +59,7 @@ export 'src/repo/review_sets_repository.dart';
 export 'src/repo/record_makers.dart' show RecordMaker, accountTagOf, deviceTagOf;
 export 'src/repo/shared_operations_repository.dart';
 export 'src/repo/imports_repository.dart';
-export 'src/imports/import_rows.dart';
+export 'src/imports/logger_ids.dart';
 export 'src/imports/import_triage.dart';
 export 'src/repo/operations_repository.dart';
 export 'src/repo/operation_qson_import.dart';

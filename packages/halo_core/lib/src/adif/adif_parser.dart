@@ -103,8 +103,7 @@ class AdifSegment {
   /// Byte offsets of the segment in the input: from just past the previous
   /// end marker (or the start of the file) through its own end marker. The
   /// segments, plus whatever trails the last one, concatenate back to the
-  /// input exactly — an import keeps a row as this slice
-  /// (docs/design/imports.md §2).
+  /// input exactly.
   final int start;
   final int end;
 

@@ -3,10 +3,10 @@
 //
 // An operation's ADIF import, end to end, against what earlier imports and
 // the rest of the account hold (docs/design/imports.md §3, §6). The core
-// tests prove each rule; these prove the import flow applies them: a
-// re-import that is planned in full, a match missed because it lives in
-// another operation, or a row written with no station call, all pass every
-// core test and still put a duplicate in the log.
+// tests prove each rule; these prove the import flow applies them: a deleted
+// contact matched only against live ones, a match missed because it lives
+// in another operation, or a row written with no station call, all pass
+// every core test and still put a duplicate in the log.
 
 import 'dart:convert';
 
@@ -71,7 +71,7 @@ Future<void> _confirm(WidgetTester tester) async {
 void main() {
   setUp(() => adifImportInFlight = false);
 
-  testWidgets('a file imported before is not planned again', (tester) async {
+  testWidgets('a file imported before says so, and its contacts name the import that wrote them', (tester) async {
     final harness = await makeHaLoServices(stubs: coreAdifReaderStubs);
     await harness.settings.setExperimentEnabled(kImportVaultExperiment, true);
     late Operation operation;
@@ -83,14 +83,43 @@ void main() {
     await _until(tester, find.text(t.adifImport.confirm));
     await _confirm(tester);
 
+    final db = harness.services.imports.db;
+    await tester.runAsync(() async {
+      final row = await db.select(db.importFiles).getSingle();
+      final contacts = await harness.services.qsos.forOperation(operation.uuid);
+      expect([for (final qso in contacts) qsoHistoryOf(qso.data).single['importFile']], [row.uuid, row.uuid]);
+    });
+
     await tester.tap(find.text('import'));
     await _until(tester, find.byType(Dialog));
-    expect(find.text(t.adifImport.alreadyImported(count: 2, formatted: '2')), findsOneWidget);
+    expect(find.textContaining(t.adifImport.importedBefore(date: '')), findsOneWidget);
+    expect(find.text(t.adifImport.alreadyLogged(count: 2, formatted: '2')), findsOneWidget);
     expect(find.text(t.adifImport.nothingToImport), findsNothing, reason: 'the file was recognized, all of it');
-    expect(find.text(t.adifImport.confirm), findsNothing);
+    expect(find.text(t.adifImport.confirm), findsNothing, reason: 'nothing in it changed');
   });
 
-  testWidgets('without the vault, an import keeps nothing and offers no copy', (tester) async {
+  testWidgets('a contact the operator deleted stays deleted, though its row carries no id', (tester) async {
+    final harness = await makeHaLoServices(stubs: coreAdifReaderStubs);
+    await harness.settings.setExperimentEnabled(kImportVaultExperiment, true);
+    late Operation operation;
+    await tester.runAsync(() async => operation = await harness.services.operations.create(stationCall: 'N0DEV'));
+    await _mount(tester, harness, () => operation, () => _file(_row('W1AW') + _row('K1AB', time: '1300')));
+
+    await tester.tap(find.text('import'));
+    await _until(tester, find.text(t.adifImport.confirm));
+    await _confirm(tester);
+    await tester.runAsync(() async {
+      final w1aw = (await harness.services.qsos.forOperation(operation.uuid)).singleWhere((qso) => qso.theirCall == 'W1AW');
+      await harness.services.qsos.softDelete(w1aw);
+    });
+
+    await tester.tap(find.text('import'));
+    await _until(tester, find.byType(Dialog));
+    expect(find.text(t.adifImport.deletedSkipped(count: 1, formatted: '1')), findsOneWidget);
+    expect(find.text(t.adifImport.newContacts(count: 1, formatted: '1')), findsNothing, reason: 'the deleted contact is not new');
+  });
+
+  testWidgets('without the vault, an import keeps nothing', (tester) async {
     // Gated (EXP VAULT): off, an import is matched afresh every time, as
     // before the vault existed, and leaves no file behind.
     final harness = await makeHaLoServices();
@@ -100,17 +129,13 @@ void main() {
 
     await tester.tap(find.text('import'));
     await _until(tester, find.text(t.adifImport.confirm));
-    expect(find.text(t.adifImport.keepCopy), findsNothing);
     await _confirm(tester);
 
     await tester.tap(find.text('import'));
     await _until(tester, find.byType(Dialog));
-    expect(find.text(t.adifImport.alreadyImported(count: 1, formatted: '1')), findsNothing);
+    expect(find.textContaining(t.adifImport.importedBefore(date: '')), findsNothing);
     final db = harness.services.imports.db;
-    await tester.runAsync(() async {
-      expect(await db.select(db.importFiles).get(), isEmpty);
-      expect(await db.select(db.importRecords).get(), isEmpty);
-    });
+    await tester.runAsync(() async => expect(await db.select(db.importFiles).get(), isEmpty));
   });
 
   testWidgets('without the vault, an import matches only its own operation and asks for no station call', (tester) async {

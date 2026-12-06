@@ -26,8 +26,9 @@ const kPushExperiment = 'push';
 /// each, opened in the Logs view.
 const kReviewExperiment = 'review';
 
-/// Imports that keep the files they read, and re-imports that skip what
-/// those files already brought in (docs/design/imports.md).
+/// Imports that keep a row for each file they read, named by the contacts
+/// they add or change; match across the whole account; and keep deleted
+/// contacts deleted (docs/design/imports.md).
 const kImportVaultExperiment = 'vault';
 
 /// Layered settings (docs/design/settings.md): the settings groups read and

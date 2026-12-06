@@ -379,6 +379,40 @@ void main() {
       expect(await near([(call: 'w1aw ', atMillis: noon)]), {edge.uuid, elsewhere.uuid});
     });
 
+    test('hidden: the contacts the operator removed, and never a purged one', () async {
+      // A purged contact's tombstone only waits for sync: counted as
+      // deleted, it would hold a re-imported row out of the log for good on
+      // a device that never syncs.
+      final op = await operations.create(stationCall: 'KI2D');
+      final dropped = await operations.create(stationCall: 'KI2D');
+      final purged = await operations.create(stationCall: 'KI2D');
+      final live = await contact(op.uuid, 'W1AW', noon);
+      final deleted = await contact(op.uuid, 'W1AW', noon + minute);
+      await qsos.softDelete(deleted);
+      final inDropped = await contact(dropped.uuid, 'W1AW', noon + 2 * minute);
+      await operations.softDelete(dropped.uuid);
+      await contact(purged.uuid, 'W1AW', noon + 3 * minute);
+      await operations.purge(purged.uuid);
+      await qsos.purgeForOperation(purged.uuid);
+
+      final hidden = {
+        for (final qso in await qsos.contactsNear([(call: 'W1AW', atMillis: noon)], window: window, hidden: true)) qso.uuid,
+      };
+      expect(hidden, {deleted.uuid, inDropped.uuid});
+      expect(await near([(call: 'W1AW', atMillis: noon)]), {live.uuid});
+    });
+
+    test('hidden: a tombstone that does not decode is passed over, not thrown', () async {
+      // The operator cannot see a deleted contact to repair it: thrown, it
+      // would fail every import with a row near it.
+      final op = await operations.create(stationCall: 'KI2D');
+      final broken = await contact(op.uuid, 'W1AW', noon);
+      await qsos.softDelete(broken);
+      await db.customStatement("UPDATE qsos SET data = 'not json' WHERE uuid = ?", [broken.uuid]);
+
+      expect(await qsos.contactsNear([(call: 'W1AW', atMillis: noon)], window: window, hidden: true), isEmpty);
+    });
+
     test('finds a contact whatever case or padding its call was stored with', () async {
       // The ADIF mapper keeps CALL as the file wrote it, and the matcher
       // compares calls trimmed and uppercased: a lookup comparing the stored

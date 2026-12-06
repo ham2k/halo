@@ -80,7 +80,6 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   static const _postcardMapStyleKey = 'postcardMapStyle';
   static const _postcardSectionsKey = 'postcardSections';
   static const _postcardBandLegendKey = 'postcardBandLegend';
-  static const _importKeepsCopyKey = 'importKeepsCopy';
   static const _secondaryControlsOrderKey = 'secondaryControlsOrder';
   static const _hiddenSecondaryControlsKey = 'hiddenSecondaryControls';
   static const _linkSenderDecisionsKey = 'linkSenderDecisions';
@@ -1498,13 +1497,6 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   /// Stores only a legend turned off: one left on is how a postcard comes,
   /// and keeps following that, as [postcardSections] does.
   Future<void> setPostcardBandLegend(bool show) => setSettingValue(generalGroup, _postcardBandLegendKey, show ? null : false);
-
-  /// Whether an ADIF import keeps a copy of the file's bytes (imports.md §1):
-  /// the import summary's checkbox, as the operator last left it.
-  bool get importKeepsCopy => (settingValue(generalGroup, _importKeepsCopyKey) as bool?) ?? true;
-
-  /// Stores only a copy turned off, as [setPostcardBandLegend] does.
-  Future<void> setImportKeepsCopy(bool keep) => setSettingValue(generalGroup, _importKeepsCopyKey, keep ? null : false);
 }
 
 /// One callsign profile from [SettingsService.activeProfile] — an id plus a

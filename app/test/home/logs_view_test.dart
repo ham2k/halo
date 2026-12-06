@@ -1174,7 +1174,7 @@ void main() {
       }
 
       final importT = t.home.logs.import;
-      final steps = [importT.readingTitle, importT.parsingTitle, importT.comparingTitle, importT.checkingTitle, importT.importingTitle, importT.savingTitle];
+      final steps = [importT.readingTitle, importT.parsingTitle, importT.comparingTitle, importT.checkingTitle, importT.importingTitle];
       final dialog = find.byType(Dialog);
       expect(dialog, findsOneWidget);
       for (final step in steps) {
@@ -1185,16 +1185,11 @@ void main() {
         );
       }
       double opacityOf(String step) => tester.widget<Opacity>(find.ancestor(of: find.text(step), matching: find.byType(Opacity)).first).opacity;
-      expect([for (final step in steps) opacityOf(step)], [1, 1, 1, 1, lessThan(1), lessThan(1)], reason: 'only the steps that ran are lit');
+      expect([for (final step in steps) opacityOf(step)], [1, 1, 1, 1, lessThan(1)], reason: 'only the steps that ran are lit');
       expect(find.descendant(of: dialog, matching: find.byIcon(MdiIcons.check)), findsNWidgets(4));
       final db = h.services.imports.db;
       expect(await tester.runAsync(() => db.select(db.importFiles).get()), isEmpty, reason: 'nothing is kept before the operator decides');
 
-      // Unticked, the copy's bytes go and the row that says what was imported
-      // stays; the next import starts from the operator's last choice.
-      await tester.tap(find.text(t.adifImport.keepCopy));
-      await tester.pump();
-      expect(find.text(importT.recordingTitle), findsOneWidget);
       await tester.tap(find.text(t.adifImport.confirm));
       for (var i = 0; i < 20 && dialog.evaluate().isNotEmpty; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
@@ -1204,18 +1199,15 @@ void main() {
       final stored = await tester.runAsync(() => h.services.qsos.historyForCall('W9ZZ'));
       expect(stored, hasLength(1));
       final kept = (await tester.runAsync(() => db.select(db.importFiles).getSingle()))!;
-      expect((kept.headerRaw, kept.trailerRaw), (null, null));
-      final records = (await tester.runAsync(() => db.select(db.importRecords).get()))!;
-      expect([for (final r in records) (r.raw, r.qso)], [(null, stored!.single.uuid)]);
-      expect(h.services.settings.importKeepsCopy, isFalse);
+      final contact = (await tester.runAsync(() => h.services.qsos.byUuids([stored!.single.uuid])))!.single;
+      expect(qsoHistoryOf(contact.data).single['importFile'], kept.uuid, reason: "the contact's link to the file that brought it");
       // Past the status bar's "imported" message, which dismisses on a timer.
       await tester.pump(const Duration(seconds: 6));
       await _unmount(tester);
     });
 
-    testWidgets('without the vault, the dialog has no comparing or saving step, and keeps nothing', (tester) async {
-      // Gated (EXP VAULT): steps that never run would sit greyed out, and a
-      // copy offered would never be kept.
+    testWidgets('without the vault, the dialog has no comparing step, and keeps nothing', (tester) async {
+      // Gated (EXP VAULT): a step that never runs would sit greyed out.
       adifImportInFlight = false;
       final h = await _harness();
       await _seed(h.services);
@@ -1237,14 +1229,7 @@ void main() {
           reason: step,
         );
       }
-      for (final step in [importT.comparingTitle, importT.savingTitle, importT.recordingTitle]) {
-        expect(
-          find.descendant(of: dialog, matching: find.text(step)),
-          findsNothing,
-          reason: step,
-        );
-      }
-      expect(find.text(t.adifImport.keepCopy), findsNothing);
+      expect(find.descendant(of: dialog, matching: find.text(importT.comparingTitle)), findsNothing);
       expect(find.text(t.adifImport.stationCallConfirm), findsNothing);
 
       await tester.tap(find.text(t.adifImport.confirm));

@@ -14,14 +14,14 @@ import 'adif_import_plan.dart';
 import 'error_reporting_service.dart';
 import 'halo_services.dart';
 
-/// Whether imports keep the files they read, and skip what earlier ones
-/// brought in.
+/// Whether imports keep a row for each file they read, match across the
+/// whole account and keep deleted contacts deleted.
 bool importKeepsRecords(HaLoServices services) => services.settings.experimentEnabled(kImportVaultExperiment);
 
-/// Sorts the file's rows against earlier imports ([triageImport]). Writes
-/// nothing: [recordAdifOutcome] does, once the operator goes through with the
-/// import. Without [importKeepsRecords], every row is new
-/// ([ImportTriage.untracked]).
+/// Sorts the file's rows ([triageImport]): the ones a logger's id places,
+/// and whether the file was imported before. Writes nothing:
+/// [recordAdifOutcome] does, once the operator goes through with the import.
+/// Without [importKeepsRecords], every row is new ([ImportTriage.untracked]).
 Future<ImportTriage> triageAdifFile(
   HaLoServices services, {
   required Uint8List bytes,
@@ -79,68 +79,25 @@ List<AdifRecord> withStationCallWhereMissing(List<AdifRecord> records, String ca
 }
 
 /// How many of the file's rows make a contact another of its rows already
-/// makes: an export with a contact twice, two rows folded into one. The rows
-/// stay records of their own; only what they mean is one contact.
-int adifRepeatedRows(ImportTriage triage, AdifImportPlan plan) {
-  final contactOf = {...triage.heldContacts, ...plan.qsoForRecord};
-  return contactOf.length - contactOf.values.toSet().length;
-}
+/// makes: an export with a contact twice, two rows folded into one.
+int adifRepeatedRows(AdifImportPlan plan) => plan.qsoForRecord.length - plan.qsoForRecord.values.toSet().length;
 
-/// Remembers the "keep a copy" box for the next import. After the operator
-/// confirmed, so it never throws: an import is worth more than the box, and
-/// a throw here would abandon it, with the Logs view's dialog left on screen
-/// and nothing to close it.
-Future<void> rememberImportKeepsCopy(HaLoServices services, bool keep) async {
-  if (keep == services.settings.importKeepsCopy) return;
-  try {
-    await services.settings.setImportKeepsCopy(keep);
-  } catch (e, stack) {
-    ErrorReportingService.report(e, stack, context: 'adifImport:keepCopy');
-  }
-}
+/// The rows not imported because the operator deleted their contact, by its
+/// logger id ([ImportTriage.deleted]) or by matching ([AdifImportPlan.deletedCount]).
+int adifDeletedRows(ImportTriage triage, AdifImportPlan plan) => triage.deleted + plan.deletedCount;
 
-/// Records the file and its rows, each naming the contact it became, with
-/// [imported] in the file's counts. For an import the operator went through
-/// with — confirmed, or closed with nothing to write. [unwritten] are
-/// contacts a write that failed partway never reached. [keepCopy] keeps the
-/// bytes of the file and of its rows ([ImportsRepository.recordFile]).
-/// [onProgress] counts the rows written.
-///
-/// A record left naming nothing is imported again next time, and its merge
-/// finds the same contact — which is how a record whose references a failed
-/// hook could not read gets them: a record in a batch where any hook failed
-/// ([AdifImportPlan.recordsShort]) is not named.
+/// Records the file, once its contacts are written: their history names it
+/// ([ImportFileDraft.uuid]). For an import the operator went through with —
+/// confirmed, or closed with nothing to write — with [imported] in the
+/// file's counts.
 ///
 /// Never throws: the contacts are committed by now, and a failure here must
-/// not read as a failed import. It says what it costs instead: the next
-/// import of the file reads its rows again.
-Future<void> recordAdifOutcome(
-  HaLoServices services,
-  ImportTriage triage,
-  AdifImportPlan plan, {
-  required int imported,
-  required bool keepCopy,
-  Set<String> unwritten = const {},
-  void Function(int done, int total)? onProgress,
-}) async {
+/// not read as a failed import. It says what it costs instead.
+Future<void> recordAdifOutcome(HaLoServices services, ImportTriage triage, AdifImportPlan plan, {required int imported}) async {
   final draft = triage.draft;
   if (draft == null) return;
   try {
-    await services.imports.recordFile(
-      draft,
-      keepBytes: keepCopy,
-      onProgress: onProgress,
-      // A fold made without the stacking types may have kept one reference
-      // of two; named, its rows are skipped and the next import, which could
-      // stack them, never reads them again.
-      qsoFor: plan.mayDropReferences
-          ? const {}
-          : {
-              for (final MapEntry(key: number, value: qso) in plan.qsoForRecord.entries)
-                if (!plan.recordsShort.contains(number) && !unwritten.contains(qso)) ?triage.recordByNumber[number]: qso,
-            },
-      counts: {'imported': imported},
-    );
+    await services.imports.recordFile(draft, counts: {'imported': imported, 'deleted': adifDeletedRows(triage, plan)});
   } catch (e, stack) {
     ErrorReportingService.report(
       e,

@@ -298,6 +298,24 @@ void main() {
       expect(v3.containsKey(qsoHistoryKey), isFalse);
     });
 
+    test('two imports of one file each keep their own entry, naming their own import', () {
+      // The entry is the contact's link to the file row that changed it
+      // (imports.md §1). Folded together, the second import's file row would
+      // name changes the contact no longer says it made.
+      final v1 = _contact(their: {'name': 'Jon'});
+      final first = QsoChangeSource.import('adif', file: 'log.adi', importFile: 'file-1');
+      final second = QsoChangeSource.import('adif', file: 'log.adi', importFile: 'file-2');
+      final v2 = withQsoChange(
+        before: v1,
+        after: _contact(their: {'name': 'John'}),
+        source: first,
+        atMillis: _minute,
+      );
+      final v3 = withQsoChange(before: v2, after: {...v2, 'notes': 'a'}, source: second, atMillis: 2 * _minute);
+      expect([for (final entry in qsoHistoryOf(v3)) entry['importFile']], ['file-1', 'file-2']);
+      expect(qsoHistoryOf(withQsoOrigin(_contact(), first, atMillis: 0)).single['importFile'], 'file-1');
+    });
+
     test('no fold past the window, across sources, or into an origin entry', () {
       final v1 = _contact(
         their: {'name': 'Jon'},
@@ -425,6 +443,20 @@ void main() {
         ],
       );
       expect([for (final entry in merged) entry['atMillis']], [5, 10, 20]);
+    });
+
+    test('two imports at one revision are two entries, one per import file', () {
+      // Two devices importing one file stamp their own file rows; one entry
+      // kept for both would drop the link to the other's.
+      final merged = mergeQsoHistories(
+        [
+          {'atMillis': 10, 'source': 'import:adif', 'file': 'log.adi', 'importFile': 'file-1'},
+        ],
+        [
+          {'atMillis': 10, 'source': 'import:adif', 'file': 'log.adi', 'importFile': 'file-2'},
+        ],
+      );
+      expect([for (final entry in merged) entry['importFile']], unorderedEquals(['file-1', 'file-2']));
     });
 
     test('one entry is one entry whether its time was written as an integer or a float', () {
