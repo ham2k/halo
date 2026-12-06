@@ -270,7 +270,10 @@ mixin ExtensionScoring {
       } else if (args.containsKey('resumeFrom')) {
         rethrow;
       } else if (hook == Hooks.scoringScoreQsos) {
-        // A tail without the sheet it continues is no pass at all.
+        // A tail without the sheet it continues is no pass at all. Visible for
+        // the reason the line below is: each one costs the caller a whole-log
+        // fold.
+        debugPrint('[scoring] the runtime no longer holds $resumeKey for $scorerKey — the pass folds the log again');
         throw ScoringCheckpointMissing(scorerKey, resumeKey);
       } else {
         // The live paths read the log for themselves without a checkpoint,

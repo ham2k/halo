@@ -505,7 +505,15 @@ fast-path, never truth**:
   contact, which on a long log alone runs the engine out of memory, and a
   scorer built on an older SDK copies its whole sheet on every call, so
   smaller chunks cost it more), a logged contact is replayed
-  onto it once, and a refresh over an unchanged log replays nothing; the same
+  onto it once, and a refresh over an unchanged log replays nothing. The
+  runtime holds it by name and folds the contact onto it in place, keeping
+  no other and sending no sheet back (`keepCheckpoints` empty,
+  `omitScoresheet`), so a scorer whose harness has the ladder pays for the
+  contact, not the log; one from before it sends the sheet, which is kept
+  instead. Folded in place, the old checkpoint is gone: a second refresh
+  that set out from it at the same time is refused it and keeps the entry
+  the first one wrote, rather than dropping it and folding the whole log on
+  the next refresh. The same
   `resolveScoringResume` rule decides when it may be used, and it is dropped
   with the runtime. Never written to the operation, so these scorers never
   reach its score summaries or another device. Without it, each such scorer

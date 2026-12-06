@@ -33,6 +33,11 @@ class _FakeExtensions extends ExtensionService {
   bool fails = false;
   bool sheetless = false;
 
+  /// A harness with the ladder: it holds each pass's end under the name it
+  /// is given, and leaves the sheet out of its answer when asked to.
+  bool holds = false;
+  final Set<String> held = {};
+
   /// Replace it to stand up a new runtime.
   ExtensionHost? currentHost = _StubHost();
 
@@ -45,15 +50,32 @@ class _FakeExtensions extends ExtensionService {
     if (fails) return null;
     if (sheetless) return const {'qsoScores': <String, dynamic>{}};
     final sent = ((args['qsos'] ?? args['qsoUuids']) as List).length;
+    if (holds) {
+      // Answered a moment later, as the engine does, so that two folds can
+      // both set out from the same checkpoint.
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final named = args['resumeKey'] as String?;
+      if (named != null && !args.containsKey('resumeFrom')) {
+        // Folded onto in place, it is gone; a second fold naming it is refused.
+        if (!held.remove(named)) return null;
+      }
+    }
     final resumed = args['resumeFrom'] as Map?;
+    final key = args['checkpointKey'] as String?;
+    final holding = holds && key != null;
+    if (holding) held.add(key);
     return {
       'qsoScores': const <String, dynamic>{},
       'daySections': const <dynamic>[],
       'operationSummary': const <String, dynamic>{},
-      'scoresheet': {'folded': ((resumed?['folded'] as int?) ?? 0) + sent},
+      if (!(holding && args['omitScoresheet'] == true)) 'scoresheet': {'folded': ((resumed?['folded'] as int?) ?? 0) + sent},
       'scoresheetDay': 0,
+      if (holding) 'checkpointHeld': true,
     };
   }
+
+  @override
+  bool holdsCheckpoint(String scorerKey, String operationUuid, String key) => held.contains(key);
 
   @override
   Future<void> start() async {}
@@ -178,6 +200,44 @@ void main() {
 
     await pass(operation);
     expect(extensions.calls, hasLength(2));
+  });
+
+  // A spots refresh after each logged contact: copying the checkpoint to
+  // fold onto, and sending the new one back, each cost the size of the log
+  // for a fold of one contact.
+  test('a contact logged since is replayed onto the checkpoint the runtime holds, and the new one is named, not sent', () async {
+    extensions.holds = true;
+    final operation = await operationWith(3);
+    final first = await pass(operation);
+    final named = first['sota']!.checkpoints['sota']!;
+    expect(named.sheet, isNull, reason: 'the runtime holds it; the app names it');
+    final added = await log(operation, 3);
+
+    final after = await pass(operation);
+    final replay = extensions.calls.last.args;
+    expect([for (final q in (replay['qsos'] as List).cast<Map>()) q['uuid']], [added.uuid], reason: 'only the new contact');
+    expect(replay['resumeKey'], named.key);
+    expect(replay.containsKey('resumeFrom'), isFalse);
+    expect(replay['keepCheckpoints'], isEmpty, reason: 'folded onto the checkpoint itself, not a copy of it');
+    expect(replay['omitScoresheet'], isTrue);
+    expect(after['sota']?.tail, isEmpty, reason: 'the checkpoint moved up to the log');
+  });
+
+  // The spots board and an extension's ctx.scoreCandidates both refresh
+  // after a logged contact. The first folds onto the checkpoint and the
+  // runtime lets it go; the second is refused it, and dropping the entry the
+  // first one wrote would fold the whole log on the next refresh.
+  test('two refreshes that fold the same contact at once keep the checkpoint the first one moved up', () async {
+    extensions.holds = true;
+    final operation = await operationWith(3);
+    await pass(operation);
+    await log(operation, 3);
+
+    await Future.wait([pass(operation), pass(operation)]);
+    final calls = extensions.calls.length;
+    final after = await pass(operation);
+    expect(extensions.calls, hasLength(calls), reason: 'nothing left to fold');
+    expect(after['sota']?.tail, isEmpty);
   });
 
   test('a contact edited under the checkpoint folds the whole log again', () async {

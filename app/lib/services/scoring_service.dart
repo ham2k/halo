@@ -641,7 +641,14 @@ class ScoringService {
 
     ScoringResume? resumeOf(String scorerKey, Operation of, List<Qso> rows) {
       final entry = scoring[scorerKey];
-      return entry == null ? null : resolveScoringResume(scoring: {scorerKey: entry}, operationStamp: operationScoringStampOf(of), qsos: rows);
+      return entry == null
+          ? null
+          : resolveScoringResume(
+              scoring: {scorerKey: entry},
+              operationStamp: operationScoringStampOf(of),
+              qsos: rows,
+              canName: (scorerKey, key) => extensions.holdsCheckpoint(scorerKey, of.uuid, key),
+            );
     }
 
     final operationScoring = operation.localData['scoring'];
@@ -687,28 +694,41 @@ class ScoringService {
         // Already where the log is: it is the caller's view that is behind.
         if (resume != null && resume.tail.isEmpty) return;
         final from = resume?.checkpoints[scorer.key];
+        final chunked = from == null && boundaries != null;
+        final before = scoring[scorer.key];
         final args = {
           ..._batchArgs(operation, qsoList: qsoList, segmented: segmented, checkpoint: checkpoint, tail: from == null ? null : resume!.tail),
           'ref': ?scorer.ref,
           'resumeKey': ?from?.key,
           'resumeFrom': ?from?.sheet,
           'resumeDay': ?from?.day,
+          // Only the end is worth keeping, as the board resumes from nothing
+          // else, and the runtime holds it under its name: folded onto the
+          // checkpoint it lets go, rather than onto a copy of it, and named
+          // rather than sent back. Either is a copy of the sheet, the size of
+          // the log, for a fold of a contact or two. A harness from before
+          // the ladder ignores both and sends the sheet, kept below.
+          if (!chunked) ...{'keepCheckpoints': const <String>[], 'omitScoresheet': true},
         };
-        final result = from == null && boundaries != null
+        final result = chunked
             ? (await _scoreInChunks(scorer.key, args, qsoList, boundaries: boundaries, rungsAt: const {}))?.result
             : await extensions.scoreQsos(scorerKey: scorer.key, args: args);
         if (result == null) {
-          scoring.remove(scorer.key);
+          // Another fold may have folded onto the same checkpoint first, which
+          // the runtime then no longer holds: the entry it wrote is good, and
+          // dropping it folds the whole log again on the next refresh.
+          if (identical(scoring[scorer.key], before)) scoring.remove(scorer.key);
           return;
         }
-        // The sheet is optional to a scorer. One without it gives nothing to
-        // resume from, and asked again it would only fold the log again, on
-        // every spots refresh, for nothing.
-        if (result['scoresheet'] == null) {
+        final held = result['checkpointHeld'] == true;
+        // The sheet is optional to a scorer. One without it, and not holding
+        // its end either, gives nothing to resume from, and asked again it
+        // would only fold the log again, on every spots refresh, for nothing.
+        if (result['scoresheet'] == null && !held) {
           scoring[scorer.key] = const {'unresumable': true};
           return;
         }
-        scoring[scorer.key] = {'scoresheet': result['scoresheet'], 'scoresheetDay': ?result['scoresheetDay'], 'checkpoint': checkpoint};
+        scoring[scorer.key] = {'scoresheet': ?result['scoresheet'], 'scoresheetDay': ?result['scoresheetDay'], 'checkpoint': checkpoint};
       }),
     );
   }
