@@ -76,7 +76,7 @@ List<String> operationStatsLines(BuildContext context, List<Qso> qsos, {bool sin
   final endMs = pausedAtMillis ?? (closed ? summary.finishedAtMillis : null);
   final toMs = (endMs != null && (lastMs == null || endMs > lastMs)) ? endMs : lastMs;
 
-  final countText = count == 1 ? t.qsoCountOne : t.qsoCountOther(count: count);
+  final countText = count == 1 ? t.qsoCountOne : t.qsoCountOther(count: formatNumber(count));
   if (closed && fromMs != null && toMs != null) {
     return _closedSummary(t, count: countText, contacts: count, pausedMs: summary.pausedMillis, fromMs: fromMs, toMs: toMs);
   }

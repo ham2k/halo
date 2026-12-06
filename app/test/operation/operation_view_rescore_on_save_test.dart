@@ -146,7 +146,7 @@ void main() {
             'digest': checkpointDigestOf([first]),
             'updatedAtMillis': first.updatedAtMillis,
             'startAtMillis': 1000,
-            'operationUpdatedAtMillis': (await services.operations.get(operation.uuid))!.updatedAtMillis,
+            'operation': operationScoringStampOf((await services.operations.get(operation.uuid))!),
           },
         },
       },

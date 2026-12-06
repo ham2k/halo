@@ -72,6 +72,7 @@ class _FakeExtensions extends ExtensionService {
     ScoringResume? resume,
     Future<Map<String, ScoringResume>> Function(List<Scorer> scorers)? resumesFor,
     Set<String> huntedRefTypes = const {},
+    bool background = false,
   }) async {
     resumes.add(resume);
     return {};

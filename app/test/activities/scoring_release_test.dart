@@ -92,7 +92,7 @@ void main() {
     extensions = _FakeExtensions();
     // Each test log is longer than a chunk: a long log, as the live paths
     // judge one.
-    scoring = ScoringService(extensions: extensions, qsos: qsos, operations: operations, rescoreChunkSize: 2);
+    scoring = ScoringService(extensions: extensions, qsos: qsos, operations: operations, rescoreChunkSize: 2, longLog: 2);
   });
   tearDown(() async => db.close());
 
@@ -246,5 +246,15 @@ void main() {
     final stored = await operationOf(30000);
     const standIn = Operation(uuid: '', data: {});
     expect(scoring.firstPassPending(standIn, await qsos.forOperation(stored.uuid)), isFalse);
+  });
+
+  test('a log longer than a chunk but short of a long log holds no live path for its first pass', () async {
+    // Chunks are cut small so a keystroke waits only for a short one; a log
+    // a few chunks long folds cold in a moment, and held, its pills would
+    // wait out the pass for nothing.
+    final short = ScoringService(extensions: extensions, qsos: qsos, operations: operations, rescoreChunkSize: 2, longLog: 10);
+    final operation = await operationOf(30000);
+    expect(short.firstPassPending(operation, await qsos.forOperation(operation.uuid)), isFalse);
+    expect(scoring.firstPassPending(operation, await qsos.forOperation(operation.uuid)), isTrue, reason: 'past the long-log mark, it holds');
   });
 }

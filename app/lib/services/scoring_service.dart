@@ -50,8 +50,9 @@ import 'status_bar_service.dart';
 ///
 /// The fold is also a fold OF SOMETHING: the operation as it stood, and the
 /// segment markers that shaped its timeline (docs/design/contests.md §5.1.3).
-/// The checkpoint carries the operation's own stamp, so a saved change to it
-/// — a reference corrected, an exchange edited — rules it out rather than
+/// The checkpoint carries the operation's own stamp
+/// ([operationScoringStampOf]), so a saved change to it — a reference
+/// corrected, an exchange edited — rules it out rather than
 /// judging the next call under the old reference; and the event rows go into
 /// the digest and never into the tail, so a marker added after it rules it
 /// out too, where a sheet folded under the old timeline would be handed the
@@ -90,7 +91,7 @@ import 'status_bar_service.dart';
 /// this rule.
 ScoringResume? resolveScoringResume({
   required Map<String, dynamic>? scoring,
-  required int? operationUpdatedAtMillis,
+  required int? operationStamp,
   required List<Qso> qsos,
   String? excludeUuid,
   bool Function(String scorerKey, String key)? canName,
@@ -118,7 +119,7 @@ ScoringResume? resolveScoringResume({
   final lastUuid = stamp?['lastUuid'];
   final lastStartAt = stamp?['startAtMillis'];
   if (sheets.isEmpty || digest is! int || lastUuid is! String || lastStartAt is! int) return null;
-  if (stamp?['operationUpdatedAtMillis'] != operationUpdatedAtMillis) return null;
+  if (stamp?['operation'] != operationStamp) return null;
   // One name for every scorer's checkpoint: a pass writes them all at once.
   final key = checkpointKeyOf(stamp!);
   final checkpoints = <String, ScoringCheckpoint>{for (final entry in sheets.entries) entry.key: (sheet: entry.value.sheet, day: entry.value.day, key: key)};
@@ -201,15 +202,32 @@ Map<String, dynamic>? checkpointStampOf(Operation operation, List<Qso> rows) {
     if (startAt > lastStartAt) lastStartAt = startAt;
   }
   if (lastUuid == null) return null;
-  return {'digest': checkpointDigestOf(rows), 'lastUuid': lastUuid, 'startAtMillis': lastStartAt, 'operationUpdatedAtMillis': operation.updatedAtMillis};
+  return {'digest': checkpointDigestOf(rows), 'lastUuid': lastUuid, 'startAtMillis': lastStartAt, 'operation': operationScoringStampOf(operation)};
 }
+
+/// The operation's own bookkeeping, which no scorer folds and which moves
+/// without anyone editing the operation: the status the first contact after
+/// a pause sets back to active, and the export and sync stamps. The title
+/// counts, unlike for the logging controls (`_controlsIgnoredKeys`): a
+/// scorer is handed it, and a title edited costs a pass, never a verdict.
+const _scoringIgnoredKeys = {'status', 'statusAtMillis', 'processedAtMillis', 'updatedAtMillis', 'changedBy', 'createdAtMillis', 'syncedAtMillis'};
+
+/// The operation as a checkpoint's stamp holds it: everything a scorer is
+/// handed of it but its bookkeeping. Stamped with its `updatedAtMillis`, a
+/// checkpoint would be ruled out by the status write that logging into a
+/// paused operation makes, and the pass after that contact would fold a
+/// long log in full.
+int operationScoringStampOf(Operation operation) => jsonEncode({
+  for (final entry in operation.data.entries)
+    if (!_scoringIgnoredKeys.contains(entry.key)) entry.key: entry.value,
+}).hashCode;
 
 /// The name a checkpoint is held under in the runtime, from its stamp — every
 /// field of it, so two sheets of one operation never share a name, not even
 /// the same log folded under an edited operation. The pass that produces a
 /// checkpoint names it (`checkpointKey`) and every resume names the same
 /// (`resumeKey`), so the two sides agree without exchanging anything.
-String checkpointKeyOf(Map<String, dynamic> stamp) => '${stamp['digest']}:${stamp['lastUuid']}:${stamp['startAtMillis']}:${stamp['operationUpdatedAtMillis']}';
+String checkpointKeyOf(Map<String, dynamic> stamp) => '${stamp['digest']}:${stamp['lastUuid']}:${stamp['startAtMillis']}:${stamp['operation']}';
 
 /// The identity of a folded log for a checkpoint's stamp: every row's uuid
 /// with its stamp, combined so that order does not matter. Not a secure hash —
@@ -254,9 +272,18 @@ List<Map<String, dynamic>> mergeDaySections(List<dynamic>? cached, List<dynamic>
 /// hook call per scorer, under one timeout, and its time grows with the log —
 /// past about 100,000 contacts on a fast machine it runs out, so no
 /// checkpoint is ever written and every keystroke's dupe check folds the
-/// whole log instead. Folded in chunks, no call outgrows its timeout, and the
-/// live checks queued behind the pass run between them.
-const kRescoreChunkSize = 10000;
+/// whole log instead. Folded in chunks, no call outgrows its timeout, and a
+/// keystroke's call waits at most for the one chunk running: a call that has
+/// begun runs to its end. The pass takes as long in chunks this size as in
+/// chunks of [kLongLog], and about a tenth longer in chunks of 1,000.
+const kRescoreChunkSize = 2500;
+
+/// A log longer than this is long: its first pass is one the live paths
+/// hold for ([ScoringService.firstPassPending]), a tail longer than it goes
+/// as a full pass, and the spots board folds a scorer of its own over it in
+/// chunks this size. Each call of a scorer built on an older SDK copies its
+/// whole sheet, so that fold costs more the more calls it takes.
+const kLongLog = 10000;
 
 /// How long the first call of a chunked rescore may take. A runtime reads an
 /// operation's log into its own copy the first time anything asks for it,
@@ -368,6 +395,9 @@ class ScoringService {
   /// [kRescoreChunkSize].
   final int rescoreChunkSize;
 
+  /// [kLongLog], short for a test.
+  final int longLog;
+
   /// [kLiveResumeWait], short for a test.
   final Duration liveResumeWait;
 
@@ -385,6 +415,7 @@ class ScoringService {
     required this.operations,
     this.statusBar,
     this.rescoreChunkSize = kRescoreChunkSize,
+    this.longLog = kLongLog,
     this.liveResumeWait = kLiveResumeWait,
   }) {
     extensions.runtimeGeneration.addListener(_onRuntimeGenerationChanged);
@@ -484,7 +515,7 @@ class ScoringService {
   /// The newest rung of [operation]'s ladder that [qsos] can resume from.
   ({int index, ScoringResume resume})? _resumeFrom(Operation operation, List<Qso> qsos, {String? excludeUuid}) => resolveLadderResume(
     rungs: _ladderOf(operation.uuid),
-    operationUpdatedAtMillis: operation.updatedAtMillis,
+    operationStamp: operationScoringStampOf(operation),
     qsos: qsos,
     excludeUuid: excludeUuid,
     canName: (scorerKey, key) => extensions.holdsCheckpoint(scorerKey, operation.uuid, key),
@@ -503,7 +534,7 @@ class ScoringService {
   /// Whether a live path should wait for this runtime's first pass over
   /// [operation] rather than fold [qsos] cold: while there is no checkpoint
   /// to resume from, no pass this runtime ran over the operation has ended,
-  /// and the log is longer than one chunk of a rescore. Folded cold beside
+  /// and the log is long ([kLongLog]). Folded cold beside
   /// that pass, a log that long holds the engine the pass's chunks queue on
   /// for seconds at a time, once per scorer. A pass that fails ends the wait
   /// too: then a cold fold is the only answer there is. Chasing's stand-in
@@ -512,7 +543,7 @@ class ScoringService {
     final host = extensions.host;
     return host != null &&
         operation.uuid.isNotEmpty &&
-        qsos.length > rescoreChunkSize &&
+        qsos.length > longLog &&
         !identical(_passEndedBy[operation.uuid], host) &&
         liveResumeFor(operation, qsos) == null;
   }
@@ -610,7 +641,7 @@ class ScoringService {
 
     ScoringResume? resumeOf(String scorerKey, Operation of, List<Qso> rows) {
       final entry = scoring[scorerKey];
-      return entry == null ? null : resolveScoringResume(scoring: {scorerKey: entry}, operationUpdatedAtMillis: of.updatedAtMillis, qsos: rows);
+      return entry == null ? null : resolveScoringResume(scoring: {scorerKey: entry}, operationStamp: operationScoringStampOf(of), qsos: rows);
     }
 
     final operationScoring = operation.localData['scoring'];
@@ -643,7 +674,7 @@ class ScoringService {
     // A cold fold of a long log goes in chunks, as a rescore's does: as one
     // call, its answer carries a verdict for every contact, and on a log of a
     // hundred thousand that answer alone runs the engine out of memory.
-    final boundaries = shown.uuid.isEmpty || qsoList.length <= rescoreChunkSize ? null : _chunkBoundaries(operation, all, qsoList);
+    final boundaries = shown.uuid.isEmpty || qsoList.length <= longLog ? null : _chunkBoundaries(operation, all, qsoList, every: longLog);
     // The caller's copy can predate the pass that made a scorer the
     // operation's own. A fold for one names no checkpoints to keep, and the
     // runtime then lets go of every rung of that scorer's ladder: the next
@@ -697,10 +728,11 @@ class ScoringService {
   /// full ([_foldedBy]); when a scorer the log just started needing has no
   /// checkpoint, or one fails on the tail — a pass writes every scorer's
   /// verdict for a contact together, and a contact carrying half of them
-  /// would render without the rest; when the tail is longer than a chunk of
-  /// a full pass, which then runs in chunks; when there is nothing to replay
-  /// although something moved (a stamp the rule cannot see); and when the
-  /// caller asks with [full].
+  /// would render without the rest; when the tail is longer than a long log
+  /// ([kLongLog]), which then runs in chunks; when there is nothing to replay
+  /// onto any rung but the last pass's end; and when the caller asks with
+  /// [full]. A log that is exactly what the last pass ended on is not folded
+  /// again at all.
   ///
   /// The operation is read afresh when the pass runs, not taken from the
   /// caller's copy: the caller's may predate a pass that just wrote.
@@ -813,14 +845,15 @@ class ScoringService {
   /// chunk's first contact, event markers and incomplete calls included, as
   /// [checkpointStampOf] would stamp them. One walk of the log for them all.
   ///
-  /// Every [rescoreChunkSize] contacts, and where each of [ladderKeep]'s
+  /// Every [rescoreChunkSize] contacts, or [every], and where each of [ladderKeep]'s
   /// near stretches opens: without those, the rung nearest the end is a
   /// whole chunk or more back, and an edit to a recent contact replays all
   /// of that.
-  List<({int position, Map<String, dynamic> stamp})> _chunkBoundaries(Operation operation, List<Qso> all, List<Qso> qsoList) {
+  List<({int position, Map<String, dynamic> stamp})> _chunkBoundaries(Operation operation, List<Qso> all, List<Qso> qsoList, {int? every}) {
     final count = qsoList.length;
+    final size = every ?? rescoreChunkSize;
     final positions = <int>{
-      for (var position = rescoreChunkSize; position < count; position += rescoreChunkSize) position,
+      for (var position = size; position < count; position += size) position,
       for (final spacing in kLadderSpacings)
         for (final stretch in [count ~/ spacing - 1, count ~/ spacing])
           if (stretch * spacing > 0 && stretch * spacing < count) stretch * spacing,
@@ -835,7 +868,7 @@ class ScoringService {
       if (identical(qso, qsoList[positions[next]])) {
         boundaries.add((
           position: positions[next],
-          stamp: {'digest': digest, 'lastUuid': lastUuid!, 'startAtMillis': lastStartAt, 'operationUpdatedAtMillis': operation.updatedAtMillis},
+          stamp: {'digest': digest, 'lastUuid': lastUuid!, 'startAtMillis': lastStartAt, 'operation': operationScoringStampOf(operation)},
         ));
         next++;
       }
@@ -918,14 +951,20 @@ class ScoringService {
 
       final found = full || !_foldedByCurrentHost(uuid) ? null : _resumeFrom(operation, all);
       final resume = found?.resume;
-      // A tail longer than a chunk goes as a full pass, which is folded in
-      // chunks: as one call it would risk the timeout chunks exist to stay
-      // inside, and leave no rung near the end it reaches.
+      // Exactly the log the last pass ended on, every scorer's end kept: a
+      // request queued behind that pass, which read the log as it is now. A
+      // pass here would fold a long log in full for nothing.
+      if (found != null &&
+          resume!.tail.isEmpty &&
+          found.index == _ladderOf(uuid).length - 1 &&
+          scorers.every((scorer) => resume.checkpoints.containsKey(scorer.key))) {
+        return;
+      }
+      // A tail of a long log's length goes as a full pass, which is folded
+      // in chunks: as one call it would risk the timeout chunks exist to
+      // stay inside, and leave no rung near the end it reaches.
       final append =
-          resume != null &&
-          resume.tail.isNotEmpty &&
-          resume.tail.length <= rescoreChunkSize &&
-          scorers.every((scorer) => resume.checkpoints.containsKey(scorer.key));
+          resume != null && resume.tail.isNotEmpty && resume.tail.length <= longLog && scorers.every((scorer) => resume.checkpoints.containsKey(scorer.key));
       final ladder = _ladderOf(uuid);
       final from = append ? ladder[found!.index] : null;
 

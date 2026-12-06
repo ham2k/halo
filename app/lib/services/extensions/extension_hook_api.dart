@@ -973,6 +973,9 @@ mixin _ExtensionHookApi {
   /// times out — and a batch that times out is asked again on the board's
   /// next refresh. It fails whole, as the [HookTimeoutException] ErrorPolicy
   /// tracks timeouts by.
+  ///
+  /// No one at the keyboard waits on it, so it goes in the host's background
+  /// lane ([HookCalls.inBackground]), and its timeout runs from its turn.
   Future<List<Map<String, dynamic>?>> lookupCalls(
     List<({String call, Map<String, dynamic> qso})> requests, {
     required Map<String, dynamic> operation,
@@ -990,16 +993,18 @@ mixin _ExtensionHookApi {
     final reachable = online && !ConnectivityService.isOffline;
 
     try {
-      final entries = await host.invokeHookBatch([
-        for (final i in asked)
-          Hooks.lookupServiceLookupCallInfo.withArgs({
-            'callInfo': {'call': requests[i].call},
-            'qso': requests[i].qso,
-            'operation': operation,
-            'online': reachable,
-            'recentContext': false,
-          }, key: 'core'),
-      ], timeout: const Duration(seconds: 8));
+      final entries = await host.inBackground(
+        () => host.invokeHookBatch([
+          for (final i in asked)
+            Hooks.lookupServiceLookupCallInfo.withArgs({
+              'callInfo': {'call': requests[i].call},
+              'qso': requests[i].qso,
+              'operation': operation,
+              'online': reachable,
+              'recentContext': false,
+            }, key: 'core'),
+        ], timeout: const Duration(seconds: 8)),
+      );
       final failed = [
         for (final entry in entries)
           if (entry['ok'] != true) entry,

@@ -398,7 +398,10 @@ fast-path, never truth**:
   every row after it is a contact that sorts after it. A checkpoint cannot
   un-fold a contact, so an edit, a delete, or a contact synced in before that
   one needs an earlier checkpoint; a change to the operation, or an event row
-  after it, needs a full pass.
+  after it, needs a full pass. The operation's bookkeeping is no change to
+  it (`operationScoringStampOf`): the status the first contact after a pause
+  sets back to active, and the export and sync stamps, leave its checkpoints
+  standing. A rescore of the very log the last pass ended on folds nothing.
 - Nearly every change lands among the last few contacts — the lookup written
   back onto the one just logged, a peer's contact synced in a moment behind
   ours — so a pass keeps a **ladder** of earlier checkpoints, not only the end
@@ -408,8 +411,9 @@ fast-path, never truth**:
   40,000, so an edit far back still skips most of a long log. A full pass in
   chunks seeds them at its boundaries, which fall every chunk and where each
   near stretch opens; logging grows them as the end moves on. A tail longer
-  than a chunk goes as a full pass, in chunks: as one call it would risk the
-  timeout chunks stay inside, and leave no rung near the end. Each kept
+  than a long log (`kLongLog`, 10,000 contacts) goes as a full pass, in
+  chunks: as one call it would risk the timeout chunks stay inside, and
+  leave no rung near the end. Each kept
   checkpoint costs the runtime a copy of its sheet, and the sheets grow with
   the log, so the far ones have a budget of two end sheets' worth of
   contacts; past it the newest far rung goes, being the one the near rungs
@@ -461,7 +465,7 @@ fast-path, never truth**:
   seconds. A pass still running when the wait runs out holds the live call:
   it would name an end that pass drops, and fold the log cold — seconds of
   engine time on a long log, on every keystroke, with the pass queued
-  behind. So does the first pass over a log longer than a chunk, from before
+  behind. So does the first pass over a long log (`kLongLog`), from before
   it starts: with nothing yet to resume from, every scorer would fold the
   whole log cold beside it, and at 100,000 contacts the cold folds outgrow
   the engine's memory ceiling, the pass fails, and starts over. A held call
@@ -470,6 +474,23 @@ fast-path, never truth**:
   judgements — and each asks again once a pass has ended
   (`ScoringService.passesEnded`): the pills of the call being typed among
   them, which nothing the operator does next would bring back.
+- The engine runs one call at a time, in the order calls reach it, and a
+  call that has begun runs to its end, so what a keystroke waits for is
+  every call queued ahead of it. Calls no one at the keyboard waits on go
+  in the host's **background lane** (`HookCalls.inBackground`), one at a
+  time: a rescore's chunks and its release calls, and the spots board's
+  candidate scoring and batched lookups. The entry fields' calls, Enter's,
+  and an extension's `ctx.scoreCandidates` go straight in, and wait for the
+  one background call running. A full pass folds `kRescoreChunkSize`
+  (2,500) contacts per call, so that call is short. On the 120,000-contact
+  operation's first pass, a keystroke's lookup waited a median 55 ms where
+  it waited 356 ms with every chunk queued and 10,000 per call, and the
+  pass took as long; chunks of 1,000 cost the pass a tenth more. A call in
+  the lane waits on no other one: if it did, it would wait for its own
+  turn. A call that holds the lane past `kBackgroundLaneWait`, counted from
+  when it began, lets the next one go anyway; the wait is longer than any
+  background call's own timeout, so only a call that never settles reaches
+  it.
 - A pass runs because the Operation View's stream of the log emitted, and
   takes the log from that stream (`QsosRepository.currentForOperation`)
   rather than reading it again: at 120,000 contacts the read is most of a
@@ -479,10 +500,11 @@ fast-path, never truth**:
   SOTA on a POTA hunter's board — is not one the operation's passes run, so it
   has no checkpoint in the operation's ladder. `ScoringService.candidateResumesFor`
   gives it one of its own, in memory for the operation the board shows: a
-  batch pass builds it (its verdicts thrown away; in chunks, as a rescore's,
-  on a log longer than one, since as one call its answer carries a verdict
-  for every contact, which on a long log alone runs the engine out of
-  memory), a logged contact is replayed
+  batch pass builds it (its verdicts thrown away; in chunks of `kLongLog` on
+  a long log, since as one call its answer carries a verdict for every
+  contact, which on a long log alone runs the engine out of memory, and a
+  scorer built on an older SDK copies its whole sheet on every call, so
+  smaller chunks cost it more), a logged contact is replayed
   onto it once, and a refresh over an unchanged log replays nothing; the same
   `resolveScoringResume` rule decides when it may be used, and it is dropped
   with the runtime. Never written to the operation, so these scorers never

@@ -151,7 +151,7 @@ void main() {
   // As one call, a cold fold's answer carries a verdict for every contact:
   // on a log of a hundred thousand, that alone runs the engine out of memory.
   test('a long log is folded cold in chunks, each resuming from the one before', () async {
-    scoring = ScoringService(extensions: extensions, qsos: qsos, operations: operations, rescoreChunkSize: 2);
+    scoring = ScoringService(extensions: extensions, qsos: qsos, operations: operations, longLog: 2);
     final operation = await operationWith(5);
 
     final first = await pass(operation);

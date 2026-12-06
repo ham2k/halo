@@ -202,6 +202,7 @@ void main() {
       int logged = 25,
       bool ladder = true,
       int chunk = kRescoreChunkSize,
+      int longLog = kLongLog,
       Duration liveWait = kLiveResumeWait,
     }) async {
       final created = await operations.create(stationCall: 'N0DEV');
@@ -209,7 +210,14 @@ void main() {
         await logAt(created.uuid, i * 2);
       }
       final harness = _Harness(ladder: ladder);
-      final scoring = ScoringService(extensions: _Extensions(harness), qsos: qsos, operations: operations, rescoreChunkSize: chunk, liveResumeWait: liveWait);
+      final scoring = ScoringService(
+        extensions: _Extensions(harness),
+        qsos: qsos,
+        operations: operations,
+        rescoreChunkSize: chunk,
+        longLog: longLog,
+        liveResumeWait: liveWait,
+      );
       await scoring.rescoreOperation(await current(created.uuid));
       for (var i = count; i < count + logged; i++) {
         await logAt(created.uuid, i * 2);
@@ -274,6 +282,35 @@ void main() {
       expect(await endSheet(scoring, harness, operation.uuid), await logOrder(operation.uuid));
     });
 
+    // The first contact after a pause sets the operation back to active, a
+    // write to the operation. Stamped with its update time, every rung would
+    // be ruled out, and the pass after that contact would fold a long log in
+    // full.
+    test('a contact that reopens a paused operation is replayed onto the end', () async {
+      final (operation, scoring, harness) = await session();
+      await operations.setStatus(operation.uuid, OperationStatus.paused);
+      await operations.setStatus(operation.uuid, OperationStatus.active);
+      final reopened = await current(operation.uuid);
+      expect(reopened.updatedAtMillis, isNot(operation.updatedAtMillis), reason: 'the reopening must write the operation, or this tests nothing');
+      final logged = await logAt(operation.uuid, 2 * 40);
+      harness.calls.clear();
+
+      await scoring.rescoreOperation(reopened);
+
+      expect(_sent(harness.calls.single), [logged.uuid]);
+    });
+
+    // A rescore asked for while a pass ran, which read the log as it is now:
+    // folding it again would cost a long log a whole pass for nothing.
+    test('a rescore of the log the last pass ended on asks no scorer', () async {
+      final (operation, scoring, harness) = await session();
+      harness.calls.clear();
+
+      await scoring.rescoreOperation(await current(operation.uuid));
+
+      expect(harness.calls, isEmpty);
+    });
+
     test('a full pass in chunks leaves a rung at a chunk end, and an edit after it replays from there', () async {
       final (operation, scoring, harness) = await session(count: 9, logged: 0, chunk: 5);
       final order = await logOrder(operation.uuid);
@@ -304,10 +341,10 @@ void main() {
       expect(await endSheet(scoring, harness, operation.uuid), order);
     });
 
-    // As one call, a tail longer than a chunk risks the timeout a chunk stays
-    // inside, and leaves no rung near the end it reaches.
-    test('a tail longer than a chunk goes as a full pass, in chunks', () async {
-      final (operation, scoring, harness) = await session(count: 9, logged: 0, chunk: 2);
+    // As one call, a tail of a long log's length risks the timeout a chunk
+    // stays inside, and leaves no rung near the end it reaches.
+    test("a tail of a long log's length goes as a full pass, in chunks", () async {
+      final (operation, scoring, harness) = await session(count: 9, logged: 0, chunk: 2, longLog: 2);
       final order = await logOrder(operation.uuid);
       await edit(order[6]);
       harness.calls.clear();
@@ -317,6 +354,20 @@ void main() {
       expect(harness.calls.first.containsKey('resumeKey'), isFalse);
       expect([for (final call in harness.calls) ..._sent(call)], order);
       expect(harness.calls.every((call) => _sent(call).length <= 2), isTrue);
+    });
+
+    // Chunks are cut small so a keystroke waits only for a short one; a tail
+    // a few chunks long is still far cheaper replayed than the whole log.
+    test('a tail longer than a chunk but short of a long log is replayed in one call', () async {
+      final (operation, scoring, harness) = await session(count: 25, logged: 0, chunk: 2, longLog: 8);
+      final order = await logOrder(operation.uuid);
+      await edit(order[22]);
+      harness.calls.clear();
+
+      await scoring.rescoreOperation(await current(operation.uuid));
+
+      expect(harness.calls.single.containsKey('resumeKey'), isTrue);
+      expect(_sent(harness.calls.single), order.sublist(20), reason: 'from the rung at 20, five contacts: more than a chunk');
     });
 
     // A harness from before the ladder holds one checkpoint and always sends
@@ -432,6 +483,7 @@ void main() {
         qsos: qsos,
         operations: operations,
         rescoreChunkSize: 2,
+        longLog: 2,
         liveResumeWait: const Duration(milliseconds: 50),
       );
       final log = await qsos.forOperation(created.uuid);

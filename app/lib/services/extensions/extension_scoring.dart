@@ -193,11 +193,13 @@ mixin ExtensionScoring {
     if (host == null) return;
     final slot = _heldSlot(scorerKey, {'operation': operation});
     try {
-      await host.invoke(
-        Hooks.scoringScoreQsos,
-        key: scorerKey,
-        args: {'operation': operation, 'qsos': const <Object>[], 'checkpointKey': 'released', 'keepCheckpoints': const <String>[], 'omitScoresheet': true},
-        timeout: kScoreQsosTimeout,
+      await host.inBackground(
+        () => host.invoke(
+          Hooks.scoringScoreQsos,
+          key: scorerKey,
+          args: {'operation': operation, 'qsos': const <Object>[], 'checkpointKey': 'released', 'keepCheckpoints': const <String>[], 'omitScoresheet': true},
+          timeout: kScoreQsosTimeout,
+        ),
       );
     } on ExtensionHostException catch (e) {
       debugPrint('[scoring] $scorerKey did not confirm letting go of ${operation['uuid']}: ${e.message}');
@@ -211,7 +213,7 @@ mixin ExtensionScoring {
     final host = this.host;
     if (host == null) return;
     try {
-      await host.invoke(Hooks.runtimeReleaseLogCopies, key: 'kernel', args: {'keep': keep}, timeout: kScoreQsosTimeout);
+      await host.inBackground(() => host.invoke(Hooks.runtimeReleaseLogCopies, key: 'kernel', args: {'keep': keep}, timeout: kScoreQsosTimeout));
     } on ExtensionHostException catch (e) {
       debugPrint('[scoring] the runtime did not confirm letting go of its log copies: ${e.message}');
     }
@@ -232,8 +234,22 @@ mixin ExtensionScoring {
   /// the log again. On success a held answer records what the runtime now
   /// holds: the checkpoints a batch pass says it keeps, or the one it
   /// produced (`checkpointKey`), or the one a live call named. A harness
-  /// without the cache never says so, and keeps receiving the sheet.
-  Future<dynamic> _invokeResumable(ExtensionHost host, String scorerKey, HookRef hook, Map<String, dynamic> args, {required Duration timeout}) async {
+  /// without the cache never says so, and keeps receiving the sheet. A
+  /// [background] call goes in the host's background lane
+  /// ([HookCalls.inBackground]), its resend too.
+  Future<dynamic> _invokeResumable(
+    ExtensionHost host,
+    String scorerKey,
+    HookRef hook,
+    Map<String, dynamic> args, {
+    required Duration timeout,
+    bool background = false,
+  }) async {
+    Future<dynamic> invoke(Map<String, dynamic> sent) {
+      Future<dynamic> call() => host.invoke(hook, key: scorerKey, args: sent, timeout: timeout);
+      return background ? host.inBackground(call) : call();
+    }
+
     final generation = runtimeGeneration.value;
     final slot = _heldSlot(scorerKey, args);
     final resumeKey = args['resumeKey'];
@@ -244,7 +260,7 @@ mixin ExtensionScoring {
         : args;
     dynamic result;
     try {
-      result = await host.invoke(hook, key: scorerKey, args: named, timeout: timeout);
+      result = await invoke(named);
     } on ExtensionHostException catch (e) {
       if (resumeKey is! String || !e.message.startsWith(kResumeMissing)) rethrow;
       _held[slot]?.remove(resumeKey);
@@ -270,7 +286,7 @@ mixin ExtensionScoring {
         '[scoring] the runtime no longer holds $resumeKey for $scorerKey — ${identical(again, args) ? 'sending the checkpoint again' : 'folding the log'}',
       );
       try {
-        result = await host.invoke(hook, key: scorerKey, args: again, timeout: timeout);
+        result = await invoke(again);
       } on ExtensionHostException catch (retry) {
         // A runtime refusing the sheet it was just handed is the harness's
         // bug, not the scorer's; the report has to say which.
@@ -300,12 +316,13 @@ mixin ExtensionScoring {
 
   /// One scorer's batched pass over an operation's QSOs. [resumeFrom] hands back
   /// that scorer's cached end-of-log scoresheet so only [qsos] — a tail — needs
-  /// replaying; omit it for a full pass.
+  /// replaying; omit it for a full pass. No one at the keyboard waits on a
+  /// pass, so it goes in the host's background lane.
   Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args, Duration timeout = kScoreQsosTimeout}) async {
     final host = this.host;
     if (host == null) return null;
     try {
-      final result = await _invokeResumable(host, scorerKey, Hooks.scoringScoreQsos, args, timeout: timeout);
+      final result = await _invokeResumable(host, scorerKey, Hooks.scoringScoreQsos, args, timeout: timeout, background: true);
       if (result is! Map) return null;
       ErrorReportingService.recordSuccess(_scorerFailureKey(scorerKey, Hooks.scoringScoreQsos.method));
       return result.cast<String, dynamic>();
@@ -505,7 +522,8 @@ mixin ExtensionScoring {
   /// can — in practice the ones a candidate's own references brought in
   /// (`ScoringService.candidateResumesFor`). Each carries its own tail: these
   /// checkpoints are not the operation's, and stand at a different point in
-  /// the log.
+  /// the log. [background] for a caller no one waits on, the spots board's
+  /// refresh: each scorer's call goes in the host's background lane.
   /// [candidate] with `their.call` trimmed and uppercased, as the log
   /// spells calls: scorers key their worked-call tables on the call as
   /// spelled, so a lowercase one, from an extension or a spot, is never a
@@ -530,6 +548,7 @@ mixin ExtensionScoring {
     ScoringResume? resume,
     Future<Map<String, ScoringResume>> Function(List<Scorer> scorers)? resumesFor,
     Set<String> huntedRefTypes = const {},
+    bool background = false,
   }) async {
     final host = this.host;
     if (host == null || candidates.isEmpty) return null;
@@ -635,18 +654,25 @@ mixin ExtensionScoring {
           final mine = ownResumes?[scorer.key];
           final checkpoint = shared ?? mine?.checkpoints[scorer.key];
           final tail = shared != null ? resume?.tail : mine?.tail;
-          final result = await _invokeResumable(host, scorer.key, Hooks.scoringScoreCandidates, {
-            'operation': withUuid,
-            'candidates': payload,
-            'ref': ?scorer.ref,
-            'segments': ?segments,
-            // As scoreQso's: absent, not null, without a checkpoint, and the
-            // tail only beside one.
-            'resumeKey': ?checkpoint?.key,
-            'resumeFrom': ?checkpoint?.sheet,
-            'resumeDay': ?checkpoint?.day,
-            if (checkpoint != null && tail != null && tail.isNotEmpty) 'qsos': tail,
-          }, timeout: kScoreCandidatesTimeout);
+          final result = await _invokeResumable(
+            host,
+            scorer.key,
+            Hooks.scoringScoreCandidates,
+            {
+              'operation': withUuid,
+              'candidates': payload,
+              'ref': ?scorer.ref,
+              'segments': ?segments,
+              // As scoreQso's: absent, not null, without a checkpoint, and the
+              // tail only beside one.
+              'resumeKey': ?checkpoint?.key,
+              'resumeFrom': ?checkpoint?.sheet,
+              'resumeDay': ?checkpoint?.day,
+              if (checkpoint != null && tail != null && tail.isNotEmpty) 'qsos': tail,
+            },
+            timeout: kScoreCandidatesTimeout,
+            background: background,
+          );
           if (result is! Map) return;
           any = true;
           ErrorReportingService.recordSuccess(_scorerFailureKey(scorer.key, Hooks.scoringScoreCandidates.method));

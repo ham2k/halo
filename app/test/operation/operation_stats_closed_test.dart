@@ -96,4 +96,10 @@ void main() {
     ]);
     expect(lines.last, contains(info.ratePerDay(rate: '0,3')));
   });
+
+  testWidgets("a long log's count has its thousands grouped", (tester) async {
+    // A five- or six-digit count written bare reads off by a digit at a glance.
+    final lines = await _closed(tester, [for (var i = 0; i < 1234; i++) _qso(i)]);
+    expect(lines.first, startsWith(info.qsoCountOther(count: '1,234')));
+  });
 }

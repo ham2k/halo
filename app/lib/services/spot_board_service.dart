@@ -755,6 +755,8 @@ class SpotBoardService extends ChangeNotifier {
                 // asked about: they choose the scorers, and a spot asked about
                 // alone must be judged by the same ones as beside the rest.
                 huntedRefTypes: {..._huntedRefTypesOf(operation), for (final candidate in candidates.values) ...ExtensionService.refTypesOf(candidate)},
+                // Behind the call being typed, never ahead of it.
+                background: true,
               );
         // Nobody is left reading: the verdicts describe nothing on screen.
         if (_subscribers == 0) return;

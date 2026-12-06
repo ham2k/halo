@@ -74,7 +74,7 @@ export 'src/fetch_policy.dart'
         kMaxFetchRedirects;
 export 'src/hook_call_stats.dart' show HookCallSample, HookLatencyStat, QueueWaitStat, batchLabel, summarizeLatencies;
 export 'src/host_budgets.dart' show RateWindow, kMaxHostCallsPending, kMaxHostCallsPendingTotal, kMaxKvEntryChars, kMaxKvKeysPerBundle;
-export 'src/hook_calls.dart' show HookCalls;
+export 'src/hook_calls.dart' show HookCalls, kBackgroundLaneWait;
 // `show`n rather than exported wholesale: this library is imported unprefixed
 // across the app, and a bare `stringsIn` in its public surface turns any
 // same-named helper written later into an ambiguous-import error reported at

@@ -44,19 +44,13 @@ class ScoringRung {
 /// only when every newer one is ruled out.
 ({int index, ScoringResume resume})? resolveLadderResume({
   required List<ScoringRung> rungs,
-  required int? operationUpdatedAtMillis,
+  required int? operationStamp,
   required List<Qso> qsos,
   String? excludeUuid,
   bool Function(String scorerKey, String key)? canName,
 }) {
   for (var i = rungs.length - 1; i >= 0; i--) {
-    final resume = resolveScoringResume(
-      scoring: rungs[i].scoring,
-      operationUpdatedAtMillis: operationUpdatedAtMillis,
-      qsos: qsos,
-      excludeUuid: excludeUuid,
-      canName: canName,
-    );
+    final resume = resolveScoringResume(scoring: rungs[i].scoring, operationStamp: operationStamp, qsos: qsos, excludeUuid: excludeUuid, canName: canName);
     if (resume != null) return (index: i, resume: resume);
   }
   return null;

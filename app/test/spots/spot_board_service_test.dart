@@ -75,6 +75,9 @@ class _FakeExtensions extends ExtensionService {
   @override
   ExtensionHost? get host => _host;
 
+  /// Whether each candidate batch asked for the host's background lane.
+  final List<bool> inBackground = [];
+
   /// The points the scorers give each call, where a test sets them.
   Map<String, num> values = {};
 
@@ -99,8 +102,10 @@ class _FakeExtensions extends ExtensionService {
     ScoringResume? resume,
     Future<Map<String, ScoringResume>> Function(List<Scorer> scorers)? resumesFor,
     Set<String> huntedRefTypes = const {},
+    bool background = false,
   }) async {
     passes.add(candidates);
+    inBackground.add(background);
     await hold?.future;
     if (scorerFails) {
       _scorerFailures++;
@@ -328,12 +333,24 @@ void main() {
     }),
   );
 
+  // No one at the keyboard waits on the board: ahead of the call being
+  // typed, its scoring would hold the engine the keystroke waits on.
+  test(
+    "the board's scoring takes the host's background lane",
+    () => runOnFakeClock((_) async {
+      await openBoard();
+      await show();
+      expect(extensions.inBackground, isNotEmpty);
+      expect(extensions.inBackground, everyElement(isTrue));
+    }),
+  );
+
   // On a log this long the operation's first rescore is what the engine is
   // busy with, and a board folding the same log cold beside it, once per
   // scorer, holds the engine the rescore's chunks queue on — long enough, on
   // a slow machine, for them to run out their time and write no checkpoint,
   // which leaves every pass after cold too.
-  group('a log longer than a rescore chunk', () {
+  group('a long log', () {
     List<Qso> logOf(Operation operation, int count) => [
       for (var i = 0; i < count; i++)
         Qso(
@@ -354,7 +371,7 @@ void main() {
       () => runOnFakeClock((_) async {
         await openBoard();
         final operation = await services.operations.create(stationCall: 'N0DEV');
-        final log = logOf(operation, services.scoring.rescoreChunkSize + 1);
+        final log = logOf(operation, services.scoring.longLog + 1);
         view.show(operation, log, logRevision: 'r0');
         await Future<void>.delayed(_debounce);
         expect(extensions.passes, isEmpty, reason: 'no pass of this runtime has ended over it yet');
@@ -377,7 +394,7 @@ void main() {
           },
         );
         final operation = await services.operations.create(stationCall: 'N0DEV');
-        view.show(operation, logOf(operation, services.scoring.rescoreChunkSize + 1), logRevision: 'r0');
+        view.show(operation, logOf(operation, services.scoring.longLog + 1), logRevision: 'r0');
         await Future<void>.delayed(_debounce);
         await Future<void>.delayed(_lookupWait);
         await pumpEventQueue();
@@ -391,7 +408,7 @@ void main() {
       () => runOnFakeClock((_) async {
         await openBoard();
         final operation = await services.operations.create(stationCall: 'N0DEV');
-        view.show(operation, logOf(operation, services.scoring.rescoreChunkSize), logRevision: 'r0');
+        view.show(operation, logOf(operation, services.scoring.longLog), logRevision: 'r0');
         await Future<void>.delayed(_debounce);
         expect(extensions.passes, hasLength(1));
       }),

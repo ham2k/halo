@@ -82,7 +82,7 @@ Map<String, dynamic> _scoring(List<Qso> folded, {bool stamped = true, int? day, 
         'digest': checkpointDigestOf(folded),
         'lastUuid': folded.lastWhere((q) => !q.deleted).uuid,
         'startAtMillis': folded.where((q) => !q.isEvent).map((q) => q.startAtMillis!).reduce((a, b) => a > b ? a : b),
-        'operationUpdatedAtMillis': operationStamp,
+        'operation': operationStamp,
       },
   },
 };
@@ -96,7 +96,7 @@ var _carryDigest = false;
 
 ScoringResume? _resolve(Map<String, dynamic>? scoring, List<Qso> qsos, {String? excludeUuid, int? operationStamp = _operationStamp}) => resolveScoringResume(
   scoring: scoring,
-  operationUpdatedAtMillis: operationStamp,
+  operationStamp: operationStamp,
   qsos: _carryDigest ? QsoLog(qsos, digest: qsoLogDigestOf(qsos), unstamped: qsoLogUnstampedOf(qsos)) : qsos,
   excludeUuid: excludeUuid,
 );
@@ -247,7 +247,7 @@ void main() {
           ..._scoring(folded),
           'pota': {
             'scoresheet': const {},
-            'checkpoint': {'digest': 1, 'updatedAtMillis': 1000, 'startAtMillis': 1000, 'operationUpdatedAtMillis': _operationStamp},
+            'checkpoint': {'digest': 1, 'updatedAtMillis': 1000, 'startAtMillis': 1000, 'operation': _operationStamp},
           },
         };
         expect(_resolve(scoring, folded), isNull);
@@ -349,12 +349,7 @@ void main() {
       final sent = host.calls.single.args as Map;
       expect(
         sent['checkpointKey'],
-        checkpointKeyOf({
-          'digest': checkpointDigestOf(rows),
-          'lastUuid': marker.uuid,
-          'startAtMillis': 2000,
-          'operationUpdatedAtMillis': scored.updatedAtMillis,
-        }),
+        checkpointKeyOf({'digest': checkpointDigestOf(rows), 'lastUuid': marker.uuid, 'startAtMillis': 2000, 'operation': operationScoringStampOf(scored)}),
       );
 
       // The stamp round-trips: the list as it stands is exactly what the pass

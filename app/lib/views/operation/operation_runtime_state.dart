@@ -14,7 +14,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 
 import '../../services/halo_services.dart';
 import '../../services/hook_payloads.dart' show operationPayloadFor;
-import '../../services/scoring_service.dart' show checkpointDigestOf;
+import '../../services/scoring_service.dart' show checkpointDigestOf, operationScoringStampOf;
 
 /// Whether two operations' `refs` are the same list.
 bool sameRefs(Object? a, Object? b) => jsonEncode(a) == jsonEncode(b);
@@ -323,7 +323,8 @@ class OperationRuntimeState extends ChangeNotifier {
   /// perturbs the fingerprint (`local_data` carries no stamp), so there's no
   /// feedback loop.
   void scheduleRescore() {
-    final fingerprint = '${currentOperation()?.updatedAtMillis}|${logFingerprintFor(_latestQsos)}';
+    final operation = currentOperation();
+    final fingerprint = '${operation == null ? null : operationScoringStampOf(operation)}|${logFingerprintFor(_latestQsos)}';
     if (fingerprint == _lastScoredFingerprint) return;
     _rescoreDebounce?.cancel();
     _rescoreDebounce = Timer(rescoreDelay, () => _rescore(fingerprint));
