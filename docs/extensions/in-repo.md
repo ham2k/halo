@@ -405,8 +405,9 @@ New SDK surface goes in the open level, the one after the newest released
 level: `mise run api:status` names it, and `mise run api:open` opens it when
 none is. Dev builds speak it, and the extensions here can build for it with
 this repository's tools, which npm's do not yet describe. The catalog takes
-a release built for it on `unstable` or `bleeding` only, until the catalog
-takes that level as released, after the Next build that ships it.
+a release built for it on any channel, `stable` included, so it can be
+ready the day the build that speaks the level ships: no app that speaks
+only an older level is offered it.
 
 ## The host and the app
 
