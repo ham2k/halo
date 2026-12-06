@@ -10512,6 +10512,12 @@ class Translations$operation$export$push$en {
 		other: 'All ${n} QSOs sent to ${destination}',
 	);
 
+	/// en: '(one) {${n} QSO sent} (other) {${n} QSOs sent}'
+	String sentSoFar({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${n} QSO sent',
+		other: '${n} QSOs sent',
+	);
+
 	/// en: 'Nothing to send'
 	String get nothingToSend => 'Nothing to send';
 
@@ -13716,6 +13722,7 @@ extension on Translations {
 			'operation.export.push.toSendTo' => ({required num count, required Object n, required Object destination}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${n} QSO to send to ${destination}', other: '${n} QSOs to send to ${destination}', ), 
 			'operation.export.push.allSent' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${n} QSO sent', other: 'All ${n} QSOs sent', ), 
 			'operation.export.push.allSentTo' => ({required num count, required Object n, required Object destination}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${n} QSO sent to ${destination}', other: 'All ${n} QSOs sent to ${destination}', ), 
+			'operation.export.push.sentSoFar' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${n} QSO sent', other: '${n} QSOs sent', ), 
 			'operation.export.push.nothingToSend' => 'Nothing to send',
 			'operation.export.push.done' => 'Done',
 			'operation.export.push.pending' => ({required Object count}) => '${count} pending',
@@ -13877,9 +13884,9 @@ extension on Translations {
 			'map.postcard.photosDenied' => 'Photos access is off for this app — allow Add Photos Only in Settings',
 			'map.postcard.photosRestricted' => 'Adding to Photos is restricted on this device, by Screen Time or a device profile',
 			'map.postcard.downloadedMany' => ({required Object count}) => 'Downloading ${count} images — allow them if the browser asks',
-			'map.postcard.mapLeftOut' => 'The map didn\'t load, so it was left out',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.mapLeftOut' => 'The map didn\'t load, so it was left out',
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} — the map didn\'t load, so it was left out',
 			'map.postcard.continued' => ({required Object title}) => '${title} (continued)',
 			'map.postcard.previousPage' => 'Previous page',
@@ -14391,9 +14398,9 @@ extension on Translations {
 			'settings.radio.pttKey.pill' => 'TX',
 			'settings.radio.pttKey.transmitting' => 'Transmitting',
 			'settings.radio.smartVfoSnap.title' => 'Smart VFO Snap',
-			'settings.radio.smartVfoSnap.descriptionOn' => 'After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.smartVfoSnap.descriptionOn' => 'After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'Staying exactly where you tuned it.',
 			'settings.radio.snapDebounce.title' => 'Smart Snap: Settle delay',
 			'settings.radio.snapDebounce.description' => 'How long the dial has to stop before the frequency is rounded. Shorter feels immediate; longer leaves room for a slow move.',
@@ -14905,9 +14912,9 @@ extension on Translations {
 			'settings.station.serialPortRequired' => 'Choose a serial port',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} of ${total}',
 			'settings.station.serialPortSuggested' => 'suggested',
-			'settings.station.serialPortJustNow' => 'Recently connected',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.serialPortJustNow' => 'Recently connected',
 			'settings.station.serialPortNoDriver' => 'no driver',
 			'settings.station.serialDeviceRequest' => 'Add a USB device…',
 			'settings.station.bleDevice' => 'Bluetooth LE device',
@@ -15419,9 +15426,9 @@ extension on Translations {
 			'settings.station.midi.targets.mute' => 'Mute',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'Message ${n}',
 			'settings.station.midi.targets.stop' => 'Stop Transmitting',
-			'settings.station.midi.ignored.noRadio' => 'no radio',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.ignored.noRadio' => 'no radio',
 			'settings.station.midi.ignored.so2rOff' => 'SO2R is off',
 			'settings.station.midi.ignored.dataMode' => 'not tuned in a Digital mode',
 			'settings.station.midi.ignored.noPtt' => 'this radio has no PTT the app can key',
@@ -15933,9 +15940,9 @@ extension on Translations {
 			'keyboardShortcuts.resetAllTitle' => 'Reset every shortcut?',
 			'keyboardShortcuts.resetAllBody' => 'Every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'Commands keep the MIDI controls bound to them.',
-			'keyboardShortcuts.reset' => 'Reset',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.reset' => 'Reset',
 			'keyboardShortcuts.noKey' => 'No key',
 			'keyboardShortcuts.changed' => 'Changed',
 			'keyboardShortcuts.conflict' => ({required Object keys, required Object commands}) => '${keys} is also bound to ${commands}',

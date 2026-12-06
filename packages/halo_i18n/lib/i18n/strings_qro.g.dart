@@ -4635,6 +4635,10 @@ class _Translations$operation$export$push$qro extends Translations$operation$exp
 		one: '${n} QSO SENT TO ${destination}',
 		other: 'ALL ${n} QSOS SENT TO ${destination}',
 	);
+	@override String sentSoFar({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${n} QSO SENT',
+		other: '${n} QSOS SENT',
+	);
 	@override String get nothingToSend => 'NOTHING TO SEND';
 	@override String get done => 'DONE';
 	@override String pending({required Object count}) => '${count} PENDING';
@@ -6657,6 +6661,7 @@ extension on TranslationsQro {
 			'operation.export.push.toSendTo' => ({required num count, required Object n, required Object destination}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${n} QSO TO SEND TO ${destination}', other: '${n} QSOS TO SEND TO ${destination}', ), 
 			'operation.export.push.allSent' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${n} QSO SENT', other: 'ALL ${n} QSOS SENT', ), 
 			'operation.export.push.allSentTo' => ({required num count, required Object n, required Object destination}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${n} QSO SENT TO ${destination}', other: 'ALL ${n} QSOS SENT TO ${destination}', ), 
+			'operation.export.push.sentSoFar' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${n} QSO SENT', other: '${n} QSOS SENT', ), 
 			'operation.export.push.nothingToSend' => 'NOTHING TO SEND',
 			'operation.export.push.done' => 'DONE',
 			'operation.export.push.pending' => ({required Object count}) => '${count} PENDING',
@@ -6818,9 +6823,9 @@ extension on TranslationsQro {
 			'map.postcard.photosDenied' => 'PHOTOS ACCESS IS OFF FOR THIS APP — ALLOW ADD PHOTOS ONLY IN SETTINGS',
 			'map.postcard.photosRestricted' => 'ADDING TO PHOTOS IS RESTRICTED ON THIS DEVICE, BY SCREEN TIME OR A DEVICE PROFILE',
 			'map.postcard.downloadedMany' => ({required Object count}) => 'DOWNLOADING ${count} IMAGES — ALLOW THEM IF THE BROWSER ASKS',
-			'map.postcard.mapLeftOut' => 'THE MAP DIDN\'T LOAD, SO IT WAS LEFT OUT',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.mapLeftOut' => 'THE MAP DIDN\'T LOAD, SO IT WAS LEFT OUT',
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} — THE MAP DIDN\'T LOAD, SO IT WAS LEFT OUT',
 			'map.postcard.continued' => ({required Object title}) => '${title} (CONTINUED)',
 			'map.postcard.previousPage' => 'PREVIOUS PAGE',
@@ -7332,9 +7337,9 @@ extension on TranslationsQro {
 			'settings.radio.pttKey.pill' => 'TX',
 			'settings.radio.pttKey.transmitting' => 'TRANSMITTING',
 			'settings.radio.smartVfoSnap.title' => 'SMART VFO SNAP',
-			'settings.radio.smartVfoSnap.descriptionOn' => 'AFTER YOU STOP TURNING THE DIAL, ROUNDING THE FREQUENCY TO A SENSIBLE STEP. VOICE MODES ONLY.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.smartVfoSnap.descriptionOn' => 'AFTER YOU STOP TURNING THE DIAL, ROUNDING THE FREQUENCY TO A SENSIBLE STEP. VOICE MODES ONLY.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'STAYING EXACTLY WHERE YOU TUNED IT.',
 			'settings.radio.snapDebounce.title' => 'SMART SNAP: SETTLE DELAY',
 			'settings.radio.snapDebounce.description' => 'HOW LONG THE DIAL HAS TO STOP BEFORE THE FREQUENCY IS ROUNDED. SHORTER FEELS IMMEDIATE; LONGER LEAVES ROOM FOR A SLOW MOVE.',
@@ -7846,9 +7851,9 @@ extension on TranslationsQro {
 			'settings.station.serialPortRequired' => 'CHOOSE A SERIAL PORT',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'PORT ${n} OF ${total}',
 			'settings.station.serialPortSuggested' => 'SUGGESTED',
-			'settings.station.serialPortJustNow' => 'RECENTLY CONNECTED',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.serialPortJustNow' => 'RECENTLY CONNECTED',
 			'settings.station.serialPortNoDriver' => 'NO DRIVER',
 			'settings.station.serialDeviceRequest' => 'ADD A USB DEVICE…',
 			'settings.station.bleDevice' => 'BLUETOOTH LE DEVICE',
@@ -8360,9 +8365,9 @@ extension on TranslationsQro {
 			'settings.station.midi.targets.mute' => 'MUTE',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'MESSAGE ${n}',
 			'settings.station.midi.targets.stop' => 'STOP TRANSMITTING',
-			'settings.station.midi.ignored.noRadio' => 'NO RADIO',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.ignored.noRadio' => 'NO RADIO',
 			'settings.station.midi.ignored.so2rOff' => 'SO2R IS OFF',
 			'settings.station.midi.ignored.dataMode' => 'NOT TUNED IN A DIGITAL MODE',
 			'settings.station.midi.ignored.noPtt' => 'THIS RADIO HAS NO PTT THE APP CAN KEY',
@@ -8874,9 +8879,9 @@ extension on TranslationsQro {
 			'keyboardShortcuts.resetAllTitle' => 'RESET EVERY SHORTCUT?',
 			'keyboardShortcuts.resetAllBody' => 'EVERY COMMAND GOES BACK TO ITS DEFAULT KEYS, AND THE KEYS BOUND TO TYPED COMMANDS ARE REMOVED.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'COMMANDS KEEP THE MIDI CONTROLS BOUND TO THEM.',
-			'keyboardShortcuts.reset' => 'RESET',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.reset' => 'RESET',
 			'keyboardShortcuts.noKey' => 'NO KEY',
 			'keyboardShortcuts.changed' => 'CHANGED',
 			'keyboardShortcuts.conflict' => ({required Object keys, required Object commands}) => '${keys} IS ALSO BOUND TO ${commands}',

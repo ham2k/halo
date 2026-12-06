@@ -1085,6 +1085,10 @@
           "one": "${n} QSO sent to ${destination}",
           "other": "All ${n} QSOs sent to ${destination}"
         },
+        "sentSoFar": {
+          "one": "${n} QSO sent",
+          "other": "${n} QSOs sent"
+        },
         "nothingToSend": "Nothing to send",
         "done": "Done",
         "pending": "${count} pending",

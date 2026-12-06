@@ -7,8 +7,23 @@ part of 'extension_service.dart';
 /// [label] is the service's, else its hook's; [description] its hook's.
 /// [pushes] says whether the hook has a `push`: a hook may only pull.
 /// [extensionKey] is the extension that registered the hook, whose accounts
-/// it signs in with; null when the runtime could not say.
-typedef TransferServiceInfo = ({String hookKey, String? extensionKey, String key, String label, String? description, bool pushes, bool pulls});
+/// it signs in with; null when the runtime could not say. [chunkSize] is the
+/// records per `push` call the service asks for, within
+/// [kTransferChunkSizes].
+typedef TransferServiceInfo = ({String hookKey, String? extensionKey, String key, String label, String? description, bool pushes, bool pulls, int chunkSize});
+
+/// The records per `push` call a service may ask for, and the 25 it gets by
+/// not asking (extension API 33). The ceiling keeps one call a bounded
+/// crossing of the bridge: the minute it may take does not grow with it.
+const kTransferChunkSizes = (min: 1, standard: 25, max: 500);
+
+/// [value] as a service's chunk size: a number held to the ceiling, or the
+/// standard size for anything below the floor or not a number. A zero or a
+/// negative is a mistake, not a request for one record per call.
+int transferChunkSizeOf(Object? value) {
+  if (value is! num || !value.isFinite || value < kTransferChunkSizes.min) return kTransferChunkSizes.standard;
+  return value.toInt().clamp(kTransferChunkSizes.min, kTransferChunkSizes.max);
+}
 
 /// Every declared service by key, and the `transfer` hooks that could not
 /// say which they declare, each with its error.
@@ -83,6 +98,12 @@ mixin _ExtensionTransferCalls {
           debugPrint('[extensions] transfer service "$key" is claimed by both "${first.hookKey}" and "$hookKey"; "$hookKey" is ignored for it');
           continue;
         }
+        final chunkSize = transferChunkSizeOf(service['chunkSize']);
+        // A size the service does not get is otherwise silent until a batch
+        // it expected whole arrives in two calls.
+        if (service['chunkSize'] case final asked? when asked != chunkSize) {
+          debugPrint('[extensions] transfer service "$key" of "$hookKey" asks for chunkSize $asked; it gets $chunkSize, a whole number from 1 to 500');
+        }
         result[key] = (
           hookKey: hookKey,
           extensionKey: extensionOf[hookKey],
@@ -91,6 +112,7 @@ mixin _ExtensionTransferCalls {
           description: valueOf(descriptions, hookKey),
           pushes: pushing.contains(hookKey),
           pulls: pulling.contains(hookKey),
+          chunkSize: chunkSize,
         );
       }
     }

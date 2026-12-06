@@ -358,15 +358,15 @@ the log: a logbook site, a program's archive (extension API 28).
 
 **Called:** every hook's `suggestPushes` and `suggestDestinations` build
 the list the operator picks from; then the chosen hook's `push`, once per
-chunk of up to 25 contacts. The app builds every record,
-decides which contacts go, and writes the results back on each contact; your
-hook only talks to the service.
+chunk of up to 25 contacts, or of the service's `chunkSize`. The app builds
+every record, decides which contacts go, and writes the results back on each
+contact; your hook only talks to the service.
 
 ```ts
 interface TransferHook {
   label: Localizable<string>
   description?: Localizable<string>
-  services: TransferService[]               // { key, label }
+  services: TransferService[]               // { key, label?, chunkSize? }
   suggestDestinations(args: DestinationsRequest, ctx): Promise<TransferDestination[]>
   suggestPushes?(args: PushSuggestionsRequest, ctx): Promise<PushSuggestion[]>
   push?(args: PushRequest, ctx): Promise<PushRecordResult[]>
@@ -467,7 +467,17 @@ a secret: look up the key it needs from your account.
 
 **Pushing.** A hook without `push` only pulls, and the operator is offered
 no push rows for it. `push` gets one station callsign's records, at most 25 at a
-time. A contact split into several records by its program carries them all
+time. A service that takes a batch as a whole, such as an activation sent as
+one upload, sets its `chunkSize`, a whole number from 1 to 500 (extension
+API 33): a fraction is rounded down, a larger number is held to 500, and a
+value below 1 or not a finite number counts as 25. The app cuts chunks in
+order, not at a batch's edge, from each suggestion's contacts for each
+station callsign: a batch arrives in one call only when those all fit in
+one chunk, so a push of several batches can still split one across two
+calls, and the second must add to what the first sent. An app older than API 33 sends 25 at a time whatever the service
+asks, so a service that relies on `chunkSize` declares API 33. Each call
+still has one minute however large its chunk, and a call that runs over
+sends its whole chunk again on the next push. A contact split into several records by its program carries them all
 in `adif`. Return one result per record, by `uuid`:
 
 - `id`, the service's own id for the contact. The app sends it back with

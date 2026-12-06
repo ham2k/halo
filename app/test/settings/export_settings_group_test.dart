@@ -85,8 +85,26 @@ class _TransferExtensions extends ExtensionService {
   @override
   Future<TransferServices> transferServices() async => (
     byKey: <String, TransferServiceInfo>{
-      'qrz': (hookKey: 'ham2k-qrz', extensionKey: 'ham2k-qrz', key: 'qrz', label: 'QRZ.com Logbook', description: null, pushes: true, pulls: false),
-      'wavelog': (hookKey: 'wavelog-transfer', extensionKey: 'wavelog', key: 'wavelog', label: 'Wavelog', description: null, pushes: true, pulls: false),
+      'qrz': (
+        hookKey: 'ham2k-qrz',
+        extensionKey: 'ham2k-qrz',
+        key: 'qrz',
+        label: 'QRZ.com Logbook',
+        description: null,
+        pushes: true,
+        pulls: false,
+        chunkSize: 25,
+      ),
+      'wavelog': (
+        hookKey: 'wavelog-transfer',
+        extensionKey: 'wavelog',
+        key: 'wavelog',
+        label: 'Wavelog',
+        description: null,
+        pushes: true,
+        pulls: false,
+        chunkSize: 25,
+      ),
     },
     failed: failed,
   );

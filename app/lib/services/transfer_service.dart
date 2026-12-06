@@ -294,10 +294,6 @@ class TransferService {
   /// The Review Set a push to [recordKey] reports into.
   static String reviewSource(String recordKey) => 'transfer:$recordKey';
 
-  /// Contacts per call to a hook's `push`: one bounded crossing each, so an
-  /// interrupted push keeps what already landed.
-  static const chunkSize = 25;
-
   /// How long one chunk's `push` may take before the push stops
   /// ([PushTimedOut]).
   @visibleForTesting
@@ -785,7 +781,7 @@ class TransferService {
           for (final qso in [...suggestion.contacts, ...suggestion.deletes])
             if (seen.add(qso.uuid)) qso,
         ];
-        await _push(suggestion, destination, recordKey, contacts, logOf, result, touched, (count) => onProgress?.call(done += count, total));
+        await _push(suggestion, destination, recordKey, contacts, service.chunkSize, logOf, result, touched, (count) => onProgress?.call(done += count, total));
       }
     } catch (_) {
       await recordSummaries().catchError((Object e, StackTrace stack) => ErrorReportingService.report(e, stack, context: 'transfer summary'));
@@ -822,10 +818,12 @@ class TransferService {
     }
   }
 
-  /// Sends [contacts] of [suggestion] to [destination] in chunks, one station
-  /// callsign at a time (the destination's, or each contact's own when it
-  /// names none); records unchanged since they were sent are skipped, and
-  /// every result the service gives is written back under [recordKey]
+  /// Sends [contacts] of [suggestion] to [destination] in chunks of
+  /// [chunkSize], one bounded crossing each so an interrupted push keeps what
+  /// already landed, one station callsign at a time (the destination's, or
+  /// each contact's own when it names none); records unchanged since they
+  /// were sent are skipped, and every result the service gives is written
+  /// back under [recordKey]
   /// (transfer.md §5–§7). The operations whose contacts it wrote go into
   /// [touched].
   Future<void> _push(
@@ -833,6 +831,7 @@ class TransferService {
     TransferDestination destination,
     String recordKey,
     List<Qso> contacts,
+    int chunkSize,
     Future<_PushLog> Function(String uuid) logOf,
     PushOutcome outcome,
     Set<String> touched,

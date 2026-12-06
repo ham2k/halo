@@ -227,7 +227,9 @@ class OperationPushSection extends StatelessWidget {
               children: [
                 Text(t.progress(done: formatNumber(progress.done), total: formatNumber(progress.total))),
                 const SizedBox(height: Space.xs),
-                LinearProgressIndicator(value: progress.total == 0 ? null : progress.done / progress.total),
+                // Moving until the first chunk answers: a service's chunk may
+                // be the whole push, and a bar held at zero reads as stuck.
+                LinearProgressIndicator(value: progress.done == 0 ? null : progress.done / progress.total),
               ],
             )
           : Column(
@@ -274,9 +276,12 @@ class OperationPushSection extends StatelessWidget {
   }
 }
 
-/// What a push's [failure] says: what stopped it, and the contacts the
-/// service refused.
+/// What a push's [failure] says: what went before it stopped or was refused
+/// the rest, what stopped it, and the contacts the service refused. Without
+/// the count that went, "1 failed" beside the count still due reads as if
+/// the whole push failed.
 String pushFailureText(Translations$operation$export$push$en t, ({PushOutcome outcome, Object? error}) failure) => [
+  if (failure.outcome.sent > 0) t.sentSoFar(count: failure.outcome.sent, n: formatNumber(failure.outcome.sent)),
   if (failure.error case final error?) error is PushTimedOut ? t.timedOut : t.pushFailed(error: ErrorReportingService.messageOf(error)),
   if (failure.outcome.failures.isNotEmpty)
     t.failed(count: failure.outcome.failures.length, n: formatNumber(failure.outcome.failures.length), error: failure.outcome.failures.values.first),

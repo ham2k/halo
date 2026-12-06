@@ -24,10 +24,12 @@ import '../support/shipped_extensions.dart';
 
 /// Sends to `echo`, answering an id per record and refusing FAIL1's. Offers
 /// a logbook per station call: none for N0NONE, two for N0TWO, and throws
-/// for N0FAIL. `bench.call` answers what it was last sent and asked.
+/// for N0FAIL. `bench.call` answers what it was last sent and asked, and
+/// how many records each `push` call carried.
 const _echo = '''
   let last = null
   let asked = null
+  const sizes = []
   globalThis.__halo.defineExtension({
     key: 'echo',
     name: 'Echo',
@@ -55,6 +57,7 @@ const _echo = '''
         },
         async push(args) {
           last = args
+          sizes.push(args.records.length)
           if (args.records.some((r) => r.adif.join('').includes('<CALL:5>SLOW1'))) await new Promise((resolve) => timers.set(resolve, 3000, false, []))
           if (args.records.some((r) => r.adif.join('').includes('<CALL:6>THROW1'))) throw new Error('Echo crashed')
           return args.records.map((r) => ({
@@ -70,7 +73,7 @@ const _echo = '''
         async suggestDestinations() { return [{ id: 'main' }] },
         async suggestPushes() { return [{ key: 'new', service: 'pulled', label: 'Push to Pulled', select: { notSentTo: 'pulled' } }] },
       } })
-      registerHook('bench', { key: 'echo', hook: { call: async () => ({ last, asked }) } })
+      registerHook('bench', { key: 'echo', hook: { call: async () => ({ last, asked, sizes }) } })
     },
   })
 ''';
@@ -652,6 +655,57 @@ void main() {
       expect(rows.map((row) => row.destination?.id), unorderedEquals(['N0DEV', 'N0TWO-A', 'N0TWO-B']));
       expect(asQsonMap((await bench())?['asked'])?['scope'], {'kind': 'log'});
     }, timeout: const Timeout(Duration(seconds: 90)));
+  });
+
+  // A service that takes a batch as one upload (a SOTA activation) gets a
+  // batch split across two calls as two uploads, and refuses the second as
+  // a duplicate: the size it asks for has to reach `push`.
+  group('chunks', () {
+    Future<List<Object?>?> pushThirty() async {
+      for (var i = 0; i < 30; i++) {
+        await log('W${i}AW');
+      }
+      await push((await suggestion('new'))!);
+      return asQsonList((await bench())?['sizes']);
+    }
+
+    test('a push goes in chunks of 25 when its service asks for no size', () async {
+      expect(await pushThirty(), [25, 5]);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+
+    test('a push goes in chunks of the size its service asks for', () async {
+      await services.extensions.setDevBundles({
+        'echo': (
+          source: _echo.replaceFirst("services: [{ key: 'echo' }]", "services: [{ key: 'echo', chunkSize: 40 }]"),
+          info: const ExtensionInfo(key: 'echo', file: 'echo.js', source: ExtensionSource.dev, core: true, name: 'Echo'),
+        ),
+      });
+      expect(await pushThirty(), [30]);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+
+    // Below 25, so a push that ignored the size and sent everything at once,
+    // or kept to 25, would not cut it here.
+    test('a push goes in chunks of exactly the size its service asks for', () async {
+      await services.extensions.setDevBundles({
+        'echo': (
+          source: _echo.replaceFirst("services: [{ key: 'echo' }]", "services: [{ key: 'echo', chunkSize: 12 }]"),
+          info: const ExtensionInfo(key: 'echo', file: 'echo.js', source: ExtensionSource.dev, core: true, name: 'Echo'),
+        ),
+      });
+      expect(await pushThirty(), [12, 12, 6]);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+  });
+
+  // A zero, a negative or a string is a service's mistake: read as one
+  // record per call, or as the number it spells, it would slow every push
+  // or send a size the service never declared as a number.
+  test("a service's chunk size is held to 500, and is 25 when it is not a number of 1 or more", () {
+    expect(
+      [
+        for (final value in [null, 'x', '40', double.nan, double.infinity, 0, -3, 0.5, 1, 40, 40.7, 500, 10000]) transferChunkSizeOf(value),
+      ],
+      [25, 25, 25, 25, 25, 25, 25, 25, 1, 40, 40, 500, 500],
+    );
   });
 
   test('a hook that cannot list its services shows its error in a row of its own', () async {
