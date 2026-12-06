@@ -1270,6 +1270,9 @@ class _Translations$operationLocationScreen$cw extends Translations$operationLoc
 	@override String receiverGps({required Object receiver}) => '——· ·——· ··· / ··—· ·—· ——— —— / ${receiver}';
 	@override String get liveGps => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·';
 	@override String liveGpsNow({required Object grid}) => '${grid} / —· ——— ·—— / — / ··— ·——· —·· ·— — · —·· / · ···— · ·—· —·—— / ····· / —— ·· —· ··— — · ···';
+	@override String get reviewGps => '·—· · ···— ·· · ·—— / ——· ·——· ···';
+	@override String get nearBoundary => '—· · ·— ·—· / ·— / —··· ——— ··— —· —·· ·— ·—· —·——';
+	@override String boundaryChoice({required Object county, required Object state}) => '${county} ——··—— / ${state}';
 	@override String get locating => '·—·· ——— —·—· ·— — ·· —· ——· …';
 	@override String get gpsUnavailable => '·—·· ——— —·—· ·— — ·· ——— —· / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·';
 	@override String get permissionDenied => '·—·· ——— —·—· ·— — ·· ——— —· / ·——· · ·—· —— ·· ··· ··· ·· ——— —· / —·· · —· ·· · —··';
@@ -9104,6 +9107,9 @@ extension on TranslationsCw {
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => '——· ·——· ··· / ··—· ·—· ——— —— / ${receiver}',
 			'operationLocationScreen.liveGps' => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·',
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} / —· ——— ·—— / — / ··— ·——· —·· ·— — · —·· / · ···— · ·—· —·—— / ····· / —— ·· —· ··— — · ···',
+			'operationLocationScreen.reviewGps' => '·—· · ···— ·· · ·—— / ——· ·——· ···',
+			'operationLocationScreen.nearBoundary' => '—· · ·— ·—· / ·— / —··· ——— ··— —· —·· ·— ·—· —·——',
+			'operationLocationScreen.boundaryChoice' => ({required Object county, required Object state}) => '${county} ——··—— / ${state}',
 			'operationLocationScreen.locating' => '·—·· ——— —·—· ·— — ·· —· ——· …',
 			'operationLocationScreen.gpsUnavailable' => '·—·· ——— —·—· ·— — ·· ——— —· / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
 			'operationLocationScreen.permissionDenied' => '·—·· ——— —·—· ·— — ·· ——— —· / ·——· · ·—· —— ·· ··· ··· ·· ——— —· / —·· · —· ·· · —··',
