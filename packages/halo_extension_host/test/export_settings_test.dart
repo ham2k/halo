@@ -28,7 +28,7 @@ void main() {
   ];
 
   test('per-type text and lookup settings survive POTA delegation to ADIF', () async {
-    final host = await sharedHost(['adif', 'ham2k-pota']);
+    final host = await sharedHost(['adif', 'ham2k-pota'], onHostCall: nullHostCall);
     final result =
         await host.invokeHook(
               'export',

@@ -68,10 +68,10 @@ void main() {
     ],
   };
 
-  Future<ExtensionHost> startHost() => sharedHost(['adif', 'ham2k-pota']);
+  Future<ExtensionHost> startHost() => sharedHost(['adif', 'ham2k-pota'], onHostCall: nullHostCall);
   // The WWFF tests share the host the mixed POTA and WWFF tests start, not
   // a host of their own: each kernel costs seconds to start.
-  Future<ExtensionHost> startWwffHost() => sharedHost(['adif', 'ham2k-pota', 'ham2k-wwff']);
+  Future<ExtensionHost> startWwffHost() => sharedHost(['adif', 'ham2k-pota', 'ham2k-wwff'], onHostCall: nullHostCall);
 
   test('activating two references offers one export per reference', () async {
     final host = await startWwffHost();
@@ -253,7 +253,7 @@ void main() {
   // asks the hook whose export this IS and no other (`ExportRequest.
   // mainHandler`, app-polo's main handler).
   test('a POTA file carries no other program\'s fields, activated or hunted', () async {
-    final host = await sharedHost(['adif', 'ham2k-pota', 'ham2k-wwff']);
+    final host = await sharedHost(['adif', 'ham2k-pota', 'ham2k-wwff'], onHostCall: nullHostCall);
     final result =
         await host.invokeHook(
               'export',
@@ -430,7 +430,7 @@ void main() {
   // program would quietly turn that file single-program, and nothing else
   // would notice.
   test('the full ADIF export asks every program on the contact, and a shared field is written once', () async {
-    final host = await sharedHost(['adif', 'ham2k-pota', 'ham2k-wwff']);
+    final host = await sharedHost(['adif', 'ham2k-pota', 'ham2k-wwff'], onHostCall: nullHostCall);
     final result =
         await host.invokeHook(
               'export',

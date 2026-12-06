@@ -44,9 +44,9 @@
     },
     {
       "key": "ham2k-pota",
-      "version": "0.2.19",
-      "file": "ham2k-pota-0.2.19.h2kext",
-      "sha256": "b6360c5ad0deb9e3646df26b182372f654228bfa44d27cd95af186a043882b83"
+      "version": "0.2.20",
+      "file": "ham2k-pota-0.2.20.h2kext",
+      "sha256": "d11f0544524a95cc0d30a204a312063eefbebc3397dc8535c47af9dec59e3604"
     },
     {
       "key": "ham2k-qrz",
@@ -62,9 +62,9 @@
     },
     {
       "key": "ham2k-sota",
-      "version": "0.2.11",
-      "file": "ham2k-sota-0.2.11.h2kext",
-      "sha256": "dabfd9f4e72f7808f9901f682831e659e93d8db8862c84349a6a5ae42851366b"
+      "version": "0.3.0",
+      "file": "ham2k-sota-0.3.0.h2kext",
+      "sha256": "d671921803dd777571f5b06c40894b4256cacb24d679fe2701a0cf403824244a"
     },
     {
       "key": "ham2k-spot-history",
