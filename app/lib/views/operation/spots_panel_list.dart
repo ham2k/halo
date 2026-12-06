@@ -13,6 +13,7 @@ mixin _SpotsList on State<SpotsPanel> {
   Set<String> get _ourBaseCalls;
   ({bool worked, bool isSelf, Set<String> notices}) _flagsFor(Map<String, dynamic> spot);
   Set<String> _newRefsFor(Map<String, dynamic> spot, Set<String> notices);
+  Set<String> _unconfirmedRefsFor(Map<String, dynamic> spot);
   List<SpotIcon> _iconsFor(Map<String, dynamic> spot, Set<String> notices);
   SpotMarking? _markingFor(Map<String, dynamic> spot);
   String? _noteEmojiOf(Map<String, dynamic> spot);
@@ -237,6 +238,7 @@ mixin _SpotsList on State<SpotsPanel> {
                                       isSelf: flags.isSelf,
                                       notices: flags.notices,
                                       newRefs: _newRefsFor(spot, flags.notices),
+                                      unconfirmedRefs: _unconfirmedRefsFor(spot),
                                       notes: _markingFor(spot)?.notes ?? const [],
                                       labelLine: _hasLabelLine(spot),
                                       highlight: spotIsCurrentQso(spot, currentCall: currentCall) ? highlight : _pickHighlightFor(theme, spot),

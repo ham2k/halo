@@ -107,6 +107,8 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
 
   /// The Spots Panel's "new multiplier" accent — the one flag worth breaking a
   /// run for, so it reads apart from [important]'s green rather than joining it.
+  /// It also marks a reference a chasing program holds only as worked, not yet
+  /// confirmed: something a hunter still has reason to work.
   ///
   /// app-polo takes this from `styles.colors.bands['10m']`, which is a coupling
   /// rather than a decision: retuning a band swatch would silently retint an

@@ -110,6 +110,11 @@ class _SpotTile extends StatelessWidget {
   /// shows one.
   final Set<String> newRefs;
 
+  /// References a chasing program holds only at `worked`
+  /// ([spotUnconfirmedRefs]): the row's reference label is accented in
+  /// [HaLoColors.spotMultiplier] when it shows one and no new one.
+  final Set<String> unconfirmedRefs;
+
   /// What assistants noted about this spot (`host.spots.mark`), after the
   /// reference label on its second line.
   final List<String> notes;
@@ -139,6 +144,7 @@ class _SpotTile extends StatelessWidget {
     this.isSelf = false,
     this.notices = const {},
     this.newRefs = const {},
+    this.unconfirmedRefs = const {},
     this.notes = const [],
     this.labelLine = false,
     this.highlight,
@@ -191,8 +197,10 @@ class _SpotTile extends StatelessWidget {
     final modeAccent = notices.contains('newMode') || alerts.contains(ChaseVerdict.newMode) ? important : null;
     final callAccent = notices.contains('newMult') ? multiplier : (alerts.isNotEmpty ? important : null);
     final refs = _refsOf(spot);
-    final refIsNew = refs.any((ref) => newRefs.contains(asSpotString(ref['ref'])?.toUpperCase()));
-    final refAccent = notices.contains('newMult') ? multiplier : (notices.contains('newDay') || notices.contains('newRef') || refIsNew ? important : null);
+    bool shows(Set<String> wanted) => refs.any((ref) => wanted.contains(asSpotString(ref['ref'])?.toUpperCase()));
+    final refAccent = notices.contains('newMult')
+        ? multiplier
+        : (notices.contains('newDay') || notices.contains('newRef') || shows(newRefs) ? important : (shows(unconfirmedRefs) ? multiplier : null));
     // An accented field is bold as well as colored — color alone is not a
     // signal an operator can rely on (docs/design/user-interface.md), and at
     // spot-row size the weight is what actually catches the eye.

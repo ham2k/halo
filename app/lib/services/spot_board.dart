@@ -678,3 +678,19 @@ Set<String> spotNewRefs(Map<String, dynamic> spot, {required Set<String> notices
           for (final ref in judgement.refs) ref.toUpperCase(),
   };
 }
+
+/// The references [spot]'s operators hold only at `worked` under some
+/// program ([ChaseVerdict.unconfirmed]), upper-cased: the row's reference
+/// label takes the unconfirmed accent for them. It rides on the new-reference
+/// alert ([alerting]), not the unconfirmed one: both say where a reference
+/// stands on the checklist, so an operator who turns one off expects the
+/// other gone too. [judgements] is keyed by [spotCandidateKey].
+Set<String> spotUnconfirmedRefs(Map<String, dynamic> spot, {required Set<ChaseVerdict> alerting, required Map<String, List<ChaseJudgement>> judgements}) {
+  if (!alerting.contains(ChaseVerdict.newRef)) return const {};
+  return {
+    for (final call in spotOperatorCalls(spot))
+      for (final judgement in judgements[spotCandidateKey(call, spot)] ?? const <ChaseJudgement>[])
+        if (judgement.verdicts.contains(ChaseVerdict.unconfirmed))
+          for (final ref in judgement.refs) ref.toUpperCase(),
+  };
+}

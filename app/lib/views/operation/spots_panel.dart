@@ -870,6 +870,10 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
   @override
   Set<String> _newRefsFor(Map<String, dynamic> spot, Set<String> notices) => spotNewRefs(spot, notices: notices, judgements: _board.judgements);
 
+  @override
+  Set<String> _unconfirmedRefsFor(Map<String, dynamic> spot) =>
+      spotUnconfirmedRefs(spot, alerting: widget.services.chase.alerting, judgements: _board.judgements);
+
   /// The most icons a row draws. A spot can carry many more — several
   /// scorers, programs and merged sources' references — and every icon is a
   /// fixed width the label gives up.

@@ -94,4 +94,51 @@ void main() {
       isEmpty,
     );
   });
+
+  const unconfirmed = ChaseJudgement(program: 'pota', verdicts: [ChaseVerdict.unconfirmed], refs: {'us-0001'});
+
+  test('an unconfirmed verdict names its references while new references alert', () {
+    expect(
+      spotUnconfirmedRefs(
+        _spot,
+        alerting: {ChaseVerdict.newRef},
+        judgements: {
+          key: [unconfirmed, dxcc],
+        },
+      ),
+      {'US-0001'},
+    );
+  });
+
+  // The accent follows the new-reference alert, not the unconfirmed one (off
+  // by default): keyed to the latter, no one on the default settings sees it;
+  // keyed to nothing, it outlives the green it stands beside.
+  test('the unconfirmed accent follows the new-reference alert', () {
+    expect(
+      spotUnconfirmedRefs(
+        _spot,
+        alerting: {ChaseVerdict.unconfirmed},
+        judgements: {
+          key: [unconfirmed],
+        },
+      ),
+      isEmpty,
+    );
+  });
+
+  // A park in the hunted-parks import holds its slot above `worked`, and
+  // judges `worked`: accenting it would mark the very parks already credited.
+  test('a confirmed or new reference is not unconfirmed', () {
+    const worked = ChaseJudgement(program: 'pota', verdicts: [ChaseVerdict.worked], refs: {});
+    expect(
+      spotUnconfirmedRefs(
+        _spot,
+        alerting: {ChaseVerdict.newRef},
+        judgements: {
+          key: [worked, pota],
+        },
+      ),
+      isEmpty,
+    );
+  });
 }

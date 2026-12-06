@@ -360,7 +360,10 @@ new mode until they do. An alerting spot's callsign takes the green accent
 of something new, not the multiplier's, and its band or mode the new-band or
 new-mode one. A spot whose reference is the one a new-ref verdict names
 (`ChaseJudgement.refs`) has that reference accented too; a new DXCC entity
-names none a spot row shows. The Chasing view
+names none a spot row shows. A reference an unconfirmed verdict names takes
+the multiplier's orange instead: a park hunted that its sponsor has not yet
+credited. It follows the new-reference alert, as both say where a reference
+stands on the checklist, and green wins when a row shows both. The Chasing view
 can show only alerting spots. Sound and notifications are not built.
 
 **Most wanted** is the Chasing view's own spot sort, and its default: by
