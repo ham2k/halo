@@ -253,9 +253,13 @@ class Operation {
 /// The callsigns in one operation's `stationCall` field — see
 /// [Operation.stationCalls], whose contract this is. Split out so a field
 /// still being TYPED can be read by the same rules as a stored one.
+///
+/// Commas and spaces both separate calls, as app-polo reads its list: a call
+/// holds no space, and one typed with a space in it would otherwise read as
+/// one station here and two there.
 List<String> splitStationCalls(String raw) {
   final parts = [
-    for (final part in raw.split(','))
+    for (final part in raw.split(_stationCallSeparators))
       if (part.trim().isNotEmpty) part.trim().toUpperCase(),
   ];
   // Deduped, order preserved: "N0DEV, N0DEV" is a typo, not a request for
@@ -294,10 +298,16 @@ List<String>? _poloStationCalls(Map<String, dynamic>? data) {
   if (plus == null || plus.isEmpty) return null;
   final first = splitStationCalls(asQsonString(data?['stationCall']) ?? '');
   if (first.length != 1 || first.single.isEmpty) return null;
-  final all = splitStationCalls((asQsonString(data?['allStationCalls']) ?? '').replaceAll(' ', ','));
+  final all = splitStationCalls(asQsonString(data?['allStationCalls']) ?? '');
   if (all.first != first.single) return null;
   return splitStationCalls([first.single, ...plus.whereType<String>()].join(','));
 }
+
+final _stationCallSeparators = RegExp(r'[,\s]+');
+
+/// Whether [data] holds several station calls in app-polo's shape
+/// ([poloStationCallKeys]), as [stationCallsOfData] reads them.
+bool hasPoloStationCalls(Map<String, dynamic>? data) => _poloStationCalls(data) != null;
 
 /// The keys app-polo keeps beside `stationCall` for an operation's station
 /// calls ([stationCallsOfData]). It writes them on every change to the calls,

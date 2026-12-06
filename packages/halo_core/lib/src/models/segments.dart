@@ -25,6 +25,8 @@ import 'dart:convert';
 
 import '../repo/qso_log.dart';
 import 'models.dart';
+import 'operation_station_calls.dart';
+import 'qson_values.dart';
 
 /// What a `start`/`break` row restates about the operation — polo's
 /// `captureOperationParameters`, plus the location keys HaLo carries
@@ -59,29 +61,36 @@ const segmentOverrideKeys = ['stationCall', ...poloStationCallKeys, 'refs', 'gri
 /// alone and reads the others off the base operation.
 Map<String, dynamic> segmentOverrideOf(Map<String, dynamic> operationData) => {for (final key in segmentOverrideKeys) key: operationData[key]};
 
-/// [override] with app-polo's call keys stated as absent when it names a
-/// `stationCall` without them. On an operation not in app-polo's shape such a
-/// row's call is its stretch's whole list; once the operation's other calls
-/// sit beside `stationCall`, the row would read them too, and an earlier
-/// stretch would gain calls that joined after it. Written onto the rows by
-/// whatever moves an operation into that shape ([movesIntoPoloShape]).
-Map<String, dynamic> withCallsSealed(Map<String, dynamic> override) {
-  if (!override.containsKey('stationCall') || poloStationCallKeys.any(override.containsKey)) return override;
+/// [override] with its station calls sealed against the base operation's.
+///
+/// A row naming several calls in `stationCall` holds its stretch's whole
+/// list, and gets them in app-polo's shape: app-polo merges the row over the
+/// operation, so the joined list would be one station named "K8ERS, W8BKS"
+/// for that stretch.
+///
+/// A row naming one call without app-polo's keys is sealed only when
+/// [bare]: its keys are stated as absent. Written while the operation was not
+/// in that shape, its call is its stretch's whole list; once the operation's
+/// other calls sit beside `stationCall`, the row would read them too, and an
+/// earlier stretch would gain calls that joined after it. So the rows are
+/// sealed by whatever moves the operation into that shape
+/// ([movesIntoPoloShape]), and only then: written on an operation already in
+/// it, as older builds did, such a row means the first call of the base's
+/// list and reads the others off it.
+Map<String, dynamic> withCallsSealed(Map<String, dynamic> override, {required bool bare}) {
+  if (!override.containsKey('stationCall') || hasPoloStationCalls(override)) return override;
+  final calls = splitStationCalls(asQsonString(override['stationCall']) ?? '');
+  if (calls.length > 1) return {...override, 'stationCall': calls.first, ...poloStationCallFields(calls)};
+  if (!bare || poloStationCallKeys.any(override.containsKey)) return override;
   return {...override, for (final key in poloStationCallKeys) key: null};
 }
 
 /// Whether a write from [before] (null for a new operation) to [after] puts
-/// an operation's station calls in app-polo's shape — when its segment rows
-/// need [withCallsSealed].
-bool movesIntoPoloShape(Map<String, dynamic>? before, Map<String, dynamic> after) {
-  bool polo(Map<String, dynamic> data) => poloStationCallKeys.any((key) => data[key] != null);
-  return polo(after) && !(before != null && polo(before));
-}
-
-/// Whether an edit from [before] to [after] changes anything a segment
-/// restates — the test for whether the latest segment has to follow it.
-bool segmentOverrideDiffers(Map<String, dynamic> before, Map<String, dynamic> after) =>
-    jsonEncode(segmentOverrideOf(before)) != jsonEncode(segmentOverrideOf(after));
+/// several station calls in app-polo's shape ([hasPoloStationCalls]) — when
+/// its segment rows need [withCallsSealed]. An operation that carries
+/// app-polo's keys for one call is not yet in it: its rows were written
+/// under one call, and the others a second call brings would reach them.
+bool movesIntoPoloShape(Map<String, dynamic>? before, Map<String, dynamic> after) => hasPoloStationCalls(after) && !hasPoloStationCalls(before);
 
 /// Whether [before] and [after] restate the same stretch, their station
 /// calls compared as a list: moved into app-polo's shape, or respaced, they

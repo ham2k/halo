@@ -66,31 +66,34 @@ Set<String> stationCallsOffFor(Operation operation) => {...?_callList(operation.
 /// titles. So is one call on an operation already in that shape, which
 /// clears the others. One call on any other operation is `stationCall`
 /// alone.
+///
+/// Each of [calls] is read as [splitStationCalls] reads a field: an entry
+/// holding a space is two calls, not one that would hide the others when the
+/// list is read back.
 Map<String, dynamic> withStationCalls(Map<String, dynamic> data, List<String> calls, {Iterable<String>? off}) {
-  final listed = {for (final call in calls) call.trim().toUpperCase()};
+  final split = splitStationCalls(calls.join(','));
+  final listed = split.toSet();
   final keptOff = [
     for (final call in off ?? stationCallsOffFor(Operation(uuid: '', data: data)))
       if (listed.contains(call)) call,
   ];
-  final polo = calls.length > 1 || poloStationCallKeys.any((key) => data[key] != null);
-  final first = calls.firstOrNull ?? '';
-  final result = {
-    ...data,
-    'stationCall': first,
-    if (polo) ...{
-      'stationCallPlusArray': calls.length > 1 ? calls.sublist(1) : null,
-      'allStationCalls': calls.join(', '),
-      'stationCallPlus': calls.length > 1 ? '$first+${calls.length - 1}' : first,
-    },
-  }..remove(stationCallsOffKey);
+  final polo = split.length > 1 || poloStationCallKeys.any((key) => data[key] != null);
+  final result = {...data, 'stationCall': split.first, if (polo) ...poloStationCallFields(split)}..remove(stationCallsOffKey);
   if (listed.length > 1 && keptOff.isNotEmpty && keptOff.length < listed.length) result[stationCallsOffKey] = keptOff;
   return result;
 }
 
+/// app-polo's keys for [calls] ([poloStationCallKeys]): the others, the list
+/// as written, and the label app-polo builds from them.
+Map<String, dynamic> poloStationCallFields(List<String> calls) => {
+  'stationCallPlusArray': calls.length > 1 ? calls.sublist(1) : null,
+  'allStationCalls': calls.join(', '),
+  'stationCallPlus': calls.length > 1 ? '${calls.first}+${calls.length - 1}' : calls.firstOrNull ?? '',
+};
+
 /// [data] with [stationCallsOffKey] set to [off] and nothing else changed —
-/// what a checkbox writes. `stationCall` is left exactly as stored: rewritten,
-/// even only respaced, it reads as a changed segment, and the save rewrites
-/// the latest segment row (`segmentOverrideDiffers`).
+/// what a checkbox writes. `stationCall` and app-polo's keys are left exactly
+/// as stored: a checkbox changes which calls are on the air, never the list.
 Map<String, dynamic> withStationCallsOff(Map<String, dynamic> data, Iterable<String> off) {
   final listed = Operation(uuid: '', data: data).stationCalls;
   final kept = [

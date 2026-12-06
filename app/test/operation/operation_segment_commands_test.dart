@@ -614,6 +614,152 @@ void main() {
       expect((row.event!['operation'] as Map)['stationCallPlusArray'], ['K1ABC']);
       expect(row.event!['description'], described);
     });
+
+    // The start row as an older build writes it: its call alone, none of
+    // app-polo's keys beside it.
+    Future<Qso> olderStart({String? stationCall}) async {
+      await mark('break');
+      final start = segmentRows(await rows()).first;
+      final override = {
+        for (final MapEntry(:key, :value) in (start.event!['operation'] as Map<String, dynamic>).entries)
+          if (!poloStationCallKeys.contains(key)) key: value,
+        'stationCall': ?stationCall,
+      };
+      await services.qsos.update(
+        Qso(
+          uuid: start.uuid,
+          operationUuid: start.operationUuid,
+          data: {
+            ...start.data,
+            'event': {...start.event!, 'operation': override},
+          },
+        ),
+      );
+      return segmentRows(await rows()).first;
+    }
+
+    Future<List<String>> callsAt(int millis) async =>
+        stationCallsOfData(SegmentedOperation.from(operation: await stored(), qsos: await rows()).effectiveAt(millis));
+
+    test('keeps a stretch to its call when an operation app-polo keeps under one call gains a second', () async {
+      // app-polo writes its keys for one call too. Read as already in its
+      // shape, the move would seal nothing, and the older row would read
+      // K1ABC off the base.
+      await services.operations.saveData(Operation(uuid: operation.uuid, data: {...await stored(), 'allStationCalls': 'N0DEV', 'stationCallPlus': 'N0DEV'}));
+      await olderStart();
+
+      await services.operations.saveData(Operation(uuid: operation.uuid, data: withStationCalls(await stored(), ['N0DEV', 'K1ABC'])));
+
+      expect(await callsAt(10000), ['N0DEV']);
+    });
+
+    test('seals a deleted row, so bringing it back keeps its stretch', () async {
+      // Undoing a wipe, or a peer's undelete, brings the row back as it was.
+      final start = await olderStart();
+      await services.qsos.softDelete(start);
+      await saveJoined();
+      await services.operations.saveData(Operation(uuid: operation.uuid, data: withStationCalls(await stored(), ['N0DEV', 'K1ABC'])));
+
+      final deleted = (await services.qsos.eventsForOperation(operation.uuid, includeDeleted: true)).firstWhere((row) => row.uuid == start.uuid);
+      expect(deleted.deleted, isTrue, reason: 'sealed, not brought back');
+      await services.qsos.undelete(deleted);
+      expect(await callsAt(10000), ['N0DEV']);
+    });
+
+    test('seals the rows when the calls arrive in app-polo\'s shape by sync', () async {
+      // Fixed in app-polo, or moved by another device: no local save runs
+      // here, and the older row would read K1ABC off the base.
+      await olderStart();
+      await saveJoined();
+      await services.operations.mergeFromSync([
+        {
+          ...withStationCalls(await stored(), ['N0DEV', 'K1ABC']),
+          'uuid': operation.uuid,
+          'updatedAtMillis': realNowMillis() + 60000,
+        },
+      ]);
+
+      expect((await stored())['stationCallPlusArray'], ['K1ABC'], reason: 'the revision was taken');
+      expect(await callsAt(10000), ['N0DEV']);
+    });
+
+    test('keeps the stamps of rows a merged revision seals, so a newer revision of a row arriving behind it wins', () async {
+      // The device that moved the calls edited this row first, and sends it
+      // in the same round, behind the operation. Stamped now, the stale copy
+      // sealed here would outrank that edit, and push over it everywhere.
+      final start = await olderStart();
+      await saveJoined();
+      await services.operations.mergeFromSync([
+        {
+          ...withStationCalls(await stored(), ['N0DEV', 'K1ABC']),
+          'uuid': operation.uuid,
+          'updatedAtMillis': realNowMillis() + 60000,
+        },
+      ]);
+      final sealed = segmentRows(await rows()).first;
+      expect((sealed.event!['operation'] as Map).containsKey('stationCallPlusArray'), isTrue, reason: 'sealed');
+      expect(sealed.updatedAtMillis, start.updatedAtMillis);
+
+      final override = withCallsSealed(start.event!['operation'] as Map<String, dynamic>, bare: true);
+      await services.qsos.mergeFromSync([
+        {
+          ...start.data,
+          'uuid': start.uuid,
+          'operation': operation.uuid,
+          'event': {
+            ...start.event!,
+            'operation': {...override, 'grid': 'FN31pr'},
+          },
+          'updatedAtMillis': start.updatedAtMillis! + 1,
+        },
+      ]);
+
+      expect((segmentRows(await rows()).first.event!['operation'] as Map)['grid'], 'FN31pr');
+    });
+
+    test('seals the rows it can read when one beside them will not decode', () async {
+      // Read strictly, the bad row throws inside the merge: the batch rolls
+      // back and every round pulls it and fails again, so sync stalls.
+      await olderStart();
+      await saveJoined();
+      final unreadable = segmentRows(await rows()).last;
+      await (services.db.update(services.db.qsos)..where((q) => q.uuid.equals(unreadable.uuid))).write(const QsosCompanion(data: Value('not json at all')));
+      await services.operations.mergeFromSync([
+        {
+          ...withStationCalls(await stored(), ['N0DEV', 'K1ABC']),
+          'uuid': operation.uuid,
+          'updatedAtMillis': realNowMillis() + 60000,
+        },
+      ]);
+
+      expect((await stored())['stationCallPlusArray'], ['K1ABC'], reason: 'the revision was taken');
+      final start = (await services.qsos.eventsForOperation(operation.uuid, skipUnreadable: true)).first;
+      expect((start.event!['operation'] as Map)['stationCallPlusArray'], isNull);
+      expect((start.event!['operation'] as Map).containsKey('stationCallPlusArray'), isTrue, reason: 'sealed');
+    });
+
+    test("puts a row naming several calls in app-polo's shape, which reads them as one", () async {
+      await olderStart(stationCall: 'N0DEV, K1ABC');
+      await services.operations.saveData(Operation(uuid: operation.uuid, data: withStationCalls(await stored(), ['N0DEV', 'K1ABC', 'W2XYZ'])));
+
+      final override = segmentRows(await rows()).first.event!['operation'] as Map;
+      expect(override['stationCall'], 'N0DEV');
+      expect(override['stationCallPlusArray'], ['K1ABC']);
+      expect(await callsAt(10000), ['N0DEV', 'K1ABC']);
+    });
+
+    test('leaves the operation as it was when its rows cannot be sealed', () async {
+      // Saved first and sealed after, a failure in between would leave the
+      // rows unsealed for good: no later save moves the operation again.
+      await olderStart();
+      await saveJoined();
+      final failing = OperationsRepository(services.db, sealSegmentRows: (_, {required moving, required merged}) => throw StateError('seal failed'));
+
+      await expectLater(failing.saveData(Operation(uuid: operation.uuid, data: withStationCalls(await stored(), ['N0DEV', 'K1ABC']))), throwsStateError);
+
+      expect((await stored())['stationCall'], 'N0DEV, K1ABC');
+      expect((await stored())['stationCallPlusArray'], isNull);
+    });
   });
 
   test('every segment row is re-worded on save, not just the one whose override moved', () async {

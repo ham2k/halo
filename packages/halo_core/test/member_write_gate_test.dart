@@ -293,7 +293,7 @@ void main() {
     )..where((s) => s.uuid.equals(operation.uuid))).write(const SharedOperationsCompanion(role: Value('member'), level: Value('manage')));
 
     await qsos.restampSegments(operation.uuid, {'grid': 'FN31'}, describe: (kind, override) async => 'Restated');
-    await qsos.sealSegmentStationCalls(operation.uuid);
+    await qsos.sealSegmentStationCalls(operation.uuid, bare: true, merged: false);
     expect((await qsos.get(stop.uuid))!.event?['description'], 'Finished at FN31');
   });
 

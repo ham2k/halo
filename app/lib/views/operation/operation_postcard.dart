@@ -656,7 +656,7 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
     final firstQso = widget.operation.startAtMillisMin;
     final day = (firstQso == null ? nowUtc() : DateTime.fromMillisecondsSinceEpoch(firstQso, isUtc: true)).toIso8601String().substring(0, 10);
     // The first call, as the exports name theirs: a multi-operator
-    // operation's station call holds every call, comma-separated. The call is
+    // operation has several. The call is
     // whatever was typed or imported, and Windows splits a path on either
     // slash: each is a dash here, and the whole name goes through the
     // exports' own cleaner before it is joined to a folder.

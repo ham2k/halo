@@ -791,6 +791,31 @@ void main() {
       expect((await operations.get(op.uuid))!.userTitle, 'healed');
     });
 
+    test('survives a stored blob that will not decode when the revision moves its calls into app-polo\'s shape', () async {
+      // The seal reads the stored row to tell whether this is the move; a
+      // throw there would wedge sync on the bad row all the same.
+      final sealed = <(String, bool)>[];
+      final sealing = OperationsRepository(db, sealSegmentRows: (uuid, {required moving, required merged}) async => sealed.add((uuid, moving)));
+      final op = await sealing.create(stationCall: 'N0DEV');
+      await (db.update(db.operations)..where((o) => o.uuid.equals(op.uuid))).write(const OperationsCompanion(data: Value('not json at all')));
+
+      await sealing.mergeFromSync([
+        {
+          'uuid': op.uuid,
+          'stationCall': 'N0DEV',
+          'stationCallPlusArray': ['K1ABC'],
+          'allStationCalls': 'N0DEV, K1ABC',
+          'userTitle': 'healed',
+          'updatedAtMillis': nowMillis() + 1000,
+        },
+      ]);
+
+      expect((await sealing.get(op.uuid))!.userTitle, 'healed');
+      // Read as the move, the seal would strip from every stretch the calls
+      // it inherits, when the calls may have been in that shape all along.
+      expect(sealed, [(op.uuid, false)]);
+    });
+
     test('does not strip the status, or the stamps with it', () async {
       // app-polo, and every halo build older than the lifecycle, round-trip
       // an operation without these keys. A merge replaces the blob wholesale,

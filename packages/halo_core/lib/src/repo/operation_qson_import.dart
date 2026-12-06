@@ -120,12 +120,13 @@ Future<Operation> importQsonOperation({
     final created = await operations.createFromData(data);
     // Several calls joined in the file go in app-polo's shape, and its
     // segment rows are sealed with them ([withCallsSealed]).
-    final sealed = movesIntoPoloShape(data, created.data);
+    final sealed = hasPoloStationCalls(created.data);
+    final bare = movesIntoPoloShape(data, created.data);
     // The file's own status stands: `createFromData` kept it, and reading
     // these contacts as new would reopen a log its source had finished.
     await qsos.writeBatch(
       operationUuid: created.uuid,
-      inserts: sealed ? [for (final qso in inserts) _withRowSealed(qso)] : inserts,
+      inserts: sealed ? [for (final qso in inserts) _withRowSealed(qso, bare: bare)] : inserts,
       followLifecycle: false,
       source: QsoChangeSource.import('qson', file: filename),
     );
@@ -135,12 +136,12 @@ Future<Operation> importQsonOperation({
 
 /// [qso] with its segment row's station call sealed ([withCallsSealed]), when
 /// it is one.
-Map<String, dynamic> _withRowSealed(Map<String, dynamic> qso) {
+Map<String, dynamic> _withRowSealed(Map<String, dynamic> qso, {required bool bare}) {
   final event = asQsonMap(qso['event']);
   final override = asQsonMap(event?['operation']);
   if (event == null || override == null) return qso;
   return {
     ...qso,
-    'event': {...event, 'operation': withCallsSealed(override)},
+    'event': {...event, 'operation': withCallsSealed(override, bare: bare)},
   };
 }

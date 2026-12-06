@@ -1033,12 +1033,16 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// decoding a whole 5000-QSO log to find a handful of markers is a cost
   /// paid on every local operation save. [includeDeleted] adds the
   /// tombstoned ones, for a writer that would rather revive a marker than
-  /// stack a new one beside it.
-  Future<List<Qso>> eventsForOperation(String operationUuid, {bool includeDeleted = false}) async {
+  /// stack a new one beside it. [skipUnreadable] leaves out, and reports, a
+  /// row that does not decode ([readQsoLog]), for a reader running inside a
+  /// sync merge, where a throw rolls back the batch and stalls sync on that
+  /// row.
+  Future<List<Qso>> eventsForOperation(String operationUuid, {bool includeDeleted = false, bool skipUnreadable = false}) async {
     final query = db.select(db.qsos)
       ..where((q) => q.operation.equals(operationUuid) & (includeDeleted ? const Constant(true) : q.deleted.equals(false)) & q.band.equals('event'))
       ..orderBy([(q) => OrderingTerm(expression: q.startAtMillis)]);
-    return qsosFromRows(await query.get());
+    final rows = await query.get();
+    return skipUnreadable ? (await readQsoLog(rows)).qsos : qsosFromRows(rows);
   }
 
   /// When the operation's earliest real contact was, or null for a log with
@@ -1110,6 +1114,31 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     });
     if (footprint.isNotEmpty) onChange?.call();
     return footprint.values.fold<int>(0, (sum, uuids) => sum + uuids.length);
+  }
+
+  /// Writes each of [qsos]' data over its row, keeping the row's revision
+  /// stamp and `synced` flag: a reading this device derives from a revision
+  /// it merged (`QsosStationCalls.sealSegmentStationCalls`), not an edit.
+  /// Kept unstamped, any revision of the row that sync or a peer brings in
+  /// still replaces it; stamped now, this copy would outrank an edit made
+  /// elsewhere before it that has yet to arrive, and push over it. Not
+  /// refused on a travelled clock, as the merge it belongs to is not.
+  Future<void> rewriteKeepingStamps(List<Qso> qsos) async {
+    if (qsos.isEmpty) return;
+    final footprint = <String, Set<String>>{};
+    await db.transaction(() async {
+      await db.batch((batch) {
+        for (final qso in qsos) {
+          batch.update(
+            db.qsos,
+            QsosCompanion(data: Value(encodeQsoData(withImportedIdsSent(qso.data), 'qsos:rewriteKeepingStamps'))),
+            where: (q) => q.uuid.equals(qso.uuid),
+          );
+          footprint.putIfAbsent(qso.operationUuid, () => {}).add(qso.uuid);
+        }
+      });
+      _touchRows(footprint);
+    });
   }
 
   /// See `OperationsRepository.markSynced` — only rows whose revision stamp

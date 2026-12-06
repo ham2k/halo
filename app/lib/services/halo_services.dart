@@ -166,11 +166,11 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
   late final OperationsRepository operations = OperationsRepository(
     db,
     onChange: _onLocalWrite,
+    sealSegmentRows: (uuid, {required moving, required merged}) => qsos.sealSegmentStationCalls(uuid, bare: moving, merged: merged),
     // The latest segment follows a local edit to what it restates: a rover
     // who sets a new square through the Location screen after a BREAK would
     // otherwise keep scoring from the break's old one (contests.md §5.1.3).
     onLocalSave: (before, after) async {
-      if (movesIntoPoloShape(before?.data, after.data)) await qsos.sealSegmentStationCalls(after.uuid);
       final override = segmentOverrideOf(after.data);
       if (before == null || !segmentRestatesSame(before.data, after.data)) {
         // The segment's contacts follow its station call, unasked: the

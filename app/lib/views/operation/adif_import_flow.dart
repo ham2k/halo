@@ -261,8 +261,8 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
     // export would claim a station it never was. An operation with no station
     // call yet leaves the file's own calls alone.
     //
-    // `stationCall` is ONE comma-separated field; `stationCalls` is what splits
-    // it. Passing it raw would write "N0DEV, W1AW" as a callsign onto every
+    // `stationCalls` is every call, however the operation stores them. Passing
+    // them joined would write "N0DEV, W1AW" as a callsign onto every
     // imported contact, and flag every record in the file as foreign because
     // no real call equals the joined string. A multi-operator operation has no
     // single answer to "whose contact is this", so impose nothing.

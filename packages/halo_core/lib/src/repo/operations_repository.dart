@@ -20,6 +20,7 @@ import '../models/operation_lifecycle.dart';
 import '../models/operation_operator.dart';
 import '../models/operation_station_calls.dart';
 import '../models/qson_values.dart';
+import '../models/segments.dart';
 import '../models/transfer.dart';
 import '../uuid.dart';
 import 'write_policy.dart';
@@ -63,7 +64,40 @@ class OperationsRepository {
   /// `mergeFromSync` and never reach this — they carry their own event rows.
   final Future<void> Function(Operation? before, Operation after)? onLocalSave;
 
-  OperationsRepository(this.db, {void Function()? onChange, this.onLocalSave}) : onChange = outsideTransaction(onChange);
+  /// Seals the segment rows of an operation whose station calls are in
+  /// app-polo's shape (`QsosStationCalls.sealSegmentStationCalls`), [moving]
+  /// when this write is what put them there ([movesIntoPoloShape]), [merged]
+  /// when it is a revision from sync or a peer. Run
+  /// inside the transaction that writes the operation — a local save, a sync
+  /// or a peer revision alike — so no reader sees the new shape over rows
+  /// that would read calls their stretch never had.
+  final Future<void> Function(String operationUuid, {required bool moving, required bool merged})? sealSegmentRows;
+
+  OperationsRepository(this.db, {void Function()? onChange, this.onLocalSave, this.sealSegmentRows}) : onChange = outsideTransaction(onChange);
+
+  Future<void> _sealSegmentRows(String uuid, Map<String, dynamic>? before, Map<String, dynamic> after) async {
+    if (sealSegmentRows == null || !hasPoloStationCalls(after)) return;
+    await sealSegmentRows!(uuid, moving: movesIntoPoloShape(before, after), merged: false);
+  }
+
+  /// [_sealSegmentRows] for a merged revision, over the [existing] row it
+  /// replaced. Only a stored revision that reads out of app-polo's shape
+  /// makes this the move: an operation new to this device, or one whose
+  /// stored blob will not decode, may have had its calls in that shape when
+  /// its rows were written, and sealing them bare would take from each
+  /// stretch the calls it inherits. Decoded leniently, as
+  /// [_keepingLifecycleKeys] decodes it: a throw here would roll back the
+  /// whole batch and wedge sync on one bad row.
+  Future<void> _sealMergedSegmentRows(String uuid, OperationRow? existing, Map<String, dynamic> after) async {
+    if (sealSegmentRows == null || !hasPoloStationCalls(after)) return;
+    Map<String, dynamic>? before;
+    try {
+      before = existing == null ? null : asQsonMap(jsonDecode(existing.data));
+    } on FormatException {
+      before = null;
+    }
+    await sealSegmentRows!(uuid, moving: before != null && movesIntoPoloShape(before, after), merged: true);
+  }
 
   final _deletions = StreamController<String>.broadcast();
 
@@ -330,6 +364,7 @@ class OperationsRepository {
         companion = companion.copyWith(deleted: const Value(false), purged: const Value(false), purgedLocally: const Value(false));
       }
       await (db.update(db.operations)..where((op) => op.uuid.equals(operation.uuid))).write(companion);
+      if (!lifecycleOnly) await _sealSegmentRows(operation.uuid, existing?.data, data);
       return existing;
     });
     // The row is already committed, so the change HAS to be announced —
@@ -1085,6 +1120,7 @@ class OperationsRepository {
                 updatedAtMillis: Value(asQsonNum(merged['updatedAtMillis'])?.toInt()),
               ),
             );
+        if (!deleted) await _sealMergedSegmentRows(uuid, existing, merged);
       }
     });
     deletionsChanged.forEach(_deletions.add);
@@ -1167,6 +1203,7 @@ class OperationsRepository {
                 updatedAtMillis: Value(asQsonNum(merged['updatedAtMillis'])?.toInt()),
               ),
             );
+        if (!deleted) await _sealMergedSegmentRows(uuid, existing, merged);
       }
     });
     onChange?.call();

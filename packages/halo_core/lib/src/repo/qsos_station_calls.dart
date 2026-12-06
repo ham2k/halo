@@ -13,36 +13,54 @@ import 'record_makers.dart';
 import 'write_policy.dart';
 
 extension QsosStationCalls on QsosRepository {
-  /// Seals the station call of every segment row of [operationUuid]
-  /// ([withCallsSealed]), as the operation moves into app-polo's shape.
-  /// Returns how many were written.
+  /// Seals the station calls of every segment row of [operationUuid]
+  /// ([withCallsSealed], [bare] as it takes it), deleted rows included: one
+  /// brought back would otherwise read calls its stretch never had. A row
+  /// that does not decode is left out and reported, not thrown on: this runs
+  /// inside sync merges. Returns how many were written.
   ///
-  /// Runs before anything reads the rows against the new shape: a row naming
-  /// its call alone would otherwise read the others off it.
-  Future<int> sealSegmentStationCalls(String operationUuid) async {
+  /// Run in the transaction that writes the operation's calls
+  /// (`OperationsRepository.sealSegmentRows`), so nothing reads the rows
+  /// against the new shape before they are sealed, and a write that fails
+  /// partway leaves the operation as it was rather than its rows unsealed
+  /// for good. [merged] when that write is a revision from sync or a peer:
+  /// the rows keep their stamps ([QsosRepository.rewriteKeepingStamps]), as
+  /// the device that made the change seals and sends its own, and a newer
+  /// revision of a row arriving behind the operation must still win.
+  Future<int> sealSegmentStationCalls(String operationUuid, {required bool bare, required bool merged}) async {
     final member = await memberAccessFor(db, operationUuid);
-    var written = 0;
-    for (final row in await eventsForOperation(operationUuid)) {
+    final sealed = <(Qso, Qso)>[];
+    for (final row in await eventsForOperation(operationUuid, includeDeleted: true, skipUnreadable: true)) {
       // As [QsosRepository.restampSegments] leaves them: nobody asked.
       if (WritePolicy.forMemberContact(member, eventKind: row.eventKind, createdBy: createdByOf(row.data), isNew: false) != null) continue;
       final event = row.event ?? const <String, dynamic>{};
       if (event['operation'] case final Map<String, dynamic> override) {
-        final sealed = withCallsSealed(override);
-        if (identical(sealed, override)) continue;
-        await update(
+        final calls = withCallsSealed(override, bare: bare);
+        if (identical(calls, override)) continue;
+        sealed.add((
+          row,
           Qso(
             uuid: row.uuid,
             operationUuid: row.operationUuid,
+            deleted: row.deleted,
             data: {
               ...row.data,
-              'event': {...event, 'operation': sealed},
+              'event': {...event, 'operation': calls},
             },
           ),
-        );
-        written++;
+        ));
       }
     }
-    return written;
+    if (merged) {
+      await rewriteKeepingStamps([for (final (_, qso) in sealed) qso]);
+    } else {
+      for (final (row, qso) in sealed) {
+        // Read a moment ago: a revision landing in between keeps whatever
+        // this does not change.
+        await update(qso, basedOn: row, operatorEdit: false);
+      }
+    }
+    return sealed.length;
   }
 
   /// Rewrites `our.call` on every real contact of the LATEST segment that

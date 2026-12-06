@@ -278,6 +278,15 @@ void main() {
       expect(Operation(uuid: 'op', data: data).stationCalls, ['N0A', 'N0B', 'N0C']);
     });
 
+    test('reads an entry holding a space as two calls, as app-polo does', () {
+      // Kept whole, "W1AW K1ABC" would be the first call, which app-polo's
+      // shape cannot hold: read back, the list would lose N0DEV.
+      final data = withStationCalls(operation('N0DEV').data, ['W1AW K1ABC', 'N0DEV']);
+      expect(data['stationCall'], 'W1AW');
+      expect(Operation(uuid: 'op', data: data).stationCalls, ['W1AW', 'K1ABC', 'N0DEV']);
+      expect(splitStationCalls('W1AW K1ABC,N0DEV'), ['W1AW', 'K1ABC', 'N0DEV']);
+    });
+
     test("leaves one call alone in `stationCall`, without app-polo's keys", () {
       // Written on every single-call operation, the keys would put the
       // shape's guard in front of every reader for nothing.
@@ -362,6 +371,43 @@ void main() {
         ],
       );
       expect(segmented.segmentUses(3000, 'W8BKS'), isTrue);
+    });
+
+    group('sealing a segment row', () {
+      test("states app-polo's keys absent on a row naming one call, when the operation moves", () {
+        expect(withCallsSealed({'stationCall': 'K8ERS'}, bare: true), {'stationCall': 'K8ERS', for (final key in poloStationCallKeys) key: null});
+        // On an operation already in the shape, such a row means the first
+        // call of the base's list: sealed, its stretch would lose the others.
+        expect(withCallsSealed({'stationCall': 'K8ERS'}, bare: false), {'stationCall': 'K8ERS'});
+      });
+
+      test("puts a row naming several calls in app-polo's shape, whether or not the operation moves", () {
+        // app-polo merges the row over the operation, and reads the joined
+        // list as one call for that stretch.
+        final sealed = {
+          'stationCall': 'K8ERS',
+          'stationCallPlusArray': ['W8BKS'],
+          'allStationCalls': 'K8ERS, W8BKS',
+          'stationCallPlus': 'K8ERS+1',
+        };
+        expect(withCallsSealed({'stationCall': 'K8ERS, W8BKS'}, bare: false), sealed);
+        expect(withCallsSealed({'stationCall': 'K8ERS, W8BKS', for (final key in poloStationCallKeys) key: null}, bare: true), sealed);
+        expect(withCallsSealed(sealed, bare: true), same(sealed));
+      });
+
+      test('counts an operation app-polo keeps under one call as not yet in its shape', () {
+        // Its rows were written under one call; a second one joining would
+        // reach them unless the move seals them.
+        const one = {'stationCall': 'K8ERS', 'allStationCalls': 'K8ERS', 'stationCallPlus': 'K8ERS'};
+        expect(movesIntoPoloShape(one, _polo), isTrue);
+        expect(
+          movesIntoPoloShape(_polo, {
+            ..._polo,
+            'stationCallPlusArray': ['W8BKS', 'N0ABC'],
+          }),
+          isFalse,
+        );
+      });
     });
 
     // An extension reads `stationCall` alone: handed app-polo's shape, it

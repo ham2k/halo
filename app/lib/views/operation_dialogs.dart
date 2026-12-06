@@ -407,10 +407,9 @@ Future<Operation?> editOperationDetails(BuildContext context, HaLoServices servi
   final updated = Operation(
     uuid: operation.uuid,
     data: {
-      // Only an edited list is written, and as parsed. Respaced, an unchanged
-      // list reads as a changed segment and the save restamps the log; as
-      // typed, "N0DEW, " would store a trailing comma that segments and the
-      // exporter's STATION_CALLSIGN repeat. One more is rewritten unedited:
+      // Only an edited list is written, and as parsed: as typed, "N0DEW, "
+      // would store a trailing comma that segments and the exporter's
+      // STATION_CALLSIGN repeat. One more is rewritten unedited:
       // several calls stored in `stationCall` alone, which app-polo reads as
       // one call named "K8ERS, W8BKS" until they are in its shape.
       ...listEquals(splitStationCalls(newStationCall), operation.stationCalls) &&
