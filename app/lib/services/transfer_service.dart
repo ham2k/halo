@@ -151,8 +151,9 @@ class PullMatch {
   final Set<String> unsent;
 
   /// The records whose contact the operator deleted, which a pull leaves
-  /// deleted: the next push deletes them at the service.
-  final Set<int> gone;
+  /// deleted: the next push deletes them at the service. By record number,
+  /// that contact's uuid.
+  final Map<int, String> gone;
 
   const PullMatch({this.pinned = const {}, this.unsent = const {}, this.gone = const {}});
 
@@ -482,16 +483,16 @@ class TransferService {
     final ids = [for (final record in records) ?file.idOf(record)];
     final live = await qsos.withExternalIds(key, ids);
     final gone = {
-      for (final id in (await qsos.withExternalIds(key, ids, gone: true)).keys)
-        if (!live.containsKey(id)) id,
+      for (final MapEntry(key: id, value: qso) in (await qsos.withExternalIds(key, ids, gone: true)).entries)
+        if (!live.containsKey(id)) id: qso.uuid,
     };
     final pinned = <int, Qso>{};
-    final goneRecords = <int>{};
+    final goneRecords = <int, String>{};
     for (final record in records) {
       final id = file.idOf(record);
       if (id == null) continue;
       if (live[id] case final qso?) pinned[record.number] = qso;
-      if (gone.contains(id)) goneRecords.add(record.number);
+      if (gone[id] case final uuid?) goneRecords[record.number] = uuid;
     }
     return PullMatch(
       pinned: pinned,

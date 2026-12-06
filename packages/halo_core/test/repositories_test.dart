@@ -395,10 +395,9 @@ void main() {
       await operations.purge(purged.uuid);
       await qsos.purgeForOperation(purged.uuid);
 
-      final hidden = {
-        for (final qso in await qsos.contactsNear([(call: 'W1AW', atMillis: noon)], window: window, hidden: true)) qso.uuid,
-      };
-      expect(hidden, {deleted.uuid, inDropped.uuid});
+      final both = await qsos.contactsNearWithHidden([(call: 'W1AW', atMillis: noon)], window: window);
+      expect({for (final qso in both.hidden) qso.uuid}, {deleted.uuid, inDropped.uuid});
+      expect({for (final qso in both.live) qso.uuid}, {live.uuid});
       expect(await near([(call: 'W1AW', atMillis: noon)]), {live.uuid});
     });
 
@@ -410,7 +409,7 @@ void main() {
       await qsos.softDelete(broken);
       await db.customStatement("UPDATE qsos SET data = 'not json' WHERE uuid = ?", [broken.uuid]);
 
-      expect(await qsos.contactsNear([(call: 'W1AW', atMillis: noon)], window: window, hidden: true), isEmpty);
+      expect((await qsos.contactsNearWithHidden([(call: 'W1AW', atMillis: noon)], window: window)).hidden, isEmpty);
     });
 
     test('finds a contact whatever case or padding its call was stored with', () async {

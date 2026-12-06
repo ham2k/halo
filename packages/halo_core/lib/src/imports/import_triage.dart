@@ -26,11 +26,12 @@ class ImportTriage {
   final ImportFileDraft? draft;
 
   /// The latest earlier import of this very file, byte for byte. The import
-  /// goes ahead all the same: its merges change nothing a first import of
-  /// the file wrote, and bring in what one whose hooks failed could not.
+  /// goes ahead all the same, every row matched and merged again: that brings
+  /// in what one whose hooks failed could not, and takes back any edit made
+  /// since (imports.md §3).
   final ImportFileRow? earlier;
 
-  /// Rows to import: every row with a callsign, less those [deleted] counts,
+  /// Rows to import: every row with a callsign, less [deletedContacts],
   /// in time order. Hand to the hooks and `planAdifImport`.
   final List<AdifRecord> toPlan;
 
@@ -45,10 +46,13 @@ class ImportTriage {
   /// The live contacts [pinned] names, for the plan's `existing`.
   final List<Qso> pinnedQsos;
 
-  /// Rows whose logger key names a contact the operator has since deleted.
-  /// Not imported again: a re-import does not undo a deletion. Rows with no
-  /// key that match a deleted contact are the plan's to count.
-  final int deleted;
+  /// Rows whose logger key names a contact the operator has since deleted,
+  /// by [AdifRecord.number], with that contact's uuid. Not imported again: a
+  /// re-import does not undo a deletion. Rows with no key that match a
+  /// deleted contact are the plan's to count.
+  final Map<int, String> deletedContacts;
+
+  int get deleted => deletedContacts.length;
 
   const ImportTriage({
     required this.draft,
@@ -56,7 +60,7 @@ class ImportTriage {
     required this.unusable,
     required this.pinned,
     required this.pinnedQsos,
-    required this.deleted,
+    required this.deletedContacts,
     this.earlier,
   });
 
@@ -68,7 +72,7 @@ class ImportTriage {
       unusable = log.errors,
       pinned = const {},
       pinnedQsos = const [],
-      deleted = 0;
+      deletedContacts = const {};
 }
 
 /// Sorts [log]'s rows (parsed from [bytes]). Writes nothing:
@@ -127,12 +131,15 @@ Future<ImportTriage> triageImport({
 
   final toPlan = <AdifRecord>[];
   final pinned = <int, String>{};
-  var deleted = 0;
+  final deleted = <int, String>{};
   for (final record in log.qsos) {
     final target = keyed[keyOf[record.number]];
-    switch (target == null ? null : stateOf(target)) {
+    // An undated row goes on to the plan, which refuses it as undated: pinned,
+    // it would count as changing a contact it never touches, and skipped as
+    // deleted, it would be reported for the wrong reason.
+    switch (target == null || qsoStartMillis(record.qso) == null ? null : stateOf(target)) {
       case _Held.deleted:
-        deleted++;
+        deleted[record.number] = target!;
         continue;
       case _Held.live:
         pinned[record.number] = target!;
@@ -157,14 +164,14 @@ Future<ImportTriage> triageImport({
       fileSha256: fileSha256,
       headers: log.headers,
       device: device,
-      counts: {'rows': rows.length, 'deleted': deleted, 'changed': pinned.length},
+      counts: {'rows': rows.length, 'deleted': deleted.length, 'changed': pinned.length},
     ),
     earlier: earlier,
     toPlan: toPlan,
     unusable: log.errors,
     pinned: pinned,
     pinnedQsos: await qsos.byUuids(pinned.values),
-    deleted: deleted,
+    deletedContacts: deleted,
   );
 }
 

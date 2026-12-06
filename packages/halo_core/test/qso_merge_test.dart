@@ -350,6 +350,28 @@ void main() {
       ]);
     });
 
+    test('a type the older record holds several of keeps them, though the set lacks it', () {
+      // Some activities declare their stacking type only inside an operation
+      // that activates them, so a set read for another one lacks it: merged by
+      // the set alone, a contact's second hunted reference is written away.
+      final merged = mergeQsos(
+        _qso(
+          extra: {
+            'refs': [
+              {'type': 'custom', 'ref': 'A'},
+              {'type': 'custom', 'ref': 'B'},
+            ],
+          },
+        ),
+        _qso(),
+      );
+
+      expect(merged['refs'], [
+        {'type': 'custom', 'ref': 'A'},
+        {'type': 'custom', 'ref': 'B'},
+      ]);
+    });
+
     test('a type that does not stack keeps one — the newer record\'s', () {
       // Two contest refs on one QSO is not a thing, and _withAllocatedSerial
       // reads refs by type with indexWhere, so a second would be invisible

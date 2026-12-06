@@ -291,12 +291,23 @@ List<String> foreignStationCalls(Iterable<Map<String, dynamic>> qsos, String sta
 /// rest of the app applies to an undeclared type: one reference of a kind is
 /// the safe assumption, and a type that genuinely stacks says so.
 ///
+/// A type the older record already holds several of stacks as well, whatever
+/// the set says: the record shows it does. An activity that declares its
+/// type only inside an operation that activates it, or one switched off
+/// since, is absent from a set read anywhere else, and one reference of it
+/// would be merged away.
+///
 /// A ref with no usable `type` is kept, from either side. It is malformed —
 /// nothing will match it and no scorer will read it — but dropping it from the
 /// OLDER side only, as this once did, silently deleted whatever an existing
 /// record carried the moment anything merged into it.
 List<Map<String, dynamic>> _mergeRefs(List<Map<String, dynamic>> older, List<Map<String, dynamic>> newer, Set<String> multiRefTypes) {
-  final multi = {for (final type in multiRefTypes) type.toUpperCase()};
+  final held = <String>{};
+  final multi = {
+    for (final type in multiRefTypes) type.toUpperCase(),
+    for (final ref in older)
+      if (_text(ref['type']) case final type? when !held.add(type)) type,
+  };
   final result = <Map<String, dynamic>>[];
   final placed = <String, int>{};
   final typeless = <String>{};

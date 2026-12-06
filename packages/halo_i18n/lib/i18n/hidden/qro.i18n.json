@@ -4017,10 +4017,6 @@
       "one": "${count} ALREADY IN YOUR LOG",
       "other": "${formatted} ALREADY IN YOUR LOG"
     },
-    "keptDeleted": {
-      "one": "${count} YOU DELETED STAYS DELETED",
-      "other": "${formatted} YOU DELETED STAY DELETED"
-    },
     "importedBefore": "THIS FILE WAS ALREADY IMPORTED ON ${date}",
     "deletedSkipped": {
       "one": "${count} DELETED FROM YOUR LOG, SO NOT IMPORTED AGAIN",

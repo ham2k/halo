@@ -121,7 +121,7 @@ void main() {
     final match = await services.transfers.matchPull(file, recordsOf(file));
     final records = [
       for (final record in recordsOf(file))
-        if (!match.gone.contains(record.number)) record,
+        if (!match.gone.containsKey(record.number)) record,
     ];
     file.tag(records);
     final existing = await services.qsos.contactsNear(contactLookups(records), window: qsoMergeWindow);
@@ -155,7 +155,7 @@ void main() {
     final (file, _, match, plan) = await planPull();
     expect({for (final MapEntry(:key, :value) in match.pinned.entries) file.idOf(recordsOf(file)[key - 1]): value.uuid}, {'e1': edited.uuid, 'e3': sent.uuid});
     expect(match.unsent, {edited.uuid});
-    expect([for (final number in match.gone) file.idOf(recordsOf(file)[number - 1])], ['e2']);
+    expect([for (final number in match.gone.keys) file.idOf(recordsOf(file)[number - 1])], ['e2']);
 
     final kept = mergeOf(plan, edited);
     expect((kept['startAtMillis'], kept['mode']), (minutes(180), 'SSB'), reason: 'merged as the newer copy, the edits would be lost to the next push');

@@ -25,6 +25,7 @@ import '../app_clock.dart';
 import '../hook_names.dart';
 import '../models/claims.dart';
 import '../repo/claims_repository.dart';
+import '../repo/imports_repository.dart';
 import '../repo/operations_repository.dart';
 import '../repo/qsos_repository.dart';
 import 'sync_progress.dart';
@@ -521,7 +522,7 @@ class SyncEngine {
     // it is not that request.
     _requestFailures = 0;
     if (choice == SyncAccountChoice.replace) {
-      await _backupAndClearAll();
+      await _backupAndClearAll(imports: true); // Not for `forceFullResync`, whose synced contacts come back naming these files.
     } else {
       await operations.resetSyncedStatus();
       await qsos.resetSyncedStatus();
@@ -664,11 +665,12 @@ class SyncEngine {
   /// between the two would otherwise leave every QSO orphaned (parents
   /// gone) yet still counted and eligible for push. Both repositories share
   /// one database; their own inner transactions nest inside this one.
-  Future<void> _backupAndClearAll() async {
+  Future<void> _backupAndClearAll({bool imports = false}) async {
     final backupId = nowUtc().toIso8601String();
     await operations.db.transaction(() async {
       await operations.backupAndClearAll(backupId);
       await qsos.backupAndClearAll(backupId);
+      if (imports) await ImportsRepository(operations.db).clearAll();
     });
   }
 

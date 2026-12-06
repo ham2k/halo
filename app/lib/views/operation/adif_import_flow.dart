@@ -502,9 +502,17 @@ Future<bool?> _confirmTooMany(BuildContext context, String message) => showHaloD
 /// Shared with the Logs view's import summary, which leaves out
 /// [ImportTriage.earlier] for a pull ([fromFile] false): the operator picked
 /// no file, and two pulls bringing nothing new can bring the same bytes.
-List<String> adifTriageLines(BuildContext context, ImportTriage triage, AdifImportPlan plan, {bool fromFile = true}) {
+/// A pull's rows whose service id names a deleted contact
+/// ([deletedByService]) join the one count of rows deleted from the log.
+List<String> adifTriageLines(
+  BuildContext context,
+  ImportTriage triage,
+  AdifImportPlan plan, {
+  bool fromFile = true,
+  Map<int, String> deletedByService = const {},
+}) {
   final t = context.t.adifImport;
-  final deleted = adifDeletedRows(triage, plan);
+  final deleted = adifDeletedRows(triage, plan, deletedByService: deletedByService);
   return [
     if (triage.earlier case final earlier? when fromFile)
       t.importedBefore(
@@ -546,17 +554,16 @@ Future<AdifImportPlan> _planFor(
   String? stationCall, {
   required bool accountWide,
 }) async {
-  final stacking = await _stackingRefTypes(services, operation);
+  final stacking = await stackingRefTypes(services, operationPayloadFor(operation));
   final outcome = await AdifImportService(services.extensions.host).applyHooks(records, headers: headers, filename: filename);
   tagLoggerIds(services, outcome.records, stationCall: stationCall);
   // Live contacts only: a merge into a soft-deleted row would count as
   // written and stay invisible. [accountWide] (the `vault` experiment) looks
   // across the whole account, since one contact is one QSO whichever
   // operation holds it (imports.md §6); otherwise only this operation's.
-  final existing = accountWide
-      ? await services.qsos.contactsNear(contactLookups(outcome.records), window: qsoMergeWindow)
-      : await services.qsos.forOperation(operation.uuid);
-  final deleted = accountWide ? await services.qsos.contactsNear(contactLookups(outcome.records), window: qsoMergeWindow, hidden: true) : const <Qso>[];
+  final (live: existing, hidden: deleted) = accountWide
+      ? await services.qsos.contactsNearWithHidden(contactLookups(outcome.records), window: qsoMergeWindow)
+      : (live: await services.qsos.forOperation(operation.uuid), hidden: const <Qso>[]);
 
   final pins = loggerKeyPins(triage, outcome.records, stationCall: stationCall, operationUuid: operation.uuid);
   return planAdifImport(
@@ -570,7 +577,6 @@ Future<AdifImportPlan> _planFor(
     failedHooks: outcome.failedHooks,
     recordsUnreachable: outcome.recordsUnreachable,
     recordsWithFailedHooks: outcome.recordsWithFailedHooks,
-    recordsShort: outcome.recordsShort,
     stationCall: stationCall,
     operationUuid: operation.uuid,
     pinned: pins,
@@ -594,31 +600,6 @@ Future<String?> askAdifStationCall(BuildContext context, {required int count, re
   );
   final trimmed = call?.trim().toUpperCase();
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
-}
-
-/// The ref types the extensions declare as stacking.
-///
-/// From **loggingControls**, the per-QSO set. `operationControls` declares the
-/// ACTIVATION type, and this governs the references that stay on a contact —
-/// reading the operation set yields only activation types, which
-/// `hoistOperationRefs` has already lifted off before any merge sees them. The
-/// set would be empty exactly where it matters, and merging a park-to-park
-/// contact would drop one of its parks.
-Future<({Set<String> types, bool unknown})> _stackingRefTypes(HaLoServices services, Operation operation) async {
-  final result = await services.extensions.loggingControls(operationPayloadFor(operation));
-  // A fan-out that failed yields the same empty-ish set as an operation whose
-  // activities simply don't stack, and only one of them costs the operator a
-  // reference. The caller has to be able to tell them apart.
-  return (
-    unknown: result.loadFailed,
-    types: {
-      for (final control in result.controls)
-        // `refType` lives on the control's `input`, not at the top level —
-        // reading it from the wrong place yields an empty set and merges that
-        // quietly refuse to stack.
-        if (control['allowsMultiple'] == true && (control['input'] as Map?)?['refType'] is String) (control['input'] as Map)['refType'] as String,
-    },
-  );
 }
 
 /// What the operator agreed to. Null when they cancelled, or dismissed the

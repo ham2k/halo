@@ -187,6 +187,22 @@ void main() {
       expect(await qsos.contactsByExternalKey(['qrz:111']), {'qrz:111': later.uuid});
     });
 
+    test('goes on to the plan when it has no date, which refuses it as undated', () async {
+      // Pinned, the file would count it as changing a contact it never
+      // touches; skipped as deleted, it would be reported for the wrong reason.
+      final made = await confirm(await triage(_header + _row('W1AW', logid: '111')));
+      const undatedRow = '$_header<call:4>W1AW <band:3>40m <mode:3>SSB <app_qrzlog_logid:3>111 <eor>\n';
+
+      final live = await triage(undatedRow);
+      expect(live.toPlan, hasLength(1));
+      expect(live.pinned, isEmpty);
+      expect(live.draft!.counts['changed'], 0);
+
+      await qsos.softDelete((await qsos.get(made.values.single))!);
+      final deleted = await triage(undatedRow);
+      expect((deleted.toPlan.length, deleted.deleted), (1, 0));
+    });
+
     test('is new when its key names no contact', () async {
       // A key no contact holds must neither pin the row nor skip it.
       final changed = await triage(_header + _row('W1AW', band: '40m', logid: '111'));

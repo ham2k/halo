@@ -885,7 +885,8 @@ void main() {
       },
     );
     final record = _record(_data(their: 'K1AB', band: '40m'), number: 7);
-    ImportTriage pinning(Qso qso) => ImportTriage(draft: null, toPlan: [record], unusable: const [], pinned: {7: qso.uuid}, pinnedQsos: [qso], deleted: 0);
+    ImportTriage pinning(Qso qso) =>
+        ImportTriage(draft: null, toPlan: [record], unusable: const [], pinned: {7: qso.uuid}, pinnedQsos: [qso], deletedContacts: const {});
 
     test("never take over another station's contact", () {
       expect(loggerKeyPins(pinning(theirs), [record], stationCall: 'N0DEV', operationUuid: 'op'), isEmpty);

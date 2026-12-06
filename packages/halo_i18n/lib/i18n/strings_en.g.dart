@@ -3296,12 +3296,6 @@ class Translations$adifImport$en {
 		other: '${formatted} already in your log',
 	);
 
-	/// en: '(one) {${count} you deleted stays deleted} (other) {${formatted} you deleted stay deleted}'
-	String keptDeleted({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
-		one: '${count} you deleted stays deleted',
-		other: '${formatted} you deleted stay deleted',
-	);
-
 	/// en: 'This file was already imported on ${date}'
 	String importedBefore({required Object date}) => 'This file was already imported on ${date}';
 
@@ -16302,7 +16296,6 @@ extension on Translations {
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} record', other: '${formatted} records', ), 
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${total} records, ${unique} unique QSO', other: '${total} records, ${unique} unique QSOs', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 
-			'adifImport.keptDeleted' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} you deleted stays deleted', other: '${formatted} you deleted stay deleted', ), 
 			'adifImport.importedBefore' => ({required Object date}) => 'This file was already imported on ${date}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} deleted from your log, so not imported again', other: '${formatted} deleted from your log, so not imported again', ), 
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO does not say which call it was made with', other: '${formatted} QSOs do not say which call they were made with', ), 

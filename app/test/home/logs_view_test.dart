@@ -39,8 +39,8 @@ int _utc(int day, int hour) => DateTime.utc(2026, 9, day, hour).millisecondsSinc
 /// test can serve. And the test font draws every glyph as a square as wide as
 /// it is tall, so a frequency that fits its column in Roboto Mono overflows
 /// it here — widened for the test only; nothing below is about widths.
-Future<HaLoHarness> _harness() async {
-  final h = await makeHaLoServices(stubs: coreAdifReaderStubs);
+Future<HaLoHarness> _harness({Map<String, Object?> stubs = const {}}) async {
+  final h = await makeHaLoServices(stubs: {...coreAdifReaderStubs, ...stubs});
   await h.settings.setLayoutData(LayoutKeys.logsDock, DockGroup([LogsView.qsoTablePanelId]).toJson());
   await h.settings.setLayoutData(LayoutKeys.logsQsoColumnWidths, {'freq': 140.0, 'date': 160.0, 'time': 100.0, 'call': 120.0});
   return h;
@@ -1094,6 +1094,104 @@ void main() {
       expect(find.text(t.adifImport.willImport(count: 2, formatted: '2')), findsOneWidget);
       await tester.tap(find.text(t.common.cancel));
       await settleFrames(tester, frames: 6);
+      await _unmount(tester);
+    });
+
+    testWidgets('rows of one contact the operator deleted count as one, though none is imported', (tester) async {
+      // Skipped rows name no contact the import makes: counted only over
+      // those it makes, each would read as a contact of its own.
+      adifImportInFlight = false;
+      final h = await _harness();
+      await h.settings.setExperimentEnabled(kImportVaultExperiment, true);
+      final (operation, _) = await _seed(h.services);
+      await h.services.qsos.softDelete(await _log(h.services, operation, 'W9ZZ', DateTime.utc(2026, 9, 1, 12).millisecondsSinceEpoch));
+      await _pumpLogs(tester, h);
+      String row(String time) => '<CALL:4>W9ZZ<STATION_CALLSIGN:5>K1ABC<QSO_DATE:8>20260901<TIME_ON:4>$time<BAND:3>20m<MODE:2>CW<EOR>\n';
+      final file = '<eoh>\n${row('1200')}${row('1202')}${row('1400')}';
+      unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode(file)), name: 'log.adi', path: 'log.adi')));
+      for (var i = 0; i < 40 && find.text(t.adifImport.confirm).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.text(t.adifImport.deletedSkipped(count: 2, formatted: '2')), findsOneWidget);
+      expect(find.text(t.adifImport.totalInFileUnique(count: 2, total: '3', unique: '2')), findsOneWidget);
+      await tester.tap(find.text(t.common.cancel));
+      await settleFrames(tester, frames: 6);
+      await _unmount(tester);
+    });
+
+    testWidgets("a later file's second park joins the one park a contact holds", (tester) async {
+      // A drop merges every row it matches. Without the types the activities
+      // stack, the merge keeps one park of each type, and the file's second
+      // park is lost. A contact already holding two parks keeps both either
+      // way, so this one holds a single park when the second file arrives.
+      adifImportInFlight = false;
+      var fileParks = ['US-1234'];
+      final h = await _harness(
+        stubs: {
+          'activity:*:loggingControls': [
+            {
+              'key': 'pota',
+              'ok': true,
+              'value': [
+                {
+                  'key': 'pota/hunter',
+                  'label': 'POTA',
+                  'allowsMultiple': true,
+                  'input': {'kind': 'refList', 'refType': 'pota'},
+                },
+              ],
+            },
+          ],
+          'adifImport:*:refsForRecords': (Object? args) => [
+            {
+              'key': 'pota',
+              'ok': true,
+              'value': [
+                for (final _ in (args as Map)['records'] as List)
+                  {
+                    'refs': [
+                      for (final park in fileParks) {'type': 'pota', 'ref': park},
+                    ],
+                  },
+              ],
+            },
+          ],
+        },
+      );
+      await h.settings.setExperimentEnabled(kImportVaultExperiment, true);
+      await _seed(h.services);
+      await _pumpLogs(tester, h);
+      String row(String parks) =>
+          '<CALL:4>W9ZZ<STATION_CALLSIGN:5>K1ABC<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<POTA_REF:${parks.length}>$parks<EOR>';
+      Future<void> drop(String parks) async {
+        unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode('<eoh>${row(parks)}')), name: 'p2p.adi', path: 'p2p.adi')));
+        for (var i = 0; i < 40 && find.text(t.adifImport.confirm).evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.text(t.adifImport.confirm), findsOneWidget, reason: 'each file brings a park the contact lacks');
+        await tester.tap(find.text(t.adifImport.confirm));
+        for (var i = 0; i < 20 && find.byType(Dialog).evaluate().isNotEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        adifImportInFlight = false;
+      }
+
+      Future<List<String>> parks() async => [
+        for (final ref in ((await tester.runAsync(() => h.services.qsos.historyForCall('W9ZZ')))!.single.data['refs'] as List).cast<Map>())
+          ref['ref'] as String,
+      ];
+
+      await drop('US-1234');
+      expect(await parks(), ['US-1234']);
+
+      fileParks = ['US-1234', 'US-5678'];
+      await drop('US-1234,US-5678');
+      expect((await parks())..sort(), ['US-1234', 'US-5678']);
+      await tester.pump(const Duration(seconds: 6));
       await _unmount(tester);
     });
 

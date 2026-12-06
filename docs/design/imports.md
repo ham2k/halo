@@ -58,8 +58,10 @@ fields, its hash and size, and what the import did with it.
 
 1. **Whole file.** The file's hash is looked up among earlier imports. A
    match is reported, "This file was already imported on <date>", and the
-   import goes ahead all the same: its merges change nothing the first
-   import wrote, and they bring in what one whose hooks failed could not.
+   import goes ahead all the same, every row matched and merged again: that
+   brings in what an import whose hooks failed could not, and has the costs
+   below. Replacing the log with another account's forgets every earlier
+   import, since the contacts they brought in are gone with it.
 2. **Logger ids.** A row carrying its logger's own id for the contact
    (below) whose id a contact holds as an external id (transfer.md §2)
    merges into that contact, bypassing the contact matcher — unless that
@@ -69,6 +71,19 @@ fields, its hash and size, and what the import did with it.
 3. **Everything else** goes through `planAdifImport`: matched by call,
    band, mode and time, then merged or added — or skipped, when the only
    contact it matches is one the operator deleted (§7).
+
+**What a re-import costs.** Nothing remembers which row became which
+contact, so a file imported again is matched afresh, row by row, and this
+is accepted rather than fixed:
+
+- A field the operator edited since (an RST, a grid, a comment) takes the
+  file's value again: the file is the newer side of the merge, and the
+  contact's history records the import as the change.
+- A contact the operator corrected on a field the matcher compares (the
+  call, the band, the mode, the station call, a time moved by more than the
+  match window) no longer matches its row, which comes back as a new
+  contact beside it. A row with a logger key (below) finds its contact by
+  the key instead, and never does.
 
 **Logger keys.** A logger that writes a stable id for each contact lets a
 changed row find its contact even when the change touches the fields the
@@ -151,8 +166,12 @@ operation's refs or stays on the QSO alone is open (§9).
   logger id or by call, band, mode and time: re-importing does not undo a
   deletion. For a row found by call and time, a live contact it also
   matches wins, since a duplicate deleted beside the copy kept is the kept
-  one's; a row whose logger id names the deleted contact is that contact. The import's summary
-  counts these, so a file that "imported nothing" says why.
+  one's; a row whose logger id names the deleted contact is that contact.
+  Which file the row comes from does not matter: a corrected log imported
+  after deleting the operation that held the wrong one skips every row
+  matching a contact still in that operation, until it is purged. The
+  import's summary counts these in one line, so a file that "imported
+  nothing" says why.
 - **Gone.** A contact this device does not hold at all, or only as a purged
   tombstone — a log replaced by another account's, a purged Test
   Operation — holds nothing back: its rows are new again.

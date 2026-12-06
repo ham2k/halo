@@ -69,11 +69,20 @@ void main() {
   test("an import's candidates are a range of the matched-call index for each contact, not a scan of the log", () async {
     // The index is on an expression: a query that states the normalized call
     // in any other words is a full scan, once per chunk of a whole-log file.
-    await qsos.contactsNear([(call: 'W1AW', atMillis: 1000), (call: 'K1ABC', atMillis: 5000)], window: const Duration(minutes: 5));
+    const lookups = [(call: 'W1AW', atMillis: 1000), (call: 'K1ABC', atMillis: 5000)];
+    const window = Duration(minutes: 5);
+    for (final lookUp in <Future<void> Function()>[
+      () => qsos.contactsNear(lookups, window: window),
+      // Live or hidden is one more condition on the same ranges.
+      () => qsos.contactsNearWithHidden(lookups, window: window),
+    ]) {
+      capture.statements.clear();
+      await lookUp();
 
-    final plan = await planOf('start_at_millis');
-    expect(plan, contains('qsos_their_call_matched_start'));
-    expect(plan, isNot(contains('SCAN qsos')));
+      final plan = await planOf('start_at_millis');
+      expect(plan, contains('qsos_their_call_matched_start'));
+      expect(plan, isNot(contains('SCAN qsos')));
+    }
   });
 
   test("an operation's counters come from the covering index, without reading a row", () async {

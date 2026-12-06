@@ -1415,10 +1415,13 @@ void main() {
         });
         await operations.markSynced([op]);
         await qsos.markSynced(await qsos.forOperation(op.uuid));
+        await ImportsRepository(db).recordFile(_importedFile());
         settings.state = {'pendingAccountUUID': 'acct-new'};
 
         transport.responder = (method, args) => const {};
         await engine.resolveAccountChange(SyncAccountChoice.combine);
+        // Its contacts stay, and name it.
+        expect(await db.select(db.importFiles).get(), hasLength(1));
 
         // resetSyncedStatus runs synchronously inside resolveAccountChange,
         // before the round it schedules even starts.
@@ -1443,10 +1446,14 @@ void main() {
       await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
+      // The next account's log holds none of the contacts this file brought
+      // in: kept, importing it again would read as already imported.
+      await ImportsRepository(db).recordFile(_importedFile());
       settings.state = {'pendingAccountUUID': 'acct-new'};
 
       transport.responder = (method, args) => const {};
       await engine.resolveAccountChange(SyncAccountChoice.replace);
+      expect(await db.select(db.importFiles).get(), isEmpty);
 
       expect(await operations.byUuids([op.uuid]), isEmpty);
       expect((await qsos.watchForOperation(op.uuid).first), isEmpty);
@@ -3712,3 +3719,6 @@ void _remoteChangeTests() {
     expect(reportedChannels, ['account-abc', null]);
   });
 }
+
+ImportFileDraft _importedFile() =>
+    ImportFileDraft(filename: 'log.adi', format: 'adif', byteSize: 10, fileSha256: 'abc', headers: const {}, device: null, counts: const {});

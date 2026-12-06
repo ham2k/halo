@@ -231,10 +231,6 @@ mixin QsoHistoryQueries {
   /// is never loaded. Calls are normalized as `qsosAreSameContact`
   /// normalizes them; a blank one asks for nothing.
   ///
-  /// With [hidden], the contacts the operator removed instead: deleted, or
-  /// in a deleted operation, but never purged — a purged contact is gone,
-  /// not hidden, and its tombstone only waits for sync.
-  ///
   /// Each contact is a range scan of `qsos_their_call_matched_start`, so a callsign's
   /// contacts outside the window are neither read nor decoded: on a first
   /// import of a whole log, that is nearly all of them. [onChunk] reports
@@ -242,7 +238,71 @@ mixin QsoHistoryQueries {
   Future<List<Qso>> contactsNear(
     Iterable<({String call, int atMillis})> contacts, {
     required Duration window,
-    bool hidden = false,
+    void Function(int done, int total)? onChunk,
+  }) async {
+    final results = <String, Qso>{};
+    await _scanNear(
+      contacts,
+      window: window,
+      standing: _live,
+      onChunk: onChunk,
+      take: (rows) async {
+        for (final qso in await qsosFromRows([for (final row in rows) row.readTable(db.qsos)])) {
+          results[qso.uuid] = qso;
+        }
+      },
+    );
+    return results.values.toList();
+  }
+
+  /// [contactsNear]'s live contacts, and beside them the ones the operator
+  /// removed: deleted, or in a deleted operation, but never purged — a
+  /// purged contact is gone, not hidden, and its tombstone only waits for
+  /// sync. One pass over the ranges for both, since the lookup is the
+  /// slowest step of a large import.
+  Future<({List<Qso> live, List<Qso> hidden})> contactsNearWithHidden(
+    Iterable<({String call, int atMillis})> contacts, {
+    required Duration window,
+    void Function(int done, int total)? onChunk,
+  }) async {
+    final live = <String, Qso>{};
+    final hidden = <String, Qso>{};
+    await _scanNear(
+      contacts,
+      window: window,
+      standing: _live | _hidden,
+      onChunk: onChunk,
+      take: (rows) async {
+        final liveRows = <QsoRow>[];
+        final hiddenRows = <QsoRow>[];
+        for (final row in rows) {
+          final qso = row.readTable(db.qsos);
+          // [_live], read off the row.
+          (!qso.deleted && row.readTableOrNull(db.operations)?.deleted != true ? liveRows : hiddenRows).add(qso);
+        }
+        for (final qso in await qsosFromRows(liveRows)) {
+          live[qso.uuid] = qso;
+        }
+        // A tombstone that does not decode holds no row back: failing the
+        // import over a contact the operator removed, and can no longer see to
+        // repair, would refuse every file near it.
+        for (final qso in (await readQsoLog(hiddenRows)).qsos) {
+          hidden[qso.uuid] = qso;
+        }
+      },
+    );
+    return (live: live.values.toList(), hidden: hidden.values.toList());
+  }
+
+  /// The rows, joined to their operation, of [standing] within [window] of
+  /// each of [contacts], handed to [take] a chunk of ranges at a time. A
+  /// contact inside two lookups' windows comes back from each chunk that
+  /// holds one of them, so [take] keys what it keeps by uuid.
+  Future<void> _scanNear(
+    Iterable<({String call, int atMillis})> contacts, {
+    required Duration window,
+    required Expression<bool> standing,
+    required Future<void> Function(List<TypedResult> rows) take,
     void Function(int done, int total)? onChunk,
   }) async {
     final ranges = {
@@ -253,27 +313,13 @@ mixin QsoHistoryQueries {
     // As `qsos_their_call_matched_start` indexes it, which is what lets each
     // range be a scan of that index.
     const matchedCall = CustomExpression<String>(kTheirCallMatchedSql);
-    // By uuid: a contact inside two lookups' windows comes back from each
-    // query that holds one of them.
-    final results = <String, Qso>{};
     for (var i = 0; i < ranges.length; i += _rangeChunkSize) {
       final chunk = ranges.sublist(i, math.min(i + _rangeChunkSize, ranges.length));
       final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
-        ..where(
-          _anyOf([for (final r in chunk) matchedCall.equals(r.call) & db.qsos.startAtMillis.isBetweenValues(r.from, r.to)]) &
-              (hidden ? _hidden : _live) &
-              isContact,
-        );
-      final rows = [for (final row in await query.get()) row.readTable(db.qsos)];
-      // A tombstone that does not decode holds no row back: failing the
-      // import over a contact the operator removed, and can no longer see to
-      // repair, would refuse every file near it.
-      for (final qso in hidden ? (await readQsoLog(rows)).qsos : await qsosFromRows(rows)) {
-        results[qso.uuid] = qso;
-      }
+        ..where(_anyOf([for (final r in chunk) matchedCall.equals(r.call) & db.qsos.startAtMillis.isBetweenValues(r.from, r.to)]) & standing & isContact);
+      await take(await query.get());
       onChunk?.call(i + chunk.length, ranges.length);
     }
-    return results.values.toList();
   }
 
   /// A contact the operator sees, in a query joining its operation.

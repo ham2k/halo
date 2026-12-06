@@ -40,9 +40,11 @@ class AdifImportPlan {
   final int alreadyLoggedCount;
 
   /// Records matching only a contact the operator deleted, or one in an
-  /// operation they deleted. Not imported: a re-import does not undo a
-  /// deletion (imports.md §7).
-  final int deletedCount;
+  /// operation they deleted, by [AdifRecord.number], with that contact's
+  /// uuid. Not imported: a re-import does not undo a deletion (imports.md §7).
+  final Map<int, String> deletedForRecord;
+
+  int get deletedCount => deletedForRecord.length;
 
   /// Records the parser could not accept as contacts: no callsign. Not
   /// imported.
@@ -81,10 +83,6 @@ class AdifImportPlan {
   /// ones whose references its other hooks supplied in full. An upper bound on
   /// the damage, and the summary has to word it as one.
   final int recordsWithFailedHooks;
-
-  /// The [AdifRecord.number]s of the records whose references may be short,
-  /// all of a batch where a hook failed (`AdifImportOutcome.recordsShort`).
-  final Set<int> recordsShort;
 
   /// Whether this plan can lose a reference: the stacking ref types could not
   /// be read from the extensions, AND something actually folds.
@@ -134,14 +132,13 @@ class AdifImportPlan {
     this.merges = const [],
     this.mergeBases = const {},
     this.alreadyLoggedCount = 0,
-    this.deletedCount = 0,
+    this.deletedForRecord = const {},
     this.unusable = const [],
     this.undated = const [],
     this.flagged = const [],
     this.failedHooks = const {},
     this.recordsUnreachable = 0,
     this.recordsWithFailedHooks = 0,
-    this.recordsShort = const {},
     this.mayDropReferences = false,
     this.foreignStations = const [],
     this.stationCall,
@@ -169,9 +166,9 @@ class AdifImportPlan {
 /// operator would never see it. A merge keeps its contact's operation.
 ///
 /// [deleted] holds the hidden contacts near the records — deleted, or in a
-/// deleted operation, never purged (`QsosRepository.contactsNear` with
-/// `hidden`). A record matching none of [existing] but one of these is that
-/// contact, and is skipped ([AdifImportPlan.deletedCount]).
+/// deleted operation, never purged (`QsosRepository.contactsNearWithHidden`).
+/// A record matching none of [existing] but one of these is that contact,
+/// and is skipped ([AdifImportPlan.deletedForRecord]).
 ///
 /// [multiRefTypes] are the ref types the extensions declare as stacking; it is
 /// passed straight to [mergeQsos].
@@ -220,7 +217,6 @@ AdifImportPlan planAdifImport({
   Set<String> failedHooks = const {},
   int recordsUnreachable = 0,
   int recordsWithFailedHooks = 0,
-  Set<int> recordsShort = const {},
   bool stackingTypesUnknown = false,
   List<AdifRecord> unusable = const [],
   String? stationCall,
@@ -239,7 +235,6 @@ AdifImportPlan planAdifImport({
     failedHooks: failedHooks,
     recordsUnreachable: recordsUnreachable,
     recordsWithFailedHooks: recordsWithFailedHooks,
-    recordsShort: recordsShort,
     stackingTypesUnknown: stackingTypesUnknown,
     unusable: unusable,
     stationCall: stationCall,
@@ -271,7 +266,6 @@ Future<AdifImportPlan> planAdifImportPaced({
   Set<String> failedHooks = const {},
   int recordsUnreachable = 0,
   int recordsWithFailedHooks = 0,
-  Set<int> recordsShort = const {},
   bool stackingTypesUnknown = false,
   List<AdifRecord> unusable = const [],
   String? stationCall,
@@ -292,7 +286,6 @@ Future<AdifImportPlan> planAdifImportPaced({
     failedHooks: failedHooks,
     recordsUnreachable: recordsUnreachable,
     recordsWithFailedHooks: recordsWithFailedHooks,
-    recordsShort: recordsShort,
     stackingTypesUnknown: stackingTypesUnknown,
     unusable: unusable,
     stationCall: stationCall,
@@ -322,7 +315,6 @@ Iterable<double> _planning({
   Set<String> failedHooks = const {},
   int recordsUnreachable = 0,
   int recordsWithFailedHooks = 0,
-  Set<int> recordsShort = const {},
   bool stackingTypesUnknown = false,
   List<AdifRecord> unusable = const [],
   String? stationCall,
@@ -397,7 +389,7 @@ Iterable<double> _planning({
   // records. `merges` covers only the first, and both drop a ref when the
   // stacking types are unknown, so `merges` is the wrong thing to warn on.
   var foldedAny = false;
-  var deletedCount = 0;
+  final deletedForRecord = <int, String>{};
 
   // Matching and folding each take half the share: a file the log already
   // holds spends its time folding, one the log has none of in matching.
@@ -434,10 +426,12 @@ Iterable<double> _planning({
     // operator deleted beside the copy they kept is the kept one's to merge
     // into, and a row folding into a contact this file adds is that contact,
     // whatever deleted one also lies within its window.
-    if (group == null &&
-        _nearest(deletedByCall[call] ?? const <Qso>[], record.qso, (qso) => qso.data, imposedCall: (qso) => stationedHere(qso) ? stationCall : null) != null) {
-      deletedCount++;
-      continue;
+    if (group == null) {
+      if (_nearest(deletedByCall[call] ?? const <Qso>[], record.qso, (qso) => qso.data, imposedCall: (qso) => stationedHere(qso) ? stationCall : null)
+          case final gone?) {
+        deletedForRecord[record.number] = gone.uuid;
+        continue;
+      }
     }
     if (group != null) {
       // A fold between two FILE records, which becomes an addition rather
@@ -523,14 +517,13 @@ Iterable<double> _planning({
       merges: merges,
       mergeBases: mergeBases,
       alreadyLoggedCount: byExisting.length,
-      deletedCount: deletedCount,
+      deletedForRecord: deletedForRecord,
       unusable: unusable,
       undated: undated,
       flagged: flagged,
       failedHooks: failedHooks,
       recordsUnreachable: recordsUnreachable,
       recordsWithFailedHooks: recordsWithFailedHooks,
-      recordsShort: recordsShort,
       mayDropReferences: stackingTypesUnknown && foldedAny,
       foreignStations: foreign,
       stationCall: stationCall,

@@ -29,6 +29,11 @@ class ImportsRepository {
         .getSingleOrNull();
   }
 
+  /// Forgets every file imported, when the log is replaced with another
+  /// account's: the contacts they brought in are gone, and a file one of
+  /// them came from would read as already imported.
+  Future<void> clearAll() => db.delete(db.importFiles).go();
+
   /// Writes one import of a file, once the operator has gone through with
   /// it and its contacts are written: those name [ImportFileDraft.uuid] in
   /// their history, so the row goes in under it. [counts] are added to the

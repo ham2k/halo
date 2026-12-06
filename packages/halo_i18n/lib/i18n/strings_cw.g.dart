@@ -1472,10 +1472,6 @@ class _Translations$adifImport$cw extends Translations$adifImport$en {
 		one: '${count} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·',
 		other: '${formatted} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·',
 	);
-	@override String keptDeleted({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
-		one: '${count} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— ··· / —·· · ·—·· · — · —··',
-		other: '${formatted} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— / —·· · ·—·· · — · —··',
-	);
 	@override String importedBefore({required Object date}) => '— ···· ·· ··· / ··—· ·· ·—·· · / ·—— ·— ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ——— —· / ${date}';
 	@override String deletedSkipped({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
 		one: '${count} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·',
@@ -9221,7 +9217,6 @@ extension on TranslationsCw {
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·—· · —·—· ——— ·—· —··', other: '${formatted} / ·—· · —·—· ——— ·—· —·· ···', ), 
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${total} / ·—· · —·—· ——— ·—· —·· ··· ——··—— / ${unique} / ··— —· ·· ——·— ··— · / ——·— ··· ———', other: '${total} / ·—· · —·—· ——— ·—· —·· ··· ——··—— / ${unique} / ··— —· ·· ——·— ··— · / ——·— ··· ——— ···', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·', other: '${formatted} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·', ), 
-			'adifImport.keptDeleted' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— ··· / —·· · ·—·· · — · —··', other: '${formatted} / —·—— ——— ··— / —·· · ·—·· · — · —·· / ··· — ·— —·—— / —·· · ·—·· · — · —··', ), 
 			'adifImport.importedBefore' => ({required Object date}) => '— ···· ·· ··· / ··—· ·· ·—·· · / ·—— ·— ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ——— —· / ${date}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·', other: '${formatted} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·', ), 
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·— ··· ——— / —·· ——— · ··· / —· ——— — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·—· ·— ·—·· ·—·· / ·· — / ·—— ·— ··· / —— ·— —·· · / ·—— ·· — ····', other: '${formatted} / ——·— ··· ——— ··· / —·· ——— / —· ——— — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·—· ·— ·—·· ·—·· / — ···· · —·—— / ·—— · ·—· · / —— ·— —·· · / ·—— ·· — ····', ), 

@@ -78,13 +78,53 @@ List<AdifRecord> withStationCallWhereMissing(List<AdifRecord> records, String ca
   return [for (final record in records) missing.contains(record) ? record.withQso(qsoForStation(record.qso, call)) : record];
 }
 
+/// The ref types the extensions declare as stacking, for both imports' plans
+/// (`multiRefTypes`). Without them a merge keeps one reference of each type:
+/// a second park the file brings to a contact holding one is lost, and so is
+/// one of two rows' parks when they fold into one contact.
+///
+/// From **loggingControls**, the per-QSO set. `operationControls` declares the
+/// ACTIVATION type, and this governs the references that stay on a contact —
+/// reading the operation set yields only activation types, which
+/// `hoistOperationRefs` has already lifted off before any merge sees them. The
+/// set would be empty exactly where it matters.
+///
+/// The Logs view, which imports into no one operation, passes an empty map.
+/// An activity that declares its type only inside an operation activating it
+/// is then absent; `mergeQsos` still stacks a type the contact already holds
+/// several of.
+Future<({Set<String> types, bool unknown})> stackingRefTypes(HaLoServices services, Map<String, dynamic> operationData) async {
+  final result = await services.extensions.loggingControls(operationData);
+  // A fan-out that failed yields the same empty-ish set as activities that
+  // simply don't stack, and only one of them costs the operator a reference.
+  // The caller has to be able to tell them apart.
+  return (
+    unknown: result.loadFailed,
+    types: {
+      for (final control in result.controls)
+        // `refType` lives on the control's `input`, not at the top level —
+        // reading it from the wrong place yields an empty set and merges that
+        // quietly refuse to stack.
+        if (control['allowsMultiple'] == true && (control['input'] as Map?)?['refType'] is String) (control['input'] as Map)['refType'] as String,
+    },
+  );
+}
+
 /// How many of the file's rows make a contact another of its rows already
-/// makes: an export with a contact twice, two rows folded into one.
-int adifRepeatedRows(AdifImportPlan plan) => plan.qsoForRecord.length - plan.qsoForRecord.values.toSet().length;
+/// makes: an export with a contact twice, two rows folded into one. Rows
+/// skipped for naming or matching a deleted contact count too: two rows of
+/// one deleted contact are still one contact. [deletedByService]: a pull's
+/// rows whose service id names a deleted contact (`PullMatch.gone`).
+int adifRepeatedRows(ImportTriage triage, AdifImportPlan plan, {Map<int, String> deletedByService = const {}}) {
+  final contacts = {...plan.qsoForRecord, ...plan.deletedForRecord, ...triage.deletedContacts, ...deletedByService};
+  return contacts.length - contacts.values.toSet().length;
+}
 
 /// The rows not imported because the operator deleted their contact, by its
-/// logger id ([ImportTriage.deleted]) or by matching ([AdifImportPlan.deletedCount]).
-int adifDeletedRows(ImportTriage triage, AdifImportPlan plan) => triage.deleted + plan.deletedCount;
+/// logger id ([ImportTriage.deleted]), by matching ([AdifImportPlan.deletedCount]),
+/// or, for a pull, by the service's id ([deletedByService], `PullMatch.gone`).
+int adifDeletedRows(ImportTriage triage, AdifImportPlan plan, {Map<int, String> deletedByService = const {}}) =>
+    triage.deleted + plan.deletedCount + deletedByService.length;
 
 /// Records the file, once its contacts are written: their history names it
 /// ([ImportFileDraft.uuid]). For an import the operator went through with —
@@ -93,11 +133,23 @@ int adifDeletedRows(ImportTriage triage, AdifImportPlan plan) => triage.deleted 
 ///
 /// Never throws: the contacts are committed by now, and a failure here must
 /// not read as a failed import. It says what it costs instead.
-Future<void> recordAdifOutcome(HaLoServices services, ImportTriage triage, AdifImportPlan plan, {required int imported}) async {
+Future<void> recordAdifOutcome(
+  HaLoServices services,
+  ImportTriage triage,
+  AdifImportPlan plan, {
+  required int imported,
+  Map<int, String> deletedByService = const {},
+}) async {
   final draft = triage.draft;
   if (draft == null) return;
   try {
-    await services.imports.recordFile(draft, counts: {'imported': imported, 'deleted': adifDeletedRows(triage, plan)});
+    await services.imports.recordFile(
+      draft,
+      counts: {
+        'imported': imported,
+        'deleted': adifDeletedRows(triage, plan, deletedByService: deletedByService),
+      },
+    );
   } catch (e, stack) {
     ErrorReportingService.report(
       e,

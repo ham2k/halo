@@ -62,6 +62,18 @@ void main() {
     expect(await services.qsos.byUuids([for (final data in plan.additions) data['uuid'] as String]), hasLength(2));
   });
 
+  test("a pull's rows whose deleted contact its service id names count as deleted rows, and as one contact", () async {
+    // Left out, the file row would count fewer deleted rows than the summary
+    // shows, and two rows of one deleted contact would read as two QSOs.
+    final (services, triage, _) = await _planned();
+    const plan = AdifImportPlan(filename: 'log.adi', deletedForRecord: {1: 'gone'});
+    expect(adifRepeatedRows(triage, plan, deletedByService: const {2: 'gone'}), 1);
+
+    await recordAdifOutcome(services, triage, plan, imported: 0, deletedByService: const {2: 'gone'});
+    final row = await services.db.select(services.db.importFiles).getSingle();
+    expect(jsonDecode(row.counts), containsPair('deleted', 2));
+  });
+
   test('without the experiment, nothing is recorded', () async {
     final HaLoHarness(:services) = await makeHaLoServices();
     final triage = await triageAdifFile(services, bytes: _bytes, log: parseAdifLogBytes(_bytes), filename: 'log.adi');

@@ -34,6 +34,8 @@ Future<Map<String, dynamic>> resetDevFixture(HaLoServices services) async {
   await services.db.transaction(() async {
     await services.operations.backupAndClearAll(backupId);
     await services.qsos.backupAndClearAll(backupId);
+    // The files those contacts came from would read as already imported.
+    await services.imports.clearAll();
   });
 
   // Known UI state — the settings that most often skew visual verification.
