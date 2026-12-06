@@ -577,6 +577,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
     _time.bind();
     // After the seed above, so the initial state doesn't arrive twice.
     widget.radio.radioUpdates?.addListener(_onRadioVfoChanged);
+    _lookup.listenForRescores(widget.lookups.rescoreRequests);
     // The time and frequency baselines are taken by `_time.bind()` and
     // `_radio.bind()` above, from whatever the fields already hold: an
     // initial seed that ran before the listeners existed notified nobody,

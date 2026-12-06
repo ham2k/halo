@@ -81,10 +81,8 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// See [QsoWriteLedger]: what each write touched, for [watchForOperation].
   final _ledger = QsoWriteLedger();
 
-  /// The running followers, one per operation and view of it — every listener
-  /// of that log shares it (see [QsoLogFollower]). An entry leaves when its
-  /// last listener cancels.
-  final _followers = <(String, bool), QsoLogFollower>{};
+  /// Behind [watchForOperation] and [currentForOperation].
+  late final _followers = QsoLogFollowers(db: db, ledger: _ledger, read: forOperation);
 
   final _changes = StreamController<Set<String>?>.broadcast();
 
@@ -774,29 +772,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// Broadcast, like the drift stream it stands in for, and shared like it:
   /// every listener of one log follows it through one follower, and a late
   /// listener is handed the list held so far.
-  Stream<List<Qso>> watchForOperation(String operationUuid, {bool includeDeleted = false}) {
-    final key = (operationUuid, includeDeleted);
-    return Stream.multi((listener) {
-      var follower = _followers[key];
-      if (follower == null) {
-        late final QsoLogFollower started;
-        started = QsoLogFollower(
-          db: db,
-          ledger: _ledger,
-          operationUuid: operationUuid,
-          includeDeleted: includeDeleted,
-          all: () => forOperation(operationUuid, includeDeleted: includeDeleted),
-          onIdle: () => _followers.removeWhere((_, f) => identical(f, started)),
-        );
-        follower = started;
-        // Kept only once it is running: a start that throws must not leave an
-        // entry every later listener attaches to and hears nothing from.
-        follower.start();
-        _followers[key] = follower;
-      }
-      follower.attach(listener);
-    }, isBroadcast: true);
-  }
+  Stream<List<Qso>> watchForOperation(String operationUuid, {bool includeDeleted = false}) => _followers.watch(operationUuid, includeDeleted: includeDeleted);
 
   /// The same rows as [watchForOperation], read once. For a one-off read
   /// (a command that needs the log as it stands), not `watchForOperation(...)
@@ -807,6 +783,14 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   Future<List<Qso>> forOperation(String operationUuid, {bool includeDeleted = false}) async {
     return qsosFromRows(await _forOperationQuery(operationUuid, includeDeleted: includeDeleted).get());
   }
+
+  /// The same rows as [forOperation], without reading them when
+  /// [watchForOperation] already follows this log and has folded in every
+  /// write this repository has made: a pass that runs because the log
+  /// changed then costs no whole-log read, which at tens of thousands of
+  /// contacts is most of it. Ordered as the stream orders it, which for
+  /// contacts that start at the same instant may differ from a read's order.
+  Future<List<Qso>> currentForOperation(String operationUuid) async => _followers.settled(operationUuid) ?? await forOperation(operationUuid);
 
   /// How [operationUuid]'s log — as [forOperation] reads it — has changed
   /// since [cursor], for a reader that keeps its own copy and cannot follow

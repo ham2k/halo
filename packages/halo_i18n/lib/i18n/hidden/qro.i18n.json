@@ -559,6 +559,7 @@
     },
     "deleteOperation": "DELETE OPERATION",
     "loggingControlsStale": "ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM",
+    "scoringQsos": "SCORING QSOS",
     "vfoKeysNoFrequency": "NO FREQUENCY TO TUNE FROM — TYPE ONE, OR CONNECT A RADIO",
     "spotKeysNoneUp": "NO MORE SPOTS UP THE BAND",
     "spotKeysNoneDown": "NO MORE SPOTS DOWN THE BAND",

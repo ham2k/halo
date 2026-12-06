@@ -175,6 +175,7 @@ extension _WidgetUpdates on _LoggingControlsState {
       oldWidget.radio.radioUpdates?.removeListener(_onRadioVfoChanged);
       widget.radio.radioUpdates?.addListener(_onRadioVfoChanged);
     }
+    _lookup.listenForRescores(widget.lookups.rescoreRequests);
     // A rig coming on line reports wherever its knob was left, which is the
     // station an entry typed meanwhile is for.
     if (widget.radio.radioConnected && !oldWidget.radio.radioConnected) _radio.settle();

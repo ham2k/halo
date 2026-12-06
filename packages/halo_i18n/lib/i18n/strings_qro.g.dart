@@ -440,6 +440,7 @@ class _Translations$operation$qro extends Translations$operation$en {
 	@override late final _Translations$operation$positions$qro positions = _Translations$operation$positions$qro._(_root);
 	@override String get deleteOperation => 'DELETE OPERATION';
 	@override String get loggingControlsStale => 'ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM';
+	@override String get scoringQsos => 'SCORING QSOS';
 	@override String get vfoKeysNoFrequency => 'NO FREQUENCY TO TUNE FROM — TYPE ONE, OR CONNECT A RADIO';
 	@override String get spotKeysNoneUp => 'NO MORE SPOTS UP THE BAND';
 	@override String get spotKeysNoneDown => 'NO MORE SPOTS DOWN THE BAND';
@@ -6266,6 +6267,7 @@ extension on TranslationsQro {
 			'operation.positions.panelDescription' => 'WHAT EVERY OPERATING POSITION SHARING THIS OPERATION IS LOGGING RIGHT NOW.',
 			'operation.deleteOperation' => 'DELETE OPERATION',
 			'operation.loggingControlsStale' => 'ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM',
+			'operation.scoringQsos' => 'SCORING QSOS',
 			'operation.vfoKeysNoFrequency' => 'NO FREQUENCY TO TUNE FROM — TYPE ONE, OR CONNECT A RADIO',
 			'operation.spotKeysNoneUp' => 'NO MORE SPOTS UP THE BAND',
 			'operation.spotKeysNoneDown' => 'NO MORE SPOTS DOWN THE BAND',
@@ -6316,9 +6318,9 @@ extension on TranslationsQro {
 			'operation.layout.panelImportFile' => 'IMPORT FROM FILE…',
 			'operation.layout.panelExportFile' => 'EXPORT TO FILE…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'SAVED TO ${location}',
-			'operation.layout.panelFileFailed' => ({required Object error}) => 'COULDN\'T SAVE THE FILE: ${error}',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.panelFileFailed' => ({required Object error}) => 'COULDN\'T SAVE THE FILE: ${error}',
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => 'COULDN\'T READ THAT FILE: ${error}',
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} COULD NOT TAKE THAT FILE',
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} COULD NOT DO ${entry}',
@@ -6830,9 +6832,9 @@ extension on TranslationsQro {
 			'map.postcard.savedToGallery' => 'SAVED TO THE GALLERY',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'SAVED ${count} IMAGES TO THE GALLERY',
 			'map.postcard.photosDenied' => 'PHOTOS ACCESS IS OFF FOR THIS APP — ALLOW ADD PHOTOS ONLY IN SETTINGS',
-			'map.postcard.photosRestricted' => 'ADDING TO PHOTOS IS RESTRICTED ON THIS DEVICE, BY SCREEN TIME OR A DEVICE PROFILE',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.photosRestricted' => 'ADDING TO PHOTOS IS RESTRICTED ON THIS DEVICE, BY SCREEN TIME OR A DEVICE PROFILE',
 			'map.postcard.downloadedMany' => ({required Object count}) => 'DOWNLOADING ${count} IMAGES — ALLOW THEM IF THE BROWSER ASKS',
 			'map.postcard.mapLeftOut' => 'THE MAP DIDN\'T LOAD, SO IT WAS LEFT OUT',
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} — THE MAP DIDN\'T LOAD, SO IT WAS LEFT OUT',
@@ -7344,9 +7346,9 @@ extension on TranslationsQro {
 			'settings.radio.pttKey.descriptions.hold' => 'IN PHONE MODES, THE RADIO TRANSMITS WHILE THE PTT KEY IS HELD DOWN, FOR UP TO A MINUTE.',
 			'settings.radio.pttKey.key' => 'PTT KEY',
 			'settings.radio.pttKey.pill' => 'TX',
-			'settings.radio.pttKey.transmitting' => 'TRANSMITTING',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.pttKey.transmitting' => 'TRANSMITTING',
 			'settings.radio.smartVfoSnap.title' => 'SMART VFO SNAP',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'AFTER YOU STOP TURNING THE DIAL, ROUNDING THE FREQUENCY TO A SENSIBLE STEP. VOICE MODES ONLY.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'STAYING EXACTLY WHERE YOU TUNED IT.',
@@ -7858,9 +7860,9 @@ extension on TranslationsQro {
 			'settings.station.serialPort' => 'SERIAL PORT',
 			'settings.station.serialPortDescription' => 'THE PORT THE RADIO\'S CAT INTERFACE APPEARS ON.',
 			'settings.station.serialPortRequired' => 'CHOOSE A SERIAL PORT',
-			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'PORT ${n} OF ${total}',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'PORT ${n} OF ${total}',
 			'settings.station.serialPortSuggested' => 'SUGGESTED',
 			'settings.station.serialPortJustNow' => 'RECENTLY CONNECTED',
 			'settings.station.serialPortNoDriver' => 'NO DRIVER',
@@ -8372,9 +8374,9 @@ extension on TranslationsQro {
 			'settings.station.midi.targets.afGain' => 'AF GAIN',
 			'settings.station.midi.targets.rfGain' => 'RF GAIN',
 			'settings.station.midi.targets.mute' => 'MUTE',
-			'settings.station.midi.targets.message' => ({required Object n}) => 'MESSAGE ${n}',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.targets.message' => ({required Object n}) => 'MESSAGE ${n}',
 			'settings.station.midi.targets.stop' => 'STOP TRANSMITTING',
 			'settings.station.midi.ignored.noRadio' => 'NO RADIO',
 			'settings.station.midi.ignored.so2rOff' => 'SO2R IS OFF',
@@ -8886,9 +8888,9 @@ extension on TranslationsQro {
 			'keyboardShortcuts.sets.fileStem' => 'KEYBOARD SHORTCUTS',
 			'keyboardShortcuts.resetAll' => 'RESET ALL',
 			'keyboardShortcuts.resetAllTitle' => 'RESET EVERY SHORTCUT?',
-			'keyboardShortcuts.resetAllBody' => 'EVERY COMMAND GOES BACK TO ITS DEFAULT KEYS, AND THE KEYS BOUND TO TYPED COMMANDS ARE REMOVED.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.resetAllBody' => 'EVERY COMMAND GOES BACK TO ITS DEFAULT KEYS, AND THE KEYS BOUND TO TYPED COMMANDS ARE REMOVED.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'COMMANDS KEEP THE MIDI CONTROLS BOUND TO THEM.',
 			'keyboardShortcuts.reset' => 'RESET',
 			'keyboardShortcuts.noKey' => 'NO KEY',

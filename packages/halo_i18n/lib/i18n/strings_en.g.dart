@@ -947,6 +947,9 @@ class Translations$operation$en {
 	/// en: 'Activity fields may be out of date — reopen the operation to refresh them'
 	String get loggingControlsStale => 'Activity fields may be out of date — reopen the operation to refresh them';
 
+	/// en: 'Scoring QSOs'
+	String get scoringQsos => 'Scoring QSOs';
+
 	/// en: 'No frequency to tune from — type one, or connect a radio'
 	String get vfoKeysNoFrequency => 'No frequency to tune from — type one, or connect a radio';
 
@@ -13337,6 +13340,7 @@ extension on Translations {
 			'operation.positions.panelDescription' => 'What every operating position sharing this operation is logging right now.',
 			'operation.deleteOperation' => 'Delete operation',
 			'operation.loggingControlsStale' => 'Activity fields may be out of date — reopen the operation to refresh them',
+			'operation.scoringQsos' => 'Scoring QSOs',
 			'operation.vfoKeysNoFrequency' => 'No frequency to tune from — type one, or connect a radio',
 			'operation.spotKeysNoneUp' => 'No more spots up the band',
 			'operation.spotKeysNoneDown' => 'No more spots down the band',
@@ -13387,9 +13391,9 @@ extension on Translations {
 			'operation.layout.panelImportFile' => 'Import from File…',
 			'operation.layout.panelExportFile' => 'Export to File…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'Saved to ${location}',
-			'operation.layout.panelFileFailed' => ({required Object error}) => 'Couldn\'t save the file: ${error}',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.panelFileFailed' => ({required Object error}) => 'Couldn\'t save the file: ${error}',
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => 'Couldn\'t read that file: ${error}',
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} could not take that file',
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} could not do ${entry}',
@@ -13901,9 +13905,9 @@ extension on Translations {
 			'map.postcard.savedToGallery' => 'Saved to the gallery',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'Saved ${count} images to the gallery',
 			'map.postcard.photosDenied' => 'Photos access is off for this app — allow Add Photos Only in Settings',
-			'map.postcard.photosRestricted' => 'Adding to Photos is restricted on this device, by Screen Time or a device profile',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.photosRestricted' => 'Adding to Photos is restricted on this device, by Screen Time or a device profile',
 			'map.postcard.downloadedMany' => ({required Object count}) => 'Downloading ${count} images — allow them if the browser asks',
 			'map.postcard.mapLeftOut' => 'The map didn\'t load, so it was left out',
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} — the map didn\'t load, so it was left out',
@@ -14415,9 +14419,9 @@ extension on Translations {
 			'settings.radio.pttKey.descriptions.hold' => 'In Phone modes, the radio transmits while the PTT key is held down, for up to a minute.',
 			'settings.radio.pttKey.key' => 'PTT Key',
 			'settings.radio.pttKey.pill' => 'TX',
-			'settings.radio.pttKey.transmitting' => 'Transmitting',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.pttKey.transmitting' => 'Transmitting',
 			'settings.radio.smartVfoSnap.title' => 'Smart VFO Snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'Staying exactly where you tuned it.',
@@ -14929,9 +14933,9 @@ extension on Translations {
 			'settings.station.serialPort' => 'Serial port',
 			'settings.station.serialPortDescription' => 'The port the radio\'s CAT interface appears on.',
 			'settings.station.serialPortRequired' => 'Choose a serial port',
-			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} of ${total}',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} of ${total}',
 			'settings.station.serialPortSuggested' => 'suggested',
 			'settings.station.serialPortJustNow' => 'Recently connected',
 			'settings.station.serialPortNoDriver' => 'no driver',
@@ -15443,9 +15447,9 @@ extension on Translations {
 			'settings.station.midi.targets.afGain' => 'AF Gain',
 			'settings.station.midi.targets.rfGain' => 'RF Gain',
 			'settings.station.midi.targets.mute' => 'Mute',
-			'settings.station.midi.targets.message' => ({required Object n}) => 'Message ${n}',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.targets.message' => ({required Object n}) => 'Message ${n}',
 			'settings.station.midi.targets.stop' => 'Stop Transmitting',
 			'settings.station.midi.ignored.noRadio' => 'no radio',
 			'settings.station.midi.ignored.so2rOff' => 'SO2R is off',
@@ -15957,9 +15961,9 @@ extension on Translations {
 			'keyboardShortcuts.sets.fileStem' => 'Keyboard Shortcuts',
 			'keyboardShortcuts.resetAll' => 'Reset All',
 			'keyboardShortcuts.resetAllTitle' => 'Reset every shortcut?',
-			'keyboardShortcuts.resetAllBody' => 'Every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.resetAllBody' => 'Every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'Commands keep the MIDI controls bound to them.',
 			'keyboardShortcuts.reset' => 'Reset',
 			'keyboardShortcuts.noKey' => 'No key',

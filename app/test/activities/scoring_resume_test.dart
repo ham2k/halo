@@ -70,8 +70,8 @@ Qso _contact(String uuid, {required int updatedAt, int? startAt, bool deleted = 
 const _operationStamp = 5000;
 
 /// The cache a rescore leaves behind for [folded] (contacts and markers):
-/// their digest, the newest stamp among them, the time of the last contact in
-/// log order, and the operation's stamp.
+/// their digest, the last of them in log order, the time of the last contact,
+/// and the operation's stamp.
 Map<String, dynamic> _scoring(List<Qso> folded, {bool stamped = true, int? day, int? operationStamp = _operationStamp}) => {
   'core': {
     'operationSummary': const {},
@@ -80,7 +80,7 @@ Map<String, dynamic> _scoring(List<Qso> folded, {bool stamped = true, int? day, 
     if (stamped)
       'checkpoint': {
         'digest': checkpointDigestOf(folded),
-        'updatedAtMillis': folded.map((q) => q.updatedAtMillis!).reduce((a, b) => a > b ? a : b),
+        'lastUuid': folded.lastWhere((q) => !q.deleted).uuid,
         'startAtMillis': folded.where((q) => !q.isEvent).map((q) => q.startAtMillis!).reduce((a, b) => a > b ? a : b),
         'operationUpdatedAtMillis': operationStamp,
       },
@@ -265,7 +265,7 @@ void main() {
       // with a manual time before the checkpoint's last would fold out of order.
       test('a tail contact timed before the last folded one folds cold', () {
         final backdated = [...folded, _contact('c', updatedAt: 3000, startAt: 1500)];
-        expect(_resolve(_scoring(folded), backdated), isNull);
+        expect(_resolve(_scoring(folded, day: 86400000), backdated), isNull);
       });
 
       test('a folded marker timed after a tail contact folds cold', () {
@@ -300,31 +300,31 @@ void main() {
   });
 
   group('ScoringService.rescoreOperation', () {
-    test('stamps each checkpoint with the digest, newest stamp and last time of the list it folded', () async {
+    test('names its checkpoint after the last row, the digest and the last contact\'s time of the list it folded', () async {
       final db = HaLoDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final operations = OperationsRepository(db);
       final qsos = QsosRepository(db);
       final operation = await operations.create(stationCall: 'N0DEV');
-      // Three rows: two contacts and a break marker. The marker is part of the
-      // digest and the newest stamp (the timeline is folded too) but not of the
-      // last contact's time.
+      // Two contacts and a break marker after them. The marker is the last
+      // row folded (the timeline is folded too) but not the last contact's
+      // time.
       final first = await qsos.add(operation.uuid, {
         'their': {'call': 'W1AW'},
         'band': '20m',
         'mode': 'SSB',
         'startAtMillis': 1000,
       });
-      await qsos.add(operation.uuid, {
-        'band': 'event',
-        'event': {'event': 'break'},
-        'startAtMillis': 1500,
-      });
       final second = await qsos.add(operation.uuid, {
         'their': {'call': 'K1ABC'},
         'band': '20m',
         'mode': 'SSB',
         'startAtMillis': 2000,
+      });
+      final marker = await qsos.add(operation.uuid, {
+        'band': 'event',
+        'event': {'event': 'break'},
+        'startAtMillis': 2500,
       });
 
       final host = _RecordingHost({
@@ -342,29 +342,67 @@ void main() {
         },
       });
       final scored = (await operations.get(operation.uuid))!;
-      await ScoringService(extensions: _LiveExtensions(host), qsos: qsos, operations: operations).rescoreOperation(scored);
+      final scoring = ScoringService(extensions: _LiveExtensions(host), qsos: qsos, operations: operations);
+      await scoring.rescoreOperation(scored);
 
-      final scoring = (await operations.get(operation.uuid))!.localData['scoring'] as Map;
-      final core = scoring['core'] as Map;
       final rows = await qsos.forOperation(operation.uuid);
-      final newest = rows.map((q) => q.updatedAtMillis!).reduce((a, b) => a > b ? a : b);
-      expect(core['checkpoint'], {
-        'digest': checkpointDigestOf(rows),
-        'updatedAtMillis': newest,
-        'startAtMillis': 2000,
-        'operationUpdatedAtMillis': scored.updatedAtMillis,
-      });
-      expect(core['scoresheetDay'], 0);
+      final sent = host.calls.single.args as Map;
+      expect(
+        sent['checkpointKey'],
+        checkpointKeyOf({
+          'digest': checkpointDigestOf(rows),
+          'lastUuid': marker.uuid,
+          'startAtMillis': 2000,
+          'operationUpdatedAtMillis': scored.updatedAtMillis,
+        }),
+      );
 
       // The stamp round-trips: the list as it stands is exactly what the pass
       // folded, so the live path may resume with nothing to replay.
-      final resume = resolveScoringResume(
-        scoring: scoring.cast<String, dynamic>(),
-        operationUpdatedAtMillis: scored.updatedAtMillis,
-        qsos: await qsos.forOperation(operation.uuid),
-      );
+      final resume = scoring.liveResumeFor((await operations.get(operation.uuid))!, rows);
       expect(resume?.tail, isEmpty);
       expect(resume?.checkpoints['core']?.day, 0);
+      expect(resume?.checkpoints['core']?.sheet, {
+        'worked': {'W1AW': true},
+      });
+    });
+
+    // A checkpoint is worth something only to the runtime that folded it.
+    // Written to the operation, a long log's sheets would be megabytes
+    // encoded, written and decoded again on every pass, on the UI isolate.
+    test('writes the summaries to the operation, and no sheet', () async {
+      final db = HaLoDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final operations = OperationsRepository(db);
+      final qsos = QsosRepository(db);
+      final operation = await operations.create(stationCall: 'N0DEV');
+      final contact = await qsos.add(operation.uuid, {
+        'their': {'call': 'W1AW'},
+        'band': '20m',
+        'mode': 'SSB',
+        'startAtMillis': 1000,
+      });
+      final host = _RecordingHost({
+        'core:scoreQsos': {
+          'qsoScores': {
+            contact.uuid: {'value': 1},
+          },
+          'daySections': const [
+            {'day': 0, 'count': 1, 'scores': {}},
+          ],
+          'operationSummary': const {
+            'qsos': {'total': 1},
+          },
+          'scoresheet': const {
+            'worked': {'W1AW': true},
+          },
+          'scoresheetDay': 0,
+        },
+      });
+      await ScoringService(extensions: _LiveExtensions(host), qsos: qsos, operations: operations).rescoreOperation((await operations.get(operation.uuid))!);
+
+      final core = ((await operations.get(operation.uuid))!.localData['scoring'] as Map)['core'] as Map;
+      expect(core.keys.toSet(), {'daySections', 'operationSummary'});
     });
   });
 

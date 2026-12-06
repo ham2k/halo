@@ -128,3 +128,73 @@ test("neither live path writes into the held sheet", async () => {
   assert.deepEqual(replayed.alerts, [], "a replayed tail leaked into the held checkpoint")
   assert.equal(JSON.stringify(folded.scoresheet), before, "the sheet the host was handed is the one that was held")
 })
+
+// The ladder: a host that says which checkpoints to keep gets the earlier
+// points of the log an edit refolds from, held beside the end sheet. The
+// traps: a checkpoint it did not ask for must be gone (memory is the cost of
+// every one), one it did must be the sheet as it was (an edit refolds from
+// it), and the answer must say what is held, or the host names what is not.
+
+test("a pass that says what to keep holds those beside its end sheet, and says so", async () => {
+  const { hook: h, ctx } = hook()
+  await h.scoreQsos({ operation, ref, qsos: [qso("W1AAA", DAY_1)], checkpointKey: "k1", keepCheckpoints: [] }, ctx)
+  const second = await h.scoreQsos({ operation, ref, qsos: [qso("W2BBB", DAY_1 + 1000)], resumeKey: "k1", checkpointKey: "k2", keepCheckpoints: ["k1"] }, ctx)
+  assert.deepEqual(second.heldCheckpoints, ["k1", "k2"])
+  const third = await h.scoreQsos({ operation, ref, qsos: [qso("W3CCC", DAY_1 + 2000)], resumeKey: "k2", checkpointKey: "k3", keepCheckpoints: ["k1"] }, ctx)
+  assert.deepEqual(third.heldCheckpoints, ["k1", "k3"], "k2 was not asked for")
+
+  const fromK1 = await h.scoreQso!({ operation, ref, resumeKey: "k1", qso: qso("W2BBB", DAY_1 + 3600_000) }, ctx)
+  assert.deepEqual(fromK1.alerts, [], "k1 is the log before W2BBB, untouched by the passes that resumed past it")
+  const fromK3 = await h.scoreQso!({ operation, ref, resumeKey: "k3", qso: qso("W2BBB", DAY_1 + 3600_000) }, ctx)
+  assert.deepEqual(fromK3.alerts, ["duplicate"])
+})
+
+test("a checkpoint resumed from and not kept is gone, and the pass folded onto it whole", async () => {
+  const { hook: h, ctx } = hook()
+  await h.scoreQsos({ operation, ref, qsos: [qso("W1AAA", DAY_1)], checkpointKey: "k1", keepCheckpoints: [] }, ctx)
+  await h.scoreQsos({ operation, ref, qsos: [qso("W2BBB", DAY_1 + 1000)], resumeKey: "k1", checkpointKey: "k2", keepCheckpoints: [] }, ctx)
+  await assert.rejects(h.scoreQso!({ operation, ref, resumeKey: "k1", qso: qso("W1AAA", DAY_1) }, ctx), (error: Error) =>
+    error.message.startsWith(RESUME_MISSING),
+  )
+  const named = await h.scoreQso!({ operation, ref, resumeKey: "k2", qso: qso("W1AAA", DAY_1 + 3600_000) }, ctx)
+  assert.deepEqual(named.alerts, ["duplicate"], "the in-place fold carried W1AAA into k2")
+})
+
+test("a held end sheet is left out of the answer when the host asks, and only then", async () => {
+  const { hook: h, ctx } = hook()
+  const omitted = await h.scoreQsos({ operation, ref, qsos: [qso("W1AAA", DAY_1)], checkpointKey: "k1", keepCheckpoints: [], omitScoresheet: true }, ctx)
+  assert.equal(omitted.scoresheet, undefined)
+  assert.equal(omitted.checkpointHeld, true)
+  assert.equal(omitted.scoresheetDay, DAY_1, "the day still travels: the host stores it beside the name")
+  // Nothing named, so nothing held: a sheet left out here would be lost.
+  const unheld = await h.scoreQsos({ operation, ref, qsos: [qso("W1AAA", DAY_1)], omitScoresheet: true }, ctx)
+  assert.notEqual(unheld.scoresheet, undefined)
+})
+
+test("a live call sending an earlier sheet keeps the operation's other checkpoints", async () => {
+  const { hook: h, ctx } = hook()
+  const first = await h.scoreQsos({ operation, ref, qsos: [qso("W1AAA", DAY_1)], checkpointKey: "k1", keepCheckpoints: [] }, ctx)
+  await h.scoreQsos({ operation, ref, qsos: [qso("W2BBB", DAY_1 + 1000)], resumeKey: "k1", checkpointKey: "k2", keepCheckpoints: [] }, ctx)
+  await h.scoreQso!({ operation, ref, resumeKey: "k1", resumeFrom: first.scoresheet!, resumeDay: first.scoresheetDay, qso: qso("W3CCC", DAY_1 + 2000) }, ctx)
+  const named = await h.scoreQso!({ operation, ref, resumeKey: "k2", qso: qso("W2BBB", DAY_1 + 3600_000) }, ctx)
+  assert.deepEqual(named.alerts, ["duplicate"], "k2 survived k1 being sent back")
+})
+
+test("a pass that throws while folding in place leaves no half-folded checkpoint behind", async () => {
+  const ctx: HookContext = { online: false, getQsos: async () => [] }
+  const h = contestScorer<{ calls: string[] }>({
+    startScoresheet: () => ({ calls: [] }),
+    scoreQso: ({ scoresheet, qso: contact }) => {
+      const call = String((contact.their as Record<string, JSONValue>).call)
+      if (call === "BOOM") throw new Error("boom")
+      scoresheet.calls.push(call)
+      return { scoresheet, score: { value: 1, dupe: false } }
+    },
+    summarizeScore: () => ({}),
+  })
+  await h.scoreQsos({ operation, qsos: [qso("W1AAA", DAY_1)], checkpointKey: "k1", keepCheckpoints: [] }, ctx)
+  await assert.rejects(
+    h.scoreQsos({ operation, qsos: [qso("W2BBB", DAY_1 + 1000), qso("BOOM", DAY_1 + 2000)], resumeKey: "k1", checkpointKey: "k2", keepCheckpoints: [] }, ctx),
+  )
+  await assert.rejects(h.scoreQso!({ operation, resumeKey: "k1", qso: qso("W1AAA", DAY_1) }, ctx), (error: Error) => error.message.startsWith(RESUME_MISSING))
+})

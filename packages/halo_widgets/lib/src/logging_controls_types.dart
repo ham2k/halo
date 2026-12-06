@@ -680,6 +680,7 @@ class LookupHooks {
     this.operationStatsLines,
     this.callLocationLine,
     this.scoreQso,
+    this.rescoreRequests,
     this.scoreNoticeLabel,
     this.workedBefore,
     this.workedBeforeLabel,
@@ -738,6 +739,12 @@ class LookupHooks {
   final OperationStatsLines? operationStatsLines;
   final CallLocationLine? callLocationLine;
   final ScoreQso? scoreQso;
+
+  /// Notifies when [scoreQso] may answer differently for the same entry —
+  /// the host's scoring caught up with the log — and the call being typed
+  /// is scored again. Without it, an entry [scoreQso] answered nothing for
+  /// while the host was busy keeps no pills until the operator types again.
+  final Listenable? rescoreRequests;
 
   /// Maps a scoring notice/alert key (`duplicate`, `newBand`, `newMode`,
   /// `newDXCC`, `newState`, `newProvince`, and any a contest scorer adds) to
@@ -806,6 +813,7 @@ class LookupHooks {
     OperationStatsLines? operationStatsLines,
     CallLocationLine? callLocationLine,
     ScoreQso? scoreQso,
+    Listenable? rescoreRequests,
     String Function(String noticeKey)? scoreNoticeLabel,
     WorkedBefore? workedBefore,
     String? Function(List<int> startTimes)? workedBeforeLabel,
@@ -824,6 +832,7 @@ class LookupHooks {
     operationStatsLines: operationStatsLines ?? this.operationStatsLines,
     callLocationLine: callLocationLine ?? this.callLocationLine,
     scoreQso: scoreQso ?? this.scoreQso,
+    rescoreRequests: rescoreRequests ?? this.rescoreRequests,
     scoreNoticeLabel: scoreNoticeLabel ?? this.scoreNoticeLabel,
     workedBefore: workedBefore ?? this.workedBefore,
     workedBeforeLabel: workedBeforeLabel ?? this.workedBeforeLabel,

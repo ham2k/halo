@@ -621,6 +621,44 @@ void main() {
       expect(scoredStates, contains('CT'));
     });
 
+    // A scorer that answered nothing while the host's scoring was busy has
+    // to be asked again when it catches up: nothing the operator does next
+    // would, and the call keeps no pills.
+    testWidgets("the host's rescore request scores the call being typed again", (tester) async {
+      final requests = ValueNotifier(0);
+      addTearDown(requests.dispose);
+      var busy = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LoggingControls(
+              log: baseLog(),
+              radio: baseRadio(),
+              lookups: LookupHooks(
+                scoreQso: ({required operation, required qso, excludeUuid, segments}) async => busy
+                    ? null
+                    : {
+                        'notices': <String>[],
+                        'alerts': <String>['duplicate'],
+                      },
+                rescoreRequests: requests,
+                scoreNoticeLabel: (key) => key == 'duplicate' ? 'Dupe!' : key,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Dupe!'), findsNothing);
+
+      busy = false;
+      requests.value++;
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Dupe!'), findsOneWidget);
+    });
+
     // The operator typing a state is the other way it reaches the scorer.
     testWidgets('typing a state re-scores', (tester) async {
       final scoredStates = <String?>[];

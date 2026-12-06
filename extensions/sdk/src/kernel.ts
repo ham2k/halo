@@ -2193,6 +2193,12 @@ kernel.defineExtension({
             priority: record.priority,
             methods: Object.keys(record.hook).filter((name) => typeof record.hook[name] === "function"),
           })),
+        // The host's, for when the operator opens a very large operation or
+        // leaves one: beside another operation's copy, a hundred thousand
+        // contacts' copy outgrows the engine's memory ceiling.
+        releaseLogCopies: async (args: { keep?: unknown }) => {
+          logCopies.release(typeof args?.keep === "string" ? args.keep : "")
+        },
       },
     })
   },

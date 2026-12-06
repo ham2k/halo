@@ -122,7 +122,12 @@ void main() {
   Operation? draft;
   var disposedByTest = false;
 
-  Future<OperationRuntimeState> makeState(ExtensionService extensions, {Duration rescoreDelay = const Duration(milliseconds: 1)}) async {
+  Future<OperationRuntimeState> makeState(
+    ExtensionService extensions, {
+    Duration rescoreDelay = const Duration(milliseconds: 1),
+    Duration rescoreSettleWait = const Duration(seconds: 5),
+    bool Function(String operationUuid)? lookupsSettling,
+  }) async {
     services = (await makeHaLoServices(extensions: extensions)).services;
     operation = await services.operations.create(stationCall: 'N0CALL');
     current = operation;
@@ -133,6 +138,8 @@ void main() {
       currentOperation: () => current,
       controlsOperation: () => draft ?? current,
       rescoreDelay: rescoreDelay,
+      rescoreSettleWait: rescoreSettleWait,
+      lookupsSettling: lookupsSettling,
     );
     // Before the harness closes the database: the first emission's unawaited
     // retitle, and a rescore, can still be writing when a test ends. The
@@ -638,6 +645,109 @@ void main() {
       state.runtimeRestarted();
       expect(state.rescoreScheduled, isTrue);
       await fired(state);
+    });
+
+    // A contact's callbook lookup is written back to it a moment after it is
+    // logged. Folded before that write, the contact is one the checkpoint
+    // holds that then changes, and the next pass folds the whole log again —
+    // on a long log, after every contact logged.
+    group('while a contact just logged still has its lookup to land', () {
+      Map<String, Object?> counting(void Function() onPass) => {
+        'scoring:*:scope': [
+          {'key': 'core', 'ok': true, 'value': 'always'},
+        ],
+        'scoring:core:scoreQsos': (Object? args) {
+          onPass();
+          return {
+            'qsoScores': {
+              for (final uuid in scoredUuids(args)) uuid: {'value': 1},
+            },
+            'daySections': const <dynamic>[],
+            'operationSummary': const <String, dynamic>{},
+            'scoresheet': const <String, dynamic>{},
+          };
+        },
+      };
+
+      Future<void> logOne() => services.qsos.add(operation.uuid, {
+        'their': {'call': 'W1AW'},
+        'band': '20m',
+        'mode': 'SSB',
+        'startAtMillis': 1000,
+      });
+
+      test('the rescore waits, and runs once the write has re-emitted the log', () async {
+        var settling = true;
+        var passes = 0;
+        final state = await makeState(_HostCanBeDown(counting(() => passes++)), lookupsSettling: (_) => settling, rescoreSettleWait: const Duration(hours: 1));
+        await logOne();
+
+        state.qsosChanged(await log());
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(passes, 0);
+        expect(state.rescoreScheduled, isTrue, reason: 'waiting for the lookup, not dropped');
+
+        settling = false;
+        final written = await log();
+        state.qsosChanged(written);
+        await fired(state);
+        state.qsosChanged(written);
+        expect(state.rescoreScheduled, isFalse, reason: 'the log as the lookup left it has been scored');
+      });
+
+      // A lookup that answers what the contact already holds writes nothing,
+      // and nothing re-emits the log: waited out to the cap, every contact's
+      // score would lag the whole wait.
+      test('the rescore runs once the lookups have settled, though nothing re-emitted the log', () async {
+        var settling = true;
+        final state = await makeState(_HostCanBeDown(counting(() {})), lookupsSettling: (_) => settling, rescoreSettleWait: const Duration(hours: 1));
+        await logOne();
+        final logged = await log();
+
+        state.qsosChanged(logged);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        settling = false;
+        await fired(state).timeout(const Duration(seconds: 2));
+        state.qsosChanged(logged);
+        expect(state.rescoreScheduled, isFalse, reason: 'the log as it stands has been scored');
+      });
+
+      // A wait the runtime going down cut short has not run its course: its
+      // start, left behind, would count against the next contact's wait, and
+      // fold that contact before its lookup lands.
+      test("a wait cut short by the runtime going down does not shorten the next one", () async {
+        var passes = 0;
+        final counted = _HostCanBeDown(counting(() => passes++));
+        final state = await makeState(counted, lookupsSettling: (_) => true, rescoreSettleWait: const Duration(milliseconds: 200));
+        await logOne();
+        state.qsosChanged(await log());
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        counted.up = false;
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(passes, 0);
+
+        counted.up = true;
+        await services.qsos.add(operation.uuid, {
+          'their': {'call': 'K1ABC'},
+          'band': '20m',
+          'mode': 'SSB',
+          'startAtMillis': 2000,
+        });
+        state.qsosChanged(await log());
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(passes, 0, reason: 'the new contact waits for its own lookup');
+      });
+
+      test('a lookup that never lands holds the rescore back no longer than the wait', () async {
+        final state = await makeState(_HostCanBeDown(counting(() {})), lookupsSettling: (_) => true, rescoreSettleWait: const Duration(milliseconds: 30));
+        await logOne();
+        final logged = await log();
+
+        state.qsosChanged(logged);
+        await fired(state);
+        state.qsosChanged(logged);
+        expect(state.rescoreScheduled, isFalse, reason: 'scored once the wait ran out');
+      });
     });
 
     test('a saved change to the operation schedules a rescore of an unchanged log', () async {

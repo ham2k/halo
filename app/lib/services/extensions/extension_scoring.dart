@@ -26,7 +26,11 @@ import 'extension_info.dart';
 /// resumed fold — and the name the runtime may hold it under (`resumeKey`),
 /// derived from the checkpoint's stamp by [checkpointKeyOf], so a live call can
 /// name the sheet instead of sending it across the bridge every keystroke.
-typedef ScoringCheckpoint = ({Object sheet, int? day, String key});
+///
+/// [sheet] is null when the app does not have it: a harness that holds the
+/// app's checkpoints by name leaves the sheet out of its answer, and such a
+/// checkpoint can only be named ([ExtensionScoring.holdsCheckpoint]).
+typedef ScoringCheckpoint = ({Object? sheet, int? day, String key});
 
 /// What a harness throws when a request names a checkpoint it does not hold —
 /// the SDK's `RESUME_MISSING`. The one error that is answered rather than
@@ -45,6 +49,19 @@ const kCheckpointHeldKey = '\$checkpointHeld';
 /// "not a duplicate". `ScoringService.resolveScoringResume` is the one place
 /// that builds it.
 typedef ScoringResume = ({Map<String, ScoringCheckpoint> checkpoints, List<Map<String, dynamic>> tail});
+
+/// What a batch pass resuming from a checkpoint only the runtime had meets
+/// when the runtime has let it go. Nothing is wrong: the pass folds the log
+/// again, and nothing is reported.
+class ScoringCheckpointMissing implements Exception {
+  ScoringCheckpointMissing(this.scorerKey, this.key);
+
+  final String scorerKey;
+  final String key;
+
+  @override
+  String toString() => 'ScoringCheckpointMissing: $scorerKey no longer holds $key';
+}
 
 /// A `scoring` hook that threw, timed out, or was unreachable — one scorer
 /// failing a pass, never the pass itself. Classified `report` in
@@ -97,6 +114,9 @@ const _candidateResumesKey = 'scoring:candidateResumes';
 /// the contest bench can tell a sample that ran out the clock from an answer.
 const kScoreQsoTimeout = Duration(seconds: 4);
 
+/// How long one call of a rescore (`ScoringHook.scoreQsos`) may take.
+const kScoreQsosTimeout = Duration(seconds: 10);
+
 /// The same for [ExtensionScoring.scoreCandidates] — longer, since it folds
 /// the whole log once and then scores every candidate, where the other scores
 /// one.
@@ -115,14 +135,21 @@ mixin ExtensionScoring {
   /// Ticks whenever the runtime is replaced; see `ExtensionService`.
   ValueNotifier<int> get runtimeGeneration;
 
-  /// The checkpoint the running runtime has said it holds, per
-  /// `scorer|operation` — ONE, the runtime's own shape, so a caller still
-  /// naming the checkpoint before last is sent with its sheet outright rather
-  /// than refused and resent. A request whose checkpoint is here crosses the
-  /// bridge without its sheet — on a long log, most of the request. Emptied
-  /// with the runtime: a new runtime holds nothing, whatever the old one said.
-  final Map<String, String> _heldCheckpoints = {};
+  /// The checkpoints the running runtime has said it holds, per
+  /// `scorer|operation`: the one end sheet a harness keeps for an operation,
+  /// or the whole ladder one that manages checkpoints keeps
+  /// (`heldCheckpoints`). A caller still naming a checkpoint the harness has
+  /// let go is sent with its sheet outright rather than refused and resent. A
+  /// request whose checkpoint is here crosses the bridge without its sheet —
+  /// on a long log, most of the request. Emptied with the runtime: a new
+  /// runtime holds nothing, whatever the old one said.
+  final Map<String, Set<String>> _heldCheckpoints = {};
   int _heldGeneration = -1;
+
+  /// The slots whose harness has said which checkpoints it holds, and so
+  /// keeps more than one: a live call sending it a sheet adds to them rather
+  /// than replacing the one.
+  final Set<String> _ladderSlots = {};
 
   /// How many times a scorer has failed inside [scoreCandidates]: what a
   /// caller reads before and after a pass to tell a result that is only the
@@ -131,10 +158,11 @@ mixin ExtensionScoring {
   int get candidateScorerFailures => _candidateScorerFailures;
   int _candidateScorerFailures = 0;
 
-  Map<String, String> get _held {
+  Map<String, Set<String>> get _held {
     final generation = runtimeGeneration.value;
     if (generation != _heldGeneration) {
       _heldCheckpoints.clear();
+      _ladderSlots.clear();
       _heldGeneration = generation;
     }
     return _heldCheckpoints;
@@ -142,19 +170,74 @@ mixin ExtensionScoring {
 
   static String _heldSlot(String scorerKey, Map<String, dynamic> args) => '$scorerKey|${(args['operation'] as Map?)?['uuid'] ?? ''}';
 
+  /// The operations other than [keep] the running runtime holds checkpoints
+  /// for, with the scorers that hold them.
+  Map<String, Set<String>> heldElsewhere(String keep) {
+    final held = <String, Set<String>>{};
+    for (final slot in _held.keys) {
+      final at = slot.indexOf('|');
+      final operationUuid = slot.substring(at + 1);
+      if (operationUuid != keep) (held[operationUuid] ??= {}).add(slot.substring(0, at));
+    }
+    return held;
+  }
+
+  /// Has [scorerKey] let go of every checkpoint it holds for the operation
+  /// [operation] describes: a pass over no contacts that names one
+  /// checkpoint, a blank sheet, and keeps no other. Asked of a harness from
+  /// before checkpoints, it changes nothing. A failure is only logged: the
+  /// harness then keeps them until its own bound on operations lets them go.
+  /// A timeout is not one: the call still runs once the engine reaches it.
+  Future<void> releaseCheckpoints(String scorerKey, Map<String, dynamic> operation) async {
+    final host = this.host;
+    if (host == null) return;
+    final slot = _heldSlot(scorerKey, {'operation': operation});
+    try {
+      await host.invoke(
+        Hooks.scoringScoreQsos,
+        key: scorerKey,
+        args: {'operation': operation, 'qsos': const <Object>[], 'checkpointKey': 'released', 'keepCheckpoints': const <String>[], 'omitScoresheet': true},
+        timeout: kScoreQsosTimeout,
+      );
+    } on ExtensionHostException catch (e) {
+      debugPrint('[scoring] $scorerKey did not confirm letting go of ${operation['uuid']}: ${e.message}');
+    }
+    _held.remove(slot);
+    _ladderSlots.remove(slot);
+  }
+
+  /// Has the runtime let go of every operation's log copy but [keep]'s.
+  Future<void> releaseLogCopies({required String keep}) async {
+    final host = this.host;
+    if (host == null) return;
+    try {
+      await host.invoke(Hooks.runtimeReleaseLogCopies, key: 'kernel', args: {'keep': keep}, timeout: kScoreQsosTimeout);
+    } on ExtensionHostException catch (e) {
+      debugPrint('[scoring] the runtime did not confirm letting go of its log copies: ${e.message}');
+    }
+  }
+
+  /// Whether the running runtime has said [scorerKey] holds the checkpoint
+  /// named [key] for [operationUuid] — what a checkpoint whose sheet the app
+  /// does not have needs before it can be resumed from.
+  bool holdsCheckpoint(String scorerKey, String operationUuid, String key) => _held['$scorerKey|$operationUuid']?.contains(key) ?? false;
+
   /// Invokes a scoring method whose request may resume from a checkpoint.
-  /// [args] carries the checkpoint in full (`resumeKey`, `resumeFrom`,
-  /// `resumeDay`); the sheet is left out when the runtime holds the key, and
-  /// sent once more when the runtime answers that it does not — a restart
-  /// the generation did not see, or one operation more than it keeps. On
-  /// success a held answer records what the runtime now holds: the checkpoint
-  /// a batch pass produced (`checkpointKey`), or the one a live call named. A
-  /// harness without the cache never says so, and keeps receiving the sheet.
+  /// [args] carries the checkpoint (`resumeKey`, `resumeFrom` when the app
+  /// has the sheet, `resumeDay`); the sheet is left out when the runtime
+  /// holds the key. When the runtime answers that it does not — a restart
+  /// the generation did not see, or one operation more than it keeps — the
+  /// sheet is sent once more, or without one a live call folds cold, and a
+  /// batch pass fails with [ScoringCheckpointMissing] for its caller to fold
+  /// the log again. On success a held answer records what the runtime now
+  /// holds: the checkpoints a batch pass says it keeps, or the one it
+  /// produced (`checkpointKey`), or the one a live call named. A harness
+  /// without the cache never says so, and keeps receiving the sheet.
   Future<dynamic> _invokeResumable(ExtensionHost host, String scorerKey, HookRef hook, Map<String, dynamic> args, {required Duration timeout}) async {
     final generation = runtimeGeneration.value;
     final slot = _heldSlot(scorerKey, args);
     final resumeKey = args['resumeKey'];
-    final named = resumeKey is String && _held[slot] == resumeKey
+    final named = resumeKey is String && (_held[slot]?.contains(resumeKey) ?? false)
         ? ({...args}
             ..remove('resumeFrom')
             ..remove('resumeDay'))
@@ -163,24 +246,54 @@ mixin ExtensionScoring {
     try {
       result = await host.invoke(hook, key: scorerKey, args: named, timeout: timeout);
     } on ExtensionHostException catch (e) {
-      if (identical(named, args) || !e.message.startsWith(kResumeMissing)) rethrow;
+      if (resumeKey is! String || !e.message.startsWith(kResumeMissing)) rethrow;
+      _held[slot]?.remove(resumeKey);
+      final Map<String, dynamic> again;
+      if (args.containsKey('resumeFrom') && !identical(named, args)) {
+        again = args;
+      } else if (args.containsKey('resumeFrom')) {
+        rethrow;
+      } else if (hook == Hooks.scoringScoreQsos) {
+        // A tail without the sheet it continues is no pass at all.
+        throw ScoringCheckpointMissing(scorerKey, resumeKey);
+      } else {
+        // The live paths read the log for themselves without a checkpoint,
+        // and the tail is then part of what they read.
+        again = {...args}
+          ..remove('resumeKey')
+          ..remove('resumeDay')
+          ..remove('qsos');
+      }
       // Visible on purpose: a runtime and a host that keep disagreeing would
       // pay this double round trip on every keystroke, silently otherwise.
-      debugPrint('[scoring] the runtime no longer holds $resumeKey for $scorerKey — sending the checkpoint again');
-      _held.remove(slot);
+      debugPrint(
+        '[scoring] the runtime no longer holds $resumeKey for $scorerKey — ${identical(again, args) ? 'sending the checkpoint again' : 'folding the log'}',
+      );
       try {
-        result = await host.invoke(hook, key: scorerKey, args: args, timeout: timeout);
-      } on ExtensionHostException catch (again) {
+        result = await host.invoke(hook, key: scorerKey, args: again, timeout: timeout);
+      } on ExtensionHostException catch (retry) {
         // A runtime refusing the sheet it was just handed is the harness's
         // bug, not the scorer's; the report has to say which.
-        throw ExtensionHostException('the resend after $kResumeMissing failed: ${again.message}');
+        throw ExtensionHostException('the resend after $kResumeMissing failed: ${retry.message}');
       }
+      if (!identical(again, args)) return result;
     }
-    if (result is Map && (result['checkpointHeld'] == true || result[kCheckpointHeldKey] == true)) {
+    // Not for a runtime that is already gone: the answer would be filed
+    // against its successor.
+    if (result is! Map || runtimeGeneration.value != generation) return result;
+    final listed = result['heldCheckpoints'];
+    if (hook == Hooks.scoringScoreQsos && listed is List) {
+      _ladderSlots.add(slot);
+      _held[slot] = listed.whereType<String>().toSet();
+    } else if (result['checkpointHeld'] == true || result[kCheckpointHeldKey] == true) {
       final key = hook == Hooks.scoringScoreQsos ? args['checkpointKey'] : resumeKey;
-      // Not for a runtime that is already gone: the answer would be filed
-      // against its successor.
-      if (key is String && runtimeGeneration.value == generation) _held[slot] = key;
+      if (key is String) {
+        if (_ladderSlots.contains(slot)) {
+          (_held[slot] ??= {}).add(key);
+        } else {
+          _held[slot] = {key};
+        }
+      }
     }
     return result;
   }
@@ -188,14 +301,17 @@ mixin ExtensionScoring {
   /// One scorer's batched pass over an operation's QSOs. [resumeFrom] hands back
   /// that scorer's cached end-of-log scoresheet so only [qsos] — a tail — needs
   /// replaying; omit it for a full pass.
-  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args}) async {
+  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args, Duration timeout = kScoreQsosTimeout}) async {
     final host = this.host;
     if (host == null) return null;
     try {
-      final result = await _invokeResumable(host, scorerKey, Hooks.scoringScoreQsos, args, timeout: const Duration(seconds: 10));
+      final result = await _invokeResumable(host, scorerKey, Hooks.scoringScoreQsos, args, timeout: timeout);
       if (result is! Map) return null;
       ErrorReportingService.recordSuccess(_scorerFailureKey(scorerKey, Hooks.scoringScoreQsos.method));
       return result.cast<String, dynamic>();
+    } on ScoringCheckpointMissing {
+      // No defect anywhere: the caller folds the log again.
+      return null;
     } catch (e, stackTrace) {
       // One contest's scorer blowing up must not cost the operation its core
       // scoring, so failures are per-scorer.

@@ -388,32 +388,111 @@ fast-path, never truth**:
 - Cached values render immediately so list scroll never waits on the JS runtime
   (today's property, `scoring_service.dart:4-9`), then are replaced when the
   fresh pass lands.
-- Within a session the incremental path applies: an append replays only the
-  appended contacts onto the cached end-scoresheet, and so does the live
-  call-info check and the spots board (`resolveScoringResume` in
+- Within a session the incremental path applies: a pass replays only the
+  contacts after the newest checkpoint that still describes the log, and so do
+  the live call-info check and the spots board (`resolveScoringResume` in
   `scoring_service.dart` is the one rule for all three; the live two reach it
-  through `ScoringService.liveResumeFor`, which applies the guard below). A mid-log edit, a
-  delete, or a change to the operation folds the whole log again — a
-  checkpoint cannot un-fold a contact.
-- The checkpoint stays in the runtime once it is there. The pass that produces
-  it names it (`checkpointKey`, from the checkpoint's stamp) and the harness
-  holds the end sheet under that name, so the live paths and the next append
-  send the name (`resumeKey`) rather than the sheet — on a long log, most of
-  the request. `ExtensionScoring` keeps track of what the running runtime has
-  said it holds, forgets it all when the runtime's generation ticks, and
-  answers a `resume-missing` refusal by sending the sheet once more
-  (docs/extensions/scoring.md, the scoring section, is the wire contract).
+  through `ScoringService.liveResumeFor`, which applies the guard below). A
+  checkpoint is stamped with the last contact it folded: it describes the log
+  while the contacts up to that one still digest to the value it recorded, and
+  every row after it is a contact that sorts after it. A checkpoint cannot
+  un-fold a contact, so an edit, a delete, or a contact synced in before that
+  one needs an earlier checkpoint; a change to the operation, or an event row
+  after it, needs a full pass.
+- Nearly every change lands among the last few contacts — the lookup written
+  back onto the one just logged, a peer's contact synced in a moment behind
+  ours — so a pass keeps a **ladder** of earlier checkpoints, not only the end
+  (`scoring_ladder.dart`). `ladderKeep` decides which: the first in each of
+  the two newest stretches of 10 and of 1,000 contacts, so an edit replays
+  about as far as it lies back from the end, and the first in every stretch of
+  40,000, so an edit far back still skips most of a long log. A full pass in
+  chunks seeds them at its boundaries, which fall every chunk and where each
+  near stretch opens; logging grows them as the end moves on. A tail longer
+  than a chunk goes as a full pass, in chunks: as one call it would risk the
+  timeout chunks stay inside, and leave no rung near the end. Each kept
+  checkpoint costs the runtime a copy of its sheet, and the sheets grow with
+  the log, so the far ones have a budget of two end sheets' worth of
+  contacts; past it the newest far rung goes, being the one the near rungs
+  still cover. The end a pass resumes from is kept only when it opens a
+  stretch, about one pass in ten — kept every time, it would be copied on
+  every pass.
+- The checkpoints live in the runtime, not the database. The pass that
+  produces one names it (`checkpointKey`, from its stamp) and the harness
+  holds it under that name; a pass names the ones it wants kept
+  (`keepCheckpoints`) and the harness lets the rest go and says which it holds
+  (`heldCheckpoints`). Holding the end, it sends no sheet back
+  (`omitScoresheet`) — at 120,000 contacts the sheet is most of the reply, and
+  writing it into `local_data` cost each pass over 100 ms. Passes and the live
+  paths send the name (`resumeKey`), not the sheet. `ExtensionScoring` keeps
+  track of what the running runtime has said it holds, forgets it all when the
+  runtime's generation ticks, and answers a `resume-missing` refusal by
+  sending the sheet once more when it has it; a checkpoint only the runtime
+  held is gone, so the pass folds the whole log and a live call reads the log
+  cold (docs/extensions/scoring.md, the scoring section, is the wire
+  contract). A harness built before the ladder ignores `keepCheckpoints` and
+  `omitScoresheet` and returns its sheet; the app keeps those sheets itself,
+  in the ladder, and sends them when the name finds nothing.
+- The runtime keeps the log copy of the last three operations read and each
+  scorer's checkpoints for the last four, so a return to one resumes. Beside
+  a very large operation's (`kVeryLargeOperation`, 50,000 contacts) another's
+  outgrow the engine's memory ceiling: with 120,000 contacts opened after a
+  32,000-contact operation and both kept, every pass and live call runs out
+  of memory, and each failed append falls back to a full pass that runs out
+  again. So opening
+  or leaving one (`ScoringService.operationOpened`) lets go of every other
+  operation: the kernel drops their log copies (`releaseLogCopies` on its
+  `runtime` hook), each scorer holding checkpoints for one is sent a pass over
+  no contacts that keeps none, and the app forgets their ladders. Reopened,
+  such an operation is folded as a fresh runtime folds it, its live paths
+  holding for that first pass. Only after every pass over another operation
+  has ended: let go mid-pass, its next chunk has nothing to resume from, and
+  that scorer is missing from the whole pass. The open operation's own
+  passes wait for the release, since a harness files each operation it lets
+  go of as its newest and keeps only a few: a checkpoint filed before the
+  release would be the one it drops. The release stops at any operation
+  opened meanwhile. Between smaller operations nothing is let go of.
+- A pass resuming from the end folds onto it in place and lets it go, so a
+  live call asked while a pass is queued would name an end the runtime is
+  about to drop, and fold the log cold. The live paths ask after the queued
+  passes instead (`ScoringService.liveResumeAfterPasses`): the engine runs
+  one call at a time, so the wait costs them nothing they would not wait
+  there anyway. The wait is capped (`kLiveResumeWait`, a second): Enter on a
+  call with no verdict yet waits on its live call, and a full pass runs for
+  seconds. A pass still running when the wait runs out holds the live call:
+  it would name an end that pass drops, and fold the log cold — seconds of
+  engine time on a long log, on every keystroke, with the pass queued
+  behind. So does the first pass over a log longer than a chunk, from before
+  it starts: with nothing yet to resume from, every scorer would fold the
+  whole log cold beside it, and at 100,000 contacts the cold folds outgrow
+  the engine's memory ceiling, the pass fails, and starts over. A held call
+  asks the scorers nothing — not the pills, not an extension's candidates,
+  not the spots board, which meanwhile goes on with its lookups and chase
+  judgements — and each asks again once a pass has ended
+  (`ScoringService.passesEnded`): the pills of the call being typed among
+  them, which nothing the operator does next would bring back.
+- A pass runs because the Operation View's stream of the log emitted, and
+  takes the log from that stream (`QsosRepository.currentForOperation`)
+  rather than reading it again: at 120,000 contacts the read is most of a
+  second, and the replay after it a tenth of that. Only while the stream has
+  folded in every write the repository has made; otherwise it reads.
 - A scorer the spots board selects only through a spot's reference type —
   SOTA on a POTA hunter's board — is not one the operation's passes run, so it
-  has no checkpoint in `local_data`. `ScoringService.candidateResumesFor`
+  has no checkpoint in the operation's ladder. `ScoringService.candidateResumesFor`
   gives it one of its own, in memory for the operation the board shows: a
-  batch pass builds it (its verdicts thrown away), a logged contact is replayed
+  batch pass builds it (its verdicts thrown away; in chunks, as a rescore's,
+  on a log longer than one, since as one call its answer carries a verdict
+  for every contact, which on a long log alone runs the engine out of
+  memory), a logged contact is replayed
   onto it once, and a refresh over an unchanged log replays nothing; the same
   `resolveScoringResume` rule decides when it may be used, and it is dropped
   with the runtime. Never written to the operation, so these scorers never
   reach its score summaries or another device. Without it, each such scorer
   reads and folds the whole log on every spots refresh and every logged
   contact, which on a long log holds the extension engine for most of a second.
+  A scorer is the operation's own once a pass has written its entry, and the
+  check reads the operation afresh: the board's copy can predate that pass,
+  and a fold for an operation's own scorer names no rungs to keep, so the
+  runtime lets go of its whole ladder.
 
 `ScoringService` owns that invariant: it resumes from a cached checkpoint — in
 a pass, and for the live paths through `liveResumeFor` — only for an
@@ -422,11 +501,12 @@ only while the host that folded it is still the one answering (a new
 runtime answers hooks before its generation ticks), and forgets every such
 operation when the extension runtime's generation ticks (an extension
 installed, updated or switched off). The Operation View rescores on that
-tick, so the live paths fold cold only until the new runtime's first pass. The checkpoints
-themselves live in `local_data`, device-local and never synced, so a
-checkpoint written by a scorer that no longer exists or no longer agrees is
+tick, and on a long log the live paths hold until that first pass ends. The checkpoints
+themselves live only in memory, dropped with the runtime that folded them, so
+a checkpoint written by a scorer that no longer exists or no longer agrees is
 simply never resumed from — there is no checkpoint versioning story to
-build. The tempting shortcut — "don't rescore what we already scored" from
+build. `local_data.scoring` keeps only the day sections and the operation
+summary, which the views read. The tempting shortcut — "don't rescore what we already scored" from
 the cache alone — would silently reintroduce stale scores after an extension
 update, with no error.
 
@@ -832,8 +912,9 @@ key, and `summarizeScore` computing `points × mults.size` — a near-mechanical
 lift of its existing `scoringForQSO`/`accumulate`/`summarize`.
 
 **Caching / incremental rescore.** The core checkpoints the serialized
-scoresheet at **day-section boundaries** (HaLo already sections by day), stored
-next to the summary in `local_data.scoring`:
+scoresheet at **day-section boundaries** (HaLo already sections by day). What is
+built is a ladder of checkpoints held in the extension runtime, by position in
+the log rather than by day (§5.1.2):
 - **Append at end** (logging a QSO — the hot path): restore the cached
   end-scoresheet, `scoreQso` the new QSO(s), update the summary. `O(new QSOs)`,
   **no whole-log read**.

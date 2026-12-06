@@ -256,8 +256,20 @@ class CallLookupModel extends ChangeNotifier with PanelModel {
 
   // ---- Lifecycle ----
 
+  /// Scores the call at the cursor again whenever [requests] notifies
+  /// (`LookupHooks.rescoreRequests`), in place of whatever it listened to
+  /// before.
+  void listenForRescores(Listenable? requests) {
+    if (identical(requests, _rescoreRequests)) return;
+    _rescoreRequests?.removeListener(scheduleScore);
+    _rescoreRequests = requests?..addListener(scheduleScore);
+  }
+
+  Listenable? _rescoreRequests;
+
   @override
   void dispose() {
+    listenForRescores(null);
     _lookupDebounce?.cancel();
     _entriesDebounce?.cancel();
     _scoreDebounce?.cancel();

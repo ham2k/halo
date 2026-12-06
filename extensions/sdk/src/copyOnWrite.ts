@@ -37,8 +37,16 @@ export function copyOnWrite<T>(base: T): T {
 }
 
 /// [value] itself, or a shallow copy when it is frozen — see the header.
+///
+/// Extensible first: a frozen object never is, and an engine answers that in
+/// one step, where an unpatched QuickJS-ng answers `isFrozen` by listing every
+/// key first — through a view's `ownKeys`, then checking that list for
+/// duplicates key by key. On the spots board every candidate is a view over
+/// the end sheet's view, so asked first, each worked-call map a scorer reads
+/// would cost a pass quadratic in the log: about 120 ms per candidate at
+/// 32,000 contacts.
 function wrappable<T extends object>(value: T): T {
-  if (!Object.isFrozen(value)) return value
+  if (Object.isExtensible(value) || !Object.isFrozen(value)) return value
   return (Array.isArray(value) ? [...value] : { ...value }) as T
 }
 

@@ -49,6 +49,11 @@ const DAY_IN_MILLIS = 1000 * 60 * 60 * 24
 /// a history.
 const HELD_CHECKPOINTS = 4
 
+/// How many checkpoints one operation keeps when the host manages them
+/// (`keepCheckpoints`), whatever it asks for: each is the size of the log's
+/// worked-call map.
+const HELD_PER_OPERATION = 12
+
 /// The error a live call gets when it names a checkpoint this runtime does not
 /// hold — a restart, or one more operation than it keeps. The host answers by
 /// sending the checkpoint itself; nothing else should ever read it.
@@ -151,18 +156,42 @@ export function contestScorer<S extends Scoresheet = Scoresheet>(
   const scope: ScoringScope = options.scope ?? "always"
   const scopedRefTypes = typeof scope === "object" && Array.isArray(scope.refTypes) ? scope.refTypes : undefined
 
-  /// The checkpoints this runtime holds, one per operation, most recent last.
-  /// A batch pass files its end sheet under the `checkpointKey` the host gave
-  /// it, and a `resumeFrom` that arrives with a `resumeKey` is filed the same
-  /// way — after which a live call names the checkpoint instead of shipping
-  /// it, which on a long log is most of the call. A held sheet is never
-  /// mutated: the batch pass copies it and the live paths view it.
-  const held = new Map<string, Checkpoint<S>>()
+  /// The checkpoints this runtime holds, by operation (most recent last) and
+  /// by name. A batch pass files its end sheet under the `checkpointKey` the
+  /// host gave it, and a `resumeFrom` that arrives with a `resumeKey` is filed
+  /// the same way — after which a call names the checkpoint instead of
+  /// shipping it, which on a long log is most of the call.
+  ///
+  /// One per operation unless the host manages them: a batch pass that says
+  /// which to keep (`keepCheckpoints`) keeps those beside its end sheet, the
+  /// earlier points of the log an edit refolds from. A held sheet is never
+  /// mutated, with one exception that is not one: a batch pass resuming from
+  /// a checkpoint the host did not ask to keep takes it out of the cache and
+  /// folds onto it in place, which saves copying the whole sheet per pass.
+  const held = new Map<string, Map<string, Checkpoint<S>>>()
 
-  function hold(operationUuid: string, key: string, sheet: S, day: number | undefined): void {
+  /// The operations whose checkpoints the host has said it manages.
+  const managed = new Set<string>()
+
+  function heldFor(operationUuid: string): Map<string, Checkpoint<S>> {
+    let entries = held.get(operationUuid)
+    if (entries === undefined) entries = new Map()
     held.delete(operationUuid)
-    held.set(operationUuid, { key, sheet, day })
+    held.set(operationUuid, entries)
     while (held.size > HELD_CHECKPOINTS) held.delete(held.keys().next().value as string)
+    return entries
+  }
+
+  /// Files [sheet] under [key]. [keep] names the other checkpoints of the
+  /// operation to keep beside it; without it the operation keeps this one
+  /// alone, as a harness that predates the ladder does.
+  function hold(operationUuid: string, key: string, sheet: S, day: number | undefined, keep?: ReadonlySet<string>): void {
+    const entries = heldFor(operationUuid)
+    if (keep === undefined) entries.clear()
+    else for (const name of [...entries.keys()]) if (!keep.has(name)) entries.delete(name)
+    entries.delete(key)
+    entries.set(key, { key, sheet, day })
+    while (entries.size > HELD_PER_OPERATION) entries.delete(entries.keys().next().value as string)
   }
 
   /// The checkpoint a request resumes from, or undefined for a cold fold. A
@@ -181,12 +210,15 @@ export function contestScorer<S extends Scoresheet = Scoresheet>(
     if (args.resumeFrom !== undefined) {
       const day = typeof args.resumeDay === "number" ? args.resumeDay : undefined
       const sheet = args.resumeFrom as S
-      if (key !== undefined) hold(operationUuid, key, sheet, day)
+      // Beside what the operation already holds when the host manages its
+      // checkpoints: a live call sending an earlier one must not cost it the
+      // rest.
+      if (key !== undefined) hold(operationUuid, key, sheet, day, managed.has(operationUuid) ? new Set(held.get(operationUuid)?.keys()) : undefined)
       return { key: key ?? "", sheet, day }
     }
     if (key === undefined) return undefined
-    const entry = held.get(operationUuid)
-    if (entry === undefined || entry.key !== key) throw new Error(`${RESUME_MISSING}: ${key}`)
+    const entry = held.get(operationUuid)?.get(key)
+    if (entry === undefined) throw new Error(`${RESUME_MISSING}: ${key}`)
     return entry
   }
 
@@ -315,11 +347,22 @@ export function contestScorer<S extends Scoresheet = Scoresheet>(
 
     async scoreQsos(args: ScoreQsosRequest, ctx: HookContext): Promise<ScoreQsosResult> {
       const qsos = chronological(args.qsos)
-      // A checkpoint means `qsos` is only the tail to replay onto a COPY of
-      // it — this fold mutates, and the held sheet must survive; without one
-      // this is a full pass from a blank scoresheet.
+      const operationUuid = operationUuidOf(args.operation)
+      const keep = Array.isArray(args.keepCheckpoints) ? new Set(args.keepCheckpoints.filter((name): name is string => typeof name === "string")) : undefined
+      if (keep !== undefined) managed.add(operationUuid)
+      // A checkpoint means `qsos` is only the tail to replay onto it. This
+      // fold mutates, so a checkpoint that stays held is copied first; one
+      // the host has not asked to keep is taken out of the cache and folded
+      // onto as it is, which spares a copy of the whole sheet per pass and
+      // leaves nothing half-folded behind if the fold throws. Without a
+      // checkpoint this is a full pass from a blank scoresheet.
       const resumed = resolveCheckpoint(args)
-      const start = resumed !== undefined ? copySheet(resumed.sheet) : scorer.startScoresheet({ operation: args.operation, ref: args.ref }, ctx)
+      let start: S
+      if (resumed === undefined) start = scorer.startScoresheet({ operation: args.operation, ref: args.ref }, ctx)
+      else if (keep !== undefined && !keep.has(resumed.key)) {
+        held.get(operationUuid)?.delete(resumed.key)
+        start = resumed.sheet
+      } else start = copySheet(resumed.sheet)
 
       const qsoScores: Record<string, QsoScoreVerdict> = {}
       const daySections: DayScoreSummary[] = []
@@ -351,15 +394,19 @@ export function contestScorer<S extends Scoresheet = Scoresheet>(
       // can then name it rather than send it back. Held as is — nothing here
       // touches it again, and the host gets its own serialized copy.
       const checkpointHeld = typeof args.checkpointKey === "string"
-      if (checkpointHeld) hold(operationUuidOf(args.operation), args.checkpointKey as string, end, endDay)
+      if (checkpointHeld) hold(operationUuid, args.checkpointKey as string, end, endDay, keep)
+      // The sheet stays here when the host says it will name it rather than
+      // read it: serialized, a long log's sheet is most of the answer.
+      const omitted = checkpointHeld && args.omitScoresheet === true
 
       return {
         qsoScores,
         daySections,
         operationSummary: scorer.summarizeScore({ scoresheet: end, operation: args.operation, ref: args.ref, scope: "operation" }, ctx),
-        scoresheet: end as JSONValue,
+        ...(!omitted && { scoresheet: end as JSONValue }),
         ...(endDay !== undefined && { scoresheetDay: endDay }),
         ...(checkpointHeld && { checkpointHeld: true }),
+        ...(keep !== undefined && { heldCheckpoints: [...(held.get(operationUuid)?.keys() ?? [])] }),
       }
     },
 

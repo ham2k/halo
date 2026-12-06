@@ -9,6 +9,7 @@ import 'package:meta/meta.dart';
 
 import '../db/database.dart';
 import '../models/models.dart';
+import '../models/segments.dart';
 import 'qso_log.dart';
 import 'repo_support.dart';
 
@@ -143,6 +144,49 @@ Future<({Set<String> touched, List<Qso> fresh})?> rereadTouched(
   );
 }
 
+/// The running followers, one per operation and view of it — every listener
+/// of that log shares it (see [QsoLogFollower]). An entry leaves when its
+/// last listener cancels.
+@internal
+class QsoLogFollowers {
+  QsoLogFollowers({required this.db, required this.ledger, required this.read});
+
+  final HaLoDatabase db;
+  final QsoWriteLedger ledger;
+
+  /// The whole log, as `QsosRepository.forOperation` reads it.
+  final Future<List<Qso>> Function(String operationUuid, {bool includeDeleted}) read;
+  final _followers = <(String, bool), QsoLogFollower>{};
+
+  Stream<List<Qso>> watch(String operationUuid, {required bool includeDeleted}) {
+    final key = (operationUuid, includeDeleted);
+    return Stream.multi((listener) {
+      var follower = _followers[key];
+      if (follower == null) {
+        late final QsoLogFollower started;
+        started = QsoLogFollower(
+          db: db,
+          ledger: ledger,
+          operationUuid: operationUuid,
+          includeDeleted: includeDeleted,
+          all: () => read(operationUuid, includeDeleted: includeDeleted),
+          onIdle: () => _followers.removeWhere((_, f) => identical(f, started)),
+        );
+        follower = started;
+        // Kept only once it is running: a start that throws must not leave an
+        // entry every later listener attaches to and hears nothing from.
+        follower.start();
+        _followers[key] = follower;
+      }
+      follower.attach(listener);
+    }, isBroadcast: true);
+  }
+
+  /// [QsoLogFollower.settled] of the log without deleted rows, when one is
+  /// followed.
+  QsoLog? settled(String operationUuid) => _followers[(operationUuid, false)]?.settled;
+}
+
 /// An operation's log, followed once for every listener that wants it — the
 /// state behind `QsosRepository.watchForOperation`. [all] reads the whole log
 /// as the repository orders it.
@@ -173,6 +217,14 @@ class QsoLogFollower {
   final _awaiting = <MultiStreamController<List<Qso>>>{};
 
   QsoLog? _current;
+
+  /// The list held now, when it already holds every write the repository has
+  /// recorded: no update waiting, no pass in flight, every footprint folded
+  /// in. Null otherwise — a write whose update has yet to arrive would be
+  /// missing from it. A writer outside the repository leaves no footprint,
+  /// so its write can be missing until its update arrives and the stream
+  /// emits again, as it would be from a read taken just before it.
+  QsoLog? get settled => _updates != null && !_passing && _pending == 0 && _cursor == ledger.end ? _current : null;
 
   /// The ledger position consumed so far.
   int _cursor = 0;
@@ -349,13 +401,16 @@ class QsoLogFollower {
   /// The summary, once something reads one, is carried forward the same way
   /// when it can be: kept through a row replaced with the same facts,
   /// extended by rows that land at the end — a contact logged just now — and
-  /// otherwise left to be folded again on demand.
+  /// otherwise left to be folded again on demand. The segment rows ride
+  /// along unchanged through a patch that touches none of them.
   static QsoLog _patched(QsoLog current, Set<String> touched, List<Qso> fresh) {
     final placing = {for (final qso in fresh) qso.uuid: qso};
     final next = <Qso>[];
     var digest = current.digest;
     var unstamped = current.unstamped;
     var summary = current.knownSummary;
+    var segmentRows = current.knownSegmentRows;
+    if (segmentRows != null && (fresh.any(qsoOpensSegment) || segmentRows.any((qso) => touched.contains(qso.uuid)))) segmentRows = null;
     final appended = <Qso>[];
     void leaves(Qso qso) {
       if (qso.deleted) return;
@@ -401,7 +456,7 @@ class QsoLogFollower {
       next.insert(at, qso);
       joins(qso);
     }
-    return QsoLog(next, digest: digest, unstamped: unstamped, summary: summary?.extendedBy(appended));
+    return QsoLog(next, digest: digest, unstamped: unstamped, summary: summary?.extendedBy(appended), segmentRows: segmentRows);
   }
 
   static bool _startsAfter(Qso a, Qso b) {

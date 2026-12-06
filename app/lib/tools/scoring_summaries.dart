@@ -4,7 +4,10 @@
 // Reading `operations.local_data.scoring`, which is keyed by SCORER
 // (docs/design/contests.md §5.1):
 //
-//   {core: {daySections, operationSummary, scoresheet, scoresheetDay, checkpoint}, cqww: {…}}
+//   {core: {daySections, operationSummary}, cqww: {…}}
+//
+// The scoresheets a pass resumes from are not here: they live in the runtime
+// and in `ScoringService`'s memory, never on the operation.
 //
 // An older cached blob can still hold the flat pre-scorer-keyed shape
 // (`{daySections, operationSummary}` at the top level), so a consumer that

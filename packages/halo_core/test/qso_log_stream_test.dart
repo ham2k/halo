@@ -272,6 +272,57 @@ void main() {
     await agrees('a contact typed in from earlier');
   });
 
+  test('the segment rows ride the patches that touch none of them, and match the log at every step', () async {
+    // Found again per emission, the entry fields would walk a six-figure log
+    // on every rebuild; carried wrong, a break the operator just logged would
+    // never move the entry row to the new segment's activities.
+    final op = await operations.create(stationCall: 'KI2D');
+    Map<String, dynamic> event(String kind, int startAt, String park) => {
+      'startAtMillis': startAt,
+      'band': 'event',
+      'event': {
+        'event': kind,
+        'operation': {
+          'refs': [
+            {'type': 'pota', 'ref': park},
+          ],
+        },
+      },
+    };
+    final a = await qsos.add(op.uuid, contact('A1A', 1000));
+    await qsos.add(op.uuid, event('start', 500, 'US-0001'));
+    final emissions = await follow(op.uuid);
+    List<String> parks(List<Qso> rows) => [for (final row in rows) '${row.event?['operation']?['refs']?[0]?['ref']}'];
+    Future<void> agrees(String step) async {
+      final log = emissions.last as QsoLog;
+      expect(parks(log.segmentRows), parks((await qsos.forOperation(op.uuid)).where(qsoOpensSegment).toList()), reason: step);
+    }
+
+    (emissions.last as QsoLog).segmentRows;
+    await qsos.add(op.uuid, contact('B1B', 2000));
+    await settled(emissions, 2);
+    expect((emissions.last as QsoLog).knownSegmentRows, isNotNull, reason: 'a contact logged now keeps them');
+    await qsos.update(Qso(uuid: a.uuid, operationUuid: op.uuid, data: {...a.data, 'notes': 'edited'}));
+    await settled(emissions, 3);
+    expect((emissions.last as QsoLog).knownSegmentRows, isNotNull, reason: 'an edit of a contact keeps them');
+    await agrees('contacts only');
+
+    final second = await qsos.add(op.uuid, event('break', 3000, 'US-0002'));
+    await settled(emissions, 4);
+    await agrees('a break logged now');
+    expect(SegmentedOperation.from(operation: op.data, qsos: emissions.last).current['refs'], [
+      {'type': 'pota', 'ref': 'US-0002'},
+    ], reason: 'the entry row reads the new segment');
+
+    (emissions.last as QsoLog).segmentRows;
+    await qsos.softDelete(second);
+    await settled(emissions, 5);
+    await agrees('a break deleted');
+    expect(SegmentedOperation.from(operation: op.data, qsos: emissions.last).current['refs'], [
+      {'type': 'pota', 'ref': 'US-0001'},
+    ]);
+  });
+
   test('a soft delete a stream keeps in place is not an edit the summary can keep', () async {
     // The row stays where it was, flagged; carried unchanged, the summary
     // would still count it.
@@ -775,6 +826,71 @@ void main() {
     await settled(emissions, 12);
     check('full read after a stranger');
     expect(emissions.last.map((q) => q.theirCall), ['B1B', 'A1A', 'C1C', 'D1D', 'E1E']);
+  });
+
+  group('the log as it stands', () {
+    // A rescore runs because the log changed, from a listener of that same
+    // log: reading the whole log again there costs most of the pass on a
+    // long one, while the stream already holds it.
+    test('is the list the stream holds, without a read, once every write is folded in', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      await qsos.add(op.uuid, contact('W1AW', 1000));
+      final emissions = await follow(op.uuid);
+      await qsos.add(op.uuid, contact('K1ABC', 2000));
+      await settled(emissions, 2);
+      final before = reads.log;
+
+      final log = await qsos.currentForOperation(op.uuid);
+
+      expect(identical(log, emissions.last), isTrue);
+      expect(reads.log, before);
+    });
+
+    // The trap: a write whose update the stream has yet to hear of. Handed
+    // the held list then, a rescore folds the log without the contact just
+    // logged, and stamps a checkpoint that claims it has.
+    test('is read when a write the repository made has not reached the stream yet', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      await qsos.add(op.uuid, contact('W1AW', 1000));
+      await follow(op.uuid);
+
+      await qsos.add(op.uuid, contact('K1ABC', 2000));
+      final log = await qsos.currentForOperation(op.uuid);
+
+      expect(log.map((q) => q.theirCall), ['W1AW', 'K1ABC']);
+    });
+
+    // A write still inside its transaction has left its footprint, and its
+    // update comes only with the commit: the stream is idle and its list
+    // looks current. Handed out then, it lacks a contact the read — which
+    // waits on the lock — would have.
+    test('is read when a write is still committing', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      await qsos.add(op.uuid, contact('W1AW', 1000));
+      await follow(op.uuid);
+
+      final commit = reads.holdCommit = Completer<void>();
+      final held = qsos.add(op.uuid, contact('K1ABC', 2000));
+      await quiet();
+      final log = qsos.currentForOperation(op.uuid);
+      commit.complete();
+      await held;
+
+      expect((await log).map((q) => q.theirCall), ['W1AW', 'K1ABC']);
+    });
+
+    test('is read when nothing follows the log, or only the view with deleted rows does', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      final gone = await qsos.add(op.uuid, contact('W1AW', 1000));
+      await qsos.add(op.uuid, contact('K1ABC', 2000));
+      await qsos.softDelete(gone);
+      expect((await qsos.currentForOperation(op.uuid)).map((q) => q.theirCall), ['K1ABC']);
+
+      await follow(op.uuid, includeDeleted: true);
+      final before = reads.log;
+      expect((await qsos.currentForOperation(op.uuid)).map((q) => q.theirCall), ['K1ABC'], reason: 'the deleted row is not part of the log');
+      expect(reads.log, before + 1);
+    });
   });
 
   test('an emitted list cannot be written into', () async {

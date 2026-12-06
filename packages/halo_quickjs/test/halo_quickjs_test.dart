@@ -418,6 +418,26 @@ void main() {
     expect(seen, isEmpty, reason: 'every one of them was handled');
   });
 
+  // The local patch to quickjs.c (docs/maintenance.md §1). Upstream lists a
+  // proxy's every key before asking whether it is extensible, and checks the
+  // listing for duplicates pairwise: the extension SDK's copy-on-write views
+  // of a long log's maps then cost a tenth of a second per read. A bump that
+  // drops the patch fails here, where no timing test would notice.
+  test('isFrozen and isSealed ask an extensible object nothing more', () {
+    final r = js.eval('''
+      (() => {
+        let listed = 0
+        const view = new Proxy({ a: 1 }, { ownKeys(t) { listed++; return Reflect.ownKeys(t) } })
+        const answers = [Object.isFrozen(view), Object.isSealed(view)]
+        const frozen = new Proxy(Object.freeze({ a: 1 }), { ownKeys(t) { listed++; return Reflect.ownKeys(t) } })
+        answers.push(Object.isFrozen(frozen), Object.isSealed(Object.seal({ b: 2 })), Object.isFrozen(Object.seal({ b: 2 })))
+        return JSON.stringify({ answers, listed })
+      })()
+    ''');
+    expect(r.ok, isTrue, reason: r.text);
+    expect(r.text, '{"answers":[false,false,true,true,false],"listed":1}', reason: 'only the frozen proxy is listed');
+  });
+
   test('dispose is idempotent and rejects later use', () {
     final one = HaloQuickJs()..onSend((_, _) {});
     one.dispose();

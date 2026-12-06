@@ -5,6 +5,7 @@ import 'dart:collection';
 
 import '../models/models.dart';
 import '../models/operation_lifecycle.dart';
+import '../models/segments.dart';
 
 /// An operation's log as the log stream emits it: the rows, oldest first, and
 /// the digest of the ones that are not deleted — every uuid with its stamp,
@@ -22,7 +23,7 @@ import '../models/operation_lifecycle.dart';
 class QsoLog extends UnmodifiableListView<Qso> {
   /// [digest], [unstamped] and [summary] are trusted as read: they must
   /// describe exactly [rows], never a list they were carried over from.
-  QsoLog(super.rows, {required this.digest, required this.unstamped, this._summary});
+  QsoLog(super.rows, {required this.digest, required this.unstamped, this._summary, this._segmentRows});
 
   QsoLogSummary? _summary;
 
@@ -36,6 +37,18 @@ class QsoLog extends UnmodifiableListView<Qso> {
   /// the stream carries a summary forward only once one is being read, so a
   /// log nobody shows statistics for never pays for one.
   QsoLogSummary? get knownSummary => _summary;
+
+  List<Qso>? _segmentRows;
+
+  /// The rows a segment starts at ([qsoOpensSegment]), in log order: what
+  /// `SegmentedOperation.from` folds, read here in one step. Found the first
+  /// time something asks, then carried forward by the stream through every
+  /// patch that touches none of them ([knownSegmentRows]).
+  List<Qso> get segmentRows => _segmentRows ??= List.unmodifiable(where(qsoOpensSegment));
+
+  /// [segmentRows] when something has already asked for them, and null
+  /// otherwise.
+  List<Qso>? get knownSegmentRows => _segmentRows;
 
   /// [qsoLogDigestOf] over the rows that are not deleted.
   final int digest;

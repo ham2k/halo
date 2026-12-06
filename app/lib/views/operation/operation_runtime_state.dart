@@ -59,6 +59,8 @@ class OperationRuntimeState extends ChangeNotifier {
     required this.currentOperation,
     required this.controlsOperation,
     this.rescoreDelay = const Duration(milliseconds: 750),
+    this.rescoreSettleWait = const Duration(seconds: 5),
+    this.lookupsSettling,
   });
 
   final HaLoServices services;
@@ -79,6 +81,20 @@ class OperationRuntimeState extends ChangeNotifier {
 
   /// How long the log has to sit still before a rescore runs.
   final Duration rescoreDelay;
+
+  /// The longest a rescore waits for the lookups of contacts just logged to
+  /// be written back to them — see [_rescore].
+  final Duration rescoreSettleWait;
+
+  /// How often a rescore waiting on lookups asks whether they have landed.
+  static const _settlePoll = Duration(milliseconds: 100);
+
+  /// Whether an operation's contacts have lookups about to be written back
+  /// ([LookupQueueService.settlingIn], unless a test says otherwise).
+  final bool Function(String operationUuid)? lookupsSettling;
+
+  /// When the pending rescore started waiting on lookups ([_rescore]).
+  int? _settleWaitFrom;
 
   bool _disposed = false;
 
@@ -188,6 +204,9 @@ class OperationRuntimeState extends ChangeNotifier {
   Future<void> _start(Operation operation) async {
     await services.extensions.start();
     if (_disposed) return;
+    final opened = currentOperation() ?? operation;
+    // Chasing has no stored operation of its own to open.
+    if (opened.uuid.isNotEmpty) unawaited(services.scoring.operationOpened(opened));
     // Each read afresh where it is used, never the `operation` parameter:
     // boot (the await above) and the fetch below can each take long enough
     // for the operator to add a ref or change the station call, and whatever
@@ -307,14 +326,39 @@ class OperationRuntimeState extends ChangeNotifier {
     final fingerprint = '${currentOperation()?.updatedAtMillis}|${logFingerprintFor(_latestQsos)}';
     if (fingerprint == _lastScoredFingerprint) return;
     _rescoreDebounce?.cancel();
-    _rescoreDebounce = Timer(rescoreDelay, () async {
-      final operation = currentOperation();
-      if (operation == null || services.extensions.host == null) {
-        return; // not ready — retried on the next change, or when the runtime comes up
+    _rescoreDebounce = Timer(rescoreDelay, () => _rescore(fingerprint));
+  }
+
+  /// The rescore [scheduleRescore] debounced, of the log [fingerprint] names.
+  ///
+  /// A contact just logged gets its callbook lookup written back to it a
+  /// moment later. Folded before that write, it is a contact the checkpoint
+  /// already holds that then changes, and the next pass folds the whole log
+  /// again; folded after it, it is one more contact replayed onto the
+  /// checkpoint. So the pass waits while the operation has lookups about to
+  /// land, asking again every [_settlePoll]: a write re-emits the log, which
+  /// schedules it again, but a lookup that writes nothing — the same answer
+  /// it stored before, or none — emits nothing, and only asking again ends
+  /// that wait. The wait is capped at [rescoreSettleWait], so a slow lookup
+  /// costs that whole-log pass rather than holding the scores back.
+  Future<void> _rescore(String fingerprint) async {
+    final operation = currentOperation();
+    if (operation == null || services.extensions.host == null) {
+      // Left set, the wait's start would cut short the next one.
+      _settleWaitFrom = null;
+      return; // not ready — retried on the next change, or when the runtime comes up
+    }
+    if ((lookupsSettling ?? services.lookupQueue.settlingIn)(operation.uuid)) {
+      final now = realNowMillis();
+      final left = rescoreSettleWait.inMilliseconds - (now - (_settleWaitFrom ??= now));
+      if (left > 0) {
+        _rescoreDebounce = Timer(Duration(milliseconds: left < _settlePoll.inMilliseconds ? left : _settlePoll.inMilliseconds), () => _rescore(fingerprint));
+        return;
       }
-      _lastScoredFingerprint = fingerprint;
-      await services.scoring.rescoreOperation(operation);
-    });
+    }
+    _settleWaitFrom = null;
+    _lastScoredFingerprint = fingerprint;
+    await services.scoring.rescoreOperation(operation);
   }
 
   @override

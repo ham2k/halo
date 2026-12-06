@@ -61,6 +61,19 @@ re-entrancy). Read the upstream changelog for signature changes first;
 quickjs-ng has made deliberate breaking changes to the classic Bellard API,
 so a clean compile is necessary but not sufficient.
 
+**Local patches** — a bump replaces `quickjs.c` and drops them, so re-apply
+each one unless the new tag has made the same change upstream; each is marked
+`HaLo patch` in the source and has a test that fails without it:
+
+- `js_object_isSealed` (`Object.isSealed`/`isFrozen`) asks whether the object
+  is extensible before listing its keys, as the spec's TestIntegrityLevel
+  orders it. Upstream lists first, and a Proxy's listing is checked for
+  duplicates pairwise — on a 32,000-contact log the extension SDK's
+  copy-on-write views made each spots-board candidate cost ~120 ms, and the
+  engine was busy for seconds per board pass. Test:
+  `isFrozen and isSealed ask an extensible object nothing more`
+  (`halo_quickjs_test.dart`).
+
 **Why this needs a human:** the API surface we bind is small but load-bearing,
 and several invariants live in *our* shim rather than in quickjs — the depth
 gate, the interrupt latch, the entry/exit rules. An upstream change to

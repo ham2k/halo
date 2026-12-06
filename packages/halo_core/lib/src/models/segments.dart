@@ -23,6 +23,7 @@
 
 import 'dart:convert';
 
+import '../repo/qso_log.dart';
 import 'models.dart';
 
 /// What a `start`/`break` row restates about the operation — polo's
@@ -106,6 +107,10 @@ Map<String, dynamic> _callsAsRead(Map<String, dynamic> data) => {
 /// the radio.
 bool eventKindOpensSegment(String? kind) => kind == 'break' || kind == 'start';
 
+/// Whether [qso] is a row a segment starts at: a live `break`/`start` event
+/// row carrying the operation that holds from it on.
+bool qsoOpensSegment(Qso qso) => qso.isEvent && !qso.deleted && eventKindOpensSegment(qso.eventKind) && qso.event?['operation'] is Map<String, dynamic>;
+
 /// One stretch of a log, and the operation that was true for it.
 class OperationSegment {
   /// When this segment takes over. The first segment starts at the dawn of
@@ -141,11 +146,14 @@ class SegmentedOperation {
   /// [qsos] need not be sorted; event rows are ordered by `startAtMillis`
   /// here, because the caller's list may exclude or reorder real QSOs and the
   /// segment boundaries have to be right regardless.
+  ///
+  /// A [QsoLog] names its segment rows itself ([QsoLog.segmentRows]), so the
+  /// panel's rebuilds and every live check read a handful of rows rather
+  /// than walk a log of tens of thousands each time.
   factory SegmentedOperation.from({required Map<String, dynamic> operation, required List<Qso> qsos}) {
     final overrides = [
-      for (final qso in qsos)
-        if (qso.isEvent && !qso.deleted && eventKindOpensSegment(qso.eventKind))
-          if (qso.event?['operation'] case final Map<String, dynamic> override) (at: qso.startAtMillis ?? 0, override: override),
+      for (final qso in qsos is QsoLog ? qsos.segmentRows : qsos.where(qsoOpensSegment))
+        (at: qso.startAtMillis ?? 0, override: qso.event!['operation'] as Map<String, dynamic>),
     ]..sort((a, b) => a.at.compareTo(b.at));
 
     // The base operation covers everything before the first override — and the

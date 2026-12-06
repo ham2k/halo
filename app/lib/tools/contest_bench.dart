@@ -698,11 +698,7 @@ Future<BenchResult> runContestBench({
         if (cold != null && judgesWorkedBefore(cold)) dupeColdAnswered++;
 
         final sw9 = Stopwatch()..start();
-        final resume = resolveScoringResume(
-          scoring: current.localData['scoring'] as Map<String, dynamic>?,
-          operationUpdatedAtMillis: current.updatedAtMillis,
-          qsos: latest,
-        );
+        final resume = scoring.liveResumeFor(current, latest);
         resolveResume.record(sw9.elapsedMicroseconds);
         if (rescorePasses > 0) {
           resumableSamples++;

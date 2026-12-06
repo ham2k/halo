@@ -296,12 +296,14 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
     final qsos = _runtime.latestQsos;
     final scoring = widget.services.scoring;
     final segmented = SegmentedOperation.from(operation: operation.data, qsos: qsos);
+    final (:hold, :resume) = await scoring.liveResumeAfterPasses(operation, qsos);
+    if (hold) return null;
     return widget.services.extensions.scoreCandidates(
       operation: segmented.current,
       operationUuid: operation.uuid,
       candidates: candidates,
       segments: segmented.isSegmented ? segmented.payload : null,
-      resume: scoring.liveResumeFor(operation, qsos),
+      resume: resume,
       resumesFor: (scorers) => scoring.candidateResumesFor(operation, qsos, scorers),
       huntedRefTypes: ((operation.localData['huntedRefTypes'] as List?) ?? const []).whereType<String>().toSet(),
     );

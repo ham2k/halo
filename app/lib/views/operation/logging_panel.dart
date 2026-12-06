@@ -1188,10 +1188,11 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
           // is exactly what they folded plus appended contacts — so the
           // pills resume from a cached sheet instead of re-folding a
           // long log on every keystroke (liveResumeFor says when).
-          final resume = widget.services.scoring.liveResumeFor(widget.operation, widget.qsos, excludeUuid: excludeUuid);
+          final (:hold, :resume) = await widget.services.scoring.liveResumeAfterPasses(widget.operation, widget.qsos, excludeUuid: excludeUuid);
           // Judged alongside the scoring, not after it: each is a crossing
           // into the runtime, and the pills wait for both.
           final judging = _judgeTypedCall(qso);
+          if (hold) return _withChaseNotices(null, await judging);
           final scored = await widget.services.extensions.scoreQso(
             operation: operation,
             qso: qso,
@@ -1202,6 +1203,9 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
           );
           return _withChaseNotices(scored, await judging);
         },
+        // A held score asks again once the pass it held for has ended; one
+        // that was answered resumes from the new end in a millisecond or two.
+        rescoreRequests: widget.services.scoring.passesEnded,
         scoreNoticeLabel: (key) => scoreNoticeLabel(context, key, programs: widget.services.chase.programs),
         workedBefore: (call, {excludingQsoUuid}) => widget.services.qsos.historyStartTimesForCall(call, excludingUuid: excludingQsoUuid),
         workedBeforeLabel: (times) => workedBeforeLabel(context, times),

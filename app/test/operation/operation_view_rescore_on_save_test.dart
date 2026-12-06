@@ -60,13 +60,11 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
-    Future<Object?> stampedOperation() async {
-      final scoring = (await services.operations.get(operation.uuid))!.localData['scoring'] as Map?;
-      return ((scoring?['core'] as Map?)?['checkpoint'] as Map?)?['operationUpdatedAtMillis'];
-    }
+    // A checkpoint resumes only for the operation exactly as it was folded.
+    Future<bool> checkpointFor(Operation as) async => services.scoring.liveResumeFor(as, await services.qsos.forOperation(operation.uuid)) != null;
 
     final before = (await services.operations.get(operation.uuid))!;
-    expect(await stampedOperation(), before.updatedAtMillis, reason: 'the open pass stamps the operation as it stood');
+    expect(await checkpointFor(before), isTrue, reason: 'the open pass stamps the operation as it stood');
 
     // The save moves the operation's stamp; nothing about the log changes.
     final logBefore = await services.qsos.forOperation(operation.uuid);
@@ -83,7 +81,7 @@ void main() {
       logBefore.map((q) => q.updatedAtMillis),
       reason: 'the save must not have restamped the log, or the log alone would explain the rescore',
     );
-    expect(await stampedOperation(), after.updatedAtMillis, reason: 'a checkpoint folded under the old operation must not survive the save');
+    expect(await checkpointFor(after), isTrue, reason: 'a checkpoint folded under the old operation must not survive the save');
 
     // Tear the tree down and drain the services' debounce timers so the
     // binding's pending-timer invariant passes.

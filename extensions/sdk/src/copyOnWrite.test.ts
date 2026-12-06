@@ -164,6 +164,28 @@ test("a sheet holding part of a frozen QSO is viewed like any other, and writes 
   assert.equal(copyOnWrite(Object.freeze({ a: 1 })).a, 1, "a frozen sheet itself is viewed too")
 })
 
+// QuickJS answers `Object.isFrozen` of a proxy by listing all its keys and
+// checking them for duplicates, quadratically — over a view of a long log's
+// worked-call map, a tenth of a second per read. Node asks the cheap question
+// first, so only the call itself shows the cost here.
+test("a view over a view never asks whether an extensible value is frozen", () => {
+  const base = copyOnWrite(sheet())
+  const isFrozen = Object.isFrozen
+  let asked = 0
+  Object.isFrozen = (value: unknown) => {
+    asked += 1
+    return isFrozen(value)
+  }
+  try {
+    const view = copyOnWrite(base)
+    view.workedByCall.W1AW.push("40m|CW")
+    view.bandModes["20m"].SSB += 1
+  } finally {
+    Object.isFrozen = isFrozen
+  }
+  assert.equal(asked, 0)
+})
+
 test("a primitive is handed back as it is", () => {
   assert.equal(copyOnWrite(3), 3)
   assert.equal(copyOnWrite(null), null)

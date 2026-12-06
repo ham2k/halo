@@ -48,7 +48,7 @@ class _FakeExtensions extends ExtensionService {
 
   /// The rescore's pass: a sheet naming the calls it folded.
   @override
-  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args}) async {
+  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args, Duration timeout = kScoreQsosTimeout}) async {
     final sent = await scoredQsos(args, log);
     return {
       'qsoScores': {

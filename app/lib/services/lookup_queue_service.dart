@@ -102,6 +102,25 @@ class LookupQueueService {
 
   final List<_PendingLookup> _queue = [];
   final Set<String> _queuedUuids = {};
+
+  /// The contacts whose lookup is queued or running and not yet written
+  /// back, with their operations — see [settlingIn].
+  final Map<String, String> _unsettled = {};
+
+  /// Whether a contact of [operationUuid] has a lookup this queue is about to
+  /// write back: queued or running, and the app online, since offline the
+  /// queue holds its entries until it is back. A rescore that folds such a
+  /// contact before the write has to fold the whole log again after it
+  /// (`OperationRuntimeState.scheduleRescore`).
+  bool settlingIn(String operationUuid) => !(isOffline?.call() ?? false) && _unsettled.containsValue(operationUuid);
+
+  void _settled(List<String> uuids) {
+    for (final uuid in uuids) {
+      if (!_queuedUuids.contains(uuid)) _unsettled.remove(uuid);
+    }
+    uuids.clear();
+  }
+
   bool _processing = false;
 
   /// Above this many QSOs accepted in one [enqueueAll], the batch shows
@@ -166,6 +185,7 @@ class LookupQueueService {
     }
     final entry = _PendingLookup(qso.uuid, qso.operationUuid)..despiteAssistance = despiteAssistance;
     _queue.add(entry);
+    _unsettled[qso.uuid] = qso.operationUuid;
     return entry;
   }
 
@@ -249,6 +269,9 @@ class LookupQueueService {
 
   Future<void> _drain() async {
     final completed = <_CompletedLookup>[];
+    // Looked up, with or without an answer, and not yet past the write that
+    // follows ([settlingIn]).
+    final looked = <String>[];
     var waitBudget = runtimeWaitBudget;
     try {
       while (_queue.isNotEmpty) {
@@ -279,6 +302,7 @@ class LookupQueueService {
           // rest of the queue — the QSO just keeps whatever data it had.
           debugPrint('[lookup queue] lookup failed for ${entry.qsoUuid}: $e');
         }
+        looked.add(entry.qsoUuid);
         if (entry.showProgress) {
           _batchDone += 1;
           _showProgress();
@@ -287,6 +311,7 @@ class LookupQueueService {
         if (completed.length >= _applyBatchSize || _queue.isEmpty) {
           await _applyResults(completed);
           completed.clear();
+          _settled(looked);
         }
       }
     } finally {
@@ -297,6 +322,7 @@ class LookupQueueService {
           debugPrint('[lookup queue] failed to apply results: $e');
         }
       }
+      _settled(looked);
       _processing = false;
       // Only once nothing tracked is left waiting. A drain can end with a
       // reported batch still outstanding — the offline `break` above holds

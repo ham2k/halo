@@ -129,12 +129,15 @@ prior contact displaces nothing. So:
 **Checkpoints** are the harness's business. A sheet the size of a long log's
 worked-call map crossing the bridge on every keystroke would be most of the
 keystroke's cost, so the app names each checkpoint and the harness keeps the
-end sheet under that name, one per operation, for the last few operations;
-a live call carries the name alone. A name the harness no longer holds is an
-error, never a silent cold fold, and the app answers it by sending the sheet
-once more. A scorer written against the SDK gets all of this without
-knowing it exists; one built on an SDK from before the cache never says it
-holds a checkpoint, and keeps receiving the sheet.
+end sheet under that name, for the last few operations; a live call carries
+the name alone. The app also names a few earlier points of the log to keep
+beside it, so that an edit or a contact synced in late refolds from the
+nearest one rather than from the start, and it reads the end sheet back only
+when it needs it. A name the harness no longer holds is an error, never a
+silent cold fold, and the app answers it by sending the sheet once more or
+by folding the log again. A scorer written against the SDK gets all of this
+without knowing it exists; one built on an SDK from before the cache never
+says it holds a checkpoint, and keeps receiving the sheet.
 
 ### Scoring an activity
 

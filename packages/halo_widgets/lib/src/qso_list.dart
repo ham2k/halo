@@ -26,6 +26,7 @@ import 'icon_resolver.dart';
 import 'mdi_icons.g.dart';
 import 'operation_lifecycle_controls.dart';
 import 'platform_chrome.dart' show condenseToFit;
+import 'qso_list_day_window.dart';
 import 'qso_row_badges.dart';
 import 'resizable_split_view.dart' show PaneSafeArea;
 import 'semantic_id.dart';
@@ -337,8 +338,10 @@ class QsoList extends StatefulWidget {
   State<QsoList> createState() => _QsoListState();
 }
 
-class _QsoListState extends State<QsoList> {
+class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
   final _scrollController = ScrollController();
+  @override
+  ScrollController get dayWindowController => _scrollController;
   int _lastQsoCount = 0;
   bool _wasNearLiveEdge = true;
 
@@ -367,14 +370,10 @@ class _QsoListState extends State<QsoList> {
   /// correction per selection, never a loop of them.
   String? _correctedRevealFor;
 
-  /// The list-wide metrics computed by the last build whose inputs actually
-  /// warranted it, and the key that produced them. Null until first build.
-  _QsoListMetricsKey? _cachedMetricsKey;
-  _QsoListMetrics? _cachedMetrics;
-
-  /// The same for [QsoList.otherQsos], which are sized apart from the log.
-  _QsoListMetricsKey? _cachedOtherMetricsKey;
-  _QsoListMetrics? _cachedOtherMetrics;
+  /// The list-wide metrics of the log, and of [QsoList.otherQsos], which are
+  /// sized apart from it.
+  final _metricsCache = _QsoListMetricsCache();
+  final _otherMetricsCache = _QsoListMetricsCache();
 
   @override
   void didChangeDependencies() {
@@ -461,6 +460,7 @@ class _QsoListState extends State<QsoList> {
     _lastQsoCount = widget.qsos.length;
     _wasNearLiveEdge = true;
     _revealedUuid = widget.highlightedUuid ?? widget.selectedUuid;
+    _scrollController.addListener(followDayWindow);
     WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToLiveEdge());
   }
 
@@ -823,66 +823,44 @@ class _QsoListState extends State<QsoList> {
     // a long log to stutter if redone on every rebuild, including ones this
     // widget's own inputs didn't change (a keystroke elsewhere in the
     // operation view still rebuilds this StreamBuilder subtree). Reused
-    // as-is whenever the last pass's inputs still match.
-    final metricsKey = _QsoListMetricsKey(
-      qsos: qsos,
-      log: widget.log,
-      activityControls: activityControls,
-      ourEntityPrefix: ourEntityPrefix,
-      dxFlags: dxFlags,
-      showQsoNumbers: showQsoNumbers,
-      theme: theme,
-      textScaler: MediaQuery.textScalerOf(context),
+    // as-is whenever the last pass's inputs still match, and the whole log's
+    // part of it whenever only a find's matches changed: see
+    // [_QsoListMetricsCache].
+    final metrics = _metricsCache.of(
+      _QsoListMetricsKey(
+        qsos: qsos,
+        log: widget.log,
+        activityControls: activityControls,
+        ourEntityPrefix: ourEntityPrefix,
+        dxFlags: dxFlags,
+        showQsoNumbers: showQsoNumbers,
+        styles: (mono: mono, monoDim: monoDim, callStyle: callStyle),
+        ambient: DefaultTextStyle.of(context).style,
+        textScaler: MediaQuery.textScalerOf(context),
+      ),
+      context: context,
     );
-    final cachedKey = _cachedMetricsKey;
-    final metrics = cachedKey != null && cachedKey.matches(metricsKey)
-        ? _cachedMetrics!
-        : (_cachedMetrics = _computeMetrics(
-            context: context,
-            qsos: qsos,
-            log: widget.log,
-            activityControls: activityControls,
-            ourEntityPrefix: ourEntityPrefix,
-            dxFlags: dxFlags,
-            showQsoNumbers: showQsoNumbers,
-            mono: mono,
-            monoDim: monoDim,
-            callStyle: callStyle,
-          ));
-    _cachedMetricsKey = metricsKey;
     final numbers = metrics.numbers;
     final dayKeys = metrics.dayKeys;
     final dayGroups = metrics.dayGroups;
 
     // The other contacts' own pass, unnumbered and cached the same way.
-    final otherMetricsKey = _QsoListMetricsKey(
-      qsos: others,
-      log: null,
-      activityControls: activityControls,
-      ourEntityPrefix: ourEntityPrefix,
-      dxFlags: dxFlags,
-      showQsoNumbers: false,
-      theme: theme,
-      textScaler: MediaQuery.textScalerOf(context),
-    );
-    final cachedOtherKey = _cachedOtherMetricsKey;
     final otherMetrics = others.isEmpty
         ? null
-        : cachedOtherKey != null && cachedOtherKey.matches(otherMetricsKey)
-        ? _cachedOtherMetrics!
-        : (_cachedOtherMetrics = _computeMetrics(
+        : _otherMetricsCache.of(
+            _QsoListMetricsKey(
+              qsos: others,
+              log: null,
+              activityControls: activityControls,
+              ourEntityPrefix: ourEntityPrefix,
+              dxFlags: dxFlags,
+              showQsoNumbers: false,
+              styles: (mono: mono, monoDim: monoDim, callStyle: callStyle),
+              ambient: DefaultTextStyle.of(context).style,
+              textScaler: MediaQuery.textScalerOf(context),
+            ),
             context: context,
-            qsos: others,
-            log: null,
-            activityControls: activityControls,
-            ourEntityPrefix: ourEntityPrefix,
-            dxFlags: dxFlags,
-            showQsoNumbers: false,
-            mono: mono,
-            monoDim: monoDim,
-            callStyle: callStyle,
-          ));
-    _cachedOtherMetricsKey = otherMetricsKey;
+          );
 
     // See [_rowHeightScale]'s doc — every row/header below is forced into an
     // exact box (HALO-258), so its extent has to grow with the OS text
@@ -1348,6 +1326,65 @@ class _QsoListState extends State<QsoList> {
               ),
             ],
           ];
+          // Groups each day's header with its own rows so Flutter's sliver
+          // protocol coordinates pinning *between* groups — without this,
+          // sibling `SliverPersistentHeader`s pin independently of each
+          // other and a short day's header never gets pushed off by the
+          // next day's, so both stay stuck on screen at once instead of
+          // only the current day's header showing. Keyed by its day, so the
+          // window moving or a find narrowing the list keeps each day's
+          // group rather than handing it to whichever day now sits there.
+          Widget dayGroup(int g) => SliverMainAxisGroup(
+            key: ValueKey(dayKeys[g]),
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _DayHeaderDelegate(
+                  extent: headerExtent,
+                  child: DayHeaderRow(
+                    dayMillis: dayKeys[g],
+                    count: dayGroups[g].where((i) => qsos[i].isRealContact).length,
+                    scores: scoresByDay[dayKeys[g]],
+                    onTap: widget.onTapDayHeader,
+                  ),
+                ),
+              ),
+              // Fixed extent, not a plain SliverList: it gives
+              // RenderSliverFixedExtentList's maxScrollExtent as
+              // itemExtent * childCount, an O(1) computation —
+              // instead of the O(n) layout walk a variable-extent
+              // sliver needs to find where the list ends, which is
+              // what made jumping to the newest QSO in a large
+              // operation block the UI thread for up to 1.5s
+              // (HALO-258). Every row is forced into this exact
+              // height regardless of kind — see EventRow's and
+              // AnnotationRow's padding, matched to the ordinary
+              // row's for exactly this reason.
+              SliverFixedExtentList(
+                itemExtent: rowExtent,
+                delegate: SliverChildBuilderDelegate((context, i) {
+                  final group = dayGroups[g];
+                  final index = group[widget.newestFirst ? group.length - 1 - i : i];
+                  return _RowDivider(
+                    // The last row of a day already meets the
+                    // next day's pinned header — a divider there
+                    // would just be a hairline under the header,
+                    // not between two rows. A selected row paints
+                    // its own accent border on the same edge
+                    // (buildRow, above) — the divider would paint
+                    // over it, since foreground decorations paint
+                    // in child-to-ancestor order.
+                    draw: i < group.length - 1 && qsos[index].uuid != selectedUuid && qsos[index].uuid != highlightedUuid,
+                    child: buildRow(context, index, plan),
+                  );
+                }, childCount: dayGroups[g].length),
+              ),
+            ],
+          );
+          // Each day group's extent in display order, and which to build ([DayRun]).
+          final order = widget.newestFirst ? [for (var d = dayGroups.length - 1; d >= 0; d--) d] : [for (var d = 0; d < dayGroups.length; d++) d];
+          final extents = [for (final g in order) headerExtent + dayGroups[g].length * rowExtent];
+          final runs = layDayWindow(extents, constraints.maxHeight, others.isEmpty ? 0 : (_otherQsosGapRows + others.length) * rowExtent + headerExtent);
           return OverflowBox(
             alignment: Alignment.topLeft,
             minWidth: width,
@@ -1365,59 +1402,14 @@ class _QsoListState extends State<QsoList> {
                     controller: _scrollController,
                     slivers: [
                       if (qsos.isEmpty) _noLogQsos(context, headerExtent: headerExtent, rowExtent: rowExtent),
-                      for (final g in widget.newestFirst ? [for (var d = dayGroups.length - 1; d >= 0; d--) d] : [for (var d = 0; d < dayGroups.length; d++) d])
-                        // Groups each day's header with its own rows so Flutter's sliver
-                        // protocol coordinates pinning *between* groups — without this,
-                        // sibling `SliverPersistentHeader`s pin independently of each
-                        // other and a short day's header never gets pushed off by the
-                        // next day's, so both stay stuck on screen at once instead of
-                        // only the current day's header showing.
-                        SliverMainAxisGroup(
-                          slivers: [
-                            SliverPersistentHeader(
-                              pinned: true,
-                              delegate: _DayHeaderDelegate(
-                                extent: headerExtent,
-                                child: DayHeaderRow(
-                                  dayMillis: dayKeys[g],
-                                  count: dayGroups[g].where((i) => qsos[i].isRealContact).length,
-                                  scores: scoresByDay[dayKeys[g]],
-                                  onTap: widget.onTapDayHeader,
-                                ),
-                              ),
-                            ),
-                            // Fixed extent, not a plain SliverList: it gives
-                            // RenderSliverFixedExtentList's maxScrollExtent as
-                            // itemExtent * childCount, an O(1) computation —
-                            // instead of the O(n) layout walk a variable-extent
-                            // sliver needs to find where the list ends, which is
-                            // what made jumping to the newest QSO in a large
-                            // operation block the UI thread for up to 1.5s
-                            // (HALO-258). Every row is forced into this exact
-                            // height regardless of kind — see EventRow's and
-                            // AnnotationRow's padding, matched to the ordinary
-                            // row's for exactly this reason.
-                            SliverFixedExtentList(
-                              itemExtent: rowExtent,
-                              delegate: SliverChildBuilderDelegate((context, i) {
-                                final group = dayGroups[g];
-                                final index = group[widget.newestFirst ? group.length - 1 - i : i];
-                                return _RowDivider(
-                                  // The last row of a day already meets the
-                                  // next day's pinned header — a divider there
-                                  // would just be a hairline under the header,
-                                  // not between two rows. A selected row paints
-                                  // its own accent border on the same edge
-                                  // (buildRow, above) — the divider would paint
-                                  // over it, since foreground decorations paint
-                                  // in child-to-ancestor order.
-                                  draw: i < group.length - 1 && qsos[index].uuid != selectedUuid && qsos[index].uuid != highlightedUuid,
-                                  child: buildRow(context, index, plan),
-                                );
-                              }, childCount: dayGroups[g].length),
-                            ),
-                          ],
-                        ),
+                      for (final run in runs)
+                        if (!run.built)
+                          SliverToBoxAdapter(
+                            key: ValueKey(('gap', dayKeys[order[run.first]])),
+                            child: SizedBox(height: run.extent),
+                          )
+                        else
+                          for (var k = run.first; k < run.first + run.count; k++) dayGroup(order[k]),
                       ...otherSection,
                     ],
                   ),

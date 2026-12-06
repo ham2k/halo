@@ -41160,6 +41160,19 @@ static JSValue js_object_isSealed(JSContext *ctx, JSValueConst this_val,
     if (!JS_IsObject(obj))
         return JS_TRUE;
 
+    /* HaLo patch (docs/maintenance.md §1): IsExtensible first, as the spec's
+       TestIntegrityLevel orders it. Upstream lists every own key before
+       asking, and for a Proxy that listing checks the trap's keys for
+       duplicates pairwise, so `Object.isFrozen` of an extensible view of a
+       32,000-key map costs ~120 ms instead of nothing. Re-apply on a bump
+       unless upstream has reordered it; halo_quickjs_test.dart fails
+       without it. */
+    res = JS_IsExtensible(ctx, obj);
+    if (res < 0)
+        return JS_EXCEPTION;
+    if (res)
+        return JS_FALSE;
+
     p = JS_VALUE_GET_OBJ(obj);
     flags = JS_GPN_STRING_MASK | JS_GPN_SYMBOL_MASK;
     if (JS_GetOwnPropertyNamesInternal(ctx, &props, &len, p, flags))
@@ -41180,10 +41193,7 @@ static JSValue js_object_isSealed(JSContext *ctx, JSValueConst this_val,
             }
         }
     }
-    res = JS_IsExtensible(ctx, obj);
-    if (res < 0)
-        return JS_EXCEPTION;
-    res ^= 1;
+    res = true;
 done:
     js_free_prop_enum(ctx, props, len);
     return js_bool(res);

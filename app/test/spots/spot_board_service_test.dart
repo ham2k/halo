@@ -328,6 +328,76 @@ void main() {
     }),
   );
 
+  // On a log this long the operation's first rescore is what the engine is
+  // busy with, and a board folding the same log cold beside it, once per
+  // scorer, holds the engine the rescore's chunks queue on — long enough, on
+  // a slow machine, for them to run out their time and write no checkpoint,
+  // which leaves every pass after cold too.
+  group('a log longer than a rescore chunk', () {
+    List<Qso> logOf(Operation operation, int count) => [
+      for (var i = 0; i < count; i++)
+        Qso(
+          uuid: 'q$i',
+          operationUuid: operation.uuid,
+          data: {
+            'uuid': 'q$i',
+            'their': {'call': 'W$i'},
+            'band': '20m',
+            'mode': 'SSB',
+            'startAtMillis': i,
+          },
+        ),
+    ];
+
+    test(
+      "is judged once the operation's first pass has ended, not before",
+      () => runOnFakeClock((_) async {
+        await openBoard();
+        final operation = await services.operations.create(stationCall: 'N0DEV');
+        final log = logOf(operation, services.scoring.rescoreChunkSize + 1);
+        view.show(operation, log, logRevision: 'r0');
+        await Future<void>.delayed(_debounce);
+        expect(extensions.passes, isEmpty, reason: 'no pass of this runtime has ended over it yet');
+
+        // Nothing is shown again: a pass that writes nothing rebuilds
+        // nothing, and its end alone has to let the board be judged.
+        await services.scoring.rescoreOperation(operation);
+        await Future<void>.delayed(_debounce);
+        expect(extensions.passes, hasLength(1));
+      }),
+    );
+
+    // Only the scorers wait for the first pass: the guesses fold no log.
+    test(
+      'its spots are looked up while the first pass runs',
+      () => runOnFakeClock((_) async {
+        await openBoard(
+          guesses: {
+            'K1ABC': <String, dynamic>{'arrlSection': 'CT'},
+          },
+        );
+        final operation = await services.operations.create(stationCall: 'N0DEV');
+        view.show(operation, logOf(operation, services.scoring.rescoreChunkSize + 1), logRevision: 'r0');
+        await Future<void>.delayed(_debounce);
+        await Future<void>.delayed(_lookupWait);
+        await pumpEventQueue();
+        expect(extensions.passes, isEmpty);
+        expect(services.spotBoard.guessFor(_spot('K1ABC', hookKey: 'pota')), {'arrlSection': 'CT'});
+      }),
+    );
+
+    test(
+      'one no longer than a chunk is judged at once',
+      () => runOnFakeClock((_) async {
+        await openBoard();
+        final operation = await services.operations.create(stationCall: 'N0DEV');
+        view.show(operation, logOf(operation, services.scoring.rescoreChunkSize), logRevision: 'r0');
+        await Future<void>.delayed(_debounce);
+        expect(extensions.passes, hasLength(1));
+      }),
+    );
+  });
+
   // Which sources are on decides which reports merge, so which questions the
   // scorers are asked: a spot only one source carried would otherwise stay
   // unscored until the next refresh.

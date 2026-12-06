@@ -254,3 +254,21 @@ test("only the most recently read logs are kept; an older one starts over from t
   assert.equal(host.asked[0], "4", "the newest log kept its cursor")
   assert.equal(host.asked[1], undefined, "the oldest was dropped")
 })
+
+test("a release keeps the one log named and lets go of the rest, which are read whole again", async () => {
+  // Kept, a hundred thousand contacts' copy beside another operation's runs
+  // the engine out of memory; let go of the one being read, every read after
+  // the release would read the whole log again.
+  const host = fakeHost()
+  for (const op of ["a", "b"]) host.write(op, qso(`${op}1`, 1))
+  const copies = createLogCopies(host.source, 3)
+  for (const op of ["a", "b"]) await copies.read(op, { frozen: true })
+  host.asked.length = 0
+
+  copies.release("b")
+  await copies.read("b", { frozen: true })
+  await copies.read("a", { frozen: true })
+
+  assert.equal(host.asked[0], "2", "the log named kept its cursor")
+  assert.equal(host.asked[1], undefined, "the other starts over")
+})

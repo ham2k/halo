@@ -50,6 +50,9 @@ export type LogCopies = {
   /// — those of them it still holds. Picked from the copy's own index, and
   /// only those copied when not [frozen].
   pick(operationUuid: string, uuids: string[], options: { frozen: boolean; extensionKey?: string }): Promise<Qso[] | null>
+  /// Lets go of every copy but [keep]'s. A copy let go is read afresh, whole,
+  /// by the next call that asks for it.
+  release(keep: string): void
 }
 
 type Copy = {
@@ -57,8 +60,6 @@ type Copy = {
   rows: Map<string, Qso>
   /// Oldest first, rebuilt when the rows change.
   list: Qso[]
-  /// [list] serialized once per change, for the callers that get copies.
-  json?: string
   /// Syncs run one at a time per log. Two at once could both send the same
   /// cursor and apply their answers in either order, leaving the cursor
   /// ahead of the rows.
@@ -113,7 +114,6 @@ export function createLogCopies(source: LogSource, keep = KEEP): LogCopies {
     if (changes.reset || changes.qsos.length > 0 || changes.removed.length > 0) {
       // Stable, so contacts that start together keep the order the host gave them.
       copy.list = [...copy.rows.values()].sort((a, b) => startOf(a) - startOf(b))
-      copy.json = undefined
     }
     copy.cursor = changes.cursor
     return true
@@ -155,8 +155,11 @@ export function createLogCopies(source: LogSource, keep = KEEP): LogCopies {
       const copy = await synced(operationUuid, extensionKey)
       if (copy === null || copy === UNSUPPORTED) return copy === null ? null : source.whole(operationUuid, extensionKey)
       if (frozen) return copy.list.slice()
-      copy.json ??= JSON.stringify(copy.list)
-      return JSON.parse(copy.json) as Qso[]
+      // Serialized afresh each time rather than kept beside the copy: the
+      // string is as large as the log, and kept, it would stand beside the
+      // copy and every sheet in the engine's memory for good — on a log of
+      // a hundred thousand contacts, enough to run the engine out of memory.
+      return JSON.parse(JSON.stringify(copy.list)) as Qso[]
     },
 
     async pick(operationUuid, uuids, { frozen, extensionKey }) {
@@ -165,6 +168,10 @@ export function createLogCopies(source: LogSource, keep = KEEP): LogCopies {
       const rows = copy === UNSUPPORTED ? new Map((await source.whole(operationUuid, extensionKey))?.map((qso) => [String(qso.uuid), qso]) ?? []) : copy.rows
       const picked = uuids.flatMap((uuid) => (rows.has(uuid) ? [rows.get(uuid)!] : []))
       return frozen || copy === UNSUPPORTED ? picked : (JSON.parse(JSON.stringify(picked)) as Qso[])
+    },
+
+    release(keep) {
+      for (const operationUuid of [...copies.keys()]) if (operationUuid !== keep) copies.delete(operationUuid)
     },
   }
 }

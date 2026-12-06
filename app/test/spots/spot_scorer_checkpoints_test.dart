@@ -40,7 +40,7 @@ class _FakeExtensions extends ExtensionService {
   ExtensionHost? get host => currentHost;
 
   @override
-  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args}) async {
+  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args, Duration timeout = kScoreQsosTimeout}) async {
     calls.add((key: scorerKey, args: args));
     if (fails) return null;
     if (sheetless) return const {'qsoScores': <String, dynamic>{}};
@@ -148,6 +148,21 @@ void main() {
     expect(second['sota']?.checkpoints['sota']?.key, first['sota']?.checkpoints['sota']?.key);
   });
 
+  // As one call, a cold fold's answer carries a verdict for every contact:
+  // on a log of a hundred thousand, that alone runs the engine out of memory.
+  test('a long log is folded cold in chunks, each resuming from the one before', () async {
+    scoring = ScoringService(extensions: extensions, qsos: qsos, operations: operations, rescoreChunkSize: 2);
+    final operation = await operationWith(5);
+
+    final first = await pass(operation);
+    expect([for (final call in extensions.calls) (call.args['qsoUuids'] as List).length], [2, 2, 1]);
+    expect(extensions.calls.first.args.containsKey('resumeFrom'), isFalse);
+    expect(extensions.calls[1].args['resumeFrom'], {'folded': 2});
+    expect(extensions.calls[2].args['resumeFrom'], {'folded': 4});
+    expect(first['sota']?.checkpoints['sota']?.sheet, {'folded': 5}, reason: 'the whole log, once');
+    expect(first['sota']?.tail, isEmpty);
+  });
+
   test('a contact logged since is replayed once onto the checkpoint, then not again', () async {
     final operation = await operationWith(3);
     await pass(operation);
@@ -225,6 +240,23 @@ void main() {
       (key: 'core', ref: null, fallback: true),
       _sota,
     ]);
+    expect(extensions.calls.map((c) => c.key), ['sota']);
+    expect(resumes.keys, ['sota']);
+  });
+
+  test("a board's copy from before the pass that made a scorer the operation's own folds nothing for it", () async {
+    // Folded here, the runtime is handed a checkpoint with no others to keep
+    // beside it, and lets go of that scorer's whole ladder: every live call
+    // after it folds the log cold, and the next logged contact's pass folds
+    // it all again.
+    final shown = await operationWith(3);
+    await operations.updateLocalData(shown.uuid, {
+      'scoring': {
+        'core': {'scoresheet': const <String, dynamic>{}},
+      },
+    });
+
+    final resumes = await scoring.candidateResumesFor(shown, await qsos.forOperation(shown.uuid), const [(key: 'core', ref: null, fallback: true), _sota]);
     expect(extensions.calls.map((c) => c.key), ['sota']);
     expect(resumes.keys, ['sota']);
   });

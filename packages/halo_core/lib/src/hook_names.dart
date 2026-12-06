@@ -136,6 +136,7 @@ abstract final class Hooks {
 
   static const runtimeListExtensions = HookRef(HookCategories.runtime, 'listExtensions');
   static const runtimeListHooks = HookRef(HookCategories.runtime, 'listHooks');
+  static const runtimeReleaseLogCopies = HookRef(HookCategories.runtime, 'releaseLogCopies');
 
   static const scoringScope = HookRef(HookCategories.scoring, 'scope');
   static const scoringScoreQsos = HookRef(HookCategories.scoring, 'scoreQsos');

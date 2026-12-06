@@ -32,6 +32,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
+import 'package:ham2k_logger/services/extensions/extension_scoring.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/scoring_service.dart';
 
@@ -130,13 +131,14 @@ class _FakeExtensions extends ExtensionService {
   _FakeExtensions({required this.scopes, required this.answers});
 
   @override
-  ExtensionHost? get host => _StubHost();
+  ExtensionHost? get host => _host;
+  final ExtensionHost _host = _StubHost();
 
   @override
   Future<Map<String, dynamic>> getScoringScopes() async => scopes;
 
   @override
-  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args}) async {
+  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args, Duration timeout = kScoreQsosTimeout}) async {
     called.add(scorerKey);
     return answers[scorerKey];
   }
@@ -494,12 +496,14 @@ void main() {
         },
       );
 
-      await ScoringService(extensions: extensions, qsos: qsos, operations: operations).rescoreOperation(operation);
+      final service = ScoringService(extensions: extensions, qsos: qsos, operations: operations);
+      await service.rescoreOperation(operation);
 
-      final scoring = (await operations.get(operation.uuid))!.localData['scoring'] as Map;
+      final scored = (await operations.get(operation.uuid))!;
+      final scoring = scored.localData['scoring'] as Map;
       expect(scoring.keys, containsAll(['core', 'pota']));
       expect(((scoring['core'] as Map)['operationSummary'] as Map).containsKey('qsoCount'), isTrue);
-      expect((scoring['core'] as Map)['scoresheet'], isNotNull);
+      expect(service.liveResumeFor(scored, await qsos.forOperation(operation.uuid))?.checkpoints.keys, containsAll(['core', 'pota']));
     });
   });
 

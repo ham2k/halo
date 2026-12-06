@@ -10,10 +10,12 @@
 
 import 'dart:async';
 
+import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
+import 'package:ham2k_logger/services/extensions/extension_scoring.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/scoring_service.dart';
 
@@ -44,7 +46,7 @@ class _FakeExtensions extends ExtensionService {
   Future<Map<String, dynamic>> getScoringScopes() async => scopes;
 
   @override
-  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args}) async {
+  Future<Map<String, dynamic>?> scoreQsos({required String scorerKey, required Map<String, dynamic> args, Duration timeout = kScoreQsosTimeout}) async {
     calls.add((key: scorerKey, args: args));
     return answer(scorerKey, args);
   }
@@ -80,6 +82,17 @@ Map<String, dynamic> _fold(String scorerKey, Map<String, dynamic> args, {bool wi
 }
 
 const _core = {'core': 'always'};
+
+/// Counts reads of a whole log, ordered as the log is.
+class _LogReads extends QueryInterceptor {
+  int log = 0;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) {
+    if (statement.contains('FROM "qsos"') && statement.contains('ORDER BY')) log++;
+    return executor.runSelect(statement, args);
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -176,9 +189,10 @@ void main() {
       expect(core['operationSummary'], {
         'qsoCount': {'key': 'qsoCount', 'total': 1},
       });
-      expect(core['scoresheet'], {'folded': 1, 'resumed': true});
       // Stamped over the three rows, so the NEXT append resumes from here.
-      expect((core['checkpoint'] as Map)['digest'], checkpointDigestOf(await qsos.forOperation(operation.uuid)));
+      final resume = scoring.liveResumeFor(await current(operation), await qsos.forOperation(operation.uuid));
+      expect(resume?.tail, isEmpty);
+      expect(resume?.checkpoints['core']?.sheet, {'folded': 1, 'resumed': true});
 
       final third = await log(operation, 2);
       operation = await current(operation);
@@ -525,6 +539,41 @@ void main() {
       await scoring.rescoreOperation(stale);
       expect(sentUuids(extensions.calls.last.args), [two.uuid], reason: 'the stale copy still holds the checkpoint before contact one');
     });
+  });
+
+  // A pass runs because the Operation View's stream of the log emitted, and
+  // that stream holds the log: reading it again from the database is most of
+  // a tail pass on a long one.
+  test('with the log followed and caught up, a pass reads no whole log', () async {
+    final reads = _LogReads();
+    final db = HaLoDatabase(NativeDatabase.memory().interceptWith(reads));
+    addTearDown(db.close);
+    operations = OperationsRepository(db);
+    qsos = QsosRepository(db);
+    var operation = await operationWith(2);
+    final extensions = _FakeExtensions(scopes: _core, answer: _fold);
+    final scoring = ScoringService(extensions: extensions, qsos: qsos, operations: operations);
+    final emitted = <List<Qso>>[];
+    final following = qsos.watchForOperation(operation.uuid).listen(emitted.add);
+    addTearDown(following.cancel);
+    Future<void> caughtUp(int length) async {
+      for (var i = 0; i < 400 && (emitted.isEmpty || emitted.last.length != length); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+
+    await caughtUp(2);
+    await scoring.rescoreOperation(operation, full: true);
+    final added = await log(operation, 1);
+    await caughtUp(3);
+    operation = await current(operation);
+    final before = reads.log;
+
+    await scoring.rescoreOperation(operation);
+
+    expect(sentUuids(extensions.calls.last.args), [added.uuid]);
+    expect(reads.log, before);
   });
 
   group('mergeDaySections', () {

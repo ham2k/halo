@@ -241,6 +241,7 @@ class SpotBoardService extends ChangeNotifier {
       radio.addListener(_onRadioChanged);
       chase?.addListener(_onChaseChanged);
       dataRevision.addListener(_onDataChanged);
+      scoring.passesEnded.addListener(_onPassEnded);
       _filtersKey = _currentFiltersKey;
       _disabledSources = settings.disabledSpotSources;
       _vfoKey = _currentVfoKey;
@@ -277,6 +278,7 @@ class SpotBoardService extends ChangeNotifier {
     radio.removeListener(_onRadioChanged);
     chase?.removeListener(_onChaseChanged);
     dataRevision.removeListener(_onDataChanged);
+    scoring.passesEnded.removeListener(_onPassEnded);
     _unsubscribeSpots?.call();
     _unsubscribeSpots = null;
     _scoreDebounce?.cancel();
@@ -337,6 +339,19 @@ class SpotBoardService extends ChangeNotifier {
       _askAgainWhereLogged(shown.qsos);
       _scheduleScores();
     }
+  }
+
+  /// The last pass waited for a rescore to end instead of asking the
+  /// scorers: the operation's first ([ScoringService.firstPassPending]), or
+  /// one still running past the live paths' wait
+  /// ([ScoringService.liveResumeAfterPasses]).
+  bool _heldForPass = false;
+
+  void _onPassEnded() {
+    final shown = _shown;
+    if (!_heldForPass || shown == null || scoring.firstPassPending(shown.operation, shown.qsos)) return;
+    _heldForPass = false;
+    _scheduleScores();
   }
 
   /// What the shown log says of each station's place, by call. The offline
@@ -643,7 +658,7 @@ class SpotBoardService extends ChangeNotifier {
         _scoresStale = false;
         final shown = _shown;
         if (shown == null) return;
-        final (:operation, :qsos, logRevision: _, chasing: _) = shown;
+        final (:operation, :qsos, logRevision: _, :chasing) = shown;
         final now = nowMillis();
         final candidates = <String, Map<String, dynamic>>{};
         void ask(Map<String, dynamic> spot) {
@@ -688,6 +703,17 @@ class SpotBoardService extends ChangeNotifier {
             _scheduleScores(all: false);
           }),
         );
+        // The operation's first rescore is folding a long log; the scorers
+        // asked here would fold it cold beside it and hold the engine its
+        // chunks queue on (see [ScoringService.firstPassPending]). Only they
+        // wait: the guesses above and the chase judgements need no fold.
+        // [_onPassEnded] asks again once that pass has ended.
+        _heldForPass = !chasing && scoring.firstPassPending(operation, qsos);
+        if (_heldForPass) {
+          _rescoreAll = true;
+          await _judge();
+          continue;
+        }
         final generation = extensions.runtimeGeneration.value;
         final operationAs = jsonEncode(operation.data);
         final all =
@@ -706,6 +732,16 @@ class SpotBoardService extends ChangeNotifier {
                   if (_scoredAs[key] != askedAs[key]) key: value,
               };
         final failuresBefore = extensions.candidateScorerFailures;
+        final asking = toAsk.isEmpty ? null : await scoring.liveResumeAfterPasses(operation, qsos);
+        // A pass still running past the wait, or a first pass that began
+        // after the check above.
+        if (asking != null && asking.hold && !chasing) {
+          _heldForPass = true;
+          _rescoreAll = true;
+          await _judge();
+          continue;
+        }
+        final resume = asking?.resume;
         final scored = toAsk.isEmpty
             ? const <String, Map<String, dynamic>>{}
             : await extensions.scoreCandidates(
@@ -713,7 +749,7 @@ class SpotBoardService extends ChangeNotifier {
                 operationUuid: operation.uuid,
                 candidates: toAsk,
                 segments: segmented.isSegmented ? segmented.payload : null,
-                resume: scoring.liveResumeFor(operation, qsos),
+                resume: resume,
                 resumesFor: (scorers) => scoring.candidateResumesFor(operation, qsos, scorers),
                 // The whole board's references, not only those of the spots
                 // asked about: they choose the scorers, and a spot asked about

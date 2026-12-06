@@ -1958,6 +1958,15 @@ export interface ScoreQsosRequest {
   /// the end sheet under it, so the live paths can name it instead of sending
   /// it back across the bridge on every keystroke.
   checkpointKey?: string
+  /// The operation's other checkpoints to keep beside the one this pass
+  /// produces — the earlier points of the log an edit refolds from. Every
+  /// other is let go, and the one this pass resumes from, unless named here,
+  /// is folded onto in place rather than copied. Absent, the operation keeps
+  /// the end sheet alone.
+  keepCheckpoints?: string[]
+  /// Leave `scoresheet` out of the answer when the end sheet is held: the host
+  /// names it rather than reads it.
+  omitScoresheet?: boolean
 }
 
 export interface ScoreQsosResult {
@@ -1968,13 +1977,18 @@ export interface ScoreQsosResult {
   /// Cumulative tallies across the whole operation (last day section's
   /// running totals) — cached on the operation, not any one QSO.
   operationSummary: Record<string, ScoreTally>
-  /// End-of-pass scoresheet, cached by the core and handed back as
-  /// `resumeFrom` on the next append and on the live paths.
+  /// End-of-pass scoresheet, which the host holds in memory and hands back
+  /// as `resumeFrom` on the next append and on the live paths. Left out when
+  /// the request asked (`omitScoresheet`) and the harness holds it.
   scoresheet?: JSONValue
   /// True when the harness kept the end sheet under `checkpointKey`. The host
   /// names a checkpoint only to a harness that has said this; one built on an
   /// SDK without the cache never does, and keeps receiving the sheet.
   checkpointHeld?: true
+  /// Every checkpoint the harness holds for the operation after this pass,
+  /// when the request said which to keep (`keepCheckpoints`). A harness
+  /// without the ladder never says, and holds the end sheet alone.
+  heldCheckpoints?: string[]
   /// The day (UTC midnight, millis) the pass ended on, to hand back as
   /// `resumeDay` beside `scoresheet`. Absent when the pass folded nothing.
   scoresheetDay?: number
