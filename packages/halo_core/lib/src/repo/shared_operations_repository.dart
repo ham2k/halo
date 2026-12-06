@@ -33,6 +33,9 @@ class SharedOperationsRepository {
   /// carries replace what was held; the ones it leaves absent keep theirs.
   Future<void> put(SharedOperationsCompanion row) => db.into(db.sharedOperations).insertOnConflictUpdate(row);
 
+  /// Changes the columns [changes] carries on the row operation [uuid] has.
+  Future<void> patch(String uuid, SharedOperationsCompanion changes) => (db.update(db.sharedOperations)..where((s) => s.uuid.equals(uuid))).write(changes);
+
   /// Forgets operation [uuid] and its member rows: the local half of a purge
   /// (§6.7), which removes nothing anywhere else.
   Future<void> remove(String uuid) => db.transaction(() async {
@@ -44,6 +47,30 @@ class SharedOperationsRepository {
   Stream<List<Map<String, dynamic>>> watchMembers(String operationUuid) => (db.select(
     db.sharedMembers,
   )..where((m) => m.operation.equals(operationUuid))).watch().map((rows) => [for (final row in rows) jsonDecode(row.data) as Map<String, dynamic>]);
+
+  /// Every shared operation this device holds a role in.
+  Future<List<SharedOperationRow>> all() => db.select(db.sharedOperations).get();
+
+  /// The member rows of operation [operationUuid] that LoFi does not hold
+  /// yet, as the wire carries them.
+  Future<List<Map<String, dynamic>>> unsyncedMembers(String operationUuid) async {
+    final rows = await (db.select(db.sharedMembers)..where((m) => m.operation.equals(operationUuid) & m.synced.equals(false))).get();
+    return [for (final row in rows) jsonDecode(row.data) as Map<String, dynamic>];
+  }
+
+  /// Takes member rows of operation [operationUuid] as LoFi answered with
+  /// them, which it holds. A row changed here since [sent] went out keeps the
+  /// change, still to be carried up: LoFi's copy predates it.
+  Future<void> takeMembers(String operationUuid, List<Map<String, dynamic>> rows, {List<Map<String, dynamic>> sent = const []}) => db.transaction(() async {
+    final sentStamps = {for (final row in sent) row['deviceTag']: _latestStamp(row)};
+    for (final row in rows) {
+      final deviceTag = row['deviceTag'];
+      if (deviceTag is! String || deviceTag.isEmpty) continue;
+      final held = await (db.select(db.sharedMembers)..where((m) => m.operation.equals(operationUuid) & m.deviceTag.equals(deviceTag))).getSingleOrNull();
+      if (held != null && !held.synced && (!sentStamps.containsKey(deviceTag) || held.updatedAtMillis != sentStamps[deviceTag])) continue;
+      await putMember(operationUuid, row, synced: true);
+    }
+  });
 
   /// Stores member [row] of operation [operationUuid] as given. [synced]
   /// says LoFi already holds it, as for a row LoFi itself answered with.

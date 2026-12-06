@@ -4143,7 +4143,7 @@ class _Translations$sharedOperations$refused$qro extends Translations$sharedOper
 	@override String get title => 'CHANGE NOT SAVED';
 	@override String get sharingEnded => 'THIS SHARED OPERATION HAS ENDED. YOU CAN STILL READ IT, BUT NOT CHANGE IT';
 	@override String get notAdmitted => 'THIS DEVICE IS NOT TAKING PART IN THIS SHARED OPERATION RIGHT NOW, SO IT CANNOT CHANGE IT';
-	@override String get noMaker => 'TURN ON SYNC IN SETTINGS TO LOG INTO THIS SHARED OPERATION';
+	@override String get noMaker => 'SYNC MUST BE ON AND CONNECTED TO YOUR ACCOUNT TO LOG INTO THIS SHARED OPERATION';
 	@override String get viewOnly => 'YOU CAN VIEW THIS SHARED OPERATION, BUT NOT LOG INTO IT';
 	@override String get notOwnContact => 'IN THIS SHARED OPERATION, YOU CAN CHANGE ONLY THE CONTACTS THIS DEVICE LOGGED';
 	@override String get needsManage => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN CHANGE THAT';
@@ -9337,7 +9337,7 @@ extension on TranslationsQro {
 			'sharedOperations.refused.title' => 'CHANGE NOT SAVED',
 			'sharedOperations.refused.sharingEnded' => 'THIS SHARED OPERATION HAS ENDED. YOU CAN STILL READ IT, BUT NOT CHANGE IT',
 			'sharedOperations.refused.notAdmitted' => 'THIS DEVICE IS NOT TAKING PART IN THIS SHARED OPERATION RIGHT NOW, SO IT CANNOT CHANGE IT',
-			'sharedOperations.refused.noMaker' => 'TURN ON SYNC IN SETTINGS TO LOG INTO THIS SHARED OPERATION',
+			'sharedOperations.refused.noMaker' => 'SYNC MUST BE ON AND CONNECTED TO YOUR ACCOUNT TO LOG INTO THIS SHARED OPERATION',
 			'sharedOperations.refused.viewOnly' => 'YOU CAN VIEW THIS SHARED OPERATION, BUT NOT LOG INTO IT',
 			'sharedOperations.refused.notOwnContact' => 'IN THIS SHARED OPERATION, YOU CAN CHANGE ONLY THE CONTACTS THIS DEVICE LOGGED',
 			'sharedOperations.refused.needsManage' => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN CHANGE THAT',

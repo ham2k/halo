@@ -742,7 +742,8 @@ caused. The same goes for the app's other writes of its own on a member's device
 following GPS moves the operation only where the device may change its record,
 a serial another position reports as taken is marked only on a contact the
 device may change, and a manager's save restates the operation on every segment
-row but the end of the log.
+row but the end of the log. The owner's devices restate that one when the
+manager's revision reaches them.
 
 The logging panel locks where the gate would refuse: on a member's device that
 may write nothing, and, at `log`, on a contact another device created. It says
@@ -777,14 +778,23 @@ device that may write the record writes the seat and drops its own word.
   `member`, whether or not LoFi knows the grant yet,
   through a new transport call, on the device's own token, with its own
   cursor kept per operation. It pushes what §6.4 says this device uploads,
-  member rows included, and pulls at every level. Inbound records go through
-  `mergeFromSync`, as account sync's do. A 404 means LoFi does not know this
+  member rows included, and pulls at every level. The changes this device
+  made go up whatever its level, and after a demotion, a removal or an end
+  too, so what it logged reaches LoFi however the membership went; a change
+  LoFi refuses comes back as LoFi's copy, which the device takes. Inbound
+  records go through `mergeFromSync`, as account sync's do. A log cleared
+  under its cursor, as a full resync clears every log, is pulled from the
+  start again. A 404 means LoFi does not know this
   device's grant yet (below), not that the operation is gone, and starts the
   recovery §6.4 gives for a lost owner's or manager's device. A 410
   `deleted` means the owner deleted it: the device ends the membership as
   for an ended sharing, with no copy, and purges (§6.7).
-- **Membership refresh** reads `shared_operations` at each loop, and
-  whenever a `shared_operation` or `member` event arrives.
+- **Membership refresh** reads `shared_operations` at each loop while the
+  device holds a membership, and whenever a `shared_operation` or `member`
+  event arrives. A device holding none reads it at start and every 15
+  minutes, for a grant whose push it missed while offline, rather than
+  adding a request to every device's every loop. The owner's devices read
+  the member rows of each operation they share at the same moments.
 - **A membership learned over a peer link** stands while LoFi has not heard of
   it: LoFi not knowing it usually means only that no device holding the row has
   synced yet. It ends when a row says the device was removed or the sharing

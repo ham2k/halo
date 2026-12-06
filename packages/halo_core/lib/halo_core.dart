@@ -75,6 +75,7 @@ export 'src/repo/lookup_repository.dart';
 export 'src/repo/inbound_capture_repository.dart';
 export 'src/repo/sequences.dart';
 export 'src/repo/write_policy.dart';
+export 'src/sync/shared_operation_sync.dart';
 export 'src/sync/sync_engine.dart';
 export 'src/sync/sync_types.dart';
 export 'src/hook_names.dart';

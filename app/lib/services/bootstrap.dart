@@ -272,6 +272,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
           .then((_) => services.splitSyncClientIfDue()),
     );
     services.syncEngine.start();
+    services.sharedSync.start();
     services.watchReceivedTestOperationPurges();
     // Independent of syncEngine.start() above: this registers device
     // identity/the realtime channel regardless of whether the operator has

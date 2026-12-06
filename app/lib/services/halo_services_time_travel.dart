@@ -11,6 +11,7 @@ mixin _TimeTravel {
   SettingsService get settings;
   StatusBarService get statusBar;
   SyncEngine get syncEngine;
+  SharedOperationSync get sharedSync;
   void watchReceivedTestOperationPurges();
 
   void _enforceTimeTravelGate() {
@@ -158,6 +159,7 @@ mixin _TimeTravel {
     // The engine stopped rescheduling itself while travelling, so nothing would
     // pick it up again on its own.
     syncEngine.start();
+    sharedSync.start();
     watchReceivedTestOperationPurges();
   }
 

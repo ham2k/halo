@@ -237,6 +237,7 @@ Future<void> closeDatabaseOnExit(HaLoServices services) async {
   final prefs = services.settings.prefs;
   await _markStage(services, QuitStage.databaseDrain);
   services.syncEngine.dispose();
+  services.sharedSync.dispose();
   try {
     await services.db.transaction(() async {}).timeout(_drainBudget);
   } catch (e, st) {

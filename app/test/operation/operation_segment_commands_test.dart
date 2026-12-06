@@ -419,6 +419,63 @@ void main() {
     expect(outcome!.text, isNot(t.commands.noOperationOpen));
   });
 
+  // A manager's save restates every segment row but the end of the log, which
+  // is the owner's to write. Without the owner's device following the
+  // revision when it arrives, the end of the log keeps describing the log as
+  // it was until the owner happens to save something.
+  test("the owner's device restates the end of the log once a manager's revision arrives, and only then", () async {
+    services.db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+    await services.operations.saveData(
+      Operation(
+        uuid: operation.uuid,
+        data: {
+          ...(await services.operations.get(operation.uuid))!.data,
+          'sharing': {'state': 'shared', 'ownerTag': 'b' * 32},
+        },
+      ),
+    );
+    await mark('start');
+    await mark('stop');
+    Future<Qso> stop() async => eventRows(await rows()).singleWhere((q) => q.eventKind == 'stop');
+    final written = await stop();
+    Future<void> staleStop() => services.qsos.mergeFromSync([
+      {
+        ...written.data,
+        'uuid': written.uuid,
+        'operation': operation.uuid,
+        'event': {...written.event!, 'description': 'Stale'},
+        'updatedAtMillis': realNowMillis() + 1000,
+      },
+    ]);
+    // Stamped apart, not read off the clock twice: two revisions in one
+    // millisecond would leave the second one stale.
+    var stamp = realNowMillis() + 2000;
+    Future<void> revisionBy(String level) async {
+      final held = (await services.operations.get(operation.uuid))!;
+      final at = stamp += 1000;
+      await services.operations.mergeFromSync([
+        {
+          ...held.data,
+          'uuid': operation.uuid,
+          'grid': level == 'manage' ? 'FN20xx' : 'FN31pr',
+          'updatedAtMillis': at,
+          'changedBy': {'dev': 'c' * 32, 'acct': 'd' * 32, 'level': level, 'at': at},
+        },
+      ]);
+    }
+
+    await staleStop();
+    await revisionBy('log');
+    expect((await stop()).event!['description'], 'Stale', reason: 'only a manager leaves the end of the log behind');
+
+    final start = eventRows(await rows()).singleWhere((q) => q.eventKind == 'start');
+    await revisionBy('manage');
+    expect((await stop()).event!['description'], written.event!['description']);
+    // The rows the manager's own save restated are left to it: rewritten
+    // here too, every owner device would push a second revision of each.
+    expect(eventRows(await rows()).singleWhere((q) => q.eventKind == 'start').updatedAtMillis, start.updatedAtMillis);
+  });
+
   test('a reference that offers no title still gets a description written', () async {
     // Plenty of ref types legitimately have no `suggestOperationTitle`
     // (`ref:satellite` registers none, so its handler answers nothing).

@@ -119,6 +119,9 @@ const _managedEvents = {'start', 'pause', 'restart', 'break'};
 /// name app-polo's rows, and so this app's, carry.
 const _ownedEvents = {'stop', 'end'};
 
+/// Whether an event row of [kind] is the owner's alone to write.
+bool eventKindIsOwners(String? kind) => _ownedEvents.contains(kind);
+
 /// The statuses on the far side of the end event, the owner's to write.
 const _ownedStatuses = {OperationStatus.completed, OperationStatus.processed, OperationStatus.archived};
 

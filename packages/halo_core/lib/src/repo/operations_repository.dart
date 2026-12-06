@@ -25,6 +25,7 @@ import '../models/transfer.dart';
 import '../uuid.dart';
 import 'write_policy.dart';
 
+import 'account_sync_scope.dart';
 import 'record_makers.dart';
 import 'repo_support.dart';
 
@@ -64,6 +65,13 @@ class OperationsRepository {
   /// `mergeFromSync` and never reach this — they carry their own event rows.
   final Future<void> Function(Operation? before, Operation after)? onLocalSave;
 
+  /// Runs after [mergeFromSync] or [mergeFromPeer] stores a revision, with
+  /// the operation as stored, outside the merge's transaction. A shared operation's event rows
+  /// do NOT all come with it: a manager's save restates every segment row but
+  /// the end of the log, which only the owner's devices may write
+  /// (shared-operations.md §6.2), so they follow the revision here.
+  final Future<void> Function(Operation after)? onReceived;
+
   /// Seals the segment rows of an operation whose station calls are in
   /// app-polo's shape (`QsosStationCalls.sealSegmentStationCalls`), [moving]
   /// when this write is what put them there ([movesIntoPoloShape]), [merged]
@@ -73,7 +81,7 @@ class OperationsRepository {
   /// that would read calls their stretch never had.
   final Future<void> Function(String operationUuid, {required bool moving, required bool merged})? sealSegmentRows;
 
-  OperationsRepository(this.db, {void Function()? onChange, this.onLocalSave, this.sealSegmentRows}) : onChange = outsideTransaction(onChange);
+  OperationsRepository(this.db, {void Function()? onChange, this.onLocalSave, this.sealSegmentRows, this.onReceived}) : onChange = outsideTransaction(onChange);
 
   Future<void> _sealSegmentRows(String uuid, Map<String, dynamic>? before, Map<String, dynamic> after) async {
     if (sealSegmentRows == null || !hasPoloStationCalls(after)) return;
@@ -861,10 +869,12 @@ class OperationsRepository {
 
   /// Up to `limit` dirty operations, most-recently-active first — the same
   /// selection app-polo's sync loop uses for its "large batch" round
-  /// (`sync.js`'s `queryOperations('WHERE synced IS false ...')`).
+  /// (`sync.js`'s `queryOperations('WHERE synced IS false ...')`). Never one
+  /// another account shares with this device ([operationInAccountSync]).
   Future<List<Operation>> unsyncedBatch(int limit, {Set<String> excluding = const {}}) async {
     final query = (db.select(db.operations)
-      ..where((op) => excluding.isEmpty ? op.synced.equals(false) : op.synced.equals(false) & op.uuid.isNotIn(excluding.toList()))
+      ..where((op) => op.synced.equals(false) & operationInAccountSync(db.recordMaker?.call()?.accountTag))
+      ..where((op) => excluding.isEmpty ? const Constant(true) : op.uuid.isNotIn(excluding.toList()))
       ..orderBy([(op) => OrderingTerm(expression: op.startAtMillisMax, mode: OrderingMode.desc, nulls: NullsOrder.first)])
       ..limit(limit));
     return (await query.get()).map(_operationFromRow).toList();
@@ -885,10 +895,11 @@ class OperationsRepository {
     return found;
   }
 
+  /// Whether [unsyncedBatch] has anything to offer.
   Future<bool> hasUnsynced() async {
     final row =
         await (db.select(db.operations)
-              ..where((op) => op.synced.equals(false))
+              ..where((op) => op.synced.equals(false) & operationInAccountSync(db.recordMaker?.call()?.accountTag))
               ..limit(1))
             .getSingleOrNull();
     return row != null;
@@ -918,7 +929,8 @@ class OperationsRepository {
   /// `total` is what this device HOLDS, so tombstones don't count — they're
   /// records that no longer exist as far as the user is concerned. `pending`
   /// is what it still owes the server, so tombstones DO count: a delete only
-  /// reaches other devices by being pushed.
+  /// reaches other devices by being pushed. Only what account sync carries
+  /// ([operationInAccountSync]): the account is told it.
   Future<({int total, int pending})> syncCounts() async {
     final count = db.operations.uuid.count();
     Future<int> countWhere(Expression<bool> predicate) async {
@@ -928,7 +940,10 @@ class OperationsRepository {
       return (await query.getSingle()).read(count) ?? 0;
     }
 
-    return (total: await countWhere(db.operations.deleted.equals(false)), pending: await countWhere(db.operations.synced.equals(false)));
+    return (
+      total: await countWhere(db.operations.deleted.equals(false)),
+      pending: await countWhere(db.operations.synced.equals(false) & operationInAccountSync(db.recordMaker?.call()?.accountTag)),
+    );
   }
 
   /// The operations side of `QsosRepository.unsyncedContactCount` — what this
@@ -1010,12 +1025,16 @@ class OperationsRepository {
   /// watermark distinct from `startAtMillis`, carried on every inbound
   /// record — so `SyncEngine` can track "synced since" for the next pull,
   /// mirroring app-polo's `mergeSyncOperations`.
-  Future<SyncWatermark> mergeFromSync(List<Map<String, dynamic>> operations) async {
+  ///
+  /// [replacing] as for `QsosRepository.mergeFromSync`: an operation record
+  /// whose change LoFi refused takes LoFi's copy.
+  Future<SyncWatermark> mergeFromSync(List<Map<String, dynamic>> operations, {Map<String, int?> replacing = const {}}) async {
     final watermark = SyncWatermark();
     // Whether anything in this batch came out of the merge differing from
     // what the sender sent — see the seat-operator splice below.
     var repaired = false;
     final deletionsChanged = <String>{};
+    final received = <Operation>[];
     final incomingUuids = [for (final m in operations) m['uuid']].whereType<String>().toList();
     await db.transaction(() async {
       final existingRows = incomingUuids.isEmpty ? const <OperationRow>[] : await (db.select(db.operations)..where((op) => op.uuid.isIn(incomingUuids))).get();
@@ -1066,7 +1085,9 @@ class OperationsRepository {
         // the prompt in the first place.
         if (existing == null && purged) continue;
         final incomingUpdatedAtMillis = asQsonNum(data['updatedAtMillis'])?.toInt();
+        final replaced = existing != null && replacing.containsKey(uuid) && existing.updatedAtMillis == replacing[uuid];
         if (existing != null &&
+            !replaced &&
             inboundIsStale(
               existingUpdatedAtMillis: existing.updatedAtMillis,
               existingSynced: existing.synced,
@@ -1121,9 +1142,11 @@ class OperationsRepository {
               ),
             );
         if (!deleted) await _sealMergedSegmentRows(uuid, existing, merged);
+        if (!deleted) received.add(Operation(uuid: uuid, data: merged));
       }
     });
     deletionsChanged.forEach(_deletions.add);
+    await _announceReceived(received);
     // Only when a row came out dirty: everything merged untouched is already
     // marked synced, and there is nothing new for the outbound side to react
     // to (which is why this path stays silent in the ordinary case).
@@ -1142,6 +1165,7 @@ class OperationsRepository {
   /// already does for free once `synced` is false here too.
   Future<void> mergeFromPeer(List<Map<String, dynamic>> operations) async {
     final deletionsChanged = <String>{};
+    final received = <Operation>[];
     final incomingUuids = [for (final m in operations) m['uuid']].whereType<String>().toList();
     await db.transaction(() async {
       final existingRows = incomingUuids.isEmpty ? const <OperationRow>[] : await (db.select(db.operations)..where((op) => op.uuid.isIn(incomingUuids))).get();
@@ -1204,10 +1228,20 @@ class OperationsRepository {
               ),
             );
         if (!deleted) await _sealMergedSegmentRows(uuid, existing, merged);
+        if (!deleted) received.add(Operation(uuid: uuid, data: merged));
       }
     });
     onChange?.call();
     deletionsChanged.forEach(_deletions.add);
+    await _announceReceived(received);
+  }
+
+  Future<void> _announceReceived(List<Operation> received) async {
+    if (onReceived case final onReceived?) {
+      for (final operation in received) {
+        await onReceived(operation);
+      }
+    }
   }
 
   /// Marks every operation dirty, deleted ones included — used when

@@ -8,6 +8,7 @@ import 'package:drift/drift.dart';
 
 import '../db/database.dart';
 import '../models/models.dart';
+import 'account_sync_scope.dart';
 import 'repo_support.dart';
 
 /// Kept beside `QsosRepository`'s writers as a mixin, so the repository
@@ -21,19 +22,36 @@ mixin QsoSyncQueries {
   /// engine's refusal quarantine (see `SyncEngine.refusalQuarantine`). Skipped
   /// in the query rather than filtered after it: this is a `LIMIT`, so a
   /// refused record that sorts early would otherwise fill the batch every
-  /// round and nothing behind it would ever be offered again.
+  /// round and nothing behind it would ever be offered again. Never a contact
+  /// of an operation another account shares with this device
+  /// ([qsoInAccountSync]).
   Future<List<Qso>> unsyncedBatch(int limit, {Set<String> excluding = const {}}) async {
     final query = (db.select(db.qsos)
-      ..where((q) => excluding.isEmpty ? q.synced.equals(false) : q.synced.equals(false) & q.uuid.isNotIn(excluding.toList()))
+      ..where((q) => q.synced.equals(false) & qsoInAccountSync(db.recordMaker?.call()?.accountTag))
+      ..where((q) => excluding.isEmpty ? const Constant(true) : q.uuid.isNotIn(excluding.toList()))
       ..orderBy([(q) => OrderingTerm(expression: q.startAtMillis, mode: OrderingMode.desc)])
       ..limit(limit));
     return (await query.get()).map(qsoFromRow).toList();
   }
 
+  /// Up to `limit` dirty contacts of operation [operationUuid] whose latest
+  /// version device [changedBy] made, oldest first: what a shared
+  /// operation's own sync carries up from this device (shared-operations.md
+  /// §6.3, §6.4). [excluding] as for [unsyncedBatch].
+  Future<List<Qso>> unsyncedInOperation(String operationUuid, int limit, {required String changedBy, Set<String> excluding = const {}}) async {
+    final query = (db.select(db.qsos)
+      ..where((q) => q.synced.equals(false) & q.operation.equals(operationUuid) & changedByDevice(changedBy))
+      ..where((q) => excluding.isEmpty ? const Constant(true) : q.uuid.isNotIn(excluding.toList()))
+      ..orderBy([(q) => OrderingTerm(expression: q.startAtMillis)])
+      ..limit(limit));
+    return (await query.get()).map(qsoFromRow).toList();
+  }
+
+  /// Whether [unsyncedBatch] has anything to offer.
   Future<bool> hasUnsynced() async {
     final row =
         await (db.select(db.qsos)
-              ..where((q) => q.synced.equals(false))
+              ..where((q) => q.synced.equals(false) & qsoInAccountSync(db.recordMaker?.call()?.accountTag))
               ..limit(1))
             .getSingleOrNull();
     return row != null;
@@ -60,9 +78,10 @@ mixin QsoSyncQueries {
       ..where(db.qsos.deleted.equals(false) & isContact & (db.operations.deleted.equals(false) | db.operations.uuid.isNull()));
     final totalCount = (await totalQuery.getSingle()).read(count) ?? 0;
 
+    // What account sync carries ([qsoInAccountSync]): the account is told it.
     final pendingQuery = db.selectOnly(db.qsos)
       ..addColumns([count])
-      ..where(db.qsos.synced.equals(false));
+      ..where(db.qsos.synced.equals(false) & qsoInAccountSync(db.recordMaker?.call()?.accountTag));
     final pendingCount = (await pendingQuery.getSingle()).read(count) ?? 0;
 
     return (total: totalCount, pending: pendingCount);

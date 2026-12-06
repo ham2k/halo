@@ -4183,7 +4183,7 @@
       "title": "Change not saved",
       "sharingEnded": "This shared operation has ended. You can still read it, but not change it",
       "notAdmitted": "This device is not taking part in this shared operation right now, so it cannot change it",
-      "noMaker": "Turn on sync in Settings to log into this shared operation",
+      "noMaker": "Sync must be on and connected to your account to log into this shared operation",
       "viewOnly": "You can view this shared operation, but not log into it",
       "notOwnContact": "In this shared operation, you can change only the contacts this device logged",
       "needsManage": "Only the owner or a manager of this shared operation can change that",

@@ -257,6 +257,7 @@ void main() {
     // No QSOs here, so nothing for the engine to park on: no detour to Settings.
     expect(find.byType(SettingsView), findsNothing);
     services.syncEngine.dispose();
+    services.sharedSync.dispose();
     await drainTimers(tester);
   });
 
@@ -330,6 +331,7 @@ void main() {
     expect(find.byType(OnboardingOverlayView), findsNothing);
     expect(find.byType(SettingsView), findsOneWidget);
     services.syncEngine.dispose();
+    services.sharedSync.dispose();
     await drainTimers(tester);
   });
 

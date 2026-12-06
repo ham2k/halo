@@ -968,10 +968,14 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// FN20rm" beside an override that says FN31, and sync that contradiction
   /// to every device. On a row whose override stands, null keeps what the
   /// row has — a runtime that is down is no reason to blank a good line.
+  ///
+  /// [ownerRowsOnly] restates only the rows a manager's save leaves to the
+  /// owner's devices (`eventKindIsOwners`): the rest it already restated.
   Future<bool> restampSegments(
     String operationUuid,
     Map<String, dynamic> override, {
     Future<String?> Function(String kind, Map<String, dynamic> override)? describe,
+    bool ownerRowsOnly = false,
   }) async {
     final events = await eventsForOperation(operationUuid);
     Qso? latest;
@@ -982,7 +986,8 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
 
     final rows = [
       for (final row in events)
-        if ((row.event ?? const <String, dynamic>{})['operation'] is Map || row.uuid == latest.uuid) row,
+        if (((row.event ?? const <String, dynamic>{})['operation'] is Map || row.uuid == latest.uuid) && (!ownerRowsOnly || eventKindIsOwners(row.eventKind)))
+          row,
     ];
     // Described in PARALLEL: each description is an extension fan-out with
     // its own timeout, and a save awaits this whole pass — a rover's dozen
@@ -1166,7 +1171,12 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// Upserts QSOs received from the sync server and refreshes the counters
   /// of every operation they belong to. See `OperationsRepository.mergeFromSync`
   /// for the returned watermark's purpose.
-  Future<SyncWatermark> mergeFromSync(List<Map<String, dynamic>> qsos) async {
+  ///
+  /// [replacing] names contacts whose change LoFi refused, by the revision
+  /// stamp that went out: LoFi's copy replaces the row while it still holds
+  /// that revision, though it is older (shared-operations.md §4.4). A row
+  /// edited again since keeps the edit.
+  Future<SyncWatermark> mergeFromSync(List<Map<String, dynamic>> qsos, {Map<String, int?> replacing = const {}}) async {
     final watermark = SyncWatermark();
     final affectedOperations = <String>{};
     // Filed under EACH operation a row touches, `''` included: a loose contact
@@ -1211,7 +1221,9 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
         // a test contact belonging to no operation.
         if (existing == null && purged) continue;
         final incomingUpdatedAtMillis = asQsonNum(data['updatedAtMillis'])?.toInt();
+        final replaced = existing != null && replacing.containsKey(uuid) && existing.updatedAtMillis == replacing[uuid];
         if (existing != null &&
+            !replaced &&
             inboundIsStale(
               existingUpdatedAtMillis: existing.updatedAtMillis,
               existingSynced: existing.synced,

@@ -138,11 +138,12 @@ export 'operation_command_context.dart';
 part 'halo_services_exit.dart';
 part 'halo_services_operations.dart';
 part 'halo_services_realtime.dart';
+part 'halo_services_shared_sync.dart';
 part 'halo_services_sync_identity.dart';
 part 'halo_services_time_travel.dart';
 
 /// The core services bundle passed down to screens.
-class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _OperationStack {
+class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _SyncIdentity, _OperationStack {
   final HaLoDatabase db;
   @override
   final SettingsService settings;
@@ -160,6 +161,7 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
   /// operation being shared), so this costs nothing when neither is running.
   void _onLocalWrite() {
     syncEngine.notifyChanged();
+    sharedSync.notifyChanged();
     peerOutbox.notifyChanged();
   }
 
@@ -167,6 +169,7 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
     db,
     onChange: _onLocalWrite,
     sealSegmentRows: (uuid, {required moving, required merged}) => qsos.sealSegmentStationCalls(uuid, bare: moving, merged: merged),
+    onReceived: _restateEndOfLog,
     // The latest segment follows a local edit to what it restates: a rover
     // who sets a new square through the Location screen after a BREAK would
     // otherwise keep scoring from the break's old one (contests.md §5.1.3).
@@ -1544,6 +1547,7 @@ class HaLoServices with _ExitClosers, _Realtime, _TimeTravel, _SyncIdentity, _Op
       unawaited(connectLofiRealtime());
     }
     syncEngine.start();
+    sharedSync.start();
     watchReceivedTestOperationPurges();
     return true;
   }

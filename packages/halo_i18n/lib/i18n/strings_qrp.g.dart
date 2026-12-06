@@ -4143,7 +4143,7 @@ class _Translations$sharedOperations$refused$qrp extends Translations$sharedOper
 	@override String get title => 'change not saved';
 	@override String get sharingEnded => 'this shared operation has ended. you can still read it, but not change it';
 	@override String get notAdmitted => 'this device is not taking part in this shared operation right now, so it cannot change it';
-	@override String get noMaker => 'turn on sync in settings to log into this shared operation';
+	@override String get noMaker => 'sync must be on and connected to your account to log into this shared operation';
 	@override String get viewOnly => 'you can view this shared operation, but not log into it';
 	@override String get notOwnContact => 'in this shared operation, you can change only the contacts this device logged';
 	@override String get needsManage => 'only the owner or a manager of this shared operation can change that';
@@ -9337,7 +9337,7 @@ extension on TranslationsQrp {
 			'sharedOperations.refused.title' => 'change not saved',
 			'sharedOperations.refused.sharingEnded' => 'this shared operation has ended. you can still read it, but not change it',
 			'sharedOperations.refused.notAdmitted' => 'this device is not taking part in this shared operation right now, so it cannot change it',
-			'sharedOperations.refused.noMaker' => 'turn on sync in settings to log into this shared operation',
+			'sharedOperations.refused.noMaker' => 'sync must be on and connected to your account to log into this shared operation',
 			'sharedOperations.refused.viewOnly' => 'you can view this shared operation, but not log into it',
 			'sharedOperations.refused.notOwnContact' => 'in this shared operation, you can change only the contacts this device logged',
 			'sharedOperations.refused.needsManage' => 'only the owner or a manager of this shared operation can change that',
