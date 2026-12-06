@@ -62,6 +62,12 @@ abstract class SettingsGroup {
 
   Future<void> commit(String fieldKey, dynamic value);
 
+  /// Why [value] can't be stored in [fieldKey], already localized, or null
+  /// when it can. A group whose [commit] refuses a value says why here: the
+  /// settings form saves before it validates, so this is the operator's only
+  /// word that the edit did not take.
+  String? validate(String fieldKey, dynamic value) => null;
+
   /// Opens a core settings action from either the settings list or a target modal.
   Future<void> openAction(BuildContext context, String actionKey) async {}
 }

@@ -1773,9 +1773,10 @@
         "title": "DEFAULT REPORT — CW AND DATA",
         "description": "USED WHEN SENT OR RCVD IS LEFT EMPTY ON CW, RTTY AND OTHER DATA MODES"
       },
+      "invalidReport": "NOT A FULL REPORT: GIVE ONE IN DIGITS, LIKE ${example}",
       "defaultReportFT8": {
-        "title": "DEFAULT REPORT — FT8 AND FT4",
-        "description": "USED WHEN SENT OR RCVD IS LEFT EMPTY ON THE FT MODES"
+        "title": "DEFAULT REPORT — FT8 AND WEAK-SIGNAL MODES",
+        "description": "USED WHEN SENT OR RCVD IS LEFT EMPTY ON FT8, FT4, JS8, Q65 AND THE JT MODES"
       },
       "numbersRow": {
         "title": "NUMBERS ROW",

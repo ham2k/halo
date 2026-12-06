@@ -2616,6 +2616,7 @@ class _Translations$settings$logging$qrp extends Translations$settings$logging$e
 	@override late final _Translations$settings$logging$autoAdvanceFields$qrp autoAdvanceFields = _Translations$settings$logging$autoAdvanceFields$qrp._(_root);
 	@override late final _Translations$settings$logging$defaultReport$qrp defaultReport = _Translations$settings$logging$defaultReport$qrp._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$qrp defaultReportCW = _Translations$settings$logging$defaultReportCW$qrp._(_root);
+	@override String invalidReport({required Object example}) => 'not a full report: give one in digits, like ${example}';
 	@override late final _Translations$settings$logging$defaultReportFT8$qrp defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$qrp._(_root);
 	@override late final _Translations$settings$logging$numbersRow$qrp numbersRow = _Translations$settings$logging$numbersRow$qrp._(_root);
 	@override late final _Translations$settings$logging$numbersRowExtra$qrp numbersRowExtra = _Translations$settings$logging$numbersRowExtra$qrp._(_root);
@@ -4906,8 +4907,8 @@ class _Translations$settings$logging$defaultReportFT8$qrp extends Translations$s
 	final TranslationsQrp _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'default report — ft8 and ft4';
-	@override String get description => 'used when sent or rcvd is left empty on the ft modes';
+	@override String get title => 'default report — ft8 and weak-signal modes';
+	@override String get description => 'used when sent or rcvd is left empty on ft8, ft4, js8, q65 and the jt modes';
 }
 
 // Path: settings.logging.numbersRow
@@ -7240,8 +7241,9 @@ extension on TranslationsQrp {
 			'settings.logging.defaultReport.description' => 'used when sent or rcvd is left empty on ssb, fm or am',
 			'settings.logging.defaultReportCW.title' => 'default report — cw and data',
 			'settings.logging.defaultReportCW.description' => 'used when sent or rcvd is left empty on cw, rtty and other data modes',
-			'settings.logging.defaultReportFT8.title' => 'default report — ft8 and ft4',
-			'settings.logging.defaultReportFT8.description' => 'used when sent or rcvd is left empty on the ft modes',
+			'settings.logging.invalidReport' => ({required Object example}) => 'not a full report: give one in digits, like ${example}',
+			'settings.logging.defaultReportFT8.title' => 'default report — ft8 and weak-signal modes',
+			'settings.logging.defaultReportFT8.description' => 'used when sent or rcvd is left empty on ft8, ft4, js8, q65 and the jt modes',
 			'settings.logging.numbersRow.title' => 'numbers row',
 			'settings.logging.numbersRow.description' => 'show a row of number keys above the keyboard while logging',
 			'settings.logging.numbersRowExtra.title' => 'slash and period key',
@@ -7354,9 +7356,9 @@ extension on TranslationsQrp {
 			'settings.radio.pttKey.key' => 'ptt key',
 			'settings.radio.pttKey.pill' => 'tx',
 			'settings.radio.pttKey.transmitting' => 'transmitting',
-			'settings.radio.smartVfoSnap.title' => 'smart vfo snap',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.smartVfoSnap.title' => 'smart vfo snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'after you stop turning the dial, rounding the frequency to a sensible step. voice modes only.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'staying exactly where you tuned it.',
 			'settings.radio.snapDebounce.title' => 'smart snap: settle delay',
@@ -7868,9 +7870,9 @@ extension on TranslationsQrp {
 			'settings.station.serialPortDescription' => 'the port the radio\'s cat interface appears on.',
 			'settings.station.serialPortRequired' => 'choose a serial port',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} of ${total}',
-			'settings.station.serialPortSuggested' => 'suggested',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.serialPortSuggested' => 'suggested',
 			'settings.station.serialPortJustNow' => 'recently connected',
 			'settings.station.serialPortNoDriver' => 'no driver',
 			'settings.station.serialDeviceRequest' => 'add a usb device…',
@@ -8382,9 +8384,9 @@ extension on TranslationsQrp {
 			'settings.station.midi.targets.rfGain' => 'rf gain',
 			'settings.station.midi.targets.mute' => 'mute',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'message ${n}',
-			'settings.station.midi.targets.stop' => 'stop transmitting',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.targets.stop' => 'stop transmitting',
 			'settings.station.midi.ignored.noRadio' => 'no radio',
 			'settings.station.midi.ignored.so2rOff' => 'so2r is off',
 			'settings.station.midi.ignored.dataMode' => 'not tuned in a digital mode',
@@ -8896,9 +8898,9 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.resetAll' => 'reset all',
 			'keyboardShortcuts.resetAllTitle' => 'reset every shortcut?',
 			'keyboardShortcuts.resetAllBody' => 'every command goes back to its default keys, and the keys bound to typed commands are removed.',
-			'keyboardShortcuts.resetAllKeepsMidi' => 'commands keep the midi controls bound to them.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.resetAllKeepsMidi' => 'commands keep the midi controls bound to them.',
 			'keyboardShortcuts.reset' => 'reset',
 			'keyboardShortcuts.noKey' => 'no key',
 			'keyboardShortcuts.changed' => 'changed',

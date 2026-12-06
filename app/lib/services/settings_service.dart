@@ -1358,13 +1358,15 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   bool get alwaysShowStyle => _loggingBool('alwaysShowStyle', false);
 
   /// The report an untouched Sent/Rcvd field stands for, per mode band —
-  /// `5NN` instead of `599` for a CW operator, `+00` instead of `+0`.
+  /// `57` instead of `59` on phone, `+00` instead of `+0` on FT8.
   ///
   /// Empty here means "the standard report", which is what [defaultRSTFor]
   /// resolves them against; storing the standard values as the defaults would
   /// bake today's constants into every install's preferences.
-  String get defaultReport => _loggingString('defaultReport');
-  String get defaultReportCW => _loggingString('defaultReportCW');
+  /// Phone and CW read clean whatever is stored ([cleanDefaultRST]; see
+  /// default_reports.dart): `5NN` as `599`, a non-report as the standard one.
+  String get defaultReport => cleanDefaultRST(_loggingString('defaultReport'), 'SSB');
+  String get defaultReportCW => cleanDefaultRST(_loggingString('defaultReportCW'), 'CW');
   String get defaultReportFT8 => _loggingString('defaultReportFT8');
 
   /// The mobile "numbers row" — a bar of digit keys the logging panel floats

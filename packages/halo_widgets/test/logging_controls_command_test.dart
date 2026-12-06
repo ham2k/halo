@@ -775,17 +775,22 @@ void main() {
   });
 
   testWidgets('Sent/Rcvd accept letter RSTs and uppercase them', (tester) async {
-    // Letters are legitimate in RSTs (CW's "5NN", aurora "59A"), and the
-    // Edit QSO pane accepts them — a digits-only filter here would silently
-    // strip a pane-saved letter on the next inline keystroke, because
-    // filtering formatters re-run over the whole text.
+    // Letters are legitimate in RSTs (aurora "59A", CW cut numbers typed as
+    // "5NN"), and the Edit QSO pane accepts them — a digits-only filter here
+    // would silently strip a pane-saved letter on the next inline keystroke,
+    // because filtering formatters re-run over the whole text.
     await tester.pumpWidget(host());
     TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label));
 
+    field('Sent').focusNode!.requestFocus();
+    await tester.pump();
     await tester.enterText(find.widgetWithText(TextField, 'Sent'), '5nn');
+    await tester.pump();
+    expect(field('Sent').controller!.text, '5NN', reason: 'typed as keyed');
+
     await tester.enterText(find.widgetWithText(TextField, 'Rcvd'), '59a');
     await tester.pump();
-    expect(field('Sent').controller!.text, '5NN');
+    expect(field('Sent').controller!.text, '599', reason: 'cut numbers become digits once the field is left');
     expect(field('Rcvd').controller!.text, '59A');
   });
 

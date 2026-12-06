@@ -401,11 +401,19 @@ void main() {
     await tester.enterText(field, '5nn');
 
     // Closing is what commits — the editor edits a copy, so a test that only
-    // types proves nothing.
+    // types proves nothing. Cut numbers are refused, and the dialog says so.
+    await tester.tap(find.text(t.common.done).last);
+    await tester.pumpAndSettle();
+    expect(services.settings.defaultReportCW, isEmpty);
+    expect(find.text(t.settings.logging.invalidReport(example: '599')), findsOneWidget);
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == '599'), '579');
     await tester.tap(find.text(t.common.done).last);
     await tester.pumpAndSettle();
 
-    expect(services.settings.defaultReportCW, '5NN');
+    expect(services.settings.defaultReportCW, '579');
   });
 
   group('HALO-151: showSettingsForKeys', () {

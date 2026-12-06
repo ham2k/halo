@@ -168,7 +168,7 @@ bool _valuesMatch(dynamic stored, dynamic written) {
 ///
 /// Not a bare `==`, because a group's `commit` may normalize on the way in:
 /// every default-report field is stored `trim().toUpperCase()`, so a second
-/// `SET REPORT 5nn` compares the typed `5nn` against the stored `5NN`, reports
+/// `SET REPORT 59a` compares the typed `59a` against the stored `59A`, reports
 /// a change that won't happen, and writes again — the exact
 /// "reporting a change that didn't happen" this flag exists to prevent.
 ///
@@ -308,6 +308,8 @@ Future<String?> applySettingCommand(HaLoServices services, {required String key,
 Future<String?> _commitScanned(HaLoServices services, ScannedSetting target, {required String key, required dynamic value}) async {
   final group = target.group;
   if (group != null) {
+    final error = group.validate(key, value);
+    if (error != null) return error;
     await group.commit(key, value);
     // Verified, not assumed — which relies on a group's `buildElements`
     // reflecting what it just committed. Every core group does: they read

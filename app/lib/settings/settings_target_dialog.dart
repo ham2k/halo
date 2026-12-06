@@ -390,7 +390,7 @@ class _TargetSettingsFormState extends State<_TargetSettingsForm> {
 
   Future<String?> _validate(String fieldKey, dynamic value, Map<String, dynamic> state) async {
     final route = _extensionFieldForKey[fieldKey];
-    if (route == null) return null; // core-group fields: no validation today.
+    if (route == null) return _groupForKey[fieldKey]?.validate(fieldKey, value);
     if (_lastValidatedFieldKey == fieldKey && _lastValidatedValue == value) return _lastValidationError;
     final error = await widget.services.extensions.validateSettingsField(
       kind: route.kind,

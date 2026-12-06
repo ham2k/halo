@@ -2616,6 +2616,7 @@ class _Translations$settings$logging$cw extends Translations$settings$logging$en
 	@override late final _Translations$settings$logging$autoAdvanceFields$cw autoAdvanceFields = _Translations$settings$logging$autoAdvanceFields$cw._(_root);
 	@override late final _Translations$settings$logging$defaultReport$cw defaultReport = _Translations$settings$logging$defaultReport$cw._(_root);
 	@override late final _Translations$settings$logging$defaultReportCW$cw defaultReportCW = _Translations$settings$logging$defaultReportCW$cw._(_root);
+	@override String invalidReport({required Object example}) => '—· ——— — / ·— / ··—· ··— ·—·· ·—·· / ·—· · ·——· ——— ·—· — ———··· / ——· ·· ···— · / ——— —· · / ·· —· / —·· ·· ——· ·· — ··· ——··—— / ·—·· ·· —·— · / ${example}';
 	@override late final _Translations$settings$logging$defaultReportFT8$cw defaultReportFT8 = _Translations$settings$logging$defaultReportFT8$cw._(_root);
 	@override late final _Translations$settings$logging$numbersRow$cw numbersRow = _Translations$settings$logging$numbersRow$cw._(_root);
 	@override late final _Translations$settings$logging$numbersRowExtra$cw numbersRowExtra = _Translations$settings$logging$numbersRowExtra$cw._(_root);
@@ -4906,8 +4907,8 @@ class _Translations$settings$logging$defaultReportFT8$cw extends Translations$se
 	final TranslationsCw _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '—·· · ··—· ·— ··— ·—·· — / ·—· · ·——· ——— ·—· — / — / ··—· — ———·· / ·— —· —·· / ··—· — ····—';
-	@override String get description => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / — ···· · / ··—· — / —— ——— —·· · ···';
+	@override String get title => '—·· · ··—· ·— ··— ·—·· — / ·—· · ·——· ——— ·—· — / — / ··—· — ———·· / ·— —· —·· / ·—— · ·— —·— —····— ··· ·· ——· —· ·— ·—·· / —— ——— —·· · ···';
+	@override String get description => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / ··—· — ———·· ——··—— / ··—· — ····— ——··—— / ·——— ··· ———·· ——··—— / ——·— —···· ····· / ·— —· —·· / — ···· · / ·——— — / —— ——— —·· · ···';
 }
 
 // Path: settings.logging.numbersRow
@@ -7240,8 +7241,9 @@ extension on TranslationsCw {
 			'settings.logging.defaultReport.description' => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / ··· ··· —··· ——··—— / ··—· —— / ——— ·—· / ·— ——',
 			'settings.logging.defaultReportCW.title' => '—·· · ··—· ·— ··— ·—·· — / ·—· · ·——· ——— ·—· — / — / —·—· ·—— / ·— —· —·· / —·· ·— — ·—',
 			'settings.logging.defaultReportCW.description' => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / —·—· ·—— ——··—— / ·—· — — —·—— / ·— —· —·· / ——— — ···· · ·—· / —·· ·— — ·— / —— ——— —·· · ···',
-			'settings.logging.defaultReportFT8.title' => '—·· · ··—· ·— ··— ·—·· — / ·—· · ·——· ——— ·—· — / — / ··—· — ———·· / ·— —· —·· / ··—· — ····—',
-			'settings.logging.defaultReportFT8.description' => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / — ···· · / ··—· — / —— ——— —·· · ···',
+			'settings.logging.invalidReport' => ({required Object example}) => '—· ——— — / ·— / ··—· ··— ·—·· ·—·· / ·—· · ·——· ——— ·—· — ———··· / ——· ·· ···— · / ——— —· · / ·· —· / —·· ·· ——· ·· — ··· ——··—— / ·—·· ·· —·— · / ${example}',
+			'settings.logging.defaultReportFT8.title' => '—·· · ··—· ·— ··— ·—·· — / ·—· · ·——· ——— ·—· — / — / ··—· — ———·· / ·— —· —·· / ·—— · ·— —·— —····— ··· ·· ——· —· ·— ·—·· / —— ——— —·· · ···',
+			'settings.logging.defaultReportFT8.description' => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / ··—· — ———·· ——··—— / ··—· — ····— ——··—— / ·——— ··· ———·· ——··—— / ——·— —···· ····· / ·— —· —·· / — ···· · / ·——— — / —— ——— —·· · ···',
 			'settings.logging.numbersRow.title' => '—· ··— —— —··· · ·—· ··· / ·—· ——— ·——',
 			'settings.logging.numbersRow.description' => '··· ···· ——— ·—— / ·— / ·—· ——— ·—— / ——— ··—· / —· ··— —— —··· · ·—· / —·— · —·—— ··· / ·— —··· ——— ···— · / — ···· · / —·— · —·—— —··· ——— ·— ·—· —·· / ·—— ···· ·· ·—·· · / ·—·· ——— ——· ——· ·· —· ——·',
 			'settings.logging.numbersRowExtra.title' => '··· ·—·· ·— ··· ···· / ·— —· —·· / ·——· · ·—· ·· ——— —·· / —·— · —·——',
@@ -7354,9 +7356,9 @@ extension on TranslationsCw {
 			'settings.radio.pttKey.key' => '·——· — — / —·— · —·——',
 			'settings.radio.pttKey.pill' => '— —··—',
 			'settings.radio.pttKey.transmitting' => '— ·—· ·— —· ··· —— ·· — — ·· —· ——·',
-			'settings.radio.smartVfoSnap.title' => '··· —— ·— ·—· — / ···— ··—· ——— / ··· —· ·— ·——·',
 			_ => null,
 		} ?? switch (path) {
+			'settings.radio.smartVfoSnap.title' => '··· —— ·— ·—· — / ···— ··—· ——— / ··· —· ·— ·——·',
 			'settings.radio.smartVfoSnap.descriptionOn' => '·— ··—· — · ·—· / —·—— ——— ··— / ··· — ——— ·——· / — ··— ·—· —· ·· —· ——· / — ···· · / —·· ·· ·— ·—·· ——··—— / ·—· ——— ··— —· —·· ·· —· ——· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / — ——— / ·— / ··· · —· ··· ·· —··· ·—·· · / ··· — · ·——· ·—·—·— / ···— ——— ·· —·—· · / —— ——— —·· · ··· / ——— —· ·—·· —·—— ·—·—·—',
 			'settings.radio.smartVfoSnap.descriptionOff' => '··· — ·— —·—— ·· —· ——· / · —··— ·— —·—· — ·—·· —·—— / ·—— ···· · ·—· · / —·—— ——— ··— / — ··— —· · —·· / ·· — ·—·—·—',
 			'settings.radio.snapDebounce.title' => '··· —— ·— ·—· — / ··· —· ·— ·——· ———··· / ··· · — — ·—·· · / —·· · ·—·· ·— —·——',
@@ -7868,9 +7870,9 @@ extension on TranslationsCw {
 			'settings.station.serialPortDescription' => '— ···· · / ·——· ——— ·—· — / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·— — / ·· —· — · ·—· ··—· ·— —·—· · / ·— ·——· ·——· · ·— ·—· ··· / ——— —· ·—·—·—',
 			'settings.station.serialPortRequired' => '—·—· ···· ——— ——— ··· · / ·— / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· —',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => '·——· ——— ·—· — / ${n} / ——— ··—· / ${total}',
-			'settings.station.serialPortSuggested' => '··· ··— ——· ——· · ··· — · —··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.serialPortSuggested' => '··· ··— ——· ——· · ··· — · —··',
 			'settings.station.serialPortJustNow' => '·—· · —·—· · —· — ·—·· —·—— / —·—· ——— —· —· · —·—· — · —··',
 			'settings.station.serialPortNoDriver' => '—· ——— / —·· ·—· ·· ···— · ·—·',
 			'settings.station.serialDeviceRequest' => '·— —·· —·· / ·— / ··— ··· —··· / —·· · ···— ·· —·—· · …',
@@ -8382,9 +8384,9 @@ extension on TranslationsCw {
 			'settings.station.midi.targets.rfGain' => '·—· ··—· / ——· ·— ·· —·',
 			'settings.station.midi.targets.mute' => '—— ··— — ·',
 			'settings.station.midi.targets.message' => ({required Object n}) => '—— · ··· ··· ·— ——· · / ${n}',
-			'settings.station.midi.targets.stop' => '··· — ——— ·——· / — ·—· ·— —· ··· —— ·· — — ·· —· ——·',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.midi.targets.stop' => '··· — ——— ·——· / — ·—· ·— —· ··· —— ·· — — ·· —· ——·',
 			'settings.station.midi.ignored.noRadio' => '—· ——— / ·—· ·— —·· ·· ———',
 			'settings.station.midi.ignored.so2rOff' => '··· ——— ··——— ·—· / ·· ··· / ——— ··—· ··—·',
 			'settings.station.midi.ignored.dataMode' => '—· ——— — / — ··— —· · —·· / ·· —· / ·— / —·· ·· ——· ·· — ·— ·—·· / —— ——— —·· ·',
@@ -8896,9 +8898,9 @@ extension on TranslationsCw {
 			'keyboardShortcuts.resetAll' => '·—· · ··· · — / ·— ·—·· ·—··',
 			'keyboardShortcuts.resetAllTitle' => '·—· · ··· · — / · ···— · ·—· —·—— / ··· ···· ——— ·—· — —·—· ··— — ··——··',
 			'keyboardShortcuts.resetAllBody' => '· ···— · ·—· —·—— / —·—· ——— —— —— ·— —· —·· / ——· ——— · ··· / —··· ·— —·—· —·— / — ——— / ·· — ··· / —·· · ··—· ·— ··— ·—·· — / —·— · —·—— ··· ——··—— / ·— —· —·· / — ···· · / —·— · —·—— ··· / —··· ——— ··— —· —·· / — ——— / — —·—— ·——· · —·· / —·—· ——— —— —— ·— —· —·· ··· / ·— ·—· · / ·—· · —— ——— ···— · —·· ·—·—·—',
-			'keyboardShortcuts.resetAllKeepsMidi' => '—·—· ——— —— —— ·— —· —·· ··· / —·— · · ·——· / — ···· · / —— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—·· ··· / —··· ——— ··— —· —·· / — ——— / — ···· · —— ·—·—·—',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.resetAllKeepsMidi' => '—·—· ——— —— —— ·— —· —·· ··· / —·— · · ·——· / — ···· · / —— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—·· ··· / —··· ——— ··— —· —·· / — ——— / — ···· · —— ·—·—·—',
 			'keyboardShortcuts.reset' => '·—· · ··· · —',
 			'keyboardShortcuts.noKey' => '—· ——— / —·— · —·——',
 			'keyboardShortcuts.changed' => '—·—· ···· ·— —· ——· · —··',

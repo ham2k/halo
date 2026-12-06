@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ham2k_logger/settings/core_settings_groups.dart';
 import 'package:ham2k_logger/settings/settings_registry.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
+import 'package:ham2k_logger/services/settings/default_reports.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 
 void main() {
@@ -162,21 +163,63 @@ void main() {
     });
 
     test('HALO-83: a default-report field commits uppercased and trimmed', () async {
-      // The logging fields are uppercase throughout, so a CW operator typing
-      // "5nn" must not end up with a report that reads differently from every
-      // other value in the row.
+      // The logging fields are uppercase throughout, so a report typed in
+      // lowercase must not read differently from every other value in the row.
       SharedPreferences.setMockInitialValues({});
       final settings = SettingsService(await SharedPreferences.getInstance());
       final group = LoggingSettingsGroup(settings);
 
       expect(settings.defaultReportCW, isEmpty, reason: 'unset means "the standard report"');
-      await group.commit('defaultReportCW', ' 5nn ');
-      expect(settings.defaultReportCW, '5NN');
+      await group.commit('defaultReportCW', ' 579x ');
+      expect(settings.defaultReportCW, '579X');
 
       // Clearing has to be possible: a whitespace-only value is cleared, not
       // stored, or the operator would log a blank report with no way back.
       await group.commit('defaultReportCW', '   ');
       expect(settings.defaultReportCW, isEmpty);
+    });
+
+    test('the phone and CW default reports take only a report in digits', () async {
+      // A default is copied into the log as it stands, and a log records 599,
+      // never how it was keyed.
+      SharedPreferences.setMockInitialValues({});
+      final settings = SettingsService(await SharedPreferences.getInstance());
+      final group = LoggingSettingsGroup(settings);
+
+      expect(group.validate('defaultReportCW', '5NN'), isNotNull);
+      expect(group.validate('defaultReportCW', '5NN'), contains('599'), reason: 'the message gives an example in digits');
+      expect(group.validate('defaultReport', '599'), contains('59'));
+      expect(group.validate('defaultReportCW', '599'), isNull);
+      expect(group.validate('defaultReport', '59+20'), isNull);
+      expect(group.validate('defaultReportCW', ''), isNull, reason: 'empty is the standard report');
+      expect(group.validate('defaultReportFT8', '-10'), isNull, reason: 'the FT modes are not RSTs');
+
+      await group.commit('defaultReportCW', '579');
+      await group.commit('defaultReportCW', '5nn');
+      expect(settings.defaultReportCW, '579', reason: 'a refused value leaves the setting as it was');
+      await group.commit('defaultReport', 'ABC');
+      expect(settings.defaultReport, isEmpty);
+    });
+
+    test('a default report stored in cut numbers reads, and is migrated, as digits', () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = SettingsService(await SharedPreferences.getInstance());
+      // As an earlier version stored them, and as a synced change from one
+      // still would.
+      await settings.setSettingValue(SettingsService.loggingGroup, 'defaultReportCW', '5NN');
+      await settings.setSettingValue(SettingsService.loggingGroup, 'defaultReport', 'ABC');
+      await settings.setSettingValue(SettingsService.loggingGroup, 'defaultReportFT8', '+00');
+
+      expect(settings.defaultReportCW, '599');
+      expect(settings.defaultReport, isEmpty);
+
+      await settings.migrateDefaultReports();
+      expect(settings.settingValue(SettingsService.loggingGroup, 'defaultReportCW'), '599');
+      expect(settings.settingValue(SettingsService.loggingGroup, 'defaultReport'), '');
+      expect(settings.defaultReportFT8, '+00', reason: 'the FT8 default is not an RST');
+
+      await settings.migrateDefaultReports();
+      expect(settings.settingValue(SettingsService.loggingGroup, 'defaultReportCW'), '599', reason: 'running it again changes nothing');
     });
 
     test('HALO-83: the default-report fields show the standard report as their placeholder', () async {

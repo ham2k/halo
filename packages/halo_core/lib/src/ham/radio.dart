@@ -816,8 +816,10 @@ const List<String> adifModes = [
 const Set<String> _phoneModes = {'SSB', 'USB', 'LSB', 'FM', 'AM'};
 
 /// Modes whose report is a signal-to-noise figure in dB, not an RST at all —
-/// so neither the default nor [expandRST] has any business rewriting one.
-const Set<String> _snrModes = {'FT8', 'FT4', 'FT2'};
+/// so neither the default nor [expandRST] has any business rewriting one:
+/// the FT modes and the other weak-signal modes that send one (JS8, the JT
+/// modes, Q65, MSK144, FST4).
+const Set<String> _snrModes = {'FT8', 'FT4', 'FT2', 'JS8', 'JT4', 'JT9', 'JT65', 'Q65', 'MSK144', 'FST4', 'FST4W'};
 
 /// Modes carrying the third, tone digit of a full R-S-T report. Phone drops
 /// it because a voice signal has no tone; the other digital modes are left
@@ -842,7 +844,8 @@ int? rstLengthFor(String mode) {
 
 /// What an untouched report field stands for, in three bands the operator can
 /// each override in Logging settings ([phone] for SSB/FM/AM, [snr] for the FT
-/// modes, [cw] for CW/RTTY and every other digital mode).
+/// and other weak-signal modes, [cw] for CW/RTTY and every other digital
+/// mode).
 ///
 /// The overrides only change the VALUE — which modes fall in which band, and
 /// what [expandRST] does with a partial report, are properties of the mode and
@@ -869,11 +872,15 @@ String defaultRSTFor(String mode, {String? phone, String? cw, String? snr}) {
 /// [_snrModes] opt out entirely — `-12` is a real report on FT8 and every
 /// rule below would mangle it.
 ///
+/// Cut numbers come out as digits first ([rstFromCutNumbers]): `5NN` is
+/// `599`, and a CW `5N` is `59` before it is completed to `599`.
+///
 /// Empty in, empty out: this completes what was typed and never invents a
 /// report, so a caller that wants the default asks [defaultRSTFor] for it.
 String expandRST(String text, String mode) {
   text = text.trim();
   if (text.isEmpty || _snrModes.contains(mode)) return text;
+  text = rstFromCutNumbers(text);
 
   final tone = _toneModes.contains(mode);
   if (text.length == 1) {
@@ -897,6 +904,57 @@ String expandRST(String text, String mode) {
 }
 
 bool _isDigit(String s) => s.codeUnitAt(0) >= 0x30 && s.codeUnitAt(0) <= 0x39;
+
+/// A report in CW cut numbers, `N` for 9 and `T` for 0, with what it carries
+/// after its digits: `5NN`, `55N`, `4NNX`, `5NA`, `5N+20`. The readability
+/// comes first and is never cut (no cut letter stands for 1 to 5), and at
+/// least one of the digits after it is.
+final RegExp _cutReport = RegExp(r'^([1-5])([0-9NT]{1,2})(A|X|C|K|\+\d{0,2})?$', caseSensitive: false);
+
+/// [text] with its CW cut numbers written as digits — `5NN` is `599`, `4NT`
+/// is `490` — because a log records what was sent, not how it was keyed:
+/// every export and every log checker reads a report as digits.
+///
+/// Only `N` and `T`, the two cut letters that turn up in a report, and only
+/// in a text shaped like one: `A` is the aurora tone (`59A`), never a cut 1,
+/// and anything else — a typo, a word, `-12` on FT8 — comes back as it was.
+String rstFromCutNumbers(String text) {
+  final match = _cutReport.firstMatch(text.trim());
+  if (match == null) return text;
+  final digits = match.group(2)!.toUpperCase();
+  if (!digits.contains('N') && !digits.contains('T')) return text;
+  final suffix = (match.group(3) ?? '').toUpperCase();
+  return '${match.group(1)}${digits.replaceAll('N', '9').replaceAll('T', '0')}$suffix';
+}
+
+/// A complete phone report: readability 1–5 and strength 1–9, with a `+`
+/// over S9 and how far over (`59+`, `59+20`).
+final RegExp _phoneReport = RegExp(r'^[1-5][1-9](\+\d{0,2})?$');
+
+/// A complete CW or data report: readability, strength and tone 1–9, the
+/// tone perhaps marked X (crystal), C (chirp) or K (key clicks) — or `A` in
+/// place of the tone for an aurora signal (`59A`).
+final RegExp _toneReport = RegExp(r'^[1-5][1-9]([1-9][XCK]?|A)$');
+
+/// Whether [text] is a complete, valid report for [mode], in digits: what the
+/// default-report settings accept. Cut numbers (`5NN`) are not — a default is
+/// what the log records, see [rstFromCutNumbers]. The FT modes' reports are
+/// signal-to-noise figures, not RSTs, and are not checked here.
+bool isValidRST(String text, String mode) {
+  if (_snrModes.contains(mode)) return true;
+  return (_phoneModes.contains(mode) ? _phoneReport : _toneReport).hasMatch(text.trim());
+}
+
+/// A stored default report as one that can stand in a log: its cut numbers
+/// written as digits (`5NN` → `599`), or empty — the standard report — when
+/// even that is no valid report for [mode]. Carries settings saved before the
+/// defaults were checked, and any that arrive by sync from an app that does
+/// not check them yet.
+String cleanDefaultRST(String text, String mode) {
+  final value = rstFromCutNumbers(text.trim().toUpperCase());
+  if (value.isEmpty) return '';
+  return isValidRST(value, mode) ? value : '';
+}
 
 /// Voice modes for [superModeForMode] — mirrors @ham2k/lib-operation-data's
 /// PHONE_MODES. Broader than [_phoneModes] (which is only the RST-default set),

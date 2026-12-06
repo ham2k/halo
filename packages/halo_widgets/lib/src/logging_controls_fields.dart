@@ -149,7 +149,11 @@ extension _EntryFields on _LoggingControlsState {
   /// write would be worse than no hint.
   String? get _rstPlaceholder => widget.session.editingQso == null ? _defaultRST : null;
 
-  String get _defaultRST => defaultRSTFor(_radio.mode, phone: widget.prefs.defaultReport, cw: widget.prefs.defaultReportCW, snr: widget.prefs.defaultReportFT8);
+  /// In digits even when the stored default is not (`5NN`): the app reads
+  /// its settings clean, but a default that came some other way must not put
+  /// cut numbers in the log either.
+  String get _defaultRST =>
+      rstFromCutNumbers(defaultRSTFor(_radio.mode, phone: widget.prefs.defaultReport, cw: widget.prefs.defaultReportCW, snr: widget.prefs.defaultReportFT8));
 
   /// Where a report becomes what actually gets stored: the placeholder if the
   /// field is blank, otherwise the operator's own shorthand completed by

@@ -960,6 +960,9 @@ class _SettingsGroupFormState extends State<_SettingsGroupForm> {
       developerMode: widget.services.settings.developerMode,
       settingsList: true,
       onChange: _autosave,
+      // Runs after [_autosave]: a value the group's commit refused is still in
+      // the field, and this says why it did not take.
+      validator: (key, value, state) async => widget.group.validate(key, value),
       onAction: (key, method, state) async {
         await widget.group.openAction(context, key);
         return null;

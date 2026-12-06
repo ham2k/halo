@@ -20,6 +20,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import '../services/cat_server/cat_server_service.dart';
 import '../services/extensions/extension_service.dart';
 import '../services/logging_scope.dart';
+import '../services/settings/default_reports.dart';
 import '../services/settings_service.dart';
 import '../tools/sync_account_identity.dart';
 import 'cat_server_dialog.dart';
@@ -614,6 +615,18 @@ class LoggingSettingsGroup extends SettingsGroup {
     ];
   }
 
+  /// The phone and CW default reports take a valid report in digits, or
+  /// nothing for the standard one: `5NN` is how 599 is keyed, not what a log
+  /// records, and the default is copied into the log as it stands.
+  @override
+  String? validate(String fieldKey, dynamic value) {
+    final mode = checkedDefaultReports[fieldKey];
+    if (mode == null || value is! String) return null;
+    final report = value.trim().toUpperCase();
+    if (report.isEmpty || isValidRST(report, mode)) return null;
+    return t.settings.logging.invalidReport(example: defaultRSTFor(mode));
+  }
+
   @override
   Future<void> commit(String fieldKey, dynamic value) async {
     switch (fieldKey) {
@@ -636,11 +649,12 @@ class LoggingSettingsGroup extends SettingsGroup {
           await settings.setSettingValue(SettingsService.loggingGroup, fieldKey, value.whereType<String>().toList());
         }
       case 'defaultReport' || 'defaultReportCW' || 'defaultReportFT8':
-        // Uppercased so a CW operator's "5nn" matches the rest of the
-        // logging fields, which are uppercase throughout; stored trimmed so a
-        // field holding only spaces reads as cleared and falls back to the
-        // standard report.
-        if (value is String) {
+        // Uppercased so it matches the rest of the logging fields, which are
+        // uppercase throughout; stored trimmed so a field holding only spaces
+        // reads as cleared and falls back to the standard report. A phone or
+        // CW report that isn't one in digits is not stored at all, and
+        // [validate] tells the operator why.
+        if (value is String && validate(fieldKey, value) == null) {
           await settings.setSettingValue(SettingsService.loggingGroup, fieldKey, value.trim().toUpperCase());
         }
       default:

@@ -44,6 +44,7 @@ import 'metrics_service.dart';
 import 'peer/peer_account_tag.dart' show followRecordMaker;
 import 'purchase_flows.dart';
 import 'purchase_service.dart';
+import 'settings/default_reports.dart';
 import 'settings_service.dart';
 import 'status_bar_service.dart';
 import 'web_storage_persistence.dart';
@@ -185,6 +186,15 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   // onboarding gets a chance to write a callsign.
   await settings.seedSyncEnabledDefault();
   await settings.seedExtensionsMigratedDefault();
+  // Default reports kept in cut numbers (`5NN`) become digits; a no-op once
+  // they are, so this is safe on every boot. Not worth a failed start: the
+  // getters read the reports clean either way, and the next boot tries again.
+  try {
+    await settings.migrateDefaultReports();
+  } catch (error, stackTrace) {
+    debugPrint('[boot] default-report migration failed: $error\n$stackTrace');
+    ErrorReportingService.report(error, stackTrace, context: 'boot:default-reports');
+  }
   await moveNativeRotatorPanels(settings);
   unawaited(applyLocaleSetting(settings.locale));
   await deviceIdentityResolved;

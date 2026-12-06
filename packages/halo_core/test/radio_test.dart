@@ -583,7 +583,90 @@ void main() {
     });
   });
 
+  group('the weak-signal modes', () {
+    test('JS8, the JT modes, Q65, MSK144 and FST4 report signal-to-noise, as FT8 does', () {
+      for (final mode in ['JS8', 'JT65', 'JT9', 'Q65', 'MSK144', 'FST4']) {
+        expect(defaultRSTFor(mode), '+0', reason: mode);
+        expect(
+          defaultRSTFor(mode, snr: '-10', cw: '579'),
+          '-10',
+          reason: '$mode takes the FT default, not the CW one',
+        );
+        expect(rstLengthFor(mode), isNull, reason: mode);
+        expect(expandRST('-12', mode), '-12', reason: mode);
+      }
+      expect(defaultRSTFor('RTTY'), '599', reason: 'the other data modes stay RST');
+    });
+  });
+
+  group('rstFromCutNumbers', () {
+    test('N and T become 9 and 0, in any case', () {
+      expect(rstFromCutNumbers('5NN'), '599');
+      expect(rstFromCutNumbers('5nn'), '599');
+      expect(rstFromCutNumbers('55N'), '559');
+      expect(rstFromCutNumbers('4NT'), '490');
+      expect(rstFromCutNumbers('5N'), '59');
+    });
+
+    test('what follows the digits is kept', () {
+      expect(rstFromCutNumbers('5NA'), '59A');
+      expect(rstFromCutNumbers('5NNX'), '599X');
+      expect(rstFromCutNumbers('5N+20'), '59+20');
+    });
+
+    test('anything that is not a report in cut numbers comes back as it was', () {
+      // A is the aurora tone, never a cut 1; a report already in digits has
+      // nothing to decode; the rest is not a report at all.
+      for (final text in ['599', '59A', '4A', 'A', 'N', 'NN', '9NN', 'TNT', '5NNN', '-12', '+05', 'TEST']) {
+        expect(rstFromCutNumbers(text), text, reason: text);
+      }
+    });
+  });
+
+  group('isValidRST', () {
+    test('phone takes readability and strength, perhaps over S9', () {
+      for (final text in ['59', '44', '11', '59+', '59+20']) {
+        expect(isValidRST(text, 'SSB'), isTrue, reason: text);
+      }
+      for (final text in ['599', '69', '50', '5', '5N', '59-', 'ABC', '']) {
+        expect(isValidRST(text, 'SSB'), isFalse, reason: text);
+      }
+    });
+
+    test('CW and data take a tone, its mark, or the aurora A', () {
+      for (final text in ['599', '579', '599X', '599C', '599K', '59A']) {
+        expect(isValidRST(text, 'CW'), isTrue, reason: text);
+        expect(isValidRST(text, 'RTTY'), isTrue, reason: text);
+      }
+      for (final text in ['5NN', '59', '590', '699', '599Z', '59+', '']) {
+        expect(isValidRST(text, 'CW'), isFalse, reason: text);
+      }
+    });
+
+    test('an FT report is not an RST and is not checked', () {
+      expect(isValidRST('-12', 'FT8'), isTrue);
+    });
+  });
+
+  group('cleanDefaultRST', () {
+    test('cut numbers are written in digits; what is still no report is cleared', () {
+      expect(cleanDefaultRST(' 5nn ', 'CW'), '599');
+      expect(cleanDefaultRST('579', 'CW'), '579');
+      expect(cleanDefaultRST('5N', 'SSB'), '59');
+      expect(cleanDefaultRST('ABC', 'CW'), '');
+      expect(cleanDefaultRST('599', 'SSB'), '');
+      expect(cleanDefaultRST('', 'CW'), '');
+    });
+  });
+
   group('expandRST', () {
+    test('cut numbers come out as digits before the report is completed', () {
+      expect(expandRST('5NN', 'CW'), '599');
+      expect(expandRST('5n', 'CW'), '599');
+      expect(expandRST('5N', 'SSB'), '59');
+      expect(expandRST('5NN', 'FT8'), '5NN', reason: 'the FT modes are left alone');
+    });
+
     test('a lone strength digit gains the readability that goes with it', () {
       // Readability is not always 5: a signal at S1-S3 is not fully readable,
       // so a bare 2 means 32 — the point of the expansion is to save typing
@@ -621,7 +704,7 @@ void main() {
 
     test('a complete report, and an empty field, come back untouched', () {
       expect(expandRST('599', 'CW'), '599');
-      expect(expandRST('5NN', 'CW'), '5NN');
+      expect(expandRST('59A', 'CW'), '59A');
       // Empty never becomes a default here — that is defaultRSTFor's job, and
       // conflating them would have a blurred empty field fill itself in.
       expect(expandRST('', 'CW'), '');

@@ -2157,16 +2157,30 @@ has the keyboard.
   field *and* again where the default materializes — Enter never blurs, so the
   field the operator logs from is one that never left focus, and would
   otherwise carry a bare `5` into the record. `defaultRSTFor`/`expandRST` in
-  halo_core hold both rules. The FT modes are exempt from all of it: their
-  exchange is a signal-to-noise figure (`+0`, `-12`), which every rule above
-  would mangle.
+  halo_core hold both rules. The FT modes are exempt from all of it, and so
+  are the other weak-signal modes that send a figure (JS8, the JT modes, Q65,
+  MSK144, FST4): their exchange is a signal-to-noise figure (`+0`, `-12`),
+  which every rule above would mangle.
+- **A report is logged in digits, however it was keyed.** CW cut numbers
+  typed into Sent or Rcvd become digits at the same two moments, before the
+  completion above: `5NN` is `599`, `4NT` is `490`, a CW `5N` is `59` and
+  then `599` (`rstFromCutNumbers`). Only `N` and `T`, the two cut letters a
+  report uses, and only in a text shaped like a report: `A` is the aurora
+  tone, never a cut 1, so `59A` stays. Every export and every log checker
+  reads a report as digits; the keyer is where cut numbers belong
+  (`{{ qso.rst | cut }}`).
 - **The default is the operator's to change, in three bands** — phone, CW and
-  data, and the FT modes — from Logging settings. An empty setting means the
+  data, and the FT and other weak-signal modes — from Logging settings. An empty setting means the
   standard report rather than a blank one, so clearing the field restores
   `59`/`599`/`+0` and nothing outside `defaultRSTFor` has to name them. The
   override changes the *value* only: which modes fall in which band, and what
   the completion above does with a partial report, stay properties of the
-  mode.
+  mode. The phone and CW defaults take only a valid report in digits
+  (`isValidRST`: `59`, `59+20`, `579`, `599X`, `59A`) — the setting refuses
+  `5NN` and says why — and a stored one that isn't, saved before the check or
+  synced from an app without it, reads as its digits or as the standard
+  report (`cleanDefaultRST`), and is rewritten so at every start
+  (`SettingsService.migrateDefaultReports`).
 - All logging input is uppercase unless the input explicitly declares
   otherwise — `uppercase` defaults to true for exchange controls
   ([contests.md](contests.md)), callsign fields are always uppercase

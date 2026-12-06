@@ -118,13 +118,12 @@ void main() {
   });
 
   testWidgets('HALO-83: the operator\'s own default report replaces the standard one', (tester) async {
-    // A CW operator sending "5NN" wants that in the log, not 599 — and the
-    // placeholder has to show what will actually be stored, or the setting is
-    // invisible until the QSO is already logged.
+    // The placeholder has to show what will actually be stored, or the
+    // setting is invisible until the QSO is already logged.
     await tester.pumpWidget(
       host(
         commands: CommandHooks(interpretCommand: fakeInterpretCommand),
-        prefs: LoggingPreferences(defaultReportCW: '5NN'),
+        prefs: LoggingPreferences(defaultReportCW: '579'),
       ),
     );
     TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label));
@@ -135,15 +134,67 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump(const Duration(milliseconds: 200));
-    expect(field('Sent').decoration!.hintText, '5NN');
+    expect(field('Sent').decoration!.hintText, '579');
 
     await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
 
     final logged = await waitForQsos(tester, 1);
-    expect(logged.single.sentRST, '5NN');
-    expect(logged.single.receivedRST, '5NN');
+    expect(logged.single.sentRST, '579');
+    expect(logged.single.receivedRST, '579');
+  });
+
+  testWidgets('a default report in cut numbers stands for its digits', (tester) async {
+    // Settings saved before the defaults were checked read clean through
+    // SettingsService; this is the field's own guard for one that did not.
+    await tester.pumpWidget(
+      host(
+        commands: CommandHooks(interpretCommand: fakeInterpretCommand),
+        prefs: LoggingPreferences(defaultReportCW: '5NN'),
+      ),
+    );
+    TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label));
+
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'CW');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(field('Sent').decoration!.hintText, '599');
+
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+
+    final logged = await waitForQsos(tester, 1);
+    expect(logged.single.sentRST, '599');
+    expect(logged.single.receivedRST, '599');
+  });
+
+  testWidgets('a report typed in cut numbers is logged in digits, and shown so once the field is left', (tester) async {
+    await tester.pumpWidget(host(commands: CommandHooks(interpretCommand: fakeInterpretCommand)));
+    TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label));
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'CW');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+    field('Sent').focusNode!.requestFocus();
+    await tester.pump();
+    await tester.enterText(find.widgetWithText(TextField, 'Sent'), '5nn');
+    field('Rcvd').focusNode!.requestFocus();
+    await tester.pump();
+    expect(field('Sent').controller!.text, '599', reason: 'leaving the field shows what will be logged');
+
+    // Enter never blurs, so the field logged from is decoded by the save.
+    await tester.enterText(find.widgetWithText(TextField, 'Rcvd'), '4NN');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+
+    final logged = await waitForQsos(tester, 1);
+    expect(logged.single.sentRST, '599');
+    expect(logged.single.receivedRST, '499');
   });
 
   testWidgets('HALO-83: editing a saved QSO with no RST does not invent one', (tester) async {
