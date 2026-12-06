@@ -3062,4 +3062,19 @@ void main() {
       expect(QsoList.rowHeightFor(density.metrics), density == LayoutDensity.densest ? declared : declared - 2, reason: '$density');
     }
   });
+
+  test('a QSO row only ever shrinks on the way from one rung to the next tighter one', () {
+    // The keyboard blends the metrics between rungs as it slides. A trim
+    // taken only at whole rungs leaves the blended metrics between them
+    // untrimmed, and every row in the list grows and then snaps back mid-slide.
+    final rungs = LayoutDensity.values.reversed.toList();
+    for (var i = 0; i + 1 < rungs.length; i++) {
+      var last = QsoList.rowHeightFor(rungs[i].metrics);
+      for (var step = 1; step <= 10; step++) {
+        final height = QsoList.rowHeightFor(LayoutMetrics.lerp(rungs[i].metrics, rungs[i + 1].metrics, step / 10));
+        expect(height, lessThanOrEqualTo(last), reason: '${rungs[i]} → ${rungs[i + 1]} at ${step / 10}');
+        last = height;
+      }
+    }
+  });
 }

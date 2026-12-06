@@ -124,25 +124,82 @@ void main() {
     // without this one the linger could be deleted outright and the suite
     // would stay green.
     await on(TargetPlatform.iOS, () async {
+      const bodyKey = Key('route-body');
       raiseKeyboard(tester);
-      await pumpOverlay(tester);
+      await pumpOverlay(
+        tester,
+        child: const Scaffold(resizeToAvoidBottomInset: false, body: SizedBox.expand(key: bodyKey)),
+      );
       await postProgress(tester);
-      expect(find.text('Syncing'), findsOneWidget);
+      double appBottom() => tester.getBottomLeft(find.byKey(bodyKey)).dy;
+      final keyboardTop = windowHeight(tester) - keyboardHeight;
+      expect(appBottom(), lessThan(keyboardTop - 1.0), reason: 'the band opens above the keyboard for the new message');
 
       // Still up a moment before the linger is out...
       await tester.pump(const Duration(seconds: 4));
-      expect(find.text('Syncing'), findsOneWidget);
+      expect(appBottom(), lessThan(keyboardTop - 1.0));
 
-      // ...and gone a moment after, with the item itself untouched, so the
-      // band brings it back when the keyboard goes away.
+      // ...and back under the keyboard a moment after, handing the strip back
+      // to the app, with the item itself untouched...
       await tester.pump(const Duration(seconds: 2));
       await settle(tester);
-      expect(find.text('Syncing'), findsNothing);
+      expect(appBottom(), moreOrLessEquals(keyboardTop, epsilon: 1.0));
       expect(services.statusBar.items.map((item) => item.key), contains('sync'));
 
+      // ...so the band shows it once the keyboard has gone.
       tester.view.resetViewInsets();
       await settle(tester);
       expect(find.text('Syncing'), findsOneWidget, reason: 'the message comes back with the keyboard gone');
+      expect(tester.getBottomLeft(find.byType(StatusBarFooter)).dy, moreOrLessEquals(windowHeight(tester), epsilon: 1.0));
+    });
+  });
+
+  testWidgets('the keyboard slides over the band at rest, so the app moves with it in one motion', (tester) async {
+    // The trap: a band that collapses under the keyboard has to grow back in
+    // once the keyboard is gone. The app then follows the keyboard down to
+    // the window's edge, and is pushed back up by the band a moment later —
+    // and on the way up, rides the band's height above the keyboard until
+    // the band has slid away. No animation is pumped below: the app has to
+    // be where it belongs on the very frame the inset says so.
+    await on(TargetPlatform.iOS, () async {
+      const bodyKey = Key('route-body');
+      await pumpOverlay(
+        tester,
+        child: const Scaffold(resizeToAvoidBottomInset: false, body: SizedBox.expand(key: bodyKey)),
+      );
+      // Past the linger, which would hold the band above the keyboard.
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
+      double appBottom() => tester.getBottomLeft(find.byKey(bodyKey)).dy;
+      Future<void> keyboard(double height) async {
+        tester.view.viewInsets = FakeViewPadding(bottom: height * tester.view.devicePixelRatio);
+        await tester.pump();
+      }
+
+      addTearDown(tester.view.resetViewInsets);
+      final window = windowHeight(tester);
+      final band = window - appBottom();
+      expect(band, greaterThan(4), reason: 'the band has to be drawn at rest, or this asserts nothing');
+
+      // Up: the app stays on the band until the keyboard passes it.
+      await keyboard(band / 2);
+      expect(appBottom(), moreOrLessEquals(window - band, epsilon: 1.0));
+      await keyboard(keyboardHeight);
+      expect(appBottom(), moreOrLessEquals(window - keyboardHeight, epsilon: 1.0));
+      // Long enough for a band that collapses to have finished: its switcher,
+      // then its size.
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(appBottom(), moreOrLessEquals(window - keyboardHeight, epsilon: 1.0), reason: 'nothing rides above the keyboard once it is up');
+
+      // Down: the app lands on the band, and stays there once the keyboard is gone.
+      await keyboard(band / 2);
+      expect(appBottom(), moreOrLessEquals(window - band, epsilon: 1.0));
+      await keyboard(0);
+      expect(appBottom(), moreOrLessEquals(window - band, epsilon: 1.0));
+      await settle(tester);
+      expect(appBottom(), moreOrLessEquals(window - band, epsilon: 1.0));
     });
   });
 

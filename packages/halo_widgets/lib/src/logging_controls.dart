@@ -38,6 +38,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 
 import 'call_field_text.dart';
 import 'call_info_summary.dart';
+import 'dense_tap_target.dart';
 import 'draft_suggestions.dart';
 import 'key_bindings.dart';
 import 'keyboard_accessory.dart';
@@ -1235,25 +1236,9 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
                 padding: PaneSafeArea.symmetricOf(
                   context,
                   horizontal: secondaryPanelHorizontalInset,
-                ).add(EdgeInsets.only(top: widget.prefs.aboveLog ? Space.md : 0, bottom: widget.prefs.aboveLog ? 0 : Space.md)),
-                // Scoped so every field's label/underline reads clearly
-                // against the tertiary-tinted panel, without touching the
-                // rest of the theme (the log button keeps its own
-                // deliberate primaryContainer styling below).
-                child: Theme(
-                  data: accentTheme.copyWith(
-                    inputDecorationTheme: accentTheme.inputDecorationTheme.copyWith(
-                      // Matches app-polo's H2kTextInput, whose fields sit on
-                      // a near-white `colors.background` fill regardless of
-                      // the panel's own (tertiary-tinted) background.
-                      filled: true,
-                      fillColor: accentTheme.colorScheme.surface,
-                      labelStyle: TextStyle(color: accentTheme.colorScheme.onTertiaryContainer.withValues(alpha: 0.85)),
-                      floatingLabelStyle: TextStyle(color: accentTheme.colorScheme.onTertiaryContainer),
-                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: accentTheme.colorScheme.onTertiaryContainer.withValues(alpha: 0.4))),
-                      focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: accentTheme.colorScheme.tertiary, width: 4)),
-                    ),
-                  ),
+                ).add(EdgeInsets.only(top: widget.prefs.aboveLog ? loggingRowGapOf(context) : 0, bottom: widget.prefs.aboveLog ? 0 : loggingRowGapOf(context))),
+                child: LoggingPanelTheme(
+                  accentTheme: accentTheme,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1287,7 +1272,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
                             ),
                           ),
                         ),
-                        const SizedBox(height: Space.xs),
+                        SizedBox(height: loggingRowGapOf(context) / 2),
                       ],
                       ...so2rFramed(
                         context,
@@ -1316,7 +1301,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
                               entryRowAbove: widget.prefs.aboveLog,
                               child: fieldsLocked ? LockedFormWarning(theme: theme, text: _lockedWarningText(deletedQso)) : _buildInfoArea(accentTheme),
                             ),
-                          const SizedBox(height: Space.md),
+                          SizedBox(height: loggingRowGapOf(context)),
                           // A Stack so the `options` suggestion pills can float over
                           // the info area above instead of pushing the fields down
                           // under the operator's cursor. Clip.none: the pills are

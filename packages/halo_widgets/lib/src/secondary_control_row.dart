@@ -565,6 +565,23 @@ class _SecondaryControlRowState extends State<SecondaryControlRow> with SingleTi
     }
   }
 
+  Widget _expandChevron(BuildContext context) => AnimatedRotation(
+    turns: _gridExpanded ? 0.5 : 0,
+    duration: _duration,
+    curve: Curves.easeInOut,
+    child: Icon(MdiIcons.chevronDown, semanticLabel: _gridExpanded ? t.common.collapse : t.common.expand),
+  );
+
+  void _toggleGrid() => setState(() => _gridExpanded = !_gridExpanded);
+
+  /// The compact [IconButton] the expand button is off the dense rungs, 24pt
+  /// of icon in Material's 40pt less compact's 8, and the box it stands in:
+  /// padded to a phone's 48pt tap target, its own size elsewhere.
+  static const double _standardExpandButton = 32;
+  static double _standardExpandBoxOf(BuildContext context) =>
+      Theme.of(context).materialTapTargetSize == MaterialTapTargetSize.padded ? kMinInteractiveDimension : _standardExpandButton;
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
+
   /// Every control's panel gets at least this much content height (the
   /// tallest built-in panel — Radio's field row — sets the bar), so the
   /// area doesn't jump between sizes when switching controls and shorter
@@ -670,7 +687,20 @@ class _SecondaryControlRowState extends State<SecondaryControlRow> with SingleTi
                       // exactly `horizontalBleed` in from the true edge
                       // (the parent's own padding, which this panel
                       // otherwise bleeds past).
-                      padding: EdgeInsets.symmetric(horizontal: widget.horizontalBleed, vertical: Space.md),
+                      // Not a ladder metric: `normal` and above all keep
+                      // Space.md, a tie the ladder's strictly-increasing rule
+                      // forbids.
+                      padding: EdgeInsets.symmetric(
+                        horizontal: widget.horizontalBleed,
+                        vertical: LayoutDensity.lerpOf(
+                          context,
+                          (density) => switch (density) {
+                            LayoutDensity.densest => Space.xs,
+                            LayoutDensity.dense => Space.sm,
+                            _ => Space.md,
+                          },
+                        ),
+                      ),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(minHeight: _panelMinContentHeightOf(context)),
                         // A closing panel's fields stay mounted for the
@@ -823,17 +853,45 @@ class _SecondaryControlRowState extends State<SecondaryControlRow> with SingleTi
                 ],
               ),
             ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              style: IconButton.styleFrom(backgroundColor: HaLoColors.of(context).tertiaryLight.withValues(alpha: 0.5)),
-              icon: AnimatedRotation(
-                turns: _gridExpanded ? 0.5 : 0,
-                duration: _duration,
-                curve: Curves.easeInOut,
-                child: Icon(MdiIcons.chevronDown, semanticLabel: _gridExpanded ? t.common.collapse : t.common.expand),
+            if (LayoutDensity.denseOf(context) case final dense when dense > 0)
+              // As tall as the pills it sits beside, measured like the settings
+              // pill's and centred in the chips' box the way their pills are: a
+              // button of its own size holds the strip at that height however
+              // far the density squeezes the pills. The whole box taps, as the
+              // settings pill's does, so the tap target stays the chips' own.
+              // Blended from the compact button below while the keyboard
+              // moves the panel across the dense boundary.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _toggleGrid,
+                // The button inside already says what a tap does.
+                excludeFromSemantics: true,
+                child: SizedBox(
+                  width: _lerp(_standardExpandBoxOf(context), _chipPillHeight + Space.md, dense),
+                  height: _lerp(_standardExpandBoxOf(context), _chipHeight, dense),
+                  child: Center(
+                    child: IconButton(
+                      style: IconButton.styleFrom(
+                        backgroundColor: HaLoColors.of(context).tertiaryLight.withValues(alpha: 0.5),
+                        fixedSize: Size.lerp(const Size.square(_standardExpandButton), Size(_chipPillHeight + Space.md, _chipPillHeight), dense),
+                        minimumSize: Size.zero,
+                        padding: EdgeInsets.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      iconSize: _lerp(24, 20 * MediaQuery.textScalerOf(context).scale(1.0), dense),
+                      icon: _expandChevron(context),
+                      onPressed: _toggleGrid,
+                    ),
+                  ),
+                ),
+              )
+            else
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                style: IconButton.styleFrom(backgroundColor: HaLoColors.of(context).tertiaryLight.withValues(alpha: 0.5)),
+                icon: _expandChevron(context),
+                onPressed: _toggleGrid,
               ),
-              onPressed: () => setState(() => _gridExpanded = !_gridExpanded),
-            ),
           ],
         ),
       ],
@@ -1016,7 +1074,16 @@ class _ControlChip extends StatelessWidget {
           : Text(control.summary, style: TextStyle(color: foreground)),
       selected: selected,
       showCheckmark: false,
-      visualDensity: LayoutDensity.of(context).chipVisualDensity,
+      visualDensity: LayoutDensity.chipVisualDensityOf(context),
+      // On the dense rungs, half Material's 8 above and below: the label's own
+      // 20pt line already leaves the glyphs room, and the density's squeeze
+      // bottoms out at `densest` with the pill still standing well above the
+      // fields' text.
+      padding: switch (LayoutDensity.denseOf(context)) {
+        0 => null,
+        // From Material's own all-round 8.
+        final dense => EdgeInsets.lerp(const EdgeInsets.all(Space.md), const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.xs), dense),
+      },
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       backgroundColor: background,
       selectedColor: selectedColor,

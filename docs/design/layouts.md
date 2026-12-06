@@ -454,6 +454,34 @@ The ladder reads the **UiScale-divided** height ([ui-scaling.md](ui-scaling.md)
 rule 4), so a larger font scale genuinely fits less and reaches a tighter
 layout sooner — the same bargain `ShirtSize` makes on width.
 
+The **route that owns the on-screen keyboard** reads what the keyboard
+leaves (`MediaQuery.viewInsets.bottom`). A phone logging a contact has its
+keyboard up most of the time, and the logging panel gets only what is left,
+so that route tightens while the keyboard shows and relaxes when it goes. The
+app root resolves two things: the window's rung, which the header and every
+other route keep, and the keyboard's position on the ladder
+(`KeyboardDensityScope`), which `HoldSizeWhileCovered` hands its route while
+the route owns the keyboard — from when its field takes it until it is down,
+through the field letting go on the way. A route behind a dialog holds its
+height through the dialog's keyboard, and its rung with it — the keyboard's,
+if its own field had the keyboard when the dialog took it; changing rung there
+would lay it out again for nothing.
+
+The keyboard's position is not always a rung. While the keyboard slides it
+**blends** between the window's rung and the one for what the keyboard will
+leave, following the inset, so the layout eases from one to the other in the
+same motion as the keyboard rather than jumping at either end
+(`LayoutDensity.positionOf`; `metricsOf` blends the two rungs' metrics, and
+the logging panel's dense-only tightening scales by `denseOf`). Blended
+metrics are off the whole-pixel grid, which is tolerable only because they
+last as long as a keyboard takes to slide. The blend moves in five steps
+rather than every frame: each step rebuilds the whole route, a frame between
+steps only lays it out again. How tall the keyboard will be is
+the tallest inset of the keyboard now up, or of the last one while this one
+is shorter; above three quarters of that the route rests on the keyboard's
+rung, so the iOS suggestion bar coming and going between fields leaves it
+where it is. The density shortcuts step from the window's rung.
+
 ### The operator's setting
 
 `DensityPreference` is `Auto / Densest / Dense / Normal / Sparse / Sparsest`,
@@ -498,10 +526,12 @@ lands in `densest`, which is exactly when chrome is the primary navigation and
 a thumb still has to hit it.
 
 The dock's tab strip is the one deliberate exception: `DockTab.stripHeightOf`
-is the chrome height less 8pt on every platform, so the strip reads as part of
-the header above it rather than a second header. On a phone that puts it below
-the tap-target floor. The tabs span the strip's whole width, which keeps them
-easy to hit, and a tab's action keeps its full width and gives up only height.
+is the density's chrome height less 8pt on every platform, so the strip reads
+as part of the header above it rather than a second header. It takes the
+metric, not the floored value, so a phone's strip tightens on the dense rungs
+like everything else. That puts it below the tap-target floor. The tabs span
+the strip's whole width, which keeps them easy to hit, and a tab's action
+keeps its full width and gives up only height.
 
 The floor is gated on `isMobilePlatform` (iOS or Android, not web), not on
 whether the pointer is actually coarse: a touch device running the web build
@@ -523,6 +553,16 @@ cannot buy back room the window does not have.
 the density-resolved value is what gets snapped.** Snapping a base constant
 and substituting a shorter one downstream puts the hairline seam straight back
 at every non-1.0 font scale.
+
+**7. The logging panel keeps its standard look on `normal` and above.** It
+tightens only on the rungs below (`LayoutDensity.isDense`): its fields take a
+tighter inside (`tightFieldsOf` — a shorter value line, the label lower and the
+value higher off the underline, the same field height), its pills and the
+expand button shed padding, an open control's panel shrinks to one field's
+height, the gaps between its rows narrow, and a phone's log button gives up its
+48pt tap target to match the fields. The gaps and the panel's padding tie
+across `normal`, `sparse` and `sparsest`, so they are switches on the density,
+not ladder metrics (rule 3).
 
 ### What density deliberately does not touch
 

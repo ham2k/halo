@@ -19,6 +19,8 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
 import 'call_info_summary.dart';
+import 'dense_tap_target.dart';
+import 'density.dart';
 import 'hover_label.dart';
 import 'icon_resolver.dart';
 import 'logging_controls_types.dart';
@@ -1251,21 +1253,28 @@ class SpottingControlFields extends StatelessWidget {
             ),
           ),
         const SizedBox(width: Space.sm),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: theme.colorScheme.tertiaryContainer,
-            foregroundColor: theme.colorScheme.onTertiaryContainer,
-            disabledBackgroundColor: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.4),
+        DenseTapTarget(
+          builder: (tapTargetSize) => FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: theme.colorScheme.tertiaryContainer,
+              foregroundColor: theme.colorScheme.onTertiaryContainer,
+              disabledBackgroundColor: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.4),
+              // On the dense rungs, no taller than the fields beside it: the
+              // open panel is one field's height there, and a button padded out
+              // to a phone's 48pt would grow it as the operator switches to it.
+              visualDensity: denseVisualDensityOf(context),
+              tapTargetSize: tapTargetSize,
+            ),
+            onPressed: state.enabled && !model.sending
+                ? () {
+                    onPressed();
+                    unawaited(model.press());
+                  }
+                : null,
+            icon: model.sending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(MdiIcons.handWave),
+            // Counting down to the next auto-respot: re-read every second.
+            label: model.autoRespotting ? OncePerSecond(builder: (_, _) => Text(model.state.buttonLabel)) : Text(state.buttonLabel),
           ),
-          onPressed: state.enabled && !model.sending
-              ? () {
-                  onPressed();
-                  unawaited(model.press());
-                }
-              : null,
-          icon: model.sending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(MdiIcons.handWave),
-          // Counting down to the next auto-respot: re-read every second.
-          label: model.autoRespotting ? OncePerSecond(builder: (_, _) => Text(model.state.buttonLabel)) : Text(state.buttonLabel),
         ),
         // Two source-status icons per column, wrapping into another column
         // to the right once a column fills up. Rebuilt as the comment is
@@ -1284,7 +1293,9 @@ class SpottingControlFields extends StatelessWidget {
                     children: [
                       for (final source in sources.skip(i).take(2))
                         Padding(
-                          padding: const EdgeInsets.only(left: Space.xs, top: Space.xxs, bottom: Space.xxs),
+                          // Two to a column within one field's height on the
+                          // dense rungs, where the open panel is no taller.
+                          padding: EdgeInsets.only(left: Space.xs, top: Space.xxs * (1 - LayoutDensity.denseOf(context)), bottom: Space.xxs),
                           child: HoverLabel(
                             label: source['name'] as String? ?? source['hookKey'] as String? ?? '',
                             child: Icon(

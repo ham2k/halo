@@ -208,6 +208,41 @@ void main() {
       expect(canceled, isTrue);
     });
 
+    testWidgets('a TODO stands as tall as a NOTE on the dense rungs, so selecting one does not move the panel', (tester) async {
+      Qso event(String kind) => Qso(
+        uuid: '$kind-uuid',
+        operationUuid: operation.uuid,
+        data: {
+          'band': 'event',
+          'freq': 0,
+          'mode': kind,
+          'our': {'call': 'EVENT'},
+          'their': {'call': kind.toUpperCase()},
+          'event': {
+            'event': kind,
+            'note': 'check later',
+            if (kind == 'todo') 'data': {'done': false},
+          },
+        },
+      );
+      for (final density in [LayoutDensity.dense, LayoutDensity.densest]) {
+        final heights = <String, double>{};
+        for (final kind in ['note', 'todo']) {
+          await tester.pumpWidget(
+            host(
+              session: LoggingSession(editingQso: event(kind)),
+              holder: (controls) => LayoutDensityScope(density: density, child: controls),
+            ),
+          );
+          await tester.pump();
+          heights[kind] = tester.getSize(find.byType(FilledButton)).height;
+        }
+        // The checkbox rides in the field's prefix slot, whose 48pt floor and
+        // the checkbox's own 48pt tap padding outgrow the tightened fields.
+        expect(heights['todo'], heights['note'], reason: '$density');
+      }
+    });
+
     testWidgets("a TODO's checkbox and text both round-trip through save", (tester) async {
       final todo = (await tester.runAsync(
         () => qsos.add(operation.uuid, {

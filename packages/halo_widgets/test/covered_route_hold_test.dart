@@ -282,4 +282,87 @@ void main() {
     final offered = tester.view.physicalSize.height / tester.view.devicePixelRatio - keyboard;
     expect(tester.getSize(find.byKey(const Key('page'))).height, offered);
   });
+
+  /// [shell] under the app root's two rungs: the window's, and a tighter
+  /// one while the keyboard shows.
+  Widget densityShell(Widget home) => Builder(
+    builder: (context) => LayoutDensityScope(
+      density: LayoutDensity.normal,
+      child: KeyboardDensityScope(
+        position: (MediaQuery.viewInsetsOf(context).bottom > 0 ? LayoutDensity.dense : LayoutDensity.normal).index.toDouble(),
+        child: shell(home),
+      ),
+    ),
+  );
+
+  testWidgets('a page whose own field has the keyboard takes the keyboard rung', (tester) async {
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(densityShell(page([])));
+    await tester.tap(find.byKey(const Key('page-field')));
+    await tester.pump();
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard * tester.view.devicePixelRatio);
+    await tester.pumpAndSettle();
+
+    // The logging panel's reason for counting the keyboard at all: what it
+    // leaves on a phone is the height the panel actually lays out in.
+    expect(LayoutDensity.of(tester.element(find.byKey(const Key('page-field')))), LayoutDensity.dense);
+  });
+
+  testWidgets('a dialog\'s keyboard tightens the dialog, not the page behind it', (tester) async {
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(densityShell(page([])));
+    await coverWithKeyboard(tester, openDialog);
+
+    // A page behind the dialog at the keyboard rung is laid out again, the
+    // work the hold spares it, and comes back at another rung on close.
+    expect(LayoutDensity.of(tester.element(find.byKey(const Key('page-field')))), LayoutDensity.normal);
+    expect(LayoutDensity.of(tester.element(find.byKey(const Key('covering-field')))), LayoutDensity.dense);
+  });
+
+  testWidgets('a page whose field hands the keyboard to a dialog keeps the keyboard\'s density behind it', (tester) async {
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(densityShell(page([])));
+    await tester.tap(find.byKey(const Key('page-field')));
+    await tester.pump();
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard * tester.view.devicePixelRatio);
+    await tester.pumpAndSettle();
+
+    // The keyboard stays up as the dialog's field takes it. The page holds the
+    // height it had at the keyboard's density; dropping to the window's rung
+    // there lays the whole page out again behind the dialog, at a rung that
+    // wants more room than the page is holding, and again when it closes.
+    openDialog(tester.element(find.byKey(const Key('page'))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('covering-field')));
+    await tester.pumpAndSettle();
+    expect(LayoutDensity.of(tester.element(find.byKey(const Key('page-field')))), LayoutDensity.dense);
+    expect(LayoutDensity.of(tester.element(find.byKey(const Key('covering-field')))), LayoutDensity.dense);
+
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(LayoutDensity.of(tester.element(find.byKey(const Key('page-field')))), LayoutDensity.normal);
+  });
+
+  testWidgets('a page whose field lets go keeps the keyboard\'s density until the keyboard is down', (tester) async {
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(densityShell(page([])));
+    await tester.tap(find.byKey(const Key('page-field')));
+    await tester.pump();
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard * tester.view.devicePixelRatio);
+    await tester.pumpAndSettle();
+
+    // The operator puts the keyboard away: the field lets go to the route's
+    // bare scope first, and the keyboard slides down after. Giving up the
+    // keyboard's density at the unfocus would snap the layout to the
+    // window's rung before the keyboard had moved.
+    FocusManager.instance.primaryFocus!.unfocus();
+    // Two frames: the focus manager tells the hold after the first.
+    await tester.pump();
+    await tester.pump();
+    expect(LayoutDensity.of(tester.element(find.byKey(const Key('page-field')))), LayoutDensity.dense);
+
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(LayoutDensity.of(tester.element(find.byKey(const Key('page-field')))), LayoutDensity.normal);
+  });
 }

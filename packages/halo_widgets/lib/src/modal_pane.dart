@@ -31,34 +31,45 @@ import 'theme.dart';
 /// ([haloDialogConstraints]) — use this instead of `showDialog` directly so
 /// every dialog is held to the same box as a Modal Pane rather than each
 /// growing to fit its own content.
-Future<T?> showHaloDialog<T>({required BuildContext context, required WidgetBuilder builder, bool barrierDismissible = true}) => showDialog<T>(
-  context: context,
-  barrierDismissible: barrierDismissible,
-  barrierColor: haloBarrierColor(context),
-  // The frame first: showDialog hands its builder TIGHT full-screen
-  // constraints, and a ConstrainedBox can't shrink below a tight incoming
-  // width — the cap would silently do nothing. The frame's Center loosens them
-  // so the cap actually bites. The frame already keeps the edge clearance, so
-  // a Dialog inside it drops the theme's vertical inset rather than adding the
-  // clearance twice. On a phone or tablet the frame's margin is the whole
-  // margin, so the Dialog drops its side inset too. Elsewhere a narrow window
-  // — a phone's browser — keeps half of it.
-  builder: (context) => HoldSizeWhileCovered(
-    child: HaloDialogFrame(
-      child: ConstrainedBox(
-        constraints: haloDialogConstraints(context),
-        child: DialogTheme(
-          data: DialogTheme.of(context).copyWith(
-            insetPadding: isMobilePlatform
-                ? EdgeInsets.zero
-                : EdgeInsets.symmetric(horizontal: ShirtSize.of(context).isTwoPane ? dialogSideInset : dialogSideInset / 2),
+///
+/// A dialog opened from inside tight fields ([TightFieldsScope]) gets the
+/// theme from before they were tightened.
+Future<T?> showHaloDialog<T>({required BuildContext context, required WidgetBuilder builder, bool barrierDismissible = true}) {
+  final untightened = TightFieldsScope.untightenedOf(context);
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    barrierColor: haloBarrierColor(context),
+    // The frame first: showDialog hands its builder TIGHT full-screen
+    // constraints, and a ConstrainedBox can't shrink below a tight incoming
+    // width — the cap would silently do nothing. The frame's Center loosens them
+    // so the cap actually bites. The frame already keeps the edge clearance, so
+    // a Dialog inside it drops the theme's vertical inset rather than adding the
+    // clearance twice. On a phone or tablet the frame's margin is the whole
+    // margin, so the Dialog drops its side inset too. Elsewhere a narrow window
+    // — a phone's browser — keeps half of it.
+    builder: (context) => HoldSizeWhileCovered(
+      child: HaloDialogFrame(
+        child: ConstrainedBox(
+          constraints: haloDialogConstraints(context),
+          child: DialogTheme(
+            data: DialogTheme.of(context).copyWith(
+              insetPadding: isMobilePlatform
+                  ? EdgeInsets.zero
+                  : EdgeInsets.symmetric(horizontal: ShirtSize.of(context).isTwoPane ? dialogSideInset : dialogSideInset / 2),
+            ),
+            child: untightened == null
+                ? Builder(builder: builder)
+                : Theme(
+                    data: untightened,
+                    child: Builder(builder: builder),
+                  ),
           ),
-          child: Builder(builder: builder),
         ),
       ),
     ),
-  ),
-);
+  );
+}
 
 /// The `builder:` for a framework picker (`showDatePicker`,
 /// `showDateRangePicker`, `showTimePicker`), which opens its own dialog and so

@@ -18,6 +18,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show debugPrint, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
+import 'density.dart';
+import 'spacing.dart';
 import 'theme.dart';
 
 /// Horizontal padding around the panel's fields — also handed to
@@ -290,11 +292,14 @@ typedef MainFieldLayout = ({List<double> widths, double gapScale, double fieldPa
 /// background.
 TextStyle mainFieldStyle(BuildContext context, {required FontWeight fontWeight}) => haloMonoStyle(context, fontSize: 15, fontWeight: fontWeight);
 
-/// The main fields' caret height on iOS and macOS: 4pt under what those draw
-/// by default, which is the line height plus 2 (`RenderEditable`) and stands
-/// well above the mono digits beside it. Null — Flutter's own — elsewhere,
-/// where the default is already 4pt under the line. Branched on
-/// `defaultTargetPlatform`, the same switch `RenderEditable` draws by.
+/// The main fields' caret height on iOS and macOS. `RenderEditable` draws an
+/// Apple caret 2pt taller than the `cursorHeight` it is given (default: the
+/// line height, so 2pt over it), and every other platform's 4pt shorter,
+/// centered on the line — null, Flutter's own, already sits inside the
+/// digits there. In a [tightFieldsOf] field the Apple caret spans exactly
+/// the value's line; in a standard one it stands 2pt short of it, since the
+/// default otherwise stands well above the mono digits beside it. Branched on `defaultTargetPlatform`, the same
+/// switch `RenderEditable` draws by.
 ///
 /// Cached per style and text scaler: every main field asks on every build,
 /// which is every keystroke.
@@ -302,21 +307,99 @@ double? mainFieldCursorHeight(BuildContext context) {
   if (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.macOS) return null;
   final style = Theme.of(context).textTheme.bodyLarge?.merge(mainFieldStyle(context, fontWeight: FontWeight.w500));
   final scaler = MediaQuery.textScalerOf(context);
-  return _cursorHeights.putIfAbsent((style, scaler), () {
+  final tightness = fieldTightnessOf(context);
+  return _cursorHeights.putIfAbsent((style, scaler, tightness), () {
     final painter = TextPainter(
       text: TextSpan(text: ' ', style: style),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
     );
     try {
-      return painter.preferredLineHeight - 4;
+      return painter.preferredLineHeight - (4 - 2 * tightness);
     } finally {
       painter.dispose();
     }
   });
 }
 
-final _cursorHeights = <(TextStyle?, TextScaler), double>{};
+/// Bounded in practice: the tightness takes a value between 0 and 1 only
+/// for the frames of a keyboard's slide, and those are few and repeat.
+final _cursorHeights = <(TextStyle?, TextScaler, double), double>{};
+
+/// The logging panel's theme: [accentTheme] with every field's label and
+/// underline reading clearly against the tertiary-tinted panel, without
+/// touching the rest of the theme (the log button keeps its own deliberate
+/// primaryContainer styling).
+///
+/// On the dense rungs ([LayoutDensity.isDense]) it also opts the panel's
+/// fields into [tightFieldsOf], by [LayoutDensity.denseOf] so it blends while
+/// the keyboard moves the panel across that boundary: a compact input
+/// `visualDensity` (desktop's own default, and on a phone what holds each
+/// field to its rung instead of 8pt taller), the [tightFieldLineHeight] `bodyLarge` a field's
+/// value, hint and label build on, and a 14pt resting `labelStyle`. That style
+/// never paints where labels always float, but its size sets the gap Material
+/// leaves between label and value: at the floating size the gap fits the label
+/// that actually paints. A dialog opened from the panel gets the theme from
+/// before that ([TightFieldsScope]).
+class LoggingPanelTheme extends StatelessWidget {
+  final ThemeData accentTheme;
+  final Widget child;
+
+  const LoggingPanelTheme({super.key, required this.accentTheme, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = accentTheme.colorScheme;
+    final base = accentTheme.copyWith(
+      inputDecorationTheme: accentTheme.inputDecorationTheme.copyWith(
+        // Matches app-polo's H2kTextInput, whose fields sit on a near-white
+        // `colors.background` fill regardless of the panel's own
+        // (tertiary-tinted) background.
+        filled: true,
+        fillColor: colors.surface,
+        labelStyle: TextStyle(color: colors.onTertiaryContainer.withValues(alpha: 0.85)),
+        floatingLabelStyle: TextStyle(color: colors.onTertiaryContainer),
+        enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.onTertiaryContainer.withValues(alpha: 0.4))),
+        focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.tertiary, width: 4)),
+      ),
+    );
+    final tightness = LayoutDensity.denseOf(context);
+    // The same two widgets whichever the rung: a tree that changed shape as
+    // the keyboard moved the density would remount the panel, and its fields
+    // would lose their focus and their text.
+    return TightFieldsScope(
+      untightened: tightness > 0 ? base : null,
+      child: Theme(data: tightness > 0 ? _tightened(base, tightness) : base, child: child),
+    );
+  }
+
+  static ThemeData _tightened(ThemeData base, double tightness) {
+    double blend(double from, double to) => from + (to - from) * tightness;
+    final bodyLarge = base.textTheme.bodyLarge;
+    return base.copyWith(
+      textTheme: base.textTheme.copyWith(bodyLarge: bodyLarge?.copyWith(height: blend(bodyLarge.height ?? tightFieldLineHeight, tightFieldLineHeight))),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        visualDensity: VisualDensity.lerp(base.inputDecorationTheme.visualDensity ?? base.visualDensity, VisualDensity.compact, tightness),
+        labelStyle: base.inputDecorationTheme.labelStyle?.copyWith(fontSize: blend(bodyLarge?.fontSize ?? 14, 14)),
+      ),
+      extensions: [...base.extensions.values, FieldTightness(tightness)],
+    );
+  }
+}
+
+/// The logging panel's gap between its info area and its main fields, and
+/// below the fields (above them when the panel sits above the log); half of
+/// it under the pill strip. Narrower only on the dense rungs: `normal` and
+/// above keep the standard [Space.md], a tie the density ladder's
+/// strictly-increasing metrics cannot hold.
+double loggingRowGapOf(BuildContext context) => LayoutDensity.lerpOf(
+  context,
+  (density) => switch (density) {
+    LayoutDensity.densest => Space.xs,
+    LayoutDensity.dense => Space.sm,
+    _ => Space.md,
+  },
+);
 
 /// A main field's decoration, with the label always pinned to the top-left
 /// corner (not the "large placeholder until focused" default) so the row's

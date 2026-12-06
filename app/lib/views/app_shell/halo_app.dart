@@ -6,6 +6,7 @@
 // stacked over the home view.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -503,12 +504,34 @@ class _HaLoAppState extends State<HaLoApp> {
 /// marked dirty when the height changes.
 ///
 /// Reads `MediaQuery.sizeOf(context).height`, which below `UiScale` is the
-/// divided height — and which does NOT shrink when the on-screen keyboard
-/// opens (`StatusBarOverlay` consumes that inset on the way down; see
-/// home_view.dart's note). That is the intended behaviour: the whole UI
-/// reflowing every time the keyboard appears would be worse than the tight
-/// fit it would relieve, and it is the same call `onboarding_overlay.dart`
-/// makes for its own compact threshold.
+/// divided height and does NOT shrink when the on-screen keyboard opens. That
+/// rung is the app's: the header, and every route that does not own the
+/// keyboard, keep it while the keyboard shows.
+///
+/// The keyboard's position on the ladder, published beside it
+/// ([KeyboardDensityScope]), is what the route that owns the keyboard takes.
+/// At rest it is the rung for what the keyboard leaves (`viewInsets.bottom`,
+/// still present here; `StatusBarOverlay` consumes it on the way down); while
+/// the keyboard slides it is a blend of the two rungs, following the inset,
+/// so the route eases from one layout to the other in the same motion as the
+/// keyboard instead of jumping at either end of it.
+///
+/// The blend needs to know how tall the keyboard will be, which an inset in
+/// mid-slide does not say. It takes the tallest inset of the keyboard now up,
+/// or of the last one while this one is still shorter: a keyboard shows at
+/// the height it showed at before, and hides from the height it reached.
+/// Between [_blendFrom] and [_blendTo] of that height the route blends;
+/// above, it rests on the keyboard's rung, so the iOS suggestion bar coming
+/// and going between fields leaves it where it is. A keyboard that comes to
+/// rest below that (an iPad's shortcut bar after an on-screen keyboard, an
+/// IME switching to a shorter panel) is re-measured once it stops moving
+/// ([_settle]).
+///
+/// The blend moves in [_blendSteps] steps rather than with every frame of the
+/// slide: each step rebuilds the whole route (every row of its log, and the
+/// panel's theme), where a frame between steps only lays it out again for the
+/// inset. Blended every frame, those rebuilds hold the slide well under the
+/// display's frame rate.
 class _LayoutDensityFromWindow extends StatefulWidget {
   final SettingsService settings;
   final double scale;
@@ -522,6 +545,41 @@ class _LayoutDensityFromWindow extends StatefulWidget {
 
 class _LayoutDensityFromWindowState extends State<_LayoutDensityFromWindow> {
   LayoutDensity _density = LayoutDensity.normal;
+  double _keyboardPosition = LayoutDensity.normal.index.toDouble();
+
+  /// The height the keyboard now up is taken to have: its tallest inset, or
+  /// where it came to rest once re-measured ([_settle]); 0 with none.
+  double _keyboardNow = 0;
+
+  /// The tallest inset of the keyboard now up, whatever the re-measure says:
+  /// what the next keyboard is expected to reach. A re-measure that handed it
+  /// on instead would leave a hide's last few points — iOS reports them for a
+  /// moment after the keyboard has gone — as the next keyboard's height.
+  double _keyboardPeak = 0;
+
+  /// The tallest inset of the last keyboard, which the next is expected to
+  /// reach; forgotten when the window changes size.
+  double _keyboardBefore = 0;
+  Size? _keyboardWindow;
+
+  /// The inset [_settle] was started for.
+  double? _settleFor;
+
+  /// Where on the way to its full height the keyboard starts and finishes
+  /// moving the route between rungs.
+  static const _blendFrom = 0.15;
+  static const _blendTo = 0.75;
+  static const _blendSteps = 5;
+
+  /// Re-measures a keyboard that stopped short of the blend's top; see the
+  /// class doc.
+  Timer? _settle;
+
+  @override
+  void dispose() {
+    _settle?.cancel();
+    super.dispose();
+  }
 
   /// Seeded from the ladder's own `normal` rung rather than Flutter's
   /// `kToolbarHeight` (56): the two disagree, and stating the default twice is
@@ -563,7 +621,10 @@ class _LayoutDensityFromWindowState extends State<_LayoutDensityFromWindow> {
   /// may call it speculatively or more than once per frame, and this widget
   /// depends on `MediaQuery.sizeOf`, so it rebuilds on every resize frame.
   void _resolve() {
-    final density = widget.settings.densityPreference.resolve(MediaQuery.sizeOf(context).height);
+    final window = MediaQuery.sizeOf(context);
+    final height = window.height;
+    final density = widget.settings.densityPreference.resolve(height);
+    _keyboardPosition = _resolveKeyboard(window, density);
 
     // The header's bottom edge is a color boundary against the body, so it has
     // to land on the device pixel grid: inside UiScale one logical pixel is
@@ -596,6 +657,56 @@ class _LayoutDensityFromWindowState extends State<_LayoutDensityFromWindow> {
     WindowChromeService.reportTitleBarHeight(toolbarHeight * widget.scale);
   }
 
+  double _resolveKeyboard(Size window, LayoutDensity density) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    if (window != _keyboardWindow) {
+      _keyboardWindow = window;
+      _keyboardNow = _keyboardPeak = _keyboardBefore = 0;
+    }
+    if (keyboard > 0) {
+      _keyboardNow = math.max(_keyboardNow, keyboard);
+      _keyboardPeak = math.max(_keyboardPeak, keyboard);
+    } else if (_keyboardPeak > 0) {
+      _keyboardBefore = _keyboardPeak;
+      _keyboardNow = _keyboardPeak = 0;
+    }
+    final full = math.max(_keyboardNow, _keyboardBefore);
+    if (full <= 0) return density.index.toDouble();
+    final rung = widget.settings.densityPreference.resolve(window.height - full);
+    final blend = (keyboard / full - _blendFrom) / (_blendTo - _blendFrom);
+    // Stepped inside the blend only: a fraction rounded to the nearest step
+    // would reach the keyboard's rung, and leave the window's, half a step
+    // from where [_blendFrom] and [_blendTo] say.
+    const step = 1 / _blendSteps;
+    final t = blend <= 0 ? 0.0 : (blend >= 1 ? 1.0 : ((blend / step).round() * step).clamp(step, 1 - step));
+    // Below the blend as well as inside it: a keyboard resting under
+    // [_blendFrom] of the expected height is the window's rung until it is
+    // re-measured.
+    if (keyboard > 0 && t < 1) {
+      // Restarted only when the inset moves: restarted by every rebuild, a
+      // run of them for anything else (a settings change) would hold the
+      // re-measure off for as long as they kept coming.
+      if (keyboard != _settleFor || !(_settle?.isActive ?? false)) {
+        _settle?.cancel();
+        _settleFor = keyboard;
+        _settle = Timer(const Duration(milliseconds: 500), () {
+          if (!mounted || MediaQuery.viewInsetsOf(context).bottom != keyboard) return;
+          // The inset it rests at, not the tallest it reached: a keyboard that
+          // shrank while up (an IME switching panels) would otherwise measure
+          // as before, and the route would stay between rungs, re-measuring
+          // forever.
+          setState(() {
+            _keyboardNow = _keyboardBefore = keyboard;
+            _resolve();
+          });
+        });
+      }
+    } else {
+      _settle?.cancel();
+    }
+    return density.index + (rung.index - density.index) * t;
+  }
+
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
@@ -616,7 +727,10 @@ class _LayoutDensityFromWindowState extends State<_LayoutDensityFromWindow> {
     }
     return LayoutDensityScope(
       density: _density,
-      child: Theme(data: _derivedTheme!, child: widget.child),
+      child: KeyboardDensityScope(
+        position: _keyboardPosition,
+        child: Theme(data: _derivedTheme!, child: widget.child),
+      ),
     );
   }
 }

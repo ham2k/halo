@@ -13,6 +13,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
+import 'dense_tap_target.dart';
+import 'density.dart';
 import 'logging_controls_metrics.dart';
 import 'spacing.dart';
 
@@ -94,9 +96,26 @@ class EventFieldRow extends StatelessWidget {
         // need (its check mark paints through a `RenderCustomPaint`, which
         // doesn't implement one) — the decorator already knows how to place
         // a prefix icon without asking it for a baseline.
+        //
+        // On the dense rungs it sheds its 48pt touch padding with the panel's
+        // buttons ([DenseTapTarget]), and the slot its 48pt floor: either one
+        // would stand a TODO row taller than every other row in the panel, and
+        // selecting one would move the panel. The slot keeps the width the
+        // decorator gives it away from the dense rungs: the platform's
+        // density's, not the panel's tightened one.
         decoration: kind == 'todo'
             ? decoration.copyWith(
-                prefixIcon: Checkbox(value: todoDone, onChanged: enabled ? (value) => onTodoDoneChanged(value ?? false) : null),
+                prefixIconConstraints: LayoutDensity.denseOf(context) > 0
+                    ? Theme.of(context).visualDensity.effectiveConstraints(const BoxConstraints(minWidth: kMinInteractiveDimension))
+                    : null,
+                prefixIcon: DenseTapTarget(
+                  builder: (tapTargetSize) => Checkbox(
+                    value: todoDone,
+                    onChanged: enabled ? (value) => onTodoDoneChanged(value ?? false) : null,
+                    materialTapTargetSize: tapTargetSize,
+                    visualDensity: denseVisualDensityOf(context),
+                  ),
+                ),
               )
             : decoration,
         onSubmitted: (_) => onSubmitted(),

@@ -113,6 +113,9 @@ class RadioControlFields extends StatelessWidget {
     final dropdownTextScale = MediaQuery.textScalerOf(context).scale(1.0);
     return InputDecorationTheme(
       isDense: true,
+      // The logging panel's field theme sets this on the dense rungs, and the
+      // Frequency field beside these dropdowns gets it from there.
+      visualDensity: tightFieldsOf(context) ? Theme.of(context).inputDecorationTheme.visualDensity : null,
       filled: true,
       fillColor: theme.colorScheme.surface,
       floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -360,7 +363,16 @@ class RadioControlFields extends StatelessWidget {
                           radioName,
                           overflow: TextOverflow.ellipsis,
                           maxLines: 1,
-                          style: TextStyle(fontSize: 11, color: theme.colorScheme.onTertiary.withValues(alpha: editing ? 0.38 : 1)),
+                          // A tighter line on the dense rungs keeps the cat and
+                          // the name within the one field's height the open
+                          // panel is there. Taken when the fields tighten, so
+                          // a keyboard blending the panel changes it in the
+                          // same frame as the dropdowns beside it.
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: tightFieldsOf(context) ? 1.2 : null,
+                            color: theme.colorScheme.onTertiary.withValues(alpha: editing ? 0.38 : 1),
+                          ),
                         ),
                       ),
                   ],

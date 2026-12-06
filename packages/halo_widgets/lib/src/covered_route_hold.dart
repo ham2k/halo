@@ -9,6 +9,8 @@ import 'dart:ui' show FlutterView;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
+import 'density.dart';
+
 /// Lays [child] out at the height it had before the on-screen keyboard came
 /// up, clipped to what the route is actually given, while the keyboard
 /// belongs to something outside this route.
@@ -41,6 +43,19 @@ import 'package:flutter/rendering.dart';
 ///   that is not a scope (a list, a button) lets go at the pop: telling it
 ///   from a web view that has the keyboard is not possible from here.
 ///
+/// The route also takes its density from the keyboard
+/// ([KeyboardDensityScope]) while it owns the keyboard: from when its own
+/// field takes it until it is down, through a field letting go to the
+/// route's bare scope on the way, so the layout eases back as the keyboard
+/// slides away rather than jumping when the field lets go. It keeps it while
+/// it holds for another route's field, too (a dialog's, taking the keyboard
+/// over): the height it holds was laid out at the keyboard's density, and
+/// dropping to the window's rung would lay the whole route out again, behind
+/// the dialog, at a rung that wants more room than it is holding. A route
+/// that never had the keyboard keeps the window's rung along with its
+/// height. Unlike the hold, this does remember: a bare scope cannot say whose
+/// the keyboard was.
+///
 /// The height held is the one last laid out while not holding, and it is
 /// applied only at the width it was laid out at: after a rotation or resize
 /// the route takes what it is offered, since a height from another layout
@@ -69,6 +84,7 @@ class _HoldSizeWhileCoveredState extends State<HoldSizeWhileCovered> with Widget
   FocusScopeNode? _scope;
   FlutterView? _view;
   bool _hold = false;
+  bool _owns = false;
 
   @override
   void initState() {
@@ -83,6 +99,7 @@ class _HoldSizeWhileCoveredState extends State<HoldSizeWhileCovered> with Widget
     _scope = Focus.maybeOf(context, scopeOk: true, createDependency: false)?.nearestScope;
     _view = View.of(context);
     _hold = _computeHold();
+    _owns = _computeOwns(_hold);
   }
 
   @override
@@ -100,7 +117,20 @@ class _HoldSizeWhileCoveredState extends State<HoldSizeWhileCovered> with Widget
   void _update() {
     if (!mounted) return;
     final hold = _computeHold();
-    if (hold != _hold) setState(() => _hold = hold);
+    final owns = _computeOwns(hold);
+    if (hold != _hold || owns != _owns) {
+      setState(() {
+        _hold = hold;
+        _owns = owns;
+      });
+    }
+  }
+
+  /// Whether the keyboard up is this route's, for its density: taken when a
+  /// field in the route has it, and kept until the keyboard is down.
+  bool _computeOwns(bool hold) {
+    if ((_view?.viewInsets.bottom ?? 0) <= 0) return false;
+    return !hold || _owns;
   }
 
   bool _computeHold() {
@@ -115,7 +145,13 @@ class _HoldSizeWhileCoveredState extends State<HoldSizeWhileCovered> with Widget
   }
 
   @override
-  Widget build(BuildContext context) => _HoldHeight(hold: _hold, child: widget.child);
+  Widget build(BuildContext context) => _HoldHeight(
+    hold: _hold,
+    child: LayoutDensityScope.blending(
+      position: (_owns ? KeyboardDensityScope.maybeOf(context) : null) ?? LayoutDensity.positionOf(context),
+      child: widget.child,
+    ),
+  );
 }
 
 class _HoldHeight extends SingleChildRenderObjectWidget {

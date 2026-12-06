@@ -198,24 +198,30 @@ extension _Submit on _LoggingControlsState {
       aspectRatio: 1,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: FilledButton(
-          // Disabled while viewing a deleted QSO — there's nothing to
-          // save; restore first. `_command.hasExecutableCommand` lets
-          // the button accept a command too, matching Enter (a command
-          // isn't a callsign, so `_canLog` alone would leave it
-          // disabled — see that getter). `_editingEvent` skips both: an
-          // event row has neither a callsign nor a command to accept.
-          onPressed: (!deletedQso && (_pendingDelete || _canLog || _command.hasExecutableCommand || _editingEvent)) ? () => _log(asIs: _shiftHeld) : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: accentTheme.colorScheme.tertiary,
-            foregroundColor: accentTheme.colorScheme.onTertiary,
-            minimumSize: Size.zero,
-            padding: EdgeInsets.zero,
-            shape: const CircleBorder(),
-          ),
-          child: Icon(
-            _pendingDelete ? MdiIcons.trashCan : (editing ? MdiIcons.contentSave : MdiIcons.upload),
-            size: 24 * 1.2 * MediaQuery.textScalerOf(context).scale(1.0),
+        child: DenseTapTarget(
+          builder: (tapTargetSize) => FilledButton(
+            // Disabled while viewing a deleted QSO — there's nothing to
+            // save; restore first. `_command.hasExecutableCommand` lets
+            // the button accept a command too, matching Enter (a command
+            // isn't a callsign, so `_canLog` alone would leave it
+            // disabled — see that getter). `_editingEvent` skips both: an
+            // event row has neither a callsign nor a command to accept.
+            onPressed: (!deletedQso && (_pendingDelete || _canLog || _command.hasExecutableCommand || _editingEvent)) ? () => _log(asIs: _shiftHeld) : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: accentTheme.colorScheme.tertiary,
+              foregroundColor: accentTheme.colorScheme.onTertiary,
+              minimumSize: Size.zero,
+              padding: EdgeInsets.zero,
+              // A phone's 48pt tap target would grow the whole row to that
+              // through its IntrinsicHeight, standing the circle taller than
+              // the fields it is meant to match on the dense rungs.
+              tapTargetSize: tapTargetSize,
+              shape: const CircleBorder(),
+            ),
+            child: Icon(
+              _pendingDelete ? MdiIcons.trashCan : (editing ? MdiIcons.contentSave : MdiIcons.upload),
+              size: 24 * 1.2 * MediaQuery.textScalerOf(context).scale(1.0),
+            ),
           ),
         ),
       ),

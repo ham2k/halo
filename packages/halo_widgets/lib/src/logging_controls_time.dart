@@ -18,6 +18,7 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
 import 'call_info_summary.dart' show glyphGlow;
+import 'dense_tap_target.dart';
 import 'halo_dialog.dart';
 import 'logging_controls_draft.dart';
 import 'logging_controls_types.dart' show ManualTimeHooks;
@@ -327,11 +328,16 @@ class TimeControlFields extends StatelessWidget {
         ),
         if (model.canResetToNow) ...[
           const SizedBox(width: Space.md),
-          FilledButton.icon(
-            key: const ValueKey('returnToNowButton'),
-            onPressed: model.resetToNow,
-            icon: const Icon(MdiIcons.restore),
-            label: Text(t.loggingControls.now),
+          DenseTapTarget(
+            builder: (tapTargetSize) => FilledButton.icon(
+              key: const ValueKey('returnToNowButton'),
+              // On the dense rungs, no taller than the fields beside it: the
+              // open panel is one field's height there.
+              style: tapTargetSize == null ? null : FilledButton.styleFrom(visualDensity: denseVisualDensityOf(context), tapTargetSize: tapTargetSize),
+              onPressed: model.resetToNow,
+              icon: const Icon(MdiIcons.restore),
+              label: Text(t.loggingControls.now),
+            ),
           ),
         ],
         if (model.isManual && model.config().manualTime.onIncrementChanged != null) ...[

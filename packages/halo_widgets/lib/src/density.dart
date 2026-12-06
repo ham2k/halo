@@ -29,6 +29,11 @@ enum LayoutDensity {
   sparse,
   sparsest;
 
+  /// The rungs tighter than [normal]. The logging panel keeps its standard
+  /// look on [normal] and above, and trades it for room only here: tighter
+  /// field insides, shorter pills and panels, smaller gaps between its rows.
+  bool get isDense => index < normal.index;
+
   /// How the secondary-control pills are compressed.
   ///
   /// A `VisualDensity`, not a [LayoutMetrics] height, because a chip's height
@@ -83,10 +88,41 @@ enum LayoutDensity {
   ///
   /// Defaults to [normal] with no scope above — the pre-density layout, so a
   /// widget tested or hosted outside the app root behaves as it always did.
+  /// Mid-blend ([LayoutDensityScope.blending]) the nearer rung: read it for
+  /// what cannot take a value between two rungs, and [positionOf], [lerpOf]
+  /// or [metricsOf] for what can.
   static LayoutDensity of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<LayoutDensityScope>()?.density ?? LayoutDensity.normal;
 
-  /// [of], resolved to the dimensions themselves — the common case.
-  static LayoutMetrics metricsOf(BuildContext context) => of(context).metrics;
+  /// Where on the ladder [context] stands: a rung's [index], or a value
+  /// between two while the route that owns the on-screen keyboard blends
+  /// from one to the other as it slides ([KeyboardDensityScope]).
+  static double positionOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LayoutDensityScope>()?.position ?? LayoutDensity.normal.index.toDouble();
+
+  /// [value] at [positionOf]: a rung's own, or the two rungs' blended.
+  static double lerpOf(BuildContext context, double Function(LayoutDensity density) value) => _blend(positionOf(context), value, _lerpDouble);
+
+  /// How far [context] stands into the [isDense] rungs: 0 on [normal] and
+  /// above, 1 on [dense] and below, between while blending across that
+  /// boundary. What the dense-only tightening in the logging panel scales by.
+  static double denseOf(BuildContext context) => (normal.index - positionOf(context)).clamp(0.0, 1.0);
+
+  /// [chipVisualDensity] at [positionOf].
+  static VisualDensity chipVisualDensityOf(BuildContext context) => _blend(positionOf(context), (density) => density.chipVisualDensity, VisualDensity.lerp);
+
+  /// The dimensions at [positionOf] — the common case. Between two rungs, a
+  /// blend of theirs: off the whole-pixel grid ([LayoutMetrics]), which is
+  /// tolerable only because it lasts as long as a keyboard takes to slide.
+  static LayoutMetrics metricsOf(BuildContext context) => _blend(positionOf(context), (density) => density.metrics, LayoutMetrics.lerp);
+
+  static T _blend<T>(double position, T Function(LayoutDensity density) value, T Function(T a, T b, double t) lerp) {
+    final lower = position.floor();
+    final upper = position.ceil();
+    if (lower == upper) return value(values[lower]);
+    return lerp(value(values[lower]), value(values[upper]), position - lower);
+  }
+
+  static double _lerpDouble(double a, double b, double t) => a + (b - a) * t;
 
   /// [LayoutMetrics.chromeHeight], held to the tap-target minimum on the
   /// mobile PLATFORMS — `isMobilePlatform`, i.e. iOS or Android and not web.
@@ -99,11 +135,15 @@ enum LayoutDensity {
   /// The clamp lives here rather than in the metrics so the ladder itself
   /// stays honest — `density_test` requires every metric to increase strictly,
   /// and a platform-dependent value would make that untestable. Every chrome
-  /// row reads THIS, so they cannot disagree about where the floor is.
+  /// row reads THIS, so they cannot disagree about where the floor is — all
+  /// but the dock's tab strip (`DockTab.stripHeightOf`), which tightens with
+  /// the density below it: its tabs span the strip's whole width, so they stay
+  /// easy to hit at less than a finger's height.
   ///
   /// The floor is deliberately not conditioned on the density: a landscape
-  /// phone lands in [densest], which is exactly the case where the tab strip
-  /// is the app's primary navigation and a thumb still has to hit it.
+  /// phone lands in [densest], which is exactly the case where the header's
+  /// controls are the app's primary navigation and a thumb still has to hit
+  /// them.
   static double chromeHeightOf(BuildContext context) {
     final height = metricsOf(context).chromeHeight;
     return isMobilePlatform ? math.max(height, kMinInteractiveDimension) : height;
@@ -231,7 +271,9 @@ class LayoutMetrics {
   final double chipStripClosedGap;
   final double chipStripOpenGap;
 
-  /// The minimum content height of an open secondary control's panel.
+  /// The minimum content height of an open secondary control's panel. On
+  /// the [LayoutDensity.isDense] rungs, one text field's height, so a panel
+  /// holding a row of fields gets no slack above or below them.
   final double controlPanelMinHeight;
 
   /// The vertical content padding every text field gets
@@ -279,6 +321,24 @@ class LayoutMetrics {
     required this.numbersRowPaddingV,
   });
 
+  /// [a] and [b] blended by [t]; see [LayoutDensity.metricsOf].
+  static LayoutMetrics lerp(LayoutMetrics a, LayoutMetrics b, double t) => LayoutMetrics._(
+    qsoRowHeight: a.qsoRowHeight + (b.qsoRowHeight - a.qsoRowHeight) * t,
+    qsoRowPaddingV: a.qsoRowPaddingV + (b.qsoRowPaddingV - a.qsoRowPaddingV) * t,
+    sectionHeaderHeight: a.sectionHeaderHeight + (b.sectionHeaderHeight - a.sectionHeaderHeight) * t,
+    spotTilePaddingV: a.spotTilePaddingV + (b.spotTilePaddingV - a.spotTilePaddingV) * t,
+    spotTileLineGap: a.spotTileLineGap + (b.spotTileLineGap - a.spotTileLineGap) * t,
+    statusBarCollapsed: a.statusBarCollapsed + (b.statusBarCollapsed - a.statusBarCollapsed) * t,
+    statusBarRow: a.statusBarRow + (b.statusBarRow - a.statusBarRow) * t,
+    chipStripClosedGap: a.chipStripClosedGap + (b.chipStripClosedGap - a.chipStripClosedGap) * t,
+    chipStripOpenGap: a.chipStripOpenGap + (b.chipStripOpenGap - a.chipStripOpenGap) * t,
+    controlPanelMinHeight: a.controlPanelMinHeight + (b.controlPanelMinHeight - a.controlPanelMinHeight) * t,
+    fieldPaddingTop: a.fieldPaddingTop + (b.fieldPaddingTop - a.fieldPaddingTop) * t,
+    fieldPaddingBottom: a.fieldPaddingBottom + (b.fieldPaddingBottom - a.fieldPaddingBottom) * t,
+    chromeHeight: a.chromeHeight + (b.chromeHeight - a.chromeHeight) * t,
+    numbersRowPaddingV: a.numbersRowPaddingV + (b.numbersRowPaddingV - a.numbersRowPaddingV) * t,
+  );
+
   /// What the app looked like before densities existed — every value here is
   /// the constant it replaced, unchanged.
   static const normal = LayoutMetrics._(
@@ -310,7 +370,7 @@ class LayoutMetrics {
     statusBarRow: 27,
     chipStripClosedGap: 2,
     chipStripOpenGap: 1,
-    controlPanelMinHeight: 44,
+    controlPanelMinHeight: 38,
     fieldPaddingTop: 3,
     fieldPaddingBottom: 4,
   );
@@ -327,7 +387,7 @@ class LayoutMetrics {
     statusBarRow: 30,
     chipStripClosedGap: 3,
     chipStripOpenGap: 2,
-    controlPanelMinHeight: 48,
+    controlPanelMinHeight: 40,
     fieldPaddingTop: 4,
     fieldPaddingBottom: 5,
   );
@@ -374,19 +434,57 @@ class LayoutMetrics {
 /// shorter than the window — a vertical dock split, a Modal Pane. A pane
 /// reading the window's height would spend room it doesn't have.
 class LayoutDensityScope extends InheritedWidget {
+  /// The rung, or mid-blend the nearer one ([LayoutDensity.of]).
   final LayoutDensity density;
 
-  const LayoutDensityScope({super.key, required this.density, required super.child});
+  /// See [LayoutDensity.positionOf].
+  final double position;
+
+  LayoutDensityScope({super.key, required this.density, required super.child}) : position = density.index.toDouble();
+
+  /// A scope standing [position] along the ladder, between two rungs or on
+  /// one.
+  LayoutDensityScope.blending({super.key, required this.position, required super.child}) : density = LayoutDensity.values[position.round()];
 
   /// Inserts a scope for a subtree [height] logical pixels tall, never
   /// sparser than what is already in effect: a pane cannot be roomier than
   /// the window it sits in, however tall the pane itself is.
   static Widget forHeight({Key? key, required double height, required Widget child}) {
     return Builder(
-      builder: (context) => LayoutDensityScope(key: key, density: LayoutDensity.forHeight(height).atMost(LayoutDensity.of(context)), child: child),
+      builder: (context) => LayoutDensityScope.blending(
+        key: key,
+        position: math.min(LayoutDensity.forHeight(height).index.toDouble(), LayoutDensity.positionOf(context)),
+        child: child,
+      ),
     );
   }
 
   @override
-  bool updateShouldNotify(LayoutDensityScope oldWidget) => density != oldWidget.density;
+  bool updateShouldNotify(LayoutDensityScope oldWidget) => position != oldWidget.position;
+}
+
+/// Publishes where on the ladder the on-screen keyboard puts the route that
+/// owns it ([LayoutDensity.positionOf]), beside the root
+/// [LayoutDensityScope]'s rung for the whole window: that rung with no
+/// keyboard, the rung for what the keyboard leaves while it rests, and a
+/// blend of the two while it slides.
+///
+/// Only the route that owns the keyboard takes it, through
+/// [HoldSizeWhileCovered]: the header, or a route behind a dialog, re-laid
+/// out at another rung each time a dialog's field takes focus is the work the
+/// hold exists to spare. A route behind a dialog keeps the rung it had — the
+/// keyboard's, if its own field had the keyboard before the dialog took it.
+/// A scope of its own rather than a second field on [LayoutDensityScope], so
+/// a keyboard rung changing notifies the routes alone, not every reader of
+/// the density.
+class KeyboardDensityScope extends InheritedWidget {
+  final double position;
+
+  const KeyboardDensityScope({super.key, required this.position, required super.child});
+
+  /// The keyboard's position, or null with no scope above (a widget test).
+  static double? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<KeyboardDensityScope>()?.position;
+
+  @override
+  bool updateShouldNotify(KeyboardDensityScope oldWidget) => position != oldWidget.position;
 }

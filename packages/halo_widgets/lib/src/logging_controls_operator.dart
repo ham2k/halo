@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
+import 'dense_tap_target.dart';
 import 'halo_dialog.dart';
 import 'mdi_icons.g.dart';
 import 'modal_pane.dart' show showHaloDialog;
@@ -484,9 +485,14 @@ class _OperatorControls extends StatelessWidget {
         ),
         if (model.canEditList) ...[
           const SizedBox(width: Space.xs),
-          IconButton(
-            onPressed: () => model.editList(context),
-            icon: Icon(MdiIcons.playlistEdit, color: onStrip, semanticLabel: t.loggingControls.editStationCalls),
+          DenseTapTarget(
+            builder: (tapTargetSize) => IconButton(
+              // On the dense rungs, no taller than the fields: the open panel
+              // is one field's height there.
+              style: tapTargetSize == null ? null : IconButton.styleFrom(visualDensity: denseVisualDensityOf(context), tapTargetSize: tapTargetSize),
+              onPressed: () => model.editList(context),
+              icon: Icon(MdiIcons.playlistEdit, color: onStrip, semanticLabel: t.loggingControls.editStationCalls),
+            ),
           ),
         ],
       ],
@@ -510,7 +516,17 @@ class _CallCheckbox extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Checkbox(value: value, onChanged: (on) => onChanged(on ?? false)),
+          // Material pads a checkbox to 48pt on touch platforms, which would
+          // stand this panel taller than the one-field controlPanelMinHeight
+          // of the dense rungs; the InkWell keeps the whole row tappable.
+          DenseTapTarget(
+            builder: (tapTargetSize) => Checkbox(
+              value: value,
+              onChanged: (on) => onChanged(on ?? false),
+              visualDensity: denseVisualDensityOf(context),
+              materialTapTargetSize: tapTargetSize,
+            ),
+          ),
           Text(
             call,
             style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500).copyWith(color: color),

@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
@@ -575,15 +576,19 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
         // one piece just moves the overflow to the next; the
         // sum is the thing that has to be bounded, so it is worked out once,
         // here, by the only widget that can see all of them.
-        // Over a virtual keyboard the footer is transient: it opens for a new
-        // message and slides away once it has been read (see
-        // [_keyboardLinger]). Everywhere else — every desktop window, and a
-        // phone with the keyboard down — the band is permanent, so the bottom
-        // edge of the app does not move as messages come and go.
+        // Over a virtual keyboard the footer is transient: it rises above the
+        // keyboard for a new message and slides back under it once that has
+        // been read (see [_keyboardLinger]). Everywhere else — every desktop
+        // window, and a phone with the keyboard down — the band is permanent,
+        // so the bottom edge of the app does not move as messages come and go.
         //
-        // Hiding it is done by handing the widget an EMPTY list rather than by
-        // dropping the widget: the footer animates its own collapse, and a
-        // removed widget would just vanish.
+        // Under the keyboard the band stays exactly as it rests with the
+        // keyboard down, and the keyboard covers it ([_UnderKeyboard]). So it
+        // never moves while the keyboard does: the app above slides with the
+        // keyboard and lands on the band in one motion. A band that collapsed
+        // under the keyboard instead would have to grow back once it was
+        // gone, and the app would reach the window's edge first and then be
+        // pushed back up.
         final keyboardUp = keyboardInset > 0;
         final footerHidden = keyboardUp && !_lingering;
         // The footer refuses to expand a list of one — a single message shows
@@ -592,18 +597,27 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
         // band snaps shut while a full-window barrier stays painted over a
         // window with nothing modal in it.
         final listOpen = _footerExpanded && !footerHidden && items.length > 1;
-        final footerItems = footerHidden ? const <StatusBarItemData>[] : items;
-        // The perma icons go with the items: over a keyboard the whole band
-        // is borrowed space, and a row of icons is no more entitled to it
-        // than a message is.
-        final perma = footerHidden ? const <StatusBarPerma>[] : _permaStatuses(context, offline);
+        final footerItems = items;
+        final perma = _permaStatuses(context, offline);
 
         final accessory = widget.services.keyboardAccessory.value;
         // Half-folded, the row stretches over the whole strip between the
         // keyboard and the fold, so the fields above it end at the fold. Zero
         // strip everywhere else.
         final numbersRowHeight = math.max(NumberKeys.heightOf(context), stripBelowFoldOf(context));
-        final hasStatusItems = !keyboardUp || footerItems.isNotEmpty || perma.isNotEmpty;
+        // Under the keyboard the band takes only what the keyboard leaves of
+        // it: nothing once the keyboard is past it, a sliver at either end of
+        // a slide. It rests there in the window's own safe area
+        // ([_UnderKeyboard]), which the keyboard has taken out of this
+        // MediaQuery, so it is measured as [StatusBarFooter.drawnHeightOf]
+        // would with that strip — on a foldable's display a few points over,
+        // which leaves a gap above the band for those frames, never an
+        // overflow.
+        final restingFooter =
+            StatusBarFooter.collapsedHeightOf(context) +
+            (StatusBarFooter.reachesBottomEdgeOf(context) && footerItems.isEmpty ? 0 : MediaQuery.viewPaddingOf(context).bottom);
+        final uncoveredFooter = math.max(0.0, restingFooter - keyboardInset);
+        final hasStatusItems = footerHidden || !keyboardUp || footerItems.isNotEmpty || perma.isNotEmpty;
         final bottom = BottomChromeBudget.of(
           windowHeight: MediaQuery.sizeOf(context).height,
           keyboardInset: keyboardInset,
@@ -614,13 +628,17 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
           // it holds the home indicator for the whole window (see
           // [footerHoldsBottomInset]), so a charge of the bar alone leaves
           // the notice and the expanded list a strip of an iPhone that is
-          // already spent. Zero with the keyboard up, which is the only state
-          // where this term decides whether the footer is drawn at all.
+          // already spent. Zero for a band risen above the keyboard; under
+          // it, the band rests in its own safe area, which is in
+          // `uncoveredFooter`.
           // Charged at the lifted height the moment a message arrives,
           // though the bar takes [StatusBarFooter.liftDuration] to get
           // there: a budget that followed the animation would rebuild the
-          // whole chrome on every frame of it.
-          footerHeight: StatusBarFooter.drawnHeightOf(context, hasMessage: footerItems.isNotEmpty),
+          // whole chrome on every frame of it. Under the keyboard, only what
+          // the keyboard leaves of it: charged in full there, a keyboard that
+          // leaves no room for it drops it, and it grows back in from nothing
+          // once the keyboard has gone.
+          footerHeight: footerHidden ? uncoveredFooter : StatusBarFooter.drawnHeightOf(context, hasMessage: footerItems.isNotEmpty),
           // Quick Lookup is chrome for the home layer and nothing else, so it
           // is charged exactly while that layer is showing — a view that owns
           // the window replaces it, and charging for it there would take the
@@ -718,22 +736,27 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
               if (bottom.showFooter)
                 _ChromeScrim(
                   key: const ValueKey(StatusBarFooter),
-                  child: StatusBarFooter(
-                    items: footerItems,
-                    perma: perma,
-                    // Rides with the perma icons: over a keyboard the band is
-                    // borrowed space, and a developer readout least of all.
-                    trailing: footerHidden ? null : _IdleReadout(monitor: widget.services.extensions.engineLoad, settings: widget.services.settings),
-                    showWhenEmpty: !keyboardUp,
-                    // See [_closeListIfUnopenable]: the flag behind this is
-                    // cleared rather than masked, so a list the band took away
-                    // does not come back by itself when the band does.
-                    expanded: listOpen,
-                    onExpandedChanged: (expanded) => setState(() => _footerExpanded = expanded),
-                    onDismiss: statusBar.clear,
-                    onShowFull: (item) => _showFullMessage(statusBar, item),
-                    maxExpandedHeight: bottom.footerMax,
-                    dismissLabel: context.t.common.dismiss,
+                  child: _UnderKeyboard(
+                    keyboard: keyboardInset,
+                    over: keyboardUp && !footerHidden,
+                    restingBottom: MediaQuery.viewPaddingOf(context).bottom,
+                    child: StatusBarFooter(
+                      items: footerItems,
+                      perma: perma,
+                      trailing: _IdleReadout(monitor: widget.services.extensions.engineLoad, settings: widget.services.settings),
+                      // Above the keyboard the band is borrowed space, held
+                      // only for something to say.
+                      showWhenEmpty: !keyboardUp || footerHidden,
+                      // See [_closeListIfUnopenable]: the flag behind this is
+                      // cleared rather than masked, so a list the band took away
+                      // does not come back by itself when the band does.
+                      expanded: listOpen,
+                      onExpandedChanged: (expanded) => setState(() => _footerExpanded = expanded),
+                      onDismiss: statusBar.clear,
+                      onShowFull: (item) => _showFullMessage(statusBar, item),
+                      maxExpandedHeight: bottom.footerMax,
+                      dismissLabel: context.t.common.dismiss,
+                    ),
                   ),
                 ),
             ],
@@ -770,5 +793,117 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
         );
       },
     );
+  }
+}
+
+/// The status footer as it rests with the keyboard down, wherever the keyboard
+/// is: laid out in the window's own bottom safe area ([restingBottom], which
+/// the keyboard's inset otherwise takes out of the MediaQuery), with the part
+/// the keyboard covers taken off its bottom. The band stands still and the
+/// keyboard slides over it, so the app above ends at whichever of the two is
+/// taller.
+///
+/// [over] lifts the band out from under a keyboard that is up, easing it there
+/// and back: that is a message arriving or going, not the keyboard moving.
+/// Above the keyboard, and on its way under, the band takes the MediaQuery it
+/// is given, whose safe area the keyboard has already taken.
+class _UnderKeyboard extends StatelessWidget {
+  static const _rise = Duration(milliseconds: 200);
+
+  final double keyboard;
+  final bool over;
+  final double restingBottom;
+  final Widget child;
+
+  const _UnderKeyboard({required this.keyboard, required this.over, required this.restingBottom, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final resting = media.copyWith(
+      padding: media.padding.copyWith(bottom: restingBottom),
+      viewPadding: media.viewPadding.copyWith(bottom: restingBottom),
+    );
+    // The same widgets in every state: remounted, the footer would lose its
+    // own animations in flight. Its semantics stay put under the keyboard as
+    // well; the footer keeps one node on purpose (see [StatusBarFooter]'s
+    // build), and one that came and went with the keyboard would churn the
+    // semantics tree exactly while a field has the focus.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: over ? 0 : 1),
+      duration: _rise,
+      curve: Curves.fastOutSlowIn,
+      // The resting safe area only once the band is all the way under: on its
+      // way there it is still the band above the keyboard, and the window's
+      // whole strip arriving on its first frame would stand it that much
+      // taller for a moment (48pt of Android's three-button bar).
+      builder: (context, covered, child) => _Covered(
+        cover: keyboard * covered,
+        child: MediaQuery(data: covered == 1 ? resting : media, child: child!),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Lays [child] out as offered and takes [cover] off its bottom: the height it
+/// claims, the part of it painted, and the part that takes a tap.
+class _Covered extends SingleChildRenderObjectWidget {
+  final double cover;
+
+  const _Covered({required this.cover, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderCovered(cover);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCovered renderObject) => renderObject.cover = cover;
+}
+
+class _RenderCovered extends RenderProxyBox {
+  _RenderCovered(this._cover);
+
+  double _cover;
+  set cover(double value) {
+    if (value == _cover) return;
+    _cover = value;
+    markNeedsLayout();
+  }
+
+  final _clip = LayerHandle<ClipRectLayer>();
+
+  Size _uncovered(Size child) => Size(child.width, math.max(0, child.height - _cover));
+
+  @override
+  void performLayout() {
+    child!.layout(constraints, parentUsesSize: true);
+    size = constraints.constrain(_uncovered(child!.size));
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(_uncovered(child!.getDryLayout(constraints)));
+
+  @override
+  double computeMinIntrinsicHeight(double width) => math.max(0, super.computeMinIntrinsicHeight(width) - _cover);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => math.max(0, super.computeMaxIntrinsicHeight(width) - _cover);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (size.isEmpty) {
+      _clip.layer = null;
+      return;
+    }
+    _clip.layer = context.pushClipRect(needsCompositing, offset, Offset.zero & size, super.paint, oldLayer: _clip.layer);
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) => size.contains(position) && super.hitTest(result, position: position);
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
   }
 }

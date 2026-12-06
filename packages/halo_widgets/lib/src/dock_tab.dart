@@ -254,15 +254,19 @@ class DockTab extends StatelessWidget {
   /// stay pressable.
   static double minActionSizeOf(BuildContext context) => isMobilePlatform ? LayoutDensity.chromeHeightOf(context) : _editingActionSize;
 
-  /// The dock's tab strip height: the chrome row less 4pt at top and bottom,
-  /// on every platform. Shorter than the app header above it on purpose — the
-  /// strip reads as part of the header rather than a second header under it.
+  /// The dock's tab strip height: the density's chrome row less 4pt at top
+  /// and bottom, on every platform. Shorter than the app header above it on
+  /// purpose — the strip reads as part of the header rather than a second
+  /// header under it.
   ///
-  /// Below the touch tap-target minimum on a phone, which `chromeHeightOf`
-  /// otherwise holds: the tabs themselves span the strip's whole width, and a
-  /// module's action keeps its full [minActionSizeOf] width — only its height
-  /// gives, to the strip's.
-  static double stripHeightOf(BuildContext context) => LayoutDensity.chromeHeightOf(context) - 8;
+  /// The density's own chrome height, not `chromeHeightOf`'s: the touch floor
+  /// that holds a phone's header at a finger's height would hold this strip
+  /// at one height across every rung up to `normal`, so the dense rungs could
+  /// take nothing from it. Below the tap-target minimum on a phone either
+  /// way: the tabs themselves span the strip's whole width, and a module's
+  /// action keeps its full [minActionSizeOf] width — only its height gives,
+  /// to the strip's.
+  static double stripHeightOf(BuildContext context) => LayoutDensity.metricsOf(context).chromeHeight - 8;
 
   /// A tab's contents: the grab handle pinned to its leading edge, the
   /// module's action to its trailing edge, and the label centered between

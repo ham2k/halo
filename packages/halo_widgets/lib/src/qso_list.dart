@@ -8,6 +8,8 @@
 // Mode (only when the operation uses more than one) | Callsign |
 // Emoji(s)/Name | References | RST.
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 // `_revealSelected` measures the selected row against its viewport itself,
 // rather than via Scrollable.ensureVisible, whose offsets don't survive this
@@ -84,7 +86,12 @@ double get _rowMonoFontSize => isHandheldPlatform ? 13.5 : 14.0;
 /// which the day header and the Logs table use as declared. Not at the
 /// densest rung, where the annotation row's 2px rule already takes the whole
 /// 1px-per-side padding.
-double _rowPaddingV(LayoutMetrics m) => m.qsoRowPaddingV >= 2 ? m.qsoRowPaddingV - 1 : m.qsoRowPaddingV;
+///
+/// Continuous between those, for the metrics a moving keyboard blends
+/// ([LayoutDensity.metricsOf]): a trim that applied only from 2 up would leave
+/// the blend between densest and dense untrimmed, and every row would grow
+/// and then snap back on the way.
+double _rowPaddingV(LayoutMetrics m) => math.max(math.min(m.qsoRowPaddingV, 1), m.qsoRowPaddingV - 1);
 
 /// The fixed extent every row is forced into, divider included: the
 /// density's declared height less whatever [_rowPaddingV] trimmed. Read this,

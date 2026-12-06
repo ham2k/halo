@@ -712,13 +712,90 @@ InputDecoration poloFieldDecoration(
 }
 
 /// A text field's vertical content padding: the density's
-/// [LayoutMetrics.fieldPaddingTop] / [LayoutMetrics.fieldPaddingBottom], a
-/// point less at each end on iOS (a mobile browser on an iPhone included),
-/// tuned there by eye. Read through these, never the metrics directly, so a
-/// dropdown sitting beside a text field keeps its height.
-double fieldPaddingTopOf(BuildContext context) => math.max(0, LayoutDensity.metricsOf(context).fieldPaddingTop - _iosFieldPaddingTrim(context));
-double fieldPaddingBottomOf(BuildContext context) => math.max(0, LayoutDensity.metricsOf(context).fieldPaddingBottom - _iosFieldPaddingTrim(context));
-double _iosFieldPaddingTrim(BuildContext context) => Theme.of(context).platform == TargetPlatform.iOS ? 1 : 0;
+/// [LayoutMetrics.fieldPaddingTop] / [LayoutMetrics.fieldPaddingBottom]. Read
+/// through these, never the metrics directly, so a dropdown sitting beside a
+/// text field keeps its height.
+///
+/// Inside a [tightFieldsOf] theme the value line is [tightFieldLineHeight]
+/// rather than `bodyLarge`'s 1.5, and the label gap is sized for the 14pt
+/// label that paints; the room that gives back goes here, more of it below
+/// the value, so the label clears the top edge and the caret clears the
+/// focused underline while the field keeps its height on the ladder.
+///
+/// Elsewhere, iOS (a mobile browser on an iPhone included) takes a point off
+/// each end, tuned there by eye for its own standard-density fields, 8pt
+/// taller than a desktop's.
+double fieldPaddingTopOf(BuildContext context) => math.max(0, LayoutDensity.metricsOf(context).fieldPaddingTop + _fieldPaddingAdjustment(context, tight: 3));
+double fieldPaddingBottomOf(BuildContext context) =>
+    math.max(0, LayoutDensity.metricsOf(context).fieldPaddingBottom + _fieldPaddingAdjustment(context, tight: 4.5));
+double _fieldPaddingAdjustment(BuildContext context, {required double tight}) {
+  final standard = Theme.of(context).platform == TargetPlatform.iOS ? -1.0 : 0.0;
+  return standard + (tight - standard) * fieldTightnessOf(context);
+}
+
+/// How far the fields here use the tight vertical layout: 0 not at all, 1
+/// fully, between while the logging panel blends across the dense boundary
+/// ([LayoutDensity.denseOf]). A theme opts in through a [FieldTightness]
+/// extension, as the logging panel's does (`LoggingPanelTheme`), along with
+/// a compact input `visualDensity`, a `bodyLarge` at [tightFieldLineHeight]
+/// and a 14pt resting `labelStyle`, each blended by the same amount: the
+/// four together are what the padding in [fieldPaddingTopOf] is balanced
+/// against.
+double fieldTightnessOf(BuildContext context) => Theme.of(context).extension<FieldTightness>()?.amount ?? 0;
+
+/// Whether the fields here are tight at all ([fieldTightnessOf]).
+bool tightFieldsOf(BuildContext context) => fieldTightnessOf(context) > 0;
+
+/// The marker a theme carries for [fieldTightnessOf]. A dedicated extension
+/// rather than a reading of the input `visualDensity`: a theme pinning a
+/// compact density for its own reasons must not gain the tight padding.
+class FieldTightness extends ThemeExtension<FieldTightness> {
+  final double amount;
+
+  const FieldTightness(this.amount);
+
+  @override
+  FieldTightness copyWith({double? amount}) => FieldTightness(amount ?? this.amount);
+
+  @override
+  FieldTightness lerp(FieldTightness? other, double t) => FieldTightness(amount + ((other?.amount ?? 0) - amount) * t);
+
+  /// By value: `ThemeData ==` compares its extensions, and the logging panel
+  /// builds a new one on every rebuild. By identity, every rebuild of the panel
+  /// would notify every theme reader inside it.
+  @override
+  bool operator ==(Object other) => other is FieldTightness && other.amount == amount;
+
+  @override
+  int get hashCode => amount.hashCode;
+}
+
+/// Carries the theme a subtree's tight fields ([tightFieldsOf]) were
+/// tightened from, so a dialog opened from inside gets that one back
+/// ([showHaloDialog]): `showDialog` hands a dialog the theme of the context it
+/// opens from, and the tight layout is the logging panel's, not that of
+/// whatever the panel opens. [untightened] is null where the fields are not
+/// tight.
+class TightFieldsScope extends InheritedWidget {
+  final ThemeData? untightened;
+
+  const TightFieldsScope({super.key, required this.untightened, required super.child});
+
+  /// The theme to restore for a dialog opened from [context]; null when
+  /// there is nothing to restore. Read once, at the call, without a
+  /// dependency.
+  static ThemeData? untightenedOf(BuildContext context) => context.getInheritedWidgetOfExactType<TightFieldsScope>()?.untightened;
+
+  /// Nothing depends on the scope ([untightenedOf] reads without one), so a
+  /// change never has anyone to notify.
+  @override
+  bool updateShouldNotify(TightFieldsScope oldWidget) => false;
+}
+
+/// The value line height of a field in a [tightFieldsOf] theme. Material's
+/// `bodyLarge` asks for 1.5, which leaves a deep empty band above and below
+/// the value that the dense rungs cannot spare.
+const tightFieldLineHeight = 1.1;
 
 /// The focused-field underline: a plain, high-contrast "you are here" cue
 /// rather than Material's default focus-color (primary) one, which would
