@@ -1074,6 +1074,12 @@ function stationOf(args: unknown): string | undefined {
   return typeof call === "string" && call.trim() !== "" ? call : undefined
 }
 
+/// The extension API this app speaks, for `ctx.apiVersion`. A constant rather
+/// than a field of the fetched settings: a failed fetch would leave it out, and
+/// a hook would read the app as older and offer what this app no longer shows.
+/// `api-level.mjs` keeps it in step with `API_VERSION`.
+const KERNEL_API_VERSION = 33
+
 async function callHookMethod(record: HookRecord, method: string, args: unknown, online = true): Promise<unknown> {
   const member = record.hook[method]
   // Plain data members don't get a ctx — skip the context fetches entirely.
@@ -1117,6 +1123,7 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
     distanceUnits: settings?.distanceUnits ?? "kilometers",
     gridPrecision: settings?.gridPrecision ?? 6,
     edition: settings?.edition,
+    apiVersion: KERNEL_API_VERSION,
     enabledExperiments: settings?.enabledExperiments ?? [],
     experiments: settings?.experiments ?? [],
     opStyle: settings?.opStyle,

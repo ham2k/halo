@@ -720,6 +720,7 @@ older than the feature; call the optional reads as `ctx.getSpots?.()`.
 | `locale?` | The app's active language: `en`, `es`, … |
 | `appName?` | "Ham2K Logger", on every platform and edition |
 | `edition?` | `dev`, `next` or `prod` |
+| `apiVersion?` | The extension API the app speaks, which may be newer than your manifest's `api`: for offering something only where the app can honor it. Absent on an app older than API 33 |
 | `distanceUnits?` | `kilometers` or `miles` |
 | `decimalSeparator?`, `groupingSeparator?` | What the operator writes numbers with; [Text and locale](localization.md#numbers) |
 | `dateOrder?` | `mdy`, `dmy` or `ymd`, the device's order for a numeric date |

@@ -848,6 +848,21 @@ void main() {
       expect((host.calls.single['args'] as Map)['compactFilenames'], isTrue);
     });
 
+    // A pick can change which files there are, not only what they hold: POTA's
+    // old-style references are a file per park, listed before any is written.
+    test("the hooks that list options get every type's settings, as generation will", () async {
+      final extensions = _ChoosingExtensions(_CapturingHost());
+      final service = ExportService(extensions: extensions, qsos: QsosRepository(db), settings: settings);
+
+      await service.getExportOptions(operation);
+      expect(extensions.optionRequests.single['exportSettingsByType'], {
+        'potaActivation-adif': {
+          'choices': {'refs': 'oneEach'},
+        },
+        'adif': <String, dynamic>{},
+      });
+    });
+
     test('the name the panel shows is the bare name the file gets, whatever path the hook offered', () async {
       final service = ExportService(extensions: _HostileNamingExtensions(_CapturingHost()), qsos: QsosRepository(db), settings: settings);
 
@@ -2028,6 +2043,22 @@ class _RegisteredCountExtensions extends _ExtensionsWithHost {
 
   @override
   Future<List<Map<String, dynamic>>> prepareExports(Map<String, dynamic> args) async => (args['options'] as List).cast<Map<String, dynamic>>();
+}
+
+/// Two export types, one with a pick of its own; lists no options.
+class _ChoosingExtensions extends _ExtensionsWithHost {
+  _ChoosingExtensions(super.mock);
+
+  @override
+  Future<List<Map<String, dynamic>>> exportTypeSettings(Map<String, dynamic> global, Map<String, dynamic> Function(String) overrides) async => [
+    {
+      'exportType': 'potaActivation-adif',
+      'settings': <String, dynamic>{
+        'choices': {'refs': 'oneEach'},
+      },
+    },
+    {'exportType': 'adif', 'settings': <String, dynamic>{}},
+  ];
 }
 
 /// Lists one option whose hook named a path, not a file.

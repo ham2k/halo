@@ -584,7 +584,9 @@ class ExportService {
           (payload['operation'] as Map<String, dynamic>)['refs'] = log.segmented.allRefs;
         }
 
-        final request = {...payload, 'compactFilenames': settings.useCompactFileNames};
+        // Each type's resolved settings, so a hook can list the files its
+        // settings call for: POTA's old-style references are a file per park.
+        final request = {...payload, 'compactFilenames': settings.useCompactFileNames, 'exportSettingsByType': settingsByType};
         var options = fullAdifOnly
             ? [
                 for (final option in await extensions.getExportOptionsFrom(_fullAdifHookKey, request))

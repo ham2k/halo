@@ -36,6 +36,7 @@ const CARRIERS = [
   { file: PACKER, pattern: /^export const H2KEXT_API_VERSION = (?<level>\d+)$/dm },
   { file: "app/lib/services/extensions/installed_extensions.dart", pattern: /^const kExtensionApiVersion = (?<level>\d+);$/dm },
   { file: "extensions/sdk/src/index.ts", pattern: /^export const API_VERSION = (?<level>\d+)$/dm },
+  { file: "extensions/sdk/src/kernel.ts", pattern: /^const KERNEL_API_VERSION = (?<level>\d+)$/dm },
   { file: "extensions/sdk/package.json", pattern: /^ {2}"version": "1\.(?<level>\d+)\.(?<patch>\d+)",$/dm },
   { file: "extensions/tools/package.json", pattern: /^ {2}"version": "1\.(?<level>\d+)\.(?<patch>\d+)",$/dm },
   { file: "extensions/package-lock.json", pattern: /"name": "@ham2k\/extension-sdk",\n\s+"version": "1\.(?<level>\d+)\.(?<patch>\d+)"/d },

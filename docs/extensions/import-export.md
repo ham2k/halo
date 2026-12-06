@@ -34,7 +34,7 @@ interface ExportHook {
   suggestExportOptions?(args: ExportOptionsRequest, ctx): Promise<ExportOption[]>
   generateExport(args: ExportRequest, ctx): Promise<ExportResult>
 }
-// ExportOptionsRequest: { operation, qsos, segments?, compactFilenames? }
+// ExportOptionsRequest: { operation, qsos, segments?, compactFilenames?, exportSettingsByType? }
 // ExportOption:         { exportType, exportKey?, format, label, filename?, instructions?, icon?, color?, refType?, ref?,
 //                         priority?, selectedByDefault?, qsoCount?, templateData? }
 // ExportRequest:        { operation, qsos, segments?, events?, exportType?, exportKey?, compactFilenames?,
@@ -104,6 +104,11 @@ another. An app older than API 25 shows no choices and sends none, so a
 missing pick means the operator was never offered the choice: write what
 your files held before it existed, which a new default may not be. Forward `exportSettings` when you delegate to
 `adifForExport`, and your `adifFields` hook receives them too (below).
+
+A pick that changes which files there are, not only what they hold, has to
+reach `suggestExportOptions` too: `exportSettingsByType` (extension API 33)
+carries every type's settings, keyed by `exportType`, as `generateExport`
+will get them. An older app sends none; list the files of the defaults.
 
 **How a row looks.** `refType` names the activity the export covers: the
 app slices the file's contacts by it and takes the row's icon and color

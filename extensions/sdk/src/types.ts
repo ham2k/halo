@@ -68,6 +68,11 @@ export interface HookContext {
   /// each edition's app identity is registered as its own client with
   /// SOTA's Keycloak).
   edition?: string
+  /// The extension API the app speaks, which may be newer than the one your
+  /// manifest declares: for a hook that offers something only where the app
+  /// can honor it, and offers an older way elsewhere. Extension API 33; an
+  /// older app leaves it out.
+  apiVersion?: number
   /// Keys of every experiment (app/experiments.yaml) currently ON for this
   /// user — for a hook whose own effect must stay invisible until an
   /// experiment gating the surface it belongs to has shipped ungated (e.g.
@@ -1358,7 +1363,7 @@ export interface OptionsInputDescriptor {
   /// As `text`.
   chars?: FieldChars
   suggestedValue?: string
-  /// The same three modifiers `text` takes, honoured identically here because the
+  /// The same three modifiers `text` takes, honored identically here because the
   /// core builds both kinds from one code path: an anchored, case-insensitive
   /// `pattern`, live-reformatting `transforms`, and a numeric keyboard. A
   /// `pattern` tints in ADDITION to the set check, so a contest whose codes have a
@@ -1760,6 +1765,12 @@ export interface ExportOptionsRequest {
   /// The user's "Use compact file names" setting, so the `filename` a hook
   /// offers here is the one the panel shows AND the one that gets written.
   compactFilenames?: boolean
+  /// Every export type's settings, by `exportType`, resolved as
+  /// `ExportRequest.exportSettings` will be for that type, so a hook can list
+  /// the files its settings call for (one per park, say, rather than one for
+  /// all). Extension API 33; an older app sends none, so read a missing entry
+  /// as the type's defaults.
+  exportSettingsByType?: Record<string, ExportSettings>
 }
 
 /// One selectable export offered by a hook. The core routes generation by
