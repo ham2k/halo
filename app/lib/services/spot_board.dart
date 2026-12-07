@@ -9,7 +9,7 @@
 
 import 'dart:math' as math;
 
-import 'package:collection/collection.dart' show mergeSort;
+import 'package:collection/collection.dart' show mergeSort, minBy;
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart' show controlForRef, refCodeOf;
 
@@ -124,11 +124,21 @@ bool defaultGroupByBand(String sortBy) => sortBy != 'time';
 
 /// Pass 1: same callsign, close in frequency (0.5kHz) and time (30min) —
 /// merge the second spot's refs into the first instead of listing it again.
+/// Spots are taken newest first, so an older spot folds into the row of a
+/// newer one. Every row the call already has is a candidate, not just its
+/// latest: for a station spotted on 20m, then 40m, then 20m again, the first
+/// 20m spot folds into the last one's row, past the 40m row between them.
+/// Compared with the latest row alone, the station is listed twice on 20m.
+/// Of several rows close enough, the nearest in frequency takes the spot.
+/// The sort is stable, so which of two spots at one time becomes the row,
+/// and so the row's frequency and list key, does not change from poll to
+/// poll.
 /// Public (not `_`-prefixed) so `app/test/spots/spots_panel_merge_test.dart` can
 /// exercise this pure logic directly.
 List<Map<String, dynamic>> mergeSpotsByCallAndFreq(List<Map<String, dynamic>> spots) {
-  final sorted = [...spots]..sort((a, b) => _timeOf(b).compareTo(_timeOf(a)));
-  final byCall = <String, Map<String, dynamic>>{};
+  final sorted = [...spots];
+  mergeSort(sorted, compare: (a, b) => _timeOf(b).compareTo(_timeOf(a)));
+  final byCall = <String, List<Map<String, dynamic>>>{};
   final merged = <Map<String, dynamic>>[];
   for (final spot in sorted) {
     // A call not fully copied is a place on the band, not a station: merged
@@ -146,22 +156,23 @@ List<Map<String, dynamic>> mergeSpotsByCallAndFreq(List<Map<String, dynamic>> sp
       });
       continue;
     }
-    final existing = byCall[call];
     final freq = _freqOf(spot);
-    final existingFreq = existing == null ? null : _freqOf(existing);
-    final closeEnough =
-        existing != null &&
-        freq != null &&
-        existingFreq != null &&
-        (freq - existingFreq).abs() <= 0.5 &&
-        (_timeOf(spot) - _timeOf(existing)).abs() <= spotMergeWindowMs;
-    if (!closeEnough) {
+    final existing = freq == null
+        ? null
+        : minBy(
+            (byCall[call] ?? const <Map<String, dynamic>>[]).where((row) {
+              final rowFreq = _freqOf(row);
+              return rowFreq != null && (freq - rowFreq).abs() <= 0.5 && (_timeOf(spot) - _timeOf(row)).abs() <= spotMergeWindowMs;
+            }),
+            (row) => (freq - _freqOf(row)!).abs(),
+          );
+    if (existing == null) {
       final copy = {
         ...spot,
         'refs': [..._refsOf(spot)],
         'ids': spotIdsOf(spot),
       };
-      byCall[call] = copy;
+      (byCall[call] ??= []).add(copy);
       merged.add(copy);
     } else {
       addRefsOfSpot(existing['refs'] as List<Map<String, dynamic>>, spot);
@@ -275,11 +286,13 @@ List<Map<String, dynamic>> sortSpotsByWanted(
 /// missing frequencies sort as 0 (ahead of any real frequency). Public for
 /// `spots_panel_merge_test.dart`.
 List<Map<String, dynamic>> sortSpots(List<Map<String, dynamic>> spots, String sortBy) {
+  // Stable: spots that tie keep their order, so two rows of one station
+  // keep their list keys (`_rowKeysOf`) from poll to poll.
   final sorted = [...spots];
   if (sortBy == 'time') {
-    sorted.sort((a, b) => _timeOf(b).compareTo(_timeOf(a)));
+    mergeSort(sorted, compare: (a, b) => _timeOf(b).compareTo(_timeOf(a)));
   } else {
-    sorted.sort((a, b) => (_freqOf(a) ?? 0).compareTo(_freqOf(b) ?? 0));
+    mergeSort(sorted, compare: (a, b) => (_freqOf(a) ?? 0).compareTo(_freqOf(b) ?? 0));
   }
   return sorted;
 }

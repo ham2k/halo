@@ -51,13 +51,14 @@ Map<String, dynamic> _spot(String call, String band, double freq, {String? label
 /// A spots panel grouped by band, in a 500x600 window, showing [board].
 Future<({_FakeExtensions extensions, HaLoServices services, ScrollController controller})> _pumpPanel(
   WidgetTester tester,
-  List<Map<String, dynamic>> board,
-) async {
+  List<Map<String, dynamic>> board, {
+  String sortBy = 'frequency',
+}) async {
   final db = HaLoDatabase(NativeDatabase.memory());
   addTearDown(db.close);
   SharedPreferences.setMockInitialValues({});
   final settings = await SettingsService.load();
-  await settings.setSpottingFilters({'bandFilter': 'any', 'modeFilter': 'any', 'sortBy': 'frequency', 'groupByBand': true, 'groupCallsWithNotes': false});
+  await settings.setSpottingFilters({'bandFilter': 'any', 'modeFilter': 'any', 'sortBy': sortBy, 'groupByBand': true, 'groupCallsWithNotes': false});
   final operation = await OperationsRepository(db).create(stationCall: 'N0CALL', userTitle: 'Test Op');
   final extensions = _FakeExtensions()..board = board;
   final services = HaLoServices(db, settings, extensions: extensions);
@@ -84,6 +85,9 @@ Future<({_FakeExtensions extensions, HaLoServices services, ScrollController con
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // The list reports a stranded row once a session; without the reset, a test
+  // after the one that used the report up could strand rows unseen.
+  setUp(debugResetSpotRowsUnplacedReports);
 
   // A section list that ends up below the viewport, still holding rows from
   // deep in its content, walks back to its first row when it is next laid out.
@@ -166,5 +170,44 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(tester.takeException(), isNull, reason: 'one report a session, however often it happens');
+  });
+
+  // Two rows sharing a key that move together — new spots arriving above
+  // them — are both handed one slot by the sliver list, which never removes
+  // the one it drops. A release build keeps that row in the list, unplaced,
+  // one more on every poll; a debug build asserts on the child order. Spots with no frequency are
+  // never merged, so two of one station at one time are such a pair.
+  testWidgets('rows of one station at one time keep their own places as spots arrive above them', (tester) async {
+    Map<String, dynamic> unfrequenced(String call, int time) => {
+      'their': {'call': call},
+      'band': '20m',
+      'mode': 'CW',
+      'refs': const <Map<String, dynamic>>[],
+      'spot': {'timeInMillis': time, 'source': 'test'},
+      'hookKey': 'test',
+    };
+    final pair = [unfrequenced('K1DUP', _spottedAt), unfrequenced('K1DUP', _spottedAt)];
+    final (:extensions, :services, :controller) = await _pumpPanel(tester, pair, sortBy: 'time');
+    expect(find.text('K1DUP'), findsNWidgets(2), reason: 'the setup needs both rows of the pair on screen');
+
+    for (var poll = 1; poll <= 3; poll++) {
+      // Two at a time: one above the pair moves only its second row onto
+      // the slot the first held, which the list sorts out.
+      extensions.board = [
+        for (var i = 0; i < 2 * poll; i++) _spot('W${i}NEW', '20m', 14000.0 + i)..['spot'] = {'timeInMillis': _spottedAt + 1000 * (i + 1), 'source': 'test'},
+        ...pair,
+      ];
+      await services.spots.refresh();
+      await tester.pump();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+
+    final list = tester.allRenderObjects.whereType<RenderSliverList>().first;
+    var held = 0;
+    for (var child = list.firstChild; child != null; child = list.childAfter(child)) {
+      held++;
+    }
+    expect(held, 8, reason: 'six new rows and the pair, nothing left behind');
   });
 }

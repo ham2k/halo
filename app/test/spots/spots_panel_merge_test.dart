@@ -70,6 +70,43 @@ void main() {
       expect(mergeSpotsByCallAndFreq(spots), hasLength(1));
     });
 
+    // A station on two bands at once — a multi-op, or SO2R — is spotted on
+    // each in turn. Compared only with the call's latest row, the older 20m
+    // spot meets the 40m row, misses, and lists the station twice on 20m.
+    test('a repeat spot folds into the row on its own band, past a row on another', () {
+      final spots = [
+        _spot(call: 'K1ABC', freq: 14025.0, timeInMillis: 3000),
+        _spot(call: 'K1ABC', freq: 7025.0, timeInMillis: 2000),
+        _spot(call: 'K1ABC', freq: 14025.1, timeInMillis: 1000),
+      ];
+
+      final merged = mergeSpotsByCallAndFreq(spots);
+
+      expect([for (final spot in merged) spot['freq']], [14025.0, 7025.0]);
+    });
+
+    // Two rows of one station kept apart by more than the tolerance: a spot
+    // between them belongs to the one it is nearer, not to whichever row came
+    // first.
+    test('a spot close to two rows of its station folds into the nearer', () {
+      final spots = [
+        _spot(call: 'K1ABC', freq: 14025.0, timeInMillis: 3000),
+        _spot(call: 'K1ABC', freq: 14025.6, timeInMillis: 2000),
+        _spot(
+          call: 'K1ABC',
+          freq: 14025.5,
+          refs: [
+            {'type': 'pota', 'ref': 'K-0001'},
+          ],
+          timeInMillis: 1000,
+        ),
+      ];
+
+      final merged = mergeSpotsByCallAndFreq(spots);
+
+      expect([for (final spot in merged) (spot['freq'], (spot['refs'] as List).length)], [(14025.0, 0), (14025.6, 1)]);
+    });
+
     test('different calls never merge', () {
       final spots = [_spot(call: 'K1ABC', freq: 14285.0, timeInMillis: 1000), _spot(call: 'W1XYZ', freq: 14285.0, timeInMillis: 1000)];
 
@@ -341,6 +378,33 @@ void main() {
       final sorted = sortSpots(spots, 'frequency');
 
       expect(sorted.map((s) => (s['their'] as Map)['call']), ['W1XYZ', 'K1ABC']);
+    });
+
+    // Over 32 spots the platform sort is not stable, so spots that tie
+    // could trade places from one poll to the next, and with them the list
+    // keys of two rows of one station: an open row would close under the
+    // operator, or turn into the other spot.
+    test('spots that tie keep their order, however many there are', () {
+      final spots = [for (var i = 0; i < 64; i++) _spot(call: 'K${i}ABC', freq: 14025.0 + i % 2, timeInMillis: 1000 * (i % 3))];
+
+      Object? callOf(Map<String, dynamic> spot) => (spot['their'] as Map)['call'];
+      for (final sortBy in ['time', 'frequency']) {
+        Object? tieOf(Map<String, dynamic> spot) => sortBy == 'time' ? (spot['spot'] as Map)['timeInMillis'] : spot['freq'];
+        final sorted = sortSpots(spots, sortBy);
+        for (final tie in {for (final spot in spots) tieOf(spot)}) {
+          expect(
+            [
+              for (final spot in sorted)
+                if (tieOf(spot) == tie) callOf(spot),
+            ],
+            [
+              for (final spot in spots)
+                if (tieOf(spot) == tie) callOf(spot),
+            ],
+            reason: '$sortBy tie at $tie',
+          );
+        }
+      }
     });
 
     test('does not mutate the input list', () {

@@ -58,6 +58,7 @@ mixin _SpotsList on State<SpotsPanel> {
     // frame, rather than spending its one arm on the previous one's.
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal.calibrate());
     _reveal.arm(currentCall);
+    final rowKeys = _rowKeysOf(sections);
 
     return RefreshIndicator(
       // Explicit, unlike every other spinner in the app: RefreshIndicator
@@ -132,16 +133,8 @@ mixin _SpotsList on State<SpotsPanel> {
                                   // slide causes — and a widget whose key changes has its
                                   // subtree discarded. A gesture in there dies mid-drag.
                                   _SlidableSpotRow(
-                                    // Keyed on the SECTION's key, not its label: the label
-                                    // carries the section's spot count, so keying on it
-                                    // would change every row's key on any poll that adds
-                                    // or drops one spot — discarding the slide State of
-                                    // every row in the section, which is the failure this
-                                    // wrapper exists to prevent. The spot's own time
-                                    // separates two rows for one call on one frequency,
-                                    // which the merge passes allow when they are more
-                                    // than 30 minutes apart.
-                                    key: ValueKey('${section.key}|${_callOf(spot)}|${_freqOf(spot)}|${_timeOf(spot)}'),
+                                    // Unique within the section — see [_rowKeysOf].
+                                    key: ValueKey(rowKeys[sectionIndex][index]),
                                     group: _slideGroup,
                                     background: theme.colorScheme.surface,
                                     // Our own station is not a contact to log — no
@@ -301,6 +294,37 @@ mixin _SpotsList on State<SpotsPanel> {
       callsWithNotes: callsWithNotes,
       groupByBand: _filterState.groupByBand,
     );
+  }
+
+  /// Each row's list key, by section and then row: the section's key, the
+  /// station, frequency, spot time and source, and `#2`, `#3`… on a repeat.
+  ///
+  /// Keyed on the SECTION's key, not its label: the label carries the
+  /// section's spot count, so keying on it would change every row's key on
+  /// any poll that adds or drops one spot — discarding the slide State of
+  /// every row in the section, which is the failure [_SlidableSpotRow]'s key
+  /// exists to prevent. The spot's own time separates two rows for one call
+  /// on one frequency, which the merge passes allow when they are more than
+  /// 30 minutes apart, and the source two rows reported by different
+  /// sources, so a key follows its spot when its twin reorders or leaves. A
+  /// repeat number follows only the row's place among identical twins.
+  ///
+  /// The repeat number is not optional: two rows sharing a key that move
+  /// together (a new spot above them) are both handed the same slot by the
+  /// sliver list, and the one it drops is never removed. A release build
+  /// keeps that row in the list unplaced, one more on every poll, and
+  /// [_RenderSpotsSectionList] then finds rows it cannot paint.
+  List<List<String>> _rowKeysOf(List<({String key, String label, List<Map<String, dynamic>> spots})> sections) {
+    final keys = <List<String>>[];
+    for (final section in sections) {
+      final seen = <String, int>{};
+      keys.add([
+        for (final spot in section.spots)
+          if ('${section.key}|${_callOf(spot)}|${_freqOf(spot)}|${_timeOf(spot)}|${asSpotString(asSpotMap(spot['spot'])?['source'])}' case final key)
+            if ((seen[key] = (seen[key] ?? 0) + 1) case final nth) nth == 1 ? key : '$key#$nth',
+      ]);
+    }
+    return keys;
   }
 
   /// The headers and rows [sections] lay out, top to bottom: each as its
@@ -463,9 +487,10 @@ class _SpotsSectionList extends SliverList {
 /// above the leading edge is real and the correction is right, and a non-zero
 /// offset moves with each correction, so the retry is not skipped.
 ///
-/// A path not yet found leaves this list with rows it never placed — most
-/// likely the viewport giving up on a layout the list was still correcting —
-/// so painting and hit testing check for one first. A list holding such a
+/// A list can still end up holding rows it never placed: two rows sharing a
+/// key leave one behind for good ([_SpotsList._rowKeysOf] keeps keys unique
+/// for that reason), and the viewport can give up on a layout the list was
+/// still correcting. So painting and hit testing check for one first. A list holding such a
 /// row paints nothing and takes no taps on that frame, and asks for another
 /// layout, which picks up the corrections where the last one stopped, up to
 /// [_maxStrandedLayouts] in a row. Without the check, every repaint throws on
@@ -493,6 +518,13 @@ class _RenderSpotsSectionList extends RenderSliverList {
 
   static bool _reported = false;
   static bool _reportedStuck = false;
+
+  /// Lets a test see a report that an earlier test already used up.
+  @visibleForTesting
+  static void debugResetReports() {
+    _reported = false;
+    _reportedStuck = false;
+  }
 
   @override
   void performLayout() {
@@ -753,3 +785,8 @@ class _HiddenSpotsBar extends StatelessWidget {
     );
   }
 }
+
+/// [_RenderSpotsSectionList.debugResetReports], for tests outside this
+/// library: the reports are once a session, and a test file is one session.
+@visibleForTesting
+void debugResetSpotRowsUnplacedReports() => _RenderSpotsSectionList.debugResetReports();
