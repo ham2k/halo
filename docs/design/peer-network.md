@@ -234,7 +234,8 @@ device.
   (shared-operations.md §8). Two versions with the same stamp are settled
   the same way on every device and on LoFi (shared-operations.md §6.4), or
   each device would keep whichever reached it first and the room would stay
-  split. Relaying and those rules land in one peer protocol version.
+  split. Those rules come first, in peer protocol v4; relaying lands in v5
+  (shared-operations.md §6.6).
 - **Ephemeral messages split in two.** Information (a GPS fix, where each
   radio is, a draft, a serial-number claim) is relayed within the group it
   belongs to (§5.2), since every device in it trusts every other: each

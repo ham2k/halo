@@ -22,6 +22,7 @@ import '../app_clock.dart';
 import '../db/database.dart';
 import '../models/models.dart';
 import '../models/qson_values.dart';
+import 'tie_rule.dart';
 import 'unreadable_qsos.dart';
 
 /// [onChange], called in the caller's zone minus any drift transaction bound
@@ -109,17 +110,6 @@ Map<String, dynamic> _normalizedReporting(
   return normalized;
 }
 
-/// Whether an inbound sync record should be skipped in favor of the local
-/// row it would overwrite. Both sides carry a revision stamp
-/// (`updatedAtMillis`, written on every local edit and round-tripped through
-/// the server inside the record's JSON): when both stamps exist, the inbound
-/// record only wins if it is strictly newer — same rule as app-polo's
-/// `mergeSyncQSOs`. Without unconditional-overwrite protection here, a pull
-/// racing a local edit (or a "combine" backfill pulling this device's own
-/// older copies back down) silently reverts local changes and marks them
-/// synced. When the inbound record has no stamp (pre-stamp history), only
-/// local rows with unpushed edits (`synced == false`) are protected; clean
-/// rows accept it.
 /// Rewrites app-polo's older `*OnMillis` spellings to the `*AtMillis` ones
 /// this app reads, in place, the way polo's own `operationsDB.js` does on
 /// read. Inbound sync can carry either, and the merge below compares
@@ -133,9 +123,55 @@ void normalizeLegacyStamps(Map<String, dynamic> data) {
   }
 }
 
+/// A stored row's record as synced, for [inboundIsStale]'s tie: its [data]
+/// blob as [syncedRecord] puts it.
 @internal
-bool inboundIsStale({required int? existingUpdatedAtMillis, required bool existingSynced, required int? incomingUpdatedAtMillis}) {
+Map<String, dynamic> storedRecord(String uuid, String data, {required bool deleted, Map<String, dynamic> extra = const {}}) {
+  Map<String, dynamic> decoded;
+  try {
+    final value = jsonDecode(data);
+    decoded = value is Map ? value.cast<String, dynamic>() : {};
+  } on FormatException {
+    decoded = {};
+  }
+  return syncedRecord(uuid, decoded, deleted: deleted, extra: extra);
+}
+
+/// A record's [data], as a row keeps it, with [uuid] and its deletion put
+/// back and [extra] (a contact's `operation`), for [inboundIsStale]'s tie.
+/// Both sides of a tie go through here after the same normalizing, or one
+/// version written two ways (PoLo's `*OnMillis` against the `*AtMillis` the
+/// row holds) wins against itself and is written again.
+@internal
+Map<String, dynamic> syncedRecord(String uuid, Map<String, dynamic> data, {required bool deleted, Map<String, dynamic> extra = const {}}) => {
+  ...data,
+  ...extra,
+  'uuid': uuid,
+  if (deleted) 'deleted': true,
+};
+
+/// Whether an inbound sync record should be skipped in favor of the local
+/// row it would overwrite. Both sides carry a revision stamp
+/// (`updatedAtMillis`, written on every local edit and round-tripped through
+/// the server inside the record's JSON): when both stamps exist, the inbound
+/// record wins if it is newer — same rule as app-polo's `mergeSyncQSOs` —
+/// or, at one stamp, if it wins [tied] (`winsTie`, shared-operations.md
+/// §6.4). Both sides of [tied] are whole records as synced ([syncedRecord]),
+/// and the stored one is decoded only when the stamps tie. Without
+/// unconditional-overwrite protection here, a pull racing a local edit (or a
+/// "combine" backfill pulling this device's own older copies back down)
+/// silently reverts local changes and marks them synced. When the inbound
+/// record has no stamp (pre-stamp history), only local rows with unpushed
+/// edits (`synced == false`) are protected; clean rows accept it.
+@internal
+bool inboundIsStale({
+  required int? existingUpdatedAtMillis,
+  required bool existingSynced,
+  required int? incomingUpdatedAtMillis,
+  ({Map<String, dynamic> incoming, Map<String, dynamic> Function() stored})? tied,
+}) {
   if (existingUpdatedAtMillis != null && incomingUpdatedAtMillis != null) {
+    if (existingUpdatedAtMillis == incomingUpdatedAtMillis && tied != null) return !winsTie(tied.incoming, tied.stored());
     return existingUpdatedAtMillis >= incomingUpdatedAtMillis;
   }
   return incomingUpdatedAtMillis == null && !existingSynced;

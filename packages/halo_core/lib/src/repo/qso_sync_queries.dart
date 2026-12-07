@@ -35,16 +35,32 @@ mixin QsoSyncQueries {
   }
 
   /// Up to `limit` dirty contacts of operation [operationUuid] whose latest
-  /// version device [changedBy] made, oldest first: what a shared
-  /// operation's own sync carries up from this device (shared-operations.md
-  /// §6.3, §6.4). [excluding] as for [unsyncedBatch].
+  /// version device [changedBy] made, or that LoFi has never served, oldest
+  /// first: what a shared operation's own sync carries up from this device
+  /// (shared-operations.md §6.3, §6.4). A member's device holds another
+  /// device's version dirty only when the peer it came from did not know
+  /// LoFi held it, and every device carries up a contact LoFi lacks.
+  /// [excluding] as for [unsyncedBatch].
   Future<List<Qso>> unsyncedInOperation(String operationUuid, int limit, {required String changedBy, Set<String> excluding = const {}}) async {
+    const neverServed = CustomExpression<bool>("(CASE WHEN json_valid(qsos.data) THEN json_extract(qsos.data, '\$.syncedAtMillis') END) IS NULL");
     final query = (db.select(db.qsos)
-      ..where((q) => q.synced.equals(false) & q.operation.equals(operationUuid) & changedByDevice(changedBy))
+      ..where((q) => q.synced.equals(false) & q.operation.equals(operationUuid) & (changedByDevice(changedBy) | neverServed))
       ..where((q) => excluding.isEmpty ? const Constant(true) : q.uuid.isNotIn(excluding.toList()))
       ..orderBy([(q) => OrderingTerm(expression: q.startAtMillis)])
       ..limit(limit));
     return (await query.get()).map(qsoFromRow).toList();
+  }
+
+  /// Which of [uuids] LoFi is known to hold: a row it took from this device
+  /// or served to it (`syncedAtMillis`, which only LoFi writes, survives
+  /// later local edits). What a peer is told as `held` (shared-operations.md
+  /// §6.4); a record missed here only goes up once more, as a no-op.
+  Future<Set<String>> heldByLofi(Iterable<String> uuids) async {
+    final wanted = uuids.toSet().toList();
+    if (wanted.isEmpty) return {};
+    final served = CustomExpression<bool>("(CASE WHEN json_valid(qsos.data) THEN json_extract(qsos.data, '\$.syncedAtMillis') END) IS NOT NULL");
+    final rows = await (db.select(db.qsos)..where((r) => r.uuid.isIn(wanted) & (r.synced.equals(true) | served))).get();
+    return {for (final row in rows) row.uuid};
   }
 
   /// Whether [unsyncedBatch] has anything to offer.

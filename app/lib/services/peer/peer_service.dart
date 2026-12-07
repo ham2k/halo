@@ -134,14 +134,21 @@ class PeerService extends ChangeNotifier {
   List<String> Function()? localCapabilities;
 
   /// This device's cloud account as an opaque tag, or null when signed in to
-  /// none — what decides whether a peer's UNSEEN operation may be taken
-  /// (`PeerSession`'s header). Read fresh at each session's construction:
+  /// none — what decides, with a shared operation's member list, what a
+  /// peer is served and taken from (`PeerAdmission`). Read fresh at each
+  /// session's construction:
   /// the operator can sign in, out, or switch accounts while peers are up.
   ///
   /// A stand-in, never the account itself: the hello crosses before either
   /// side has decided to trust the other, so anything that can open a socket
   /// here can read it.
   String? Function()? localAccountTag;
+
+  /// This device's profile callsign, said in each session's hello beside its
+  /// device tag, which comes from [db]'s record maker: a shared operation's
+  /// member list names a device by that tag (shared-operations.md §6.6).
+  /// Both read fresh at each session's construction, as [localAccountTag] is.
+  String? Function()? localCall;
   final int beaconPort;
 
   /// Where sockets come from. Production is [RealPeerNetwork]; the tests
@@ -352,19 +359,20 @@ class PeerService extends ChangeNotifier {
   /// Whichever peer is waiting on THIS operator, if any. The UI prompts for
   /// this one and re-reads after answering.
   ///
-  /// `needsPairing` alone is not the question. A session stays in that state
-  /// until BOTH sides have declared trust, so the one this operator just
-  /// confirmed is still `needsPairing` while the far device waits for its
-  /// own operator — and [acceptPairing] notifies. Without the
-  /// [PeerSession.localTrusts] term the prompt reopens on that very
-  /// notification, and again on every beacon after it.
+  /// [PeerSession.asksToPair], never `needsPairing` alone. A session stays
+  /// in that state until BOTH sides have declared trust, so the one this
+  /// operator just confirmed is still `needsPairing` while the far device
+  /// waits for its own operator, and [acceptPairing] notifies: read as the
+  /// question, the prompt would reopen on that very notification, and again
+  /// on every beacon after it. A session admitted by membership asks too,
+  /// once the far operator has tapped Link.
   PeerRuntime? get pendingPairing {
     for (final runtime in _peers.values) {
       final session = runtime.session;
       // Not one the operator asked to link: [_onSessionChanged] accepts that
       // one itself, and a prompt raised in between would ask a question
       // already answered.
-      if (session != null && session.state == PeerSessionState.needsPairing && !session.localTrusts && !runtime.promptDismissed && !runtime.linkRequested) {
+      if (session != null && session.asksToPair && !runtime.promptDismissed && !runtime.linkRequested) {
         return runtime;
       }
     }
@@ -641,7 +649,9 @@ class PeerService extends ChangeNotifier {
     final runtime = _peers[peerDeviceId];
     if (runtime == null) return;
     final session = runtime.session;
-    if (session != null && session.state == PeerSessionState.needsPairing && !session.localTrusts) {
+    // A session carrying logs by membership is answered here too: the tap is
+    // this side's Allow, and it is what asks the far operator.
+    if (session != null && session.pairable) {
       // Only the device the row names. A dial to its address that another
       // device answered is filed under this row too, and accepting it would
       // trust whichever device that was.
@@ -1052,6 +1062,8 @@ class PeerService extends ChangeNotifier {
       localDeviceName: localDeviceName,
       localCapabilities: localCapabilities?.call() ?? const [],
       localAccountTag: localAccountTag?.call(),
+      localDeviceTag: db.recordMaker?.call()?.deviceTag,
+      localCall: localCall?.call(),
       sharedOperationUuid: _openOperationUuid,
       outbox: outbox,
       cursors: cursors,
@@ -1124,7 +1136,7 @@ class PeerService extends ChangeNotifier {
       // By the id the hello gave, which is the one the operator tapped Link
       // on only if this runtime carries the request: a dialled address that
       // answers as some other device gets no trust from that tap.
-      if (runtime.linkRequested && session.state == PeerSessionState.needsPairing && !session.localTrusts) {
+      if (runtime.linkRequested && session.pairable) {
         unawaited(_answerForLink(runtime));
       }
     }

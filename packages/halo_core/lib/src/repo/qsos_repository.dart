@@ -25,6 +25,7 @@ import '../uuid.dart';
 import 'write_policy.dart';
 
 import 'operations_repository.dart';
+import 'peer_intake.dart';
 import 'claim_record_queries.dart';
 import 'live_log_queries.dart';
 import 'qso_history_queries.dart';
@@ -1228,6 +1229,10 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
               existingUpdatedAtMillis: existing.updatedAtMillis,
               existingSynced: existing.synced,
               incomingUpdatedAtMillis: incomingUpdatedAtMillis,
+              tied: (
+                incoming: syncedRecord(uuid, data, deleted: deleted, extra: {'operation': operationUuid.isEmpty ? null : operationUuid}),
+                stored: () => _storedRecord(existing),
+              ),
             )) {
           // See OperationsRepository.mergeFromSync: the flag alone, because
           // the rest of the record is what the staleness gate just rejected.
@@ -1284,9 +1289,11 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// Applies QSOs received from a peer device (HALO-310) — see
   /// `OperationsRepository.mergeFromPeer`'s doc for why this is a sibling of
   /// [mergeFromSync] rather than a caller of it: same upsert/staleness shape,
-  /// but left `synced: false` and fires [onChange] so this device still
-  /// offers the record to LoFi cloud sync on its own next round.
-  Future<void> mergeFromPeer(List<Map<String, dynamic>> qsos) async {
+  /// but stored to be carried up, unless [intake] says otherwise, and fires
+  /// [onChange].
+  ///
+  /// [intake] as `OperationsRepository.mergeFromPeer` takes it.
+  Future<void> mergeFromPeer(List<Map<String, dynamic>> qsos, {PeerIntake intake = PeerIntake.unshared}) async {
     final affectedOperations = <String>{};
     final touched = <String, Set<String>>{};
     final incomingUuids = [for (final m in qsos) m['uuid']].whereType<String>().toList();
@@ -1319,13 +1326,19 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
               existingUpdatedAtMillis: existing.updatedAtMillis,
               existingSynced: existing.synced,
               incomingUpdatedAtMillis: asQsonNum(data['updatedAtMillis'])?.toInt(),
+              tied: (incoming: syncedRecord(uuid, data, deleted: deleted, extra: {'operation': operationUuid}), stored: () => _storedRecord(existing)),
             )) {
           continue;
         }
+        if (existing != null && !peerMayChangeContact(intake, existing, data, operationUuid)) continue;
 
         noteStaleChangedBy(data, record: 'qso', uuid: uuid, from: 'peer');
         final qso = Qso(uuid: uuid, operationUuid: operationUuid, data: data);
-        await db.into(db.qsos).insertOnConflictUpdate(_companionFor(qso, 'qsos:mergeFromPeer').copyWith(deleted: Value(deleted), purged: Value(purged)));
+        await db
+            .into(db.qsos)
+            .insertOnConflictUpdate(
+              _companionFor(qso, 'qsos:mergeFromPeer').copyWith(deleted: Value(deleted), purged: Value(purged), synced: Value(intake.mergesClean(uuid))),
+            );
         (touched[operationUuid] ??= {}).add(uuid);
         affectedOperations.add(operationUuid);
         // The log the row leaves when a peer moved it has to drop the row.
@@ -1394,6 +1407,11 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
       _ledger.record({operationUuid: scoreCacheByUuid.keys.toSet()}, cacheOnly: true);
     });
   }
+
+  /// [existing] as synced, for the tie at one stamp: a loose contact names
+  /// no operation, as LoFi's records do.
+  Map<String, dynamic> _storedRecord(QsoRow existing) =>
+      storedRecord(existing.uuid, existing.data, deleted: existing.deleted, extra: {'operation': existing.operation.isEmpty ? null : existing.operation});
 
   /// [context] names the write path for [encodeQsoData]'s violation
   /// reports. Required rather than defaulted: a single shared label would

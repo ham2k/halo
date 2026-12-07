@@ -333,9 +333,11 @@ void main() {
       //
       // The pin is on the constant rather than on these types, so it also
       // catches a bump made for some other reason without one being weighed:
-      // 3 is remote CAT's `radioId`, which had to bump it, and screen
-      // sharing still contributes nothing.
-      expect(peerProtocolVersion, 3);
+      // 3 is remote CAT's `radioId`, which had to bump it; 4 is shared
+      // operations crossing accounts with each change held to its maker's
+      // level (shared-operations.md §6.6). Screen sharing still contributes
+      // nothing.
+      expect(peerProtocolVersion, 4);
     });
   });
 

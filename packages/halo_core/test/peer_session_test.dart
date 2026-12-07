@@ -451,11 +451,13 @@ void main() {
       expect(sessionB.state, PeerSessionState.connected, reason: 'the pair stays up for ephemeral traffic — it is the durable sync that idles');
     });
 
-    test('an operation BOTH already have still syncs across accounts', () async {
-      // A joint activation the two operators have shared before. Refusing
-      // this would break the pairing they already had.
+    test('an unshared operation no longer crosses accounts, even one both already have', () async {
+      // Membership is the consent step between accounts
+      // (shared-operations.md §6.6). Without one, a paired peer on another
+      // account, from whom the owner's device would carry everything up
+      // through the owner's own account, feeds nothing.
       deviceB.accountTag = 'account-2';
-      final (sessionA, sessionB, op) = await pairedSessions();
+      final (sessionA, _, op) = await pairedSessions();
 
       await deviceA.qsos.add(op, {
         'their': {'call': 'W1AW'},
@@ -464,8 +466,7 @@ void main() {
       await sessionA.pushLocal();
       await settle();
 
-      expect((await deviceB.qsos.watchForOperation(op).first).map((q) => q.theirCall), ['W1AW']);
-      expect(sessionB.state, PeerSessionState.live);
+      expect(await deviceB.qsos.watchForOperation(op).first, isEmpty);
     });
 
     test('two devices signed in to nothing do not read as one account', () async {
@@ -674,7 +675,7 @@ void main() {
       // A hand-driven peer: it shares the operation and answers A's own
       // catch-up with nothing, so A's RECEIVE direction settles — then it
       // asks for the backlog and never acks a byte of it.
-      links.b.send(PeerMessage.hello(deviceId: 'device-b', deviceName: 'Phone', operationUuid: op.uuid).encode());
+      links.b.send(PeerMessage.hello(deviceId: 'device-b', deviceName: 'Phone', operationUuid: op.uuid, accountTag: 'account-1').encode());
       links.b.send(PeerMessage.trusted().encode());
       links.b.send(PeerMessage.eventsBatch(op.uuid, const [], hasMore: false).encode());
       links.b.send(PeerMessage.catchUp(op.uuid, 0).encode());
@@ -788,6 +789,7 @@ void main() {
         localDeviceId: 'device-b',
         localDeviceName: 'Phone',
         sharedOperationUuid: op.uuid,
+        localAccountTag: deviceB.accountTag,
         outbox: deviceB.outbox,
         cursors: deviceB.cursors,
         trust: deviceB.trust,
@@ -815,6 +817,7 @@ void main() {
         localDeviceId: 'device-b',
         localDeviceName: 'Phone',
         sharedOperationUuid: op.uuid,
+        localAccountTag: deviceB.accountTag,
         outbox: deviceB.outbox,
         cursors: deviceB.cursors,
         trust: deviceB.trust,
@@ -1184,10 +1187,10 @@ class _FailingQsosRepository extends QsosRepository {
   int attempts = 0;
 
   @override
-  Future<void> mergeFromPeer(List<Map<String, dynamic>> qsos) async {
+  Future<void> mergeFromPeer(List<Map<String, dynamic>> qsos, {PeerIntake intake = PeerIntake.unshared}) async {
     attempts++;
     if (attempts == 1) throw StateError('apply failed');
-    return super.mergeFromPeer(qsos);
+    return super.mergeFromPeer(qsos, intake: intake);
   }
 }
 

@@ -26,6 +26,7 @@ import '../uuid.dart';
 import 'write_policy.dart';
 
 import 'account_sync_scope.dart';
+import 'peer_intake.dart';
 import 'record_makers.dart';
 import 'repo_support.dart';
 
@@ -1092,6 +1093,7 @@ class OperationsRepository {
               existingUpdatedAtMillis: existing.updatedAtMillis,
               existingSynced: existing.synced,
               incomingUpdatedAtMillis: incomingUpdatedAtMillis,
+              tied: (incoming: syncedRecord(uuid, data, deleted: deleted), stored: () => storedRecord(uuid, existing.data, deleted: existing.deleted)),
             )) {
           // The one thing a stale record still settles: a tombstone this
           // device resurrected. The flag alone — the rest of the record is
@@ -1157,13 +1159,19 @@ class OperationsRepository {
   /// Applies operation records received from a peer device over the direct
   /// LAN/BLE/relay channel (HALO-310) — sibling to [mergeFromSync], NOT a
   /// caller of it: same uuid-keyed upsert and [inboundIsStale] staleness
-  /// gate, but left `synced: false` and DOES fire [onChange]. A record a
+  /// gate, but stored to be carried up, unless [intake] says otherwise, and
+  /// DOES fire [onChange]. A record a
   /// peer originated has not reached the LoFi server from ANY device yet —
   /// the device that logged it may never regain internet access itself, so
   /// this device must still offer to push it once its own turn to sync
   /// comes, which is exactly what LoFi cloud sync's dirty-flag machinery
   /// already does for free once `synced` is false here too.
-  Future<void> mergeFromPeer(List<Map<String, dynamic>> operations) async {
+  ///
+  /// [intake] says what this device takes from the peer for the operation
+  /// (`PeerIntake`): only records it has never held, or changes too, each
+  /// held to its maker's level when the operation is shared; and, on a
+  /// member's device, a record LoFi holds stored clean.
+  Future<void> mergeFromPeer(List<Map<String, dynamic>> operations, {PeerIntake intake = PeerIntake.unshared}) async {
     final deletionsChanged = <String>{};
     final received = <Operation>[];
     final incomingUuids = [for (final m in operations) m['uuid']].whereType<String>().toList();
@@ -1196,9 +1204,11 @@ class OperationsRepository {
               existingUpdatedAtMillis: existing.updatedAtMillis,
               existingSynced: existing.synced,
               incomingUpdatedAtMillis: asQsonNum(data['updatedAtMillis'])?.toInt(),
+              tied: (incoming: syncedRecord(uuid, data, deleted: deleted), stored: () => storedRecord(uuid, existing.data, deleted: existing.deleted)),
             )) {
           continue;
         }
+        if (existing != null && !peerMayChangeOperation(intake, existing, data, deleted: deleted)) continue;
 
         // The row already goes out dirty on this path, but a DEFENDED seat
         // still needs its own revision stamp: left at the sender's, this
@@ -1223,7 +1233,8 @@ class OperationsRepository {
                 deleted: Value(deleted),
                 purged: Value(purged),
                 status: _mirroredStatus(merged),
-                synced: const Value(false),
+                // A defended seat is this device's own change, to carry up.
+                synced: Value(identical(merged, kept) && intake.mergesClean(uuid)),
                 updatedAtMillis: Value(asQsonNum(merged['updatedAtMillis'])?.toInt()),
               ),
             );
@@ -1234,6 +1245,18 @@ class OperationsRepository {
     onChange?.call();
     deletionsChanged.forEach(_deletions.add);
     await _announceReceived(received);
+  }
+
+  /// Which of [uuids] LoFi is known to hold: a row it took from this device
+  /// or served to it (`syncedAtMillis`, which only LoFi writes, survives
+  /// later local edits). What a peer is told as `held` (shared-operations.md
+  /// §6.4); a record missed here only goes up once more, as a no-op.
+  Future<Set<String>> heldByLofi(Iterable<String> uuids) async {
+    final wanted = uuids.toSet().toList();
+    if (wanted.isEmpty) return {};
+    final served = CustomExpression<bool>("(CASE WHEN json_valid(operations.data) THEN json_extract(operations.data, '\$.syncedAtMillis') END) IS NOT NULL");
+    final rows = await (db.select(db.operations)..where((r) => r.uuid.isIn(wanted) & (r.synced.equals(true) | served))).get();
+    return {for (final row in rows) row.uuid};
   }
 
   Future<void> _announceReceived(List<Operation> received) async {

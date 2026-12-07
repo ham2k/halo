@@ -211,9 +211,11 @@ void main() {
       expect(settings.state[SyncEngine.forwardCursorKeys['qsos']], isNull);
     });
 
-    test('carries up what this device logged whatever became of the membership, and never another device\'s change', () async {
+    test('carries up what this device logged whatever became of the membership, and never another device\'s change to what LoFi holds', () async {
       // Left behind, a demoted, removed or ended device's contacts would
-      // never reach LoFi, and it may be the only device holding them.
+      // never reach LoFi, and it may be the only device holding them. Another
+      // device's change is its maker's to carry, or the owner's devices'
+      // (§6.4): LoFi would refuse it from here.
       for (final change in const [
         SharedOperationsCompanion(level: Value('watch')),
         SharedOperationsCompanion(removed: Value(true)),
@@ -228,6 +230,7 @@ void main() {
             'operation': operation.uuid,
             'band': '40m',
             'updatedAtMillis': 3,
+            'syncedAtMillis': 2,
             'changedBy': {'dev': _owner, 'level': 'edit', 'at': 3},
           },
         ]);
@@ -263,6 +266,84 @@ void main() {
       await sync.syncOperation(await rowOf(operation));
 
       expect((await qsos.getMany([mine.uuid])).single.data['band'], '40m');
+      expect(await pending(operation), isEmpty);
+    });
+
+    test("another device's contact LoFi never served goes up, and a refusal of it keeps the version held here", () async {
+      // A member's device carries up every contact LoFi lacks (§6.4). LoFi
+      // refusing one says it holds it already, or its maker may no longer
+      // change it; an older copy taken here would undo a fix still on its
+      // way from its maker.
+      final operation = await shared();
+      final theirs = {
+        'uuid': 'theirs',
+        'operation': operation.uuid,
+        'band': '20m',
+        'updatedAtMillis': 500,
+        'createdBy': 'c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0',
+        'changedBy': {'dev': 'c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0', 'acct': _owner, 'level': 'edit', 'at': 500},
+      };
+      await qsos.mergeFromPeer([theirs]);
+      transport.answer = (method, args) => {
+        'success': true,
+        'errors': {
+          'qsos': {
+            'theirs': [
+              {
+                'qso': [
+                  {'error': 'forbidden'},
+                ],
+                'current': {...theirs, 'band': '40m', 'updatedAtMillis': 400},
+              },
+            ],
+          },
+        },
+      };
+
+      await sync.syncOperation(await rowOf(operation));
+
+      expect(transport.payloadsOf(Hooks.syncTransportSyncSharedOperation.method).single['qsos'], [containsPair('uuid', 'theirs')]);
+      expect((await qsos.getMany(['theirs'])).single.data['band'], '20m');
+      expect(await pending(operation), isEmpty);
+    });
+
+    test("a refusal of another device's contact takes LoFi's copy where it won the tie at one stamp", () async {
+      // LoFi answers `same_revision` with the version every device keeps
+      // (§6.4). Keeping the loser here, marked synced, would leave it past
+      // the pull cursor for good, served to every peer this device meets.
+      final operation = await shared();
+      final loser = {
+        'uuid': 'tied',
+        'operation': operation.uuid,
+        'band': '20m',
+        'updatedAtMillis': 500,
+        'createdBy': 'c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0',
+        'changedBy': {'dev': 'c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0', 'acct': _owner, 'level': 'edit', 'at': 500},
+      };
+      await qsos.mergeFromPeer([loser]);
+      transport.answer = (method, args) => {
+        'success': true,
+        'errors': {
+          'qsos': {
+            'tied': [
+              {
+                'qso': [
+                  {'error': 'same_revision'},
+                ],
+                'current': {
+                  ...loser,
+                  'band': '40m',
+                  'changedBy': {'dev': 'e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0', 'acct': _owner, 'level': 'edit', 'at': 500},
+                },
+              },
+            ],
+          },
+        },
+      };
+
+      await sync.syncOperation(await rowOf(operation));
+
+      expect((await qsos.getMany(['tied'])).single.data['band'], '40m');
       expect(await pending(operation), isEmpty);
     });
 

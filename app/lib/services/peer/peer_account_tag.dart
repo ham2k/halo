@@ -1,9 +1,10 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The account stand-in a peer hello carries (HALO-365). Two devices signed
-// in to the same LoFi account may take each other's UNSEEN operations; every
-// other pair is limited to operations both already have.
+// The account stand-in a peer hello carries. Two paired devices signed in to
+// the same LoFi account carry each other's operations; a shared operation
+// goes by its member list and its `sharing.ownerTag`, which is this same tag
+// (`PeerAdmission`); nothing else crosses between accounts.
 
 import 'dart:async';
 

@@ -55,7 +55,14 @@ import 'peer_screen.dart';
 /// behind it at all. A v3 owner reading that as a request for its `radio1`
 /// would hand a transmitter to a device nobody pointed at it — the fallback
 /// is wider than the new behaviour, not narrower.
-const int peerProtocolVersion = 3;
+///
+/// v4: a shared operation crosses accounts, admitted by its member list, and
+/// every change a peer passes along is held to its maker's level
+/// (docs/design/shared-operations.md §6.6). An older build on the owner's
+/// account takes a foreign trusted peer's records for any operation both
+/// hold with no per-record check, merges them dirty and carries them up
+/// through the owner's account: wider again.
+const int peerProtocolVersion = 4;
 
 /// Message types. `t` on every envelope.
 abstract final class PeerMessageType {
@@ -251,6 +258,8 @@ class PeerMessage {
     required String deviceName,
     String? operationUuid,
     String? accountTag,
+    String? deviceTag,
+    String? call,
     List<String> capabilities = const [],
   }) => PeerMessage(PeerMessageType.hello, {
     'v': peerProtocolVersion,
@@ -258,6 +267,8 @@ class PeerMessage {
     'deviceName': deviceName,
     'operationUuid': ?operationUuid,
     'acct': ?accountTag,
+    'dev': ?deviceTag,
+    'call': ?call,
     if (capabilities.isNotEmpty) 'caps': capabilities,
   });
 
@@ -529,6 +540,8 @@ class PeerMessage {
     if (version == null || deviceId is! String || deviceId.isEmpty) return null;
     final caps = fields['caps'];
     final accountTag = fields['acct'];
+    final deviceTag = fields['dev'];
+    final call = fields['call'];
     return PeerHello(
       protocolVersion: version,
       deviceId: deviceId,
@@ -537,6 +550,8 @@ class PeerMessage {
       // Blank is absent: an empty tag must never compare equal to another
       // empty one, or two account-less devices would read as one account.
       accountTag: accountTag is String && accountTag.isNotEmpty ? accountTag : null,
+      deviceTag: deviceTag is String && deviceTag.isNotEmpty ? deviceTag : null,
+      call: call is String && call.isNotEmpty ? call : null,
       capabilities: caps is List ? caps.whereType<String>().toList() : const [],
     );
   }
@@ -566,6 +581,15 @@ class PeerHello {
   /// account-less pair share everything.
   final String? accountTag;
 
+  /// The device tag of the account client this device is (shared-operations.md
+  /// §1), or null when signed in to none: what a shared operation's member
+  /// list names it by. Its own word, like [accountTag].
+  final String? deviceTag;
+
+  /// The callsign of the device's current profile, its own word, for
+  /// showing.
+  final String? call;
+
   /// Self-declared feature offers (`gps`, `cat`) — what the Peers panel
   /// shows and the CAT picker keys off. Advisory: honoring a capability is
   /// still gated on trust, never on this list.
@@ -577,6 +601,8 @@ class PeerHello {
     required this.deviceName,
     this.operationUuid,
     this.accountTag,
+    this.deviceTag,
+    this.call,
     this.capabilities = const [],
   });
 
@@ -1089,9 +1115,13 @@ class PeerEventPayload {
   final String kind;
   final Map<String, dynamic> data;
 
-  const PeerEventPayload({required this.seq, required this.kind, required this.data});
+  /// The sender knows LoFi holds the record (shared-operations.md §6.4). A
+  /// member's device stores such a record clean, and carries up the rest.
+  final bool held;
 
-  Map<String, dynamic> toJson() => {'seq': seq, 'kind': kind, 'data': data};
+  const PeerEventPayload({required this.seq, required this.kind, required this.data, this.held = false});
+
+  Map<String, dynamic> toJson() => {'seq': seq, 'kind': kind, 'data': data, if (held) 'held': true};
 
   static PeerEventPayload? from(Object? raw) {
     if (raw is! Map) return null;
@@ -1099,7 +1129,7 @@ class PeerEventPayload {
     final kind = raw['kind'];
     final data = raw['data'];
     if (seq == null || kind is! String || data is! Map) return null;
-    return PeerEventPayload(seq: seq, kind: kind, data: data.cast<String, dynamic>());
+    return PeerEventPayload(seq: seq, kind: kind, data: data.cast<String, dynamic>(), held: raw['held'] == true);
   }
 }
 

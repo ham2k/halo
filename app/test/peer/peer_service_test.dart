@@ -14,6 +14,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -309,6 +310,44 @@ void main() {
     expect(deviceB.service.pendingPairing, isNull);
     await Future<void>.delayed(const Duration(seconds: 2));
     expect(deviceB.service.pendingPairing, isNull, reason: 'beacons keep arriving; an operator who has answered must not be asked again');
+  });
+
+  test("devices admitted by a shared operation's member list are not asked to pair, until one operator taps Link", () async {
+    // Membership is the confirmation for the log alone (shared-operations.md
+    // §6.6): pairing hands over the radios too, so it starts only from a
+    // tap, and the far operator is then asked over the link already up.
+    final op = await sharedOperation();
+    deviceA.accountTag = 'owner-account';
+    deviceB.accountTag = 'member-account';
+    deviceA.db.recordMaker = () => (deviceTag: 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0', accountTag: 'owner-account');
+    deviceB.db.recordMaker = () => (deviceTag: 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', accountTag: 'member-account');
+    for (final (device, role) in [(deviceA, 'owner'), (deviceB, 'member')]) {
+      await SharedOperationsRepository(device.db).put(
+        SharedOperationsCompanion.insert(
+          uuid: op,
+          role: role,
+          state: 'shared',
+          learnedFrom: 'lofi',
+          ownerTag: const Value('owner-account'),
+          level: Value(role == 'member' ? 'log' : null),
+          status: Value(role == 'member' ? 'active' : null),
+        ),
+      );
+      await SharedOperationsRepository(
+        device.db,
+      ).putMember(op, {'deviceTag': 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', 'status': 'active', 'level': 'log'}, synced: true);
+    }
+    await deviceA.service.setOpenOperation(op);
+    await deviceB.service.setOpenOperation(op);
+    await waitFor('both admitted', () => [deviceA, deviceB].every((d) => d.service.peers.values.any((r) => r.session?.admitted == true)));
+    expect(deviceA.service.pendingPairing, isNull);
+    expect(deviceB.service.pendingPairing, isNull);
+
+    deviceA.service.requestLink('device-b');
+    await waitFor('B to be asked', () => deviceB.service.pendingPairing != null);
+    await deviceB.service.acceptPairing('device-a');
+    await waitFor('the pair established', () => deviceA.service.peers['device-b']?.session?.established == true);
+    await waitFor("A's Link recorded", () async => deviceA.service.trust.isTrusted('device-b'));
   });
 
   test('declining leaves the peer un-trusted and stops asking', () async {

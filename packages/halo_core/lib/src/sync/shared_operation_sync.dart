@@ -415,7 +415,17 @@ class SharedOperationSync {
 
     if (response['error'] != null) return _refused(row, response, sentQsos: pendingQsos, sentMembers: pendingMembers);
 
-    await _settleRefusals(uuid, response, 'qsos', [for (final q in pendingQsos) (uuid: q.uuid, stamp: q.updatedAtMillis)]);
+    // Another device's contact LoFi refuses is one it holds already, or one
+    // its maker may no longer change: there is nothing to carry, and LoFi's
+    // copy is taken only where it is the later version or the tie's winner.
+    // Its maker's own device settles a refusal of its change; replacing the
+    // version held here outright would undo a newer edit that LoFi has yet
+    // to hear of from that device.
+    final othersQsos = {
+      for (final q in pendingQsos)
+        if (_changedBy(q.data) != deviceTag) q.uuid,
+    };
+    await _settleRefusals(uuid, response, 'qsos', [for (final q in pendingQsos) (uuid: q.uuid, stamp: q.updatedAtMillis)], merged: othersQsos);
     await _settleRefusals(uuid, response, 'operations', [
       for (final o in pendingOperations) (uuid: o.uuid, stamp: (o.data['updatedAtMillis'] as num?)?.toInt()),
     ]);
@@ -423,7 +433,7 @@ class SharedOperationSync {
     final rejectedOperations = _rejected(response, 'operations');
     await qsos.markSynced([
       for (final q in pendingQsos)
-        if (!rejectedQsos.contains(q.uuid)) q,
+        if (!rejectedQsos.contains(q.uuid) || othersQsos.contains(q.uuid)) q,
     ]);
     await operations.markSynced([
       for (final o in pendingOperations)
@@ -482,7 +492,13 @@ class SharedOperationSync {
   /// device holds what LoFi holds, and nothing stays dirty for good. A
   /// refusal with no copy to take waits out [refusalQuarantine], so it does
   /// not crowd out what can go.
-  Future<void> _settleRefusals(String operationUuid, Map<String, dynamic> response, String side, List<({String uuid, int? stamp})> sent) async {
+  Future<void> _settleRefusals(
+    String operationUuid,
+    Map<String, dynamic> response,
+    String side,
+    List<({String uuid, int? stamp})> sent, {
+    Set<String> merged = const {},
+  }) async {
     final errors = response['errors'];
     final forSide = errors is Map ? errors[side] : null;
     if (forSide is! Map || sent.isEmpty) return;
@@ -497,8 +513,8 @@ class SharedOperationSync {
           : null;
       if (current != null) {
         copies.add({...current.cast<String, dynamic>(), 'uuid': uuid, if (side == 'qsos') 'operation': operationUuid});
-        replacing[uuid] = stamps[uuid];
-      } else if (side == 'qsos') {
+        if (!merged.contains(uuid)) replacing[uuid] = stamps[uuid];
+      } else if (side == 'qsos' && !merged.contains(uuid)) {
         _quarantined[uuid] = realNowUtc().add(refusalQuarantine);
       }
     }

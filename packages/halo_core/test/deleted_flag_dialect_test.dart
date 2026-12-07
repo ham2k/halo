@@ -130,10 +130,11 @@ void main() {
       expect((await operations.get('op'))!.deleted, isFalse);
     });
 
-    test('a tie leaves a row with unpushed local edits alone', () async {
-      // A dirty row's own revision has not reached the server yet, so the
-      // record that ties with it describes a world that has not seen it. The
-      // push settles which one wins; a repair here would pre-empt it.
+    test('a deletion wins a tie even over unpushed local edits', () async {
+      // Two versions at one stamp are settled alike on every device and on
+      // LoFi (shared-operations.md §6.4), and a deletion wins first. Keeping
+      // the dirty row instead would push a version LoFi answers with its
+      // tombstone, while every peer that met both kept the deletion.
       final op = await operations.create(stationCall: 'VK1AO');
       await (db.update(
         db.operations,
@@ -143,7 +144,7 @@ void main() {
         {'uuid': op.uuid, 'stationCall': 'VK1AO', 'updatedAtMillis': 1000, 'deleted': 1},
       ]);
 
-      expect((await operations.get(op.uuid))!.deleted, isFalse);
+      expect((await operations.get(op.uuid))!.deleted, isTrue);
     });
   });
 

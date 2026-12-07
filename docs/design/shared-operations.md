@@ -930,6 +930,8 @@ operation ("Recover <title> from <device>?") before it takes any of it.
   member and every one of the owner's devices trusts every other for X: its
   log, and its ephemeral information (GPS fixes, radio state, drafts,
   serial-number claims). Control of a device's radio or screen follows §6.9.
+  The v4 session carries the log alone; the ephemeral information comes
+  with §6.9's resource rows.
   Everything else stays with the account: the owner's devices recognizing
   each other, and account sync between them.
 - **A member's other devices are strangers to X.** A member device never
@@ -942,9 +944,13 @@ operation ("Recover <title> from <device>?") before it takes any of it.
   peer link only carries the data. A member approved while the owner's
   device sits on a slow link gets the log from the room rather than from the
   server.
-- **An unshared operation** no longer flows between accounts at all. Today a
-  foreign peer feeds an operation both devices already hold (HALO-365);
-  membership is the consent step that rule was waiting for.
+- **An unshared operation** does not flow between accounts at all, not
+  even one both devices already hold: membership is the consent step
+  between accounts. A paired pair where either device is signed in to no
+  account carries only the operations both hold: a device signed in to
+  nothing can neither show it is the same operator's nor claim another
+  account. That lasts until their group stands in for the pairing
+  ([peer-network.md](peer-network.md) §5.2).
 - **A record the receiver has never held is always taken**, from any peer with a
   row in X, whatever its status, with the `createdBy` it carries. That is how a
   new member is seeded, and how a contact outlives the device that logged it
@@ -986,7 +992,12 @@ unconfirmed peer is dropped, as today, and counted where the Peers panel
 shows it. A peer on another protocol version is refused at `hello`, and the
 Peers panel names it and says which of the two needs updating.
 
-**What the session needs for this**, none of which it has today:
+**What the session needs for this.** v4 has the admitted state for the
+log, asked again whenever the member list changes, and no prompt for a peer
+that is only a member: one appears only when the far operator asks, by
+tapping Link on a row admitted by membership. The routes before
+confirmation and `share` come with joining over a peer link; the ephemeral
+information and control with §6.9's resource rows.
 
 - a session state between "untrusted" and "established": admitted for a set
   of operations by membership, carrying those operations' durable sync and
@@ -1006,12 +1017,13 @@ through the owner's account. That is the laundering the rule above exists to
 stop, and an older peer's fallback being wider than the new behavior is what
 `peerProtocolVersion` says forces a bump.
 
-The same bump carries the ring and its relaying
-([peer-network.md](peer-network.md) §5). Holding a change to its maker's level
-is only sound where every device does it, so the two land as one version: no
-version holds changes to the sender's level on a full mesh and to the maker's
-on a ring. A device refuses a peer on any other version, as today, so a v4
-device and an older one never link.
+Holding a change to its maker's level is only sound where every device does
+it, so v4 does it on today's full mesh, where every change still comes
+straight from its maker or from a device that holds it to the same rule. The
+ring and its relaying ([peer-network.md](peer-network.md) §5) bump the
+protocol again, to v5: a ring device counts on its neighbours to pass changes
+on, which a v4 device does not. A device refuses a peer on any other
+version, as today, so devices of two versions never link.
 
 ### 6.7 Ending, removal and the copy
 

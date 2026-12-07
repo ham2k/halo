@@ -255,22 +255,28 @@ List<String> unlinkedPeerDeviceIds(Set<String> linked, Iterable<String> present)
 
 String _statusLabel(BuildContext context, PeerRuntime? runtime) {
   final t = context.t.settings.peers;
-  final label = switch (runtime?.session?.state) {
-    // Live and established-but-idle read the same: the link is UP either
-    // way, and reading the idle one as "Not connected" would tell the
-    // operator their working pair is broken. Whether the two ends have the
-    // same operation open is the operation's business, not this list's.
-    PeerSessionState.live || PeerSessionState.connected => t.connected,
-    PeerSessionState.syncing => t.syncing,
-    PeerSessionState.handshaking => t.connecting,
-    // Answered on this side, still `needsPairing` because the far device's
-    // operator has not confirmed — saying it "wants to share" again would
-    // read as this operator's own answer having been lost.
-    PeerSessionState.needsPairing => runtime?.session?.localTrusts == true ? t.waitingForThem : '${runtime?.beacon.deviceName ?? ''} ${t.wantsToPair}'.trim(),
-    // A Link tapped and still dialling, or retrying a dial that failed:
-    // "Not connected" under it would read as the tap having done nothing.
-    _ => runtime?.linkRequested == true ? t.connecting : t.notConnected,
-  };
+  final session = runtime?.session;
+  // A session carrying a shared log by membership reads connected or
+  // syncing, except while a pairing is asked over it, one way or the other.
+  final label = session != null && session.admitted && !session.established && (session.asksToPair || session.localTrusts)
+      ? (session.localTrusts ? t.waitingForThem : '${runtime?.beacon.deviceName ?? ''} ${t.wantsToPair}'.trim())
+      : switch (runtime?.session?.state) {
+          // Live and established-but-idle read the same: the link is UP either
+          // way, and reading the idle one as "Not connected" would tell the
+          // operator their working pair is broken. Whether the two ends have the
+          // same operation open is the operation's business, not this list's.
+          PeerSessionState.live || PeerSessionState.connected => t.connected,
+          PeerSessionState.syncing => t.syncing,
+          PeerSessionState.handshaking => t.connecting,
+          // Answered on this side, still `needsPairing` because the far device's
+          // operator has not confirmed — saying it "wants to share" again would
+          // read as this operator's own answer having been lost.
+          PeerSessionState.needsPairing =>
+            runtime?.session?.localTrusts == true ? t.waitingForThem : '${runtime?.beacon.deviceName ?? ''} ${t.wantsToPair}'.trim(),
+          // A Link tapped and still dialling, or retrying a dial that failed:
+          // "Not connected" under it would read as the tap having done nothing.
+          _ => runtime?.linkRequested == true ? t.connecting : t.notConnected,
+        };
   // Which pipe carries the pair matters in the field: "connected via
   // Bluetooth" at a WiFi-less park is working as intended, the same words
   // at home mean the LAN path is broken.
@@ -409,28 +415,26 @@ class _DeviceRow extends StatelessWidget {
     // Asking us right now, and this operator has not answered. Only for the
     // device this row names: a dial to its address that another device
     // answered is filed here too, and Allow does not trust that one.
-    final wantsPairing =
-        onAllow != null &&
-        runtime?.session?.state == PeerSessionState.needsPairing &&
-        runtime?.session?.localTrusts != true &&
-        runtime?.session?.peer?.deviceId == deviceId;
+    final wantsPairing = onAllow != null && runtime?.session?.asksToPair == true && runtime?.session?.peer?.deviceId == deviceId;
     // Present but not linked, with no request in flight — the operator
     // starts one. Without this a device forgotten while it keeps beaconing
     // is an inert row forever: nothing re-dials a peer that has not moved,
     // nothing sweeps one still being heard, and the Allow button needs a
     // session that no longer exists.
-    // Not while a session is up, or a Link is still dialling: either already
-    // is the link a tap would ask for. Nor for a device known only from a
-    // link it opened, which left no address to dial.
+    // Not while a paired session is up, or a Link is still dialling: either
+    // already is the link a tap would ask for. Nor, with no session up, for
+    // a device known only from a link it opened, which left no address to
+    // dial.
     final canLink =
         onAllow != null &&
         !linked &&
         !wantsPairing &&
         runtime != null &&
-        !runtime!.isConnected &&
         !runtime!.linkRequested &&
-        runtime!.beacon.address != null &&
-        runtime!.beacon.port != 0;
+        // Up but carrying only a shared operation's log, by membership: a
+        // tap asks the far operator over the link that is already there.
+        (runtime!.session?.pairable == true && runtime!.session?.peer?.deviceId == deviceId ||
+            !runtime!.isConnected && runtime!.beacon.address != null && runtime!.beacon.port != 0);
     return ListTile(
       leading: _statusDot(context, runtime),
       title: Row(

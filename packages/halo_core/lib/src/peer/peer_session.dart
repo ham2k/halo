@@ -16,13 +16,16 @@
 //     declares it is sharing, and what it sends follows its own
 //     ([setSharing] / the `sharing` message).
 //
-// What may be received is narrower than what a peer offers (HALO-365). An
-// operation this device has never seen is taken only from a peer signed in
-// to the SAME cloud account — one of the operator's own devices. From any
-// other peer, and from every peer when neither side is signed in at all,
-// only an operation this device already has will sync: what two operators
-// have already shared keeps flowing, and nothing new crosses between
-// accounts without a consent step that does not exist yet.
+// What may be received or served is decided one operation at a time, by
+// [PeerAdmission] (docs/design/shared-operations.md §6.6). A shared operation
+// follows its member list: an active member or one of the owner's devices is
+// served it and taken from, with every change held to its maker's level, and
+// a peer with a row at any other status hands over only what this device has
+// never held. Such a peer needs no pairing for it ([admitted]), and the
+// answer is asked again whenever the member list changes under the session.
+// Any other operation crosses only between paired devices of one account; a
+// pair where either side is signed in to nothing carries only what both
+// already hold.
 //
 // Stopping is asymmetric with it: closing an operation stops what this
 // device SERVES, never what it receives, since the peer is still in that
@@ -42,7 +45,9 @@
 //   1. Both sides send `hello`, unprompted, on connect.
 //   2. Each side independently decides whether it trusts the other's
 //      deviceId, asking its operator once if it has never seen it
-//      (trust-on-first-use, `PeerTrustStore`).
+//      (trust-on-first-use, `PeerTrustStore`). A peer with a part in a
+//      shared operation this device holds is not asked about: its logs
+//      flow as [PeerAdmission] allows, with or without trust.
 //   3. Each side that has decided YES sends `trusted`.
 //   4. Nothing flows until BOTH have — see [_maybeEstablish]. Trust is
 //      per-device and one-directional in the store, so a peer this operator
@@ -65,8 +70,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery;
+
 import '../repo/operations_repository.dart';
+import '../repo/peer_intake.dart';
 import '../repo/qsos_repository.dart';
+import 'peer_admission.dart';
 import 'peer_link.dart';
 import 'peer_protocol.dart';
 import 'peer_trust.dart';
@@ -80,8 +89,9 @@ enum PeerSessionState {
   /// Waiting on the operator — nothing flows until [acceptPairing].
   needsPairing,
 
-  /// Mutually trusted. Ephemeral traffic flows; the durable sync is idle
-  /// because neither side has named an operation to carry.
+  /// Mutually trusted, or admitted for a shared operation by its member
+  /// list ([PeerSession.admitted]). The durable sync is idle because neither
+  /// side has named an operation to carry.
   connected,
 
   /// Mutually trusted, with a batch in train in either direction.
@@ -110,6 +120,16 @@ class PeerSession {
   /// This device's account stand-in, or null when signed in to none — see
   /// [PeerHello.accountTag] for what it may and may not be.
   final String? localAccountTag;
+
+  /// This device's tag (shared-operations.md §1), or null when signed in to
+  /// none: what a shared operation's member list names it by.
+  final String? localDeviceTag;
+
+  /// The callsign of this device's current profile, said in the hello.
+  final String? localCall;
+
+  /// Decides, operation by operation, what this session carries.
+  final PeerAdmission admission;
 
   final PeerOutbox outbox;
   final PeerCursorStore cursors;
@@ -158,13 +178,17 @@ class PeerSession {
     required this.qsos,
     String? sharedOperationUuid,
     this.localAccountTag,
+    this.localDeviceTag,
+    this.localCall,
+    PeerAdmission? admission,
     this.localCapabilities = const [],
     this.batchLimit = defaultBatchLimit,
     this.onChanged,
     this.onEphemeral,
     this.onEstablished,
     this.log,
-  }) : _localSharing = sharedOperationUuid;
+  }) : _localSharing = sharedOperationUuid,
+       admission = admission ?? PeerAdmission(operations.db);
 
   PeerSessionState _state = PeerSessionState.handshaking;
   PeerSessionState get state => _state;
@@ -189,8 +213,22 @@ class PeerSession {
   bool _peerTrustsUs = false;
   bool _established = false;
 
-  /// Mutual trust declared, both ways — the gate on every kind of data.
+  /// Mutual trust declared, both ways — the gate on ephemeral traffic, and
+  /// on any operation that is not shared.
   bool get established => _established;
+
+  /// The peer has a part in some shared operation this device holds (a row
+  /// in its member list, or it is one of the owner's devices), so those
+  /// operations' logs flow with no pairing, as [admission] allows each:
+  /// membership is the confirmation for them, and for nothing else
+  /// (shared-operations.md §6.6). No ephemeral traffic, and so no radio or
+  /// screen control, rides it.
+  bool get admitted => _admitted;
+  bool _admitted = false;
+
+  /// Some log may flow: what every durable-sync handler checks first. Each
+  /// operation is then asked of [admission] on its own.
+  bool get _carriesLogs => _established || _admitted;
 
   /// Which operation this side has asked the peer for — a mirror of the
   /// peer's declaration that outlives the catch-up itself, since the same
@@ -219,6 +257,7 @@ class PeerSession {
   final Map<String, int> _lastSentSeq = {};
 
   StreamSubscription<List<int>>? _subscription;
+  StreamSubscription<Set<TableUpdate>>? _membershipChanges;
   bool _closed = false;
 
   /// The peer said `bye` before the session closed: it left on purpose,
@@ -242,6 +281,8 @@ class PeerSession {
         deviceName: localDeviceName,
         operationUuid: _localSharing,
         accountTag: localAccountTag,
+        deviceTag: localDeviceTag,
+        call: localCall,
         capabilities: localCapabilities,
       ),
     );
@@ -257,6 +298,18 @@ class PeerSession {
   /// "should I prompt?" must read this, or it re-asks an operator who has
   /// already answered, once per notification, until the far side confirms.
   bool get localTrusts => _localTrusts;
+
+  /// This side may still declare trust: the peer said hello and the two
+  /// are not paired, whether it waits in `needsPairing` or carries logs
+  /// by membership. On an [admitted] session that declaration is the Link
+  /// tap: it is what asks the far operator.
+  bool get pairable => !_closed && _peer != null && !_localTrusts && !_established && (_state == PeerSessionState.needsPairing || _admitted);
+
+  /// The question the pairing prompt asks this operator. Always, in
+  /// `needsPairing`; on an [admitted] session only once the far side has
+  /// declared trust, its operator having tapped Link or Allow, since
+  /// membership alone never prompts (shared-operations.md §6.6).
+  bool get asksToPair => pairable && (_state == PeerSessionState.needsPairing || _peerTrustsUs);
 
   /// The operator confirmed the peer shown in [peer]. Records the trust so
   /// this never asks again, then lets the session proceed.
@@ -372,6 +425,9 @@ class PeerSession {
       case PeerMessageType.trusted:
         _peerTrustsUs = true;
         await _maybeEstablish();
+        // Nothing else changes on an admitted session, whose state already
+        // reads connected: without this the prompt never hears to open.
+        if (asksToPair) onChanged?.call(this);
       case PeerMessageType.refuse:
         _refusedReason = message.reason ?? PeerRefusal.notTrusted;
         await _finish(PeerSessionState.refused);
@@ -405,12 +461,42 @@ class PeerSession {
       return _refuse(PeerRefusal.sameDevice);
     }
 
+    _admitted = await admission.admitsWithoutPairing(hello, localAccountTag: localAccountTag);
     if (await trust.isTrusted(hello.deviceId)) {
       await trust.markSeen(hello.deviceId);
       await _declareTrust();
-    } else {
+    } else if (!_admitted) {
       _setState(PeerSessionState.needsPairing);
     }
+    // A member is not asked about: the approval that admitted it was the
+    // room's decision, and pairing would hand it the radios too.
+    if (_admitted) await _syncStateChanged();
+    if (_closed) return;
+    final db = admission.db;
+    _membershipChanges = db
+        .tableUpdates(TableUpdateQuery.onAllTables([db.sharedOperations, db.sharedMembers]))
+        .listen((_) => unawaited(_enqueue(_membershipChanged)));
+  }
+
+  /// The member list or this device's own rows changed: a member approved
+  /// while the session is up gets the log now, from the room (§6.6), and one
+  /// removed stops. A catch-up the change cut off is asked for again from
+  /// the cursor once it is admitted again, so nothing dropped meanwhile is
+  /// skipped by the next live push.
+  Future<void> _membershipChanged() async {
+    final peer = _peer;
+    if (peer == null || _closed) return;
+    final admitted = await admission.admitsWithoutPairing(peer, localAccountTag: localAccountTag);
+    _admitted = admitted;
+    // As at hello: a peer no longer admitted, and not paired, waits on its
+    // operator. One admitted again reads as what it carries, below.
+    if (!admitted && !_established) _setState(PeerSessionState.needsPairing);
+    final pending = _catchUpOperation;
+    if (pending != null && (!_carriesLogs || (await _access(pending)).intake == null)) {
+      _catchUpOperation = null;
+      _receiveBusy = false;
+    }
+    await _syncStateChanged();
   }
 
   Future<void> _declareTrust() async {
@@ -440,7 +526,7 @@ class PeerSession {
   /// change — this side's own change matters here only because it can turn
   /// the session from carrying nothing into carrying something.
   Future<void> _syncStateChanged() async {
-    if (!_established || _closed) return;
+    if (!_carriesLogs || _closed) return;
     final incoming = _peerSharing;
     if (incoming == null) {
       // Any catch-up in train is for an operation the peer has since left.
@@ -455,7 +541,7 @@ class PeerSession {
       _refreshSyncState();
       return;
     }
-    if (!await _mayReceive(incoming)) {
+    if ((await _access(incoming)).intake == null) {
       // Silently, and without refusing the session: the pair stays up for
       // ephemeral traffic and for any operation they DO share. Nothing is
       // requested, so the guard in _onEvents drops an unsolicited batch.
@@ -472,18 +558,12 @@ class PeerSession {
     _send(PeerMessage.catchUp(incoming, since));
   }
 
-  /// Whether an operation the peer offers may be taken — see this file's
-  /// header. Re-asked on every change of what the peer shares, never cached:
-  /// the answer moves when an operation arrives here by another route.
-  ///
-  /// Deliberately NOT re-asked when that happens without the peer moving —
-  /// an operation landing from cloud sync while the peer sits in it engages
-  /// nothing until either side next changes what it has open, or the link
-  /// reconnects. It is already arriving over the other channel.
-  Future<bool> _mayReceive(String operationUuid) async {
-    if (_peer?.sameAccountAs(localAccountTag) ?? false) return true;
-    return await operations.get(operationUuid) != null;
-  }
+  /// What [admission] allows for [operationUuid] with this peer — see this
+  /// file's header. Asked again on every change of what either side shares,
+  /// and on every batch, never cached for longer: a membership changes
+  /// under a live session.
+  Future<PeerOperationAccess> _access(String operationUuid) =>
+      admission.access(_peer!, operationUuid, localAccountTag: localAccountTag, confirmed: _established);
 
   /// Both directions in one label. `connected` only when there is nothing to
   /// carry either way; anything in train is `syncing`; quiet with something
@@ -495,7 +575,7 @@ class PeerSession {
   /// coming to clear it, and reading it unconditionally would pin a healthy
   /// session at `syncing` for as long as it lives.
   void _refreshSyncState() {
-    if (!_established || _closed) return;
+    if (!_carriesLogs || _closed) return;
     final receiving = _catchUpOperation != null;
     final serving = _servingOperation != null && _servingOperation == _localSharing;
     if (!receiving && !serving) {
@@ -511,7 +591,7 @@ class PeerSession {
     // Established, not merely trusted by this side: a peer that sends its
     // hello and never its `trusted` is in no peer list, so nothing on screen
     // would show the log being read.
-    if (!_established) return;
+    if (!_carriesLogs) return;
     final operationUuid = message.operationUuid;
     // Only the operation this side currently has open is served. A peer
     // asking for anything else — stale, confused, or probing — gets silence,
@@ -528,6 +608,16 @@ class PeerSession {
   }
 
   Future<void> _sendBatchAfter(String operationUuid, int sinceSeq) async {
+    // Asked again for each batch: a peer removed mid-session stops here,
+    // with an empty last batch, or its request would read as one in train
+    // for as long as the link lives.
+    if (!(await _access(operationUuid)).serve) {
+      _servingOperation = null;
+      _serveBusy = false;
+      _send(PeerMessage.eventsBatch(operationUuid, const [], hasMore: false));
+      _refreshSyncState();
+      return;
+    }
     final rows = await outbox.eventsSince(operationUuid, sinceSeq, limit: batchLimit);
     if (rows.isEmpty) {
       _send(PeerMessage.eventsBatch(operationUuid, const [], hasMore: false));
@@ -535,7 +625,18 @@ class PeerSession {
       _refreshSyncState();
       return;
     }
-    final payload = [for (final row in rows) PeerEventPayload(seq: row.seq, kind: row.kind, data: _decodeRow(row.data)).toJson()];
+    final decoded = [for (final row in rows) (row, _decodeRow(row.data))];
+    final held = {
+      ...await operations.heldByLofi([
+        for (final (row, data) in decoded)
+          if (row.kind == PeerEventKind.operation) ?data['uuid'] as String?,
+      ]),
+      ...await qsos.heldByLofi([
+        for (final (row, data) in decoded)
+          if (row.kind == PeerEventKind.qso) ?data['uuid'] as String?,
+      ]),
+    };
+    final payload = [for (final (row, data) in decoded) PeerEventPayload(seq: row.seq, kind: row.kind, data: data, held: held.contains(data['uuid'])).toJson()];
     final lastSeq = rows.last.seq;
     if (lastSeq > (_lastSentSeq[operationUuid] ?? 0)) _lastSentSeq[operationUuid] = lastSeq;
     // `hasMore` is honest about the batch limit, not about whether the peer
@@ -548,7 +649,7 @@ class PeerSession {
   }
 
   Future<void> _onEvents(PeerMessage message) async {
-    if (!_established) return;
+    if (!_carriesLogs) return;
     final operationUuid = message.operationUuid;
     // Only the catch-up actually in train is applied: a batch must name the
     // operation this side asked for, which is the one the peer declared.
@@ -565,6 +666,16 @@ class PeerSession {
     // here authenticates anyone (see peer_protocol.dart's header). The
     // gate is against a misdirected batch, not against a hostile peer.
     if (operationUuid == null || operationUuid != _catchUpOperation) return;
+    // Asked again for each batch, as for serving: a membership ended since
+    // the request takes nothing more. Without advancing the cursor, so what
+    // is dropped is asked for again from it if the peer is admitted again
+    // (_membershipChanged).
+    final intake = (await _access(operationUuid)).intake;
+    if (intake == null) {
+      _receiveBusy = false;
+      _refreshSyncState();
+      return;
+    }
     final events = message.events;
     if (events.isEmpty) {
       _receiveBusy = message.hasMore;
@@ -574,13 +685,19 @@ class PeerSession {
 
     final operationRecords = <Map<String, dynamic>>[];
     final qsoRecords = <Map<String, dynamic>>[];
+    final held = <String>{};
     var highestSeq = 0;
     for (final event in events) {
       if (event.seq > highestSeq) highestSeq = event.seq;
+      if (event.held && event.data['uuid'] is String) held.add(event.data['uuid'] as String);
+      // Admission was for this operation alone: a peer let in by its member
+      // list may write nothing of any other, which on the owner's device
+      // would go up through the owner's account.
+      final foreign = intake.shared && (event.kind == PeerEventKind.operation ? event.data['uuid'] : event.data['operation']) != operationUuid;
       switch (event.kind) {
-        case PeerEventKind.operation:
+        case PeerEventKind.operation when !foreign:
           operationRecords.add(event.data);
-        case PeerEventKind.qso:
+        case PeerEventKind.qso when !foreign:
           qsoRecords.add(event.data);
         // A kind this build doesn't know still advances the cursor: it came
         // from a peer on the SAME protocol version, so refusing to move past
@@ -592,8 +709,15 @@ class PeerSession {
       // Operations first: a QSO can reference an operation this device has
       // never seen, and applying the parent first means the counters its
       // insert refreshes land on a row that exists.
-      if (operationRecords.isNotEmpty) await operations.mergeFromPeer(operationRecords);
-      if (qsoRecords.isNotEmpty) await qsos.mergeFromPeer(qsoRecords);
+      final batchIntake = PeerIntake(
+        changes: intake.changes,
+        shared: intake.shared,
+        ownerTag: intake.ownerTag,
+        cleanWhenHeld: intake.cleanWhenHeld,
+        held: held,
+      );
+      if (operationRecords.isNotEmpty) await operations.mergeFromPeer(operationRecords, intake: batchIntake);
+      if (qsoRecords.isNotEmpty) await qsos.mergeFromPeer(qsoRecords, intake: batchIntake);
     } catch (e) {
       // The cursor deliberately does NOT advance — see this file's header:
       // it may only move past what committed. But the session must not just
@@ -614,7 +738,7 @@ class PeerSession {
   }
 
   Future<void> _onAck(PeerMessage message) async {
-    if (!_established) return;
+    if (!_carriesLogs) return;
     final operationUuid = message.operationUuid;
     if (operationUuid == null || operationUuid != _localSharing) return;
     final seq = message.intSeq ?? 0;
@@ -625,7 +749,7 @@ class PeerSession {
   }
 
   Future<void> _pushLocal() async {
-    if (!_established || _closed) return;
+    if (!_carriesLogs || _closed) return;
     final operationUuid = _localSharing;
     // Gated on the PEER having asked for this operation, not on what it
     // shares back: the device a peer is pulling FROM sees that peer sharing
@@ -650,6 +774,8 @@ class PeerSession {
     if (_closed) return;
     _closed = true;
     _setState(finalState);
+    await _membershipChanges?.cancel();
+    _membershipChanges = null;
     await _subscription?.cancel();
     _subscription = null;
     await link.close();
