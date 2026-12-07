@@ -32,13 +32,18 @@
 // one that will not let go hold the quit, building a service nobody used
 // just to close it, and running the teardown a second time when the Windows
 // runner asks after the engine already did.
+//
+// And the quit the app asks for itself — an update installing, a relaunch for
+// a patch: forcing the exit as soon as the framework answers, which on Windows
+// is at once and before the app has been asked, so the goodbyes are cut off
+// a moment in and every update leaves an unclean quit behind.
 
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:drift/native.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show SystemChannels, rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -49,6 +54,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/error_policy.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
+import 'package:ham2k_logger/services/restart_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/services/unclean_quit.dart';
 import 'package:ham2k_logger/services/window_chrome_service.dart';
@@ -123,6 +129,9 @@ void main() {
       // twice and write through a database it already closed.
       await WindowChromeService.onWindowClosing!();
       expect(closes, 1, reason: 'one quit is one teardown, whichever side asks');
+      // And an update or relaunch runs it itself before forcing the exit.
+      await quitTeardown!();
+      expect(closes, 1, reason: 'the quit the app asks for itself is the same teardown');
       expect(cat.shutdowns, 1);
 
       // And a desktop window reports detached as it goes. The phone's
@@ -143,6 +152,46 @@ void main() {
       // come back off, or every failure that follows is classified as expected.
       await tester.pump(const Duration(seconds: 3));
       expect(ErrorPolicy.appIsExiting, isFalse);
+    });
+  });
+
+  group('a quit the app asks for itself', () {
+    testWidgets('waits for the goodbyes before forcing the exit, even when the framework answers first', (tester) async {
+      // Windows' answer to a cancelable exit: `cancel`, at once, before the
+      // app has been asked anything.
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'System.exitApplication') return {'response': 'cancel'};
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      final goodbyes = Completer<void>();
+      final saved = quitTeardown;
+      quitTeardown = () => goodbyes.future;
+      addTearDown(() => quitTeardown = saved);
+
+      int? exitCode;
+      final quit = quitThroughFramework('test', exitProcess: (code) => exitCode = code);
+      await tester.pump();
+      expect(exitCode, isNull, reason: 'the process ended while the radios and the database were still being closed');
+
+      goodbyes.complete();
+      await quit;
+      expect(exitCode, 0, reason: 'a caller that committed to quitting must still see the process go');
+    });
+
+    testWidgets('still exits when the goodbyes throw', (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'System.exitApplication') return {'response': 'cancel'};
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      final saved = quitTeardown;
+      quitTeardown = () async => throw StateError('teardown failed');
+      addTearDown(() => quitTeardown = saved);
+
+      int? exitCode;
+      await quitThroughFramework('test', exitProcess: (code) => exitCode = code);
+      expect(exitCode, 0, reason: 'an installer or relauncher is waiting on this process to go, whatever the teardown did');
     });
   });
 
@@ -368,13 +417,34 @@ void main() {
       final harness = await makeHaLoServices(prefs: {quitStageKey: QuitStage.cat.name}, db: _ClosingFailsDatabase());
       final previous = SharedPreferencesStorePlatform.instance;
       addTearDown(() => SharedPreferencesStorePlatform.instance = previous);
-      SharedPreferencesStorePlatform.instance = _RefusingStore();
+      SharedPreferencesStorePlatform.instance = _RefusingStore({'flutter.$quitStageKey': QuitStage.cat.name});
 
       await closeDatabaseOnExit(harness.services);
 
       // Not `QuitStage.cat`, which is what an unhandled refusal leaves: the
-      // database failed, and naming the radios would be a confident lie.
-      expect(lastQuitStage(harness.settings.prefs), isNull);
+      // database failed, and naming the radios would be a confident lie. Read
+      // from the store, as the next boot will: the prefs object's cache keeps
+      // refused values.
+      final stored = await SharedPreferencesStorePlatform.instance.getAll();
+      expect(stored['flutter.$quitStageKey'], isNull);
+    });
+
+    test('a refused "gave up" mark still leaves the close mark behind', () async {
+      // The re-mark after a failed close only refines the mark already there.
+      // Treated like a mark in front of a step — cleared when refused — it
+      // would erase that mark too, and a close that never finished would
+      // reach the next boot as a quit that went perfectly.
+      final harness = await makeHaLoServices(db: _ClosingFailsDatabase());
+      final previous = SharedPreferencesStorePlatform.instance;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = previous);
+      SharedPreferencesStorePlatform.instance = _RefusingStageStore(QuitStage.databaseCloseFailed.name);
+
+      await closeDatabaseOnExit(harness.services);
+
+      // The store, not the prefs object: its cache keeps a refused value, and
+      // the next boot reads only what reached the store.
+      final stored = await SharedPreferencesStorePlatform.instance.getAll();
+      expect(stored['flutter.$quitStageKey'], QuitStage.databaseClose.name);
     });
 
     test('a close that fails LEAVES the mark for the next boot to report', () async {
@@ -387,7 +457,10 @@ void main() {
 
       await closeDatabaseOnExit(harness.services);
 
-      expect(lastQuitStage(harness.settings.prefs), QuitStage.databaseClose);
+      // Not `databaseClose`: that is what a process ended INSIDE the close
+      // leaves, and a close that gave up is a different defect with a
+      // different fix.
+      expect(lastQuitStage(harness.settings.prefs), QuitStage.databaseCloseFailed);
     });
   });
 }
@@ -418,8 +491,19 @@ class _ClosingFailsDatabase extends HaLoDatabase {
 /// answering false rather than throwing, which is what makes the failure
 /// invisible to a caller guarding only against an exception.
 class _RefusingStore extends InMemorySharedPreferencesStore {
-  _RefusingStore() : super.empty();
+  _RefusingStore(super.data) : super.withData();
 
   @override
   Future<bool> setValue(String valueType, String key, Object value) async => false;
+}
+
+/// Refuses one stage name and stores everything else, the way a store whose
+/// file is locked for an instant refuses one write among several.
+class _RefusingStageStore extends InMemorySharedPreferencesStore {
+  _RefusingStageStore(this._refused) : super.empty();
+
+  final String _refused;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async => value == _refused ? false : super.setValue(valueType, key, value);
 }

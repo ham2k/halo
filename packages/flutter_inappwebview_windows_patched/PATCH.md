@@ -1,11 +1,13 @@
-# Vendored `flutter_inappwebview_windows` 0.7.0-beta.3, ten files changed
+# Vendored `flutter_inappwebview_windows` 0.7.0-beta.3, eleven files changed
 
 This is a copy of upstream's package. Every file it carries is byte-identical
 to the published one except
 `windows/custom_platform_view/custom_platform_view.cc`'s
 `CustomPlatformView` destructor (plus the include it needs), one hunk in the
 keep-alive branch of `windows/in_app_webview/in_app_webview_manager.cpp`'s
-`createInAppWebView`, `windows/webview_environment/webview_environment.cpp`'s
+`createInAppWebView`, the static `GraphicsContext`'s owner in
+`windows/in_app_webview/in_app_webview_manager.h`/`.cpp` (see "The
+graphics context outlives the process" below), `windows/webview_environment/webview_environment.cpp`'s
 `WebViewEnvironment` destructor, one static method, two members and one
 constructor argument added to
 `windows/flutter_inappwebview_windows_plugin.h`/`.cpp` with the argument
@@ -98,6 +100,19 @@ with the `FlutterDesktopMessengerRef` threaded through `RegisterWithRegistrar`
 and the constructor into a static `messenger_ref_` (set in the constructor
 body) and an `own_messenger_ref_` member; the destructor's last step clears
 the static only while it still equals this instance's ref.
+
+```diff
+-    inline static std::unique_ptr<GraphicsContext> graphics_context_ = nullptr;
++    inline static GraphicsContext* graphics_context_ = nullptr;
+```
+
+```diff
+-        graphics_context_ = std::make_unique<GraphicsContext>(rohelper_.get());
++        graphics_context_ = new GraphicsContext(rohelper_.get());
+```
+
+(plus `graphics_context()` returning the pointer instead of `.get()`, and a
+comment on the member).
 
 ```diff
  flutter_inappwebview_windows_apply_standard_settings(${PLUGIN_NAME})
@@ -344,6 +359,46 @@ order. Skipping the unregister is safe in that state: the callback map it
 would have been removed from dies with the engine an instant later, and
 nothing can dispatch into it in between.
 
+## The graphics context outlives the process
+
+`InAppWebViewManager` keeps one `GraphicsContext` for the whole process, in a
+static, and the `GraphicsContext` owns the D3D11 device and its immediate
+context. Upstream holds it in a `std::unique_ptr`, so its destructor is
+registered in this DLL's CRT exit table and runs from
+`LdrShutdownProcess` → `execute_onexit_table`, after the app's own teardown
+and while the system's DLLs are being uninitialized. Releasing the last
+reference to the device there calls into the GPU vendor's user-mode driver,
+which may already have torn its own state down, and it faults.
+
+Sentry evidence, one cause under a title per GPU vendor, because Sentry
+titles a native crash by its innermost frame: `RtlExitUserProcess` →
+`LdrShutdownProcess` → `execute_onexit_table` →
+`flutter_inappwebview_windows_plugin.dll` → `d3d11.dll`
+`RuntimeClassImpl<IDirect3DDevice, …>::Release` →
+`dxrt11::Direct3DDevice::~Direct3DDevice` → the vendor's driver.
+
+- Intel (`igd10um64*`): `HALO-NEXT-8`, `NDXGI::CDevice::DestroyDriverInstance`.
+- AMD (`atidxx64`): `HALO-NEXT-E0`, `Z5`, `J7` and `HALO-PROD-26`, `4F`,
+  `CContext::EmptyOutAllDDIBindPoints`.
+- Qualcomm ARM64 (`qcdx11arm64x*`): `HALO-NEXT-9H`,
+  `#_interlockedbittestandreset_acq_Function`.
+- Probably the same, but their stacks stop inside the driver:
+  `HALO-NEXT-3Z` and its siblings (`RtlpxVirtualUnwind`, `amdxx64`) and
+  `HALO-PROD-6S` (Qualcomm).
+
+The plugin's frames don't resolve to symbols, but the `IDirect3DDevice`
+being released is the WinRT device `GraphicsContext` wraps its D3D11 device
+in, and this static is the only owner of a `GraphicsContext` in the plugin.
+The compositor beside it was already given an extra reference by upstream
+for the same reason ("fix for KernelBase.dll RaiseFailFastException when
+app is closing").
+
+The fix is the same as upstream's for the compositor: the context is
+created with `new` and never deleted. Nothing is lost by it — it lives for
+the whole process anyway, and the OS reclaims the memory and the driver's
+resources when the process ends. Every `TextureBridge` already held it as a
+raw pointer, so they are unchanged.
+
 ## Page-supplied web messages
 
 A page script can call `window.flutter_inappwebview.callHandler` in any
@@ -408,9 +463,19 @@ has no Windows build environment at all outside Codemagic. This copy is
 verified only by a tag-triggered Windows release and Sentry staying quiet
 on the `EXCEPTION_STACK_BUFFER_OVERRUN`/`FAST_FAIL_FATAL_APP_EXIT` and
 `EXCEPTION_ACCESS_VIOLATION`/`FlutterDesktopMessengerSetCallback` signatures
-afterward. There was never a local repro for either crash this fixes
-(HALO-290's prior passes), so this is consistent with how that card has
-been verified throughout.
+afterward, and on every issue listed under "The graphics context outlives
+the process". There was never a local repro for any of the crashes this
+fixes (HALO-290's prior passes), so this is consistent with how that card
+has been verified throughout.
+
+The graphics context's destructor was where the exit table stopped on the
+machines it crashed; with it gone, the statics destroyed after it run there
+for the first time. `dispatcher_queue_controller_` releases a queue
+controller owned by `coremessaging.dll`, and `~RoHelper` calls
+`RoUninitialize` and `FreeLibrary`, all from `DLL_PROCESS_DETACH`. A new
+quit crash with this plugin's `execute_onexit_table` above `coremessaging`
+or `combase` frames is those two, and the cure is the same: never release
+them.
 
 ## Re-vendoring a newer version
 
@@ -426,7 +491,9 @@ three at once). Whatever shape they take, any unregister that can run from a
 destructor — and any send, like `PrintJobChannelDelegate::onComplete` —
 keeps the `isMessengerAvailable()` guard, `ChannelDelegate`'s included,
 since upstream's own `~InAppWebView` reaches it, or the quit crash comes
-back with the engine teardown order unchanged. Update the version above and
+back with the engine teardown order unchanged. Re-apply the never-deleted
+`GraphicsContext` too, unless upstream no longer keeps it in a static with
+a destructor. Update the version above and
 in the archive URL, and re-run the diff. Do not hand-merge — this directory
 is a copy, not a maintained fork.
 

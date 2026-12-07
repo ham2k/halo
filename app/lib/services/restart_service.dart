@@ -12,10 +12,12 @@
 // must go through the framework rather than exit(0).
 
 import 'dart:io';
-import 'dart:ui' show AppExitResponse, AppExitType;
+import 'dart:ui' show AppExitType;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show ServicesBinding;
+
+import 'error_reporting_service.dart';
 
 class RestartService {
   const RestartService();
@@ -72,46 +74,59 @@ class RestartService {
   }
 }
 
+/// The app's exit teardown (services/app_exit.dart's shutdownOnExit), which
+/// [quitThroughFramework] runs and awaits itself. Once-only, like every other
+/// way in: the framework's own request that follows finds it finished.
+Future<void> Function()? quitTeardown;
+
 /// Quits this process through the framework, forcing the exit if the framework
 /// will not do it — for a caller that has already committed to this app going
 /// away.
 ///
-/// Through the framework rather than exit(0): that path runs the app's exit
-/// hook (main.dart's shutdownOnExit), which says goodbye to the radios and
+/// The teardown runs FIRST, awaited here: it says goodbye to the radios and
 /// CLOSES THE DATABASE. Killing the process with SQLite still open leaves the
 /// closing to the VM's own teardown, where it aborts — a crash report from an
 /// app that was quitting perfectly well — and drops whatever the write queue
 /// still held, which no fixed delay here could do better than guess at.
 ///
+/// Awaiting the framework is not enough on its own. Windows answers a
+/// cancelable exit with `cancel` at once and only then asks the app
+/// (the engine's `PlatformHandler::SystemExitApplication`), so the forced exit
+/// below would end the process a moment into the goodbyes: the radios keep
+/// the sessions they hold, and the next launch reports an unclean quit.
+///
 /// Reaching the forced exit means the framework declined — an observer
 /// cancelled, the embedder has no exit channel (the platform method returns
-/// null, which reads as a cancel), or the call threw. Force it anyway: every
-/// caller here has already set something in motion that a still-running app
-/// would turn into a surprise (a relauncher polling for this pid, an installer
-/// waiting on the files this process holds). The `finally` is what guarantees
-/// that — a throwing platform channel would otherwise escape into an
-/// `unawaited` caller and leave the app up.
+/// null, which reads as a cancel), it answered before deciding, or the call
+/// threw. Force it anyway: every caller here has already set something in
+/// motion that a still-running app would turn into a surprise (a relauncher
+/// polling for this pid, an installer waiting on the files this process
+/// holds). The `finally` is what guarantees that — a throwing platform channel
+/// would otherwise escape into an `unawaited` caller and leave the app up.
 ///
-/// Console-only, and deliberately: a forced exit means the hook never ran and
-/// this process is going down with the database open after all, which is worth
-/// seeing while developing and unactionable to an operator whose app is
-/// already gone. [logTag] names the caller in that line.
-Future<void> quitThroughFramework(String logTag) async {
+/// Console-only, and deliberately: a forced exit is worth seeing while
+/// developing and unactionable to an operator whose app is already gone.
+/// [logTag] names the caller in that line.
+Future<void> quitThroughFramework(String logTag, {@visibleForTesting void Function(int code) exitProcess = exit}) async {
+  try {
+    await quitTeardown?.call();
+  } catch (e, st) {
+    // Its own guard: a teardown that throws is a defect in the quit, not a
+    // failure to ask for one, and still has to be asked for. Reported rather
+    // than printed, through ErrorPolicy like any other — guarded too, since
+    // nothing here may stand between this point and the exit.
+    try {
+      ErrorReportingService.report(e, st, context: '$logTag:teardown');
+    } catch (_) {
+      debugPrint('[$logTag] the teardown failed ($e)');
+    }
+  }
   try {
     final response = await ServicesBinding.instance.exitApplication(AppExitType.cancelable);
-    // `exit` here does NOT mean the exit happened — the platform answered and
-    // left this process running, which is indistinguishable from a refusal in
-    // every way that matters to the line below. A `cancel` is the one that says
-    // an observer (or an embedder with no exit channel, which reads the same)
-    // turned it down, and only that one skipped the hook.
-    debugPrint(
-      response == AppExitResponse.cancel
-          ? '[$logTag] the exit was refused; forcing it with the database still open'
-          : '[$logTag] the exit did not terminate this process; forcing it',
-    );
+    debugPrint('[$logTag] the framework answered ${response.name} and this process is still running; forcing the exit');
   } catch (e) {
-    debugPrint('[$logTag] the framework could not be asked to exit ($e); forcing it');
+    debugPrint('[$logTag] the exit could not be asked for ($e); forcing it');
   } finally {
-    exit(0);
+    exitProcess(0);
   }
 }

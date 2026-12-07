@@ -396,9 +396,36 @@ void main() {
     );
   });
 
+  test('the vendored Windows copy never destroys its graphics context at exit', () {
+    // Same caveat as above, for PATCH.md's "The graphics context outlives
+    // the process". Upstream's unique_ptr owner compiles and runs fine; its
+    // static destructor faults in the GPU driver during process shutdown,
+    // which only Sentry ever sees.
+    const dir = '../packages/flutter_inappwebview_windows_patched/windows/in_app_webview/';
+    String read(String name) {
+      final file = File('$dir$name');
+      if (!file.existsSync()) {
+        fail('No $dir$name, so this test cannot answer the question it exists to answer.');
+      }
+      return file.readAsStringSync();
+    }
+
+    final header = read('in_app_webview_manager.h');
+    final source = read('in_app_webview_manager.cpp');
+    expect(
+      header,
+      contains('inline static GraphicsContext* graphics_context_'),
+      reason: 'a raw, never-deleted static IS the patch; any owning holder puts the D3D11 device release back in the exit table',
+    );
+    expect(header, isNot(contains('unique_ptr<GraphicsContext>')), reason: "upstream's own unpatched owner");
+    expect(source, contains('graphics_context_ = new GraphicsContext('), reason: 'created bare, with no owner to destroy it');
+    expect(source, isNot(contains('unique_ptr<GraphicsContext>')), reason: 'an owner in the .cpp restores the exit-time destructor');
+    expect(source, isNot(contains('delete graphics_context_')), reason: 'deleting it from ~InAppWebViewManager runs during the same teardown');
+  });
+
   test('the vendored Windows copy still unregisters WebViewEnvironment on teardown', () {
     // Same "resolving to the vendored directory is not the same as the patch
-    // being in it" caveat as the other two Windows-patch tests, for the
+    // being in it" caveat as the other Windows-patch tests above, for the
     // webview_environment.cpp third of the messenger callback race patch
     // (PATCH.md's "The messenger callback race" section).
     const sourcePath =

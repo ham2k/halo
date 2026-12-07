@@ -54,6 +54,15 @@ enum QuitStage {
 
   /// drift's own close.
   databaseClose,
+
+  /// drift's close threw or ran out of its budget, and the quit went on
+  /// without it.
+  ///
+  /// Written AFTER the step rather than before it, unlike the others: what it
+  /// separates is a close that gave up from a process that was ended while
+  /// still inside [databaseClose] — a session logging out from under the app,
+  /// say — which otherwise report as the same step.
+  databaseCloseFailed,
 }
 
 /// A previous run's teardown did not finish.
@@ -89,6 +98,7 @@ class UncleanDatabaseQuit implements Exception {
     QuitStage.cat => 'UncleanDatabaseQuit: the previous quit did not finish saying goodbye to the radios',
     QuitStage.databaseDrain => 'UncleanDatabaseQuit: the previous quit did not finish draining the database',
     QuitStage.databaseClose => 'UncleanDatabaseQuit: the previous quit did not finish closing the database',
+    QuitStage.databaseCloseFailed => 'UncleanDatabaseQuit: the previous quit gave up on closing the database',
   };
 }
 

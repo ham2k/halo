@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_storage.dart' show logBusyTimeout;
 import 'error_policy.dart';
 import 'hang_watchdog.dart';
+import 'restart_service.dart' show quitTeardown;
 
 import 'error_reporting_service.dart';
 import 'unclean_quit.dart';
@@ -77,6 +78,9 @@ void shutdownOnExit(HaLoServices services) {
   }();
 
   WindowChromeService.onWindowClosing = tearDownOnce;
+  // A quit the app asks for itself (an update, a relaunch) runs it first
+  // rather than trusting the framework to: see quitThroughFramework.
+  quitTeardown = tearDownOnce;
   _shutdownLifecycle ??= AppLifecycleListener(
     onExitRequested: tearDownOnce,
     onStateChange: (state) {
@@ -250,9 +254,17 @@ Future<void> closeDatabaseOnExit(HaLoServices services) async {
   try {
     await services.db.close().timeout(_closeBudget);
   } catch (e, st) {
+    // A mark stays: a close that did not finish is exactly what the next boot
+    // has to hear about. Re-marked so it hears that the close gave up rather
+    // than that the process died inside it — FIRST, so a report that throws
+    // cannot skip it, and not through [_markStage], whose clear on a refused
+    // write would erase the `databaseClose` mark this one only refines.
+    try {
+      await markQuitStage(prefs, QuitStage.databaseCloseFailed).timeout(_markBudget);
+    } catch (markError, markStack) {
+      _reportQuietly(markError, markStack);
+    }
     ErrorReportingService.report(e, st, context: 'db:close-on-exit');
-    // The mark stays: a close that did not finish is exactly what the next
-    // boot has to hear about.
     return;
   }
   try {
