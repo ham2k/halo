@@ -501,6 +501,7 @@ class SpotBoardService extends ChangeNotifier {
           [for (final call in batch) (call: call, qso: const <String, dynamic>{})],
           operation: operationData,
           online: false,
+          purpose: 'spots',
           streakKey: _lookupStreakKey,
         );
         if (_subscribers == 0) return;
@@ -1054,6 +1055,7 @@ class SpotBoardService extends ChangeNotifier {
           [for (final entry in batch) (call: _candidateCall(entry.value), qso: entry.value)],
           operation: operation,
           online: false,
+          purpose: 'spots',
           streakKey: _lookupStreakKey,
         );
         // Released while asking: what was found describes a board nobody

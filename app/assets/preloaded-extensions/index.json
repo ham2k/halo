@@ -14,9 +14,9 @@
     },
     {
       "key": "ham2k-call-history",
-      "version": "0.2.2",
-      "file": "ham2k-call-history-0.2.2.h2kext",
-      "sha256": "6a987249e96abbb23e4ee965fb283e70e492a083783f4b4d032d77a6d0b832c5"
+      "version": "0.2.3",
+      "file": "ham2k-call-history-0.2.3.h2kext",
+      "sha256": "3f30f4f55a5a3bb20547950dd6fc98720fa00ad220a53f6367157df171e91f30"
     },
     {
       "key": "ham2k-call-notes",

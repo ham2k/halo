@@ -162,6 +162,9 @@ class _FakeExtensions extends ExtensionService {
   /// Every batch of calls looked up together, in the order asked.
   final List<List<String>> lookupBatches = [];
 
+  /// The `purpose` every batch was asked with.
+  final Set<String?> lookupPurposes = {};
+
   /// While set, a batch waits on it — a lookup still out.
   Completer<void>? lookupHold;
 
@@ -170,9 +173,11 @@ class _FakeExtensions extends ExtensionService {
     List<({String call, Map<String, dynamic> qso})> requests, {
     required Map<String, dynamic> operation,
     bool online = true,
+    String? purpose,
     required String streakKey,
   }) async {
     lookupBatches.add([for (final request in requests) request.call]);
+    lookupPurposes.add(purpose);
     await lookupHold?.future;
     if (lookupsThrow) throw StateError('the runtime could not be reached');
     return [for (final request in requests) await lookupCall(request.call, qso: request.qso, operation: operation, online: online, streakKey: streakKey)];
@@ -881,6 +886,9 @@ void main() {
         extensions.lookupHold = null;
         await pumpEventQueue();
         expect([for (final batch in extensions.lookupBatches) batch.length], [20, 20, 5]);
+        // Asked as the board, so call history sits it out: asked like any other
+        // lookup, it reads the log for every spotted call.
+        expect(extensions.lookupPurposes, {'spots'});
         expect(services.spotBoard.callInfo.keys, containsAll([for (var i = 0; i < 45; i++) 'N${i}XYZ']));
       }),
     );

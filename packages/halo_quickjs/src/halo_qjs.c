@@ -416,10 +416,9 @@ int halo_qjs_execute_pending_job(HaloQjs *h) {
   // Only at the OUTERMOST depth. A nested pump reaching an empty queue does
   // not mean a rejection is unhandled — kernel.ts calls post() inside a
   // `new Promise` executor before the caller's await attaches its handler, and
-  // the kvGet/kvSet host path re-enters _evaluate (which pumps) synchronously
-  // in between. Flushing there reported a rejection whose handler attached
-  // microseconds later: a real, reachable ERROR log for a correctly handled
-  // failure (kvSet with a non-String key does it).
+  // a host answering inside that send re-enters _evaluate (which pumps)
+  // synchronously in between. Flushing there reports a rejection whose handler
+  // attaches microseconds later: an ERROR log for a correctly handled failure.
   if (r == 0 && h->depth == 1) halo_flush_rejections(h);
   halo_leave(h);
   return r;

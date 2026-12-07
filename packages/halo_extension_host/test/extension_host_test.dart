@@ -509,6 +509,50 @@ __halo.defineExtension({
     expect(spotCalls, hasLength(1));
   });
 
+  test("a lookup's purpose reaches every source, and a request without one hands none", () async {
+    // A source sits the spots board out by its `purpose`: dropped by the
+    // orchestrator, every source would read the log for every spotted call.
+    const probe = '''
+      globalThis.__halo.defineExtension({
+        key: 'probe', name: 'probe', version: '0.0.1',
+        onActivation({ registerHook }) {
+          registerHook('lookup', { key: 'probe', hook: {
+            lookupCall: async (args) => [{ source: 'probe', notes: [{ note: 'purpose ' + (args.purpose ?? 'none') }] }],
+          } })
+        },
+      })
+    ''';
+    final host = await ExtensionHost.start(
+      kernelSource: bundleSource('kernel'),
+      extensions: [
+        bundleFor('lookups'),
+        ExtensionBundle(key: 'probe', source: probe),
+      ],
+      useIsolate: false,
+    );
+    addTearDown(host.dispose);
+    await host.activated;
+
+    Future<String> heard([String? purpose]) async {
+      final result = await host.invokeHook(
+        'lookupService',
+        key: 'core',
+        method: 'lookupCallInfo',
+        args: {
+          'callInfo': {'call': 'KI2D'},
+          'qso': {},
+          'operation': {},
+          'purpose': ?purpose,
+        },
+      );
+      final lookup = (result['lookups'] as List).cast<Map>().singleWhere((lookup) => lookup['source'] == 'probe');
+      return ((lookup['notes'] as List).single as Map)['note'] as String;
+    }
+
+    expect(await heard('spots'), 'purpose spots');
+    expect(await heard(), 'purpose none');
+  });
+
   test('call-notes extension: raw dataFile round-trip and lookup notes', () async {
     final host = await ExtensionHost.start(
       kernelSource: bundleSource('kernel'),

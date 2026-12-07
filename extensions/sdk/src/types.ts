@@ -369,13 +369,22 @@ export type LookupResult = (CallInfoLookup & { locAccuracy?: number; refs?: RefI
 /// sequential fan-out — never directly from Dart. Receives the CallInfo
 /// being decorated so far (including its `lookups` and merged `guess`), the
 /// full `qso` and `operation` it belongs to (e.g. so a POTA lookup can
-/// inspect `qso.refs`), and whether this pass should attempt network calls.
+/// inspect `qso.refs`), whether this pass should attempt network calls, and
+/// (API 33) the request's [LookupPurpose].
 export interface LookupHook {
   lookupCall(
-    args: { callInfo: AnnotatedCallInfo; qso: Record<string, JSONValue>; operation: Record<string, JSONValue> },
+    args: { callInfo: AnnotatedCallInfo; qso: Record<string, JSONValue>; operation: Record<string, JSONValue>; purpose?: LookupPurpose },
     ctx: HookContext,
   ): Promise<LookupResult>
 }
+
+/// What a lookup is for, when it is not a contact or a call someone asked
+/// about. `spots`: every call on the spots board, a few hundred at a time,
+/// for its notes, country and where the station is. A source whose answer
+/// costs a read per call and adds little to that (a contact's history) answers
+/// `[]`. Absent is every other lookup. Treat a value you do not know as
+/// absent: more may be added.
+export type LookupPurpose = "spots"
 
 /// Registered under category `recentContextLookup`. Same interface as
 /// [LookupHook], run by the same orchestrator immediately after it — but
@@ -403,6 +412,8 @@ export interface LookupServiceRequest {
   /// lookup dialog are all lookups about a call, not about a contact in
   /// progress.
   recentContext?: boolean
+  /// Handed to every source as its `purpose` (API 33).
+  purpose?: LookupPurpose
 }
 
 export interface LookupServiceResult {

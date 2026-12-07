@@ -976,10 +976,15 @@ mixin _ExtensionHookApi {
   ///
   /// No one at the keyboard waits on it, so it goes in the host's background
   /// lane ([HookCalls.inBackground]), and its timeout runs from its turn.
+  ///
+  /// [purpose] reaches every lookup source (`LookupPurpose` in the SDK):
+  /// `spots` lets a source that reads per call, such as call history, sit the
+  /// board out.
   Future<List<Map<String, dynamic>?>> lookupCalls(
     List<({String call, Map<String, dynamic> qso})> requests, {
     required Map<String, dynamic> operation,
     bool online = true,
+    String? purpose,
     required String streakKey,
   }) async {
     if (ExtensionService.stubLookups) return [for (final r in requests) r.call.length < 3 ? null : stubbedLookupResult(r.call)];
@@ -1002,6 +1007,7 @@ mixin _ExtensionHookApi {
               'operation': operation,
               'online': reachable,
               'recentContext': false,
+              'purpose': ?purpose,
             }, key: 'core'),
         ], timeout: const Duration(seconds: 8)),
       );

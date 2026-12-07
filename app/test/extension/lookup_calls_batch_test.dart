@@ -48,6 +48,22 @@ void main() {
     expect([for (final answer in answers) (answer?['guess'] as Map?)?['name']], ['Name of W1AW', null, 'Name of K1ABC']);
   });
 
+  // The board asks as `spots` so that a source reading the log per call can
+  // sit it out; a purpose lost on the way asks every source as usual.
+  test("each call's lookup carries the batch's purpose", () async {
+    final purposes = <Object?>[];
+    final host = FakeExtensionHost({
+      'lookupService:core:lookupCallInfo': (Object? args) {
+        purposes.add((args as Map)['purpose']);
+        return {'guess': <String, dynamic>{}};
+      },
+    });
+    await ExtensionServiceWithFakeHost(
+      host,
+    ).lookupCalls([(call: 'W1AW', qso: const {}), (call: 'K1ABC', qso: const {})], operation: const {}, purpose: 'spots', streakKey: 'test:lookups');
+    expect(purposes, ['spots', 'spots']);
+  });
+
   // An answer whose sources partly failed says so, for a caller that keeps
   // it: it may know less than the sources do.
   test('an answer names the lookup sources that failed', () async {

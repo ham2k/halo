@@ -189,6 +189,7 @@ mixin LookupCallsOneByOne on ExtensionService {
     List<({String call, Map<String, dynamic> qso})> requests, {
     required Map<String, dynamic> operation,
     bool online = true,
+    String? purpose,
     required String streakKey,
   }) async => [for (final request in requests) await lookupCall(request.call, qso: request.qso, operation: operation, online: online, streakKey: streakKey)];
 }

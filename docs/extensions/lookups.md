@@ -22,8 +22,9 @@ distinct spotted call, and the background queue asks once per saved contact.
 
 ```ts
 interface LookupHook {
-  lookupCall(args: { callInfo: AnnotatedCallInfo; qso; operation }, ctx): Promise<LookupResult>
+  lookupCall(args: { callInfo: AnnotatedCallInfo; qso; operation; purpose?: LookupPurpose }, ctx): Promise<LookupResult>
 }
+// LookupPurpose:     'spots'
 // AnnotatedCallInfo: CallInfo & { guess?: CallInfo, lookups?: CallInfoLookup[] }
 // LookupResult:      (CallInfoLookup & { locAccuracy?, refs?: RefInfo[], online?: boolean, largeArea?: boolean })[]
 // CallInfoLookup:    CallInfo & { source?, scope?: 'general' | 'operation' | 'qso', notes?, history? }
@@ -33,6 +34,13 @@ interface LookupHook {
 applied (`callInfo`), the guess every earlier source built (`callInfo.guess`),
 their raw answers (`callInfo.lookups`), and the whole `qso` and `operation`,
 so a program's source can read `qso.refs` for a hunted reference.
+
+`purpose` (API 33) says what the lookup is for when it is not a contact or a
+call someone asked about. `spots` is the spots board asking about every
+spotted call, a few hundred at a time, for its notes, its country and where
+the station is. If your answer costs a read per call and adds little to that,
+as a contact's history does, return `[]` for it. Treat a value you do not
+know as no `purpose` at all: more may be added.
 
 **You return** zero or more records. Each is a `CallInfo` (name, location,
 license and the rest, in the shape `@ham2k/lib-qson-tools` defines) plus:

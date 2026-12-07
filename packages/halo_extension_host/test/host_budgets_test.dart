@@ -44,6 +44,18 @@ String probeBundle(List<String> keys) =>
             fetch: async (args) => attempt(() => hostCall('fetch', args)),
             kvSet: async ({ key: k, value }) => attempt(() => hostCall('kvSet', { key: k, value })),
             kvGet: async ({ key: k }) => hostCall('kvGet', { key: k }),
+            kvLoops: async ({ loops, count }) => {
+              let deepest = 0
+              await Promise.all(
+                Array.from({ length: loops }, async () => {
+                  for (let i = 0; i < count; i++) {
+                    await hostCall('kvGet', { key: 'k' })
+                    deepest = Math.max(deepest, new Error().stack.split('\\n').filter((frame) => frame.includes(' at ')).length)
+                  }
+                }),
+              )
+              return deepest
+            },
             kvFill: async ({ prefix, count, value }) => {
               for (let i = 0; i < count; i++) {
                 const outcome = await attempt(() => hostCall('kvSet', { key: prefix + i, value }))
@@ -179,6 +191,31 @@ void main() {
 
       app.gate.complete();
       await Future.wait([...held, own]);
+    });
+
+    test('a batch fanning one hook out never runs its bundle out of calls', () async {
+      // The spot board looks up a batch of calls through one hook, and each
+      // lookup asks the app for call history: run all at once, a batch of
+      // forty has the bundle's thirty-third and later calls refused.
+      final app = hangingApp();
+      final host = await hostWith(onHostCall: app.handler);
+      final batch = host.invokeHookBatch([
+        for (var i = 0; i < 40; i++) (category: 'bench', key: 'probe', method: 'hang', args: null),
+      ], timeout: const Duration(seconds: 20));
+      await until(() => app.holding() > 0, reason: 'the batch to reach the app');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(app.holding(), lessThan(kMaxHostCallsPending ~/ 2), reason: 'one hook in a batch runs a few calls at a time, leaving the bundle room');
+
+      app.gate.complete();
+      expect([for (final entry in await batch) entry['value']], everyElement('done'));
+    });
+
+    test('calls answered at once never nest in the engine', () async {
+      // A `kvGet` is answered without waiting on the app. Delivered inside the
+      // kernel's send, its answer's pump runs the other loops' calls there,
+      // one engine frame deeper each, until the engine's stack overflows.
+      final host = await hostWith();
+      expect(await call(host, 'kvLoops', args: {'loops': 40, 'count': 20}), 1, reason: 'each loop resumes with nothing but its own frame beneath it');
     });
 
     test("a hook's log read draws on its bundle's calls", () async {

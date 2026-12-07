@@ -547,10 +547,13 @@ class ExtensionHost {
   }
 
   /// Runs several single-hook calls in ONE crossing, each routed and run
-  /// exactly as [invokeHook] would run it, all of them concurrently. Returns
-  /// one entry per call, in call order: `{ok: true, value}` or
-  /// `{ok: false, error}` — one call throwing, having no hook (`noHandler:
-  /// true`), or answering what JSON cannot carry never costs the others.
+  /// exactly as [invokeHook] would run it, all of them concurrently — save
+  /// that the kernel runs at most eight calls to any one hook at a time, so a
+  /// batch fanning one hook out cannot run its bundle out of host calls
+  /// ([kMaxHostCallsPending]). Returns one entry per call, in call order:
+  /// `{ok: true, value}` or `{ok: false, error}` — one call throwing, having
+  /// no hook (`noHandler: true`), or answering what JSON cannot carry never
+  /// costs the others.
   ///
   /// For a list of independent calls that would otherwise cross one at a time
   /// — every reference an import brings, every search result's link. The

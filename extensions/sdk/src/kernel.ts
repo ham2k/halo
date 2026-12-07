@@ -260,6 +260,17 @@ const logCopies = createLogCopies({
   whole: async (operationUuid, extensionKey) =>
     (await dispatchHostCall("getQsos", { operationUuid }, extensionKey ?? null)) as Record<string, unknown>[] | null,
 })
+/// How many of one batch's calls to the same hook (`category` + `key`) run at
+/// once. A batch fans one hook out over many items, and every call it runs can
+/// make host calls of its own under one bundle's budget (`kMaxHostCallsPending`
+/// in halo_extension_host's host_budgets.dart): all at once, a batch of a few
+/// dozen, each asking the app once or twice, runs that bundle out and has its
+/// calls refused. Eight is the fetches a bundle may have in flight
+/// (`kMaxFetchesInFlight`), so a batch of references fetched online still uses
+/// every slot it has. Calls to different hooks still all run at once — an
+/// activity search's sources are separate bundles, each waiting on the network.
+const BATCH_CALLS_PER_TARGET = 8
+
 const pendingHostCalls = new Map<number, PendingHostCall>()
 let nextHostCallId = 1
 
@@ -1601,8 +1612,9 @@ const kernelEntries = {
 
   /// Several single-hook calls in one crossing: each `{category, key, method,
   /// args}` is routed and run exactly as `invokeHook` would run it, all of
-  /// them concurrently, and the result is one `{key, ok, value|error}` entry
-  /// per call, in call order, `key` being the call's index. One call failing
+  /// them concurrently save that one hook runs at most
+  /// [BATCH_CALLS_PER_TARGET] at a time, and the result is one `{key, ok,
+  /// value|error}` entry per call, in call order, `key` being the call's index. One call failing
   /// is that entry's `ok: false`, never the batch's; one that nothing registers
   /// also carries `noHandler: true`.
   ///
@@ -1615,21 +1627,39 @@ const kernelEntries = {
       try {
         const calls = JSON.parse(callsJson) as { category: HookCategoryName; key?: string | null; method: string; args?: unknown; error?: string }[]
         if (wantsPartials) post({ type: "partial", id, keys: calls.map((_, i) => String(i)) })
-        const entries = await Promise.all(
-          calls.map(async (call, i) => {
-            let entry: SettledEntry
-            try {
-              // A call the host could not encode arrives carrying why, and fails alone.
-              if (call.error) throw new Error(call.error)
-              const value = await runHook(call.category, call.key ?? null, call.method, call.args ?? {})
-              entry = { key: String(i), ok: true, value: (value instanceof WrittenAnswer ? JSON.parse(value.json) : value) ?? null }
-            } catch (e) {
-              entry = { key: String(i), ok: false, error: describeError(e), ...(e instanceof NoHandlerError ? { noHandler: true } : {}) }
-            }
-            if (wantsPartials) postPartial(id, entry)
-            return entry
-          }),
-        )
+        const entries: SettledEntry[] = new Array(calls.length)
+        const run = async (i: number) => {
+          const call = calls[i]
+          let entry: SettledEntry
+          try {
+            // A call the host could not encode arrives carrying why, and fails alone.
+            if (call.error) throw new Error(call.error)
+            const value = await runHook(call.category, call.key ?? null, call.method, call.args ?? {})
+            entry = { key: String(i), ok: true, value: (value instanceof WrittenAnswer ? JSON.parse(value.json) : value) ?? null }
+          } catch (e) {
+            entry = { key: String(i), ok: false, error: describeError(e), ...(e instanceof NoHandlerError ? { noHandler: true } : {}) }
+          }
+          if (wantsPartials) postPartial(id, entry)
+          entries[i] = entry
+        }
+        const queues = new Map<string, number[]>()
+        calls.forEach((call, i) => {
+          const target = `${call.category}\u0000${call.key ?? ""}`
+          const queue = queues.get(target)
+          if (queue) queue.push(i)
+          else queues.set(target, [i])
+        })
+        const workers: Promise<void>[] = []
+        for (const queue of queues.values()) {
+          for (let w = 0; w < Math.min(BATCH_CALLS_PER_TARGET, queue.length); w++) {
+            workers.push(
+              (async () => {
+                for (let i = queue.shift(); i !== undefined; i = queue.shift()) await run(i)
+              })(),
+            )
+          }
+        }
+        await Promise.all(workers)
         postEntries(id, entries, startedAt)
       } catch (e) {
         post({ type: "result", id, ok: false, error: describeError(e), jsMillis: realNow() - startedAt })

@@ -615,6 +615,14 @@ class _HostCore {
     }
     if (admitted) _releaseHostCall(slot);
 
+    // Never answered inside the engine call that asked. A call settled without
+    // an await (a refusal, `kvGet`, `secret`) reaches here while the kernel's
+    // `sendMessage` is still on the stack, and the answer's pump would run
+    // every job already queued there — other hooks' next host calls, each
+    // answered the same way one frame deeper — until a batch of them
+    // overflows the engine's stack.
+    await Future<void>.value();
+
     // Encode before deciding the response: if the app's handler returned
     // something JSON can't encode (a DateTime, a plain object), that must
     // become an ok:false response — never an undelivered one, which leaks
