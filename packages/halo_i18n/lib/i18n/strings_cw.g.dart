@@ -70,6 +70,7 @@ class TranslationsCw extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$updates$cw updates = _Translations$updates$cw._(_root);
 	@override late final _Translations$extensionService$cw extensionService = _Translations$extensionService$cw._(_root);
 	@override late final _Translations$gpsFollower$cw gpsFollower = _Translations$gpsFollower$cw._(_root);
+	@override late final _Translations$operationSetupAction$cw operationSetupAction = _Translations$operationSetupAction$cw._(_root);
 	@override late final _Translations$operationLocationScreen$cw operationLocationScreen = _Translations$operationLocationScreen$cw._(_root);
 	@override late final _Translations$versionLabel$cw versionLabel = _Translations$versionLabel$cw._(_root);
 	@override late final _Translations$notices$cw notices = _Translations$notices$cw._(_root);
@@ -1251,6 +1252,23 @@ class _Translations$gpsFollower$cw extends Translations$gpsFollower$en {
 	// Translations
 	@override String get noPermissionTitle => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·· ··· / ·——· ·— ··— ··· · —··';
 	@override String get noPermission => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·—·· ——— —·—· ·— — ·· ——— —· / —·—· ·— —· —· ——— — / —··· · / —·· · — · ·—· —— ·· —· · —·· ·—·—·— / ·— ·—·· ·—·· ——— ·—— / ·—·· ——— —·—· ·— — ·· ——— —· / ·— —·—· —·—· · ··· ··· / — ——— / —·— · · ·——· / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· ·————· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·—·· ·· ···— · ·—·—·—';
+}
+
+// Path: operationSetupAction
+class _Translations$operationSetupAction$cw extends Translations$operationSetupAction$en {
+	_Translations$operationSetupAction$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String invalidField({required Object field}) => '— ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ··— ·——· —·· ·— — · / ···· ·— ··· / ·— —· / ·· —· ···— ·— ·—·· ·· —·· / ···— ·— ·—·· ··— · / ··—· ——— ·—· / ${field} ·—·—·—';
+	@override String invalidRefEntry({required Object index}) => '·— —·—· — ·· ···— ·— — ·· ——— —· / ·—· · ··—· · ·—· · —· —·—· · / ${index} / —· · · —·· ··· / ·— / ·——· ·—· ——— ——· ·—· ·— —— / —·— · —·—— / ·— —· —·· / ·— / ·—· · ··—· · ·—· · —· —·—· · / —·—· ——— —·· · ·—·—·—';
+	@override String invalidReference({required Object reference}) => '${reference} / ·· ··· / —· ——— — / ·— / ···— ·— ·—·· ·· —·· / ·— —·—· — ·· ···— ·— — ·· ——— —· / ·—· · ··—· · ·—· · —· —·—· · ·—·—·—';
+	@override String unavailableReference({required Object reference}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ···— ·— ·—·· ·· —·· ·— — · / ${reference} ·—·—·— / —·—· ···· · —·—· —·— / — ···· ·— — / ·· — ··· / ·— —·—· — ·· ···— ·· — —·—— / ·· ··· / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · ·—·—·—';
+	@override String conflictingReference({required Object reference, required Object existing}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·— —·· —·· / ${reference} ·—·—·— / — ···· ·· ··· / ·— —·—· — ·· ···— ·· — —·—— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ··· / ·—· · ··—· · ·—· · —· —·—· · / ${existing} ·—·—·—';
+	@override String get invalidLocation => '·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—·· ——— —·—· ·— — ·· ——— —· / —· · · —·· ··· / · ·· — ···· · ·—· / ·— / ——· ·—· ·· —·· / ·—·· ——— —·—· ·— — ——— ·—· / ——— ·—· / ·— / ·—·· ·— — ·· — ··— —·· · / ·— —· —·· / ·—·· ——— —· ——· ·· — ··— —·· · ·—·—·—';
+	@override String invalidGrid({required Object grid}) => '·—··—· ${grid} ·—··—· / ·· ··· / —· ——— — / ·— / ···— ·— ·—·· ·· —·· / ——· ·—· ·· —·· / ·—·· ——— —·—· ·— — ——— ·—· ·—·—·—';
+	@override String get invalidCoordinates => '— ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ··— ·——· —·· ·— — · / —· · · —·· ··· / ·— / ···— ·— ·—·· ·· —·· / ·—·· ·— — ·· — ··— —·· · / ·— —· —·· / ·—·· ——— —· ——· ·· — ··— —·· · ·—·—·—';
 }
 
 // Path: operationLocationScreen
@@ -9094,6 +9112,14 @@ extension on TranslationsCw {
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} / ——· ——— — / ··· — ··— —·—· —·— / ·· —· / ·— / — ·· —— · ·—· ·—·—·— / ·· — ··· / — ·· —— · ·—· ··· / ·— ·—· · / ··· — ——— ·——· ·——· · —·· / ··— —· — ·· ·—·· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·—· · ··· — ·— ·—· — ·—·—·—',
 			'gpsFollower.noPermissionTitle' => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·· ··· / ·——· ·— ··— ··· · —··',
 			'gpsFollower.noPermission' => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·—·· ——— —·—· ·— — ·· ——— —· / —·—· ·— —· —· ——— — / —··· · / —·· · — · ·—· —— ·· —· · —·· ·—·—·— / ·— ·—·· ·—·· ——— ·—— / ·—·· ——— —·—· ·— — ·· ——— —· / ·— —·—· —·—· · ··· ··· / — ——— / —·— · · ·——· / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· ·————· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·—·· ·· ···— · ·—·—·—',
+			'operationSetupAction.invalidField' => ({required Object field}) => '— ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ··— ·——· —·· ·— — · / ···· ·— ··· / ·— —· / ·· —· ···— ·— ·—·· ·· —·· / ···— ·— ·—·· ··— · / ··—· ——— ·—· / ${field} ·—·—·—',
+			'operationSetupAction.invalidRefEntry' => ({required Object index}) => '·— —·—· — ·· ···— ·— — ·· ——— —· / ·—· · ··—· · ·—· · —· —·—· · / ${index} / —· · · —·· ··· / ·— / ·——· ·—· ——— ——· ·—· ·— —— / —·— · —·—— / ·— —· —·· / ·— / ·—· · ··—· · ·—· · —· —·—· · / —·—· ——— —·· · ·—·—·—',
+			'operationSetupAction.invalidReference' => ({required Object reference}) => '${reference} / ·· ··· / —· ——— — / ·— / ···— ·— ·—·· ·· —·· / ·— —·—· — ·· ···— ·— — ·· ——— —· / ·—· · ··—· · ·—· · —· —·—· · ·—·—·—',
+			'operationSetupAction.unavailableReference' => ({required Object reference}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ···— ·— ·—·· ·· —·· ·— — · / ${reference} ·—·—·— / —·—· ···· · —·—· —·— / — ···· ·— — / ·· — ··· / ·— —·—· — ·· ···— ·· — —·—— / ·· ··· / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · ·—·—·—',
+			'operationSetupAction.conflictingReference' => ({required Object reference, required Object existing}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·— —·· —·· / ${reference} ·—·—·— / — ···· ·· ··· / ·— —·—· — ·· ···— ·· — —·—— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ··· / ·—· · ··—· · ·—· · —· —·—· · / ${existing} ·—·—·—',
+			'operationSetupAction.invalidLocation' => '·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—·· ——— —·—· ·— — ·· ——— —· / —· · · —·· ··· / · ·· — ···· · ·—· / ·— / ——· ·—· ·· —·· / ·—·· ——— —·—· ·— — ——— ·—· / ——— ·—· / ·— / ·—·· ·— — ·· — ··— —·· · / ·— —· —·· / ·—·· ——— —· ——· ·· — ··— —·· · ·—·—·—',
+			'operationSetupAction.invalidGrid' => ({required Object grid}) => '·—··—· ${grid} ·—··—· / ·· ··· / —· ——— — / ·— / ···— ·— ·—·· ·· —·· / ——· ·—· ·· —·· / ·—·· ——— —·—· ·— — ——— ·—· ·—·—·—',
+			'operationSetupAction.invalidCoordinates' => '— ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ··— ·——· —·· ·— — · / —· · · —·· ··· / ·— / ···— ·— ·—·· ·· —·· / ·—·· ·— — ·· — ··— —·· · / ·— —· —·· / ·—·· ——— —· ——· ·· — ··— —·· · ·—·—·—',
 			'operationLocationScreen.title' => '——— ·——· · ·—· ·— — ·· ——— —· / ·—·· ——— —·—· ·— — ·· ——— —·',
 			'operationLocationScreen.selectedLocation' => '··· · ·—·· · —·—· — · —·· / ·—·· ——— —·—· ·— — ·· ——— —·',
 			'operationLocationScreen.gridSquare' => '—— ·— ·· —·· · —· ···· · ·— —·· / ——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· · / ·—·· ——— —·—· ·— — ——— ·—·',
