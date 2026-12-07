@@ -12,11 +12,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:ham2k_logger/services/edition_keychain.dart' show MacKeychainMove;
 import 'package:ham2k_logger/services/extensions/extension_force_disable.dart' show ExtensionForceDisable;
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/extensions/bundle_storage_io.dart';
@@ -729,6 +731,26 @@ void main() {
     const keychain = FlutterSecureStorage();
     List<int> twin(String key) => rebuilt((m) => {...m, 'key': key, 'name': key});
 
+    /// Leaves the macOS keychain move pending, as a launch does whose silent
+    /// read under the shared name failed — here a listing the runner cannot
+    /// answer.
+    Future<void> pendingKeychainMove() async {
+      const runner = MethodChannel('ham2k/keychain');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(runner, (_) async => throw MissingPluginException());
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(runner, null);
+        MacKeychainMove.reset();
+      });
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        await MacKeychainMove.start(await SharedPreferences.getInstance());
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+      expect(MacKeychainMove.pending, isTrue);
+    }
+
     test("go when its twin is uninstalled, and the next install of the twin carries nothing back", () async {
       useInMemoryKeychain();
       final (extensions, _, store) = await setup({});
@@ -797,6 +819,39 @@ void main() {
       await extensions.forgetRetiredSecrets();
       expect(await keychain.read(key: 'account_creds_pota'), isNull);
       expect(settings.extensionRetiredSecretsForgotten, contains('pota'));
+    });
+
+    test('stay while the macOS keychain move is pending', () async {
+      // Pending, every read and delete goes to the name all the editions
+      // share, where the built-in's login may be another edition's: deleting
+      // it would sign that edition out, and macOS refuses it anyway
+      // (errSecInvalidOwnerEdit). Recorded done then, it is never tried again
+      // under the edition's own name.
+      useInMemoryKeychain();
+      final (extensions, settings, _) = await setup({
+        'extensionPreloaded': {'ham2k-pota': '1.0.0'},
+      });
+      await keychain.write(key: 'account_creds_pota', value: jsonEncode({'username': 'n0dev'}));
+      await pendingKeychainMove();
+
+      await extensions.forgetRetiredSecrets();
+      expect(await keychain.read(key: 'account_creds_pota'), isNotNull);
+      expect(settings.extensionRetiredSecretsForgotten, isNot(contains('pota')));
+    });
+
+    test('stay when its twin is uninstalled while the macOS keychain move is pending', () async {
+      // The uninstall reaches the built-in's items whatever the sweep
+      // recorded, so it needs the sweep's guard of its own.
+      useInMemoryKeychain();
+      final (extensions, settings, store) = await setup({});
+      await keychain.write(key: 'account_creds_qrz', value: jsonEncode({'username': 'n0dev'}));
+      await extensions.installBundle(await fromCatalog(store, twin('ham2k-qrz'), '1.2.3'));
+      await pendingKeychainMove();
+
+      await extensions.uninstallExtension('ham2k-qrz');
+      expect(await keychain.read(key: 'account_creds_ham2k-qrz'), isNull, reason: "the twin's own are this install's to remove");
+      expect(await keychain.read(key: 'account_creds_qrz'), isNotNull);
+      expect(settings.extensionRetiredSecretsForgotten, isNot(contains('qrz')));
     });
 
     test('are tried again next launch when the keychain would not let them go', () async {

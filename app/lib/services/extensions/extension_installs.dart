@@ -391,9 +391,14 @@ mixin _ExtensionInstalls {
   /// Removes [key]'s keychain items, and those of the retired built-in it
   /// took over from (`ham2k-qrz`'s `qrz`): left behind, a later install of
   /// [key] from the catalog would carry them back. The built-in's are tried
-  /// whatever the boot sweep recorded.
+  /// whatever the boot sweep recorded — but not while a macOS keychain move
+  /// is pending, for the reason [forgetRetiredSecrets] gives. They are left
+  /// to its sweep after the move, on its conditions: a twin still to be
+  /// fetched keeps them, and the adoption that fetches it carries them back,
+  /// as a reinstall does before the move.
   Future<void> _forgetSecrets(String key) async {
     await _forgetKeychainItems(key);
+    if (MacKeychainMove.pending) return;
     if (predecessorBuiltInKey(key) case final builtIn?) {
       if (await _forgetKeychainItems(builtIn)) await _recordRetiredSecretsForgotten({builtIn});
     }
@@ -442,9 +447,16 @@ mixin _ExtensionInstalls {
   /// twin, leaves them where they are. A built-in is recorded only once its
   /// items are known to be gone, and tried again next launch otherwise. Its
   /// plain settings stay.
+  ///
+  /// Not while a macOS keychain move is pending ([MacKeychainMove]): the
+  /// items are then under the name every edition shares, and the ones found
+  /// there may be another edition's — still in use by it, and refused to this
+  /// one anyway (errSecInvalidOwnerEdit). The first catch-up after the move
+  /// sweeps; until the move completes, a fresh install of a twin carries
+  /// them over.
   Future<void> forgetRetiredSecrets() async {
     final currentSettings = settings;
-    if (currentSettings == null) return;
+    if (currentSettings == null || MacKeychainMove.pending) return;
     final installed = {
       for (final info in availableExtensions)
         if (info.isInstalled) info.key,

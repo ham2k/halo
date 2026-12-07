@@ -153,7 +153,15 @@ key is recorded once its items are known to be gone
 (`extensionRetiredSecretsForgotten`), and tried again next launch
 otherwise; nothing writes a retired key again. An uninstall of a twin
 removes its built-in's too, whatever the record says, so a later install of
-it carries nothing back. Their plain settings stay.
+it carries nothing back. Their plain settings stay. On macOS, neither the
+catch-up nor an uninstall removes a built-in's items while the keychain
+move is pending (`MacKeychainMove`):
+the items are then under the name every edition shares, where a built-in's
+may be another edition's, which macOS will not let this one delete. The
+first catch-up after the move removes them, on the catch-up's own
+conditions — so one whose twin is still to be fetched stays, and comes
+back with it; until the move completes, a fresh install of a twin carries
+them over.
 
 **A twin that will not run.** A bundle the engine will not evaluate takes
 the whole runtime with it, so the catch-up puts that one aside (the boot

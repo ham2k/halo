@@ -29,9 +29,12 @@ String get editionMacKeychainService => switch (kEdition) {
 };
 
 /// The macOS service every edition shares, where an install that ran before
-/// [editionMacKeychainService] existed has its secrets. Only
-/// [MacKeychainMove] reads it, and nothing deletes from it: another edition
-/// may still be using what is there.
+/// [editionMacKeychainService] existed has its secrets. Once the move is done
+/// only [MacKeychainMove] reads it, and nothing deletes from it: another
+/// edition may still be using what is there. While the move is pending this
+/// install reads, writes and deletes there as its own name, so removing a
+/// retired built-in's items, which may be another edition's, waits for the
+/// move (`ExtensionService.forgetRetiredSecrets`).
 const sharedMacKeychainService = 'Ham2K Logger';
 
 /// The macOS service this launch reads and writes: the edition's own once the
