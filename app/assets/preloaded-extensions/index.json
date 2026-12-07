@@ -26,9 +26,9 @@
     },
     {
       "key": "ham2k-custom",
-      "version": "0.2.5",
-      "file": "ham2k-custom-0.2.5.h2kext",
-      "sha256": "5bae50d2832e0ee52fc632e3ac4fb95d292959569cf1dc4a35941a9110952a9c"
+      "version": "0.2.6",
+      "file": "ham2k-custom-0.2.6.h2kext",
+      "sha256": "9003dc2c9c10574483124569c9b295d5e0ff2b4e26947c01537c5b471841f577"
     },
     {
       "key": "ham2k-dxcc",
@@ -44,9 +44,9 @@
     },
     {
       "key": "ham2k-pota",
-      "version": "0.2.20",
-      "file": "ham2k-pota-0.2.20.h2kext",
-      "sha256": "d11f0544524a95cc0d30a204a312063eefbebc3397dc8535c47af9dec59e3604"
+      "version": "0.2.21",
+      "file": "ham2k-pota-0.2.21.h2kext",
+      "sha256": "ae3bea57eff94459133917b9ba2ad8516b4efdad5009370f544f08678d32b558"
     },
     {
       "key": "ham2k-qrz",
@@ -62,9 +62,9 @@
     },
     {
       "key": "ham2k-sota",
-      "version": "0.3.0",
-      "file": "ham2k-sota-0.3.0.h2kext",
-      "sha256": "d671921803dd777571f5b06c40894b4256cacb24d679fe2701a0cf403824244a"
+      "version": "0.3.1",
+      "file": "ham2k-sota-0.3.1.h2kext",
+      "sha256": "2748a8cc9276e8acfdc0c2a18bd6e2687ca1ab578fecb25cd34b7789732dba53"
     },
     {
       "key": "ham2k-spot-history",
@@ -74,15 +74,15 @@
     },
     {
       "key": "ham2k-was",
-      "version": "0.1.1",
-      "file": "ham2k-was-0.1.1.h2kext",
-      "sha256": "5615e9c71ff71c48e47a7881cca49b718185d4fac4102d668a9f5329e8ae60c7"
+      "version": "0.1.2",
+      "file": "ham2k-was-0.1.2.h2kext",
+      "sha256": "e8d3e395030f75750963bd8b7051633c021396022f29baf18703c135d0ff83b4"
     },
     {
       "key": "ham2k-wwff",
-      "version": "0.2.11",
-      "file": "ham2k-wwff-0.2.11.h2kext",
-      "sha256": "42494dca2c839fb828f3723027ddef0b60515d1e477540609b8441108c112609"
+      "version": "0.2.12",
+      "file": "ham2k-wwff-0.2.12.h2kext",
+      "sha256": "617f9c94ca256905edbf03e34a97ece00cf768c0297bb2d8c92c6fa13d2e92ee"
     }
   ]
 }
