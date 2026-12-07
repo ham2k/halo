@@ -334,7 +334,11 @@ class OperationsRepository {
     final existing = await db.transaction(() async {
       final existing = await get(operation.uuid);
       if (existing != null && !lifecycleOnly) {
-        for (final key in _lifecycleKeys) {
+        // `sharing` with them: only the owner's sharing actions write it
+        // (`OwnerSharing`, shared-operations.md §4.2), and they save as
+        // bookkeeping. A screen's copy read before a sharing started would
+        // otherwise end it here, and on every device the record reaches.
+        for (final key in [..._lifecycleKeys, 'sharing']) {
           if (existing.data.containsKey(key)) {
             data[key] = existing.data[key];
           } else {

@@ -44,13 +44,14 @@ class _Device {
   final ephemeral = <PeerMessage>[];
   final states = <PeerSessionState>[];
 
-  PeerSession session(PeerLink link, String? sharing) => PeerSession(
+  PeerSession session(PeerLink link, String? sharing, {PeerShare? share}) => PeerSession(
     link: link,
     localDeviceId: deviceId,
     localDeviceName: deviceId,
     localAccountTag: accountTag,
     localDeviceTag: db.recordMaker!()!.deviceTag,
     sharedOperationUuid: sharing,
+    share: share,
     outbox: outbox,
     cursors: cursors,
     trust: trust,
@@ -336,6 +337,43 @@ void main() {
       expect(await intake(laptop, 'never-held', _ownerAccount), isNull);
       expect(await intake(phone, held, _ownerAccount), isNull, reason: 'two accounts: membership is the consent step');
       expect(await intake(laptop, held, _ownerAccount, confirmed: false), isNull, reason: 'paired, not merely met');
+    });
+  });
+
+  group('the join code on the air', () {
+    // It crosses before any confirmation (§5.2): a stranger's device reads it
+    // to ask to join, and a rotation reaches a BLE-only peer, which hears a
+    // hello once, by the sharing message alone.
+    test("a stranger's hello and sharing messages carry it, and the session keeps the latest", () async {
+      final (session, links) = await handDriven(owner, deviceTag: _otherDevice, accountTag: _strangerAccount);
+      expect(session.peerShare, isNull);
+      final changes = owner.states.length;
+
+      final share = PeerShare(operationUuid: op, code: 'K7Q2XM', title: 'Park', call: 'K1HQ');
+      links.b.send(PeerMessage.sharing(op, share: share).encode());
+      await settle();
+      expect(session.peerShare, share);
+      expect(owner.states.length, greaterThan(changes), reason: 'the app hears of it');
+
+      links.b.send(PeerMessage.sharing(op).encode());
+      await settle();
+      expect(session.peerShare, isNull, reason: 'a code no longer on the air is gone');
+    });
+
+    test('this side says it in its hello, and a new code in a sharing message on the same operation', () async {
+      final links = MemoryLinkPair();
+      links.b.inbound.listen((_) {});
+      const first = PeerShare(operationUuid: 'x', code: 'AAAAAA');
+      final session = owner.session(links.a, 'x', share: first);
+      await session.start();
+      await settle();
+      expect(links.a.sent.first.share, first);
+
+      const second = PeerShare(operationUuid: 'x', code: 'BBBBBB');
+      await session.setSharing('x', share: second);
+      await settle();
+      final sharing = links.a.sent.where((m) => m.type == PeerMessageType.sharing).single;
+      expect((sharing.operationUuid, sharing.share), ('x', second));
     });
   });
 

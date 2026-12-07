@@ -177,6 +177,7 @@ class PeerSession {
     required this.operations,
     required this.qsos,
     String? sharedOperationUuid,
+    PeerShare? share,
     this.localAccountTag,
     this.localDeviceTag,
     this.localCall,
@@ -188,6 +189,7 @@ class PeerSession {
     this.onEstablished,
     this.log,
   }) : _localSharing = sharedOperationUuid,
+       _localShare = share,
        admission = admission ?? PeerAdmission(operations.db);
 
   PeerSessionState _state = PeerSessionState.handshaking;
@@ -208,6 +210,16 @@ class PeerSession {
   /// only ever arrive under the name its owner gives it.
   String? _localSharing;
   String? _peerSharing;
+
+  /// The join code this side puts on the air for [_localSharing], and the
+  /// one the peer last put on the air for its own (shared-operations.md
+  /// §5.2). Each crosses before any confirmation: it is what lets a
+  /// stranger's device ask to join.
+  PeerShare? _localShare;
+  PeerShare? _peerShare;
+
+  /// The join code the peer has on the air, or null.
+  PeerShare? get peerShare => _peerShare;
 
   bool _localTrusts = false;
   bool _peerTrustsUs = false;
@@ -280,6 +292,7 @@ class PeerSession {
         deviceId: localDeviceId,
         deviceName: localDeviceName,
         operationUuid: _localSharing,
+        share: _localShare,
         accountTag: localAccountTag,
         deviceTag: localDeviceTag,
         call: localCall,
@@ -332,12 +345,18 @@ class PeerSession {
     await _finish(PeerSessionState.refused);
   }
 
-  /// This side's shared operation changed — to another one, or to none.
-  /// Announces it and re-evaluates the sync, all without touching the link:
-  /// the session belongs to the DEVICE, and surviving an operation switch is
-  /// the point of it.
-  Future<void> setSharing(String? operationUuid) async {
-    if (_localSharing == operationUuid || _closed) return;
+  /// This side's shared operation changed — to another one, or to none — or
+  /// the join code it puts on the air for it did. Announces it and
+  /// re-evaluates the sync, all without touching the link: the session
+  /// belongs to the DEVICE, and surviving an operation switch is the point
+  /// of it.
+  Future<void> setSharing(String? operationUuid, {PeerShare? share}) async {
+    if (_closed || (_localSharing == operationUuid && _localShare == share)) return;
+    _localShare = share;
+    if (_localSharing == operationUuid) {
+      _send(PeerMessage.sharing(operationUuid, share: share));
+      return;
+    }
     _localSharing = operationUuid;
     // Whatever was being served is over: the peer re-requests on hearing the
     // change below, and until it does, a stale [_serveBusy] left over from an
@@ -345,7 +364,7 @@ class PeerSession {
     // returns to the same operation.
     _servingOperation = null;
     _serveBusy = false;
-    _send(PeerMessage.sharing(operationUuid));
+    _send(PeerMessage.sharing(operationUuid, share: share));
     await _enqueue(_syncStateChanged);
   }
 
@@ -433,6 +452,7 @@ class PeerSession {
         await _finish(PeerSessionState.refused);
       case PeerMessageType.sharing:
         _peerSharing = message.operationUuid;
+        _setPeerShare(message.share);
         await _syncStateChanged();
       case PeerMessageType.catchUp:
         await _onCatchUp(message);
@@ -449,6 +469,7 @@ class PeerSession {
     if (_peer != null) return; // a second hello changes nothing
     _peer = hello;
     _peerSharing = hello.operationUuid;
+    _setPeerShare(hello.share);
 
     if (hello.protocolVersion != peerProtocolVersion) {
       return _refuse(PeerRefusal.protocolVersion);
@@ -497,6 +518,12 @@ class PeerSession {
       _receiveBusy = false;
     }
     await _syncStateChanged();
+  }
+
+  void _setPeerShare(PeerShare? share) {
+    if (share == _peerShare) return;
+    _peerShare = share;
+    onChanged?.call(this);
   }
 
   Future<void> _declareTrust() async {

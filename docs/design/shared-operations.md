@@ -686,6 +686,7 @@ per operation this device holds a sharing role in:
 | `state` | `shared` or `ended` |
 | `ownerTag`, `ownerCall` | from `sharing` |
 | `code` | on the owner's and managers' devices only |
+| `pendingSharing` | on the owner's devices, the start or rotation made here that LoFi has not taken yet, and its `at` |
 | `learnedFrom` | `lofi` or `peer`, and for `peer`, since when LoFi has not known the operation (§6.3) |
 | `copy` | `null`, `eligible`, `taken`, `declined` |
 
@@ -1133,7 +1134,8 @@ effect at once over peer links (§6.6) and goes up to LoFi when it can
 The operation's **Tools** menu has **Share operation…** on the owner's
 devices, while the operation is private and the device is signed in to an
 account, with internet or without. Choosing it starts the sharing on this
-device (§3) and opens the Sharing panel. While the operation is shared, the
+device (§3) and opens the Sharing panel. Until the panel exists, a dialog
+shows the code, with **New code**. While the operation is shared, the
 same item reads **Sharing…** and opens the panel, on the owner's devices and
 on a manager's. A viewer, logger or editor does not see it. An operation
 whose sharing ended shows neither, since it cannot be shared again.

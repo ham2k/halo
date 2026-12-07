@@ -370,6 +370,11 @@ class SharedOperations extends Table {
   TextColumn get ownerCall => text().nullable()();
   TextColumn get code => text().nullable()();
 
+  /// On the owner's devices, the sharing change made here that LoFi has not
+  /// taken yet, as JSON: `{"call": "start" | "rotate", "at": millis}`, the
+  /// code being [code]. Null once LoFi holds it.
+  TextColumn get pendingSharing => text().nullable()();
+
   /// `lofi` or `peer`.
   TextColumn get learnedFrom => text()();
   IntColumn get unknownToLofiSinceMillis => integer().nullable()();
@@ -611,7 +616,7 @@ class HaLoDatabase extends _$HaLoDatabase {
   RecordMaker? Function()? recordMaker;
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
@@ -756,6 +761,10 @@ class HaLoDatabase extends _$HaLoDatabase {
         // Below v21 the table was created above with it.
         if (from >= 21 && from < 25) {
           await m.addColumn(importFiles, importFiles.operation);
+        }
+        // Below v23 the table was created above with it.
+        if (from >= 23 && from < 26) {
+          await m.addColumn(sharedOperations, sharedOperations.pendingSharing);
         }
       });
     },

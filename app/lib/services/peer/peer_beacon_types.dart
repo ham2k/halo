@@ -6,6 +6,7 @@
 // the tests and any UI can name these types without pulling in `dart:io`.
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:halo_core/halo_core.dart' show PeerShare;
 
 /// One device announcing "I am here, dial me at this port" — plus which
 /// operation it is sharing, if any. Deliberately tiny: a beacon goes out
@@ -37,6 +38,11 @@ class PeerBeacon {
   /// Where to dial it for the real link.
   final int port;
 
+  /// The join code of [operationUuid], on the owner's or a manager's device
+  /// while it is shared (docs/design/shared-operations.md §5.2): what lets a
+  /// device nearby ask to join it.
+  final PeerShare? share;
+
   /// This device is going away on purpose — its last beacon, sent as peer
   /// sync stops. A listener forgets it at once rather than waiting out the
   /// beacon timeout. A build that predates the field reads it as one more
@@ -47,7 +53,7 @@ class PeerBeacon {
   /// the payload. Null on a beacon this device composed to send.
   final String? address;
 
-  const PeerBeacon({required this.deviceId, required this.deviceName, this.operationUuid, required this.port, this.address, this.leaving = false});
+  const PeerBeacon({required this.deviceId, required this.deviceName, this.operationUuid, required this.port, this.share, this.address, this.leaving = false});
 
   Map<String, dynamic> toJson() => {
     'halo': 'peer',
@@ -55,6 +61,7 @@ class PeerBeacon {
     'deviceName': deviceName,
     'operationUuid': ?operationUuid,
     'port': port,
+    'share': ?share?.toJson(),
     if (leaving) 'leaving': true,
   };
 
@@ -73,13 +80,14 @@ class PeerBeacon {
       deviceName: (json['deviceName'] as String?) ?? '',
       operationUuid: operationUuid is String && operationUuid.isNotEmpty ? operationUuid : null,
       port: port,
+      share: PeerShare.fromJson(json['share']),
       address: address,
       leaving: json['leaving'] == true,
     );
   }
 
   PeerBeacon withAddress(String? address) =>
-      PeerBeacon(deviceId: deviceId, deviceName: deviceName, operationUuid: operationUuid, port: port, address: address, leaving: leaving);
+      PeerBeacon(deviceId: deviceId, deviceName: deviceName, operationUuid: operationUuid, port: port, share: share, address: address, leaving: leaving);
 }
 
 /// The default UDP port peer beacons go out on. Not registered with IANA and

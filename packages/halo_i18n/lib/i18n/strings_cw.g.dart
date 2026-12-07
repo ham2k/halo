@@ -560,6 +560,14 @@ class _Translations$activitiesView$cw extends Translations$activitiesView$en {
 	@override String get toolsTitle => '——— ·——· · ·—· ·— — ·· ——— —· / — ——— ——— ·—·· ···';
 	@override String get operationDetails => '——— ·——· · ·—· ·— — ·· ——— —· / —·· · — ·— ·· ·—·· ···';
 	@override String get share => '··· ···· ·— ·—· ·';
+	@override String get shareOperation => '··· ···· ·— ·—· · / ——— ·——· · ·—· ·— — ·· ——— —· …';
+	@override String get sharingOperation => '··· ···· ·— ·—· ·· —· ——· …';
+	@override String get joinCode => '·——— ——— ·· —· / —·—· ——— —·· ·';
+	@override String get joinCodeHint => '——— — ···· · ·—· / ——— ·——· · ·—· ·— — ——— ·—· ··· / ·——— ——— ·· —· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·· — ···· / — ···· ·· ··· / —·—· ——— —·· · ·—·—·—';
+	@override String get joinCodeNotSynced => '—· ——— — / ··· —·—— —· —·—· · —·· / —·—— · —';
+	@override String get joinCodeWaiting => '— ···· · / —·—· ——— —·· · / ·— ·—· ·—· ·· ···— · ··· / ——— —· —·—· · / — ···· ·· ··· / —·· · ···— ·· —·—· · / ··· —·—— —· —·—· ··· ·—·—·—';
+	@override String get newJoinCode => '—· · ·—— / —·—· ——— —·· ·';
+	@override String get shareFailed => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ···· ·— ·—· · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override String get archive => '·— ·—· —·—· ···· ·· ···— ·';
 	@override String get deleteOperation => '—·· · ·—·· · — · / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override String get undeleteOperation => '··— —· —·· · ·—·· · — · / ——— ·——· · ·—· ·— — ·· ——— —·';
@@ -6921,6 +6929,14 @@ extension on TranslationsCw {
 			'activitiesView.toolsTitle' => '——— ·——· · ·—· ·— — ·· ——— —· / — ——— ——— ·—·· ···',
 			'activitiesView.operationDetails' => '——— ·——· · ·—· ·— — ·· ——— —· / —·· · — ·— ·· ·—·· ···',
 			'activitiesView.share' => '··· ···· ·— ·—· ·',
+			'activitiesView.shareOperation' => '··· ···· ·— ·—· · / ——— ·——· · ·—· ·— — ·· ——— —· …',
+			'activitiesView.sharingOperation' => '··· ···· ·— ·—· ·· —· ——· …',
+			'activitiesView.joinCode' => '·——— ——— ·· —· / —·—· ——— —·· ·',
+			'activitiesView.joinCodeHint' => '——— — ···· · ·—· / ——— ·——· · ·—· ·— — ——— ·—· ··· / ·——— ——— ·· —· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·· — ···· / — ···· ·· ··· / —·—· ——— —·· · ·—·—·—',
+			'activitiesView.joinCodeNotSynced' => '—· ——— — / ··· —·—— —· —·—· · —·· / —·—— · —',
+			'activitiesView.joinCodeWaiting' => '— ···· · / —·—· ——— —·· · / ·— ·—· ·—· ·· ···— · ··· / ——— —· —·—· · / — ···· ·· ··· / —·· · ···— ·· —·—· · / ··· —·—— —· —·—· ··· ·—·—·—',
+			'activitiesView.newJoinCode' => '—· · ·—— / —·—· ——— —·· ·',
+			'activitiesView.shareFailed' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ···· ·— ·—· · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'activitiesView.archive' => '·— ·—· —·—· ···· ·· ···— ·',
 			'activitiesView.deleteOperation' => '—·· · ·—·· · — · / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'activitiesView.undeleteOperation' => '··— —· —·· · ·—·· · — · / ——— ·——· · ·—· ·— — ·· ——— —·',
@@ -7346,6 +7362,8 @@ extension on TranslationsCw {
 			'settings.radio.units.hz' => '···· ——··',
 			'settings.radio.pttKey.title' => '—·—· ——— —· — ·—· ——— ·—·· / ·——· — — / ·—— ·· — ···· / —·— · —·—— —··· ——— ·— ·—· —··',
 			'settings.radio.pttKey.modes.off' => '—· ———',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.modes.toggle' => '— ——— ——· ——· ·—·· ·',
 			'settings.radio.pttKey.modes.hold' => '···· ——— ·—·· —··',
 			'settings.radio.pttKey.descriptions.off' => '— ···· · / —·— · —·—— —··· ——— ·— ·—· —·· / —·· ——— · ··· / —· ——— — / —·— · —·—— / — ···· · / ·—· ·— —·· ·· ——— ·—·—·—',
@@ -7354,8 +7372,6 @@ extension on TranslationsCw {
 			'settings.radio.pttKey.key' => '·——· — — / —·— · —·——',
 			'settings.radio.pttKey.pill' => '— —··—',
 			'settings.radio.pttKey.transmitting' => '— ·—· ·— —· ··· —— ·· — — ·· —· ——·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.smartVfoSnap.title' => '··· —— ·— ·—· — / ···— ··—· ——— / ··· —· ·— ·——·',
 			'settings.radio.smartVfoSnap.descriptionOn' => '·— ··—· — · ·—· / —·—— ——— ··— / ··· — ——— ·——· / — ··— ·—· —· ·· —· ——· / — ···· · / —·· ·· ·— ·—·· ——··—— / ·—· ——— ··— —· —·· ·· —· ——· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / — ——— / ·— / ··· · —· ··· ·· —··· ·—·· · / ··· — · ·——· ·—·—·— / ···— ——— ·· —·—· · / —— ——— —·· · ··· / ——— —· ·—·· —·—— ·—·—·—',
 			'settings.radio.smartVfoSnap.descriptionOff' => '··· — ·— —·—— ·· —· ——· / · —··— ·— —·—· — ·—·· —·—— / ·—— ···· · ·—· · / —·—— ——— ··— / — ··— —· · —·· / ·· — ·—·—·—',
@@ -7860,6 +7876,8 @@ extension on TranslationsCw {
 			'settings.station.reportSend' => '··· · —· —·· / ·—· · ·——· ——— ·—· —',
 			'settings.station.reportSending' => '··· · —· —·· ·· —· ——· / —·—— ——— ··— ·—· / ·—· · ·——· ——— ·—· — …',
 			'settings.station.reportSent' => ({required Object ref}) => '— ···· ·— —· —·— ··· / — / —·—— ——— ··— ·—· / ·—· · ·——· ——— ·—· — / ·—— ·— ··· / ··—· ·· ·—·· · —·· / ·— ··· / ${ref} ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportSentNoRef' => '— ···· ·— —· —·— ··· / — / —·—— ——— ··— ·—· / ·—· · ·——· ——— ·—· — / ·—— ·— ··· / ··· · —· — ·—·—·—',
 			'settings.station.reportFailed' => ({required Object error}) => '— ···· · / ·—· · ·——· ——— ·—· — / ·—— ·— ··· —· ·————· — / ··· · —· — ———··· / ${error}',
 			'settings.station.troubleshootingNotes' => '— ·—· ——— ··— —··· ·—·· · ··· ···· ——— ——— — ·· —· ——· / —· ——— — · ···',
@@ -7868,8 +7886,6 @@ extension on TranslationsCw {
 			'settings.station.serialPortDescription' => '— ···· · / ·——· ——— ·—· — / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·— — / ·· —· — · ·—· ··—· ·— —·—· · / ·— ·——· ·——· · ·— ·—· ··· / ——— —· ·—·—·—',
 			'settings.station.serialPortRequired' => '—·—· ···· ——— ——— ··· · / ·— / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· —',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => '·——· ——— ·—· — / ${n} / ——— ··—· / ${total}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.serialPortSuggested' => '··· ··— ——· ——· · ··· — · —··',
 			'settings.station.serialPortJustNow' => '·—· · —·—· · —· — ·—·· —·—— / —·—· ——— —· —· · —·—· — · —··',
 			'settings.station.serialPortNoDriver' => '—· ——— / —·· ·—· ·· ···— · ·—·',
@@ -8374,6 +8390,8 @@ extension on TranslationsCw {
 			'settings.station.midi.targets.power' => '·——· ——— ·—— · ·—·',
 			'settings.station.midi.targets.wpm' => '—·— · —·—— · ·—· / ··· ·——· · · —··',
 			'settings.station.midi.targets.bandUp' => '—··· ·— —· —·· / ··— ·——·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.bandDown' => '—··· ·— —· —·· / —·· ——— ·—— —·',
 			'settings.station.midi.targets.modeNext' => '—· · —··— — / —— ——— —·· ·',
 			'settings.station.midi.targets.passbandLow' => '·——· ·— ··· ··· —··· ·— —· —·· / ·—·· ——— ·—— / · —·· ——· ·',
@@ -8382,8 +8400,6 @@ extension on TranslationsCw {
 			'settings.station.midi.targets.rfGain' => '·—· ··—· / ——· ·— ·· —·',
 			'settings.station.midi.targets.mute' => '—— ··— — ·',
 			'settings.station.midi.targets.message' => ({required Object n}) => '—— · ··· ··· ·— ——· · / ${n}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.stop' => '··· — ——— ·——· / — ·—· ·— —· ··· —— ·· — — ·· —· ——·',
 			'settings.station.midi.ignored.noRadio' => '—· ——— / ·—· ·— —·· ·· ———',
 			'settings.station.midi.ignored.so2rOff' => '··· ——— ··——— ·—· / ·· ··· / ——— ··—· ··—·',
@@ -8888,6 +8904,8 @@ extension on TranslationsCw {
 			'keyboardShortcuts.description' => '—·—· ··— ··· — ——— —— ·· ——·· · / —·— · —·—— / —— ·— ·——· ·——· ·· —· ——· ···',
 			'keyboardShortcuts.search' => '··· · ·— ·—· —·—· ···· / —·—· ——— —— —— ·— —· —·· ··· / ·— —· —·· / —·— · —·—— ···',
 			'keyboardShortcuts.sets.label' => '··· ···· ——— ·—· — —·—· ··— — / ··· · —',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.sets.title' => '—·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — / ··· · — ···',
 			'keyboardShortcuts.sets.manage' => '—— ·— —· ·— ——· · / ··· ···· ——— ·—· — —·—· ··— — / ··· · — ··· …',
 			'keyboardShortcuts.sets.appDefaults' => '·— ·——· ·——· / —·· · ··—· ·— ··— ·—·· — ···',
@@ -8896,8 +8914,6 @@ extension on TranslationsCw {
 			'keyboardShortcuts.sets.fileLabel' => '···· ·— —— ··——— —·— / —·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — ···',
 			'keyboardShortcuts.sets.fileStem' => '—·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — ···',
 			'keyboardShortcuts.resetAll' => '·—· · ··· · — / ·— ·—·· ·—··',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.resetAllTitle' => '·—· · ··· · — / · ···— · ·—· —·—— / ··· ···· ——— ·—· — —·—· ··— — ··——··',
 			'keyboardShortcuts.resetAllBody' => '· ···— · ·—· —·—— / —·—· ——— —— —— ·— —· —·· / ——· ——— · ··· / —··· ·— —·—· —·— / — ——— / ·· — ··· / —·· · ··—· ·— ··— ·—·· — / —·— · —·—— ··· ——··—— / ·— —· —·· / — ···· · / —·— · —·—— ··· / —··· ——— ··— —· —·· / — ——— / — —·—— ·——· · —·· / —·—· ——— —— —— ·— —· —·· ··· / ·— ·—· · / ·—· · —— ——— ···— · —·· ·—·—·—',
 			'keyboardShortcuts.resetAllKeepsMidi' => '—·—· ——— —— —— ·— —· —·· ··· / —·— · · ·——· / — ···· · / —— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—·· ··· / —··· ——— ··— —· —·· / — ——— / — ···· · —— ·—·—·—',

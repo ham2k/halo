@@ -106,6 +106,11 @@ class PeerService extends ChangeNotifier {
     // and the reconnect's catch-up happens to pick it up.
     outbox.onScanned = () => unawaited(_pushToPeers());
     outbox.log = (message) => debugPrint('[peer] $message');
+    // A sharing started, its code rotated or a manager's code arriving
+    // changes what goes on the air for the open operation.
+    _sharedChanges = SharedOperationsRepository(db).changes.listen((_) {
+      if (_running) unawaited(_apply());
+    });
     // The linked devices are shown (in the status bar) whether or not peer
     // sync is ever switched on, so this is read at construction rather than
     // at [_start].
@@ -382,6 +387,16 @@ class PeerService extends ChangeNotifier {
   bool _enabled = true;
   bool _bleEnabled = false;
   String? _openOperationUuid;
+
+  /// The join code the open operation puts on the air, in beacons, hellos
+  /// and `sharing` messages (`shareOnAir`), or null.
+  PeerShare? _openShare;
+
+  /// [_openShare] only while it is still the open operation's: between an
+  /// operation switch and the apply that follows it, a beacon or hello would
+  /// otherwise name one operation beside the other's code.
+  PeerShare? get _currentShare => _openShare?.operationUuid == _openOperationUuid ? _openShare : null;
+  StreamSubscription<void>? _sharedChanges;
   PeerBleTransport? _bleTransport;
 
   /// The master switch (`SettingsService.peerSyncEnabled`). Off tears
@@ -495,6 +510,7 @@ class PeerService extends ChangeNotifier {
 
   Future<void> _applyNow() async {
     final shared = _enabled ? _openOperationUuid : null;
+    _openShare = shared == null ? null : await shareOnAir(db, shared);
     if (outbox.activeOperationUuid != shared) {
       outbox.activeOperationUuid = shared;
       if (shared != null) {
@@ -600,11 +616,12 @@ class PeerService extends ChangeNotifier {
     // them to the device. Each is told what this side now shares, and the
     // durable sync engages or idles inside the session accordingly.
     for (final runtime in _peers.values.toList()) {
-      await runtime.session?.setSharing(shared);
+      await runtime.session?.setSharing(shared, share: _openShare);
     }
     for (final session in _unidentifiedSessions.toList()) {
-      await session.setSharing(shared);
+      await session.setSharing(shared, share: _openShare);
     }
+    _announce();
     notifyListeners();
   }
 
@@ -909,7 +926,9 @@ class PeerService extends ChangeNotifier {
     // listen bind failed stays silent rather than announcing a port it isn't
     // on: a peer dialling that would just time out, repeatedly.
     if (port == null) return;
-    _beaconSocket?.announce(PeerBeacon(deviceId: localDeviceId, deviceName: localDeviceName, operationUuid: _openOperationUuid, port: port));
+    _beaconSocket?.announce(
+      PeerBeacon(deviceId: localDeviceId, deviceName: localDeviceName, operationUuid: _openOperationUuid, share: _currentShare, port: port),
+    );
   }
 
   void _onBeacon(PeerBeacon beacon) {
@@ -1065,6 +1084,7 @@ class PeerService extends ChangeNotifier {
       localDeviceTag: db.recordMaker?.call()?.deviceTag,
       localCall: localCall?.call(),
       sharedOperationUuid: _openOperationUuid,
+      share: _currentShare,
       outbox: outbox,
       cursors: cursors,
       trust: trust,
@@ -1199,6 +1219,7 @@ class PeerService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_sharedChanges?.cancel());
     unawaited(_stop());
     // The reconciler owns the transport in life; in teardown nothing will
     // run it again, so the radio is released here. Its async tail can still

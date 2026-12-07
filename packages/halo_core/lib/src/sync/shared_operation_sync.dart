@@ -9,19 +9,23 @@
 // reach LoFi from a member's device, and the only way the others' reach it.
 //
 // It also keeps `SharedOperations` in line with what LoFi says this device
-// holds, and the member rows of the operations the owner's devices share.
+// holds, and the member rows of the operations the owner's devices share. On
+// the owner's devices it carries up the sharing changes made here
+// (`OwnerSharing`), and gives each of the account's shared operations an
+// owner row, with its join code, wherever the record reaches.
 // The push channels it names (§6.5) only bring rounds forward: sync stays the
 // one thing that writes.
 
 import 'dart:async';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value, Variable;
 
 import '../app_clock.dart';
 import '../db/database.dart';
 import '../hook_names.dart';
 import '../models/models.dart';
 import '../repo/operations_repository.dart';
+import '../repo/owner_sharing.dart';
 import '../repo/qsos_repository.dart';
 import '../repo/shared_operations_repository.dart';
 import '../repo/write_policy.dart' show accessLevels;
@@ -203,6 +207,7 @@ class SharedOperationSync {
       final refreshEvery = quiet ? quietRefreshPeriod : _checkPeriod;
       if (_refreshDue || _lastRefresh == null || now.difference(_lastRefresh!) >= refreshEvery) {
         soonest(await _guarded('', refreshMemberships));
+        soonest(await _guarded('', _adoptOwnShares));
         rows = await shared.all();
       }
       _memberUuids = {
@@ -218,8 +223,14 @@ class SharedOperationSync {
         }
         if (row.role == 'member') {
           soonest(await _guarded(row.uuid, () => syncOperation(row)));
-        } else if (row.role == 'owner' && row.state == 'shared' && _membersDue.remove(row.uuid)) {
-          soonest(await _guarded(row.uuid, () => _readMembers(row.uuid)));
+        } else if (row.role == 'owner' && row.state == 'shared') {
+          // The code is read again with the member rows: a rotation made on
+          // another of the owner's devices reaches this one no other way.
+          final refresh = _membersDue.remove(row.uuid);
+          if (row.pendingSharing != null || row.code == null || refresh) {
+            soonest(await _guarded(row.uuid, () => _sendSharing(row)));
+          }
+          if (refresh) soonest(await _guarded(row.uuid, () => _readMembers(row.uuid)));
         }
       }
       soonest(await _guarded('', () => _publishChannels(rows)));
@@ -332,6 +343,100 @@ class SharedOperationSync {
     if (copy is Map) return 'taken';
     if (copy == 'eligible') return held == 'declined' ? 'declined' : 'eligible';
     return null;
+  }
+
+  /// Gives each operation shared from this device's account an owner row
+  /// where it has none: the record reached this device by account sync or
+  /// from a peer, from another of the owner's devices. Its code comes from
+  /// LoFi next ([_sendSharing]). On the membership refresh's cadence, not
+  /// every pass: it reads every operation's blob.
+  Future<void> _adoptOwnShares() async {
+    final accountTag = db.recordMaker?.call()?.accountTag;
+    if (accountTag == null) return;
+    final found = await db
+        .customSelect(
+          // Behind a CASE, never beside an AND: SQLite may evaluate either
+          // side first, and `json_extract` on a malformed blob raises, which
+          // would stop every adoption on one unreadable operation.
+          "SELECT uuid, json_extract(sharing, '\$.ownerCall') AS owner_call FROM ("
+          "SELECT uuid, CASE WHEN json_valid(data) THEN json_extract(data, '\$.sharing') END AS sharing FROM operations "
+          'WHERE deleted = 0 AND uuid NOT IN (SELECT uuid FROM shared_operations)'
+          ") WHERE json_valid(sharing) AND json_extract(sharing, '\$.ownerTag') = ? AND json_extract(sharing, '\$.state') = 'shared'",
+          variables: [Variable.withString(accountTag)],
+          readsFrom: {db.operations, db.sharedOperations},
+        )
+        .get();
+    for (final row in found) {
+      final uuid = row.read<String>('uuid');
+      await shared.put(
+        SharedOperationsCompanion.insert(
+          uuid: uuid,
+          role: 'owner',
+          state: 'shared',
+          learnedFrom: 'lofi',
+          ownerTag: Value(accountTag),
+          ownerCall: Value(row.readNullable<String>('owner_call')),
+        ),
+      );
+      _membersDue.add(uuid);
+    }
+  }
+
+  /// Carries up the sharing change this device made to [row]'s operation, or
+  /// reads its code from LoFi. LoFi may answer with another code than the
+  /// one sent, when another live sharing holds it (§5.1), or than the one
+  /// held, after a rotation on another of the owner's devices, and this
+  /// device takes it. A sharing LoFi says has ended stops here: no change
+  /// made after an end counts (§4.4). One LoFi holds no code for, because
+  /// the device that minted it was lost before syncing, gets a new one
+  /// here, as a rotation (§4.4), or as a start where LoFi holds no sharing.
+  /// A refusal throws, so the row backs off and a lasting one is reported.
+  Future<void> _sendSharing(SharedOperationRow row) async {
+    final pending = pendingSharingOf(row);
+    final code = row.code;
+    Future<Map<String, dynamic>> start(PendingSharing pending, String code) =>
+        transport(Hooks.syncTransportStartSharing, {'uuid': row.uuid, 'code': code, 'autoAdmit': null, 'at': pending.at});
+    final Map<String, dynamic> response;
+    if (pending == null || code == null) {
+      response = await transport(Hooks.syncTransportGetSharing, {'uuid': row.uuid, 'own': true});
+    } else if (pending.call == 'rotate') {
+      final rotated = await transport(Hooks.syncTransportRotateJoinCode, {'uuid': row.uuid, 'code': code, 'at': pending.at});
+      // A start another device made has not reached LoFi: this one starts it.
+      response = rotated['code'] == 'not_shared' ? await start(pending, code) : rotated;
+    } else {
+      response = await start(pending, code);
+    }
+    final sharing = response['sharing'];
+    if (response['code'] == 'ended' || (sharing is Map && sharing['state'] == 'ended')) {
+      await shared.patch(row.uuid, const SharedOperationsCompanion(state: Value('ended'), pendingSharing: Value(null)));
+      return;
+    }
+    if (response['error'] != null) {
+      // A 404 is an operation LoFi does not hold yet, which account sync
+      // uploads; the backoff brings the sharing round again.
+      throw StateError('sharing of ${row.uuid} not taken: ${response['error']} (${response['error_status']})');
+    }
+    final taken = response['code'];
+    if (sharing is Map && sharing['ownerCall'] is String) {
+      await shared.patch(row.uuid, SharedOperationsCompanion(ownerCall: Value(sharing['ownerCall'] as String)));
+    }
+    // Only while the row still holds what went up: a code rotated here while
+    // the call was out is the newer one, and is still to be carried.
+    final sent = row.pendingSharing;
+    await (db.update(db.sharedOperations)..where(
+          (s) =>
+              s.uuid.equals(row.uuid) &
+              (code == null ? s.code.isNull() : s.code.equals(code)) &
+              (sent == null ? s.pendingSharing.isNull() : s.pendingSharing.equals(sent)),
+        ))
+        .write(
+          taken is String && taken.isNotEmpty
+              ? SharedOperationsCompanion(code: Value(taken), pendingSharing: const Value(null))
+              : SharedOperationsCompanion(
+                  code: Value(mintJoinCode()),
+                  pendingSharing: Value(encodePendingSharing((call: sharing is Map ? 'rotate' : 'start', at: realNowMillis()))),
+                ),
+        );
   }
 
   Future<void> _readMembers(String uuid) async {

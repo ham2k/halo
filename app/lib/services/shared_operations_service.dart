@@ -24,6 +24,33 @@ extension SharedOperationsServices on HaLoServices {
 
   /// What this device records about the shared operations it holds.
   SharedOperationsRepository get sharedOperations => sharedOps.repository;
+
+  /// Whether this device can start a sharing: only one signed in to an
+  /// account, whose tag becomes the operation's `ownerTag` (§7.1).
+  bool get canShareOperations => db.recordMaker?.call()?.accountTag != null;
+
+  /// Starts sharing operation [uuid] from this device, the owner's, with or
+  /// without internet, and returns its join code (§3, §7.1), null for one
+  /// shared from another of the owner's devices until LoFi gives this one
+  /// the code. LoFi hears of it from the next shared-operation sync pass.
+  Future<String?> shareOperation(String uuid) async {
+    final ownerTag = db.recordMaker?.call()?.accountTag;
+    if (ownerTag == null) throw StateError('sharing an operation needs an account');
+    final call = settings.operatorCall;
+    final code = await _ownerSharing.start(uuid, ownerTag: ownerTag, ownerCall: call.isEmpty ? null : call);
+    sharedSync.notifyChanged();
+    return code;
+  }
+
+  /// A new join code for operation [uuid]; the old one stops admitting at
+  /// once (§5.1).
+  Future<String> rotateJoinCode(String uuid) async {
+    final code = await _ownerSharing.rotate(uuid);
+    sharedSync.notifyChanged();
+    return code;
+  }
+
+  OwnerSharing get _ownerSharing => OwnerSharing(operations: operations, shared: sharedOperations);
 }
 
 /// How a join request ended (§7.3): [JoinState.joined] at once, as

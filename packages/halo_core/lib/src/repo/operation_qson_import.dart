@@ -32,8 +32,10 @@ class QsonImportException implements Exception {
 }
 
 /// Keys a record carries for the device or the server it came from, which
-/// say nothing true about a new record on this one.
-const _carriedOnlyBySource = {'uuid', 'deleted', 'purged', 'syncedAtMillis'};
+/// say nothing true about a new record on this one. `sharing` among them: a
+/// copy is not the operation that was shared, and on the owner's account it
+/// would read as a sharing LoFi never had.
+const _carriedOnlyBySource = {'uuid', 'deleted', 'purged', 'syncedAtMillis', 'sharing'};
 
 /// An operation row's columns and app-polo's in-memory flags, which its dump
 /// writes into the operation itself and its own storage strips again

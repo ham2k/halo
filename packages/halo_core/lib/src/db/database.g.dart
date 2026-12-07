@@ -7651,6 +7651,17 @@ class $SharedOperationsTable extends SharedOperations
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pendingSharingMeta = const VerificationMeta(
+    'pendingSharing',
+  );
+  @override
+  late final GeneratedColumn<String> pendingSharing = GeneratedColumn<String>(
+    'pending_sharing',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _learnedFromMeta = const VerificationMeta(
     'learnedFrom',
   );
@@ -7693,6 +7704,7 @@ class $SharedOperationsTable extends SharedOperations
     ownerTag,
     ownerCall,
     code,
+    pendingSharing,
     learnedFrom,
     unknownToLofiSinceMillis,
     copy,
@@ -7769,6 +7781,15 @@ class $SharedOperationsTable extends SharedOperations
         code.isAcceptableOrUnknown(data['code']!, _codeMeta),
       );
     }
+    if (data.containsKey('pending_sharing')) {
+      context.handle(
+        _pendingSharingMeta,
+        pendingSharing.isAcceptableOrUnknown(
+          data['pending_sharing']!,
+          _pendingSharingMeta,
+        ),
+      );
+    }
     if (data.containsKey('learned_from')) {
       context.handle(
         _learnedFromMeta,
@@ -7840,6 +7861,10 @@ class $SharedOperationsTable extends SharedOperations
         DriftSqlType.string,
         data['${effectivePrefix}code'],
       ),
+      pendingSharing: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pending_sharing'],
+      ),
       learnedFrom: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}learned_from'],
@@ -7877,6 +7902,11 @@ class SharedOperationRow extends DataClass
   final String? ownerCall;
   final String? code;
 
+  /// On the owner's devices, the sharing change made here that LoFi has not
+  /// taken yet, as JSON: `{"call": "start" | "rotate", "at": millis}`, the
+  /// code being [code]. Null once LoFi holds it.
+  final String? pendingSharing;
+
   /// `lofi` or `peer`.
   final String learnedFrom;
   final int? unknownToLofiSinceMillis;
@@ -7893,6 +7923,7 @@ class SharedOperationRow extends DataClass
     this.ownerTag,
     this.ownerCall,
     this.code,
+    this.pendingSharing,
     required this.learnedFrom,
     this.unknownToLofiSinceMillis,
     this.copy,
@@ -7918,6 +7949,9 @@ class SharedOperationRow extends DataClass
     }
     if (!nullToAbsent || code != null) {
       map['code'] = Variable<String>(code);
+    }
+    if (!nullToAbsent || pendingSharing != null) {
+      map['pending_sharing'] = Variable<String>(pendingSharing);
     }
     map['learned_from'] = Variable<String>(learnedFrom);
     if (!nullToAbsent || unknownToLofiSinceMillis != null) {
@@ -7950,6 +7984,9 @@ class SharedOperationRow extends DataClass
           ? const Value.absent()
           : Value(ownerCall),
       code: code == null && nullToAbsent ? const Value.absent() : Value(code),
+      pendingSharing: pendingSharing == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pendingSharing),
       learnedFrom: Value(learnedFrom),
       unknownToLofiSinceMillis: unknownToLofiSinceMillis == null && nullToAbsent
           ? const Value.absent()
@@ -7973,6 +8010,7 @@ class SharedOperationRow extends DataClass
       ownerTag: serializer.fromJson<String?>(json['ownerTag']),
       ownerCall: serializer.fromJson<String?>(json['ownerCall']),
       code: serializer.fromJson<String?>(json['code']),
+      pendingSharing: serializer.fromJson<String?>(json['pendingSharing']),
       learnedFrom: serializer.fromJson<String>(json['learnedFrom']),
       unknownToLofiSinceMillis: serializer.fromJson<int?>(
         json['unknownToLofiSinceMillis'],
@@ -7993,6 +8031,7 @@ class SharedOperationRow extends DataClass
       'ownerTag': serializer.toJson<String?>(ownerTag),
       'ownerCall': serializer.toJson<String?>(ownerCall),
       'code': serializer.toJson<String?>(code),
+      'pendingSharing': serializer.toJson<String?>(pendingSharing),
       'learnedFrom': serializer.toJson<String>(learnedFrom),
       'unknownToLofiSinceMillis': serializer.toJson<int?>(
         unknownToLofiSinceMillis,
@@ -8011,6 +8050,7 @@ class SharedOperationRow extends DataClass
     Value<String?> ownerTag = const Value.absent(),
     Value<String?> ownerCall = const Value.absent(),
     Value<String?> code = const Value.absent(),
+    Value<String?> pendingSharing = const Value.absent(),
     String? learnedFrom,
     Value<int?> unknownToLofiSinceMillis = const Value.absent(),
     Value<String?> copy = const Value.absent(),
@@ -8024,6 +8064,9 @@ class SharedOperationRow extends DataClass
     ownerTag: ownerTag.present ? ownerTag.value : this.ownerTag,
     ownerCall: ownerCall.present ? ownerCall.value : this.ownerCall,
     code: code.present ? code.value : this.code,
+    pendingSharing: pendingSharing.present
+        ? pendingSharing.value
+        : this.pendingSharing,
     learnedFrom: learnedFrom ?? this.learnedFrom,
     unknownToLofiSinceMillis: unknownToLofiSinceMillis.present
         ? unknownToLofiSinceMillis.value
@@ -8041,6 +8084,9 @@ class SharedOperationRow extends DataClass
       ownerTag: data.ownerTag.present ? data.ownerTag.value : this.ownerTag,
       ownerCall: data.ownerCall.present ? data.ownerCall.value : this.ownerCall,
       code: data.code.present ? data.code.value : this.code,
+      pendingSharing: data.pendingSharing.present
+          ? data.pendingSharing.value
+          : this.pendingSharing,
       learnedFrom: data.learnedFrom.present
           ? data.learnedFrom.value
           : this.learnedFrom,
@@ -8063,6 +8109,7 @@ class SharedOperationRow extends DataClass
           ..write('ownerTag: $ownerTag, ')
           ..write('ownerCall: $ownerCall, ')
           ..write('code: $code, ')
+          ..write('pendingSharing: $pendingSharing, ')
           ..write('learnedFrom: $learnedFrom, ')
           ..write('unknownToLofiSinceMillis: $unknownToLofiSinceMillis, ')
           ..write('copy: $copy')
@@ -8081,6 +8128,7 @@ class SharedOperationRow extends DataClass
     ownerTag,
     ownerCall,
     code,
+    pendingSharing,
     learnedFrom,
     unknownToLofiSinceMillis,
     copy,
@@ -8098,6 +8146,7 @@ class SharedOperationRow extends DataClass
           other.ownerTag == this.ownerTag &&
           other.ownerCall == this.ownerCall &&
           other.code == this.code &&
+          other.pendingSharing == this.pendingSharing &&
           other.learnedFrom == this.learnedFrom &&
           other.unknownToLofiSinceMillis == this.unknownToLofiSinceMillis &&
           other.copy == this.copy);
@@ -8113,6 +8162,7 @@ class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
   final Value<String?> ownerTag;
   final Value<String?> ownerCall;
   final Value<String?> code;
+  final Value<String?> pendingSharing;
   final Value<String> learnedFrom;
   final Value<int?> unknownToLofiSinceMillis;
   final Value<String?> copy;
@@ -8127,6 +8177,7 @@ class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
     this.ownerTag = const Value.absent(),
     this.ownerCall = const Value.absent(),
     this.code = const Value.absent(),
+    this.pendingSharing = const Value.absent(),
     this.learnedFrom = const Value.absent(),
     this.unknownToLofiSinceMillis = const Value.absent(),
     this.copy = const Value.absent(),
@@ -8142,6 +8193,7 @@ class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
     this.ownerTag = const Value.absent(),
     this.ownerCall = const Value.absent(),
     this.code = const Value.absent(),
+    this.pendingSharing = const Value.absent(),
     required String learnedFrom,
     this.unknownToLofiSinceMillis = const Value.absent(),
     this.copy = const Value.absent(),
@@ -8160,6 +8212,7 @@ class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
     Expression<String>? ownerTag,
     Expression<String>? ownerCall,
     Expression<String>? code,
+    Expression<String>? pendingSharing,
     Expression<String>? learnedFrom,
     Expression<int>? unknownToLofiSinceMillis,
     Expression<String>? copy,
@@ -8175,6 +8228,7 @@ class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
       if (ownerTag != null) 'owner_tag': ownerTag,
       if (ownerCall != null) 'owner_call': ownerCall,
       if (code != null) 'code': code,
+      if (pendingSharing != null) 'pending_sharing': pendingSharing,
       if (learnedFrom != null) 'learned_from': learnedFrom,
       if (unknownToLofiSinceMillis != null)
         'unknown_to_lofi_since_millis': unknownToLofiSinceMillis,
@@ -8193,6 +8247,7 @@ class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
     Value<String?>? ownerTag,
     Value<String?>? ownerCall,
     Value<String?>? code,
+    Value<String?>? pendingSharing,
     Value<String>? learnedFrom,
     Value<int?>? unknownToLofiSinceMillis,
     Value<String?>? copy,
@@ -8208,6 +8263,7 @@ class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
       ownerTag: ownerTag ?? this.ownerTag,
       ownerCall: ownerCall ?? this.ownerCall,
       code: code ?? this.code,
+      pendingSharing: pendingSharing ?? this.pendingSharing,
       learnedFrom: learnedFrom ?? this.learnedFrom,
       unknownToLofiSinceMillis:
           unknownToLofiSinceMillis ?? this.unknownToLofiSinceMillis,
@@ -8246,6 +8302,9 @@ class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
     if (code.present) {
       map['code'] = Variable<String>(code.value);
     }
+    if (pendingSharing.present) {
+      map['pending_sharing'] = Variable<String>(pendingSharing.value);
+    }
     if (learnedFrom.present) {
       map['learned_from'] = Variable<String>(learnedFrom.value);
     }
@@ -8275,6 +8334,7 @@ class SharedOperationsCompanion extends UpdateCompanion<SharedOperationRow> {
           ..write('ownerTag: $ownerTag, ')
           ..write('ownerCall: $ownerCall, ')
           ..write('code: $code, ')
+          ..write('pendingSharing: $pendingSharing, ')
           ..write('learnedFrom: $learnedFrom, ')
           ..write('unknownToLofiSinceMillis: $unknownToLofiSinceMillis, ')
           ..write('copy: $copy, ')
@@ -12616,6 +12676,7 @@ typedef $$SharedOperationsTableCreateCompanionBuilder =
       Value<String?> ownerTag,
       Value<String?> ownerCall,
       Value<String?> code,
+      Value<String?> pendingSharing,
       required String learnedFrom,
       Value<int?> unknownToLofiSinceMillis,
       Value<String?> copy,
@@ -12632,6 +12693,7 @@ typedef $$SharedOperationsTableUpdateCompanionBuilder =
       Value<String?> ownerTag,
       Value<String?> ownerCall,
       Value<String?> code,
+      Value<String?> pendingSharing,
       Value<String> learnedFrom,
       Value<int?> unknownToLofiSinceMillis,
       Value<String?> copy,
@@ -12689,6 +12751,11 @@ class $$SharedOperationsTableFilterComposer
 
   ColumnFilters<String> get code => $composableBuilder(
     column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pendingSharing => $composableBuilder(
+    column: $table.pendingSharing,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12762,6 +12829,11 @@ class $$SharedOperationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pendingSharing => $composableBuilder(
+    column: $table.pendingSharing,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get learnedFrom => $composableBuilder(
     column: $table.learnedFrom,
     builder: (column) => ColumnOrderings(column),
@@ -12813,6 +12885,11 @@ class $$SharedOperationsTableAnnotationComposer
 
   GeneratedColumn<String> get code =>
       $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get pendingSharing => $composableBuilder(
+    column: $table.pendingSharing,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get learnedFrom => $composableBuilder(
     column: $table.learnedFrom,
@@ -12874,6 +12951,7 @@ class $$SharedOperationsTableTableManager
                 Value<String?> ownerTag = const Value.absent(),
                 Value<String?> ownerCall = const Value.absent(),
                 Value<String?> code = const Value.absent(),
+                Value<String?> pendingSharing = const Value.absent(),
                 Value<String> learnedFrom = const Value.absent(),
                 Value<int?> unknownToLofiSinceMillis = const Value.absent(),
                 Value<String?> copy = const Value.absent(),
@@ -12888,6 +12966,7 @@ class $$SharedOperationsTableTableManager
                 ownerTag: ownerTag,
                 ownerCall: ownerCall,
                 code: code,
+                pendingSharing: pendingSharing,
                 learnedFrom: learnedFrom,
                 unknownToLofiSinceMillis: unknownToLofiSinceMillis,
                 copy: copy,
@@ -12904,6 +12983,7 @@ class $$SharedOperationsTableTableManager
                 Value<String?> ownerTag = const Value.absent(),
                 Value<String?> ownerCall = const Value.absent(),
                 Value<String?> code = const Value.absent(),
+                Value<String?> pendingSharing = const Value.absent(),
                 required String learnedFrom,
                 Value<int?> unknownToLofiSinceMillis = const Value.absent(),
                 Value<String?> copy = const Value.absent(),
@@ -12918,6 +12998,7 @@ class $$SharedOperationsTableTableManager
                 ownerTag: ownerTag,
                 ownerCall: ownerCall,
                 code: code,
+                pendingSharing: pendingSharing,
                 learnedFrom: learnedFrom,
                 unknownToLofiSinceMillis: unknownToLofiSinceMillis,
                 copy: copy,

@@ -164,6 +164,20 @@ void main() {
     }
   });
 
+  test('a dump of a shared operation imports as a private copy', () async {
+    // Carried over, the copy would read on the owner's account as a sharing
+    // LoFi never had, and this device would take an owner row for it.
+    final copy = await import({
+      'operation': {
+        'uuid': 'a',
+        'stationCall': 'N0DEV',
+        'sharing': {'state': 'shared', 'ownerTag': 'acct'},
+      },
+      'qsos': <Object>[],
+    });
+    expect(copy.data.containsKey('sharing'), isFalse);
+  });
+
   test("an app-polo export's stale coordinate gives way to the grid it was moved to", () async {
     // PoLo's location screen writes `grid` alone, so a pair from before the
     // move survives beside it — and a pair outranks the grid wherever it is

@@ -1233,6 +1233,30 @@ class Translations$activitiesView$en {
 	/// en: 'Share'
 	String get share => 'Share';
 
+	/// en: 'Share Operation…'
+	String get shareOperation => 'Share Operation…';
+
+	/// en: 'Sharing…'
+	String get sharingOperation => 'Sharing…';
+
+	/// en: 'Join Code'
+	String get joinCode => 'Join Code';
+
+	/// en: 'Other operators join this operation with this code.'
+	String get joinCodeHint => 'Other operators join this operation with this code.';
+
+	/// en: 'Not synced yet'
+	String get joinCodeNotSynced => 'Not synced yet';
+
+	/// en: 'The code arrives once this device syncs.'
+	String get joinCodeWaiting => 'The code arrives once this device syncs.';
+
+	/// en: 'New Code'
+	String get newJoinCode => 'New Code';
+
+	/// en: 'Could not share this operation'
+	String get shareFailed => 'Could not share this operation';
+
 	/// en: 'Archive'
 	String get archive => 'Archive';
 
@@ -14004,6 +14028,14 @@ extension on Translations {
 			'activitiesView.toolsTitle' => 'Operation Tools',
 			'activitiesView.operationDetails' => 'Operation Details',
 			'activitiesView.share' => 'Share',
+			'activitiesView.shareOperation' => 'Share Operation…',
+			'activitiesView.sharingOperation' => 'Sharing…',
+			'activitiesView.joinCode' => 'Join Code',
+			'activitiesView.joinCodeHint' => 'Other operators join this operation with this code.',
+			'activitiesView.joinCodeNotSynced' => 'Not synced yet',
+			'activitiesView.joinCodeWaiting' => 'The code arrives once this device syncs.',
+			'activitiesView.newJoinCode' => 'New Code',
+			'activitiesView.shareFailed' => 'Could not share this operation',
 			'activitiesView.archive' => 'Archive',
 			'activitiesView.deleteOperation' => 'Delete Operation',
 			'activitiesView.undeleteOperation' => 'Undelete Operation',
@@ -14429,6 +14461,8 @@ extension on Translations {
 			'settings.radio.units.hz' => 'Hz',
 			'settings.radio.pttKey.title' => 'Control PTT with Keyboard',
 			'settings.radio.pttKey.modes.off' => 'No',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.pttKey.modes.toggle' => 'Toggle',
 			'settings.radio.pttKey.modes.hold' => 'Hold',
 			'settings.radio.pttKey.descriptions.off' => 'The keyboard does not key the radio.',
@@ -14437,8 +14471,6 @@ extension on Translations {
 			'settings.radio.pttKey.key' => 'PTT Key',
 			'settings.radio.pttKey.pill' => 'TX',
 			'settings.radio.pttKey.transmitting' => 'Transmitting',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.smartVfoSnap.title' => 'Smart VFO Snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'Staying exactly where you tuned it.',
@@ -14943,6 +14975,8 @@ extension on Translations {
 			'settings.station.reportSend' => 'Send report',
 			'settings.station.reportSending' => 'Sending your report…',
 			'settings.station.reportSent' => ({required Object ref}) => 'Thanks — your report was filed as ${ref}.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportSentNoRef' => 'Thanks — your report was sent.',
 			'settings.station.reportFailed' => ({required Object error}) => 'The report wasn\'t sent: ${error}',
 			'settings.station.troubleshootingNotes' => 'Troubleshooting Notes',
@@ -14951,8 +14985,6 @@ extension on Translations {
 			'settings.station.serialPortDescription' => 'The port the radio\'s CAT interface appears on.',
 			'settings.station.serialPortRequired' => 'Choose a serial port',
 			'settings.station.serialPortOrdinal' => ({required Object n, required Object total}) => 'port ${n} of ${total}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.serialPortSuggested' => 'suggested',
 			'settings.station.serialPortJustNow' => 'Recently connected',
 			'settings.station.serialPortNoDriver' => 'no driver',
@@ -15457,6 +15489,8 @@ extension on Translations {
 			'settings.station.midi.targets.power' => 'Power',
 			'settings.station.midi.targets.wpm' => 'Keyer Speed',
 			'settings.station.midi.targets.bandUp' => 'Band Up',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.bandDown' => 'Band Down',
 			'settings.station.midi.targets.modeNext' => 'Next Mode',
 			'settings.station.midi.targets.passbandLow' => 'Passband Low Edge',
@@ -15465,8 +15499,6 @@ extension on Translations {
 			'settings.station.midi.targets.rfGain' => 'RF Gain',
 			'settings.station.midi.targets.mute' => 'Mute',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'Message ${n}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.stop' => 'Stop Transmitting',
 			'settings.station.midi.ignored.noRadio' => 'no radio',
 			'settings.station.midi.ignored.so2rOff' => 'SO2R is off',
@@ -15971,6 +16003,8 @@ extension on Translations {
 			'keyboardShortcuts.description' => 'Customize key mappings',
 			'keyboardShortcuts.search' => 'Search commands and keys',
 			'keyboardShortcuts.sets.label' => 'Shortcut Set',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.sets.title' => 'Keyboard Shortcut Sets',
 			'keyboardShortcuts.sets.manage' => 'Manage Shortcut Sets…',
 			'keyboardShortcuts.sets.appDefaults' => 'App Defaults',
@@ -15979,8 +16013,6 @@ extension on Translations {
 			'keyboardShortcuts.sets.fileLabel' => 'Ham2K keyboard shortcuts',
 			'keyboardShortcuts.sets.fileStem' => 'Keyboard Shortcuts',
 			'keyboardShortcuts.resetAll' => 'Reset All',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.resetAllTitle' => 'Reset every shortcut?',
 			'keyboardShortcuts.resetAllBody' => 'Every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'Commands keep the MIDI controls bound to them.',

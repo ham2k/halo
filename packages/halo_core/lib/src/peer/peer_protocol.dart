@@ -61,7 +61,8 @@ import 'peer_screen.dart';
 /// (docs/design/shared-operations.md §6.6). An older build on the owner's
 /// account takes a foreign trusted peer's records for any operation both
 /// hold with no per-record check, merges them dirty and carries them up
-/// through the owner's account: wider again.
+/// through the owner's account: wider again. The same version puts a
+/// shared operation's join code on the air ([PeerShare]).
 const int peerProtocolVersion = 4;
 
 /// Message types. `t` on every envelope.
@@ -96,9 +97,10 @@ abstract final class PeerMessageType {
   static const ack = 'ack';
 
   /// The sender's shared operation changed — to another operation, or to
-  /// none. What moves an ESTABLISHED session between operations without
-  /// tearing it down: the pair stays connected for ephemeral traffic, and
-  /// the durable sync engages only while both sides share the same one.
+  /// none — or its [PeerShare] did. What moves an ESTABLISHED session between
+  /// operations without tearing it down: the pair stays connected for
+  /// ephemeral traffic, and the durable sync engages only while both sides
+  /// share the same one.
   static const sharing = 'sharing';
 
   /// Ephemeral, latest-value-wins, never persisted (HALO-310's data-class
@@ -260,6 +262,7 @@ class PeerMessage {
     String? accountTag,
     String? deviceTag,
     String? call,
+    PeerShare? share,
     List<String> capabilities = const [],
   }) => PeerMessage(PeerMessageType.hello, {
     'v': peerProtocolVersion,
@@ -269,11 +272,16 @@ class PeerMessage {
     'acct': ?accountTag,
     'dev': ?deviceTag,
     'call': ?call,
+    'share': ?share?.toJson(),
     if (capabilities.isNotEmpty) 'caps': capabilities,
   });
 
   /// Null means "sharing nothing now" — a real state, not an error.
-  static PeerMessage sharing(String? operationUuid) => PeerMessage(PeerMessageType.sharing, {'operationUuid': ?operationUuid});
+  static PeerMessage sharing(String? operationUuid, {PeerShare? share}) =>
+      PeerMessage(PeerMessageType.sharing, {'operationUuid': ?operationUuid, 'share': ?share?.toJson()});
+
+  /// The [PeerShare] a `hello` or `sharing` message carries, or null.
+  PeerShare? get share => PeerShare.fromJson(fields['share']);
 
   static PeerMessage trusted() => const PeerMessage(PeerMessageType.trusted);
 
@@ -552,9 +560,51 @@ class PeerMessage {
       accountTag: accountTag is String && accountTag.isNotEmpty ? accountTag : null,
       deviceTag: deviceTag is String && deviceTag.isNotEmpty ? deviceTag : null,
       call: call is String && call.isNotEmpty ? call : null,
+      share: share,
       capabilities: caps is List ? caps.whereType<String>().toList() : const [],
     );
   }
+}
+
+/// A shared operation's join code on the air (docs/design/shared-operations.md
+/// §5.2): what a nearby device needs to ask to join it. Sent only by the
+/// owner's or a manager's device, and only for the operation it has open.
+/// [operationUuid], [title] and [call] are for the list a joining device
+/// shows; joining uses only [code].
+///
+/// It holds nothing a LAN beacon does not already put on the air, which is
+/// why it crosses before any device confirmation.
+class PeerShare {
+  const PeerShare({required this.operationUuid, required this.code, this.title, this.call});
+
+  final String operationUuid;
+  final String code;
+  final String? title;
+
+  /// The owner's call.
+  final String? call;
+
+  Map<String, dynamic> toJson() => {'op': operationUuid, 'code': code, 'title': ?title, 'call': ?call};
+
+  /// Null for anything that does not name an operation and a code.
+  static PeerShare? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final (op, code, title, call) = (json['op'], json['code'], json['title'], json['call']);
+    if (op is! String || op.isEmpty || code is! String || code.isEmpty) return null;
+    return PeerShare(
+      operationUuid: op,
+      code: code,
+      title: title is String && title.isNotEmpty ? title : null,
+      call: call is String && call.isNotEmpty ? call : null,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PeerShare && other.operationUuid == operationUuid && other.code == code && other.title == title && other.call == call;
+
+  @override
+  int get hashCode => Object.hash(operationUuid, code, title, call);
 }
 
 class PeerHello {
@@ -590,6 +640,11 @@ class PeerHello {
   /// showing.
   final String? call;
 
+  /// The join code of the operation it had open when it said hello, if it
+  /// put one on the air. Its current one arrives with `sharing` and lives
+  /// on the session (`PeerSession.peerShare`).
+  final PeerShare? share;
+
   /// Self-declared feature offers (`gps`, `cat`) — what the Peers panel
   /// shows and the CAT picker keys off. Advisory: honoring a capability is
   /// still gated on trust, never on this list.
@@ -603,6 +658,7 @@ class PeerHello {
     this.accountTag,
     this.deviceTag,
     this.call,
+    this.share,
     this.capabilities = const [],
   });
 

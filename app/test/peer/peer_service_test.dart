@@ -350,6 +350,27 @@ void main() {
     await waitFor("A's Link recorded", () async => deviceA.service.trust.isTrusted('device-b'));
   });
 
+  test("a shared operation's join code goes on the air from the owner's device, and a new code follows it", () async {
+    // A stranger's device nearby reads it to ask to join (shared-operations.md
+    // §5.2): on the LAN beacon, and in the session's messages, which is all a
+    // BLE-only peer hears.
+    final op = await sharedOperation();
+    deviceA.db.recordMaker = () => (deviceTag: 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0', accountTag: 'account-1');
+    final sharing = OwnerSharing(operations: deviceA.operations, shared: SharedOperationsRepository(deviceA.db));
+    await deviceA.service.setOpenOperation(op);
+    await deviceB.service.setOpenOperation(op);
+    await waitFor('B to hear A', () => deviceB.service.peers['device-a']?.session?.peer != null);
+    expect(deviceB.service.peers['device-a']!.beacon.share, isNull, reason: 'nothing on the air for a private operation');
+
+    final code = await sharing.start(op, ownerTag: 'account-1', ownerCall: 'KI2D');
+    await waitFor('the beacon to carry it', () => deviceB.service.peers['device-a']?.beacon.share?.code == code);
+    await waitFor('the session to carry it', () => deviceB.service.peers['device-a']?.session?.peerShare?.code == code);
+
+    final next = await sharing.rotate(op);
+    await waitFor('the new code over the session', () => deviceB.service.peers['device-a']?.session?.peerShare?.code == next);
+    expect(deviceB.service.peers['device-a']!.session!.peerShare!.title, 'Park');
+  });
+
   test('declining leaves the peer un-trusted and stops asking', () async {
     final op = await sharedOperation();
     await deviceA.qsos.add(op, {

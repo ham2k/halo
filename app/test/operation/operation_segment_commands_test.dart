@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
+import 'package:ham2k_logger/services/shared_operations_service.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/operation_lifecycle_commands.dart';
 
@@ -425,15 +426,7 @@ void main() {
   // it was until the owner happens to save something.
   test("the owner's device restates the end of the log once a manager's revision arrives, and only then", () async {
     services.db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
-    await services.operations.saveData(
-      Operation(
-        uuid: operation.uuid,
-        data: {
-          ...(await services.operations.get(operation.uuid))!.data,
-          'sharing': {'state': 'shared', 'ownerTag': 'b' * 32},
-        },
-      ),
-    );
+    await services.shareOperation(operation.uuid);
     await mark('start');
     await mark('stop');
     Future<Qso> stop() async => eventRows(await rows()).singleWhere((q) => q.eventKind == 'stop');

@@ -157,6 +157,51 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
 
   Future<void> _export(Operation operation) => showOperationExportPanel(context, services: widget.services, operation: operation);
 
+  /// The Tools menu's sharing row for [entry], never [ShareMenuEntry.none].
+  Widget _shareRow(BuildContext dialogContext, ShareMenuEntry entry, Operation operation, SharedOperationRow? sharing) {
+    final t = context.t.activitiesView;
+    void open(Future<void> Function() then) {
+      Navigator.of(dialogContext).pop();
+      unawaited(then());
+    }
+
+    return switch (entry) {
+      ShareMenuEntry.placeholder || ShareMenuEntry.none => ListTile(enabled: false, leading: const Icon(MdiIcons.shareVariant), title: Text(t.share)),
+      ShareMenuEntry.share || ShareMenuEntry.needsAccount => ListTile(
+        enabled: entry == ShareMenuEntry.share,
+        leading: const Icon(MdiIcons.shareVariant),
+        title: Text(t.shareOperation),
+        onTap: () => open(() => _share(operation.uuid)),
+      ),
+      // With no row yet, on another of the owner's devices: the start takes
+      // one for the sharing the record carries.
+      ShareMenuEntry.sharing => ListTile(
+        leading: const Icon(MdiIcons.shareVariant),
+        title: Text(t.sharingOperation),
+        onTap: () => open(() => sharing == null ? _share(operation.uuid) : showJoinCodeDialog(context, widget.services, operation.uuid)),
+      ),
+    };
+  }
+
+  /// Starts the sharing and shows its code. A failure is told: the operator
+  /// asked for it, and nothing else on screen would change.
+  Future<void> _share(String uuid) async {
+    final failed = context.t.activitiesView.shareFailed;
+    try {
+      await widget.services.shareOperation(uuid);
+    } catch (e, st) {
+      ErrorReportingService.report(
+        e,
+        st,
+        context: 'sharing:start',
+        notice: ErrorNotice(widget.services.statusBar, key: 'sharing:start', title: failed),
+      );
+      return;
+    }
+    if (!mounted) return;
+    await showJoinCodeDialog(context, widget.services, uuid);
+  }
+
   Future<void> _integrations(Operation operation) async {
     if (operation.deleted) return;
     await showOperationIntegrationsPanel(context, services: widget.services, operation: operation);
@@ -449,6 +494,15 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
   }) async {
     final t = context.t.activitiesView;
     final theme = Theme.of(context);
+    final services = widget.services;
+    final sharing = await services.sharedOperations.get(operation.uuid);
+    if (!mounted) return;
+    final shareEntry = shareMenuEntryFor(
+      operation,
+      sharing,
+      experiment: services.settings.experimentEnabled(kSharedOperationsExperiment),
+      accountTag: services.db.recordMaker?.call()?.accountTag,
+    );
     await showHaloDialog<void>(
       context: context,
       builder: (dialogContext) => HaloDialog(
@@ -511,7 +565,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
                   unawaited(editOperationDetails(context, widget.services, operation));
                 },
               ),
-            ListTile(enabled: false, leading: const Icon(MdiIcons.shareVariant), title: Text(t.share)),
+            if (shareEntry != ShareMenuEntry.none) _shareRow(dialogContext, shareEntry, operation, sharing),
             ListTile(enabled: false, leading: Icon(MdiIcons.archiveOutline), title: Text(t.archive)),
             if (operation.deleted)
               ListTile(
