@@ -130,8 +130,8 @@ class _HomeQuickLookupState extends State<HomeQuickLookup> with WidgetsBindingOb
             onKey: _handleNumberKey,
             extraKey: _numbersRowExtraKey,
             vibrate: widget.services.settings.vibrateNumbersRow,
-            backgroundColor: (theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary).toARGB32(),
-            foregroundColor: (theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary).toARGB32(),
+            backgroundColor: HaloTokens.fromTheme(theme)['header.background'].toARGB32(),
+            foregroundColor: HaloTokens.fromTheme(theme)['header.text'].toARGB32(),
           )
         : null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -268,7 +268,7 @@ class _HomeQuickLookupState extends State<HomeQuickLookup> with WidgetsBindingOb
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): _clearField},
       child: Material(
         elevation: 8,
-        color: theme.appBarTheme.backgroundColor ?? theme.colorScheme.surface,
+        color: HaloTokens.fromTheme(theme)['header.background'],
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -282,13 +282,18 @@ class _HomeQuickLookupState extends State<HomeQuickLookup> with WidgetsBindingOb
                     if (commandMessage != null)
                       Row(
                         children: [
-                          if (_engine.isError) ...[Icon(MdiIcons.alertCircle, size: 16, color: theme.colorScheme.onPrimary), const SizedBox(width: Space.md)],
+                          if (_engine.isError) ...[
+                            Icon(MdiIcons.alertCircle, size: 16, color: HaloTokens.fromTheme(theme)['header.text']),
+                            const SizedBox(width: Space.md),
+                          ],
                           Expanded(
                             child: HaloMarkdown(
                               data: commandMessage,
                               style: (base) => base.copyWith(
                                 p: theme.textTheme.bodyLarge?.copyWith(
-                                  color: _engine.isConfirmation ? theme.colorScheme.onPrimary : theme.colorScheme.onPrimary.withValues(alpha: 0.85),
+                                  color: _engine.isConfirmation
+                                      ? HaloTokens.fromTheme(theme)['header.text']
+                                      : HaloTokens.fromTheme(theme)['header.text'].withValues(alpha: 0.85),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -308,9 +313,9 @@ class _HomeQuickLookupState extends State<HomeQuickLookup> with WidgetsBindingOb
                           data: callInfo!,
                           locationLine: _engine.lookupLocationLine,
                           workedBeforeLabel: (times) => workedBeforeLabel(context, times),
-                          foregroundColor: theme.colorScheme.onPrimary,
-                          iconColor: theme.colorScheme.onPrimary,
-                          linkColor: theme.colorScheme.onPrimary,
+                          foregroundColor: HaloTokens.fromTheme(theme)['header.text'],
+                          iconColor: HaloTokens.fromTheme(theme)['header.text'],
+                          linkColor: HaloTokens.fromTheme(theme)['header.text'],
                           onOpenLink: openExternalUrl,
                         ),
                       ),

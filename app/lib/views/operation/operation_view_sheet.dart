@@ -535,17 +535,13 @@ mixin _OperationSheetHost on State<OperationView>, DockHost<OperationView>, _Ope
 /// reads as "can't", not "working on it".
 Widget _sheetOkButton(BuildContext context, GlobalKey<OperationSheetState> sheetKey, ValueListenable<bool> closing) {
   final onPrimary = Theme.of(context).colorScheme.onPrimary;
+  final action = HaloTokens.of(context)['button.action'];
   return ValueListenableBuilder<bool>(
     valueListenable: closing,
     builder: (context, isClosing, _) => FilledButton.icon(
       icon: isClosing ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: onPrimary)) : const Icon(MdiIcons.check),
       label: Text(context.t.common.ok),
-      style: FilledButton.styleFrom(
-        backgroundColor: fabAccentColor,
-        foregroundColor: onPrimary,
-        disabledBackgroundColor: fabAccentColor,
-        disabledForegroundColor: onPrimary,
-      ),
+      style: FilledButton.styleFrom(backgroundColor: action, foregroundColor: onPrimary, disabledBackgroundColor: action, disabledForegroundColor: onPrimary),
       onPressed: isClosing ? null : () => sheetKey.currentState?.saveAndClose(accept: true),
     ),
   );

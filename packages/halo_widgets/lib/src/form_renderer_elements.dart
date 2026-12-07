@@ -54,16 +54,16 @@ mixin _Elements on State<FormRenderer> {
     final title = el['title'] as String? ?? '';
     final devModeColor = _devModeColor(el);
     final isSection = el['style'] == 'section';
-    // Text on the surface, not a fill — HaLoColors.onSurfaceAccent, not
+    // Text on the surface, not a fill — the `accent` token, not
     // colorScheme.primary directly.
-    final onSurfaceAccent = HaLoColors.fromTheme(theme).onSurfaceAccent;
+    final accent = HaloTokens.fromTheme(theme)['accent'];
     final subtitleWidget = _headerSubtitle(el, theme);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: theme.textTheme.titleMedium?.copyWith(fontFamily: 'RobotoSlab', fontWeight: FontWeight.w900, color: devModeColor ?? onSurfaceAccent),
+          style: theme.textTheme.titleMedium?.copyWith(fontFamily: 'RobotoSlab', fontWeight: FontWeight.w900, color: devModeColor ?? accent),
         ),
         if (subtitleWidget != null) ...[const SizedBox(height: Space.xs), subtitleWidget],
       ],
@@ -81,7 +81,7 @@ mixin _Elements on State<FormRenderer> {
       return const Divider();
     }
     final devModeColor = _devModeColor(el);
-    final onSurfaceAccent = HaLoColors.fromTheme(theme).onSurfaceAccent;
+    final accent = HaloTokens.fromTheme(theme)['accent'];
     return Padding(
       padding: _rowContentPadding,
       child: Row(
@@ -93,7 +93,7 @@ mixin _Elements on State<FormRenderer> {
           Flexible(
             child: Text(
               title,
-              style: theme.textTheme.titleSmall?.copyWith(color: devModeColor ?? onSurfaceAccent, fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleSmall?.copyWith(color: devModeColor ?? accent, fontWeight: FontWeight.bold),
             ),
           ),
           const SizedBox(width: Space.md),
@@ -293,7 +293,7 @@ mixin _Elements on State<FormRenderer> {
       contentPadding: _rowContentPadding,
       leading: Icon(
         unavailable ? MdiIcons.keyRemove : (connected ? MdiIcons.checkCircle : MdiIcons.radioboxBlank),
-        color: devModeColor ?? (connected ? HaLoColors.fromTheme(theme).onSurfaceAccent : theme.colorScheme.onSurfaceVariant),
+        color: devModeColor ?? (connected ? HaloTokens.fromTheme(theme)['accent'] : theme.colorScheme.onSurfaceVariant),
       ),
       title: Text(label, style: devModeColor == null ? null : TextStyle(color: devModeColor)),
       subtitle: Text(

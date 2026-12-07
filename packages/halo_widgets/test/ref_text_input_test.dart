@@ -201,7 +201,7 @@ void main() {
     expect(emitted?.single['ref'], 'DL/BW-123');
     expect(
       underlineColor(tester),
-      isNot(Theme.of(tester.element(find.byType(TextField))).colorScheme.error),
+      isNot(HaloTokens.of(tester.element(find.byType(TextField)))['field.error']),
       reason: 'a well-formed GMA reference must not read as invalid',
     );
   });
@@ -285,7 +285,7 @@ void main() {
 
     testWidgets('tints the field, and the tint clears once the code is well formed', (tester) async {
       await tester.pumpWidget(build());
-      final error = Theme.of(tester.element(find.byType(TextField))).colorScheme.error;
+      final error = HaloTokens.of(tester.element(find.byType(TextField)))['field.error'];
 
       await tester.enterText(find.byType(TextField), 'NOPE');
       await tester.pump();
@@ -309,7 +309,7 @@ void main() {
       );
       await tester.pump();
 
-      final error = Theme.of(tester.element(find.byType(TextField))).colorScheme.error;
+      final error = HaloTokens.of(tester.element(find.byType(TextField)))['field.error'];
       expect(underlineColor(tester), error);
     });
 

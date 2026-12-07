@@ -25,6 +25,7 @@ import 'spacing.dart';
 import 'theme.dart';
 import 'ui_scale.dart';
 import 'platform_view_shield.dart';
+import 'theme_tokens.dart';
 
 part 'status_bar_notices.dart';
 
@@ -368,8 +369,8 @@ class _StatusBarFooterState extends State<StatusBarFooter> {
     final canExpand = widget.items.length > 1;
     final theme = Theme.of(context);
     final expanded = _expanded && canExpand;
-    final backgroundColor = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
-    final foregroundColor = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final backgroundColor = HaloTokens.fromTheme(theme)['statusBar.background'];
+    final foregroundColor = HaloTokens.fromTheme(theme)['statusBar.text'];
 
     // ONE semantics node for the whole footer, outside every switcher below so
     // that it is present even while the bar is empty, and carrying the message

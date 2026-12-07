@@ -11,6 +11,7 @@ import 'density.dart';
 import 'layout.dart';
 import 'mdi_icons.g.dart';
 import 'spacing.dart';
+import 'theme_tokens.dart';
 
 import 'dock_regions.dart';
 
@@ -201,7 +202,7 @@ class _DockTabDropSlotState extends State<DockTabDropSlot> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.onPrimary;
+    final primary = HaloTokens.of(context)['header.text'];
     return DragTarget<String>(
       onWillAcceptWithDetails: (details) {
         _updateFrom(details.offset);

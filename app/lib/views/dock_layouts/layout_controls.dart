@@ -54,7 +54,7 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
     return IconButton(
       icon: Icon(
         MdiIcons.viewDashboardEdit,
-        color: theme.colorScheme.onPrimary,
+        color: HaloTokens.fromTheme(theme)['header.text'],
         semanticLabel: _t.paneOptionsTitle(panel: options.title ?? defaultTitle),
       ),
       onPressed: () async {
@@ -246,7 +246,7 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
   Widget buildTuneButton(BuildContext context, {required String label, required VoidCallback onPressed}) {
     final theme = Theme.of(context);
     return IconButton(
-      icon: Icon(MdiIcons.tune, color: theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary, semanticLabel: label),
+      icon: Icon(MdiIcons.tune, color: HaloTokens.fromTheme(theme)['header.text'], semanticLabel: label),
       onPressed: onPressed,
     );
   }
@@ -282,7 +282,7 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
     return IconButton(
       // The same glyph a pane's options carry, because it is the same kind of
       // thing one level up. What tells them apart is where they are.
-      icon: Icon(MdiIcons.viewDashboardEdit, color: theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary, semanticLabel: _t.viewOptions),
+      icon: Icon(MdiIcons.viewDashboardEdit, color: HaloTokens.fromTheme(theme)['header.text'], semanticLabel: _t.viewOptions),
       onPressed: () => unawaited(
         showPaneLayoutOptions(
           context,
@@ -329,7 +329,7 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
     final theme = Theme.of(context);
     // The app shows no hover tooltips (docs/design/user-interface.md), so an
     // icon button's accessible name is the only place it is named.
-    final onHeader = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final onHeader = HaloTokens.fromTheme(theme)['header.text'];
     if (!layoutEditing) {
       return [
         // With one layout there is nothing to switch to, and the editor is
@@ -402,9 +402,9 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
               icon: const Icon(MdiIcons.contentSave, size: 18),
               label: Text(context.t.common.save),
               style: FilledButton.styleFrom(
-                backgroundColor: fabAccentColor,
+                backgroundColor: HaloTokens.fromTheme(theme)['button.action'],
                 foregroundColor: theme.colorScheme.onPrimary,
-                disabledBackgroundColor: fabAccentColor.withValues(alpha: 0.38),
+                disabledBackgroundColor: HaloTokens.fromTheme(theme)['button.action'].withValues(alpha: 0.38),
                 disabledForegroundColor: dimmed,
               ),
             ),

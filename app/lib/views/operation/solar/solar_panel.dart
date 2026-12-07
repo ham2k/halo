@@ -796,8 +796,8 @@ class _SolarReadoutState extends State<_SolarReadout> {
                                     (metric: 'SFI ${point.value.round()}', detail: '${_chartDate(context, point.utc)} ${_chartTime(point.utc)}'),
                                 painterFor: (hovered, labels) => SolarLineChartPainter(
                                   values: [for (final point in flux) point.value],
-                                  line: HaLoColors.of(context).onSurfaceAccent,
-                                  fill: HaLoColors.of(context).onSurfaceAccent.withValues(alpha: 0.20),
+                                  line: HaloTokens.of(context)['accent'],
+                                  fill: HaloTokens.of(context)['accent'].withValues(alpha: 0.20),
                                   labelStyle: _chartLabelStyle(context),
                                   labelPlate: _chartLabelPlate(context),
                                   labels: labels,

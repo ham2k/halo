@@ -43,6 +43,7 @@ import 'dock_full_size.dart';
 import 'dock_model.dart';
 import 'dock_regions.dart';
 import 'dock_tab.dart';
+import 'theme_tokens.dart';
 
 part 'dock_layout_full_size.dart';
 
@@ -1536,7 +1537,7 @@ class DockLayoutViewState extends State<DockLayoutView> with SingleTickerProvide
 
   Widget _buildGroup(DockGroup group, {required bool atTop}) {
     final theme = Theme.of(context);
-    final headerColor = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
+    final headerColor = HaloTokens.fromTheme(theme)['header.background'];
     // See [headerlessModules] for the two overrides. Edit mode is NOT one of
     // them any more: a strip conjured for the duration of an edit is a whole
     // chrome height the pane has to find from somewhere, and a pane already at

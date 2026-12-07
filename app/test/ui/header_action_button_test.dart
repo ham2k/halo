@@ -8,6 +8,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show ColorMode, ThemeLiteral, ham2kThemeTokens, resolveTheme;
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/views/header_action_button.dart';
 
@@ -16,8 +17,10 @@ void main() {
 
   Future<void> pumpHeader(WidgetTester tester, {required bool labeled}) => tester.pumpWidget(
     MaterialApp(
-      theme: ThemeData(
-        appBarTheme: const AppBarTheme(foregroundColor: onHeader, backgroundColor: Colors.teal),
+      // Not the built-in header text: a button that dimmed that color under
+      // any theme would pass against the built-in one.
+      theme: buildHaLoThemeFrom(
+        HaloTokens(resolveTheme(key: 'test', mode: ColorMode.light, tokens: {...ham2kThemeTokens, 'header.text': const ThemeLiteral(0xFFFFFFFF)})),
       ),
       home: Scaffold(
         appBar: AppBar(

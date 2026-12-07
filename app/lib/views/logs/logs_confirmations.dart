@@ -62,7 +62,7 @@ String? _bestQslMedium(Qso qso) {
 /// service's word, muted for the rest.
 Color _qslColor(BuildContext context, String medium) => switch (_qslTrustRank(medium)) {
   0 => HaLoColors.of(context).important,
-  1 => HaLoColors.of(context).onSurfaceAccent,
+  1 => HaloTokens.of(context)['accent'],
   2 => Theme.of(context).colorScheme.tertiary,
   _ => Theme.of(context).colorScheme.onSurfaceVariant,
 };

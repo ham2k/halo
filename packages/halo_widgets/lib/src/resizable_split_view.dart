@@ -35,6 +35,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'layout.dart';
 import 'pane_divider.dart';
+import 'theme_tokens.dart';
 import 'ui_scale.dart';
 
 /// The two divider treatments a split can use — see the file header. The
@@ -100,12 +101,6 @@ class ResizableSplitView extends StatefulWidget {
   /// onto the secondary pane. Pure paint (rendered under an IgnorePointer),
   /// so controls and scrollbars underneath stay fully clickable.
   static const double dividerShadowWidth = 12.0;
-
-  /// The shadow gradient's strongest alpha, at the divider edge. The dark-
-  /// mode glow needs less strength than the light-mode shadow to read as
-  /// the same weight.
-  static const double dividerShadowAlpha = 0.16;
-  static const double dividerShadowAlphaDark = 0.10;
 
   /// LOAD-BEARING, not decoration: the engine only routes pointer events
   /// over a native platform view (the map webview) back to Flutter where
@@ -278,14 +273,13 @@ class _ResizableSplitViewState extends State<ResizableSplitView> {
         // the boundary reads better as a light "shadow" (a glow) instead,
         // and the hairline flips the other way: dark gray on light
         // surfaces, lighter gray on dark ones.
-        final theme = Theme.of(context);
-        final dark = theme.brightness == Brightness.dark;
-        final shadowColor = dark ? Colors.white : theme.colorScheme.shadow;
+        final tokens = HaloTokens.of(context);
+        final shadowColor = tokens['chrome.shadow'];
         // The hairline only exists in dark mode, where the subdued glow
         // alone doesn't mark the boundary crisply enough; in light mode the
-        // shadow does the whole job.
-        final borderColor = dark ? Colors.grey.shade700 : null;
-        final shadowAlpha = dark ? ResizableSplitView.dividerShadowAlphaDark : ResizableSplitView.dividerShadowAlpha;
+        // shadow does the whole job, and the token is fully transparent.
+        final hairline = tokens['chrome.hairline'];
+        final borderColor = hairline.a > 0 ? hairline : null;
 
         // Surfaces: the divider owns NO layout space — the secondary pane
         // stretches to the primary's very edge and the handle is a
@@ -390,10 +384,7 @@ class _ResizableSplitViewState extends State<ResizableSplitView> {
                                 gradient: LinearGradient(
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
-                                  colors: [
-                                    shadowColor.withValues(alpha: shadowAlpha),
-                                    shadowColor.withValues(alpha: 0.0),
-                                  ],
+                                  colors: [shadowColor, shadowColor.withValues(alpha: 0.0)],
                                 ),
                               ),
                             ),
@@ -587,10 +578,6 @@ class _DividerHandle extends StatefulWidget {
     required this.dragging,
   });
 
-  /// The grab line's resting opacity; hovering (or dragging) raises it to
-  /// full strength.
-  static const double restingLineOpacity = 0.5;
-
   @override
   State<_DividerHandle> createState() => _DividerHandleState();
 }
@@ -600,7 +587,7 @@ class _DividerHandleState extends State<_DividerHandle> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final tokens = HaloTokens.of(context);
     // Pointer deltas arrive already in the UiScale-divided space (the whole
     // tree, gestures included, lives inside the FittedBox transform), so no
     // scale math here.
@@ -631,32 +618,19 @@ class _DividerHandleState extends State<_DividerHandle> {
             // the top third of the strip on iPad with the keyboard up.
             child: Center(
               // Subdued until the pointer is over the strip (or dragging):
-              // the line is an invitation, not furniture. Light mode dims
-              // it via opacity; dark mode instead rests it at pure black
-              // and lets hover bring up the usual light color (a
-              // half-transparent light line would just vanish against the
-              // glow). Hover changes never coincide with the resize-snap
-              // frames, so these transitions actually play (unlike
-              // flip-driven ones).
-              child: Builder(
-                builder: (context) {
-                  final dark = Theme.of(context).brightness == Brightness.dark;
-                  final active = _hovered || widget.hovered || widget.dragging;
-                  final opacity = active || dark ? 1.0 : _DividerHandle.restingLineOpacity;
-                  final lineColor = dark && !active ? Colors.black : colors.onSurfaceVariant;
-                  return AnimatedOpacity(
-                    opacity: opacity,
-                    duration: const Duration(milliseconds: 150),
-                    curve: Curves.easeOut,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      curve: Curves.easeOut,
-                      width: 3,
-                      height: 16,
-                      decoration: BoxDecoration(color: lineColor, borderRadius: BorderRadius.circular(1.5)),
-                    ),
-                  );
-                },
+              // the line is an invitation, not furniture. The two colors are
+              // the theme's (`chrome.grip`, `chrome.restingGrip`). Hover
+              // changes never coincide with the resize-snap frames, so these
+              // transitions actually play (unlike flip-driven ones).
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                curve: Curves.easeOut,
+                width: 3,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: _hovered || widget.hovered || widget.dragging ? tokens['chrome.grip'] : tokens['chrome.restingGrip'],
+                  borderRadius: BorderRadius.circular(1.5),
+                ),
               ),
             ),
           ),

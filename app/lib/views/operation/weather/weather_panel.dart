@@ -552,7 +552,7 @@ class _WeatherReadout extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final accent = HaLoColors.of(context).onSurfaceAccent;
+    final accent = HaloTokens.of(context)['accent'];
     final safe = PaneSafeArea.paddingOf(context);
 
     return LayoutBuilder(

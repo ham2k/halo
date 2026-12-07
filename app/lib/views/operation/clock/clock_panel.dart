@@ -219,6 +219,6 @@ ClockPalette clockPaletteFor(BuildContext context, String face) {
       return lcdPalette(theme.brightness);
     default:
       final scheme = theme.colorScheme;
-      return ClockPalette(face: scheme.surface, ink: scheme.onSurface, ghost: scheme.outlineVariant, accent: HaLoColors.of(context).onSurfaceAccent);
+      return ClockPalette(face: scheme.surface, ink: scheme.onSurface, ghost: scheme.outlineVariant, accent: HaloTokens.of(context)['accent']);
   }
 }

@@ -3,7 +3,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'resizable_split_view.dart';
+import 'theme_tokens.dart';
 
 /// A hairline along the top edge of a piece of bottom chrome — the status
 /// footer, the numbers row — marking where the app stops and the chrome
@@ -27,18 +27,10 @@ class ChromeTopEdge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: (dark ? Colors.white : theme.colorScheme.shadow).withValues(
-              alpha: dark ? ResizableSplitView.dividerShadowAlphaDark : ResizableSplitView.dividerShadowAlpha,
-            ),
-          ),
-        ),
+        border: Border(top: BorderSide(color: HaloTokens.of(context)['chrome.shadow'])),
       ),
       child: child,
     );

@@ -18,6 +18,7 @@ import 'display_regions.dart';
 import 'layout.dart';
 import 'mdi_icons.g.dart';
 import 'ui_scale.dart';
+import 'theme_tokens.dart';
 
 bool get isMacOSChromelessWindow => !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
 
@@ -401,7 +402,7 @@ class MacOSTrafficLightMask extends StatelessWidget {
     if (clearance == 0) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    final color = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
+    final color = HaloTokens.fromTheme(theme)['header.background'];
     // Solid across the buttons' fixed-physical zone, fading to transparent over
     // the trailing gap so nothing hard-clips at the mask's edge.
     final opaqueStop = macOSTrafficLightInset / (macOSTrafficLightInset + macOSTrafficLightGap);
@@ -690,7 +691,7 @@ class WindowsCaptionButtons extends StatelessWidget {
     final height = theme.appBarTheme.toolbarHeight ?? kToolbarHeight;
     // Header foreground color, so the glyphs read on the AppBar background
     // they float over.
-    final glyphColor = theme.appBarTheme.foregroundColor ?? (theme.brightness == Brightness.dark ? Colors.white : Colors.black);
+    final glyphColor = HaloTokens.fromTheme(theme)['header.text'];
 
     return SizedBox(
       height: height,

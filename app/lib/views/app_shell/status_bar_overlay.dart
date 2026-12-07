@@ -129,13 +129,6 @@ class _IdleReadout extends StatefulWidget {
 }
 
 class _IdleReadoutState extends State<_IdleReadout> {
-  /// Fixed rather than themed: the bar is the same teal (#006783) in both
-  /// brightnesses. The yellow is 4.55:1 against it; the red is the lightest
-  /// that still reads as red, at 3.78:1, which is why the warning states are
-  /// also set heavier.
-  static const _low = Color(0xFFFFD54F);
-  static const _critical = Color(0xFFFFB4AB);
-
   static const _windows = [Duration(seconds: 1), EngineLoadMonitor.reportWindow, Duration(seconds: 60)];
 
   bool _expanded = false;
@@ -144,8 +137,11 @@ class _IdleReadoutState extends State<_IdleReadout> {
 
   /// Each share in its own colour, so an expanded line says which window is
   /// short of headroom.
-  static TextStyle? _style(int percent) {
-    final color = percent <= 50 ? _critical : (percent <= 70 ? _low : null);
+  ///
+  /// The warning states are also set heavier: the critical color is the
+  /// lightest that still reads as red on the bar, at 3.78:1.
+  static TextStyle? _style(HaloTokens tokens, int percent) {
+    final color = percent <= 50 ? tokens['statusBar.critical'] : (percent <= 70 ? tokens['statusBar.warning'] : null);
     return color == null ? null : TextStyle(color: color, fontWeight: FontWeight.w600);
   }
 
@@ -155,6 +151,7 @@ class _IdleReadoutState extends State<_IdleReadout> {
     builder: (context, _) {
       if (!widget.settings.developerMode || !widget.settings.showIdleMetrics) return const SizedBox.shrink();
       final s = context.t.settings.developer;
+      final tokens = HaloTokens.of(context);
       return Padding(
         padding: const EdgeInsetsDirectional.only(start: Space.sm),
         child: Semantics(
@@ -167,7 +164,7 @@ class _IdleReadoutState extends State<_IdleReadout> {
               builder: (context, _) {
                 if (!_expanded) {
                   final percent = _percent(_windows.first);
-                  return Text(s.idleMetricsReadout(percent: percent), style: _style(percent));
+                  return Text(s.idleMetricsReadout(percent: percent), style: _style(tokens, percent));
                 }
                 final shares = [for (final window in _windows) (seconds: window.inSeconds, percent: _percent(window))];
                 return Text.rich(
@@ -178,7 +175,7 @@ class _IdleReadoutState extends State<_IdleReadout> {
                         TextSpan(text: i == 0 ? ' ' : ' · '),
                         TextSpan(
                           text: s.idleMetricsWindow(seconds: share.seconds, percent: share.percent),
-                          style: _style(share.percent),
+                          style: _style(tokens, share.percent),
                         ),
                       ],
                     ],
@@ -786,7 +783,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
                 SizedBox(
                   width: double.infinity,
                   height: keyboardInset,
-                  child: ColoredBox(color: Theme.of(context).appBarTheme.backgroundColor ?? Theme.of(context).colorScheme.primary),
+                  child: ColoredBox(color: HaloTokens.of(context)['statusBar.background']),
                 ),
             ],
           ),

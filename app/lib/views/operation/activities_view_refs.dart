@@ -326,10 +326,10 @@ mixin _ActivitiesRefs on State<OperationSheet> {
             Positioned.fill(
               child: IgnorePointer(
                 child: ColoredBox(
-                  // onSurfaceAccent: a flash has to be a change the eye
+                  // The accent: a flash has to be a change the eye
                   // catches, which means lightening a dark row rather than
                   // washing it with the near-invisible dark teal primary is.
-                  color: HaLoColors.of(context).onSurfaceAccent.withValues(alpha: 0.35 * value),
+                  color: HaloTokens.of(context)['accent'].withValues(alpha: 0.35 * value),
                 ),
               ),
             ),

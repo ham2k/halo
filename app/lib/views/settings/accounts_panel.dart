@@ -1059,11 +1059,11 @@ class _AccountPaneState extends State<AccountPane> {
         throw _LoginFailure('Failed to exchange code (HTTP ${tokenResponse.statusCode}): $detail');
       }
 
-      final tokens = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
+      final oauthReply = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
       final credentials = <String, String>{};
-      if (tokens['access_token'] != null) credentials['accessToken'] = tokens['access_token'] as String;
-      if (tokens['refresh_token'] != null) credentials['refreshToken'] = tokens['refresh_token'] as String;
-      if (tokens['id_token'] != null) credentials['idToken'] = tokens['id_token'] as String;
+      if (oauthReply['access_token'] != null) credentials['accessToken'] = oauthReply['access_token'] as String;
+      if (oauthReply['refresh_token'] != null) credentials['refreshToken'] = oauthReply['refresh_token'] as String;
+      if (oauthReply['id_token'] != null) credentials['idToken'] = oauthReply['id_token'] as String;
 
       // Same reason as above — the pane may have closed during the token
       // exchange itself.
@@ -1207,7 +1207,7 @@ class _AccountPaneState extends State<AccountPane> {
           const SizedBox(height: Space.xl),
           const Divider(),
           const SizedBox(height: Space.md),
-          Text(context.t.settings.accounts.connectedAs, style: theme.textTheme.titleSmall?.copyWith(color: HaLoColors.of(context).onSurfaceAccent)),
+          Text(context.t.settings.accounts.connectedAs, style: theme.textTheme.titleSmall?.copyWith(color: HaloTokens.of(context)['accent'])),
           const SizedBox(height: Space.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,

@@ -8,7 +8,7 @@ import 'package:markdown/markdown.dart' as md;
 
 import 'flags.dart' show flagGlyphDefaultFontSize;
 import 'form_renderer.dart' show FormOpenLink;
-import 'theme.dart' show HaLoColors;
+import 'theme_tokens.dart';
 
 /// Opens a link tapped in an [InlineMarkdownText] — the same contract as
 /// [FormOpenLink], reused rather than duplicated so a call site that already has
@@ -148,10 +148,10 @@ class _InlineMarkdownTextState extends State<InlineMarkdownText> {
           // to carry, which the span tree itself has no way to see.
           baseFontSize: widget.style?.fontSize ?? flagGlyphDefaultFontSize,
           codeStyle: widget.codeStyle,
-          // onSurfaceAccent, not colorScheme.primary: a link is text read ON
+          // The accent, not colorScheme.primary: a link is text read ON
           // the surface, and this widget's whole point is being embedded in a
           // row of body text rather than on a fill.
-          linkStyle: widget.linkStyle ?? TextStyle(color: HaLoColors.of(context).onSurfaceAccent, fontWeight: FontWeight.w600),
+          linkStyle: widget.linkStyle ?? TextStyle(color: HaloTokens.of(context)['accent'], fontWeight: FontWeight.w600),
           recognizerFor: (url) => _recognizers[url],
           imageBuilder: widget.imageBuilder,
           onOpenLink: widget.onOpenLink,

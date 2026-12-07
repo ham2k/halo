@@ -1,11 +1,11 @@
 # Themes (RFC)
 
 **Status:** draft. The token vocabulary (§2–§5) is settled; the questions in
-§12 are open. Built so far: the token table, holding the tokens the app theme
-itself reads, with this page's values; the resolver for literals, references
-and per-mode values; and the guard (§1). Everything else on this page is
-design: §7's manipulations, §8, and in §9 all but the table, `HaloTokens` and
-the resolver. The resolver refuses a whole theme on a reference cycle or an
+§12 are open. Built so far: the token table, holding the tokens something
+reads, with this page's values; the resolver for literals, references,
+per-mode values and `alpha`; and the guard (§1). Everything else on this page
+is design: §7's other manipulations, §8, and in §9 all but the table,
+`HaloTokens`, the resolver and the theme built from them. The resolver refuses a whole theme on a reference cycle or an
 undefined reference, which is right for the built-in table; keeping a token's
 built-in value instead (§7) comes with theme documents.
 
@@ -253,10 +253,20 @@ Each row gives the definition for light mode, and for dark where it differs.
 | `rail.selected` | `primary` | `primaryLight` | The selected destination |
 | `splitter.background` | `header.background` | | The bar between panes |
 | `splitter.grip` | `header.text` | | Its grip line |
+| `chrome.shadow` | `#000000` at 16% | `#FFFFFF` at 10% | What one surface casts on the next: the panes on the rail, the bottom chrome's top edge, the two sides of a surfaces split |
+| `chrome.hairline` | none | `#616161` | The line down a surfaces split |
+| `chrome.grip` | `textMuted` | | The grab line on a surfaces split, hovered or dragged |
+| `chrome.restingGrip` | `textMuted` at 50% | `#000000` | The same line at rest |
 
 `rail.selected` is not `accent`: a destination is a large solid glyph with a
 bold label on the band color, where the accent reads 3.9:1, below the
 unselected destinations around it.
+
+`chrome.shadow` is a shadow in light mode and a glow in dark, where a black
+shadow disappears into the surfaces; the glow needs less strength to read as
+the same weight. A fully transparent `chrome.hairline` draws no line: in light
+mode the shadow does the whole job. A light line at half strength vanishes
+against the glow, so in dark mode the grip rests at black.
 
 ### Content
 
@@ -268,17 +278,35 @@ unselected destinations around it.
 | `textFaint` | `outline` | | |
 | `border` | `outline` | | |
 | `divider` | `outlineVariant` | | |
-| `accent` | `primary` | `primaryBright` | Section titles, text buttons, the cursor, focus, progress |
+| `accent` | `primary` | `primaryBright` | Section titles, text buttons, progress, a stock field's focused label |
 | `selection` | `accent` at 14% | | The wash under a selected row or command |
 | `button.background` | `primary` | | A filled button |
 | `button.text` | `onPrimary` | | |
 | `button.action` | `primaryBright` | | A standout action: New Operation, a sheet's OK |
-| `field.label` | `textMuted` | | |
-| `field.focused` | `accent` | | A focused field's label, border and cursor |
-| `field.error` | `dangerBright` | `dangerLight` | |
+| `field.label` | `textMuted` | | A field's label |
+| `field.border` | `border` | | Its line |
+| `field.background` | none | | Its ground |
+| `field.cursor` | `accent` | | The text cursor and the selection handles |
+| `field.focused.label` | `field.label` | | |
+| `field.focused.border` | `#000000` | `#FFFFFF` | |
+| `field.focused.background` | `field.background` | | |
+| `field.disabled.label` | `field.label` | | |
+| `field.disabled.border` | `text` at 12% | | |
+| `field.disabled.background` | `field.background` | | |
+| `field.error` | `dangerBright` | `dangerLight` | The line and wash of a value its field does not recognize |
 
 `primary` is a fill in this app and never ink on a surface: on the dark surface
 it reads 2.67:1. `accent` is what reads against the surface.
+
+A field is filled only where one of its three grounds is not fully
+transparent: a filled field also takes different padding and paints its hover,
+so the built-in theme, whose fields have no ground, leaves it off.
+
+The field tokens reach two kinds of field differently. One built with the
+app's own decoration, as the logging fields are, takes all of them. A stock
+field takes the resting and disabled lines, the three grounds and the cursor;
+its focused label is `accent` and its focused line is Material's, 2px of
+`primary`, which reads 2.67:1 on the dark surface (§12).
 
 ### Lists
 
@@ -479,8 +507,9 @@ option ([layouts.md](layouts.md)) is the innermost `mode` of its placement.
   integers, so a command-line tool checks a theme with the code that draws it.
   The packer an extension author runs is a Node script and cannot run it: it
   needs a validator of its own, held to the same fixtures.
-- `buildHaLoTheme` takes a resolved theme; `buildHaLoTheme(Brightness)` is the
-  built-in theme.
+- `buildHaLoThemeFrom(HaloTokens)` builds the app's theme from a resolved
+  one, in the mode it was resolved for; `buildHaLoTheme(Brightness)` is the
+  built-in theme, one cached instance per mode.
 - A **`ThemeScope`** widget names a scope, extends the ambient chain and wraps
   its child in the resolved `Theme`: at the app root, around each view with its
   header, and around each pane's body.
@@ -536,6 +565,10 @@ move to the tokens once the environment carries them (4).
    shared by several panes, or the pane's?
 5. **A layout is selected** by its name, which the operator sees and can
    change, or by its id?
+6. **A stock field's focus** takes `field.focused.label` and
+   `field.focused.border` like the app's own fields, or keeps the accent label
+   and Material's line? Moving it changes how about six labeled fields and the
+   dropdowns look when focused.
 6. **The status steps' values.** Each step in §3 keeps one of several
    near-duplicates the app has today; the rest move to it, a small visible
    change each.

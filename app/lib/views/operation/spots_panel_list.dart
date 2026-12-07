@@ -65,7 +65,7 @@ mixin _SpotsList on State<SpotsPanel> {
       // resolves `color ?? colorScheme.primary` directly and never consults
       // ProgressIndicatorTheme, so it is the one progress affordance the
       // theme cannot reach.
-      color: HaLoColors.of(context).onSurfaceAccent,
+      color: HaloTokens.of(context)['accent'],
       onRefresh: _pullRefresh,
       // `sections`, not `filtered`: a pinned self spot must survive filters
       // that empty the rest of the board — that is when it is needed.
@@ -776,7 +776,7 @@ class _HiddenSpotsBar extends StatelessWidget {
               const SizedBox(width: Space.md),
               Text(
                 showing ? t.hideHidden : t.showHidden,
-                style: theme.textTheme.bodySmall?.copyWith(color: HaLoColors.of(context).onSurfaceAccent, fontWeight: FontWeight.w700),
+                style: theme.textTheme.bodySmall?.copyWith(color: HaloTokens.of(context)['accent'], fontWeight: FontWeight.w700),
               ),
             ],
           ),

@@ -6,6 +6,7 @@
 // by every header that opens a top sheet from its title, so they all move the
 // same way.
 
+import 'package:halo_widgets/halo_widgets.dart' show HaloTokens;
 import 'package:material_ui/material_ui.dart';
 
 /// How far into the sheet's open/close slide (0 closed, 1 open) the header's
@@ -64,7 +65,7 @@ class SheetHeaderDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
+    final onPrimary = HaloTokens.of(context)['header.text'];
 
     // Fixed width: the space stays reserved while the sheet is open, so the
     // header title never shifts — the accept button draws over this corner

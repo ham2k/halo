@@ -516,7 +516,7 @@ class _SettingsViewState extends State<SettingsView> {
               // Material's default selected color is colorScheme.primary — a fill
               // color here (the AppBar/FAB teal), not tuned for reading directly
               // on this sidebar's surface; only 2.67:1 in dark mode.
-              selectedColor: HaLoColors.of(context).onSurfaceAccent,
+              selectedColor: HaloTokens.of(context)['accent'],
               // The section band's own hue, at half strength against the
               // sidebar's surface: the selected row and the section it opens read
               // as one family, but the band still marks a heading and this only

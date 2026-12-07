@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 
 import 'spacing.dart';
+import 'theme_tokens.dart';
 
 /// The selected/unselected chrome shared by this app's hand-rolled tab
 /// strips — [DockLayoutView]'s `_DockTab` and operation_view.dart's narrow
@@ -68,7 +69,7 @@ class TabChrome extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tabTheme = theme.tabBarTheme;
-    final labelColor = (selected ? tabTheme.labelColor : tabTheme.unselectedLabelColor) ?? theme.colorScheme.onPrimary;
+    final labelColor = selected ? HaloTokens.fromTheme(theme)['tab.selectedText'] : HaloTokens.fromTheme(theme)['tab.text'];
     return Semantics(
       role: SemanticsRole.tab,
       selected: selected,

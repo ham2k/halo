@@ -26,6 +26,7 @@ import 'platform_chrome.dart';
 import 'platform_view_shield.dart';
 import 'spacing.dart';
 import 'theme.dart';
+import 'theme_tokens.dart';
 
 /// `showDialog` with the app's shared modal sizing applied
 /// ([haloDialogConstraints]) — use this instead of `showDialog` directly so
@@ -372,9 +373,7 @@ class _ModalPaneScaffold extends StatelessWidget {
               // Icon buttons already follow the AppBar's icon theme.
               for (final action in route.headerActions)
                 TextButtonTheme(
-                  data: TextButtonThemeData(
-                    style: TextButton.styleFrom(foregroundColor: Theme.of(context).appBarTheme.foregroundColor ?? Theme.of(context).colorScheme.onPrimary),
-                  ),
+                  data: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: HaloTokens.of(context)['header.text'])),
                   child: action,
                 ),
               if (route.trailing != null) route.trailing!,
@@ -794,7 +793,7 @@ class _TopModalPaneScaffold extends StatelessWidget {
       // icons resolve through the ambient default IconTheme instead and
       // flash a different color than the header they're covering.
       child: IconTheme.merge(
-        data: IconThemeData(color: theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary),
+        data: IconThemeData(color: HaloTokens.fromTheme(theme)['header.text']),
         child: Align(alignment: alignment, child: content),
       ),
     );

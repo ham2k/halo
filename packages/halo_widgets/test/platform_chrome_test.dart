@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show ColorMode, ThemeLiteral, ham2kThemeTokens, resolveTheme;
 import 'package:halo_widgets/halo_widgets.dart';
 
 void main() {
@@ -191,7 +192,9 @@ void main() {
       const headerColor = Color(0xFF123456);
       await tester.pumpWidget(
         MaterialApp(
-          theme: ThemeData(appBarTheme: const AppBarTheme(backgroundColor: headerColor, toolbarHeight: 48)),
+          theme: buildHaLoThemeFrom(
+            HaloTokens(resolveTheme(key: 'test', mode: ColorMode.light, tokens: {...ham2kThemeTokens, 'header.background': const ThemeLiteral(0xFF123456)})),
+          ),
           home: const Scaffold(
             body: Align(alignment: Alignment.topLeft, child: MacOSTrafficLightMask()),
           ),

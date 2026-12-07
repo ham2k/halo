@@ -83,8 +83,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final theme = Theme.of(tester.element(dividerHandle));
-    final headerColor = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
+    final headerColor = HaloTokens.of(tester.element(dividerHandle))['splitter.background'];
     final bar = tester.widget<Container>(find.descendant(of: dividerHandle, matching: find.byWidgetPredicate((w) => w is Container && w.color == headerColor)));
     expect(bar.color, headerColor, reason: 'the solid divider reads as chrome: same surface as the header');
   });

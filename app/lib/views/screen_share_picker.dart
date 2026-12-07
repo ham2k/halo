@@ -180,9 +180,9 @@ class _ScreenSharePickerState extends State<_ScreenSharePicker> {
                   title: Text(context.t.settings.peers.screenProblem(error: problem)),
                 ),
               TabBar(
-                labelColor: HaLoColors.of(context).onSurfaceAccent,
+                labelColor: HaloTokens.of(context)['accent'],
                 unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                indicatorColor: HaLoColors.of(context).onSurfaceAccent,
+                indicatorColor: HaloTokens.of(context)['accent'],
                 // Edge to edge: equal thirds across the card's full width,
                 // with none of Material's default inset.
                 tabAlignment: TabAlignment.fill,

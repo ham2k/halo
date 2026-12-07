@@ -18,6 +18,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'platform_chrome.dart';
+import 'theme_tokens.dart';
 
 /// Thickness of the SOLID pane divider — the default separator between
 /// side-by-side panes: a header-colored bar that owns its own layout space
@@ -338,9 +339,9 @@ class _SolidPaneDividerState extends State<SolidPaneDivider> {
     final theme = Theme.of(context);
     final horizontal = widget.axis == Axis.horizontal;
     // The header's own surface: the divider reads as chrome, not content.
-    final barColor = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
+    final barColor = HaloTokens.fromTheme(theme)['splitter.background'];
     final active = _hovered || widget.hovered || widget.dragging;
-    final lineColor = theme.colorScheme.onPrimary;
+    final lineColor = HaloTokens.fromTheme(theme)['splitter.grip'];
     final grabLine = AnimatedOpacity(
       opacity: active ? 1.0 : SolidPaneDivider.restingLineOpacity,
       duration: const Duration(milliseconds: 150),

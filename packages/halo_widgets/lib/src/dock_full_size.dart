@@ -28,6 +28,7 @@ import 'resizable_split_view.dart' show PaneSafeArea;
 import 'spacing.dart';
 import 'theme.dart';
 import 'ui_scale.dart' show PixelGrid;
+import 'theme_tokens.dart';
 
 /// Calls [onDoubleTap] on a second tap close in time and place to the first,
 /// without entering the gesture arena.
@@ -233,7 +234,7 @@ class DockFullSizeView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Material(
-          color: theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary,
+          color: HaloTokens.fromTheme(theme)['header.background'],
           // Clear of a rounded card's corners at either end.
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: titleInset),
@@ -249,7 +250,7 @@ class DockFullSizeView extends StatelessWidget {
   /// is headed by — with the close box at its far end.
   Widget _titleBar(BuildContext context) {
     final theme = Theme.of(context);
-    final onHeader = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final onHeader = HaloTokens.fromTheme(theme)['header.text'];
     final height = PixelGrid.of(context).snap(DockTab.stripHeightOf(context));
     return DoubleTapListener(
       onDoubleTap: onClose,

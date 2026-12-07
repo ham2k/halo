@@ -136,7 +136,7 @@ class RadioControlFields extends StatelessWidget {
       // focuses `primary` while the Frequency field beside it focuses
       // white. Underline is already the shape here (no `border` is set), so
       // this recolors without reshaping.
-      focusedBorder: haloFocusedInputBorder(theme.brightness == Brightness.dark),
+      focusedBorder: haloFocusedInputBorder(context),
     );
   }
 

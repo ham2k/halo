@@ -38,7 +38,7 @@ extension _LogsHeader on _LogsViewState {
     final theme = Theme.of(context);
     final t = context.t;
     final baseStyle = (theme.appBarTheme.titleTextStyle ?? const TextStyle()).copyWith(fontWeight: FontWeight.w400);
-    final foreground = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final foreground = HaloTokens.fromTheme(theme)['header.text'];
     final call = _filter.stationCall;
     final reviewing = _filter.reviewSet != null;
     final lead = reviewing

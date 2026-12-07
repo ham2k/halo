@@ -8,10 +8,12 @@
 // app-polo's "Roboto Slab Black".
 
 import 'dart:math' as math;
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show ColorMode, ThemeLiteral, ham2kThemeTokens, resolveTheme;
 import 'package:halo_widgets/halo_widgets.dart';
 
 // WCAG 2.1 relative luminance / contrast ratio (spec formula), so the color
@@ -254,18 +256,16 @@ void main() {
       expect(theme.tabBarTheme.labelColor, theme.colorScheme.onPrimary);
     });
 
-    test('the active-tab indicator is HaLoColors.tabIndicator, the same in both themes (issue #272)', () {
-      // Same near-white as the label text made the old onPrimary indicator
-      // barely register as its own marker. HaLoColors.tabIndicator, not a
-      // ColorScheme role, deliberately — colorScheme.onPrimaryContainer
-      // would look right in dark mode (it's #BCE9FF there) but is a
-      // near-black #001F29 in light mode, since that role's meaning flips
-      // across brightness.
-      expect(HaLoColors.light.tabIndicator, HaLoColors.dark.tabIndicator);
+    test('the active-tab indicator is a token of its own, the same in both themes (issue #272)', () {
+      // An indicator the near-white of the label text barely registers as its
+      // own marker. A token of its own, not a ColorScheme role, deliberately:
+      // colorScheme.onPrimaryContainer would look right in dark mode (it's
+      // #BCE9FF there) but is a near-black #001F29 in light mode, since that
+      // role's meaning flips across brightness.
+      expect(HaloTokens.light['tab.indicator'], HaloTokens.dark['tab.indicator']);
       for (final brightness in Brightness.values) {
         final theme = buildHaLoTheme(brightness);
-        final haloColors = theme.extension<HaLoColors>()!;
-        expect(theme.tabBarTheme.indicatorColor, haloColors.tabIndicator);
+        expect(theme.tabBarTheme.indicatorColor, HaloTokens.fromTheme(theme)['tab.indicator']);
         expect(theme.tabBarTheme.indicatorColor, isNot(theme.tabBarTheme.labelColor));
       }
     });
@@ -388,11 +388,11 @@ void main() {
     });
   });
 
-  group('HaLoColors.onSurfaceAccent (dark-mode contrast)', () {
+  group('the accent (dark-mode contrast)', () {
     test('light mode is unchanged — same value colorScheme.primary already had', () {
       // Light mode's contrast was already fine (colorScheme.primary vs its
       // surface is ~6.3:1) — no reason to touch what users see there.
-      expect(HaLoColors.light.onSurfaceAccent, buildHaLoTheme(Brightness.light).colorScheme.primary);
+      expect(HaloTokens.light['accent'], buildHaLoTheme(Brightness.light).colorScheme.primary);
     });
 
     test('dark mode is lighter than colorScheme.primary — the reported bug', () {
@@ -402,19 +402,19 @@ void main() {
       // only ~2.67:1 contrast — well under WCAG AA's 4.5:1 floor for text.
       expect(_contrast(darkScheme.primary, darkScheme.surface), lessThan(3.0));
       // The fix must actually be lighter, not just a different hue.
-      expect(HaLoColors.dark.onSurfaceAccent.computeLuminance(), greaterThan(darkScheme.primary.computeLuminance()));
+      expect(HaloTokens.dark['accent'].computeLuminance(), greaterThan(darkScheme.primary.computeLuminance()));
     });
 
     test('dark mode meets WCAG AA text contrast (4.5:1) against the dark surface', () {
       final darkScheme = buildHaLoTheme(Brightness.dark).colorScheme;
-      expect(_contrast(HaLoColors.dark.onSurfaceAccent, darkScheme.surface), greaterThanOrEqualTo(4.5));
+      expect(_contrast(HaloTokens.dark['accent'], darkScheme.surface), greaterThanOrEqualTo(4.5));
     });
 
     test('does not touch colorScheme.primary itself — the AppBar/FAB fill stays exactly as before', () {
       // primary is a FILL color app-wide (AppBar, FAB, status bar, dock
       // chrome), paired with the near-white onPrimary; lightening it directly
-      // would've broken that pairing everywhere. onSurfaceAccent is a
-      // separate role precisely to avoid that.
+      // would've broken that pairing everywhere. The accent is a separate
+      // token precisely to avoid that.
       for (final brightness in Brightness.values) {
         final theme = buildHaLoTheme(brightness);
         expect(theme.appBarTheme.backgroundColor, theme.colorScheme.primary);
@@ -438,7 +438,7 @@ void main() {
       for (final brightness in Brightness.values) {
         final theme = buildHaLoTheme(brightness);
         final foreground = resolveForeground(theme.textButtonTheme.style);
-        expect(foreground, theme.extension<HaLoColors>()!.onSurfaceAccent, reason: '$brightness');
+        expect(foreground, HaloTokens.fromTheme(theme)['accent'], reason: '$brightness');
         expect(_contrast(foreground!, theme.colorScheme.surface), greaterThanOrEqualTo(4.5), reason: '$brightness');
       }
     });
@@ -452,7 +452,7 @@ void main() {
       // That is a 2.3x improvement on primary's 1.45:1 and the right direction,
       // but it does NOT reach AA, and this asserts the number that is true
       // rather than the one that flatters. Reaching 4.5:1 on the band needs a
-      // lighter `onSurfaceAccent`, which is an app-wide colour decision.
+      // lighter accent, which is an app-wide colour decision.
       for (final brightness in Brightness.values) {
         final theme = buildHaLoTheme(brightness);
         final band = theme.colorScheme.surfaceContainerHighest;
@@ -528,7 +528,7 @@ void main() {
       expect(theme.textSelectionTheme.selectionColor, isNull);
 
       final scheme = theme.colorScheme;
-      final accent = theme.extension<HaLoColors>()!.onSurfaceAccent;
+      final accent = HaloTokens.fromTheme(theme)['accent'];
       for (final background in [scheme.surface, scheme.tertiaryContainer, scheme.secondaryContainer]) {
         final materialWash = Color.alphaBlend(scheme.primary.withValues(alpha: 0.4), background);
         final accentWash = Color.alphaBlend(accent.withValues(alpha: 0.4), background);
@@ -567,7 +567,7 @@ void main() {
         ),
       );
 
-      expect(paintedColor(tester, 'Cancel'), theme.extension<HaLoColors>()!.onSurfaceAccent);
+      expect(paintedColor(tester, 'Cancel'), HaloTokens.fromTheme(theme)['accent']);
       // Save is untouched: it uses primary as a BACKGROUND under onPrimary, a
       // pairing with no contrast problem. This anchors the pairing rather than
       // the theme — nothing on this branch can move it, but a filledButtonTheme
@@ -673,7 +673,7 @@ void main() {
         final scheme = theme.colorScheme;
         Color? at(Set<WidgetState> states) => WidgetStateProperty.resolveAs<TextStyle?>(theme.inputDecorationTheme.floatingLabelStyle, states)?.color;
 
-        expect(at({WidgetState.focused}), theme.extension<HaLoColors>()!.onSurfaceAccent, reason: '$brightness');
+        expect(at({WidgetState.focused}), HaloTokens.fromTheme(theme)['accent'], reason: '$brightness');
         expect(_contrast(at({WidgetState.focused})!, scheme.surface), greaterThanOrEqualTo(4.5), reason: '$brightness');
         expect(at({WidgetState.disabled}), scheme.onSurface.withValues(alpha: 0.38), reason: '$brightness');
         expect(at({WidgetState.error}), scheme.error, reason: '$brightness');
@@ -874,6 +874,223 @@ void main() {
         final (_, fromTheme) = await decorate(tester, themed, (context) => const InputDecoration());
         expect(fromTheme.fillColor, Color.alphaBlend(error.withValues(alpha: share), fill), reason: '$brightness');
       }
+    });
+  });
+
+  // What a theme other than the built-in one changes. Each test alters tokens
+  // and reads the theme built from them, so a slot wired to a ColorScheme
+  // role or a literal instead of its token keeps the built-in color and fails.
+  group('buildHaLoThemeFrom', () {
+    ThemeData themed(Map<String, int> changes, {ColorMode mode = ColorMode.light}) => buildHaLoThemeFrom(
+      HaloTokens(
+        resolveTheme(key: 'test', mode: mode, tokens: {...ham2kThemeTokens, for (final MapEntry(:key, :value) in changes.entries) key: ThemeLiteral(value)}),
+      ),
+    );
+    const one = Color(0xFF123456), two = Color(0xFF654321), three = Color(0xFFABCDEF);
+
+    BorderSide lineOf(ThemeData theme, Set<WidgetState> states) =>
+        WidgetStateProperty.resolveAs<InputBorder?>(theme.inputDecorationTheme.border, states)!.borderSide;
+
+    test('takes its mode, and the colors of its extensions, from the tokens', () {
+      final theme = themed({'devMode': 0xFF123456}, mode: ColorMode.dark);
+      expect(theme.brightness, Brightness.dark);
+      expect(theme.extension<HaloTokens>()!.resolved.mode, ColorMode.dark);
+      expect(theme.extension<HaLoColors>()!.devMode, one);
+    });
+
+    test('the header, and what sits on it, follow the header tokens', () {
+      final theme = themed({'header.background': 0xFF123456, 'header.text': 0xFF654321, 'tab.indicator': 0xFFABCDEF});
+      expect(theme.appBarTheme.backgroundColor, one);
+      expect(theme.appBarTheme.foregroundColor, two);
+      expect(theme.appBarTheme.iconTheme?.color, two);
+      expect(theme.appBarTheme.actionsIconTheme?.color, two);
+      expect(theme.appBarTheme.titleTextStyle?.color, two);
+      expect(theme.tabBarTheme.labelColor, two);
+      expect(theme.tabBarTheme.indicatorColor, three);
+      expect(theme.tabBarTheme.overlayColor?.resolve({WidgetState.hovered}), two.withValues(alpha: 0.16));
+
+      // A theme that names only the header moves the bars that read as one
+      // surface with it, and an unselected tab stays the header's text, dimmed.
+      final tokens = HaloTokens.fromTheme(theme);
+      expect(theme.tabBarTheme.unselectedLabelColor, const Color(0xB3654321));
+      expect(tokens['statusBar.background'], one);
+      expect(tokens['statusBar.text'], two);
+      expect(tokens['splitter.background'], one);
+      expect(tokens['splitter.grip'], two);
+    });
+
+    test('the page ground, the dividers and a filled button follow their tokens', () {
+      final theme = themed({'background': 0xFF123456, 'divider': 0xFF654321, 'button.background': 0xFFABCDEF, 'button.text': 0xFF123456});
+      expect(theme.scaffoldBackgroundColor, one);
+      expect(theme.dividerTheme.color, two);
+      final button = theme.filledButtonTheme.style!;
+      expect(button.backgroundColor?.resolve(const {}), three);
+      expect(button.foregroundColor?.resolve(const {}), one);
+      // A disabled button is left to Material: a theme's fill at full strength
+      // under a greyed label reads as a button that can be pressed.
+      expect(button.backgroundColor?.resolve({WidgetState.disabled}), isNull);
+      expect(button.foregroundColor?.resolve({WidgetState.disabled}), isNull);
+    });
+
+    test('the accent and the text cursor are separate tokens', () {
+      final theme = themed({'accent': 0xFF123456, 'field.cursor': 0xFF654321});
+      expect(theme.textButtonTheme.style?.foregroundColor?.resolve(const {}), one);
+      expect(theme.outlinedButtonTheme.style?.foregroundColor?.resolve(const {}), one);
+      expect(theme.progressIndicatorTheme.color, one);
+      expect(theme.textSelectionTheme.cursorColor, two);
+      expect(theme.textSelectionTheme.selectionHandleColor, two);
+    });
+
+    test("a field's line follows the theme at rest and disabled", () {
+      final theme = themed({'field.border': 0xFF123456, 'field.disabled.border': 0xFF654321});
+      expect(lineOf(theme, const {}), const BorderSide(color: one));
+      expect(lineOf(theme, {WidgetState.disabled}), const BorderSide(color: two));
+      // Disabled outranks the rest, as in Material: a disabled field in error
+      // still reads as disabled.
+      expect(lineOf(theme, {WidgetState.disabled, WidgetState.error}), const BorderSide(color: two));
+    });
+
+    // The theme's line restates Material's private defaults, so it is held
+    // against what Material paints from them: the same field under the same
+    // theme with a plain underline, which Material fills in itself. A Material
+    // version that changes a state, or adds one, parts the two here.
+    testWidgets("the built-in theme's field line is Material's own in every state", (tester) async {
+      Future<BorderSide> painted(
+        ThemeData theme, {
+        bool enabled = true,
+        bool focused = false,
+        bool hovered = false,
+        String? errorText,
+        required String key,
+      }) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(key),
+            theme: theme,
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 200,
+                  child: TextField(
+                    enabled: enabled,
+                    autofocus: focused,
+                    decoration: InputDecoration(labelText: 'Call', errorText: errorText),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: hovered ? tester.getCenter(find.byType(TextField)) : Offset.zero);
+        await tester.pumpAndSettle();
+        final container = tester.widget(find.byWidgetPredicate((widget) => widget.runtimeType.toString() == '_BorderContainer'));
+        final side = ((container as dynamic).border as InputBorder).borderSide;
+        await mouse.removePointer();
+        return side;
+      }
+
+      for (final brightness in Brightness.values) {
+        final ours = buildHaLoTheme(brightness);
+        final stock = ours.copyWith(inputDecorationTheme: ours.inputDecorationTheme.copyWith(border: const UnderlineInputBorder()));
+        final states = <String, ({bool enabled, bool focused, bool hovered, String? errorText})>{
+          'resting': (enabled: true, focused: false, hovered: false, errorText: null),
+          'hovered': (enabled: true, focused: false, hovered: true, errorText: null),
+          'focused': (enabled: true, focused: true, hovered: false, errorText: null),
+          'disabled': (enabled: false, focused: false, hovered: false, errorText: null),
+          'error': (enabled: true, focused: false, hovered: false, errorText: 'No'),
+          'error, hovered': (enabled: true, focused: false, hovered: true, errorText: 'No'),
+          'error, focused': (enabled: true, focused: true, hovered: false, errorText: 'No'),
+        };
+        for (final MapEntry(key: name, value: state) in states.entries) {
+          final (:enabled, :focused, :hovered, :errorText) = state;
+          final a = await painted(ours, enabled: enabled, focused: focused, hovered: hovered, errorText: errorText, key: '$brightness $name ours');
+          final b = await painted(stock, enabled: enabled, focused: focused, hovered: hovered, errorText: errorText, key: '$brightness $name stock');
+          expect(a, b, reason: '$brightness, $name');
+        }
+        // The states are told apart at all: a probe that read one border for
+        // every state would pass the comparison above with nothing compared.
+        final resting = await painted(ours, key: '$brightness resting again');
+        final focused = await painted(ours, focused: true, key: '$brightness focused again');
+        expect(focused, isNot(resting), reason: '$brightness');
+      }
+    });
+
+    test('fields are unfilled until a theme gives one of their states a ground', () {
+      // `filled` is more than a color: it changes a field's default padding
+      // and paints its hover, so the built-in theme must leave it off.
+      for (final brightness in Brightness.values) {
+        final fields = buildHaLoTheme(brightness).inputDecorationTheme;
+        expect(fields.filled, isFalse, reason: '$brightness');
+        expect(fields.fillColor, isNull, reason: '$brightness');
+      }
+
+      final fields = themed({'field.focused.background': 0xFF123456, 'field.disabled.background': 0xFF654321}).inputDecorationTheme;
+      expect(fields.filled, isTrue);
+      Color? fill(Set<WidgetState> states) => WidgetStateProperty.resolveAs<Color?>(fields.fillColor, states);
+      expect(fill({WidgetState.focused}), one);
+      expect(fill({WidgetState.disabled}), two);
+      expect(fill(const {}), const Color(0x00000000));
+    });
+
+    testWidgets("the app's own fields wear the theme by state: label and focused line", (tester) async {
+      final theme = themed({
+        'field.label': 0xFF123456,
+        'field.focused.label': 0xFF654321,
+        'field.disabled.label': 0xFFABCDEF,
+        'field.focused.border': 0xFF0A0B0C,
+      });
+      late InputDecoration plain, tinted;
+      late InputBorder boxed;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Builder(
+            builder: (context) {
+              plain = poloFieldDecoration(context, 'Call');
+              tinted = poloFieldDecoration(context, 'Call', labelColor: const Color(0xFF00FF00));
+              boxed = haloFocusedBorder(const OutlineInputBorder(), context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      Color? label(InputDecoration decoration, Set<WidgetState> states) =>
+          WidgetStateProperty.resolveAs<TextStyle?>(decoration.floatingLabelStyle, states)?.color;
+
+      expect(label(plain, const {}), one);
+      expect(label(plain, {WidgetState.focused}), two);
+      expect(label(plain, {WidgetState.disabled}), three);
+      expect(label(plain, {WidgetState.disabled, WidgetState.focused}), three);
+      expect(plain.focusedBorder?.borderSide.color, const Color(0xFF0A0B0C));
+      expect(boxed.borderSide.color, const Color(0xFF0A0B0C));
+
+      // A caller's own label color is chosen against the caller's ground, and
+      // a theme's state colors laid over it would be chosen against another.
+      for (final states in [
+        const <WidgetState>{},
+        {WidgetState.focused},
+        {WidgetState.disabled},
+      ]) {
+        expect(label(tinted, states), const Color(0xFF00FF00), reason: '$states');
+      }
+    });
+
+    testWidgets("an invalid field is marked in the theme's field error", (tester) async {
+      late InputDecoration invalid;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themed({'field.error': 0xFF123456}),
+          home: Builder(
+            builder: (context) {
+              invalid = haloInvalidDecoration(context, poloFieldDecoration(context, 'Exch'), invalid: true);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(invalid.enabledBorder?.borderSide.color, one);
+      expect(invalid.focusedBorder?.borderSide.color, one);
     });
   });
 

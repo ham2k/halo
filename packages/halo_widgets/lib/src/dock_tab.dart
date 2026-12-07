@@ -21,6 +21,7 @@ import 'theme.dart' show textWidth;
 
 import 'dock_chrome.dart';
 import 'dock_full_size.dart' show DoubleTapListener;
+import 'theme_tokens.dart';
 
 /// A tab's action while the dock is being USED, painted quiet and coming up
 /// to full strength under the pointer.
@@ -49,8 +50,8 @@ class _QuietTabActionState extends State<_QuietTabAction> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final header = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
-    final active = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final header = HaloTokens.fromTheme(theme)['header.background'];
+    final active = HaloTokens.fromTheme(theme)['header.text'];
     final quiet = quietTabActionTone(header, active);
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -401,9 +402,10 @@ class DockTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tabTheme = theme.tabBarTheme;
+    final tokens = HaloTokens.fromTheme(theme);
     // Only used for the drag ghost below — the live tab's own label color
     // comes from TabChrome, which resolves the same way.
-    final ghostLabelColor = (selected ? tabTheme.labelColor : tabTheme.unselectedLabelColor) ?? theme.colorScheme.onPrimary;
+    final ghostLabelColor = selected ? tokens['tab.selectedText'] : tokens['tab.text'];
     // A group of one is a pane with a title bar, not a tab bar of one: no
     // TabChrome at all, so there is no selection indicator, no tap, and
     // nothing announced to a screen reader as a tab. Its colour comes from
@@ -416,7 +418,7 @@ class DockTab extends StatelessWidget {
             label: title,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.xxs),
-              child: _tabContent(context, theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary, style: theme.textTheme.titleSmall),
+              child: _tabContent(context, HaloTokens.fromTheme(theme)['header.text'], style: theme.textTheme.titleSmall),
             ),
           )
         : TabChrome(
@@ -470,10 +472,10 @@ class DockTab extends StatelessWidget {
         feedback: Material(
           elevation: 4,
           borderRadius: BorderRadius.circular(6),
-          color: theme.colorScheme.primary,
+          color: tokens['header.background'],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
-            child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onPrimary)),
+            child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: tokens['header.text'])),
           ),
         ),
         // Not TabChrome here: while its counterpart is being dragged
@@ -542,8 +544,8 @@ class FloatingPaneChrome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final header = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
-    final onHeader = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final header = HaloTokens.fromTheme(theme)['header.background'];
+    final onHeader = HaloTokens.fromTheme(theme)['header.text'];
     final unit = LayoutDensity.chromeHeightOf(context);
     final handle = Icon(MdiIcons.dragVertical, size: DockTab.editingHandleSize, color: onHeader);
     final label = Text(
@@ -633,10 +635,10 @@ class FloatingPaneChrome extends StatelessWidget {
                             feedback: Material(
                               elevation: 4,
                               borderRadius: BorderRadius.circular(6),
-                              color: theme.colorScheme.primary,
+                              color: HaloTokens.fromTheme(theme)['header.background'],
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
-                                child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onPrimary)),
+                                child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: HaloTokens.fromTheme(theme)['header.text'])),
                               ),
                             ),
                             childWhenDragging: Opacity(opacity: 0.4, child: content),
@@ -876,8 +878,8 @@ class _PeekStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final header = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
-    final onHeader = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final header = HaloTokens.fromTheme(theme)['header.background'];
+    final onHeader = HaloTokens.fromTheme(theme)['header.text'];
     final unit = LayoutDensity.chromeHeightOf(context);
     // Hover over the whole strip, fade included: the fade is where a pointer
     // heading for the title lands first, and losing the peek there would

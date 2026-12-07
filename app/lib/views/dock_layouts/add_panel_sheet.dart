@@ -78,7 +78,10 @@ extension AddPanelSheet<T extends StatefulWidget> on DockHost<T> {
         trailing: Builder(
           builder: (buttonContext) => IconButton(
             icon: Icon(MdiIcons.check, semanticLabel: t.done),
-            style: IconButton.styleFrom(backgroundColor: fabAccentColor, foregroundColor: Theme.of(buttonContext).colorScheme.onPrimary),
+            style: IconButton.styleFrom(
+              backgroundColor: HaloTokens.of(buttonContext)['button.action'],
+              foregroundColor: Theme.of(buttonContext).colorScheme.onPrimary,
+            ),
             onPressed: () => Navigator.of(buttonContext).pop(),
           ),
         ),

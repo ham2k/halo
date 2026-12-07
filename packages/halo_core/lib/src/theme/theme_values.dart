@@ -37,6 +37,15 @@ final class ThemeByMode extends ThemeValue {
   final ThemeValue dark;
 }
 
+/// [from] at the opacity [alpha], from 0 to 1, in place of its own: a wash,
+/// or text a step quieter than the text it is derived from.
+final class ThemeAlpha extends ThemeValue {
+  const ThemeAlpha(this.from, this.alpha) : assert(alpha >= 0 && alpha <= 1);
+
+  final ThemeValue from;
+  final double alpha;
+}
+
 /// Every token of one theme in one mode, as colors.
 final class ResolvedTheme {
   ResolvedTheme._(this.key, this.mode, Map<String, int> colors) : colors = Map.unmodifiable(colors);
@@ -111,5 +120,8 @@ class _Resolver {
     ThemeLiteral(:final argb) => argb,
     ThemeRef(token: final name) => token(name),
     ThemeByMode(:final light, :final dark) => _value(mode == ColorMode.light ? light : dark),
+    // Rounded as Flutter rounds a `Color`'s alpha to eight bits, so a token
+    // and the `withValues(alpha:)` it stands for are one color.
+    ThemeAlpha(:final from, :final alpha) => (_value(from) & 0x00FFFFFF) | ((alpha * 255).round() << 24),
   };
 }

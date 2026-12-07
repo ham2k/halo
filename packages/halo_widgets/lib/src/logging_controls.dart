@@ -80,6 +80,7 @@ import 'text_formatters.dart';
 import 'theme.dart';
 import 'wall_clock.dart';
 import 'draft_patch.dart';
+import 'theme_tokens.dart';
 
 part 'logging_controls_call_info.dart';
 part 'logging_controls_dispatch.dart';

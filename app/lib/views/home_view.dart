@@ -856,12 +856,8 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver, RouteA
 
   /// The dev label's own style — shared by the label and by the measurement
   /// that decides whether the header still fits on one line.
-  TextStyle _headerDevLabelStyle(ThemeData theme) => TextStyle(
-    fontSize: 13,
-    height: 1,
-    fontStyle: FontStyle.italic,
-    color: (theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary).withValues(alpha: 0.8),
-  );
+  TextStyle _headerDevLabelStyle(ThemeData theme) =>
+      TextStyle(fontSize: 13, height: 1, fontStyle: FontStyle.italic, color: HaloTokens.fromTheme(theme)['header.text'].withValues(alpha: 0.8));
 
   /// What sits beside (or under) the product name, or null when there is
   /// nothing: a free-form dev label (DEV_LABEL) marking which dev
@@ -1194,7 +1190,7 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver, RouteA
                       height: 56,
                       width: _isFabExtended ? null : 56,
                       decoration: BoxDecoration(
-                        color: fabAccentColor,
+                        color: HaloTokens.of(context)['button.action'],
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 6, offset: const Offset(0, 3))],
                       ),

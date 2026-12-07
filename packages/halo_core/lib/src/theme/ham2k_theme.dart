@@ -32,6 +32,7 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'primary': ThemeLiteral(0xFF006783),
   'onPrimary': ThemeLiteral(0xFFF0F0F0),
   'primaryPale': ThemeLiteral(0xFFBCE9FF),
+  'primaryLight': ThemeLiteral(0xFF6FC7E0),
   'primaryBright': ThemeLiteral(0xFF00B4E6),
 
   'secondary': ThemeLiteral(0xFF005FAF),
@@ -63,7 +64,9 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'scrim': ThemeByMode(light: ThemeLiteral(0x8A000000), dark: ThemeLiteral(0x4DFFFFFF)),
 
   // ---- Semantic colors (themes.md §3).
+  'warningLight': ThemeLiteral(0xFFFFD54F),
   'dangerPale': ThemeLiteral(0xFFFFDAD6),
+  'dangerLighter': ThemeLiteral(0xFFFFB4AB),
   'dangerLight': ThemeLiteral(0xFFF79797),
   // The red that says danger in both modes: `dangerLight` is a pale pink that
   // reads as decoration where a warning is meant.
@@ -131,10 +134,70 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'band.other': ThemeLiteral(0xFF808080),
 
   // ---- Functional tokens (themes.md §5).
+  // Chrome. The header is the same fill in both modes, so what sits on it is
+  // chosen against it and not against the mode.
+  'header.background': ThemeRef('primary'),
+  'header.text': ThemeRef('onPrimary'),
+  'tab.text': ThemeAlpha(ThemeRef('header.text'), 0.7),
+  'tab.selectedText': ThemeRef('header.text'),
+  'tab.indicator': ThemeRef('primaryPale'),
+  'statusBar.background': ThemeRef('header.background'),
+  'statusBar.text': ThemeRef('header.text'),
+  // The yellow reads 4.55:1 on the bar. The red is the lightest that still
+  // reads as red, 3.78:1.
+  'statusBar.warning': ThemeRef('warningLight'),
+  'statusBar.critical': ThemeRef('dangerLighter'),
+  'rail.background': ThemeRef('surfaceContainer'),
+  'rail.icon': ThemeRef('onSurfaceVariant'),
+  // Not `accent`: a destination is a large solid glyph with a bold label on
+  // the band, where the accent reads heavier than the destinations around it.
+  'rail.selected': ThemeByMode(light: ThemeRef('primary'), dark: ThemeRef('primaryLight')),
+  'splitter.background': ThemeRef('header.background'),
+  'splitter.grip': ThemeRef('header.text'),
+  // The edge one piece of chrome casts on the content beside it, at its
+  // strongest. A black shadow is lost on dark surfaces, so dark mode takes a
+  // white glow, which needs less strength to read as the same weight, and a
+  // hairline to mark the edge the glow blurs. Fully transparent is no line.
+  'chrome.shadow': ThemeByMode(light: ThemeAlpha(ThemeLiteral(0xFF000000), 0.16), dark: ThemeAlpha(ThemeLiteral(0xFFFFFFFF), 0.10)),
+  'chrome.hairline': ThemeByMode(light: ThemeLiteral(0x00000000), dark: ThemeLiteral(0xFF616161)),
+  // The grab line between two panes that share an edge: subdued until the
+  // pointer is over it. A half-transparent light line vanishes in the dark
+  // glow, so there it rests at black.
+  'chrome.grip': ThemeRef('textMuted'),
+  'chrome.restingGrip': ThemeByMode(light: ThemeAlpha(ThemeRef('textMuted'), 0.5), dark: ThemeLiteral(0xFF000000)),
+
+  // Content.
+  'background': ThemeRef('surface'),
+  'text': ThemeRef('onSurface'),
+  'textMuted': ThemeRef('onSurfaceVariant'),
+  'border': ThemeRef('outline'),
+  'divider': ThemeRef('outlineVariant'),
   // What reads AGAINST the surface. `primary` is a fill in this app, never
   // ink: on the dark surface it reads 2.67:1.
   'accent': ThemeByMode(light: ThemeRef('primary'), dark: ThemeRef('primaryBright')),
-  'tab.indicator': ThemeRef('primaryPale'),
+  // The wash under a selected row or command.
+  'selection': ThemeAlpha(ThemeRef('accent'), 0.14),
+  'button.background': ThemeRef('primary'),
+  'button.text': ThemeRef('onPrimary'),
+  // A standout action. It has to stand out on the header and on a surface
+  // alike, in both modes.
+  'button.action': ThemeRef('primaryBright'),
+
+  // A field, by state. The label keeps one color through focus, and the
+  // focused underline is the plain contrast of the mode, not the accent,
+  // which competes with the tinted ground some fields sit on.
+  'field.label': ThemeRef('textMuted'),
+  'field.border': ThemeRef('border'),
+  'field.background': ThemeLiteral(0x00000000),
+  'field.cursor': ThemeRef('accent'),
+  'field.focused.label': ThemeRef('field.label'),
+  'field.focused.border': ThemeByMode(light: ThemeLiteral(0xFF000000), dark: ThemeLiteral(0xFFFFFFFF)),
+  'field.focused.background': ThemeRef('field.background'),
+  'field.disabled.label': ThemeRef('field.label'),
+  'field.disabled.border': ThemeAlpha(ThemeRef('text'), 0.12),
+  'field.disabled.background': ThemeRef('field.background'),
+  'field.error': ThemeByMode(light: ThemeRef('dangerBright'), dark: ThemeRef('dangerLight')),
+
   'list.background': ThemeRef('surfaceDim'),
   'dialog.barrier': ThemeRef('scrim'),
   'sheet.background': ThemeRef('surfaceDim'),

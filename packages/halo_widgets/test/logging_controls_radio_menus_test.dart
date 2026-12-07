@@ -113,7 +113,7 @@ void main() {
         // beside it — these must not diverge into two focus cues in one row.
         // (Both sides move together if the helper changes; what this catches is
         // the dropdowns drifting away from it, not the helper going wrong.)
-        expect(side.color, haloFocusedInputBorder(brightness == Brightness.dark).borderSide.color, reason: '$brightness');
+        expect(side.color, haloFocusedInputBorder(tester.element(find.byType(DropdownMenu<String>).first)).borderSide.color, reason: '$brightness');
         // The focus indicator above is an UNDERLINE, which matches only while
         // these declare no shape of their own and Material's default applies.
         // Declaring an outline here without also reshaping the focused border

@@ -30,12 +30,7 @@ class HeaderProfileLabel extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Space.lg),
           child: Text(
             call,
-            style: TextStyle(
-              fontFamily: 'RobotoMono',
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-              color: theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary,
-            ),
+            style: TextStyle(fontFamily: 'RobotoMono', fontWeight: FontWeight.bold, fontSize: 15, color: HaloTokens.fromTheme(theme)['header.text']),
           ),
         );
       },

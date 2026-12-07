@@ -107,7 +107,7 @@ class _NoticeStackState extends State<NoticeStack> {
     final hasNotices = widget.notices.isNotEmpty;
 
     final theme = Theme.of(context);
-    final footerColor = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
+    final footerColor = HaloTokens.fromTheme(theme)['statusBar.background'];
     final top = hasNotices ? widget.notices.first : null;
     final second = widget.notices.length > 1 ? widget.notices[1] : null;
     final isDismissingTop = top != null && top.key == _dismissingKey;
@@ -274,7 +274,7 @@ class _NoticeSurface extends StatelessWidget {
 ///
 /// The same constraint binds every CONTROL on a notice, not just its markdown,
 /// and it now cuts against the theme's own defaults: a bare `TextButton`,
-/// spinner or text field takes [HaLoColors.onSurfaceAccent], which reads at
+/// spinner or text field takes the `accent` token, which reads at
 /// 2.46:1 on this yellow. Anything added to a `NoticeCard` has to pin
 /// `onNotice` explicitly the way the action and dismiss buttons below do.
 MarkdownStyleSheet _noticeMarkdownStyle(MarkdownStyleSheet base, ThemeData theme, Color onNotice) {

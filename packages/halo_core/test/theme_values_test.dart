@@ -37,6 +37,27 @@ void main() {
 
     // Without the cycle check this recurses until the stack overflows, which
     // names no token at all.
+    // `tab.text` is `header.text` at 70%: the opacity is the token's, and the
+    // color under it still follows the mode and whatever it refers to.
+    test('an alpha sets the opacity of what it is taken from, in the mode asked for', () {
+      const tokens = {
+        'ink': ThemeByMode(light: ThemeLiteral(0xFF102030), dark: ThemeLiteral(0xFFE0D0C0)),
+        'quiet': ThemeAlpha(ThemeRef('ink'), 0.7),
+        'veil': ThemeLiteral(0x4DFFFFFF),
+        'wash': ThemeAlpha(ThemeRef('veil'), 0.14),
+      };
+      expect(_resolve(tokens)['quiet'], 0xB3102030);
+      expect(_resolve(tokens, ColorMode.dark)['quiet'], 0xB3E0D0C0);
+      expect(_resolve(tokens)['wash'], 0x24FFFFFF, reason: 'in place of the opacity it had, not multiplied into it');
+    });
+
+    test('a cycle that runs through an alpha is still a cycle', () {
+      expect(
+        () => _resolve(const {'a': ThemeAlpha(ThemeRef('b'), 0.5), 'b': ThemeRef('a')}),
+        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('a → b → a'))),
+      );
+    });
+
     test('a reference cycle is refused, and the error names the tokens in it', () {
       expect(
         () => _resolve(const {'a': ThemeRef('b'), 'b': ThemeRef('c'), 'c': ThemeRef('b'), 'unrelated': ThemeLiteral(0xFF000000)}),

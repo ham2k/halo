@@ -129,7 +129,6 @@ class HomeNavigationRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final t = context.t.home.nav;
     // The rail is against the window's left edge, so a landscape cutout falls
     // on IT, not on the panes. Taken by GROWING the rail rather than by
@@ -138,13 +137,10 @@ class HomeNavigationRail extends StatelessWidget {
     // destinations then sit clear of the cutout, and the panes to the right
     // never see it.
     final leftInset = MediaQuery.paddingOf(context).left;
-    // In dark mode a black shadow disappears into dark surfaces — the
-    // boundary reads better as a light "glow" instead. Same rule, and the
-    // same numbers, as the `surfaces` split divider: the two are one idiom,
-    // and a rail with its own shadow vocabulary would drift from it.
-    final dark = theme.brightness == Brightness.dark;
-    final shadowColor = dark ? Colors.white : theme.colorScheme.shadow;
-    final shadowAlpha = dark ? ResizableSplitView.dividerShadowAlphaDark : ResizableSplitView.dividerShadowAlpha;
+    // The same shadow token as the `surfaces` split divider: the two are one
+    // idiom, and a rail with its own shadow vocabulary would drift from it.
+    final tokens = HaloTokens.of(context);
+    final shadowColor = tokens['chrome.shadow'];
 
     return SizedBox(
       width: (expanded ? expandedWidth : collapsedWidth) + leftInset,
@@ -167,7 +163,7 @@ class HomeNavigationRail extends StatelessWidget {
                 // A light surface, not the header's: the rail is a surface the
                 // panes sit beside, and the boundary is drawn by the shadow they
                 // cast onto it rather than by a change of colour.
-                color: theme.colorScheme.surfaceContainerHighest,
+                color: tokens['rail.background'],
                 // SCROLLS when the box is too short for it — a rail standing
                 // clear of the keyboard on a landscape phone at a large font
                 // scale is shorter than its own entries. Tall enough,
@@ -299,8 +295,8 @@ class HomeNavigationRail extends StatelessWidget {
           // any of them: one painted by the caster would fall on the caster's
           // own side of the boundary. Paint-only, so every destination under
           // them stays clickable.
-          _RailShadow(edge: _RailShadowEdge.underTopCap, color: shadowColor, alpha: shadowAlpha),
-          _RailShadow(edge: _RailShadowEdge.fromPanes, color: shadowColor, alpha: shadowAlpha),
+          _RailShadow(edge: _RailShadowEdge.underTopCap, color: shadowColor),
+          _RailShadow(edge: _RailShadowEdge.fromPanes, color: shadowColor),
         ],
       ),
     );
@@ -326,9 +322,8 @@ enum _RailShadowEdge {
 class _RailShadow extends StatelessWidget {
   final _RailShadowEdge edge;
   final Color color;
-  final double alpha;
 
-  const _RailShadow({required this.edge, required this.color, required this.alpha});
+  const _RailShadow({required this.edge, required this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -352,10 +347,7 @@ class _RailShadow extends StatelessWidget {
                 _RailShadowEdge.underTopCap => Alignment.bottomCenter,
                 _RailShadowEdge.fromPanes => Alignment.centerLeft,
               },
-              colors: [
-                color.withValues(alpha: alpha),
-                color.withValues(alpha: 0.0),
-              ],
+              colors: [color, color.withValues(alpha: 0.0)],
             ),
           ),
         ),
@@ -452,19 +444,6 @@ class _RailDestination extends StatelessWidget {
   /// Half the gap between two entries in the column — see [reach].
   static const columnReach = Space.lg / 2;
 
-  /// This rail's own selected pair, local rather than the shared
-  /// `HaLoColors.onSurfaceAccent` every other accent takes: a destination here
-  /// is a large solid glyph with a bold label beside it, and at that weight the
-  /// shared accent reads heavier than in the quieter places it was tuned for.
-  ///
-  /// BOTH brightnesses are pinned, though light's value is `onSurfaceAccent`'s
-  /// own today. Naming only the dark one and letting light read the role would
-  /// leave the pair half-coupled — retuning that shared accent (its dark-mode
-  /// value is an open question) would then move this rail in one brightness
-  /// and not the other, with nothing at either site to say so.
-  static const _selectedLight = Color(0xFF006783);
-  static const _selectedDark = Color(0xFF6FC7E0);
-
   const _RailDestination({
     required this.solid,
     required this.outline,
@@ -476,23 +455,21 @@ class _RailDestination extends StatelessWidget {
     this.reachAbove,
   });
 
-  Color _selectedColor(ThemeData theme) => theme.brightness == Brightness.dark ? _selectedDark : _selectedLight;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Selection is a COLOUR here, not a background: the app's teal accent
-    // against the muted `onSurfaceVariant` the other destinations take. Log
-    // Kitchen marks its current section the same way, and a pill would fight
-    // the shadow that already divides this column from the panes.
+    final tokens = HaloTokens.fromTheme(theme);
+    // Selection is a COLOUR here, not a background: the rail's own selected
+    // color against the muted one the other destinations take. Log Kitchen
+    // marks its current section the same way, and a pill would fight the
+    // shadow that already divides this column from the panes.
     //
-    // Never `colorScheme.primary`, which is byte-for-byte the same teal in
-    // both brightnesses. The rail's ground is `surfaceContainerHighest`, a
-    // band off `surface` — so on it that teal reads 1.45:1 in dark,
-    // dimmer than the unselected destinations it has to stand out from, and
-    // worse than the 2.67:1 an accent measured against `surface` would report.
-    // See [_selectedColor] for what each brightness takes instead.
-    final color = selected ? _selectedColor(theme) : theme.colorScheme.onSurfaceVariant;
+    // `rail.selected`, a token of the rail's own: not `colorScheme.primary`,
+    // which on the rail's band reads 1.45:1 in dark, dimmer than the
+    // unselected destinations it has to stand out from, and not the shared
+    // accent, which at this glyph's weight reads heavier than in the quieter
+    // places it is tuned for.
+    final color = selected ? tokens['rail.selected'] : tokens['rail.icon'];
     final icon = _TwoToneIcon(solid: solid, outline: outline, selected: selected, color: color, size: HomeNavigationRail.iconSize);
     final destination = Semantics(
       button: onTap != null,

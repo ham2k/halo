@@ -1,6 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import 'package:halo_widgets/halo_widgets.dart' show HaloTokens;
 import 'package:material_ui/material_ui.dart';
 
 /// An action in a view's header (Exports, Imports, Tools): labelled where
@@ -13,7 +14,7 @@ import 'package:material_ui/material_ui.dart';
 /// there but has nothing to act on yet should still be seen.
 Widget headerActionButton(BuildContext context, {required IconData icon, required String label, required bool labeled, required VoidCallback? onPressed}) {
   final theme = Theme.of(context);
-  final onHeader = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+  final onHeader = HaloTokens.fromTheme(theme)['header.text'];
   final disabled = onHeader.withValues(alpha: 0.38);
   return labeled
       ? TextButton.icon(

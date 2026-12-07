@@ -104,13 +104,13 @@ mixin _ActivitiesHeader on State<OperationSheet> {
 
     // Only the station chip carries the full teal; its companions are the
     // same hue a step lighter, so the station callsign reads first.
-    final chipColor = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
+    final chipColor = HaloTokens.fromTheme(theme)['header.background'];
     final lightChipColor = Color.lerp(chipColor, Colors.white, 0.25)!;
     // Carried on the spans themselves rather than left to the chip's
     // DefaultTextStyle: the measuring below has to see the very style the
     // pill renders at, or the line count it predicts is not the one the Wrap
     // produces.
-    final pillTextStyle = theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onPrimary, fontWeight: FontWeight.bold);
+    final pillTextStyle = theme.textTheme.labelLarge?.copyWith(color: HaloTokens.fromTheme(theme)['header.text'], fontWeight: FontWeight.bold);
     // [minWidth] is for the icon-only pills, whose glyph alone reads as a blob
     // rather than as one of the row's chips. A pill carrying a value is never
     // padded out past it: the callsigns' widths are information.
@@ -150,7 +150,7 @@ mixin _ActivitiesHeader on State<OperationSheet> {
           alignment: PlaceholderAlignment.middle,
           child: Transform.translate(
             offset: const Offset(0, -1),
-            child: Icon(icon, size: _pillIconSize, color: theme.colorScheme.onPrimary, semanticLabel: semanticLabel),
+            child: Icon(icon, size: _pillIconSize, color: HaloTokens.fromTheme(theme)['header.text'], semanticLabel: semanticLabel),
           ),
         ),
       ),

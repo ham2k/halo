@@ -11,6 +11,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 
 import 'spacing.dart';
 import 'theme.dart';
+import 'theme_tokens.dart';
 
 /// Block markdown, the one way the app renders it: a [MarkdownBody] over the
 /// house style sheet, with [style] applied on top and the emoji font added
@@ -152,7 +153,7 @@ MarkdownStyleSheet _houseStyleSheet(ThemeData theme) {
     del: const TextStyle(decoration: TextDecoration.lineThrough),
     blockquote: body,
     img: body,
-    checkbox: body.copyWith(color: HaLoColors.fromTheme(theme).onSurfaceAccent),
+    checkbox: body.copyWith(color: HaloTokens.fromTheme(theme)['accent']),
     blockSpacing: 8,
     listIndent: 24,
     listBullet: body,

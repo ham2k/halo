@@ -635,7 +635,7 @@ void main() {
       // LoTW outranks the eQSL beside it: the mark says how far the contact
       // is confirmed, not by whom first.
       expect(markOf(tester, 'W1AW')?.color, colors.important);
-      expect(markOf(tester, 'K2AA')?.color, colors.onSurfaceAccent);
+      expect(markOf(tester, 'K2AA')?.color, HaloTokens.of(tester.element(_table))['accent']);
       expect(markOf(tester, 'N3BB'), isNull);
       expect(_order(tester, ['W1AW', 'K2AA', 'N3BB']), ['W1AW', 'K2AA', 'N3BB']);
       await _unmount(tester);

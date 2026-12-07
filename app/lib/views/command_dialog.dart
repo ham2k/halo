@@ -882,10 +882,10 @@ class _CommandDialogState extends State<CommandDialog> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(_searchRadius),
-        // onSurfaceAccent, like every icon in this dialog: the border sits on
+        // The accent, like every icon in this dialog: the border sits on
         // `surface` and a stroke needs 3:1 against it, which primary's dark
         // value doesn't reach.
-        border: Border.all(color: HaLoColors.of(context).onSurfaceAccent, width: _searchBorderWidth),
+        border: Border.all(color: HaloTokens.of(context)['accent'], width: _searchBorderWidth),
         boxShadow: [
           // Tight and dark rather than a wide haze — the bar has to sit
           // clearly ON TOP of whatever view it opened over.
@@ -994,7 +994,7 @@ class _CommandDialogState extends State<CommandDialog> {
           children: [
             // A console, not a magnifier: this bar runs commands as much as it
             // searches, and the magnifier undersold it as a search box.
-            Icon(MdiIcons.console, color: HaLoColors.of(context).onSurfaceAccent),
+            Icon(MdiIcons.console, color: HaloTokens.of(context)['accent']),
             const SizedBox(width: Space.lg),
             Expanded(
               child: KeyedSubtree(key: _fieldKey, child: _textField(theme, t, results)),
@@ -1096,7 +1096,7 @@ class _CommandDialogState extends State<CommandDialog> {
         // Static, not a CircularProgressIndicator: a continuous animation
         // over a focused field, for the length of the lookup. See the
         // note in initState — kept because the working build had it.
-        Icon(MdiIcons.console, size: 16, color: HaLoColors.of(context).onSurfaceAccent),
+        Icon(MdiIcons.console, size: 16, color: HaloTokens.of(context)['accent']),
         const SizedBox(width: Space.lg),
         Text(t.commandDialog.lookingUp, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.75))),
       ],
@@ -1128,7 +1128,7 @@ class _CommandDialogState extends State<CommandDialog> {
     padding: const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.xxs),
     child: Text(
       label,
-      style: theme.textTheme.labelSmall?.copyWith(color: HaLoColors.of(context).onSurfaceAccent, fontWeight: FontWeight.w700, letterSpacing: 0.6),
+      style: theme.textTheme.labelSmall?.copyWith(color: HaloTokens.of(context)['accent'], fontWeight: FontWeight.w700, letterSpacing: 0.6),
     ),
   );
 
@@ -1162,15 +1162,12 @@ class _CommandDialogState extends State<CommandDialog> {
       // Fixed, so [_maxVisibleRows] is an exact count rather than a guess —
       // rows with and without a subtitle have to measure the same.
       height: _rowHeight,
-      // onSurfaceAccent: a wash this faint has to be the accent that CONTRASTS
-      // with the surface, so it lightens a dark row and darkens a light one.
-      // primary is dark in both, so in dark mode this highlight — the only
-      // thing marking which result Enter will run — is invisible.
-      color: isSelected ? HaLoColors.of(context).onSurfaceAccent.withValues(alpha: 0.14) : null,
+      // The only thing marking which result Enter will run.
+      color: isSelected ? HaloTokens.of(context)['selection'] : null,
       padding: const EdgeInsets.symmetric(horizontal: Space.xl),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: HaLoColors.of(context).onSurfaceAccent),
+          Icon(icon, size: 20, color: HaloTokens.of(context)['accent']),
           const SizedBox(width: Space.lg),
           Expanded(
             child: Column(
@@ -1249,7 +1246,7 @@ class _CommandDialogState extends State<CommandDialog> {
       width: double.infinity,
       // Same reason as the selected row's wash: at 10% alpha the color has to
       // contrast with the surface, which primary's dark value does not.
-      color: isError ? theme.colorScheme.errorContainer : HaLoColors.of(context).onSurfaceAccent.withValues(alpha: 0.10),
+      color: isError ? theme.colorScheme.errorContainer : HaloTokens.of(context)['accent'].withValues(alpha: 0.10),
       padding: EdgeInsets.symmetric(horizontal: Space.xl, vertical: response ? Space.lg : Space.md),
       child: Row(
         children: [

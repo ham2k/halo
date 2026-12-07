@@ -139,7 +139,7 @@ void main() {
       await tester.pump();
 
       InputDecoration decoration() => tester.widget<TextField>(find.widgetWithText(TextField, 'County')).decoration!;
-      final errorColor = Theme.of(tester.element(find.widgetWithText(TextField, 'County'))).colorScheme.error;
+      final errorColor = HaloTokens.of(tester.element(find.widgetWithText(TextField, 'County')))['field.error'];
 
       // The field's own underline carries the tint. NOT `errorText`: a decorator
       // with an error reserves its error slot even when the text is empty and
@@ -592,7 +592,7 @@ void main() {
         // and it costs a multiplier just as surely.
         await tester.enterText(find.widgetWithText(TextField, 'County'), 'ZZ/WAS');
         await tester.pump();
-        final errorColor = Theme.of(tester.element(find.widgetWithText(TextField, 'County'))).colorScheme.error;
+        final errorColor = HaloTokens.of(tester.element(find.widgetWithText(TextField, 'County')))['field.error'];
         expect((decoration().enabledBorder as UnderlineInputBorder).borderSide.color, errorColor);
       });
 

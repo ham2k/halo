@@ -671,7 +671,7 @@ class EquipmentTile extends StatelessWidget {
                         // Dimmed once it is no longer being confirmed. The
                         // number is the last thing the radio actually said,
                         // and how old it is matters as much as what it is.
-                        color: state.stale ? theme.colorScheme.onSurfaceVariant : HaLoColors.of(context).onSurfaceAccent,
+                        color: state.stale ? theme.colorScheme.onSurfaceVariant : HaloTokens.of(context)['accent'],
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -723,7 +723,7 @@ class RadioReading extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final style = theme.textTheme.bodyMedium?.copyWith(
-      color: state.stale ? theme.colorScheme.onSurfaceVariant : HaLoColors.of(context).onSurfaceAccent,
+      color: state.stale ? theme.colorScheme.onSurfaceVariant : HaloTokens.of(context)['accent'],
       fontWeight: FontWeight.w600,
     );
     final power = state.power;

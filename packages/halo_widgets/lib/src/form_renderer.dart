@@ -30,6 +30,7 @@ import 'text_formatters.dart';
 import 'theme.dart';
 import 'text_template_editor.dart';
 import 'halo_snack_bar.dart';
+import 'theme_tokens.dart';
 
 part 'form_renderer_choices.dart';
 part 'form_renderer_elements.dart';
@@ -1005,7 +1006,7 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
     if (widget.showTitle && widget.formDefinition['title'] != null) ...[
       Text(
         widget.formDefinition['title'] as String,
-        style: theme.textTheme.headlineSmall?.copyWith(fontFamily: 'RobotoSlab', fontWeight: FontWeight.bold, color: HaLoColors.of(context).onSurfaceAccent),
+        style: theme.textTheme.headlineSmall?.copyWith(fontFamily: 'RobotoSlab', fontWeight: FontWeight.bold, color: HaloTokens.of(context)['accent']),
       ),
       const SizedBox(height: Space.xs),
     ],

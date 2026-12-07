@@ -887,5 +887,5 @@ RadioPalette radioPaletteFor(BuildContext context, String style) {
     return RadioPalette(face: glass.face, ink: glass.ink, ghost: glass.ghost, label: glass.ink.withValues(alpha: 0.75));
   }
   final scheme = theme.colorScheme;
-  return RadioPalette(face: scheme.surface, ink: HaLoColors.of(context).onSurfaceAccent, label: scheme.onSurfaceVariant);
+  return RadioPalette(face: scheme.surface, ink: HaloTokens.of(context)['accent'], label: scheme.onSurfaceVariant);
 }

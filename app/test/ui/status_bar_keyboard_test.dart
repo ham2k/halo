@@ -678,11 +678,11 @@ void main() {
     }
   });
 
-  // The strip is painted, and painted in the app-bar colour. Both halves
+  // The strip is painted, and painted in the status bar's colour. Both halves
   // survived mutation before this existed — an unpainted strip flashes the
   // scaffold background full-width across the bottom on every keyboard slide,
   // which is the exact thing the colour is there to prevent.
-  testWidgets('the keyboard strip is painted in the app-bar colour', (tester) async {
+  testWidgets("the keyboard strip is painted in the status bar's colour", (tester) async {
     await on(TargetPlatform.iOS, () async {
       raiseKeyboard(tester);
       await pumpOverlay(tester);
@@ -698,8 +698,7 @@ void main() {
       );
       expect(strip, findsWidgets, reason: 'the strip must actually be painted');
       final painted = tester.widgetList<ColoredBox>(strip).last;
-      final theme = Theme.of(tester.element(find.byType(StatusBarFooter)));
-      expect(painted.color, theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary);
+      expect(painted.color, HaloTokens.of(tester.element(find.byType(StatusBarFooter)))['statusBar.background']);
     });
   });
 

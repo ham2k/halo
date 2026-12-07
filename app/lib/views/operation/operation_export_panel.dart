@@ -1103,7 +1103,7 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
             // of a phone's band.
             style: Theme.of(
               context,
-            ).textTheme.titleSmall?.copyWith(fontFamily: 'RobotoSlab', fontWeight: FontWeight.w900, color: HaLoColors.of(context).onSurfaceAccent),
+            ).textTheme.titleSmall?.copyWith(fontFamily: 'RobotoSlab', fontWeight: FontWeight.w900, color: HaloTokens.of(context)['accent']),
           );
     return Container(
       color: _bandColor(context),
@@ -1139,7 +1139,6 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
   /// else's.
   Widget _buildGroupHeader(BuildContext context, ({String call, List<Map<String, dynamic>> options}) group) {
     final theme = Theme.of(context);
-    final colors = HaLoColors.of(context);
     final selected = group.options.where((o) => _selected[_selectionKey(o)] == true).toList();
 
     return Container(
@@ -1153,7 +1152,7 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
           children: [
-            Icon(MdiIcons.radioTower, size: 20, color: colors.onSurfaceAccent),
+            Icon(MdiIcons.radioTower, size: 20, color: HaloTokens.of(context)['accent']),
             const SizedBox(width: Space.lg),
             Expanded(
               child: Text(
@@ -1164,7 +1163,7 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
                 // take a second line: the callsign gives way to the buttons.
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colors.onSurfaceAccent),
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: HaloTokens.of(context)['accent']),
               ),
             ),
             _buildBulkActions(
@@ -1261,7 +1260,7 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
                   children: [
                     Text(
                       label,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colors.onSurfaceAccent),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: HaloTokens.of(context)['accent']),
                     ),
                     if (option['filename'] != null) Text(filename, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                     if (option['instructions'] case final String instructions when instructions.trim().isNotEmpty)
@@ -1315,7 +1314,7 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
         option['icon'] as String?,
         fallback: resolveIconName(iconForRefType(_controls, option['refType'] as String?), fallback: MdiIcons.fileExport),
       ),
-      color: activityColor == null ? colors.onSurfaceAccent : null,
+      color: activityColor == null ? HaloTokens.of(context)['accent'] : null,
     );
     if (activityColor == null) return icon;
     return CircleAvatar(backgroundColor: activityColor.withValues(alpha: 0.6), child: icon);

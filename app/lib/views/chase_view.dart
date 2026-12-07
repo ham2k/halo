@@ -871,7 +871,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
       2 => t.goalsTwo(first: on[0], second: on[1]),
       _ => t.goalsMore(first: on[0], second: on[1]),
     };
-    final foreground = theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final foreground = HaloTokens.fromTheme(theme)['header.text'];
     final baseStyle = theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge;
     final bold = baseStyle?.copyWith(fontWeight: FontWeight.bold, color: foreground);
     final regular = baseStyle?.copyWith(fontWeight: FontWeight.normal, color: foreground);
@@ -1035,7 +1035,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
             child: FilledButton.icon(
               icon: const Icon(MdiIcons.check),
               label: Text(context.t.common.ok),
-              style: FilledButton.styleFrom(backgroundColor: fabAccentColor, foregroundColor: Theme.of(context).colorScheme.onPrimary),
+              style: FilledButton.styleFrom(backgroundColor: HaloTokens.of(context)['button.action'], foregroundColor: Theme.of(context).colorScheme.onPrimary),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
           ),
@@ -1113,7 +1113,7 @@ class _ChaseStationBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final t = context.t.chase.station;
-    final chipColor = theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
+    final chipColor = HaloTokens.fromTheme(theme)['header.background'];
     final textStyle = theme.textTheme.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold);
     const callStyle = TextStyle(fontFamily: 'RobotoMono');
     final operatorCall = operatorCallFor(operation);

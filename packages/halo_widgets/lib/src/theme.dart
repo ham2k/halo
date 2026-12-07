@@ -27,6 +27,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:halo_core/halo_core.dart' show ColorMode;
 import 'package:material_ui/material_ui.dart';
 
 import 'covered_route_hold.dart';
@@ -47,9 +48,9 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
 
   /// The "post-it" notice card: app-polo's `eventRow` paper
   /// (`rgb(252, 244, 167)`) and its near-black `eventContent` ink
-  /// (`rgb(21, 20, 10)`). Identical in both variants, like [tabIndicator] and
-  /// [bands]: a post-it that inverts to yellow-on-olive at night stops reading
-  /// as a note stuck to the screen and starts reading as an error banner.
+  /// (`rgb(21, 20, 10)`). Identical in both variants, like [bands]: a post-it
+  /// that inverts to yellow-on-olive at night stops reading as a note stuck to
+  /// the screen and starts reading as an error banner.
   ///
   /// `AnnotationRow` starts from the same two app-polo colors but blends its
   /// paper into the surface (0.85 light, 0.65 dark), so an event row is a
@@ -77,34 +78,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
   /// icon/title/description of any dev-mode-only setting, matching that
   /// convention exactly rather than a badge or border.
   final Color devMode;
-
-  /// The active-tab indicator on any TabBar (they all sit on the teal
-  /// AppBar/pane color, both brightnesses — see theme.dart's tabBarTheme).
-  /// Same value in both variants, like [bands]: unlike every ColorScheme
-  /// role, this needs to read the same regardless of brightness, not invert.
-  final Color tabIndicator;
-
-  /// The teal accent for anything that must read AGAINST the surface rather
-  /// than be read UPON: text and icons (a section title, a selected settings
-  /// row), strokes (the command bar's border), and low-alpha washes (a
-  /// selected row's highlight) alike. All three fail on the same fact below,
-  /// in both directions — a dark teal is illegible as foreground on a dark
-  /// surface, and invisible as a 10%-alpha tint over one.
-  ///
-  /// As opposed to [ColorScheme.primary]
-  /// itself, which this app uses as a FILL (the AppBar/FAB/status-bar/dock
-  /// chrome) paired with the near-white `onPrimary`. `primary`'s dark-mode
-  /// value (#006783) is identical to light mode's — ported byte-for-byte from
-  /// app-polo's darkColors.json, which never defined a lighter dark-mode
-  /// primary either (unlike `secondary`/`tertiary`, which do have real
-  /// dark-mode tones) — so as a fill it's fine (still paired with light
-  /// onPrimary text), but the same value read directly as foreground text on
-  /// the dark surface (#191C1E) is only 2.67:1, well under WCAG AA's 4.5:1.
-  /// Lightening `primary` itself would break that AppBar/FAB pairing app-wide,
-  /// so this is a separate role instead: unchanged in light mode (already
-  /// 6.26:1, no need to touch it), the hue's `Bright` step in dark mode
-  /// (7.07:1).
-  final Color onSurfaceAccent;
 
   /// The step below [important]: something a hunter still has reason to
   /// work, and no news — a reference a chasing program holds only as worked,
@@ -143,8 +116,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     required this.tertiaryLight,
     required this.secondaryLight,
     required this.devMode,
-    required this.tabIndicator,
-    required this.onSurfaceAccent,
     required this.lessImportant,
     required this.listBackground,
     required this.alert,
@@ -172,8 +143,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
         tertiaryLight: tokens['logging.new.chip'],
         secondaryLight: tokens['logging.edit.chip'],
         devMode: tokens['devMode'],
-        tabIndicator: tokens['tab.indicator'],
-        onSurfaceAccent: tokens['accent'],
         lessImportant: tokens['lessImportant'],
         listBackground: tokens['list.background'],
         alert: tokens['dangerBright'],
@@ -189,8 +158,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     Color? tertiaryLight,
     Color? secondaryLight,
     Color? devMode,
-    Color? tabIndicator,
-    Color? onSurfaceAccent,
     Color? lessImportant,
     Color? listBackground,
     Color? alert,
@@ -204,8 +171,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
       tertiaryLight: tertiaryLight ?? this.tertiaryLight,
       secondaryLight: secondaryLight ?? this.secondaryLight,
       devMode: devMode ?? this.devMode,
-      tabIndicator: tabIndicator ?? this.tabIndicator,
-      onSurfaceAccent: onSurfaceAccent ?? this.onSurfaceAccent,
       lessImportant: lessImportant ?? this.lessImportant,
       listBackground: listBackground ?? this.listBackground,
       alert: alert ?? this.alert,
@@ -231,8 +196,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
       other.tertiaryLight == tertiaryLight &&
       other.secondaryLight == secondaryLight &&
       other.devMode == devMode &&
-      other.tabIndicator == tabIndicator &&
-      other.onSurfaceAccent == onSurfaceAccent &&
       other.lessImportant == lessImportant &&
       other.listBackground == listBackground &&
       other.alert == alert &&
@@ -247,8 +210,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     tertiaryLight,
     secondaryLight,
     devMode,
-    tabIndicator,
-    onSurfaceAccent,
     lessImportant,
     listBackground,
     alert,
@@ -258,8 +219,8 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
 
   /// The fallback follows the ambient brightness rather than always being
   /// [light]: a subtree that loses the extension is exactly where a wrong
-  /// answer is invisible, and `light`'s accent on a dark surface is the
-  /// 2.67:1 illegibility [onSurfaceAccent] exists to prevent. Unreachable in
+  /// answer is invisible, and `light`'s green on a dark surface is harder to
+  /// read than the plain label beside it. Unreachable in
   /// the app today — every theme comes from [buildHaLoTheme] — but live in
   /// tests, which mostly pump a bare `MaterialApp`.
   static HaLoColors of(BuildContext context) => fromTheme(Theme.of(context));
@@ -612,7 +573,7 @@ class HaloDialogFrame extends StatelessWidget {
 TextStyle poloFieldLabelStyle(BuildContext context, {Color? labelColor}) {
   final theme = Theme.of(context);
   return (theme.textTheme.bodyLarge ?? const TextStyle()).merge(
-    TextStyle(fontSize: 14 * MediaQuery.textScalerOf(context).scale(1.0), color: labelColor ?? theme.colorScheme.onSurfaceVariant),
+    TextStyle(fontSize: 14 * MediaQuery.textScalerOf(context).scale(1.0), color: labelColor ?? HaloTokens.fromTheme(theme)['field.label']),
   );
 }
 
@@ -650,8 +611,8 @@ InputDecoration poloFieldDecoration(
   bool showLabel = true,
 }) {
   final theme = Theme.of(context);
-  final color = labelColor ?? theme.colorScheme.onSurfaceVariant;
-  final isDarkTheme = theme.brightness == Brightness.dark;
+  final tokens = HaloTokens.fromTheme(theme);
+  final color = labelColor ?? tokens['field.label'];
   final double scale = MediaQuery.textScalerOf(context).scale(1.0);
   final labelStyle = poloFieldLabelStyle(context, labelColor: labelColor);
   return InputDecoration(
@@ -668,7 +629,15 @@ InputDecoration poloFieldDecoration(
     errorText: errorText,
     isDense: true,
     floatingLabelBehavior: FloatingLabelBehavior.always,
-    floatingLabelStyle: labelStyle,
+    // A [labelColor] is the caller's, chosen against its own ground, and holds
+    // in every state. Without one the theme says what each state wears.
+    floatingLabelStyle: labelColor != null
+        ? labelStyle
+        : WidgetStateTextStyle.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) return labelStyle.copyWith(color: tokens['field.disabled.label']);
+            if (states.contains(WidgetState.focused)) return labelStyle.copyWith(color: tokens['field.focused.label']);
+            return labelStyle;
+          }),
     // Vertical padding is density-resolved; horizontal is not. This pair sets
     // the field's height, and through the fields row's IntrinsicHeight it also
     // sets the submit button's diameter and the information area's minimum
@@ -680,7 +649,7 @@ InputDecoration poloFieldDecoration(
     // OS enlarged legitimately grows with it, so density scales the base and
     // the OS scales the result.
     contentPadding: EdgeInsets.fromLTRB(4 * scale, fieldPaddingTopOf(context) * scale, 4 * scale, fieldPaddingBottomOf(context) * scale),
-    focusedBorder: haloFocusedInputBorder(isDarkTheme),
+    focusedBorder: haloFocusedInputBorder(context),
   );
 }
 
@@ -770,13 +739,11 @@ class TightFieldsScope extends InheritedWidget {
 /// the value that the dense rungs cannot spare.
 const tightFieldLineHeight = 1.1;
 
-/// The focused-field underline: a plain, high-contrast "you are here" cue
-/// rather than Material's default focus-color (primary) one, which would
-/// compete with the `tertiaryContainer` tint some fields sit on and is barely
-/// visible on the dark surface besides. The invariant is the CONTRAST, not the
-/// color — near-black in light, near-white in dark. A single fixed black
-/// satisfies it only in light mode; on the dark surface (#191C1E) a black
-/// underline is the focus cue disappearing.
+/// The focused-field underline, in the theme's `field.focused.border`: in the
+/// built-in theme a plain, high-contrast "you are here" cue, near-black in
+/// light and near-white in dark, rather than Material's focus color
+/// (primary), which competes with the `tertiaryContainer` tint some fields sit
+/// on and is barely visible on the dark surface besides.
 ///
 /// Deliberately NOT installed on `inputDecorationTheme` — see the comment
 /// there. A theme-level `focusedBorder` reshapes every field that didn't set
@@ -785,10 +752,9 @@ const tightFieldLineHeight = 1.1;
 /// through [haloFocusedBorder]; one that doesn't keeps Material's `primary`
 /// indicator, which on the dark surface is 2.67:1.
 ///
-/// Width matches Material's own default focused-border weight (2.0) —
-/// overriding `focusedBorder` at all drops that default back to a plain
-/// BorderSide's 1.0, so it has to be restored explicitly.
-UnderlineInputBorder haloFocusedInputBorder(bool isDark) => UnderlineInputBorder(borderSide: _haloFocusedSide(isDark));
+/// Takes a [context], and it has to be one from INSIDE any theme the field's
+/// subtree pins: see [haloFocusedBorder].
+UnderlineInputBorder haloFocusedInputBorder(BuildContext context) => UnderlineInputBorder(borderSide: _haloFocusedSide(context));
 
 /// [base] recolored to the focus indicator and left otherwise untouched, for
 /// the `focusedBorder` of a decoration that builds its own [border].
@@ -813,10 +779,14 @@ UnderlineInputBorder haloFocusedInputBorder(bool isDark) => UnderlineInputBorder
 /// `borderSide == BorderSide.none` (`_getDefaultBorder`) — so a border-less
 /// field paints no focus indicator at all, in any color, and has nothing here
 /// to correct.
-InputBorder haloFocusedBorder(InputBorder base, BuildContext context) =>
-    base.copyWith(borderSide: _haloFocusedSide(Theme.of(context).brightness == Brightness.dark));
+InputBorder haloFocusedBorder(InputBorder base, BuildContext context) => base.copyWith(borderSide: _haloFocusedSide(context));
 
-BorderSide _haloFocusedSide(bool isDark) => BorderSide(color: isDark ? Colors.white : Colors.black, width: 3.0);
+/// Heavier than Material's own focused weight (2.0), and stated because
+/// overriding `focusedBorder` at all drops that default back to a plain
+/// BorderSide's 1.0.
+const double _focusedBorderWidth = 3.0;
+
+BorderSide _haloFocusedSide(BuildContext context) => BorderSide(color: HaloTokens.of(context)['field.focused.border'], width: _focusedBorderWidth);
 
 /// [base] as a field wears it while its value isn't one its own rules
 /// recognize — a contest exchange the rules don't know, a reference that
@@ -836,11 +806,11 @@ InputDecoration haloInvalidDecoration(BuildContext context, InputDecoration base
   if (!invalid) return base;
   final theme = Theme.of(context);
   final fields = theme.inputDecorationTheme;
-  final error = theme.colorScheme.error;
+  final error = HaloTokens.fromTheme(theme)['field.error'];
   final filled = base.filled ?? fields.filled;
   final fill = filled ? base.fillColor ?? fields.fillColor ?? theme.colorScheme.surfaceContainerHighest : theme.colorScheme.surface;
   final idle = (base.enabledBorder ?? fields.enabledBorder)?.borderSide.width ?? 1.0;
-  final focused = (base.focusedBorder ?? fields.focusedBorder)?.borderSide.width ?? _haloFocusedSide(false).width;
+  final focused = (base.focusedBorder ?? fields.focusedBorder)?.borderSide.width ?? _focusedBorderWidth;
   UnderlineInputBorder underline(double width) => UnderlineInputBorder(
     borderSide: BorderSide(color: error, width: width),
   );
@@ -851,6 +821,20 @@ InputDecoration haloInvalidDecoration(BuildContext context, InputDecoration base
     enabledBorder: underline(idle * 2),
     focusedBorder: underline(focused),
   );
+}
+
+/// An underline whose side depends on the field's state. Material resolves a
+/// decoration's `border` through [WidgetStateProperty] and takes the result
+/// as it is. An [UnderlineInputBorder] itself, so whatever reads the border's
+/// shape before resolving it sees an underline, which the framework's own
+/// state-resolving border (an outline underneath) would not give it.
+class _FieldUnderline extends UnderlineInputBorder implements WidgetStateProperty<InputBorder> {
+  const _FieldUnderline(this._side);
+
+  final BorderSide Function(Set<WidgetState> states) _side;
+
+  @override
+  InputBorder resolve(Set<WidgetState> states) => UnderlineInputBorder(borderSide: _side(states));
 }
 
 // One cached instance per brightness. MaterialApp rebuilds on every settings
@@ -865,14 +849,18 @@ InputDecoration haloInvalidDecoration(BuildContext context, InputDecoration base
 // value, which is resolved once per mode (ham2k_theme.dart).
 final Map<Brightness, ThemeData> _haloThemeCache = {};
 
-ThemeData buildHaLoTheme(Brightness brightness) => _haloThemeCache[brightness] ??= _buildHaLoTheme(brightness);
+/// The built-in theme in [brightness].
+ThemeData buildHaLoTheme(Brightness brightness) =>
+    _haloThemeCache[brightness] ??= buildHaLoThemeFrom(brightness == Brightness.dark ? HaloTokens.dark : HaloTokens.light);
 
 const double _headerHeight = 48.0;
 
-ThemeData _buildHaLoTheme(Brightness brightness) {
-  final isDark = brightness == Brightness.dark;
-
-  final tokens = isDark ? HaloTokens.dark : HaloTokens.light;
+/// The app's theme painted with [tokens], in the mode they were resolved for.
+/// A new instance on every call: see the cache above for what handing
+/// `MaterialApp` one of those on each rebuild costs.
+ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
+  final isDark = tokens.resolved.mode == ColorMode.dark;
+  final brightness = isDark ? Brightness.dark : Brightness.light;
 
   // The roles the theme fills: the `material.*` tokens and six neutrals.
   // `surfaceContainer`, the app's band, fills `surfaceContainerHighest` and
@@ -958,13 +946,19 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
     fontFeatures: _tabularFigures,
   );
 
-  final haloColors = isDark ? HaLoColors.dark : HaLoColors.light;
+  final haloColors = HaLoColors.fromTokens(tokens);
+
+  // A field is filled only where the theme gives one of its states a ground.
+  // `filled` also changes a field's default padding and paints its hover, so
+  // a theme whose fields have no ground must leave it off.
+  final fieldFills = [tokens['field.background'], tokens['field.focused.background'], tokens['field.disabled.background']];
+  final fieldsFilled = fieldFills.any((fill) => fill.a > 0);
 
   return ThemeData(
     useMaterial3: true,
     colorScheme: colorScheme,
     textTheme: textTheme,
-    scaffoldBackgroundColor: colorScheme.surface,
+    scaffoldBackgroundColor: tokens['background'],
     extensions: [haloColors, tokens],
     // Flutter's own transitions, each inside a HoldSizeWhileCovered — see it
     // for why a page behind a dialog's keyboard must not relayout.
@@ -985,15 +979,15 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
       endDrawerButtonIconBuilder: (_) => const Icon(MdiIcons.menu),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: colorScheme.primary,
-      foregroundColor: colorScheme.onPrimary,
+      backgroundColor: tokens['header.background'],
+      foregroundColor: tokens['header.text'],
       // Explicit, not left to the foregroundColor fallback: during a genuine
       // theme animation (light↔dark toggle) AppBarTheme.lerp turns two null
       // iconThemes into an empty non-null one, which shadows foregroundColor
       // in AppBar's resolution chain and drops header icons to the default
       // black87 mid-animation. Real endpoints lerp onPrimary→onPrimary.
-      iconTheme: IconThemeData(color: colorScheme.onPrimary),
-      actionsIconTheme: IconThemeData(color: colorScheme.onPrimary),
+      iconTheme: IconThemeData(color: tokens['header.text']),
+      actionsIconTheme: IconThemeData(color: tokens['header.text']),
       // Explicit, not left to the foregroundColor fallback: during a genuine
       // theme animation (light↔dark toggle) AppBarTheme.lerp turns two null
       // iconThemes into an empty non-null one, which shadows foregroundColor
@@ -1016,15 +1010,20 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
         fontFamily: 'RobotoSlab',
         fontSize: 18,
         fontWeight: FontWeight.w900, // "Roboto Slab Black" in app-polo's globalStyles.js
-        color: colorScheme.onPrimary,
+        color: tokens['header.text'],
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: colorScheme.primaryContainer, foregroundColor: colorScheme.onPrimaryContainer),
+    // Only the enabled colors: a disabled button resolves neither here and
+    // keeps Material's.
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(backgroundColor: tokens['button.background'], foregroundColor: tokens['button.text']),
+    ),
     // The next four themes all correct the same Material 3 default: an
     // unstyled TextButton, OutlinedButton, progress indicator and text cursor
     // each paint `colorScheme.primary` DIRECTLY ON `surface`, which this
-    // scheme's dark variant cannot support — see [HaLoColors.onSurfaceAccent]
-    // for why `primary` is a fill color here and what replaces it. Set at the
+    // scheme's dark variant cannot support: `primary` is a fill here, the same
+    // in both modes, and the `accent` token is what reads on a surface. Set at the
     // theme rather than per call site because the failing widgets are the ones
     // nobody styled: `FilledButton` (Save) is unaffected, so a dialog's Cancel
     // sitting beside a perfectly legible Save is what makes it obvious.
@@ -1035,12 +1034,12 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
     // their colors (form_renderer's `destructive` error red, status_bar's
     // `onNotice` ink on the post-it), but a call site that passes a style
     // setting only padding or a background still takes the foreground below.
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: haloColors.onSurfaceAccent)),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: tokens['accent'])),
     outlinedButtonTheme: OutlinedButtonThemeData(
       // copyWith rather than styleFrom's own `side:`, which takes a single
       // BorderSide for every state — the point here is to change exactly one
       // state and leave the other two as Material has them.
-      style: OutlinedButton.styleFrom(foregroundColor: haloColors.onSurfaceAccent).copyWith(
+      style: OutlinedButton.styleFrom(foregroundColor: tokens['accent']).copyWith(
         // Restating `_OutlinedButtonDefaultsM3.side` (Flutter 3.44.6) with
         // only the focused color changed: ButtonStyle resolves a property as
         // a whole, so overriding one state means supplying the other two.
@@ -1056,16 +1055,16 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
             return BorderSide(color: colorScheme.onSurface.withValues(alpha: 0.12));
           }
           if (states.contains(WidgetState.focused)) {
-            return BorderSide(color: haloColors.onSurfaceAccent);
+            return BorderSide(color: tokens['accent']);
           }
           return BorderSide(color: colorScheme.outline);
         }),
       ),
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: haloColors.onSurfaceAccent),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: tokens['accent']),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: haloColors.onSurfaceAccent,
-      selectionHandleColor: haloColors.onSurfaceAccent,
+      cursorColor: tokens['field.cursor'],
+      selectionHandleColor: tokens['field.cursor'],
       // `selectionColor` is deliberately NOT moved to the accent, and it is
       // the one member of this group where `primary`'s darkness is an asset.
       // A selection wash is read THROUGH: what matters is the selected text's
@@ -1085,27 +1084,27 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
     // bar itself sits inside our teal (primary-colored) AppBar, as every
     // TabBar in this app does.
     tabBarTheme: TabBarThemeData(
-      labelColor: colorScheme.onPrimary,
-      unselectedLabelColor: colorScheme.onPrimary.withValues(alpha: 0.7),
+      labelColor: tokens['tab.selectedText'],
+      unselectedLabelColor: tokens['tab.text'],
       // A light blue marker reads as a deliberate active-tab indicator
       // against the teal AppBar; an onPrimary indicator would be the same
       // near-white as the label text itself and barely register as its
-      // own element. HaLoColors.tabIndicator, not a ColorScheme
+      // own element. A token of its own, `tab.indicator`, not a ColorScheme
       // role — onPrimaryContainer looks right in dark mode by coincidence
       // (it's #BCE9FF there) but is a near-black #001F29 in light mode,
       // since that role flips meaning across brightness; this exact blue
       // reads well in both, so it isn't tied to either.
-      indicatorColor: haloColors.tabIndicator,
+      indicatorColor: tokens['tab.indicator'],
       // Default M3 hover/focus/pressed overlays are tuned for a
       // surface-colored bar and read as barely-there on this teal
       // background — a bit more opacity so hovering a tab is actually
       // visible.
       overlayColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.pressed) || states.contains(WidgetState.focused)) {
-          return colorScheme.onPrimary.withValues(alpha: 0.20);
+          return tokens['header.text'].withValues(alpha: 0.20);
         }
         if (states.contains(WidgetState.hovered)) {
-          return colorScheme.onPrimary.withValues(alpha: 0.16);
+          return tokens['header.text'].withValues(alpha: 0.16);
         }
         return null;
       }),
@@ -1114,10 +1113,37 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
       // otherwise sits flush against the AppBar/pane color.
       dividerHeight: 0,
     ),
-    dividerTheme: DividerThemeData(color: colorScheme.outlineVariant, thickness: 0.5, space: 0.5),
+    dividerTheme: DividerThemeData(color: tokens['divider'], thickness: 0.5, space: 0.5),
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
-      border: const UnderlineInputBorder(),
+      // The underline by state. Material draws an unfilled field's line from
+      // its own defaults and consults no theme slot for it, so the only way a
+      // theme reaches the resting and disabled lines is a border that resolves
+      // by state. This restates `_InputDecoratorDefaultsM3.outlineBorder`
+      // (material_ui 1.11.1) with those two states moved to tokens; being a
+      // copy, it goes stale silently if a later version adds a state.
+      //
+      // The focused state stays Material's here. A decoration of the app's
+      // sets its own `focusedBorder` (see below), and that wins.
+      border: _FieldUnderline((states) {
+        if (states.contains(WidgetState.disabled)) return BorderSide(color: tokens['field.disabled.border']);
+        if (states.contains(WidgetState.error)) {
+          if (states.contains(WidgetState.focused)) return BorderSide(width: 2.0, color: colorScheme.error);
+          if (states.contains(WidgetState.hovered)) return BorderSide(color: colorScheme.onErrorContainer);
+          return BorderSide(color: colorScheme.error);
+        }
+        if (states.contains(WidgetState.focused)) return BorderSide(width: 2.0, color: colorScheme.primary);
+        if (states.contains(WidgetState.hovered)) return BorderSide(color: tokens['text']);
+        return BorderSide(color: tokens['field.border']);
+      }),
+      filled: fieldsFilled,
+      fillColor: !fieldsFilled
+          ? null
+          : WidgetStateColor.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) return tokens['field.disabled.background'];
+              if (states.contains(WidgetState.focused)) return tokens['field.focused.background'];
+              return tokens['field.background'];
+            }),
       // The focused LABEL is corrected here; the focused BORDER deliberately
       // is not, and must not be. `focusedBorder` replaces a field's border
       // outright rather than recoloring it (`_InputDecoratorState.build`
@@ -1145,9 +1171,9 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
           return TextStyle(color: states.contains(WidgetState.hovered) ? colorScheme.onErrorContainer : colorScheme.error);
         }
         if (states.contains(WidgetState.focused)) {
-          return TextStyle(color: haloColors.onSurfaceAccent);
+          return TextStyle(color: tokens['accent']);
         }
-        return TextStyle(color: colorScheme.onSurfaceVariant);
+        return TextStyle(color: tokens['field.label']);
       }),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),

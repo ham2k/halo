@@ -177,13 +177,62 @@ final _painted = <String, Color Function(ThemeData)>{
   'colors.tertiaryLight': (t) => HaLoColors.fromTheme(t).tertiaryLight,
   'colors.secondaryLight': (t) => HaLoColors.fromTheme(t).secondaryLight,
   'colors.devMode': (t) => HaLoColors.fromTheme(t).devMode,
-  'colors.tabIndicator': (t) => HaLoColors.fromTheme(t).tabIndicator,
-  'colors.onSurfaceAccent': (t) => HaLoColors.fromTheme(t).onSurfaceAccent,
   'colors.lessImportant': (t) => HaLoColors.fromTheme(t).lessImportant,
   'colors.listBackground': (t) => HaLoColors.fromTheme(t).listBackground,
   'colors.alert': (t) => HaLoColors.fromTheme(t).alert,
   'colors.onAlert': (t) => HaLoColors.fromTheme(t).onAlert,
   for (final band in extendedBands) 'band.$band': (t) => HaLoColors.fromTheme(t).bands[band]!,
+  for (final name in _pinnedTokens.keys) name: (t) => HaloTokens.fromTheme(t)[name],
+};
+
+/// The tokens a widget reads by name, with no role or field between: what
+/// each is in the built-in theme, light then dark.
+const _pinnedTokens = <String, (int, int)>{
+  'accent': (0xFF006783, 0xFF00B4E6),
+  'background': (0xFFFBFCFE, 0xFF191C1E),
+  'text': (0xFF191C1E, 0xFFE1E3E5),
+  'textMuted': (0xFF40484C, 0xFFC0C8CD),
+  'border': (0xFF70787D, 0xFF8A9296),
+  'divider': (0xFFDCE6E8, 0xFF283034),
+  'selection': (0x24006783, 0x2400B4E6),
+  'header.background': (0xFF006783, 0xFF006783),
+  'header.text': (0xFFF0F0F0, 0xFFF0F0F0),
+  'tab.text': (0xB3F0F0F0, 0xB3F0F0F0),
+  'tab.selectedText': (0xFFF0F0F0, 0xFFF0F0F0),
+  'tab.indicator': (0xFFBCE9FF, 0xFFBCE9FF),
+  'statusBar.background': (0xFF006783, 0xFF006783),
+  'statusBar.text': (0xFFF0F0F0, 0xFFF0F0F0),
+  'statusBar.warning': (0xFFFFD54F, 0xFFFFD54F),
+  'statusBar.critical': (0xFFFFB4AB, 0xFFFFB4AB),
+  'rail.background': (0xFFDCE4E9, 0xFF40484C),
+  'rail.icon': (0xFF40484C, 0xFFC0C8CD),
+  'rail.selected': (0xFF006783, 0xFF6FC7E0),
+  'splitter.background': (0xFF006783, 0xFF006783),
+  'splitter.grip': (0xFFF0F0F0, 0xFFF0F0F0),
+  // A shadow in light and a glow in dark, where a black shadow disappears
+  // into the surfaces; the glow needs less strength to read as the same
+  // weight.
+  'chrome.shadow': (0x29000000, 0x1AFFFFFF),
+  // Fully transparent in light: the shadow does the whole job there.
+  'chrome.hairline': (0x00000000, 0xFF616161),
+  'chrome.grip': (0xFF40484C, 0xFFC0C8CD),
+  // Dimmed in light; black in dark, where a half-transparent light line
+  // vanishes against the glow.
+  'chrome.restingGrip': (0x8040484C, 0xFF000000),
+  'button.background': (0xFF006783, 0xFF006783),
+  'button.text': (0xFFF0F0F0, 0xFFF0F0F0),
+  'button.action': (0xFF00B4E6, 0xFF00B4E6),
+  'field.label': (0xFF40484C, 0xFFC0C8CD),
+  'field.border': (0xFF70787D, 0xFF8A9296),
+  'field.background': (0x00000000, 0x00000000),
+  'field.cursor': (0xFF006783, 0xFF00B4E6),
+  'field.focused.label': (0xFF40484C, 0xFFC0C8CD),
+  'field.focused.border': (0xFF000000, 0xFFFFFFFF),
+  'field.focused.background': (0x00000000, 0x00000000),
+  'field.disabled.label': (0xFF40484C, 0xFFC0C8CD),
+  'field.disabled.border': (0x1F191C1E, 0x1FE1E3E5),
+  'field.disabled.background': (0x00000000, 0x00000000),
+  'field.error': (0xFFFF1A1A, 0xFFF79797),
 };
 
 /// What each of [_painted] is in the built-in theme: light, then dark.
@@ -218,8 +267,6 @@ const _pinned = <String, (int, int)>{
   'colors.tertiaryLight': (0xFFE6AB73, 0xFF5D3918),
   'colors.secondaryLight': (0xFF5B9EDE, 0xFF244462),
   'colors.devMode': (0xFFDB7204, 0xFFF7A145),
-  'colors.tabIndicator': (0xFFBCE9FF, 0xFFBCE9FF),
-  'colors.onSurfaceAccent': (0xFF006783, 0xFF00B4E6),
   'colors.lessImportant': (0xFF005000, 0xFF4E9A51),
   'colors.listBackground': (0xFFF7F8FA, 0xFF1E2224),
   'colors.alert': (0xFFFF1A1A, 0xFFFF1A1A),
@@ -258,4 +305,5 @@ const _pinned = <String, (int, int)>{
   'band.1mm': (0xFFE69119, 0xFFE69119),
   'band.submm': (0xFFEB1018, 0xFFEB1018),
   'band.other': (0xFF808080, 0xFF808080),
+  ..._pinnedTokens,
 };

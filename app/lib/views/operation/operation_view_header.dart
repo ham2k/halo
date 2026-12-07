@@ -679,7 +679,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
       // colored widget and barely show up on this teal AppBar —
       // same bump as TabBar's own overlayColor (theme.dart).
       overlayColor: WidgetStateProperty.resolveWith((states) {
-        final onPrimary = Theme.of(context).colorScheme.onPrimary;
+        final onPrimary = HaloTokens.of(context)['header.text'];
         if (states.contains(WidgetState.pressed) || states.contains(WidgetState.focused)) {
           return onPrimary.withValues(alpha: 0.20);
         }
@@ -755,7 +755,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
                     shrinkToFitText(
                       Text(
                         refsLine,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.85)),
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: HaloTokens.of(context)['header.text'].withValues(alpha: 0.85)),
                       ),
                       condensed: true,
                     ),

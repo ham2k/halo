@@ -297,8 +297,8 @@ extension _SpaceAndNumbers on _LoggingControlsState {
           // reads as chrome in every mode. (appBarTheme isn't remapped by
           // the editing accent, so `theme` here being the accent theme is
           // fine.)
-          backgroundColor: (theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary).toARGB32(),
-          foregroundColor: (theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary).toARGB32(),
+          backgroundColor: HaloTokens.fromTheme(theme)['header.background'].toARGB32(),
+          foregroundColor: HaloTokens.fromTheme(theme)['header.text'].toARGB32(),
         ),
       );
     });

@@ -1064,7 +1064,7 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
             child: FilledButton.icon(
               icon: const Icon(MdiIcons.check),
               label: Text(context.t.common.ok),
-              style: FilledButton.styleFrom(backgroundColor: fabAccentColor, foregroundColor: Theme.of(context).colorScheme.onPrimary),
+              style: FilledButton.styleFrom(backgroundColor: HaloTokens.of(context)['button.action'], foregroundColor: Theme.of(context).colorScheme.onPrimary),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
           ),

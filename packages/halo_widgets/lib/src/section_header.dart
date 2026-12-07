@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'disclosure_chevron.dart';
 import 'sectioned_list.dart';
 import 'spacing.dart';
-import 'theme.dart';
+import 'theme_tokens.dart';
 
 /// The heading of a section of settings — every settings panel's, and
 /// [FormRenderer]'s `style: 'section'` header, so a hand-built panel and a
@@ -105,9 +105,9 @@ class SectionHeader extends StatelessWidget {
           fontFamily: 'RobotoSlab',
           fontWeight: FontWeight.w900,
           fontSize: (base.fontSize ?? 14) + 2,
-          // Text on the surface, not a fill — HaLoColors.onSurfaceAccent,
+          // Text on the surface, not a fill — the `accent` token,
           // not colorScheme.primary directly.
-          color: color ?? HaLoColors.of(context).onSurfaceAccent,
+          color: color ?? HaloTokens.of(context)['accent'],
         ) ??
         const TextStyle();
   }
@@ -194,7 +194,7 @@ class SectionHeader extends StatelessWidget {
         padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: color ?? HaLoColors.of(context).onSurfaceAccent, width: ruleWidth),
+            bottom: BorderSide(color: color ?? HaloTokens.of(context)['accent'], width: ruleWidth),
           ),
         ),
         child: Column(
