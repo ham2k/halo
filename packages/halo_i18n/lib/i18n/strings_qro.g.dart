@@ -3746,6 +3746,8 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override late final _Translations$settings$station$amplifierWarnings$qro amplifierWarnings = _Translations$settings$station$amplifierWarnings$qro._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$qro amplifierAlarms = _Translations$settings$station$amplifierAlarms$qro._(_root);
 	@override String get configUnreadable => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.';
+	@override String get serialUnavailableHere => 'SERIAL PORTS AREN\'T AVAILABLE ON IPHONE OR IPAD. CONNECT THIS RADIO OVER BLUETOOTH OR THE NETWORK.';
+	@override String get transportUnavailableHere => 'THIS RADIO\'S CONNECTION ISN\'T AVAILABLE ON THIS DEVICE.';
 	@override String get autoConnectHeld => 'THIS APP STOPPED RESPONDING THE LAST TIME IT CONNECTED TO THIS RADIO, SO IT DID NOT CONNECT ON ITS OWN THIS TIME. PRESS CONNECT TO TRY AGAIN.';
 }
 
@@ -8621,6 +8623,8 @@ extension on TranslationsQro {
 			'settings.station.amplifierAlarms.combinerFault' => 'COMBINER FAULT',
 			'settings.station.amplifierAlarms.other' => 'TRIPPED',
 			'settings.station.configUnreadable' => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.',
+			'settings.station.serialUnavailableHere' => 'SERIAL PORTS AREN\'T AVAILABLE ON IPHONE OR IPAD. CONNECT THIS RADIO OVER BLUETOOTH OR THE NETWORK.',
+			'settings.station.transportUnavailableHere' => 'THIS RADIO\'S CONNECTION ISN\'T AVAILABLE ON THIS DEVICE.',
 			'settings.station.autoConnectHeld' => 'THIS APP STOPPED RESPONDING THE LAST TIME IT CONNECTED TO THIS RADIO, SO IT DID NOT CONNECT ON ITS OWN THIS TIME. PRESS CONNECT TO TRY AGAIN.',
 			'settings.offlineData.title' => 'OFFLINE DATA',
 			'settings.offlineData.noFiles' => 'NO DATA FILES',
@@ -8892,10 +8896,10 @@ extension on TranslationsQro {
 			'keyboardShortcuts.sets.fileLabel' => 'HAM2K KEYBOARD SHORTCUTS',
 			'keyboardShortcuts.sets.fileStem' => 'KEYBOARD SHORTCUTS',
 			'keyboardShortcuts.resetAll' => 'RESET ALL',
-			'keyboardShortcuts.resetAllTitle' => 'RESET EVERY SHORTCUT?',
-			'keyboardShortcuts.resetAllBody' => 'EVERY COMMAND GOES BACK TO ITS DEFAULT KEYS, AND THE KEYS BOUND TO TYPED COMMANDS ARE REMOVED.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.resetAllTitle' => 'RESET EVERY SHORTCUT?',
+			'keyboardShortcuts.resetAllBody' => 'EVERY COMMAND GOES BACK TO ITS DEFAULT KEYS, AND THE KEYS BOUND TO TYPED COMMANDS ARE REMOVED.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'COMMANDS KEEP THE MIDI CONTROLS BOUND TO THEM.',
 			'keyboardShortcuts.reset' => 'RESET',
 			'keyboardShortcuts.noKey' => 'NO KEY',

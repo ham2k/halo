@@ -395,6 +395,12 @@ class EquipmentType {
   /// offering a radio that would only fail loudly once picked.
   bool get isSupportedOnThisPlatform => transport.isSupportedOnThisPlatform;
 
+  /// Why a radio of this type cannot connect here, for one set up on another
+  /// build that shares this one's data — the iPad build on a Mac reads the
+  /// Mac build's equipment, serial radios included.
+  String get unavailableHereMessage =>
+      transportKey == SerialTransport.transportKey ? t.settings.station.serialUnavailableHere : t.settings.station.transportUnavailableHere;
+
   /// Config keys whose values are credentials, kept in the platform
   /// keychain instead of the SharedPreferences blob the rest of the config
   /// lives in ([CatService] moves them on save). Always the transport's —

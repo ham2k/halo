@@ -112,6 +112,21 @@ extension _Connection on CatService {
       return _ConnectOutcome.failed;
     }
 
+    // The type pickers already hide what this platform lacks, but a radio
+    // set up elsewhere still arrives: the iPad build on a Mac shares the
+    // Mac build's data. Trying it fails the same way on every attempt.
+    if (!type.isSupportedOnThisPlatform) {
+      _setState(
+        uuid,
+        EquipmentState(
+          status: EquipmentStatus.error,
+          error: type.unavailableHereMessage,
+          errorDetail: 'Transport "${transport.key}" is not supported on this platform',
+        ),
+      );
+      return _ConnectOutcome.unconfigured;
+    }
+
     final config = await _configWithSecrets(node);
 
     if (type.isUnconfigured(config)) {

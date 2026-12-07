@@ -8566,6 +8566,12 @@ class Translations$settings$station$en {
 	/// en: 'This radio's saved settings could not be read. Open its settings and enter them again, or remove it and add it back.'
 	String get configUnreadable => 'This radio\'s saved settings could not be read. Open its settings and enter them again, or remove it and add it back.';
 
+	/// en: 'Serial ports aren't available on iPhone or iPad. Connect this radio over Bluetooth or the network.'
+	String get serialUnavailableHere => 'Serial ports aren\'t available on iPhone or iPad. Connect this radio over Bluetooth or the network.';
+
+	/// en: 'This radio's connection isn't available on this device.'
+	String get transportUnavailableHere => 'This radio\'s connection isn\'t available on this device.';
+
 	/// en: 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.'
 	String get autoConnectHeld => 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.';
 }
@@ -15700,6 +15706,8 @@ extension on Translations {
 			'settings.station.amplifierAlarms.combinerFault' => 'Combiner fault',
 			'settings.station.amplifierAlarms.other' => 'Tripped',
 			'settings.station.configUnreadable' => 'This radio\'s saved settings could not be read. Open its settings and enter them again, or remove it and add it back.',
+			'settings.station.serialUnavailableHere' => 'Serial ports aren\'t available on iPhone or iPad. Connect this radio over Bluetooth or the network.',
+			'settings.station.transportUnavailableHere' => 'This radio\'s connection isn\'t available on this device.',
 			'settings.station.autoConnectHeld' => 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.',
 			'settings.offlineData.title' => 'Offline Data',
 			'settings.offlineData.noFiles' => 'No data files',
@@ -15971,10 +15979,10 @@ extension on Translations {
 			'keyboardShortcuts.sets.fileLabel' => 'Ham2K keyboard shortcuts',
 			'keyboardShortcuts.sets.fileStem' => 'Keyboard Shortcuts',
 			'keyboardShortcuts.resetAll' => 'Reset All',
-			'keyboardShortcuts.resetAllTitle' => 'Reset every shortcut?',
-			'keyboardShortcuts.resetAllBody' => 'Every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.resetAllTitle' => 'Reset every shortcut?',
+			'keyboardShortcuts.resetAllBody' => 'Every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'Commands keep the MIDI controls bound to them.',
 			'keyboardShortcuts.reset' => 'Reset',
 			'keyboardShortcuts.noKey' => 'No key',

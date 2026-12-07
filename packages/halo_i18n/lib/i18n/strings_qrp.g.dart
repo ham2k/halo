@@ -3746,6 +3746,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override late final _Translations$settings$station$amplifierWarnings$qrp amplifierWarnings = _Translations$settings$station$amplifierWarnings$qrp._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$qrp amplifierAlarms = _Translations$settings$station$amplifierAlarms$qrp._(_root);
 	@override String get configUnreadable => 'this radio\'s saved settings could not be read. open its settings and enter them again, or remove it and add it back.';
+	@override String get serialUnavailableHere => 'serial ports aren\'t available on iphone or ipad. connect this radio over bluetooth or the network.';
+	@override String get transportUnavailableHere => 'this radio\'s connection isn\'t available on this device.';
 	@override String get autoConnectHeld => 'this app stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again.';
 }
 
@@ -8621,6 +8623,8 @@ extension on TranslationsQrp {
 			'settings.station.amplifierAlarms.combinerFault' => 'combiner fault',
 			'settings.station.amplifierAlarms.other' => 'tripped',
 			'settings.station.configUnreadable' => 'this radio\'s saved settings could not be read. open its settings and enter them again, or remove it and add it back.',
+			'settings.station.serialUnavailableHere' => 'serial ports aren\'t available on iphone or ipad. connect this radio over bluetooth or the network.',
+			'settings.station.transportUnavailableHere' => 'this radio\'s connection isn\'t available on this device.',
 			'settings.station.autoConnectHeld' => 'this app stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again.',
 			'settings.offlineData.title' => 'offline data',
 			'settings.offlineData.noFiles' => 'no data files',
@@ -8892,10 +8896,10 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.sets.fileLabel' => 'ham2k keyboard shortcuts',
 			'keyboardShortcuts.sets.fileStem' => 'keyboard shortcuts',
 			'keyboardShortcuts.resetAll' => 'reset all',
-			'keyboardShortcuts.resetAllTitle' => 'reset every shortcut?',
-			'keyboardShortcuts.resetAllBody' => 'every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			_ => null,
 		} ?? switch (path) {
+			'keyboardShortcuts.resetAllTitle' => 'reset every shortcut?',
+			'keyboardShortcuts.resetAllBody' => 'every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'commands keep the midi controls bound to them.',
 			'keyboardShortcuts.reset' => 'reset',
 			'keyboardShortcuts.noKey' => 'no key',

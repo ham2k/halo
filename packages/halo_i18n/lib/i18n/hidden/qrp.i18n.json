@@ -3300,6 +3300,8 @@
         "other": "tripped"
       },
       "configUnreadable": "this radio's saved settings could not be read. open its settings and enter them again, or remove it and add it back.",
+      "serialUnavailableHere": "serial ports aren't available on iphone or ipad. connect this radio over bluetooth or the network.",
+      "transportUnavailableHere": "this radio's connection isn't available on this device.",
       "autoConnectHeld": "this app stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again."
     },
     "offlineData": {

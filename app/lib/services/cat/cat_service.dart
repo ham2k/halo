@@ -217,7 +217,8 @@ enum _ConnectOutcome {
   /// one wedged port into an app that will not start.
   held,
 
-  /// No port or address yet: nothing to try until the operator gives one.
+  /// No port or address yet, or a transport this device lacks: nothing to
+  /// try until the operator changes the setup.
   unconfigured,
 }
 
