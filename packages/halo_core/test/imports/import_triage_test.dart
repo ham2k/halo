@@ -9,7 +9,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:test/test.dart';
@@ -219,6 +219,34 @@ void main() {
 
       expect((await triage(changed)).pinned, hasLength(1));
     });
+  });
+
+  test('recording a file wakes sync', () async {
+    // Unannounced, the file waits for the next periodic round, and a device
+    // importing it meanwhile doesn't hear it was already imported.
+    var nudges = 0;
+    final watched = ImportsRepository(db, onChange: () => nudges++);
+    final read = await triage(_header + _row('W1AW'));
+    await watched.recordFile(read.draft!);
+    expect(nudges, 1);
+  });
+
+  test("deleting an operation's files stamps past a faster clock's revision, and wakes sync once", () async {
+    // Stamped behind the held revision, the deletion loses on every device
+    // and on the server, and the file reads as already imported for good.
+    var nudges = 0;
+    final watched = ImportsRepository(db, onChange: () => nudges++);
+    await watched.recordFile((await triage(_header + _row('W1AW'))).draft!, operation: 'op-1');
+    final ahead = realNowMillis() + 60000;
+    await db.update(db.importFiles).write(ImportFilesCompanion(updatedAtMillis: Value(ahead), synced: const Value(true)));
+
+    await watched.deleteForOperation('op-1');
+    await watched.deleteForOperation('op-1');
+
+    final row = await db.select(db.importFiles).getSingle();
+    expect((row.deleted, row.synced), (true, false));
+    expect(row.updatedAtMillis, greaterThan(ahead));
+    expect(nudges, 2, reason: 'one for the record, one for the deletion; the repeat changes nothing');
   });
 
   test('the import file keeps what it was read as', () async {

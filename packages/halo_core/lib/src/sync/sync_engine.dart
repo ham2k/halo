@@ -22,6 +22,7 @@
 import 'dart:async';
 
 import '../app_clock.dart';
+import '../db/database.dart' show ImportFileRow;
 import '../hook_names.dart';
 import '../models/claims.dart';
 import '../repo/claims_repository.dart';
@@ -33,6 +34,8 @@ import 'sync_types.dart';
 
 part 'account_change.dart';
 part 'claims_sync.dart';
+part 'imports_sync.dart';
+part 'opt_in_kinds.dart';
 part 'sync_wire.dart';
 
 class SyncEngine {
@@ -42,6 +45,9 @@ class SyncEngine {
   /// The chasing claims (docs/design/claims.md §5, §7), a third side synced
   /// forward only. Null leaves claims out of sync altogether.
   final ClaimsRepository? claims;
+
+  /// Import files (imports.md §5), synced as claims are. Null leaves them out.
+  final ImportsRepository? imports;
   final SyncTransportCall transport;
   final SyncSettings settings;
 
@@ -248,6 +254,7 @@ class SyncEngine {
   final Map<String, int> _quarantinedOperations = {};
   final Map<String, int> _quarantinedQsos = {};
   final Map<String, int> _quarantinedClaims = {};
+  final Map<String, int> _quarantinedImportFiles = {};
 
   /// A ceiling on each quarantine map, so the `NOT IN` these build stays a
   /// statement SQLite will accept. Past it the oldest entries are dropped and
@@ -372,6 +379,7 @@ class SyncEngine {
     required this.operations,
     required this.qsos,
     this.claims,
+    this.imports,
     required this.transport,
     required this.settings,
     this.refusalQuarantine = defaultRefusalQuarantine,
@@ -516,21 +524,17 @@ class SyncEngine {
     _reportedRejections.clear();
     _quarantinedOperations.clear();
     _quarantinedQsos.clear();
-    _quarantinedClaims.clear();
     // Every watermark and cursor goes back to null below, so the next account's
     // first page has the same position as the request that was failing — but
     // it is not that request.
     _requestFailures = 0;
     if (choice == SyncAccountChoice.replace) {
-      await _backupAndClearAll(imports: true); // Not for `forceFullResync`, whose synced contacts come back naming these files.
+      await _backupAndClearAll(clearImports: true); // Not for `forceFullResync`, whose synced contacts come back naming these files.
     } else {
       await operations.resetSyncedStatus();
       await qsos.resetSyncedStatus();
     }
-    // Either way: an epoch only ranks rows that share one history, so claims built from this
-    // device's log alone would outrank the account's and withdraw slots its other devices hold.
-    // They are rebuilt once the account's history is here.
-    await claims?.clearAll();
+    await _startOptInOver();
 
     final state = settings.state;
     await settings.setState({
@@ -543,9 +547,7 @@ class SyncEngine {
       'latestOperationSyncedAtMillis': null,
       'latestQSOSyncedAtMillis': null,
       for (final key in [...backfillCursorKeys.values, ...forwardCursorKeys.values]) key: null,
-      claimWatermarkKey: null,
-      claimCursorKey: null,
-      claimsCaughtUpKey: null,
+      ..._optInStateCleared,
     });
     _scheduleLoop(Duration.zero);
     return true;
@@ -594,10 +596,9 @@ class SyncEngine {
     _reportedRejections.clear(); // see resolveAccountChange
     _quarantinedOperations.clear();
     _quarantinedQsos.clear();
-    _quarantinedClaims.clear();
     _requestFailures = 0; // see resolveAccountChange
     await _backupAndClearAll();
-    await claims?.clearAll();
+    await _startOptInOver();
 
     final state = settings.state;
     await settings.setState({
@@ -608,9 +609,7 @@ class SyncEngine {
       'latestOperationSyncedAtMillis': null,
       'latestQSOSyncedAtMillis': null,
       for (final key in [...backfillCursorKeys.values, ...forwardCursorKeys.values]) key: null,
-      claimWatermarkKey: null,
-      claimCursorKey: null,
-      claimsCaughtUpKey: null,
+      ..._optInStateCleared,
     });
     _scheduleLoop(Duration.zero);
     return true;
@@ -661,19 +660,6 @@ class SyncEngine {
     return rewound;
   }
 
-  /// Backs up and clears operations and QSOs as one transaction — a crash
-  /// between the two would otherwise leave every QSO orphaned (parents
-  /// gone) yet still counted and eligible for push. Both repositories share
-  /// one database; their own inner transactions nest inside this one.
-  Future<void> _backupAndClearAll({bool imports = false}) async {
-    final backupId = nowUtc().toIso8601String();
-    await operations.db.transaction(() async {
-      await operations.backupAndClearAll(backupId);
-      await qsos.backupAndClearAll(backupId);
-      if (imports) await ImportsRepository(operations.db).clearAll();
-    });
-  }
-
   /// Selects the next batch to send: unsynced QSOs first (bringing along
   /// their still-unsynced parent operations), falling back to unsynced
   /// operations alone when there are no pending QSOs — same shape as
@@ -682,6 +668,7 @@ class SyncEngine {
     final skipQsos = _activeQuarantine(_quarantinedQsos);
     final skipOperations = _activeQuarantine(_quarantinedOperations);
     final pendingClaims = await _pendingClaims(qsoBatchSize);
+    final pendingFiles = await _pendingImportFiles(qsoBatchSize);
     final pendingQsos = await qsos.unsyncedBatch(qsoBatchSize, excluding: skipQsos);
     if (pendingQsos.isNotEmpty) {
       final operationUuids = {for (final q in pendingQsos) q.operationUuid}.toList();
@@ -689,11 +676,12 @@ class SyncEngine {
       if (pendingOperations.length > operationBatchSize) {
         pendingOperations = pendingOperations.sublist(0, operationBatchSize);
       }
-      return SyncBatch(operations: pendingOperations, qsos: pendingQsos, claims: pendingClaims);
+      return SyncBatch(operations: pendingOperations, qsos: pendingQsos, claims: pendingClaims, importFiles: pendingFiles);
     }
     return SyncBatch(
       operations: await operations.unsyncedBatch(operationBatchSize, excluding: skipOperations),
       claims: pendingClaims,
+      importFiles: pendingFiles,
     );
   }
 
@@ -840,6 +828,8 @@ class SyncEngine {
       // Asked for whenever the server takes them, backfilling or not — see [claimWatermarkKey].
       final claimsRequested = pull && _claimsOn;
       final sentClaimCursor = claimsRequested ? settings.state[claimCursorKey] as String? : null;
+      final filesRequested = pull && _importsOn;
+      final sentFileCursor = filesRequested ? settings.state[_importFileKeys.cursor] as String? : null;
       _pullInFlight = pull;
       if (pull) {
         final watermarks = backfilling
@@ -933,6 +923,7 @@ class SyncEngine {
           if (!rejectedQsos.containsKey(q.uuid)) q,
       ];
       final (accepted: acceptedClaims, inbound: inboundClaims) = await _receiveClaims(response, batch, requested: claimsRequested);
+      final acceptedFiles = await _settleImportFiles(response, batch);
       await operations.markSynced(acceptedOperations);
       await qsos.markSynced(acceptedQsos);
 
@@ -943,7 +934,8 @@ class SyncEngine {
       // would otherwise loop against the server for as long as the app runs —
       // records stay dirty by design here, so "something is pending" is no
       // longer evidence that trying again immediately can achieve anything.
-      final pushProgressed = !batch.isEmpty && (acceptedOperations.isNotEmpty || acceptedQsos.isNotEmpty || acceptedClaims.isNotEmpty);
+      final pushProgressed =
+          !batch.isEmpty && (acceptedOperations.isNotEmpty || acceptedQsos.isNotEmpty || acceptedClaims.isNotEmpty || acceptedFiles.isNotEmpty);
 
       // The deferred half of a Test Operation purge (`OperationsRepository.
       // purge`): sweeps every operation that is confirmed both `purged` and
@@ -1003,6 +995,8 @@ class SyncEngine {
         qsoWatermark: qsoWatermark,
       );
       if (claimsRequested) await _bankClaims(response, sentCursor: sentClaimCursor, inbound: inboundClaims);
+      if (generation != _generation) return _abandonRound();
+      final inboundFiles = await _receiveImportFiles(response, requested: filesRequested, sentCursor: sentFileCursor);
 
       // A received purge this device holds no QSOs for has nothing for the
       // operator to confirm removing, so it is dropped instead of prompted
@@ -1025,9 +1019,10 @@ class SyncEngine {
       _errorCount = 0;
 
       if (!smallBatch) {
-        final morePending = pushProgressed && (await operations.hasUnsynced() || await qsos.hasUnsynced() || (_claimsOn && await claims!.hasUnsynced()));
+        final morePending = pushProgressed && (await operations.hasUnsynced() || await qsos.hasUnsynced() || await _optInPending());
         onPushBacklog?.call(morePending);
-        final fullPage = inboundOperations.length >= pullLimit || inboundQsos.length >= pullLimit || inboundClaims.length >= pullLimit;
+        final fullPage =
+            inboundOperations.length >= pullLimit || inboundQsos.length >= pullLimit || inboundClaims.length >= pullLimit || inboundFiles >= pullLimit;
         // Three different waits. A push backlog goes straight back out:
         // pushes are not cooldown-gated. A full page waits the loop delay,
         // never less — a sooner request lands inside the server's cooldown

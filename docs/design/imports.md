@@ -1,6 +1,6 @@
 # Imports: keeping what a file said
 
-*Status: built on this device (HALO-841), behind the `vault` experiment; nothing syncs yet (§5), and no file's bytes are kept yet (§2).*
+*Status: built on this device (HALO-841), behind the `vault` experiment; the file rows sync through LoFi (§5), and no file's bytes are kept yet (§2).*
 
 An import turns a log file into contacts, and the mapping is lossy by
 design: `adif_to_qson.dart` maps universal ADIF, the `adifImport` hooks turn
@@ -23,11 +23,13 @@ import_files               synced through LoFi (§5)
   sha256              of the whole file                                 (indexed)
   byte_size
   headers             JSON: the header fields, names lowercased
-  device              the importing client's uuid
+  device              the importing device's peer id (`peerDeviceId`)
   imported_at_millis  app clock — a date the operator reads (time.md §1)
   counts              JSON: rows, deleted, changed; imported and deleted
                       once the operator goes through with it
   deleted, synced, updated_at_millis
+  operation           the operation it was imported into; null for the
+                      Logs view's import
 ```
 
 **The link is in the contact.** A contact an import adds or changes gets
@@ -112,12 +114,30 @@ QSOs".
 
 ## 5. Sync
 
-Import files are to be LoFi's fourth kind of record, beside operations,
-contacts and claims, following claims' opt-in (claims.md §7): a server says
-it takes them with `meta.flags.imports`, HaLo sends and asks for them only
-after a reply carrying it, and marks them synced only on such a reply. They
-are paged forward from the start and take no part in the backfill's
-completion. The links need nothing more: they are in the contacts (§1).
+Import files are LoFi's fourth kind of record (`importFiles`), beside
+operations, contacts and claims, following claims' opt-in (claims.md §7): a
+server says it takes them with `meta.flags.imports`, HaLo sends and asks for
+them only after a reply carrying it, and marks them synced only on such a
+reply. They are paged forward from the start and take no part in the
+backfill's completion. The links need nothing more: they are in the
+contacts (§1).
+
+- **Only where import history is kept.** A device without the import
+  experiment sends and asks for none: nothing there reads them.
+- **The row as kept**, its `headers` and `counts` as objects. A revision
+  pulled from the server wins when its `updatedAtMillis` is later; it can
+  change only the name, the counts and whether the file is deleted. What was
+  read stays what was read.
+- **A file another device imported** is found by its hash like one imported
+  here, so importing it again reads as already imported (§3).
+- **Purging an operation deletes the files imported into it.** An operation
+  can be made a Test Operation after its import; kept, its files would read
+  as already imported on every device, naming contacts that are gone. A
+  deletion rather than a purge, so it reaches the other devices.
+- **Starting over.** Replacing the log with another account's clears them
+  (§3) and pulls the account's. Combining the log into an account, or
+  starting sync over with the same one, keeps them and sends them all again:
+  the ones never sent exist only on this device.
 
 ## 6. One contact, one QSO
 

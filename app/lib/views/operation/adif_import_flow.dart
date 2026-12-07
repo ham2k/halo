@@ -302,7 +302,7 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
     if (!context.mounted) return;
 
     final decision = await _showSummary(context, plan, triage, failedProgramNames(services.extensions.availableExtensions, plan.failedHooks));
-    Future<void> recordFile({required int imported}) => recordAdifOutcome(services, triage, plan, imported: imported);
+    Future<void> recordFile({required int imported}) => recordAdifOutcome(services, triage, plan, imported: imported, operation: operation.uuid);
 
     // Closing a summary with nothing to write is going through with it: the
     // next import of the file says it was imported before.

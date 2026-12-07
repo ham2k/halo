@@ -23,17 +23,7 @@ extension _ClaimsSide on SyncEngine {
   Future<List<StoredClaim>> _pendingClaims(int limit) async =>
       _claimsOn ? await claims!.unsyncedBatch(limit, excluding: _activeQuarantine(_quarantinedClaims)) : const <StoredClaim>[];
 
-  /// Every client's rows until the first catch-up after the claims were
-  /// cleared ([SyncEngine.claimsCaughtUpKey]), since a device starting over
-  /// (a new account, SYNCALL) needs back the rows it pushed itself. Other
-  /// clients' only after that: this device's own would come straight back
-  /// after every push, a whole rebuild's worth at a time.
-  Map<String, dynamic> _claimsWindow(Map<String, dynamic> state, int limit) => {
-    'syncedSinceMillis': (state[SyncEngine.claimWatermarkKey] as num?)?.toInt() ?? 0,
-    if (state[SyncEngine.claimCursorKey] != null) 'cursor': state[SyncEngine.claimCursorKey],
-    'limit': limit,
-    'anyClient': state[SyncEngine.claimsCaughtUpKey] != true,
-  };
+  Map<String, dynamic> _claimsWindow(Map<String, dynamic> state, int limit) => _forwardWindow(state, _claimKeys, limit);
 
   /// Settles what the server took of [batch]'s claims and returns what it
   /// sent back. Whether it takes claims at all is read from this reply, not
@@ -50,7 +40,7 @@ extension _ClaimsSide on SyncEngine {
     _reportUnreadable(response, 'claims');
     _quarantine(rejected.keys, _quarantinedClaims);
 
-    final takes = _takesClaims(response);
+    final takes = _serverTakes(response, 'claims');
     if (claims == null || takes == null) return (accepted: const <StoredClaim>[], inbound: const <Map<String, dynamic>>[]);
     if (takes != (settings.state[SyncEngine.claimsSupportedKey] == true)) {
       await settings.setState({...settings.state, SyncEngine.claimsSupportedKey: takes});
@@ -62,46 +52,10 @@ extension _ClaimsSide on SyncEngine {
         if (!rejected.containsKey(claim.uuid)) claim,
     ];
     if (accepted.isNotEmpty) await claims!.markSynced(accepted);
-    final inbound = requested
-        ? (response['claims'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? const <Map<String, dynamic>>[]
-        : const <Map<String, dynamic>>[];
+    final inbound = requested ? _inboundRows(response, 'claims') : const <Map<String, dynamic>>[];
     return (accepted: accepted, inbound: inbound);
   }
 
-  /// The claims watermark and cursor follow the forward rules of
-  /// `_processResponseMeta` in every round that asked for claims, whether or
-  /// not the other sides are still backfilling: a page built from a cursor
-  /// banks one millisecond short, and a page that named no position, or a
-  /// refused cursor, drops the cursor.
-  Future<void> _bankClaims(Map<String, dynamic> response, {required String? sentCursor, required List<Map<String, dynamic>> inbound}) async {
-    final meta = (response['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
-    final updates = <String, dynamic>{};
-    int? latest;
-    for (final claim in inbound) {
-      final stamp = claim['syncedAtMillis'];
-      if (stamp is num && (latest == null || stamp > latest)) latest = stamp.toInt();
-    }
-    if (latest != null) {
-      final candidate = sentCursor != null ? latest - 1 : latest;
-      if (candidate > ((settings.state[SyncEngine.claimWatermarkKey] as num?)?.toInt() ?? 0)) updates[SyncEngine.claimWatermarkKey] = candidate;
-    }
-    final cursor = _cursorFrom(meta, 'claims');
-    if (cursor != null) {
-      updates[SyncEngine.claimCursorKey] = cursor;
-    } else if (inbound.isNotEmpty || _cursorRefused(response, 'claims')) {
-      updates[SyncEngine.claimCursorKey] = null;
-    }
-    final side = meta['claims'];
-    final left = side is Map ? side['records_left'] ?? side['recordsLeft'] : null;
-    if (left == 0 && settings.state[SyncEngine.claimsCaughtUpKey] != true) updates[SyncEngine.claimsCaughtUpKey] = true;
-    if (updates.isNotEmpty) await settings.setState({...settings.state, ...updates});
-  }
-}
-
-/// Whether [response] says the server stores claims, or null for a reply that
-/// carries no flags at all and so says nothing either way.
-bool? _takesClaims(Map<String, dynamic> response) {
-  final flags = (response['meta'] as Map?)?['flags'];
-  if (flags is! Map) return null;
-  return flags['claims'] == true;
+  Future<void> _bankClaims(Map<String, dynamic> response, {required String? sentCursor, required List<Map<String, dynamic>> inbound}) =>
+      _bankForward(response, 'claims', _claimKeys, sentCursor: sentCursor, inbound: inbound);
 }

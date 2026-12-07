@@ -20,6 +20,19 @@
 part of 'sync_engine.dart';
 
 extension _AccountChange on SyncEngine {
+  /// Backs up and clears operations and QSOs as one transaction — a crash
+  /// between the two would otherwise leave every QSO orphaned (parents
+  /// gone) yet still counted and eligible for push. Both repositories share
+  /// one database; their own inner transactions nest inside this one.
+  Future<void> _backupAndClearAll({bool clearImports = false}) async {
+    final backupId = nowUtc().toIso8601String();
+    await operations.db.transaction(() async {
+      await operations.backupAndClearAll(backupId);
+      await qsos.backupAndClearAll(backupId);
+      if (clearImports) await ImportsRepository(operations.db).clearAll();
+    });
+  }
+
   /// [state] and [generation] are the round's own, from before its network call.
   Future<void> _settleAccountChange(Map<String, dynamic> state, String responseAccountUuid, int generation) async {
     final lastAccount = state['lastSyncAccountUUID'] as String?;

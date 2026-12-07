@@ -53,6 +53,26 @@ void main() {
     expect(again.earlier?.uuid, row.uuid);
   });
 
+  test("purging the operation a file was imported into deletes the file, and only that one", () async {
+    // An operation can be made a Test Operation after its import. Kept, its
+    // file would read as already imported on every device the account
+    // syncs to, naming contacts that are gone.
+    final (services, triage, plan) = await _planned();
+    final purged = await services.operations.create(stationCall: 'N0DEV/T');
+    final kept = await services.operations.create(stationCall: 'N0DEV');
+    await recordAdifOutcome(services, triage, plan, imported: 2, operation: purged.uuid);
+    final other = await triageAdifFile(services, bytes: Uint8List.fromList([..._bytes, 10]), log: parseAdifLogBytes(_bytes), filename: 'other.adi');
+    await recordAdifOutcome(services, other, plan, imported: 2, operation: kept.uuid);
+
+    await services.purgeOperation(purged.uuid);
+
+    final rows = {for (final row in await services.db.select(services.db.importFiles).get()) row.uuid: row};
+    expect(rows[triage.draft!.uuid]!.deleted, isTrue);
+    expect(rows[triage.draft!.uuid]!.synced, isFalse, reason: 'the deletion reaches the other devices');
+    expect(rows[other.draft!.uuid]!.deleted, isFalse);
+    expect((await triageAdifFile(services, bytes: _bytes, log: parseAdifLogBytes(_bytes), filename: 'log.adi')).earlier, isNull);
+  });
+
   test('a file row that cannot be written says so, and the import stands', () async {
     final (services, triage, plan) = await _planned();
     await services.db.customStatement('DROP TABLE import_files');

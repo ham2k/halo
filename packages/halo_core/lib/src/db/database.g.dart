@@ -6596,6 +6596,17 @@ class $ImportFilesTable extends ImportFiles
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  @override
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     uuid,
@@ -6610,6 +6621,7 @@ class $ImportFilesTable extends ImportFiles
     deleted,
     synced,
     updatedAtMillis,
+    operation,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6713,6 +6725,12 @@ class $ImportFilesTable extends ImportFiles
         ),
       );
     }
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    }
     return context;
   }
 
@@ -6770,6 +6788,10 @@ class $ImportFilesTable extends ImportFiles
         DriftSqlType.int,
         data['${effectivePrefix}updated_at_millis'],
       ),
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      ),
     );
   }
 
@@ -6809,6 +6831,11 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
   final bool deleted;
   final bool synced;
   final int? updatedAtMillis;
+
+  /// The operation the file was imported into; null for one imported into
+  /// the log as a whole. Purging that operation deletes the file too
+  /// (imports.md §1). Last, where adding it to an older table puts it.
+  final String? operation;
   const ImportFileRow({
     required this.uuid,
     required this.filename,
@@ -6822,6 +6849,7 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
     required this.deleted,
     required this.synced,
     this.updatedAtMillis,
+    this.operation,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6841,6 +6869,9 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
     map['synced'] = Variable<bool>(synced);
     if (!nullToAbsent || updatedAtMillis != null) {
       map['updated_at_millis'] = Variable<int>(updatedAtMillis);
+    }
+    if (!nullToAbsent || operation != null) {
+      map['operation'] = Variable<String>(operation);
     }
     return map;
   }
@@ -6863,6 +6894,9 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
       updatedAtMillis: updatedAtMillis == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedAtMillis),
+      operation: operation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(operation),
     );
   }
 
@@ -6884,6 +6918,7 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       synced: serializer.fromJson<bool>(json['synced']),
       updatedAtMillis: serializer.fromJson<int?>(json['updatedAtMillis']),
+      operation: serializer.fromJson<String?>(json['operation']),
     );
   }
   @override
@@ -6902,6 +6937,7 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
       'deleted': serializer.toJson<bool>(deleted),
       'synced': serializer.toJson<bool>(synced),
       'updatedAtMillis': serializer.toJson<int?>(updatedAtMillis),
+      'operation': serializer.toJson<String?>(operation),
     };
   }
 
@@ -6918,6 +6954,7 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
     bool? deleted,
     bool? synced,
     Value<int?> updatedAtMillis = const Value.absent(),
+    Value<String?> operation = const Value.absent(),
   }) => ImportFileRow(
     uuid: uuid ?? this.uuid,
     filename: filename ?? this.filename,
@@ -6933,6 +6970,7 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
     updatedAtMillis: updatedAtMillis.present
         ? updatedAtMillis.value
         : this.updatedAtMillis,
+    operation: operation.present ? operation.value : this.operation,
   );
   ImportFileRow copyWithCompanion(ImportFilesCompanion data) {
     return ImportFileRow(
@@ -6952,6 +6990,7 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
       updatedAtMillis: data.updatedAtMillis.present
           ? data.updatedAtMillis.value
           : this.updatedAtMillis,
+      operation: data.operation.present ? data.operation.value : this.operation,
     );
   }
 
@@ -6969,7 +7008,8 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
           ..write('counts: $counts, ')
           ..write('deleted: $deleted, ')
           ..write('synced: $synced, ')
-          ..write('updatedAtMillis: $updatedAtMillis')
+          ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('operation: $operation')
           ..write(')'))
         .toString();
   }
@@ -6988,6 +7028,7 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
     deleted,
     synced,
     updatedAtMillis,
+    operation,
   );
   @override
   bool operator ==(Object other) =>
@@ -7004,7 +7045,8 @@ class ImportFileRow extends DataClass implements Insertable<ImportFileRow> {
           other.counts == this.counts &&
           other.deleted == this.deleted &&
           other.synced == this.synced &&
-          other.updatedAtMillis == this.updatedAtMillis);
+          other.updatedAtMillis == this.updatedAtMillis &&
+          other.operation == this.operation);
 }
 
 class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
@@ -7020,6 +7062,7 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
   final Value<bool> deleted;
   final Value<bool> synced;
   final Value<int?> updatedAtMillis;
+  final Value<String?> operation;
   final Value<int> rowid;
   const ImportFilesCompanion({
     this.uuid = const Value.absent(),
@@ -7034,6 +7077,7 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
     this.deleted = const Value.absent(),
     this.synced = const Value.absent(),
     this.updatedAtMillis = const Value.absent(),
+    this.operation = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ImportFilesCompanion.insert({
@@ -7049,6 +7093,7 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
     this.deleted = const Value.absent(),
     this.synced = const Value.absent(),
     this.updatedAtMillis = const Value.absent(),
+    this.operation = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : uuid = Value(uuid),
        filename = Value(filename),
@@ -7069,6 +7114,7 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
     Expression<bool>? deleted,
     Expression<bool>? synced,
     Expression<int>? updatedAtMillis,
+    Expression<String>? operation,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -7084,6 +7130,7 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
       if (deleted != null) 'deleted': deleted,
       if (synced != null) 'synced': synced,
       if (updatedAtMillis != null) 'updated_at_millis': updatedAtMillis,
+      if (operation != null) 'operation': operation,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7101,6 +7148,7 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
     Value<bool>? deleted,
     Value<bool>? synced,
     Value<int?>? updatedAtMillis,
+    Value<String?>? operation,
     Value<int>? rowid,
   }) {
     return ImportFilesCompanion(
@@ -7116,6 +7164,7 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
       deleted: deleted ?? this.deleted,
       synced: synced ?? this.synced,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      operation: operation ?? this.operation,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7159,6 +7208,9 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
     if (updatedAtMillis.present) {
       map['updated_at_millis'] = Variable<int>(updatedAtMillis.value);
     }
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7180,6 +7232,7 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
           ..write('deleted: $deleted, ')
           ..write('synced: $synced, ')
           ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('operation: $operation, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12009,6 +12062,7 @@ typedef $$ImportFilesTableCreateCompanionBuilder =
       Value<bool> deleted,
       Value<bool> synced,
       Value<int?> updatedAtMillis,
+      Value<String?> operation,
       Value<int> rowid,
     });
 typedef $$ImportFilesTableUpdateCompanionBuilder =
@@ -12025,6 +12079,7 @@ typedef $$ImportFilesTableUpdateCompanionBuilder =
       Value<bool> deleted,
       Value<bool> synced,
       Value<int?> updatedAtMillis,
+      Value<String?> operation,
       Value<int> rowid,
     });
 
@@ -12094,6 +12149,11 @@ class $$ImportFilesTableFilterComposer
 
   ColumnFilters<int> get updatedAtMillis => $composableBuilder(
     column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -12166,6 +12226,11 @@ class $$ImportFilesTableOrderingComposer
     column: $table.updatedAtMillis,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ImportFilesTableAnnotationComposer
@@ -12216,6 +12281,9 @@ class $$ImportFilesTableAnnotationComposer
     column: $table.updatedAtMillis,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
 }
 
 class $$ImportFilesTableTableManager
@@ -12261,6 +12329,7 @@ class $$ImportFilesTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<bool> synced = const Value.absent(),
                 Value<int?> updatedAtMillis = const Value.absent(),
+                Value<String?> operation = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ImportFilesCompanion(
                 uuid: uuid,
@@ -12275,6 +12344,7 @@ class $$ImportFilesTableTableManager
                 deleted: deleted,
                 synced: synced,
                 updatedAtMillis: updatedAtMillis,
+                operation: operation,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -12291,6 +12361,7 @@ class $$ImportFilesTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<bool> synced = const Value.absent(),
                 Value<int?> updatedAtMillis = const Value.absent(),
+                Value<String?> operation = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ImportFilesCompanion.insert(
                 uuid: uuid,
@@ -12305,6 +12376,7 @@ class $$ImportFilesTableTableManager
                 deleted: deleted,
                 synced: synced,
                 updatedAtMillis: updatedAtMillis,
+                operation: operation,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

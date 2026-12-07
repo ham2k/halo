@@ -522,6 +522,11 @@ class ImportFiles extends Table {
   BoolColumn get synced => boolean().withDefault(const Constant(false))();
   IntColumn get updatedAtMillis => integer().nullable()();
 
+  /// The operation the file was imported into; null for one imported into
+  /// the log as a whole. Purging that operation deletes the file too
+  /// (imports.md §1). Last, where adding it to an older table puts it.
+  TextColumn get operation => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {uuid};
 }
@@ -606,7 +611,7 @@ class HaLoDatabase extends _$HaLoDatabase {
   RecordMaker? Function()? recordMaker;
 
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
@@ -747,6 +752,10 @@ class HaLoDatabase extends _$HaLoDatabase {
         }
         if (from < 24) {
           await m.createIndex(importFilesSha256);
+        }
+        // Below v21 the table was created above with it.
+        if (from >= 21 && from < 25) {
+          await m.addColumn(importFiles, importFiles.operation);
         }
       });
     },

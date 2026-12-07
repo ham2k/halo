@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:test/test.dart';
@@ -20,6 +21,9 @@ class _FakeSyncSettings extends SyncSettings {
   Map<String, dynamic> _state;
   @override
   String operatorCall = 'KI2D';
+
+  @override
+  bool syncsImports = false;
 
   /// Fires after every write, so a test can act at the exact moment a
   /// particular key lands — the only way to hit a race whose window is one
@@ -3343,6 +3347,205 @@ void main() {
       expect(await claimsEngine.forceFullResync(), isTrue);
       expect(await claims.checklist('dxcc', 'KI2D@291'), isEmpty);
       expect(settings.state[SyncEngine.claimWatermarkKey], isNull);
+    });
+  });
+
+  // Import files (docs/design/imports.md §5) follow claims' opt-in, and only
+  // where the app keeps import history.
+  group('import files', () {
+    late ImportsRepository imports;
+    late SyncEngine filesEngine;
+
+    Future<void> file(String uuid, {bool synced = false, int stamp = 1000}) => db
+        .into(db.importFiles)
+        .insert(
+          ImportFilesCompanion.insert(
+            uuid: uuid,
+            filename: '$uuid.adi',
+            format: 'adif',
+            sha256: 'sha-$uuid',
+            byteSize: 10,
+            headers: const Value('{"programid":"QRZLogbook"}'),
+            importedAtMillis: 500,
+            counts: const Value('{"rows":3,"imported":2}'),
+            synced: Value(synced),
+            updatedAtMillis: Value(stamp),
+          ),
+        );
+
+    Future<ImportFileRow?> stored(String uuid) => (db.select(db.importFiles)..where((f) => f.uuid.equals(uuid))).getSingleOrNull();
+
+    Map<String, dynamic> pulled(String uuid, {int stamp = 2000, Map<String, dynamic> extra = const {}}) => {
+      'uuid': uuid,
+      'filename': 'other.adi',
+      'format': 'adif',
+      'sha256': 'sha-$uuid',
+      'byteSize': 20,
+      'headers': {'programid': 'QRZLogbook'},
+      'device': 'dev-2',
+      'importedAtMillis': 700,
+      'counts': {'rows': 5},
+      'updatedAtMillis': stamp,
+      'syncedAtMillis': stamp + 1,
+      ...extra,
+    };
+
+    Map<String, dynamic> takesImports([Map<String, dynamic> extra = const {}]) => {
+      'account': {'uuid': 'acct-1'},
+      ...extra,
+      'meta': {
+        'flags': {'imports': true},
+        ...?(extra['meta'] as Map<String, dynamic>?),
+      },
+    };
+
+    setUp(() {
+      settings.syncsImports = true;
+      imports = ImportsRepository(db);
+      filesEngine = SyncEngine(operations: operations, qsos: qsos, imports: imports, transport: transport.call, settings: settings);
+    });
+    tearDown(() => filesEngine.dispose());
+
+    test('are neither sent nor asked for until a reply says the server stores them', () async {
+      await file('f-1');
+      transport.responder = (method, args) => takesImports();
+
+      await filesEngine.runOneRound();
+      final first = transport.calls.single.$2;
+      expect(first.containsKey('importFiles'), isFalse);
+      expect((first['meta']['sync'] as Map).containsKey('importFiles'), isFalse);
+      expect(await imports.hasUnsynced(), isTrue, reason: 'nothing went out, so nothing is synced');
+
+      await filesEngine.runOneRound();
+      final second = transport.calls.last.$2;
+      // Objects, as the server stores the document: kept as text here, they
+      // would reach every other device as strings.
+      expect((second['importFiles'] as List).single, allOf(containsPair('uuid', 'f-1'), containsPair('counts', {'rows': 3, 'imported': 2})));
+      expect(second['meta']['sync']['importFiles'], {'syncedSinceMillis': 0, 'limit': anything, 'anyClient': true});
+      expect(await imports.hasUnsynced(), isFalse);
+    });
+
+    // A device that keeps no import history reads none of the account's files.
+    test('stay out of sync while the app does not keep import history', () async {
+      settings.syncsImports = false;
+      settings.state = {...settings.state, syncImportsSupportedKey: true};
+      await file('f-1');
+      transport.responder = (method, args) => takesImports();
+
+      await filesEngine.runOneRound();
+      final sent = transport.calls.single.$2;
+      expect(sent.containsKey('importFiles'), isFalse);
+      expect((sent['meta']['sync'] as Map).containsKey('importFiles'), isFalse);
+      expect(await imports.hasUnsynced(), isTrue);
+    });
+
+    // A rollback to a server without them answers 200 and drops them.
+    test('a reply without the flag leaves the files it was sent to send, and stops sending them', () async {
+      settings.state = {...settings.state, syncImportsSupportedKey: true};
+      await file('f-1');
+      transport.responder = (method, args) => {
+        'account': {'uuid': 'acct-1'},
+        'meta': {'flags': <String, dynamic>{}},
+      };
+
+      await filesEngine.runOneRound();
+      expect(transport.calls.single.$2.containsKey('importFiles'), isTrue);
+      expect(await imports.hasUnsynced(), isTrue);
+
+      await filesEngine.runOneRound();
+      expect(transport.calls.last.$2.containsKey('importFiles'), isFalse);
+    });
+
+    test('a file written again while its push is on the network stays to send', () async {
+      settings.state = {...settings.state, syncImportsSupportedKey: true};
+      await file('f-1');
+      final gate = Completer<void>();
+      transport.gate = gate.future;
+      transport.responder = (method, args) => takesImports();
+
+      final round = filesEngine.runOneRound();
+      await Future<void>.delayed(Duration.zero);
+      await (db.update(db.importFiles)..where((f) => f.uuid.equals('f-1'))).write(const ImportFilesCompanion(updatedAtMillis: Value(1001)));
+      gate.complete();
+      await round;
+
+      expect(await imports.hasUnsynced(), isTrue);
+    });
+
+    test("another device's files land here, and a newer revision of one held here wins", () async {
+      settings.state = {...settings.state, syncImportsSupportedKey: true};
+      await file('held', synced: true, stamp: 1500);
+      await file('newer-here', synced: true, stamp: 5000);
+      transport.responder = (method, args) => takesImports({
+        'importFiles': [
+          pulled('theirs', extra: {'operation': 'op-9'}),
+          pulled('held', extra: {'deleted': true}),
+          pulled('newer-here', stamp: 3000, extra: {'deleted': true}),
+          {'uuid': 'no-stamp'},
+        ],
+      });
+
+      await filesEngine.runOneRound();
+
+      // Found by its hash, a file another device imported reads as already
+      // imported here too.
+      expect((await imports.latestOf('sha-theirs'))?.device, 'dev-2');
+      expect((await stored('theirs'))!.operation, 'op-9', reason: "purging that operation here deletes it too");
+      expect((await stored('theirs'))!.synced, isTrue, reason: "it came from the server, so it isn't sent back");
+      expect((await stored('held'))!.deleted, isTrue);
+      expect((await stored('newer-here'))!.deleted, isFalse, reason: 'the older revision loses');
+      expect(await stored('no-stamp'), isNull);
+      expect(settings.state[syncImportFileWatermarkKey], 3001);
+    });
+
+    // Banked into the next account's log, a file the old account imported
+    // would read as already imported there.
+    test('a round overtaken by an account change takes none of its files', () async {
+      settings.state = {...settings.state, syncImportsSupportedKey: true};
+      transport.responder = (method, args) => takesImports({
+        'importFiles': [pulled('theirs')],
+        'meta': {
+          'qsos': {'next_cursor': 'c-1'},
+        },
+      });
+      // Changed while the contacts' page is banked: the files come after it.
+      Future<bool>? change;
+      settings.onStateSet = (state) {
+        if (change != null || state[SyncEngine.forwardCursorKeys['qsos']] != 'c-1') return;
+        settings.state = {...state, 'pendingAccountUUID': 'acct-new'};
+        change = filesEngine.resolveAccountChange(SyncAccountChoice.combine);
+      };
+
+      await filesEngine.runOneRound();
+      expect(await change, isTrue);
+
+      expect(await stored('theirs'), isNull);
+    });
+
+    test('replacing the log clears them, and combining it sends them again', () async {
+      await file('f-1', synced: true);
+      settings.state = {...settings.state, 'pendingAccountUUID': 'acct-new', syncImportFileWatermarkKey: 9000, syncImportFilesCaughtUpKey: true};
+      transport.responder = (method, args) => const {};
+      await filesEngine.resolveAccountChange(SyncAccountChoice.combine);
+      expect(await imports.hasUnsynced(), isTrue, reason: 'the new account has never seen them');
+      expect(settings.state[syncImportFileWatermarkKey], isNull);
+      expect(settings.state[syncImportFilesCaughtUpKey], isNull, reason: 'its files come back from every device, this one included');
+
+      settings.state = {...settings.state, 'pendingAccountUUID': 'acct-other'};
+      await filesEngine.resolveAccountChange(SyncAccountChoice.replace);
+      expect(await db.select(db.importFiles).get(), isEmpty);
+    });
+
+    // The server never had the files this device imported before sync.
+    test('starting sync over keeps them, and sends them again', () async {
+      await file('f-1', synced: true);
+      settings.state = {...settings.state, syncImportFileWatermarkKey: 9000};
+      transport.responder = (method, args) => const {};
+
+      await filesEngine.forceFullResync();
+      expect(await stored('f-1'), isNotNull);
+      expect(await imports.hasUnsynced(), isTrue);
+      expect(settings.state[syncImportFileWatermarkKey], isNull);
     });
   });
 }

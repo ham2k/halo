@@ -6,6 +6,7 @@
 // carries, and the choices the app layer hands back. The engine itself is in
 // sync_engine.dart.
 
+import '../db/database.dart' show ImportFileRow;
 import '../hook_names.dart';
 import '../models/claims.dart';
 import '../models/models.dart';
@@ -114,6 +115,10 @@ abstract class SyncSettings {
   Map<String, dynamic> get state;
   Future<void> setState(Map<String, dynamic> state);
   bool get developerMode => false;
+
+  /// Whether import files sync (imports.md §5): only where import history is
+  /// kept.
+  bool get syncsImports => false;
   Future<void> setDeveloperMode(bool enabled) async {}
 
   /// The active profile's operator callsign — empty before onboarding sets
@@ -128,8 +133,9 @@ class SyncBatch {
   final List<Operation> operations;
   final List<Qso> qsos;
   final List<StoredClaim> claims;
-  const SyncBatch({this.operations = const [], this.qsos = const [], this.claims = const []});
-  bool get isEmpty => operations.isEmpty && qsos.isEmpty && claims.isEmpty;
+  final List<ImportFileRow> importFiles;
+  const SyncBatch({this.operations = const [], this.qsos = const [], this.claims = const [], this.importFiles = const []});
+  bool get isEmpty => operations.isEmpty && qsos.isEmpty && claims.isEmpty && importFiles.isEmpty;
 }
 
 /// How to reconcile this device's local data with a new (or newly

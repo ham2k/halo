@@ -394,8 +394,8 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// the sync engine.
   late final ClaimsRepository claims = ClaimsRepository(db, onChange: () => syncEngine.notifyChanged());
 
-  /// Import files and their rows (docs/design/imports.md). Not synced yet.
-  late final ImportsRepository imports = ImportsRepository(db);
+  /// The files imports read (docs/design/imports.md).
+  late final ImportsRepository imports = ImportsRepository(db, onChange: () => syncEngine.notifyChanged());
   late final ClaimsService claimsService = ClaimsService.forApp(
     extensions: extensions,
     qsos: qsos,
@@ -430,6 +430,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     await db.transaction(() async {
       await operations.purge(uuid);
       await qsos.purgeForOperation(uuid);
+      await imports.deleteForOperation(uuid);
     });
   }
 
@@ -999,6 +1000,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     operations: operations,
     qsos: qsos,
     claims: claims,
+    imports: imports,
     transport: _syncTransportCall,
     settings: settings,
     log: debugPrint,

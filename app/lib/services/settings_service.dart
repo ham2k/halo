@@ -29,7 +29,7 @@ import 'cw_message_set.dart';
 import 'edition_keychain.dart';
 import 'onboarding_flows.dart';
 import 'settings/settings_groups.dart';
-import '../config/experiments.dart' show kSettingsExperiment;
+import '../config/experiments.dart' show kImportVaultExperiment, kSettingsExperiment;
 
 // Importers of this file name a flow in the same breath as the calls that
 // take one.
@@ -863,6 +863,10 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
 
   @override
   bool get developerMode => _prefs.getBool(_developerModeKey) ?? false;
+
+  /// Import files sync only where import history is kept (imports.md §5).
+  @override
+  bool get syncsImports => experimentEnabled(kImportVaultExperiment);
 
   @override
   Future<void> setDeveloperMode(bool enabled) async {

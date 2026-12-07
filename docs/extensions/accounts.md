@@ -148,7 +148,9 @@ method follows:
   of these methods reports to an operator in the middle of an action.
 - **`sync`** passes `claims` through beside `operations` and `qsos`, both
   ways, once the server's reply has said it takes them
-  (`meta.flags.claims`).
+  (`meta.flags.claims`), and `importFiles`, the log files the account
+  imported, once it has said it takes those (`meta.flags.imports`;
+  Extension API 33).
 - **`linkClient` must not mail anything.** It asks to join another account
   and answers a pending challenge code, an immediately active permission for
   an already-permitted account, or a blank permission for QR linking; an

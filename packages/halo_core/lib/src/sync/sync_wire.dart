@@ -95,6 +95,7 @@ extension _Wire on SyncEngine {
             },
         ],
       if (batch.claims.isNotEmpty) 'claims': [for (final c in batch.claims) c.toRecord()],
+      if (batch.importFiles.isNotEmpty) _importFilesSide: [for (final f in batch.importFiles) importFileRecord(f)],
       'meta': {
         'operationCount': operationCounts.total,
         'unsyncedOperationCount': operationCounts.pending,
@@ -146,6 +147,7 @@ extension _Wire on SyncEngine {
                     },
                   },
             if (_claimsOn) 'claims': _claimsWindow(state, limit),
+            if (_importsOn) _importFilesSide: _importFilesWindow(state, limit),
           },
       },
     };

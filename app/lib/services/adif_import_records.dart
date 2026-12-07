@@ -129,7 +129,8 @@ int adifDeletedRows(ImportTriage triage, AdifImportPlan plan, {Map<int, String> 
 /// Records the file, once its contacts are written: their history names it
 /// ([ImportFileDraft.uuid]). For an import the operator went through with —
 /// confirmed, or closed with nothing to write — with [imported] in the
-/// file's counts.
+/// file's counts. [operation]: the one it was imported into, whose purge
+/// deletes it too.
 ///
 /// Never throws: the contacts are committed by now, and a failure here must
 /// not read as a failed import. It says what it costs instead.
@@ -139,6 +140,7 @@ Future<void> recordAdifOutcome(
   AdifImportPlan plan, {
   required int imported,
   Map<int, String> deletedByService = const {},
+  String? operation,
 }) async {
   final draft = triage.draft;
   if (draft == null) return;
@@ -149,6 +151,7 @@ Future<void> recordAdifOutcome(
         'imported': imported,
         'deleted': adifDeletedRows(triage, plan, deletedByService: deletedByService),
       },
+      operation: operation,
     );
   } catch (e, stack) {
     ErrorReportingService.report(
