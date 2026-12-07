@@ -44,7 +44,7 @@ import 'connectivity_service.dart' show ConnectivityService;
 import 'peer/peer_link_types.dart' show PeerMediaDialFailure;
 import 'extensions/catalog_service.dart' show CatalogRefused, CatalogUnreachable;
 import 'data_file_manager.dart' show DataFileNotADatabase, DataFileRemoveHookFailed, DataFileUnavailable;
-import 'edition_keychain.dart' show KeychainMoveIncomplete;
+import 'edition_keychain.dart' show KeychainMoveIncomplete, MacKeychainMove;
 import 'extensions/extension_keychain_values.dart' show ExtensionKeychainUnreadable;
 import 'export_service.dart' show ExportException;
 import 'file_pick.dart' show PickedCopyLeftBehind;
@@ -452,6 +452,19 @@ class ErrorPolicy {
           'the move is not this rule\'s, and is reported as usual',
       disposition: ErrorDisposition.logOnly,
       matches: _isKeychainMoveRefused,
+    ),
+    ErrorRule(
+      id: 'keychain-shared-item-not-ours',
+      reason:
+          'macOS would not let this edition delete or change a keychain item another edition '
+          'created (errSecInvalidOwnerEdit), while the keychain move (edition_keychain.dart) is '
+          'pending and every secret is still under the name the editions share. An extension\'s '
+          'login that two editions both use is one item there, so an uninstall or an account '
+          'disconnect meets it on any Mac with two editions installed; the item staying is right '
+          'for the edition still using it, and the move\'s own notice is what tells the operator. '
+          'Outside a pending move the same status is a fault nobody has explained, and stays loud',
+      disposition: ErrorDisposition.logOnly,
+      matches: _isKeychainSharedItemNotOurs,
     ),
     ErrorRule(
       id: 'extension-keychain-unreadable',
@@ -1062,6 +1075,17 @@ class ErrorPolicy {
     return _isKeychainLocked(cause, details) ||
         (cause is PlatformException && cause.code == _keychainFailureCode && cause.details is int && _keychainDialogDeclined.contains(cause.details));
   }
+
+  /// errSecInvalidOwnerEdit: the file keychain refusing a delete or change
+  /// to an item whose access list names another app as its owner.
+  static const _errSecInvalidOwnerEdit = -25244;
+
+  static bool _isKeychainSharedItemNotOurs(Object error, FlutterErrorDetails? details) =>
+      MacKeychainMove.pending &&
+      error is PlatformException &&
+      error.code == _keychainFailureCode &&
+      error.details is int &&
+      error.details == _errSecInvalidOwnerEdit;
 
   /// errSecParam, which macOS answers for a keychain `readAll` against the
   /// file keychain. Read off `details` like its sibling above, and for the

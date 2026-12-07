@@ -14,8 +14,10 @@ import 'dart:async' show TimeoutException;
 import 'dart:io' show FileSystemException, HandshakeException, HttpException, SocketException, WebSocketException;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart' show MissingPluginException, PlatformException;
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/services.dart' show MethodChannel, MissingPluginException, PlatformException;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException, ExtensionUrlRefusal, HookTimeoutException;
 import 'package:http/http.dart' show ClientException;
 
@@ -33,7 +35,7 @@ import 'package:ham2k_logger/services/cat/transports/icom_network_transport_io.d
 import 'package:ham2k_logger/services/cat/transports/serial_transport_io.dart' show SerialPortUnavailable;
 import 'package:ham2k_logger/services/cat/transports/udp_transport_io.dart' show UdpReplyPortTaken;
 import 'package:ham2k_logger/services/bottom_chrome_squeezed.dart';
-import 'package:ham2k_logger/services/edition_keychain.dart' show KeychainMoveIncomplete;
+import 'package:ham2k_logger/services/edition_keychain.dart' show KeychainMoveIncomplete, MacKeychainMove;
 import 'package:ham2k_logger/services/error_policy.dart';
 import 'package:ham2k_logger/services/export_service.dart' show ExportException;
 import 'package:ham2k_logger/services/sets/set_category.dart' show SetFileException, SetFileProblem;
@@ -931,6 +933,38 @@ void main() {
       expect(dispositionFor(KeychainMoveIncomplete(keychainFailure(-128, 'User canceled the operation.'))), ErrorDisposition.logOnly);
       expect(dispositionFor(KeychainMoveIncomplete(keychainFailure(-34018, "A required entitlement isn't present."))), ErrorDisposition.notify);
       expect(dispositionFor(KeychainMoveIncomplete(MissingPluginException())), ErrorDisposition.notify);
+    });
+
+    // While the move is pending, an extension login two editions both use is
+    // one item under the shared name, and macOS refuses this edition's
+    // delete of the one the other created: on an uninstall or a disconnect,
+    // every time, on any Mac with both installed. Outside a pending move
+    // nothing explains the refusal, and the rule must not swallow it.
+    test("a refusal to delete another edition's item is logged while the keychain move is pending, and loud otherwise", () async {
+      final error = keychainFailure(-25244, 'Invalid attempt to change the owner of this item.');
+      expect(dispositionFor(error), ErrorDisposition.notify);
+
+      // A listing the runner cannot answer leaves the move pending.
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const runner = MethodChannel('ham2k/keychain');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(runner, (_) async => throw MissingPluginException());
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(runner, null);
+        MacKeychainMove.reset();
+      });
+      SharedPreferences.setMockInitialValues({'settings.general': '{}'});
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        await MacKeychainMove.start(await SharedPreferences.getInstance());
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+      expect(MacKeychainMove.pending, isTrue);
+
+      expect(ErrorPolicy.decide(error).rule?.id, 'keychain-shared-item-not-ours');
+      expect(dispositionFor(error), ErrorDisposition.logOnly);
+      expect(dispositionFor(keychainFailure(-34018, "A required entitlement isn't present.")), ErrorDisposition.notify);
     });
 
     test('a PlatformException carrying no status stays loud', () {
