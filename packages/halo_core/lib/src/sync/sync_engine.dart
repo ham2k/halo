@@ -996,7 +996,7 @@ class SyncEngine {
       );
       if (claimsRequested) await _bankClaims(response, sentCursor: sentClaimCursor, inbound: inboundClaims);
       if (generation != _generation) return _abandonRound();
-      final inboundFiles = await _receiveImportFiles(response, requested: filesRequested, sentCursor: sentFileCursor);
+      final inboundFiles = await _receiveImportFiles(response, requested: filesRequested, sentCursor: sentFileCursor, generation: generation);
 
       // A received purge this device holds no QSOs for has nothing for the
       // operator to confirm removing, so it is dropped instead of prompted
@@ -1009,6 +1009,9 @@ class SyncEngine {
       // succeeding. Logged because no operator confirmed it: nothing else
       // records that an operation row was removed here.
       final droppedPurges = await operations.hardDeleteEmptyReceivedPurges();
+      for (final uuid in droppedPurges) {
+        await imports?.deleteForOperation(uuid);
+      }
       if (droppedPurges.isNotEmpty) {
         log?.call(
           '[sync] dropped ${droppedPurges.length} received purge(s) with nothing held here: '

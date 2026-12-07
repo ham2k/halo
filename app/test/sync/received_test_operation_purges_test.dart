@@ -13,6 +13,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show ImportFileDraft;
 
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/main.dart';
@@ -46,8 +47,16 @@ void main() {
     final notice = services.statusBar.activeNotices.singleWhere((n) => n.key == noticeKey);
     expect(notice.persist, isFalse, reason: 'a persisted copy would come back after a restart with a Review button that does nothing');
 
+    // A file imported into it here would otherwise read as already imported
+    // on every device, naming contacts that are gone.
+    await services.imports.recordFile(
+      ImportFileDraft(filename: 'log.adi', format: 'adif', byteSize: 10, fileSha256: 'abc', headers: const {}, device: null, counts: const {}),
+      operation: 'remote-op',
+    );
+
     final result = await services.confirmReceivedTestOperationPurges(['remote-op']);
     expect(result, (eligible: 1, removed: 1));
+    expect((await services.db.select(services.db.importFiles).getSingle()).deleted, isTrue);
     await tester.pump();
 
     expect(

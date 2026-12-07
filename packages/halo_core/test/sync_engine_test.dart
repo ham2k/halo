@@ -3479,7 +3479,10 @@ void main() {
       transport.responder = (method, args) => takesImports({
         'importFiles': [
           pulled('theirs', extra: {'operation': 'op-9'}),
-          pulled('held', extra: {'deleted': true}),
+          // Any dialect of `deleted`, held or new: read as live, it would bring
+          // a deleted file back on every device.
+          pulled('held', extra: {'deleted': 1}),
+          pulled('spelled', extra: {'deleted': 'true'}),
           pulled('newer-here', stamp: 3000, extra: {'deleted': true}),
           {'uuid': 'no-stamp'},
         ],
@@ -3493,9 +3496,31 @@ void main() {
       expect((await stored('theirs'))!.operation, 'op-9', reason: "purging that operation here deletes it too");
       expect((await stored('theirs'))!.synced, isTrue, reason: "it came from the server, so it isn't sent back");
       expect((await stored('held'))!.deleted, isTrue);
+      expect((await stored('spelled'))!.deleted, isTrue);
       expect((await stored('newer-here'))!.deleted, isFalse, reason: 'the older revision loses');
       expect(await stored('no-stamp'), isNull);
       expect(settings.state[syncImportFileWatermarkKey], 3001);
+    });
+
+    // Another device's purge, dropped here with nothing to confirm, must not
+    // leave this device's copy of the operation's file reading as imported.
+    test("a received purge dropped with nothing held here deletes the operation's files", () async {
+      await operations.mergeFromSync([
+        {'uuid': 'stranded-op', 'stationCall': 'KI2D/T', 'updatedAtMillis': 1},
+      ]);
+      await operations.mergeFromSync([
+        {'uuid': 'stranded-op', 'stationCall': 'KI2D/T', 'deleted': true, 'purged': true, 'updatedAtMillis': 2},
+      ]);
+      await file('f-1', synced: true);
+      await (db.update(db.importFiles)..where((f) => f.uuid.equals('f-1'))).write(const ImportFilesCompanion(operation: Value('stranded-op')));
+      transport.responder = (method, args) => {
+        'account': {'uuid': 'acct-1'},
+      };
+
+      await filesEngine.runOneRound();
+
+      expect(await operations.get('stranded-op'), isNull);
+      expect((await stored('f-1'))!.deleted, isTrue);
     });
 
     // Banked into the next account's log, a file the old account imported

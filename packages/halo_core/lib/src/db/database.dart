@@ -493,7 +493,7 @@ class ReviewSets extends Table {
 ///
 /// `import_files_sha256` finds an earlier import of the same file.
 ///
-/// Sync-ready like `Claims`, but nothing syncs it yet.
+/// Synced through LoFi as an opt-in kind, as `Claims` are (imports.md §5).
 @DataClassName('ImportFileRow')
 @TableIndex(name: 'import_files_sha256', columns: {#sha256})
 class ImportFiles extends Table {

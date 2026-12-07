@@ -61,13 +61,15 @@ extension _ImportsSide on SyncEngine {
   /// Merges and banks what a round that asked for files ([requested]) got
   /// back. After the contacts' merge and watermarks, as claims' is: a
   /// failure here must not cost the contacts' cursor. Returns how many came.
-  Future<int> _receiveImportFiles(Map<String, dynamic> response, {required bool requested, required String? sentCursor}) async {
+  Future<int> _receiveImportFiles(Map<String, dynamic> response, {required bool requested, required String? sentCursor, required int generation}) async {
     if (!requested || _serverTakes(response, 'imports') != true) return 0;
     final inbound = _inboundRows(response, _importFilesSide);
     if (inbound.isNotEmpty) {
       final skipped = await imports!.mergeFromSync(inbound);
       if (skipped > 0) log?.call('[sync] passed over $skipped unreadable $_importFilesSide from the server');
     }
+    // A reset during the merge cleared this position; banked, it would be back.
+    if (generation != _generation) return 0;
     await _bankForward(response, _importFilesSide, _importFileKeys, sentCursor: sentCursor, inbound: inbound);
     return inbound.length;
   }

@@ -133,7 +133,9 @@ contacts (§1).
 - **Purging an operation deletes the files imported into it.** An operation
   can be made a Test Operation after its import; kept, its files would read
   as already imported on every device, naming contacts that are gone. A
-  deletion rather than a purge, so it reaches the other devices.
+  deletion rather than a purge, so it reaches the other devices. Files
+  imported before the operation was recorded (schema v25) name none, and no
+  purge reaches them.
 - **Starting over.** Replacing the log with another account's clears them
   (§3) and pulls the account's. Combining the log into an account, or
   starting sync over with the same one, keeps them and sends them all again:

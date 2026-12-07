@@ -12,6 +12,7 @@ import 'package:drift/drift.dart';
 
 import '../app_clock.dart';
 import '../db/database.dart';
+import '../models/qson_values.dart' show asQsonBool;
 import '../uuid.dart';
 import 'repo_support.dart' show inClauseChunkSize, outsideTransaction;
 
@@ -206,7 +207,7 @@ class ImportsRepository {
       device: Value(record['device'] is String ? record['device'] as String : null),
       importedAtMillis: importedAt.toInt(),
       counts: Value(_encodeObject(record['counts'])),
-      deleted: Value(record['deleted'] == true),
+      deleted: Value(asQsonBool(record['deleted'])),
       synced: const Value(true),
       updatedAtMillis: Value(stamp),
       operation: Value(record['operation'] is String ? record['operation'] as String : null),
@@ -218,7 +219,7 @@ class ImportsRepository {
   static ImportFilesCompanion _fileUpdate(Map<String, dynamic> record, int stamp) => ImportFilesCompanion(
     filename: record['filename'] is String ? Value(record['filename'] as String) : const Value.absent(),
     counts: record['counts'] is Map ? Value(_encodeObject(record['counts'])) : const Value.absent(),
-    deleted: Value(record['deleted'] == true),
+    deleted: Value(asQsonBool(record['deleted'])),
     synced: const Value(true),
     updatedAtMillis: Value(stamp),
   );
