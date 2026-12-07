@@ -6,10 +6,6 @@
 //
 // The table holds the tokens something reads. A token themes.md names and
 // nothing paints with yet joins it with its first reader.
-//
-// Where themes.md defines a token by reference and the entry here is a
-// literal, the two differ in value and the literal is what paints; the
-// trailing comment names the definition themes.md gives.
 
 import 'theme_values.dart';
 
@@ -36,6 +32,7 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'primary': ThemeLiteral(0xFF006783),
   'onPrimary': ThemeLiteral(0xFFF0F0F0),
   'primaryPale': ThemeLiteral(0xFFBCE9FF),
+  'primaryBright': ThemeLiteral(0xFF00B4E6),
 
   'secondary': ThemeLiteral(0xFF005FAF),
   'onSecondary': ThemeLiteral(0xFFF0F0F0),
@@ -72,18 +69,31 @@ const ham2kThemeTokens = <String, ThemeValue>{
   // reads as decoration where a warning is meant.
   'dangerBright': ThemeLiteral(0xFFFF1A1A),
   'onDanger': ThemeLiteral(0xFFFFFFFF),
-  'positiveBright': ThemeByMode(light: ThemeLiteral(0xFF1AA01A), dark: ThemeLiteral(0xFF1AC81A)), // themes.md: #3CF03C in dark
+  // A status hue's base and its `Bright` are the two steps that differ by
+  // mode: each is the one that reads as text on that mode's surface.
+  'positive': ThemeByMode(light: ThemeLiteral(0xFF2E9E4F), dark: ThemeLiteral(0xFF4E9A51)),
+  'positiveBright': ThemeByMode(light: ThemeLiteral(0xFF1AA01A), dark: ThemeLiteral(0xFF1AC81A)),
+  'positiveDarker': ThemeLiteral(0xFF005000),
 
-  'veryImportant': ThemeRef('positiveBright'),
-  'important': ThemeByMode(light: ThemeLiteral(0xFFC2500F), dark: ThemeLiteral(0xFFFF8A4C)), // themes.md: positiveDarker, positive
+  // Attention: what a spot or a suggested call says about itself. Every level
+  // is a green. The lower one is the duller, and no darker in dark mode than
+  // reads on the surface once a worked row fades it: a darker green there is
+  // an accent harder to read than the plain label beside it.
+  'important': ThemeRef('positiveBright'),
+  'lessImportant': ThemeByMode(light: ThemeRef('positiveDarker'), dark: ThemeRef('positive')),
   // The post-it and its ink, the same in both modes: one that inverts to
   // yellow on olive at night reads as an error banner, not a note.
   'notice': ThemeLiteral(0xFFFCF4A7),
   'onNotice': ThemeLiteral(0xFF15140A),
   'devMode': ThemeByMode(light: ThemeLiteral(0xFFDB7204), dark: ThemeLiteral(0xFFF7A145)),
 
-  // One set of band colors serves both modes. themes.md gives every band the
-  // app knows a color, 2m and 70cm other ones, and `band.other` a grey.
+  // One set of band colors serves both modes, and every band the app knows
+  // (`extendedBands`) has one. The eleven colors from 160m to 6m are a
+  // sequence, and the sequence repeats for VHF and UHF and once more above
+  // them: a repeat is a reference, so retuning 60m retunes 2m with it.
+  'band.2190m': ThemeLiteral(0xFF51015C),
+  'band.630m': ThemeLiteral(0xFF70017E),
+  'band.560m': ThemeLiteral(0xFF9002A3),
   'band.160m': ThemeLiteral(0xFFB402CC),
   'band.80m': ThemeLiteral(0xFF6E20F5),
   'band.60m': ThemeLiteral(0xFF1E3DEB),
@@ -93,23 +103,44 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'band.17m': ThemeLiteral(0xFFB9D624),
   'band.15m': ThemeLiteral(0xFFF2F211),
   'band.12m': ThemeLiteral(0xFFE69119),
+  'band.11m': ThemeLiteral(0xFFE67919),
   'band.10m': ThemeLiteral(0xFFE66119),
   'band.6m': ThemeLiteral(0xFFEB1018),
-  'band.2m': ThemeLiteral(0xFFEB1018),
-  'band.70cm': ThemeLiteral(0xFF7E10EB),
-  'band.other': ThemeLiteral(0xFF000000),
+
+  'band.5m': ThemeRef('band.160m'),
+  'band.4m': ThemeRef('band.80m'),
+  'band.2m': ThemeRef('band.60m'),
+  'band.1.25m': ThemeRef('band.30m'),
+  'band.70cm': ThemeRef('band.20m'),
+  'band.33cm': ThemeRef('band.15m'),
+  'band.23cm': ThemeRef('band.12m'),
+  'band.13cm': ThemeRef('band.6m'),
+
+  'band.9cm': ThemeRef('band.160m'),
+  'band.6cm': ThemeRef('band.80m'),
+  'band.3cm': ThemeRef('band.60m'),
+  'band.1.25cm': ThemeRef('band.40m'),
+  'band.6mm': ThemeRef('band.30m'),
+  'band.4mm': ThemeRef('band.20m'),
+  'band.2.5mm': ThemeRef('band.17m'),
+  'band.2mm': ThemeRef('band.15m'),
+  'band.1mm': ThemeRef('band.12m'),
+  'band.submm': ThemeRef('band.6m'),
+
+  // A grey that shows on a light ground and on a dark one.
+  'band.other': ThemeLiteral(0xFF808080),
 
   // ---- Functional tokens (themes.md §5).
   // What reads AGAINST the surface. `primary` is a fill in this app, never
   // ink: on the dark surface it reads 2.67:1.
-  'accent': ThemeByMode(light: ThemeRef('primary'), dark: ThemeLiteral(0xFF00A8D6)), // themes.md: primaryBright in dark
+  'accent': ThemeByMode(light: ThemeRef('primary'), dark: ThemeRef('primaryBright')),
   'tab.indicator': ThemeRef('primaryPale'),
   'list.background': ThemeRef('surfaceDim'),
   'dialog.barrier': ThemeRef('scrim'),
-  'sheet.background': ThemeByMode(light: ThemeLiteral(0xFFF3F4F6), dark: ThemeLiteral(0xFF141618)), // themes.md: surfaceDim
+  'sheet.background': ThemeRef('surfaceDim'),
   'sheet.row': ThemeRef('surfaceBright'),
   'logging.new.chip': ThemeByMode(light: ThemeRef('tertiaryLighter'), dark: ThemeRef('tertiaryDarker')),
-  'logging.edit.chip': ThemeByMode(light: ThemeLiteral(0xFF69A9DF), dark: ThemeRef('secondaryDarker')), // themes.md: secondaryLight in light
+  'logging.edit.chip': ThemeByMode(light: ThemeRef('secondaryLight'), dark: ThemeRef('secondaryDarker')),
   // ---- What stock Material widgets paint with: the `ColorScheme` roles whose
   // meaning is not a theme color's. The neutrals keep Material's names and
   // fill their roles directly. A role Material has and this list lacks keeps
@@ -121,7 +152,7 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'material.secondary': ThemeByMode(light: ThemeRef('secondary'), dark: ThemeRef('secondaryLight')),
   'material.onSecondary': ThemeByMode(light: ThemeRef('onSecondary'), dark: ThemeLiteral(0xFF002B4C)),
   'material.secondaryContainer': ThemeByMode(light: ThemeRef('secondaryPale'), dark: ThemeRef('secondaryDark')),
-  'material.onSecondaryContainer': ThemeByMode(light: ThemeLiteral(0xFF001C3A), dark: ThemeLiteral(0xFFD4E3FF)),
+  'material.onSecondaryContainer': ThemeByMode(light: ThemeLiteral(0xFF001C3A), dark: ThemeRef('secondaryPale')),
   'material.tertiary': ThemeByMode(light: ThemeRef('tertiary'), dark: ThemeRef('tertiaryLight')),
   'material.onTertiary': ThemeByMode(light: ThemeRef('onTertiary'), dark: ThemeLiteral(0xFF4C2700)),
   'material.tertiaryContainer': ThemeByMode(light: ThemeRef('tertiaryPale'), dark: ThemeRef('tertiaryDark')),
@@ -130,4 +161,9 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'material.onError': ThemeByMode(light: ThemeRef('onDanger'), dark: ThemeLiteral(0xFF680003)),
   'material.errorContainer': ThemeByMode(light: ThemeRef('dangerPale'), dark: ThemeRef('material.error')),
   'material.onErrorContainer': ThemeByMode(light: ThemeLiteral(0xFF410002), dark: ThemeRef('material.onError')),
+  // What a stock menu paints with: a step off the surface it opens over,
+  // darker in light mode and lighter in dark, so its edge is more than a
+  // shadow. Not the band (`surfaceContainer`): on that the error red reads
+  // 3.0:1 in light mode and a tag pill loses its edge.
+  'material.surfaceContainer': ThemeByMode(light: ThemeLiteral(0xFFF1F3F6), dark: ThemeRef('surfaceBright')),
 };

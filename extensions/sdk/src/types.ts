@@ -4514,9 +4514,9 @@ export interface DraftSuggestion {
   /// `notes`. Nothing else: a pick fills in the station, never the radio,
   /// the time or the record, and a draft carrying any other field rejects.
   qso: DraftPatch
-  /// The verdicts the line shows: `duplicate` red and struck through, `newMult` in
-  /// the multiplier colour, any other alert in the important one. At most
-  /// 16 of each, each at most 64 characters.
+  /// The verdicts the line shows: `duplicate` red and struck through, `newMult`
+  /// or any other alert in the important green. At most 16 of each, each at
+  /// most 64 characters.
   notices?: string[]
   alerts?: string[]
 }

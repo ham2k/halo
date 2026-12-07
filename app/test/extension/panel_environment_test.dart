@@ -156,6 +156,36 @@ void main() {
     expect(source.calls.last['environment']['width'], 460);
   });
 
+  // A panel's `surfaceContainer` is the app's band. The ColorScheme role of
+  // that name is the shade stock menus paint with, a step off `surface`:
+  // handing a panel the role gives it a face it can barely tell from the
+  // pane behind it.
+  testWidgets('a panel is told the band for surfaceContainer, not the role stock menus paint with', (tester) async {
+    Future<Map> colorsUnder(ThemeData theme) async {
+      late Map colors;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Builder(
+            builder: (context) {
+              colors = panelEnvironment(context, const Size(400, 300))['colors'] as Map;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      // MaterialApp animates from the theme it had.
+      await tester.pumpAndSettle();
+      return colors;
+    }
+
+    for (final (brightness, band) in [(Brightness.light, '#dce4e9'), (Brightness.dark, '#40484c')]) {
+      final colors = await colorsUnder(buildHaLoTheme(brightness));
+      expect(colors['surfaceContainer'], band, reason: '$brightness');
+      expect(colors['surfaceContainer'], isNot(colors['surface']), reason: '$brightness');
+    }
+  });
+
   // The environment reads MediaQuery by aspect. Depending on the whole query
   // rebuilds every mounted panel on each frame of a keyboard inset animation.
   testWidgets('a keyboard inset change does not rebuild what reads the environment', (tester) async {

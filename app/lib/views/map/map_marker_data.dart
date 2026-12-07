@@ -457,11 +457,10 @@ const mapMarkerSmallScale = 0.5;
 /// can read.
 const mapPillSmallScale = 0.75;
 
-/// Fill for a QSO whose band isn't in the theme's band table — app-polo's
-/// '#FF0000' fallback. Deliberately NOT bandColor's own 'other' fallback
-/// (black): that's the QTH circle's color, and an unknown-band QSO must not
-/// be mistakable for the station itself.
-const mapUnknownBandColor = Color(0xFFFF0000);
+/// Fill of the station's own marker, the QTH circle: no band's color, and not
+/// the grey a QSO on a band with no color of its own gets (`band.other`), so
+/// a contact is never mistakable for the station itself.
+const mapQthColor = Color(0xFF000000);
 
 /// The strength every other marker and line is drawn at while a map shows a
 /// highlighted marker ([MapMarkerData.highlight] — a highlighted line never

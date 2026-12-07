@@ -274,7 +274,10 @@ export function themeOf(environment: PanelEnvironment | undefined): Theme {
     face: colors.surfaceContainer,
     ink: colors.onSurface,
     dim: colors.onSurfaceVariant,
-    track: colors.outlineVariant,
+    // A well in the face, showing the surface behind it. Not
+    // `outlineVariant`: that is a hairline for `surface`, and a theme may
+    // make it the face's own color.
+    track: colors.surface,
     lit: colors.accent,
     active: colors.primary,
     onActive: colors.onPrimary,

@@ -6,6 +6,12 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+// WCAG 2.1 contrast ratio.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+}
+
 void main() {
   group('HaloTokens', () {
     // The fallback below hides a theme that lost its tokens: it would go on
@@ -38,15 +44,44 @@ void main() {
       }
     });
 
-    // A band added to the table and not to the pins would be a color nothing
-    // holds still.
-    test('every band color is pinned', () {
-      final pinned = [
-        for (final name in _pinned.keys)
-          if (name.startsWith('band.')) name.substring('band.'.length),
-      ];
-      expect(HaLoColors.light.bands.keys, unorderedEquals(pinned));
-      expect(HaLoColors.dark.bands.keys, unorderedEquals(pinned));
+    // A menu the color of the pane it opens over is held apart by its shadow
+    // alone, and one the color of the band dims what is written on it: the
+    // error red has to stay readable, as on the radio picker's trouble line.
+    test('a stock menu is a step off the surface, and the error red still reads on it', () {
+      for (final brightness in Brightness.values) {
+        final scheme = buildHaLoTheme(brightness).colorScheme;
+        expect(scheme.surfaceContainer, isNot(scheme.surface), reason: '$brightness');
+        expect(scheme.surfaceContainer, isNot(scheme.surfaceContainerHighest), reason: '$brightness');
+        expect(_contrast(scheme.error, scheme.surfaceContainer), greaterThanOrEqualTo(3.3), reason: '$brightness');
+      }
+    });
+
+    // A band the app knows and the table lacks draws in `band.other`'s grey
+    // with nothing to say so: on a map it is one more grey dot.
+    test('every band the app knows has a color', () {
+      expect(HaLoColors.light.bands.keys, unorderedEquals(extendedBands));
+      expect(HaLoColors.dark.bands.keys, unorderedEquals(extendedBands));
+    });
+
+    // Both levels are green and bold, so luminance is what tells one from the
+    // other, and each still has to read as text where a spot row puts it. The
+    // lower level is the one a worked row most often carries, at 60%: an
+    // accent that fades below the plain label beside it marks nothing.
+    test('the two attention greens read on the surface and apart from each other', () {
+      for (final brightness in Brightness.values) {
+        final theme = buildHaLoTheme(brightness);
+        final colors = HaLoColors.fromTheme(theme);
+        final surface = theme.colorScheme.surface;
+        Color worked(Color color) => Color.alphaBlend(color.withValues(alpha: 0.6), surface);
+        expect(_contrast(colors.important, surface), greaterThanOrEqualTo(3.0), reason: 'important, $brightness');
+        expect(_contrast(colors.lessImportant, surface), greaterThanOrEqualTo(4.5), reason: 'lessImportant, $brightness');
+        expect(_contrast(colors.important, colors.lessImportant), greaterThanOrEqualTo(1.5), reason: 'apart, $brightness');
+        expect(
+          _contrast(worked(colors.lessImportant), surface),
+          greaterThanOrEqualTo(_contrast(worked(theme.colorScheme.outline), surface) * 0.9),
+          reason: 'lessImportant on a worked row, $brightness',
+        );
+      }
     });
 
     test('the band colors cannot be written to', () {
@@ -76,8 +111,8 @@ void main() {
         return read;
       }
 
-      const light = (barrier: Color(0x8A000000), sheet: Color(0xFFF3F4F6), row: Color(0xFFFFFFFF));
-      const dark = (barrier: Color(0x4DFFFFFF), sheet: Color(0xFF141618), row: Color(0xFF212426));
+      const light = (barrier: Color(0x8A000000), sheet: Color(0xFFF7F8FA), row: Color(0xFFFFFFFF));
+      const dark = (barrier: Color(0x4DFFFFFF), sheet: Color(0xFF1E2224), row: Color(0xFF212426));
       expect(await under(buildHaLoTheme(Brightness.light)), light);
       expect(await under(buildHaLoTheme(Brightness.dark)), dark);
 
@@ -131,6 +166,7 @@ final _painted = <String, Color Function(ThemeData)>{
   'scheme.onErrorContainer': (t) => t.colorScheme.onErrorContainer,
   'scheme.surface': (t) => t.colorScheme.surface,
   'scheme.onSurface': (t) => t.colorScheme.onSurface,
+  'scheme.surfaceContainer': (t) => t.colorScheme.surfaceContainer,
   'scheme.surfaceContainerHighest': (t) => t.colorScheme.surfaceContainerHighest,
   'scheme.onSurfaceVariant': (t) => t.colorScheme.onSurfaceVariant,
   'scheme.outline': (t) => t.colorScheme.outline,
@@ -143,12 +179,11 @@ final _painted = <String, Color Function(ThemeData)>{
   'colors.devMode': (t) => HaLoColors.fromTheme(t).devMode,
   'colors.tabIndicator': (t) => HaLoColors.fromTheme(t).tabIndicator,
   'colors.onSurfaceAccent': (t) => HaLoColors.fromTheme(t).onSurfaceAccent,
-  'colors.spotMultiplier': (t) => HaLoColors.fromTheme(t).spotMultiplier,
+  'colors.lessImportant': (t) => HaLoColors.fromTheme(t).lessImportant,
   'colors.listBackground': (t) => HaLoColors.fromTheme(t).listBackground,
   'colors.alert': (t) => HaLoColors.fromTheme(t).alert,
   'colors.onAlert': (t) => HaLoColors.fromTheme(t).onAlert,
-  for (final band in const ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '2m', '70cm', 'other'])
-    'band.$band': (t) => HaLoColors.fromTheme(t).bands[band]!,
+  for (final band in extendedBands) 'band.$band': (t) => HaLoColors.fromTheme(t).bands[band]!,
 };
 
 /// What each of [_painted] is in the built-in theme: light, then dark.
@@ -160,7 +195,7 @@ const _pinned = <String, (int, int)>{
   'scheme.secondary': (0xFF005FAF, 0xFF5B9EDE),
   'scheme.onSecondary': (0xFFF0F0F0, 0xFF002B4C),
   'scheme.secondaryContainer': (0xFFD2E3FC, 0xFF3E6096),
-  'scheme.onSecondaryContainer': (0xFF001C3A, 0xFFD4E3FF),
+  'scheme.onSecondaryContainer': (0xFF001C3A, 0xFFD2E3FC),
   'scheme.tertiary': (0xFF964900, 0xFFD9904C),
   'scheme.onTertiary': (0xFFF0F0F0, 0xFF4C2700),
   'scheme.tertiaryContainer': (0xFFFFDCC6, 0xFF8C4F20),
@@ -171,6 +206,8 @@ const _pinned = <String, (int, int)>{
   'scheme.onErrorContainer': (0xFF410002, 0xFF680003),
   'scheme.surface': (0xFFFBFCFE, 0xFF191C1E),
   'scheme.onSurface': (0xFF191C1E, 0xFFE1E3E5),
+  // What a stock menu paints with: a step off `surface`, not the band.
+  'scheme.surfaceContainer': (0xFFF1F3F6, 0xFF212426),
   'scheme.surfaceContainerHighest': (0xFFDCE4E9, 0xFF40484C),
   'scheme.onSurfaceVariant': (0xFF40484C, 0xFFC0C8CD),
   'scheme.outline': (0xFF70787D, 0xFF8A9296),
@@ -179,14 +216,17 @@ const _pinned = <String, (int, int)>{
   'colors.notice': (0xFFFCF4A7, 0xFFFCF4A7),
   'colors.onNotice': (0xFF15140A, 0xFF15140A),
   'colors.tertiaryLight': (0xFFE6AB73, 0xFF5D3918),
-  'colors.secondaryLight': (0xFF69A9DF, 0xFF244462),
+  'colors.secondaryLight': (0xFF5B9EDE, 0xFF244462),
   'colors.devMode': (0xFFDB7204, 0xFFF7A145),
   'colors.tabIndicator': (0xFFBCE9FF, 0xFFBCE9FF),
-  'colors.onSurfaceAccent': (0xFF006783, 0xFF00A8D6),
-  'colors.spotMultiplier': (0xFFC2500F, 0xFFFF8A4C),
+  'colors.onSurfaceAccent': (0xFF006783, 0xFF00B4E6),
+  'colors.lessImportant': (0xFF005000, 0xFF4E9A51),
   'colors.listBackground': (0xFFF7F8FA, 0xFF1E2224),
   'colors.alert': (0xFFFF1A1A, 0xFFFF1A1A),
   'colors.onAlert': (0xFFFFFFFF, 0xFFFFFFFF),
+  'band.2190m': (0xFF51015C, 0xFF51015C),
+  'band.630m': (0xFF70017E, 0xFF70017E),
+  'band.560m': (0xFF9002A3, 0xFF9002A3),
   'band.160m': (0xFFB402CC, 0xFFB402CC),
   'band.80m': (0xFF6E20F5, 0xFF6E20F5),
   'band.60m': (0xFF1E3DEB, 0xFF1E3DEB),
@@ -196,9 +236,26 @@ const _pinned = <String, (int, int)>{
   'band.17m': (0xFFB9D624, 0xFFB9D624),
   'band.15m': (0xFFF2F211, 0xFFF2F211),
   'band.12m': (0xFFE69119, 0xFFE69119),
+  'band.11m': (0xFFE67919, 0xFFE67919),
   'band.10m': (0xFFE66119, 0xFFE66119),
   'band.6m': (0xFFEB1018, 0xFFEB1018),
-  'band.2m': (0xFFEB1018, 0xFFEB1018),
-  'band.70cm': (0xFF7E10EB, 0xFF7E10EB),
-  'band.other': (0xFF000000, 0xFF000000),
+  'band.5m': (0xFFB402CC, 0xFFB402CC),
+  'band.4m': (0xFF6E20F5, 0xFF6E20F5),
+  'band.2m': (0xFF1E3DEB, 0xFF1E3DEB),
+  'band.1.25m': (0xFF15C2BC, 0xFF15C2BC),
+  'band.70cm': (0xFF49C215, 0xFF49C215),
+  'band.33cm': (0xFFF2F211, 0xFFF2F211),
+  'band.23cm': (0xFFE69119, 0xFFE69119),
+  'band.13cm': (0xFFEB1018, 0xFFEB1018),
+  'band.9cm': (0xFFB402CC, 0xFFB402CC),
+  'band.6cm': (0xFF6E20F5, 0xFF6E20F5),
+  'band.3cm': (0xFF1E3DEB, 0xFF1E3DEB),
+  'band.1.25cm': (0xFF1686F0, 0xFF1686F0),
+  'band.6mm': (0xFF15C2BC, 0xFF15C2BC),
+  'band.4mm': (0xFF49C215, 0xFF49C215),
+  'band.2.5mm': (0xFFB9D624, 0xFFB9D624),
+  'band.2mm': (0xFFF2F211, 0xFFF2F211),
+  'band.1mm': (0xFFE69119, 0xFFE69119),
+  'band.submm': (0xFFEB1018, 0xFFEB1018),
+  'band.other': (0xFF808080, 0xFF808080),
 };

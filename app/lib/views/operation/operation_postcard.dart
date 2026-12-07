@@ -41,7 +41,7 @@ import '../../services/web_download.dart';
 import '../../tools/operation_title.dart';
 import '../map/map_gl_script.dart' show mapGlAttribution, mapLibreStyleUrls, mapStyleIsDark, paintMapSpaceBackground;
 import '../map/map_grayline.dart' show graylineAtContact, graylineInstant;
-import '../map/map_marker_data.dart' show MapMarkerData, mapUnknownBandColor;
+import '../map/map_marker_data.dart' show MapMarkerData;
 import '../map/map_zoom_controller.dart';
 import '../map/osm_map_view.dart' show osmAttribution;
 import 'postcard_footer.dart';
@@ -136,7 +136,7 @@ class PostcardText {
     int rank(String band) => _bandOrder[band] ?? _bandOrder.length;
     final legend = [
       for (final band in perBand.keys.toList()..sort((a, b) => rank(a).compareTo(rank(b))))
-        (band: band, color: colors.bands[band] ?? mapUnknownBandColor, count: context.t.map.postcard.bandQsos(count: perBand[band]!)),
+        (band: band, color: colors.bandColor(band), count: context.t.map.postcard.bandQsos(count: perBand[band]!)),
     ];
     return PostcardText(
       title: '${operation.stationCall} ${displayTitleFor(context, operation)}'.trim(),

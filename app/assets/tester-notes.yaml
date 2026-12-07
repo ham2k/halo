@@ -12,6 +12,7 @@ upcoming:
     - "New built-in antenna tuner controls for Elecraft K4 radios (thanks to N1RWJ)"
     - "New `KI2D:SPOT` and `KI2D:?` commands spot or find the station you typed"
     - "New Full Duplex switch for FlexRadio, in the station panel"
+    - "Updated spot and band colors: new multipliers in green, new colors for VHF and UHF bands"
 
 "197":
   changes:

@@ -287,9 +287,9 @@ dismissed, with taps of its own (`DraftSuggestions`, `fyi_area.dart`).
 
 **What it shows.** An icon, then each suggestion's call, left to right in
 the extension's order, at most ten. Each call carries its verdict: a
-duplicate in the error red and struck through, a new multiplier in the
-multiplier colour and bold, any other alert in the important colour and bold
-— bold as well as coloured, since colour alone is no signal
+duplicate in the error red and struck through, a new multiplier or any other
+alert in the important green and bold — bold as well as coloured, since
+colour alone is no signal
 ([user-interface.md](user-interface.md)). A call this operation's log
 already holds is bold: on another band or mode it is no duplicate, and it is
 the likeliest station to be back. The call the field reads, typed in full or

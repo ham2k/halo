@@ -94,15 +94,14 @@ class _SpotTile extends StatelessWidget {
 
   /// Scoring notices for this spot's operators, merged across every scorer.
   /// Only `newBand`, `newMode`, `newDay`, `newRef` and `newMult` are drawn —
-  /// each accents the field it speaks about (see `build`). The core scorer's
+  /// each accents the field it speaks about ([spotAttention]). The core scorer's
   /// `newDXCC`/`newState`/`newProvince` arrive here too and are deliberately
   /// ignored: they belong to the call you are typing, and on a whole board they
   /// would accent most rows most of the time.
   ///
   /// Of the chasing notices ([ChaseNotice]), only those the operator alerts on
-  /// are drawn, in [HaLoColors.important] rather than a multiplier's color:
-  /// on the call, and a new band or mode on its field. The rest only order
-  /// the Chasing view's list.
+  /// are drawn: on the call, and a new band or mode on its field. The rest
+  /// only order the Chasing view's list.
   final Set<String> notices;
 
   /// References a chasing program would count as new
@@ -112,7 +111,7 @@ class _SpotTile extends StatelessWidget {
 
   /// References a chasing program holds only at `worked`
   /// ([spotUnconfirmedRefs]): the row's reference label is accented in
-  /// [HaLoColors.spotMultiplier] when it shows one and no new one.
+  /// [HaLoColors.lessImportant] when it shows one and nothing new.
   final Set<String> unconfirmedRefs;
 
   /// What assistants noted about this spot (`host.spots.mark`), after the
@@ -181,26 +180,20 @@ class _SpotTile extends StatelessWidget {
         ?.copyWith(color: isSelf ? baseColor : outlineColor)
         .copyWith(decoration: decoration, decorationColor: baseColor);
 
-    // Per-notice accents, ported from app-polo's SpotItem. Applied in its
-    // order, so `newMult` wins the callsign and reference label from the
-    // others — a fresh multiplier is the one worth breaking a run for.
-    //
-    // `newBand` accents the FREQUENCY rather than a band field: this row shows
-    // the frequency and lets it imply the band, where app-polo's shows both.
-    final important = faded(haloColors.important);
-    final multiplier = faded(haloColors.spotMultiplier);
-    final alerts = {
-      for (final key in notices)
-        if (ChaseNotice.tryParse(key) case final chase? when chase.alerting) chase.verdict,
-    };
-    final freqAccent = notices.contains('newBand') || alerts.contains(ChaseVerdict.newBand) ? important : null;
-    final modeAccent = notices.contains('newMode') || alerts.contains(ChaseVerdict.newMode) ? important : null;
-    final callAccent = notices.contains('newMult') ? multiplier : (alerts.isNotEmpty ? important : null);
+    // Which field speaks, and how loudly, is [spotAttention]'s; the level is
+    // the color.
     final refs = _refsOf(spot);
     bool shows(Set<String> wanted) => refs.any((ref) => wanted.contains(asSpotString(ref['ref'])?.toUpperCase()));
-    final refAccent = notices.contains('newMult')
-        ? multiplier
-        : (notices.contains('newDay') || notices.contains('newRef') || shows(newRefs) ? important : (shows(unconfirmedRefs) ? multiplier : null));
+    final attention = spotAttention(notices, showsNewRef: shows(newRefs), showsUnconfirmedRef: shows(unconfirmedRefs));
+    Color? accentOf(SpotAttention? level) => switch (level) {
+      SpotAttention.important => faded(haloColors.important),
+      SpotAttention.lessImportant => faded(haloColors.lessImportant),
+      null => null,
+    };
+    final freqAccent = accentOf(attention.freq);
+    final modeAccent = accentOf(attention.mode);
+    final callAccent = accentOf(attention.call);
+    final refAccent = accentOf(attention.ref);
     // An accented field is bold as well as colored — color alone is not a
     // signal an operator can rely on (docs/design/user-interface.md), and at
     // spot-row size the weight is what actually catches the eye.

@@ -627,6 +627,45 @@ List<SpotIcon> spotScoreIcons(Map<String, dynamic> spot, Map<String, List<SpotIc
   ];
 }
 
+/// How loudly a field of a spot row speaks (docs/design/themes.md §3,
+/// Attention): the level names the color it is drawn in.
+enum SpotAttention { important, lessImportant }
+
+/// What each field of a spot row says about itself: from the row's scoring
+/// [notices], and from whether its label shows a reference a chasing program
+/// counts as new ([showsNewRef]) or holds only as worked
+/// ([showsUnconfirmedRef]).
+///
+/// Everything new is one level. A new multiplier shares it with a new
+/// reference, where app-polo's SpotItem gives the multiplier a color of its
+/// own, and speaks on the call and the reference both. `newBand` speaks on
+/// the FREQUENCY: a row shows the frequency and lets it imply the band, where
+/// app-polo's shows both.
+///
+/// Of the chasing notices ([ChaseNotice]) only those the operator alerts on
+/// speak: on the call, and a new band or mode on its field. A reference only
+/// worked speaks a level lower, and only where the reference label shows
+/// nothing new: the call or the frequency beside it can still say so.
+({SpotAttention? freq, SpotAttention? mode, SpotAttention? call, SpotAttention? ref}) spotAttention(
+  Set<String> notices, {
+  bool showsNewRef = false,
+  bool showsUnconfirmedRef = false,
+}) {
+  final alerts = {
+    for (final key in notices)
+      if (ChaseNotice.tryParse(key) case final chase? when chase.alerting) chase.verdict,
+  };
+  final newMult = notices.contains('newMult');
+  return (
+    freq: notices.contains('newBand') || alerts.contains(ChaseVerdict.newBand) ? SpotAttention.important : null,
+    mode: notices.contains('newMode') || alerts.contains(ChaseVerdict.newMode) ? SpotAttention.important : null,
+    call: newMult || alerts.isNotEmpty ? SpotAttention.important : null,
+    ref: newMult || notices.contains('newDay') || notices.contains('newRef') || showsNewRef
+        ? SpotAttention.important
+        : (showsUnconfirmedRef ? SpotAttention.lessImportant : null),
+  );
+}
+
 /// The icons of the chasing programs ([programs]) whose verdicts on
 /// [spot]'s operators alert in [notices] ([ChaseNotice]), in goal order, each
 /// name once: what an alert for "DXCC ATNO" puts on the row beside the

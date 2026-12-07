@@ -102,21 +102,15 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
   /// the dark surface (#191C1E) is only 2.67:1, well under WCAG AA's 4.5:1.
   /// Lightening `primary` itself would break that AppBar/FAB pairing app-wide,
   /// so this is a separate role instead: unchanged in light mode (already
-  /// 6.26:1, no need to touch it), a lighter same-hue teal in dark mode
-  /// (6.18:1, in line with `secondary`'s own dark-mode contrast).
+  /// 6.26:1, no need to touch it), the hue's `Bright` step in dark mode
+  /// (7.07:1).
   final Color onSurfaceAccent;
 
-  /// The Spots Panel's "new multiplier" accent — the one flag worth breaking a
-  /// run for, so it reads apart from [important]'s green rather than joining it.
-  /// It also marks a reference a chasing program holds only as worked, not yet
-  /// confirmed: something a hunter still has reason to work.
-  ///
-  /// app-polo takes this from `styles.colors.bands['10m']`, which is a coupling
-  /// rather than a decision: retuning a band swatch would silently retint an
-  /// unrelated accent, and [bands] has no dark-mode variant, so 10m's orange
-  /// runs under WCAG AA on the light surface at spot-row size. Same hue as
-  /// app-polo, darkened for contrast in light mode and lightened in dark.
-  final Color spotMultiplier;
+  /// The step below [important]: something a hunter still has reason to
+  /// work, and no news — a reference a chasing program holds only as worked,
+  /// not yet confirmed. A green like [important] and duller, so a board of
+  /// these never outshouts one new multiplier.
+  final Color lessImportant;
 
   /// The backdrop a list of records is laid on — the operations list on Home
   /// today. A near-neutral one step off [ColorScheme.surface], not
@@ -151,7 +145,7 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     required this.devMode,
     required this.tabIndicator,
     required this.onSurfaceAccent,
-    required this.spotMultiplier,
+    required this.lessImportant,
     required this.listBackground,
     required this.alert,
     required this.onAlert,
@@ -164,18 +158,15 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
   static final light = HaLoColors.fromTokens(HaloTokens.light);
   static final dark = HaLoColors.fromTokens(HaloTokens.dark);
 
-  /// These fields, filled from [tokens]. Three fields carry a name that is
+  /// These fields, filled from [tokens]. Two fields carry a name that is
   /// ANOTHER token's (docs/design/themes.md), so moving a reader from the
-  /// field to the token of the same name changes its color:
-  ///
-  ///  * [important] reads `veryImportant`; the token `important` is what
-  ///    [spotMultiplier] reads.
-  ///  * [tertiaryLight] reads `logging.new.chip` and [secondaryLight] reads
-  ///    `logging.edit.chip`; the tokens `tertiaryLight` and `secondaryLight`
-  ///    are steps of their hues, the same in both modes.
+  /// field to the token of the same name changes its color: [tertiaryLight]
+  /// reads `logging.new.chip` and [secondaryLight] reads `logging.edit.chip`;
+  /// the tokens `tertiaryLight` and `secondaryLight` are steps of their hues,
+  /// the same in both modes.
   HaLoColors.fromTokens(HaloTokens tokens)
     : this(
-        important: tokens['veryImportant'],
+        important: tokens['important'],
         notice: tokens['notice'],
         onNotice: tokens['onNotice'],
         tertiaryLight: tokens['logging.new.chip'],
@@ -183,7 +174,7 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
         devMode: tokens['devMode'],
         tabIndicator: tokens['tab.indicator'],
         onSurfaceAccent: tokens['accent'],
-        spotMultiplier: tokens['important'],
+        lessImportant: tokens['lessImportant'],
         listBackground: tokens['list.background'],
         alert: tokens['dangerBright'],
         onAlert: tokens['onDanger'],
@@ -200,7 +191,7 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     Color? devMode,
     Color? tabIndicator,
     Color? onSurfaceAccent,
-    Color? spotMultiplier,
+    Color? lessImportant,
     Color? listBackground,
     Color? alert,
     Color? onAlert,
@@ -215,7 +206,7 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
       devMode: devMode ?? this.devMode,
       tabIndicator: tabIndicator ?? this.tabIndicator,
       onSurfaceAccent: onSurfaceAccent ?? this.onSurfaceAccent,
-      spotMultiplier: spotMultiplier ?? this.spotMultiplier,
+      lessImportant: lessImportant ?? this.lessImportant,
       listBackground: listBackground ?? this.listBackground,
       alert: alert ?? this.alert,
       onAlert: onAlert ?? this.onAlert,
@@ -242,7 +233,7 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
       other.devMode == devMode &&
       other.tabIndicator == tabIndicator &&
       other.onSurfaceAccent == onSurfaceAccent &&
-      other.spotMultiplier == spotMultiplier &&
+      other.lessImportant == lessImportant &&
       other.listBackground == listBackground &&
       other.alert == alert &&
       other.onAlert == onAlert &&
@@ -258,7 +249,7 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     devMode,
     tabIndicator,
     onSurfaceAccent,
-    spotMultiplier,
+    lessImportant,
     listBackground,
     alert,
     onAlert,
@@ -884,6 +875,9 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
   final tokens = isDark ? HaloTokens.dark : HaloTokens.light;
 
   // The roles the theme fills: the `material.*` tokens and six neutrals.
+  // `surfaceContainer`, the app's band, fills `surfaceContainerHighest` and
+  // NOT the role of its own name: that role is what stock menus paint with,
+  // and it has a token of its own, `material.surfaceContainer`.
   // Every other role keeps what `ColorScheme.light`/`.dark` derive for it,
   // which differs between the two — including `surfaceBright`, `surfaceDim`
   // and `scrim`, whose tokens are read by the app and do not fill the roles
@@ -907,6 +901,7 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
     onErrorContainer: tokens['material.onErrorContainer'],
     surface: tokens['surface'],
     onSurface: tokens['onSurface'],
+    surfaceContainer: tokens['material.surfaceContainer'],
     surfaceContainerHighest: tokens['surfaceContainer'],
     onSurfaceVariant: tokens['onSurfaceVariant'],
     outline: tokens['outline'],

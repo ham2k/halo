@@ -676,8 +676,8 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
 
   /// The suggestions line: an icon, then each suggestion's call with its
   /// verdict as the spots list shows one — a duplicate struck through and
-  /// dimmed, a new multiplier in the multiplier colour, another alert in the
-  /// important one, each accent bold too, since colour alone is no signal —
+  /// dimmed, a new multiplier or any other alert in the important green,
+  /// each accent bold too, since colour alone is no signal —
   /// the one the call field reads in the important green and bold, and the
   /// one picked on a pill of the operational colour; within each, the
   /// letters that differ from the text typed coloured by how, and a bar
@@ -705,11 +705,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
       final typedHere = draft.call == typed;
       final accent = draft.isDuplicate
           ? theme.colorScheme.error
-          : typedHere
-          ? colors.important
-          : draft.notices.contains('newMult') || draft.alerts.contains('newMult')
-          ? colors.spotMultiplier
-          : (draft.alerts.any((a) => a != 'duplicate') ? colors.important : null);
+          : (typedHere || draft.notices.contains('newMult') || draft.alerts.any((a) => a != 'duplicate') ? colors.important : null);
       // Every duplicate is in the log: its red and its line say so, and bold
       // is kept for the one the field reads.
       final bold = draft.isDuplicate ? typedHere : accent != null || (widget.worked?.call(draft.call) ?? false);

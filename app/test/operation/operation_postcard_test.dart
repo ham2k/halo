@@ -231,7 +231,7 @@ void main() {
       expect([for (final b in text.bands) (b.band, b.count)], [('20m', '1 Q')]);
     });
 
-    testWidgets('every band the app knows takes its place by frequency; a band without a colour is red, like its markers', (tester) async {
+    testWidgets('every band the app knows takes its place by frequency, in its own colour; any other band is grey, like its markers', (tester) async {
       // Logged out of order: ordered by the band list rather than by when
       // each was first worked.
       final text = await textFor(tester, [
@@ -243,7 +243,13 @@ void main() {
         contact('f', 0),
       ]);
       expect([for (final b in text.bands) b.band], ['40m', '20m', '11m', '13cm', '3cm', 'weird']);
-      expect({for (final b in text.bands.skip(2)) b.color}, {mapUnknownBandColor});
+      final colors = HaLoColors.light;
+      expect(
+        [for (final b in text.bands) b.color],
+        [
+          for (final band in ['40m', '20m', '11m', '13cm', '3cm', 'other']) colors.bands[band],
+        ],
+      );
     });
   });
 

@@ -548,7 +548,7 @@ function gridScene(b: FormState): PanelScene {
           grid: MODES.map((m) => ({ cell: `mode-${m}` })),
           columns: MODES.length,
           padding: 6,
-          style: { title: "Mode", border: { color: "outlineVariant" }, radius: 8 },
+          style: { title: "Mode", border: { color: "outline" }, radius: 8 },
         },
         { control: "band", span: [3, 1] },
       ],

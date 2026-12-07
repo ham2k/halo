@@ -8,6 +8,7 @@
 // wrong spot.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/services/spot_board.dart';
 
 Map<String, dynamic> _spot({required String call, double? freq, String? band, String? mode, List<Map<String, dynamic>>? refs}) => {
@@ -251,6 +252,47 @@ void main() {
       );
       expect(flags.worked, isFalse);
       expect(flags.isSelf, isFalse);
+    });
+  });
+
+  group('spotAttention', () {
+    const important = SpotAttention.important, less = SpotAttention.lessImportant;
+    final alertingNewBand = const ChaseNotice(program: 'dxcc', verdict: ChaseVerdict.newBand, alerting: true).key;
+    final quietNewRef = const ChaseNotice(program: 'dxcc', verdict: ChaseVerdict.newRef).key;
+
+    // One level for everything new. A multiplier at a level of its own makes
+    // a second color the operator has to learn, and one drawn on the call
+    // alone leaves the reference label saying the park is old news.
+    test('a new multiplier speaks on the call and the reference, at the level of anything new', () {
+      expect(spotAttention({'newMult'}), (freq: null, mode: null, call: important, ref: important));
+      expect(spotAttention({'newRef'}).ref, spotAttention({'newMult'}).ref);
+    });
+
+    test('each notice speaks on its own field: the band on the frequency', () {
+      expect(spotAttention({'newBand'}), (freq: important, mode: null, call: null, ref: null));
+      expect(spotAttention({'newMode'}), (freq: null, mode: important, call: null, ref: null));
+      expect(spotAttention({'newDay'}), (freq: null, mode: null, call: null, ref: important));
+    });
+
+    // The level below is for a label with nothing new to say: a park that is
+    // both new to one program and unconfirmed in another is news.
+    test('a reference only worked speaks a level lower, and gives way to a new one', () {
+      expect(spotAttention(const {}, showsUnconfirmedRef: true), (freq: null, mode: null, call: null, ref: less));
+      expect(spotAttention(const {}, showsNewRef: true, showsUnconfirmedRef: true).ref, important);
+      expect(spotAttention({'newMult'}, showsUnconfirmedRef: true).ref, important);
+    });
+
+    // A board where every DXCC verdict accents its row is a board of nothing
+    // but accents: the operator picks which verdicts alert.
+    test('a chasing notice speaks only when the operator alerts on it', () {
+      expect(spotAttention({alertingNewBand}), (freq: important, mode: null, call: important, ref: null));
+      expect(spotAttention({quietNewRef}), (freq: null, mode: null, call: null, ref: null));
+    });
+
+    // The core scorer's own notices belong to the call being typed; on a
+    // whole board they would accent most rows most of the time.
+    test('newDXCC, newState and newProvince draw nothing on a row', () {
+      expect(spotAttention({'newDXCC', 'newState', 'newProvince'}), (freq: null, mode: null, call: null, ref: null));
     });
   });
 }

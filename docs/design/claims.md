@@ -357,14 +357,16 @@ program calls one (`refLabel`: "New POTA Park"), or by the program's label
 
 **Alerts.** The operator picks which verdicts alert; new ref, new band and
 new mode until they do. An alerting spot's callsign takes the green accent
-of something new, not the multiplier's, and its band or mode the new-band or
-new-mode one. A spot whose reference is the one a new-ref verdict names
-(`ChaseJudgement.refs`) has that reference accented too; a new DXCC entity
-names none a spot row shows. A reference an unconfirmed verdict names takes
-the multiplier's orange instead: a park hunted that its sponsor has not yet
+of something new (`important`, [themes.md](themes.md) §3), and its band or
+mode the new-band or new-mode one. A spot whose reference is the one a
+new-ref verdict names (`ChaseJudgement.refs`) has that reference accented
+too; a new DXCC entity names none a spot row shows. A reference an
+unconfirmed verdict names takes the duller green of the level below
+(`lessImportant`) instead: a park hunted that its sponsor has not yet
 credited. It follows the new-reference alert, as both say where a reference
-stands on the checklist, and green wins when a row shows both. The Chasing view
-can show only alerting spots. Sound and notifications are not built.
+stands on the checklist, and the brighter green wins when a row shows both.
+The Chasing view can show only alerting spots. Sound and notifications are
+not built.
 
 **Most wanted** is the Chasing view's own spot sort, and its default: by
 verdict, then goal order, then newest. Spots no goal judges follow, and

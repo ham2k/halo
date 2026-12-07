@@ -2,14 +2,12 @@
 
 **Status:** draft. The token vocabulary (§2–§5) is settled; the questions in
 §12 are open. Built so far: the token table, holding the tokens the app theme
-itself reads, with the values the app paints today; the resolver for literals,
-references and per-mode values; and the guard (§1). Where the table's value
-for a token differs from this page's, the table says so beside the entry.
-Everything else on this page is design: §7's manipulations, §8, and in §9 all
-but the table, `HaloTokens` and the resolver. The resolver refuses a whole
-theme on a reference cycle or an undefined reference, which is right for the
-built-in table; keeping a token's built-in value instead (§7) comes with
-theme documents.
+itself reads, with this page's values; the resolver for literals, references
+and per-mode values; and the guard (§1). Everything else on this page is
+design: §7's manipulations, §8, and in §9 all but the table, `HaloTokens` and
+the resolver. The resolver refuses a whole theme on a reference cycle or an
+undefined reference, which is right for the built-in table; keeping a token's
+built-in value instead (§7) comes with theme documents.
 
 A theme names every color the app paints with. The operator picks one, an
 extension can offer more, and any view, layout or panel can swap the theme or
@@ -114,7 +112,7 @@ seven steps. `danger` is the one red: it replaces both `error` and `alert`.
 | `Lighter` | derived | derived | `#FFB4AB` |
 | `Light` | `#81C784` | `#FFD54F` | `#F79797` |
 | base | `#2E9E4F` light, `#4E9A51` dark | `#C08316` | `#D04A34` |
-| `Bright` | `#1AA01A` light, `#3CF03C` dark | `#FFC107` | `#FF1A1A` |
+| `Bright` | `#1AA01A` light, `#1AC81A` dark | `#FFC107` | `#FF1A1A` |
 | `Dark` | `#2E7D32` | `#9A7B00` | `#B3261E` |
 | `Darker` | `#005000` | `#553F00` | `#900000` |
 
@@ -128,15 +126,24 @@ Spots panel, the suggested-call line and band-map panels all read these.
 
 | Token | Light | Dark | Means |
 |---|---|---|---|
-| `veryImportant` | `positiveBright` | `positiveBright` | Something new (band, mode, reference, day), or more than one new multiplier |
-| `important` | `positiveDarker` | `positive` | One new multiplier, or a reference worked but not confirmed |
+| `veryImportant` | a neon green | same | Very rare: a DXCC all-time-new, a rare multiplier |
+| `important` | `positiveBright` | `positiveBright` | Something new: a multiplier, a reference, a band, a mode, a day, or an alert the operator asked for |
+| `lessImportant` | `positiveDarker` | `positive` | A reference worked but not confirmed |
 | `unexpected` | `dangerBright` | `dangerLight` | A sideband wrong for the band, a duplicate |
 | `self` | `tertiary` | `tertiaryLight` | The operator's own spot |
 | `worked` | `onSurface` at 60% | same | Already worked |
 
-Both levels are green and both are drawn bold. They sit 2.8:1 apart in light
-mode and 2.3:1 in dark. Telling the two levels of multiplier apart needs the
-scorer's verdict to carry a multiplier count; it says only `newMult` today.
+The three levels are green and drawn bold, so luminance is what tells one
+from the next: `important` and `lessImportant` sit 2.8:1 apart in light mode
+and 1.5:1 in dark. The dark pair is the closer because a worked row fades
+its accents to 60%: a darker `lessImportant` there (`positiveDark`, 2.3:1
+from `important`) reads at 2.0:1 once faded, below the plain label beside it.
+
+`veryImportant` has no reader yet. Nothing can say "very rare" today: a
+scorer's verdict says `newMult` for any multiplier, and a chasing program's
+all-time-new is the same verdict for DXCC as for a park (§12). A neon green
+does not read as text on the light surface (1.3:1), so there it is a fill
+behind dark ink rather than an ink of its own.
 
 ### Series
 
@@ -344,7 +351,7 @@ above, not these; they exist so a theme reaches a stock widget too.
 | `material.secondary` | `secondary` | `secondaryLight` |
 | `material.onSecondary` | `onSecondary` | `#002B4C` |
 | `material.secondaryContainer` | `secondaryPale` | `secondaryDark` |
-| `material.onSecondaryContainer` | `#001C3A` | `#D4E3FF` |
+| `material.onSecondaryContainer` | `#001C3A` | `secondaryPale` |
 | `material.tertiary` | `tertiary` | `tertiaryLight` |
 | `material.onTertiary` | `onTertiary` | `#4C2700` |
 | `material.tertiaryContainer` | `tertiaryPale` | `tertiaryDark` |
@@ -353,6 +360,7 @@ above, not these; they exist so a theme reaches a stock widget too.
 | `material.onError` | `onDanger` | `#680003` |
 | `material.errorContainer` | `dangerPale` | `material.error` |
 | `material.onErrorContainer` | `#410002` | `material.onError` |
+| `material.surfaceContainer` | `#F1F3F6` | `surfaceBright` |
 
 Of the neutrals (§2), `surface`, `onSurface`, `onSurfaceVariant`, `outline`
 and `outlineVariant` fill the roles of the same name, and `surfaceContainer`
@@ -360,10 +368,12 @@ fills `surfaceContainerHighest`. `surfaceBright`, `surfaceDim`, `scrim` and
 `shadow` are read by the app only: the roles of those names, like every role
 this list lacks, keep the value Flutter derives for them.
 
-`surfaceContainer` is to fill the role of its own name too. It does not yet,
-so that role is still `surface`, and that is what an extension panel naming
-`surfaceContainer` paints. Filling it changes those panels, so it lands with
-the first slice that changes what the operator sees (§11).
+`surfaceContainer` does not fill the role of its own name. That role is what
+stock menus paint with, and `material.surfaceContainer` fills it: a step off
+the surface a menu opens over, darker in light mode and lighter in dark. On
+the band itself the error red reads 3.0:1 in light mode and a tag pill loses
+its edge. An extension panel naming `surfaceContainer` gets the token, the
+band, not the role.
 
 ## 6. What a theme does not reach
 
@@ -509,10 +519,10 @@ New surface, in the open API level:
 | 5 | Fonts, borders, spacing, backgrounds as more token groups | |
 | 6 | Overrides edited in the pane and view options, and carried by layout files | |
 
-Slices of 1, in order: status and attention; chrome and content; lists and
-dialogs; the logging area; what is left. The three catalog panels that copy
-the Spots panel's colors by hand (band scope, band map, partial calls) move to
-the tokens with the attention slice.
+Slices of 1, in order: attention and bands; status; chrome and content; lists
+and dialogs; the logging area; what is left. The three catalog panels that
+copy the Spots panel's colors by hand (band scope, band map, partial calls)
+move to the tokens once the environment carries them (4).
 
 ## 12. Open questions
 
@@ -537,3 +547,7 @@ the tokens with the attention slice.
    mode (`material.secondary`), where the token `secondary` is the base in
    both. Before the environment is fed from tokens (§10), the name has to
    mean one color.
+10. **What makes a spot `veryImportant`.** A chasing program declaring which
+    of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
+    naming a rare multiplier in its verdict, or both; and the neon's value and
+    whether it is an ink or a fill in dark mode.

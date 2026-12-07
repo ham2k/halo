@@ -51,7 +51,9 @@ Map<String, dynamic> panelEnvironment(BuildContext context, Size size) {
 /// role advertised is a role a scene may name.
 final Map<String, Color Function(BuildContext)> _colorRoles = {
   'surface': (context) => Theme.of(context).colorScheme.surface,
-  'surfaceContainer': (context) => Theme.of(context).colorScheme.surfaceContainer,
+  // The band, from its token: the `ColorScheme` role of this name is what
+  // stock menus paint with, a shade of its own (theme.dart).
+  'surfaceContainer': (context) => HaloTokens.of(context)['surfaceContainer'],
   'onSurface': (context) => Theme.of(context).colorScheme.onSurface,
   'onSurfaceVariant': (context) => Theme.of(context).colorScheme.onSurfaceVariant,
   'accent': (context) => HaLoColors.of(context).onSurfaceAccent,

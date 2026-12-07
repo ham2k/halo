@@ -510,7 +510,10 @@ Scene-capable hosts supply `args.environment` on render and event calls:
 - `brightness` is `light` or `dark`, system theme changes included; `colors`
   holds `surface`, `surfaceContainer`, `onSurface`, `onSurfaceVariant`,
   `accent`, `primary`, `onPrimary`, `secondary`, `outline`, `outlineVariant`,
-  `error` and `onError` as `#RRGGBB`.
+  `error` and `onError` as `#RRGGBB`. `surfaceContainer` is a step off
+  `surface`, for a box that stands apart from the pane. `outlineVariant` is a
+  hairline for `surface` and may not show on `surfaceContainer`: draw a line
+  there in `outline`.
 - `typography` holds the `body`, `label`, `title`, `display` and `mono`
   roles, each with `fontFamily` (null for a platform default), fallbacks,
   `fontSize`, `scaledFontSize`, `fontWeight`, `lineHeight` and

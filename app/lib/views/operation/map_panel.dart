@@ -859,7 +859,7 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
             longitude: entry.value.location.longitude,
             label: entry.value.display,
             kind: MapMarkerKind.qth,
-            color: shared.colors.bandColor('other'),
+            color: mapQthColor,
             strokeColor: _qthStroke,
             popupTitle: t.map.qthPopupTitle(grid: entry.value.display),
           ),
@@ -931,7 +931,7 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
     final prefix = leadParts.isEmpty ? '' : leadParts.join(' • ') + (band.isEmpty ? '' : ' • ');
     final suffix = timeStr == null ? '' : (band.isEmpty && leadParts.isEmpty ? timeStr : ' • $timeStr');
 
-    final color = poloColors.bands[qso.band] ?? mapUnknownBandColor;
+    final color = poloColors.bandColor(qso.band);
     return MapMarkerData(
       id: qso.uuid,
       latitude: location.latitude,
