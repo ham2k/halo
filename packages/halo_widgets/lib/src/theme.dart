@@ -823,20 +823,6 @@ InputDecoration haloInvalidDecoration(BuildContext context, InputDecoration base
   );
 }
 
-/// An underline whose side depends on the field's state. Material resolves a
-/// decoration's `border` through [WidgetStateProperty] and takes the result
-/// as it is. An [UnderlineInputBorder] itself, so whatever reads the border's
-/// shape before resolving it sees an underline, which the framework's own
-/// state-resolving border (an outline underneath) would not give it.
-class _FieldUnderline extends UnderlineInputBorder implements WidgetStateProperty<InputBorder> {
-  const _FieldUnderline(this._side);
-
-  final BorderSide Function(Set<WidgetState> states) _side;
-
-  @override
-  InputBorder resolve(Set<WidgetState> states) => UnderlineInputBorder(borderSide: _side(states));
-}
-
 // One cached instance per brightness. MaterialApp rebuilds on every settings
 // change (font scale, etc.); handing it a freshly built ThemeData each time
 // would start a 200ms AnimatedTheme lerp between two same-valued themes
@@ -1014,11 +1000,6 @@ ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: colorScheme.primaryContainer, foregroundColor: colorScheme.onPrimaryContainer),
-    // Only the enabled colors: a disabled button resolves neither here and
-    // keeps Material's.
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(backgroundColor: tokens['button.background'], foregroundColor: tokens['button.text']),
-    ),
     // The next four themes all correct the same Material 3 default: an
     // unstyled TextButton, OutlinedButton, progress indicator and text cursor
     // each paint `colorScheme.primary` DIRECTLY ON `surface`, which this
@@ -1116,26 +1097,15 @@ ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
     dividerTheme: DividerThemeData(color: tokens['divider'], thickness: 0.5, space: 0.5),
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
-      // The underline by state. Material draws an unfilled field's line from
-      // its own defaults and consults no theme slot for it, so the only way a
-      // theme reaches the resting and disabled lines is a border that resolves
-      // by state. This restates `_InputDecoratorDefaultsM3.outlineBorder`
-      // (material_ui 1.11.1) with those two states moved to tokens; being a
-      // copy, it goes stale silently if a later version adds a state.
-      //
-      // The focused state stays Material's here. A decoration of the app's
-      // sets its own `focusedBorder` (see below), and that wins.
-      border: _FieldUnderline((states) {
-        if (states.contains(WidgetState.disabled)) return BorderSide(color: tokens['field.disabled.border']);
-        if (states.contains(WidgetState.error)) {
-          if (states.contains(WidgetState.focused)) return BorderSide(width: 2.0, color: colorScheme.error);
-          if (states.contains(WidgetState.hovered)) return BorderSide(color: colorScheme.onErrorContainer);
-          return BorderSide(color: colorScheme.error);
-        }
-        if (states.contains(WidgetState.focused)) return BorderSide(width: 2.0, color: colorScheme.primary);
-        if (states.contains(WidgetState.hovered)) return BorderSide(color: tokens['text']);
-        return BorderSide(color: tokens['field.border']);
-      }),
+      // A plain underline, and never one that resolves by state. Material
+      // takes a state-resolving `border` as it is, which skips the line it
+      // draws for a FILLED field (its active indicator: a different color at
+      // rest, and 38% where an unfilled field's is 12% when disabled), and
+      // every field that inherits this border and is filled, the logging
+      // panel's among them, would wear the unfilled line. So the resting and
+      // disabled lines are Material's, drawn from the scheme: no theme slot
+      // reaches an unfilled field's.
+      border: const UnderlineInputBorder(),
       filled: fieldsFilled,
       fillColor: !fieldsFilled
           ? null

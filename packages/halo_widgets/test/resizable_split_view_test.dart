@@ -11,12 +11,14 @@ import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTarget
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show ColorMode, ThemeLiteral, ham2kThemeTokens, resolveTheme;
 import 'package:halo_widgets/halo_widgets.dart';
 
 void main() {
-  Widget harness({required Widget child, double width = 1000, double devicePixelRatio = 1.0}) => MediaQuery(
+  Widget harness({required Widget child, double width = 1000, double devicePixelRatio = 1.0, ThemeData? theme}) => MediaQuery(
     data: MediaQueryData(size: Size(width, 600), devicePixelRatio: devicePixelRatio),
     child: MaterialApp(
+      theme: theme,
       home: Scaffold(
         body: SizedBox(width: width, height: 600, child: child),
       ),
@@ -71,21 +73,91 @@ void main() {
     expect(tester.getSize(find.byKey(const Key('secondary'))).width, 1000 - 500);
   });
 
-  testWidgets('solid style: the divider bar is header-colored', (tester) async {
+  // The app's theme with some tokens replaced by colors nothing else in it
+  // has. A color read back through the token it is expected to come from
+  // matches whatever the widget reads, so these tests name the color instead.
+  ThemeData themed(Map<String, int> colors) => buildHaLoThemeFrom(
+    HaloTokens(
+      resolveTheme(
+        key: 'test',
+        mode: ColorMode.light,
+        tokens: {...ham2kThemeTokens, for (final MapEntry(:key, :value) in colors.entries) key: ThemeLiteral(value)},
+      ),
+    ),
+  );
+
+  // Its own token, and the header's by default only: a theme that sets the two
+  // apart gets a bar that is not the header's color.
+  testWidgets("solid style: the divider bar is the splitter's ground, apart from the header's", (tester) async {
     tester.view.physicalSize = const Size(1000, 600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
+    const ground = Color(0xFF7A1FA2);
     await tester.pumpWidget(
       harness(
+        theme: themed({'splitter.background': ground.toARGB32(), 'header.background': 0xFF1B5E20}),
         child: const ResizableSplitView(primary: primary, secondary: secondary, preferredPrimaryWidth: 500),
       ),
     );
     await tester.pumpAndSettle();
 
-    final headerColor = HaloTokens.of(tester.element(dividerHandle))['splitter.background'];
-    final bar = tester.widget<Container>(find.descendant(of: dividerHandle, matching: find.byWidgetPredicate((w) => w is Container && w.color == headerColor)));
-    expect(bar.color, headerColor, reason: 'the solid divider reads as chrome: same surface as the header');
+    expect(find.descendant(of: dividerHandle, matching: find.byWidgetPredicate((w) => w is Container && w.color == ground)), findsOneWidget);
+  });
+
+  // A theme draws the line by giving it a color at all: the built-in light
+  // theme's is fully transparent, and that paints no line rather than a clear
+  // one stacked over the pane's edge.
+  testWidgets("surfaces style: the boundary hairline is the theme's, and a transparent one is not drawn", (tester) async {
+    tester.view.physicalSize = const Size(1000, 600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    Future<void> pumpWith(int hairline) async {
+      await tester.pumpWidget(
+        harness(
+          theme: themed({'chrome.hairline': hairline}),
+          child: const ResizableSplitView(primary: primary, secondary: secondary, preferredPrimaryWidth: 500, dividerStyle: SplitDividerStyle.surfaces),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder line(Color color) => find.byWidgetPredicate((w) => w is ColoredBox && w.color == color);
+
+    await pumpWith(0xFFE65100);
+    expect(line(const Color(0xFFE65100)), findsOneWidget);
+    expect(tester.getSize(line(const Color(0xFFE65100))).width, 1);
+
+    await pumpWith(0x00E65100);
+    expect(line(const Color(0x00E65100)), findsNothing);
+  });
+
+  testWidgets("surfaces style: the grip rests in the theme's resting color and takes its grip color under the pointer", (tester) async {
+    tester.view.physicalSize = const Size(1000, 600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    const resting = Color(0xFF33691E);
+    const hovered = Color(0xFFAD1457);
+    await tester.pumpWidget(
+      harness(
+        theme: themed({'chrome.restingGrip': resting.toARGB32(), 'chrome.grip': hovered.toARGB32()}),
+        child: const ResizableSplitView(primary: primary, secondary: secondary, preferredPrimaryWidth: 500, dividerStyle: SplitDividerStyle.surfaces),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Color? grip() =>
+        (tester.widget<AnimatedContainer>(find.descendant(of: dividerHandle, matching: find.byType(AnimatedContainer))).decoration! as BoxDecoration).color;
+    expect(grip(), resting);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(dividerHandle));
+    await tester.pumpAndSettle();
+    expect(grip(), hovered);
   });
 
   testWidgets('no preference defaults primary to 2/3 of the width, capped at primaryPaneMaxWidth', (tester) async {

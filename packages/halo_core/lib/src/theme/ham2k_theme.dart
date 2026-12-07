@@ -177,8 +177,6 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'accent': ThemeByMode(light: ThemeRef('primary'), dark: ThemeRef('primaryBright')),
   // The wash under a selected row or command.
   'selection': ThemeAlpha(ThemeRef('accent'), 0.14),
-  'button.background': ThemeRef('primary'),
-  'button.text': ThemeRef('onPrimary'),
   // A standout action. It has to stand out on the header and on a surface
   // alike, in both modes.
   'button.action': ThemeRef('primaryBright'),
@@ -187,14 +185,12 @@ const ham2kThemeTokens = <String, ThemeValue>{
   // focused underline is the plain contrast of the mode, not the accent,
   // which competes with the tinted ground some fields sit on.
   'field.label': ThemeRef('textMuted'),
-  'field.border': ThemeRef('border'),
   'field.background': ThemeLiteral(0x00000000),
   'field.cursor': ThemeRef('accent'),
   'field.focused.label': ThemeRef('field.label'),
   'field.focused.border': ThemeByMode(light: ThemeLiteral(0xFF000000), dark: ThemeLiteral(0xFFFFFFFF)),
   'field.focused.background': ThemeRef('field.background'),
   'field.disabled.label': ThemeRef('field.label'),
-  'field.disabled.border': ThemeAlpha(ThemeRef('text'), 0.12),
   'field.disabled.background': ThemeRef('field.background'),
   'field.error': ThemeByMode(light: ThemeRef('dangerBright'), dark: ThemeRef('dangerLight')),
 

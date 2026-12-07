@@ -219,18 +219,14 @@ const _pinnedTokens = <String, (int, int)>{
   // Dimmed in light; black in dark, where a half-transparent light line
   // vanishes against the glow.
   'chrome.restingGrip': (0x8040484C, 0xFF000000),
-  'button.background': (0xFF006783, 0xFF006783),
-  'button.text': (0xFFF0F0F0, 0xFFF0F0F0),
   'button.action': (0xFF00B4E6, 0xFF00B4E6),
   'field.label': (0xFF40484C, 0xFFC0C8CD),
-  'field.border': (0xFF70787D, 0xFF8A9296),
   'field.background': (0x00000000, 0x00000000),
   'field.cursor': (0xFF006783, 0xFF00B4E6),
   'field.focused.label': (0xFF40484C, 0xFFC0C8CD),
   'field.focused.border': (0xFF000000, 0xFFFFFFFF),
   'field.focused.background': (0x00000000, 0x00000000),
   'field.disabled.label': (0xFF40484C, 0xFFC0C8CD),
-  'field.disabled.border': (0x1F191C1E, 0x1FE1E3E5),
   'field.disabled.background': (0x00000000, 0x00000000),
   'field.error': (0xFFFF1A1A, 0xFFF79797),
 };

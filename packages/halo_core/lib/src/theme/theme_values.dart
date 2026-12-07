@@ -40,7 +40,7 @@ final class ThemeByMode extends ThemeValue {
 /// [from] at the opacity [alpha], from 0 to 1, in place of its own: a wash,
 /// or text a step quieter than the text it is derived from.
 final class ThemeAlpha extends ThemeValue {
-  const ThemeAlpha(this.from, this.alpha) : assert(alpha >= 0 && alpha <= 1);
+  const ThemeAlpha(this.from, this.alpha);
 
   final ThemeValue from;
   final double alpha;
@@ -120,8 +120,17 @@ class _Resolver {
     ThemeLiteral(:final argb) => argb,
     ThemeRef(token: final name) => token(name),
     ThemeByMode(:final light, :final dark) => _value(mode == ColorMode.light ? light : dark),
-    // Rounded as Flutter rounds a `Color`'s alpha to eight bits, so a token
-    // and the `withValues(alpha:)` it stands for are one color.
-    ThemeAlpha(:final from, :final alpha) => (_value(from) & 0x00FFFFFF) | ((alpha * 255).round() << 24),
+    ThemeAlpha(:final from, :final alpha) => _withAlpha(_value(from), alpha),
   };
+
+  int _withAlpha(int argb, double alpha) {
+    // Refused here and not by an assert on the value: an opacity above 1
+    // shifts into bits past the alpha byte and comes out as some other color,
+    // in a release build too. Written so that NaN is refused with the rest.
+    if (!(alpha >= 0 && alpha <= 1)) {
+      throw StateError('theme "$key": token "${_path.last}" has an opacity of $alpha, which is not between 0 and 1');
+    }
+    // Rounded to eight bits the way `Color.toARGB32` rounds an alpha.
+    return (argb & 0x00FFFFFF) | ((alpha * 255).round() << 24);
+  }
 }

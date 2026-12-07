@@ -292,11 +292,11 @@ extension _SpaceAndNumbers on _LoggingControlsState {
           onKey: _handleNumberKey,
           extraKey: _numbersRowExtraKey,
           vibrate: widget.prefs.vibrateNumbersRow,
-          // The AppBar/footer colour — the app's chrome — deliberately NOT
-          // the editing-swappable tertiary/secondary accent, so the row
-          // reads as chrome in every mode. (appBarTheme isn't remapped by
-          // the editing accent, so `theme` here being the accent theme is
-          // fine.)
+          // The header's colour — the app's chrome — deliberately NOT the
+          // editing-swappable tertiary/secondary accent, so the row reads as
+          // chrome in every mode. (The editing accent swaps roles of the
+          // scheme and carries the tokens through untouched, so `theme` here
+          // being the accent theme is fine.)
           backgroundColor: HaloTokens.fromTheme(theme)['header.background'].toARGB32(),
           foregroundColor: HaloTokens.fromTheme(theme)['header.text'].toARGB32(),
         ),

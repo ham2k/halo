@@ -303,10 +303,19 @@ transparent: a filled field also takes different padding and paints its hover,
 so the built-in theme, whose fields have no ground, leaves it off.
 
 The field tokens reach two kinds of field differently. One built with the
-app's own decoration, as the logging fields are, takes all of them. A stock
-field takes the resting and disabled lines, the three grounds and the cursor;
-its focused label is `accent` and its focused line is Material's, 2px of
+app's own decoration takes the labels and the focused line, unless its caller
+names a label color or a theme around it sets the line, as the logging panel
+does for its fields. A stock field takes the three grounds and the cursor; its
+focused label is `accent` and its focused line is Material's, 2px of
 `primary`, which reads 2.67:1 on the dark surface (§12).
+
+`field.border` and `field.disabled.border` are not built, and neither are
+`button.background` and `button.text`. Material offers no theme slot for an
+unfilled field's line, and a border that resolves by state, the one way to
+reach it, replaces a filled field's line too (§12). A resting line is
+`outline`, which is `border`. `FilledButton.tonal` reads the same theme as a
+plain filled button, so colors set there repaint every tonal button; a filled
+button is `material.primary` and `material.onPrimary`.
 
 ### Lists
 
@@ -565,10 +574,6 @@ move to the tokens once the environment carries them (4).
    shared by several panes, or the pane's?
 5. **A layout is selected** by its name, which the operator sees and can
    change, or by its id?
-6. **A stock field's focus** takes `field.focused.label` and
-   `field.focused.border` like the app's own fields, or keeps the accent label
-   and Material's line? Moving it changes how about six labeled fields and the
-   dropdowns look when focused.
 6. **The status steps' values.** Each step in §3 keeps one of several
    near-duplicates the app has today; the rest move to it, a small visible
    change each.
@@ -584,3 +589,11 @@ move to the tokens once the environment carries them (4).
     of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
     naming a rare multiplier in its verdict, or both; and the neon's value and
     whether it is an ink or a fill in dark mode.
+11. **A stock field's focus** takes `field.focused.label` and
+    `field.focused.border` like the app's own fields, or keeps the accent
+    label and Material's line? Moving it changes how about six labeled fields
+    and the dropdowns look when focused.
+12. **A field's resting and disabled line.** Reaching it takes a border that
+    resolves by state, and Material then draws that line on filled fields too,
+    where its own differs (the logging fields, about eight others). Each
+    filled field restating Material's line, or one line for both kinds?

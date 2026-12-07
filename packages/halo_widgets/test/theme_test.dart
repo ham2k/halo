@@ -8,7 +8,6 @@
 // app-polo's "Roboto Slab Black".
 
 import 'dart:math' as math;
-import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
@@ -888,9 +887,6 @@ void main() {
     );
     const one = Color(0xFF123456), two = Color(0xFF654321), three = Color(0xFFABCDEF);
 
-    BorderSide lineOf(ThemeData theme, Set<WidgetState> states) =>
-        WidgetStateProperty.resolveAs<InputBorder?>(theme.inputDecorationTheme.border, states)!.borderSide;
-
     test('takes its mode, and the colors of its extensions, from the tokens', () {
       final theme = themed({'devMode': 0xFF123456}, mode: ColorMode.dark);
       expect(theme.brightness, Brightness.dark);
@@ -919,17 +915,37 @@ void main() {
       expect(tokens['splitter.grip'], two);
     });
 
-    test('the page ground, the dividers and a filled button follow their tokens', () {
-      final theme = themed({'background': 0xFF123456, 'divider': 0xFF654321, 'button.background': 0xFFABCDEF, 'button.text': 0xFF123456});
+    test('the page ground and the dividers follow their tokens', () {
+      final theme = themed({'background': 0xFF123456, 'divider': 0xFF654321});
       expect(theme.scaffoldBackgroundColor, one);
       expect(theme.dividerTheme.color, two);
-      final button = theme.filledButtonTheme.style!;
-      expect(button.backgroundColor?.resolve(const {}), three);
-      expect(button.foregroundColor?.resolve(const {}), one);
-      // A disabled button is left to Material: a theme's fill at full strength
-      // under a greyed label reads as a button that can be pressed.
-      expect(button.backgroundColor?.resolve({WidgetState.disabled}), isNull);
-      expect(button.foregroundColor?.resolve({WidgetState.disabled}), isNull);
+    });
+
+    // `FilledButton.tonal` reads the same `FilledButtonTheme` as a plain
+    // filled button, and a theme style outranks the variant's own defaults:
+    // colors set there turn every tonal button in the app into a primary one.
+    testWidgets('a tonal button keeps its own colors, apart from a filled one', (tester) async {
+      for (final brightness in Brightness.values) {
+        final theme = buildHaLoTheme(brightness);
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(brightness),
+            theme: theme,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  FilledButton(onPressed: () {}, child: const Text('Save')),
+                  FilledButton.tonal(onPressed: () {}, child: const Text('Sync')),
+                ],
+              ),
+            ),
+          ),
+        );
+        Color? fill(String label) => tester.widget<Material>(find.ancestor(of: find.text(label), matching: find.byType(Material)).first).color;
+        expect(fill('Save'), theme.colorScheme.primary, reason: '$brightness');
+        expect(fill('Sync'), theme.colorScheme.secondaryContainer, reason: '$brightness');
+        expect(fill('Sync'), isNot(fill('Save')), reason: '$brightness');
+      }
     });
 
     test('the accent and the text cursor are separate tokens', () {
@@ -941,78 +957,16 @@ void main() {
       expect(theme.textSelectionTheme.selectionHandleColor, two);
     });
 
-    test("a field's line follows the theme at rest and disabled", () {
-      final theme = themed({'field.border': 0xFF123456, 'field.disabled.border': 0xFF654321});
-      expect(lineOf(theme, const {}), const BorderSide(color: one));
-      expect(lineOf(theme, {WidgetState.disabled}), const BorderSide(color: two));
-      // Disabled outranks the rest, as in Material: a disabled field in error
-      // still reads as disabled.
-      expect(lineOf(theme, {WidgetState.disabled, WidgetState.error}), const BorderSide(color: two));
-    });
-
-    // The theme's line restates Material's private defaults, so it is held
-    // against what Material paints from them: the same field under the same
-    // theme with a plain underline, which Material fills in itself. A Material
-    // version that changes a state, or adds one, parts the two here.
-    testWidgets("the built-in theme's field line is Material's own in every state", (tester) async {
-      Future<BorderSide> painted(
-        ThemeData theme, {
-        bool enabled = true,
-        bool focused = false,
-        bool hovered = false,
-        String? errorText,
-        required String key,
-      }) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            key: ValueKey(key),
-            theme: theme,
-            home: Scaffold(
-              body: Center(
-                child: SizedBox(
-                  width: 200,
-                  child: TextField(
-                    enabled: enabled,
-                    autofocus: focused,
-                    decoration: InputDecoration(labelText: 'Call', errorText: errorText),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(location: hovered ? tester.getCenter(find.byType(TextField)) : Offset.zero);
-        await tester.pumpAndSettle();
-        final container = tester.widget(find.byWidgetPredicate((widget) => widget.runtimeType.toString() == '_BorderContainer'));
-        final side = ((container as dynamic).border as InputBorder).borderSide;
-        await mouse.removePointer();
-        return side;
-      }
-
+    // Material takes a `border` that resolves by state as it is and skips
+    // the line it draws for a filled field, so a filled field inheriting such
+    // a border from the theme wears an unfilled field's line: another color at
+    // rest, and all but gone when disabled, as the logging fields are on a
+    // closed log.
+    test("the theme's field border is plain, so a filled field keeps Material's line", () {
       for (final brightness in Brightness.values) {
-        final ours = buildHaLoTheme(brightness);
-        final stock = ours.copyWith(inputDecorationTheme: ours.inputDecorationTheme.copyWith(border: const UnderlineInputBorder()));
-        final states = <String, ({bool enabled, bool focused, bool hovered, String? errorText})>{
-          'resting': (enabled: true, focused: false, hovered: false, errorText: null),
-          'hovered': (enabled: true, focused: false, hovered: true, errorText: null),
-          'focused': (enabled: true, focused: true, hovered: false, errorText: null),
-          'disabled': (enabled: false, focused: false, hovered: false, errorText: null),
-          'error': (enabled: true, focused: false, hovered: false, errorText: 'No'),
-          'error, hovered': (enabled: true, focused: false, hovered: true, errorText: 'No'),
-          'error, focused': (enabled: true, focused: true, hovered: false, errorText: 'No'),
-        };
-        for (final MapEntry(key: name, value: state) in states.entries) {
-          final (:enabled, :focused, :hovered, :errorText) = state;
-          final a = await painted(ours, enabled: enabled, focused: focused, hovered: hovered, errorText: errorText, key: '$brightness $name ours');
-          final b = await painted(stock, enabled: enabled, focused: focused, hovered: hovered, errorText: errorText, key: '$brightness $name stock');
-          expect(a, b, reason: '$brightness, $name');
-        }
-        // The states are told apart at all: a probe that read one border for
-        // every state would pass the comparison above with nothing compared.
-        final resting = await painted(ours, key: '$brightness resting again');
-        final focused = await painted(ours, focused: true, key: '$brightness focused again');
-        expect(focused, isNot(resting), reason: '$brightness');
+        final border = buildHaLoTheme(brightness).inputDecorationTheme.border;
+        expect(border, isA<UnderlineInputBorder>(), reason: '$brightness');
+        expect(border, isNot(isA<WidgetStateProperty<InputBorder>>()), reason: '$brightness');
       }
     });
 

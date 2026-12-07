@@ -35,8 +35,6 @@ void main() {
       expect(_resolve(const {'clear': ThemeLiteral(0x00000000), 'veil': ThemeRef('clear')})['veil'], 0);
     });
 
-    // Without the cycle check this recurses until the stack overflows, which
-    // names no token at all.
     // `tab.text` is `header.text` at 70%: the opacity is the token's, and the
     // color under it still follows the mode and whatever it refers to.
     test('an alpha sets the opacity of what it is taken from, in the mode asked for', () {
@@ -51,6 +49,24 @@ void main() {
       expect(_resolve(tokens)['wash'], 0x24FFFFFF, reason: 'in place of the opacity it had, not multiplied into it');
     });
 
+    // An opacity above 1 does not clamp: it carries into bits that are not the
+    // alpha's and paints a color nobody wrote, in a release build too, where an
+    // assert on the value is compiled out. NaN is the case a `< 0 || > 1` check
+    // lets through.
+    test('an opacity outside 0 to 1 is refused, and the error names the token', () {
+      for (final alpha in [1.5, -0.1, double.nan]) {
+        expect(
+          () => _resolve({'ink': const ThemeLiteral(0xFF102030), 'quiet': ThemeAlpha(const ThemeRef('ink'), alpha)}),
+          throwsA(isA<StateError>().having((e) => e.message, 'message', allOf(contains('"quiet"'), contains('$alpha')))),
+          reason: '$alpha',
+        );
+      }
+      final ends = _resolve(const {'ink': ThemeLiteral(0x80102030), 'clear': ThemeAlpha(ThemeRef('ink'), 0), 'solid': ThemeAlpha(ThemeRef('ink'), 1)});
+      expect([ends['clear'], ends['solid']], [0x00102030, 0xFF102030], reason: 'both ends of the range are opacities');
+    });
+
+    // Without the cycle check this recurses until the stack overflows, which
+    // names no token at all.
     test('a cycle that runs through an alpha is still a cycle', () {
       expect(
         () => _resolve(const {'a': ThemeAlpha(ThemeRef('b'), 0.5), 'b': ThemeRef('a')}),
