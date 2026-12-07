@@ -21,8 +21,9 @@ import 'scoring_service.dart';
 /// folded), the stamp that proves which log it folded ([stamp], see
 /// [resolveScoringResume]), and per scorer what a pass resuming from it needs
 /// — the sheet when the app has one (a harness that holds the app's
-/// checkpoints by name leaves it out), the day it ends on, and the day
-/// sections up to it, which a resumed pass's own sections are merged onto.
+/// checkpoints by name leaves it out), the day it ends on, whether its
+/// harness folds a tail (`foldsTail`), and the day sections up to it, which a
+/// resumed pass's own sections are merged onto.
 class ScoringRung {
   ScoringRung({required this.position, required this.stamp, required this.scorers});
 

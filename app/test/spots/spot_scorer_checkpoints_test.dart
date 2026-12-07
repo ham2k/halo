@@ -38,6 +38,10 @@ class _FakeExtensions extends ExtensionService {
   bool holds = false;
   final Set<String> held = {};
 
+  /// A scorer none of whose contacts so far it scores, as on an operation
+  /// whose segments have not yet reached it: its sheet ends on no day.
+  bool foldsNothing = false;
+
   /// Replace it to stand up a new runtime.
   ExtensionHost? currentHost = _StubHost();
 
@@ -69,7 +73,7 @@ class _FakeExtensions extends ExtensionService {
       'daySections': const <dynamic>[],
       'operationSummary': const <String, dynamic>{},
       if (!(holding && args['omitScoresheet'] == true)) 'scoresheet': {'folded': ((resumed?['folded'] as int?) ?? 0) + sent},
-      'scoresheetDay': 0,
+      if (!foldsNothing) 'scoresheetDay': 0,
       if (holding) 'checkpointHeld': true,
     };
   }
@@ -221,6 +225,25 @@ void main() {
     expect(replay['keepCheckpoints'], isEmpty, reason: 'folded onto the checkpoint itself, not a copy of it');
     expect(replay['omitScoresheet'], isTrue);
     expect(after['sota']?.tail, isEmpty, reason: 'the checkpoint moved up to the log');
+  });
+
+  // A sheet that ends on no day is also what a harness from before the tail
+  // leaves, and that one must fold cold. Read as one, a current scorer that
+  // has scored nothing yet folds the whole log again after every contact.
+  test('a scorer that has folded no contact yet still resumes from the checkpoint the runtime holds', () async {
+    extensions
+      ..holds = true
+      ..foldsNothing = true;
+    final operation = await operationWith(3);
+    final first = await pass(operation);
+    final named = first['sota']!.checkpoints['sota']!;
+    expect(named.day, isNull);
+    final added = await log(operation, 3);
+
+    await pass(operation);
+    final replay = extensions.calls.last.args;
+    expect(replay['resumeKey'], named.key);
+    expect([for (final q in (replay['qsos'] as List).cast<Map>()) q['uuid']], [added.uuid], reason: 'only the new contact, not the log');
   });
 
   // The spots board and an extension's ctx.scoreCandidates both refresh

@@ -71,11 +71,16 @@ import 'status_bar_service.dart';
 /// an SDK from before the tail existed resumes from the checkpoint and ignores
 /// `qsos` — the contact just logged then reads as "not a duplicate", the one
 /// failure this exists to prevent — and a third-party extension may stay on
-/// that SDK indefinitely. The day beside the sheet (`scoresheetDay`) is what
-/// only a tail-aware harness ever returns, so a checkpoint without one is
-/// resumed only when there is nothing to replay. A checkpoint whose sheet the
-/// app does not have is resumed only when the runtime holds it by name
-/// ([canName]).
+/// that SDK indefinitely. A checkpoint is resumed with a tail only when its
+/// entry says the harness folds one: `foldsTail`, written when the pass that
+/// left it answered `checkpointHeld`, or a day beside the sheet
+/// (`scoresheetDay`) — both only a tail-aware harness ever returns. The day
+/// alone is not enough: a scorer that has folded no contact yet, every one so
+/// far outside the segments it scores, ends on no day, and read as an old
+/// harness it would fold the whole log again after every contact. A
+/// checkpoint with neither is resumed only when there is nothing to replay.
+/// A checkpoint whose sheet the app does not have is resumed only when the
+/// runtime holds it by name ([canName]).
 ///
 /// A contact with an incomplete call ([Qso.hasIncompleteCall]) is no scorer's
 /// to fold, so it never enters the tail either — but it stays in the digest,
@@ -99,6 +104,7 @@ ScoringResume? resolveScoringResume({
   if (scoring == null || scoring.isEmpty) return null;
 
   final sheets = <String, ({Object? sheet, int? day})>{};
+  final foldsTail = <String>{};
   Map<String, dynamic>? stamp;
   for (final entry in scoring.entries) {
     final cached = entry.value;
@@ -114,6 +120,7 @@ ScoringResume? resolveScoringResume({
     final sheet = cached['scoresheet'];
     if (sheet == null && !(canName?.call(entry.key, checkpointKeyOf(asMap)) ?? false)) continue;
     sheets[entry.key] = (sheet: sheet, day: day is num ? day.toInt() : null);
+    if (day is num || cached['foldsTail'] == true) foldsTail.add(entry.key);
   }
   final digest = stamp?['digest'];
   final lastUuid = stamp?['lastUuid'];
@@ -181,7 +188,7 @@ ScoringResume? resolveScoringResume({
     if (!found || qsoLogDigestOf(folded) != digest) return null;
   }
   if (excludeUuid != null && !sawExcluded) return null;
-  if (tail.isNotEmpty) checkpoints.removeWhere((_, checkpoint) => checkpoint.day == null);
+  if (tail.isNotEmpty) checkpoints.removeWhere((scorerKey, _) => !foldsTail.contains(scorerKey));
   if (checkpoints.isEmpty) return null;
   return (checkpoints: checkpoints, tail: tail);
 }
@@ -728,7 +735,12 @@ class ScoringService {
           scoring[scorer.key] = const {'unresumable': true};
           return;
         }
-        scoring[scorer.key] = {'scoresheet': ?result['scoresheet'], 'scoresheetDay': ?result['scoresheetDay'], 'checkpoint': checkpoint};
+        scoring[scorer.key] = {
+          'scoresheet': ?result['scoresheet'],
+          'scoresheetDay': ?result['scoresheetDay'],
+          if (held) 'foldsTail': true,
+          'checkpoint': checkpoint,
+        };
       }),
     );
   }
@@ -852,7 +864,14 @@ class ScoringService {
       }
       qsoScores.addAll(((result['qsoScores'] as Map?) ?? const {}).cast<String, dynamic>());
       daySections = mergeDaySections(daySections, result['daySections'] as List?);
-      if (rungsAt.contains(end)) rungs[end] = {'scoresheet': ?result['scoresheet'], 'scoresheetDay': result['scoresheetDay'], 'daySections': daySections};
+      if (rungsAt.contains(end)) {
+        rungs[end] = {
+          'scoresheet': ?result['scoresheet'],
+          'scoresheetDay': result['scoresheetDay'],
+          if (result['checkpointHeld'] == true) 'foldsTail': true,
+          'daySections': daySections,
+        };
+      }
       last = result;
       lastKey = key;
       progress?.folded(end - start);
@@ -1102,7 +1121,12 @@ class ScoringService {
         // paths can resume from it instead of re-folding the whole log; the
         // sheet only when the harness sent it, which one that holds it by
         // name does not.
-        endScorers[entry.key] = {'scoresheet': ?result['scoresheet'], 'scoresheetDay': ?result['scoresheetDay'], 'daySections': daySections};
+        endScorers[entry.key] = {
+          'scoresheet': ?result['scoresheet'],
+          'scoresheetDay': ?result['scoresheetDay'],
+          if (result['checkpointHeld'] == true) 'foldsTail': true,
+          'daySections': daySections,
+        };
       }
       if (scoringByScorer.isEmpty) return;
 

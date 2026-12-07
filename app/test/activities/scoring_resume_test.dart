@@ -220,6 +220,18 @@ void main() {
         expect(_resolve(_scoring(folded), appended), isNull);
       });
 
+      // A current harness ends on no day too, while every contact so far is
+      // outside the segments it scores. Taken for an old one, it would fold
+      // the whole log again after every contact.
+      test('a checkpoint without a day whose harness folds a tail is resumed with the tail', () {
+        final scoring = _scoring(folded);
+        (scoring['core'] as Map)['foldsTail'] = true;
+        final withTail = _resolve(scoring, [...folded, _contact('c', updatedAt: 3000)]);
+        expect(withTail?.checkpoints.keys, ['core']);
+        expect(withTail?.checkpoints['core']?.day, isNull);
+        expect(withTail?.tail.map((q) => q['uuid']), ['c']);
+      });
+
       // A scorer folds the operation as well as the log: an activation reference
       // corrected after the pass would leave the next call judged under the old
       // park. The operation's own stamp moves on every save and rides in the
@@ -360,6 +372,47 @@ void main() {
       expect(resume?.checkpoints['core']?.sheet, {
         'worked': {'W1AW': true},
       });
+    });
+
+    // A pass that folded no contact for a scorer ends on no day, which is
+    // also all a harness from before the tail says. The one that said it held
+    // the checkpoint folds a tail: read by the day alone, the live paths
+    // would fold the whole log for it until its first contact.
+    test('a scorer that folded no contact, on a harness that held the checkpoint, resumes with the tail', () async {
+      final db = HaLoDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final operations = OperationsRepository(db);
+      final qsos = QsosRepository(db);
+      final operation = await operations.create(stationCall: 'N0DEV');
+      await qsos.add(operation.uuid, {
+        'their': {'call': 'W1AW'},
+        'band': '20m',
+        'mode': 'SSB',
+        'startAtMillis': 1000,
+      });
+
+      final host = _RecordingHost({
+        'core:scoreQsos': {
+          'qsoScores': const {},
+          'daySections': const [],
+          'operationSummary': const {},
+          'scoresheet': const {'worked': {}},
+          'checkpointHeld': true,
+        },
+      });
+      final scoring = ScoringService(extensions: _LiveExtensions(host), qsos: qsos, operations: operations);
+      await scoring.rescoreOperation((await operations.get(operation.uuid))!);
+
+      await Future<void>.delayed(const Duration(milliseconds: 3));
+      final added = await qsos.add(operation.uuid, {
+        'their': {'call': 'K1ABC'},
+        'band': '20m',
+        'mode': 'SSB',
+        'startAtMillis': 2000,
+      });
+      final resume = scoring.liveResumeFor((await operations.get(operation.uuid))!, await qsos.forOperation(operation.uuid));
+      expect(resume?.checkpoints['core']?.day, isNull);
+      expect(resume?.tail.map((q) => q['uuid']), [added.uuid]);
     });
 
     // A checkpoint is worth something only to the runtime that folded it.
