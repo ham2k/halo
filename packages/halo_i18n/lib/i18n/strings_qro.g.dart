@@ -5605,6 +5605,17 @@ class _Translations$settings$station$midi$qro extends Translations$settings$stat
 	@override String get device => 'DEVICE';
 	@override String get deviceNone => 'CHOOSE A DEVICE';
 	@override String deviceMissing({required Object name}) => '${name} (NOT CONNECTED)';
+	@override String get inputType => 'INPUT TYPE';
+	@override String get controllerInput => 'MAPPED CONTROLS';
+	@override String get liveCw => 'LIVE CW';
+	@override String get liveCwK4 => 'USE ONE LOCAL RADIO A ON THE K4’S SECURE NETWORK CONNECTION IN CW MODE.';
+	@override String get liveCwUnavailable => 'LIVE CW REQUIRES HALO FOR MACOS WITH THE CW KEYER EXPERIMENT ENABLED.';
+	@override String get tinyMidiPairing => 'PAIR TINYMIDI IN MACOS AUDIO MIDI SETUP. ITS USB-C CONNECTOR SUPPLIES POWER.';
+	@override String get paddleMode => 'PADDLE MODE';
+	@override String get iambicA => 'IAMBIC A';
+	@override String get iambicB => 'IAMBIC B';
+	@override String get sidetonePitch => 'SIDETONE PITCH';
+	@override String sidetonePitchRange({required Object min, required Object max}) => 'ENTER A PITCH FROM ${min} TO ${max} HZ.';
 	@override String get statusConnected => 'CONNECTED';
 	@override String get statusWaiting => 'NOT CONNECTED — PLUG IT IN OR TURN IT ON';
 	@override String get statusNoDevice => 'CHOOSE THE DEVICE THIS CONTROLLER IS';
@@ -8333,6 +8344,17 @@ extension on TranslationsQro {
 			'settings.station.midi.device' => 'DEVICE',
 			'settings.station.midi.deviceNone' => 'CHOOSE A DEVICE',
 			'settings.station.midi.deviceMissing' => ({required Object name}) => '${name} (NOT CONNECTED)',
+			'settings.station.midi.inputType' => 'INPUT TYPE',
+			'settings.station.midi.controllerInput' => 'MAPPED CONTROLS',
+			'settings.station.midi.liveCw' => 'LIVE CW',
+			'settings.station.midi.liveCwK4' => 'USE ONE LOCAL RADIO A ON THE K4’S SECURE NETWORK CONNECTION IN CW MODE.',
+			'settings.station.midi.liveCwUnavailable' => 'LIVE CW REQUIRES HALO FOR MACOS WITH THE CW KEYER EXPERIMENT ENABLED.',
+			'settings.station.midi.tinyMidiPairing' => 'PAIR TINYMIDI IN MACOS AUDIO MIDI SETUP. ITS USB-C CONNECTOR SUPPLIES POWER.',
+			'settings.station.midi.paddleMode' => 'PADDLE MODE',
+			'settings.station.midi.iambicA' => 'IAMBIC A',
+			'settings.station.midi.iambicB' => 'IAMBIC B',
+			'settings.station.midi.sidetonePitch' => 'SIDETONE PITCH',
+			'settings.station.midi.sidetonePitchRange' => ({required Object min, required Object max}) => 'ENTER A PITCH FROM ${min} TO ${max} HZ.',
 			'settings.station.midi.statusConnected' => 'CONNECTED',
 			'settings.station.midi.statusWaiting' => 'NOT CONNECTED — PLUG IT IN OR TURN IT ON',
 			'settings.station.midi.statusNoDevice' => 'CHOOSE THE DEVICE THIS CONTROLLER IS',
@@ -8372,6 +8394,8 @@ extension on TranslationsQro {
 			'settings.station.midi.targets.vfoFine' => 'VFO FINE',
 			'settings.station.midi.targets.ptt' => 'PTT',
 			'settings.station.midi.targets.power' => 'POWER',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.wpm' => 'KEYER SPEED',
 			'settings.station.midi.targets.bandUp' => 'BAND UP',
 			'settings.station.midi.targets.bandDown' => 'BAND DOWN',
@@ -8383,8 +8407,6 @@ extension on TranslationsQro {
 			'settings.station.midi.targets.mute' => 'MUTE',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'MESSAGE ${n}',
 			'settings.station.midi.targets.stop' => 'STOP TRANSMITTING',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.ignored.noRadio' => 'NO RADIO',
 			'settings.station.midi.ignored.so2rOff' => 'SO2R IS OFF',
 			'settings.station.midi.ignored.dataMode' => 'NOT TUNED IN A DIGITAL MODE',
@@ -8886,6 +8908,8 @@ extension on TranslationsQro {
 			'keyboardShortcuts.description' => 'CUSTOMIZE KEY MAPPINGS',
 			'keyboardShortcuts.search' => 'SEARCH COMMANDS AND KEYS',
 			'keyboardShortcuts.sets.label' => 'SHORTCUT SET',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.sets.title' => 'KEYBOARD SHORTCUT SETS',
 			'keyboardShortcuts.sets.manage' => 'MANAGE SHORTCUT SETS…',
 			'keyboardShortcuts.sets.appDefaults' => 'APP DEFAULTS',
@@ -8897,8 +8921,6 @@ extension on TranslationsQro {
 			'keyboardShortcuts.resetAllTitle' => 'RESET EVERY SHORTCUT?',
 			'keyboardShortcuts.resetAllBody' => 'EVERY COMMAND GOES BACK TO ITS DEFAULT KEYS, AND THE KEYS BOUND TO TYPED COMMANDS ARE REMOVED.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'COMMANDS KEEP THE MIDI CONTROLS BOUND TO THEM.',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.reset' => 'RESET',
 			'keyboardShortcuts.noKey' => 'NO KEY',
 			'keyboardShortcuts.changed' => 'CHANGED',

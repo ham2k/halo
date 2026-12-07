@@ -13,6 +13,7 @@ class _K4ReceiverSession
         NetworkTransmitAudioSession,
         TalkPttSession,
         CwKeyerSession,
+        LiveCwSession,
         VoiceKeyerSession,
         RawCommandSession,
         AntennaTunerSession {
@@ -153,6 +154,7 @@ class _K4ReceiverSession
     if (!on && owner._pttOwner != null && owner._pttOwner != this) return;
     if (on) {
       owner._preemptTalk();
+      owner._stopLiveCw();
     } else if (owner._talkOwner != null) {
       return;
     }
@@ -195,13 +197,24 @@ class _K4ReceiverSession
   void sendCw(String text) {
     if (!_usable || sanitizeCwText(text).isEmpty) return;
     owner._preemptTalk();
+    owner._stopLiveCw();
     owner._cwOwner = this;
     owner._radio.sendCw(text);
   }
 
   @override
   void stopCw() {
-    if (_usable) owner._radio.stopCw();
+    if (!_usable) return;
+    stopLiveCw();
+    owner._radio.stopCw();
+  }
+
+  @override
+  bool sendLiveCwEdge({required bool down, required int atMicros}) => owner._sendLiveCwEdge(this, down: down, atMicros: atMicros);
+
+  @override
+  void stopLiveCw() {
+    if (owner._liveCwOwner == this) owner._stopLiveCw();
   }
 
   @override
@@ -233,6 +246,7 @@ class _K4ReceiverSession
   void playVoiceMemory(int n) {
     if (!_usable || n < 1 || n > voiceMemoryCount) return;
     owner._preemptTalk();
+    owner._stopLiveCw();
     owner._voiceOwner = this;
     owner._radio.playVoiceMemory(n);
   }
@@ -263,6 +277,7 @@ class _K4ReceiverSession
   void startTune() {
     if (!_usable) return;
     owner._preemptTalk();
+    owner._stopLiveCw();
     owner._radio.startK4Tune(this);
   }
 

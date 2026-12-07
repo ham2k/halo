@@ -12452,6 +12452,39 @@ class Translations$settings$station$midi$en {
 	/// en: '${name} (not connected)'
 	String deviceMissing({required Object name}) => '${name} (not connected)';
 
+	/// en: 'Input Type'
+	String get inputType => 'Input Type';
+
+	/// en: 'Mapped controls'
+	String get controllerInput => 'Mapped controls';
+
+	/// en: 'Live CW'
+	String get liveCw => 'Live CW';
+
+	/// en: 'Use one local Radio A on the K4’s Secure Network connection in CW mode.'
+	String get liveCwK4 => 'Use one local Radio A on the K4’s Secure Network connection in CW mode.';
+
+	/// en: 'Live CW requires HaLo for macOS with the CW keyer experiment enabled.'
+	String get liveCwUnavailable => 'Live CW requires HaLo for macOS with the CW keyer experiment enabled.';
+
+	/// en: 'Pair TinyMIDI in macOS Audio MIDI Setup. Its USB-C connector supplies power.'
+	String get tinyMidiPairing => 'Pair TinyMIDI in macOS Audio MIDI Setup. Its USB-C connector supplies power.';
+
+	/// en: 'Paddle Mode'
+	String get paddleMode => 'Paddle Mode';
+
+	/// en: 'Iambic A'
+	String get iambicA => 'Iambic A';
+
+	/// en: 'Iambic B'
+	String get iambicB => 'Iambic B';
+
+	/// en: 'Sidetone Pitch'
+	String get sidetonePitch => 'Sidetone Pitch';
+
+	/// en: 'Enter a pitch from ${min} to ${max} Hz.'
+	String sidetonePitchRange({required Object min, required Object max}) => 'Enter a pitch from ${min} to ${max} Hz.';
+
 	/// en: 'Connected'
 	String get statusConnected => 'Connected';
 
@@ -15411,6 +15444,17 @@ extension on Translations {
 			'settings.station.midi.device' => 'Device',
 			'settings.station.midi.deviceNone' => 'Choose a device',
 			'settings.station.midi.deviceMissing' => ({required Object name}) => '${name} (not connected)',
+			'settings.station.midi.inputType' => 'Input Type',
+			'settings.station.midi.controllerInput' => 'Mapped controls',
+			'settings.station.midi.liveCw' => 'Live CW',
+			'settings.station.midi.liveCwK4' => 'Use one local Radio A on the K4’s Secure Network connection in CW mode.',
+			'settings.station.midi.liveCwUnavailable' => 'Live CW requires HaLo for macOS with the CW keyer experiment enabled.',
+			'settings.station.midi.tinyMidiPairing' => 'Pair TinyMIDI in macOS Audio MIDI Setup. Its USB-C connector supplies power.',
+			'settings.station.midi.paddleMode' => 'Paddle Mode',
+			'settings.station.midi.iambicA' => 'Iambic A',
+			'settings.station.midi.iambicB' => 'Iambic B',
+			'settings.station.midi.sidetonePitch' => 'Sidetone Pitch',
+			'settings.station.midi.sidetonePitchRange' => ({required Object min, required Object max}) => 'Enter a pitch from ${min} to ${max} Hz.',
 			'settings.station.midi.statusConnected' => 'Connected',
 			'settings.station.midi.statusWaiting' => 'Not connected — plug it in or turn it on',
 			'settings.station.midi.statusNoDevice' => 'Choose the device this controller is',
@@ -15450,6 +15494,8 @@ extension on Translations {
 			'settings.station.midi.targets.vfoFine' => 'VFO Fine',
 			'settings.station.midi.targets.ptt' => 'PTT',
 			'settings.station.midi.targets.power' => 'Power',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.wpm' => 'Keyer Speed',
 			'settings.station.midi.targets.bandUp' => 'Band Up',
 			'settings.station.midi.targets.bandDown' => 'Band Down',
@@ -15461,8 +15507,6 @@ extension on Translations {
 			'settings.station.midi.targets.mute' => 'Mute',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'Message ${n}',
 			'settings.station.midi.targets.stop' => 'Stop Transmitting',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.ignored.noRadio' => 'no radio',
 			'settings.station.midi.ignored.so2rOff' => 'SO2R is off',
 			'settings.station.midi.ignored.dataMode' => 'not tuned in a Digital mode',
@@ -15964,6 +16008,8 @@ extension on Translations {
 			'keyboardShortcuts.description' => 'Customize key mappings',
 			'keyboardShortcuts.search' => 'Search commands and keys',
 			'keyboardShortcuts.sets.label' => 'Shortcut Set',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.sets.title' => 'Keyboard Shortcut Sets',
 			'keyboardShortcuts.sets.manage' => 'Manage Shortcut Sets…',
 			'keyboardShortcuts.sets.appDefaults' => 'App Defaults',
@@ -15975,8 +16021,6 @@ extension on Translations {
 			'keyboardShortcuts.resetAllTitle' => 'Reset every shortcut?',
 			'keyboardShortcuts.resetAllBody' => 'Every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'Commands keep the MIDI controls bound to them.',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.reset' => 'Reset',
 			'keyboardShortcuts.noKey' => 'No key',
 			'keyboardShortcuts.changed' => 'Changed',

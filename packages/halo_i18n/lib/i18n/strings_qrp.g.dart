@@ -5605,6 +5605,17 @@ class _Translations$settings$station$midi$qrp extends Translations$settings$stat
 	@override String get device => 'device';
 	@override String get deviceNone => 'choose a device';
 	@override String deviceMissing({required Object name}) => '${name} (not connected)';
+	@override String get inputType => 'input type';
+	@override String get controllerInput => 'mapped controls';
+	@override String get liveCw => 'live cw';
+	@override String get liveCwK4 => 'use one local radio a on the k4’s secure network connection in cw mode.';
+	@override String get liveCwUnavailable => 'live cw requires halo for macos with the cw keyer experiment enabled.';
+	@override String get tinyMidiPairing => 'pair tinymidi in macos audio midi setup. its usb-c connector supplies power.';
+	@override String get paddleMode => 'paddle mode';
+	@override String get iambicA => 'iambic a';
+	@override String get iambicB => 'iambic b';
+	@override String get sidetonePitch => 'sidetone pitch';
+	@override String sidetonePitchRange({required Object min, required Object max}) => 'enter a pitch from ${min} to ${max} hz.';
 	@override String get statusConnected => 'connected';
 	@override String get statusWaiting => 'not connected — plug it in or turn it on';
 	@override String get statusNoDevice => 'choose the device this controller is';
@@ -8333,6 +8344,17 @@ extension on TranslationsQrp {
 			'settings.station.midi.device' => 'device',
 			'settings.station.midi.deviceNone' => 'choose a device',
 			'settings.station.midi.deviceMissing' => ({required Object name}) => '${name} (not connected)',
+			'settings.station.midi.inputType' => 'input type',
+			'settings.station.midi.controllerInput' => 'mapped controls',
+			'settings.station.midi.liveCw' => 'live cw',
+			'settings.station.midi.liveCwK4' => 'use one local radio a on the k4’s secure network connection in cw mode.',
+			'settings.station.midi.liveCwUnavailable' => 'live cw requires halo for macos with the cw keyer experiment enabled.',
+			'settings.station.midi.tinyMidiPairing' => 'pair tinymidi in macos audio midi setup. its usb-c connector supplies power.',
+			'settings.station.midi.paddleMode' => 'paddle mode',
+			'settings.station.midi.iambicA' => 'iambic a',
+			'settings.station.midi.iambicB' => 'iambic b',
+			'settings.station.midi.sidetonePitch' => 'sidetone pitch',
+			'settings.station.midi.sidetonePitchRange' => ({required Object min, required Object max}) => 'enter a pitch from ${min} to ${max} hz.',
 			'settings.station.midi.statusConnected' => 'connected',
 			'settings.station.midi.statusWaiting' => 'not connected — plug it in or turn it on',
 			'settings.station.midi.statusNoDevice' => 'choose the device this controller is',
@@ -8372,6 +8394,8 @@ extension on TranslationsQrp {
 			'settings.station.midi.targets.vfoFine' => 'vfo fine',
 			'settings.station.midi.targets.ptt' => 'ptt',
 			'settings.station.midi.targets.power' => 'power',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.wpm' => 'keyer speed',
 			'settings.station.midi.targets.bandUp' => 'band up',
 			'settings.station.midi.targets.bandDown' => 'band down',
@@ -8383,8 +8407,6 @@ extension on TranslationsQrp {
 			'settings.station.midi.targets.mute' => 'mute',
 			'settings.station.midi.targets.message' => ({required Object n}) => 'message ${n}',
 			'settings.station.midi.targets.stop' => 'stop transmitting',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.ignored.noRadio' => 'no radio',
 			'settings.station.midi.ignored.so2rOff' => 'so2r is off',
 			'settings.station.midi.ignored.dataMode' => 'not tuned in a digital mode',
@@ -8886,6 +8908,8 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.description' => 'customize key mappings',
 			'keyboardShortcuts.search' => 'search commands and keys',
 			'keyboardShortcuts.sets.label' => 'shortcut set',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.sets.title' => 'keyboard shortcut sets',
 			'keyboardShortcuts.sets.manage' => 'manage shortcut sets…',
 			'keyboardShortcuts.sets.appDefaults' => 'app defaults',
@@ -8897,8 +8921,6 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.resetAllTitle' => 'reset every shortcut?',
 			'keyboardShortcuts.resetAllBody' => 'every command goes back to its default keys, and the keys bound to typed commands are removed.',
 			'keyboardShortcuts.resetAllKeepsMidi' => 'commands keep the midi controls bound to them.',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.reset' => 'reset',
 			'keyboardShortcuts.noKey' => 'no key',
 			'keyboardShortcuts.changed' => 'changed',

@@ -5605,6 +5605,17 @@ class _Translations$settings$station$midi$cw extends Translations$settings$stati
 	@override String get device => '—·· · ···— ·· —·—· ·';
 	@override String get deviceNone => '—·—· ···· ——— ——— ··· · / ·— / —·· · ···— ·· —·—· ·';
 	@override String deviceMissing({required Object name}) => '${name} / —·——· —· ——— — / —·—· ——— —· —· · —·—· — · —·· —·——·—';
+	@override String get inputType => '·· —· ·——· ··— — / — —·—— ·——· ·';
+	@override String get controllerInput => '—— ·— ·——· ·——· · —·· / —·—· ——— —· — ·—· ——— ·—·· ···';
+	@override String get liveCw => '·—·· ·· ···— · / —·—· ·——';
+	@override String get liveCwK4 => '··— ··· · / ——— —· · / ·—·· ——— —·—· ·— ·—·· / ·—· ·— —·· ·· ——— / ·— / ——— —· / — ···· · / —·— ····— ’ ··· / ··· · —·—· ··— ·—· · / —· · — ·—— ——— ·—· —·— / —·—· ——— —· —· · —·—· — ·· ——— —· / ·· —· / —·—· ·—— / —— ——— —·· · ·—·—·—';
+	@override String get liveCwUnavailable => '·—·· ·· ···— · / —·—· ·—— / ·—· · ——·— ··— ·· ·—· · ··· / ···· ·— ·—·· ——— / ··—· ——— ·—· / —— ·— —·—· ——— ··· / ·—— ·· — ···· / — ···· · / —·—· ·—— / —·— · —·—— · ·—· / · —··— ·——· · ·—· ·· —— · —· — / · —· ·— —··· ·—·· · —·· ·—·—·—';
+	@override String get tinyMidiPairing => '·——· ·— ·· ·—· / — ·· —· —·—— —— ·· —·· ·· / ·· —· / —— ·— —·—· ——— ··· / ·— ··— —·· ·· ——— / —— ·· —·· ·· / ··· · — ··— ·——· ·—·—·— / ·· — ··· / ··— ··· —··· —····— —·—· / —·—· ——— —· —· · —·—· — ——— ·—· / ··· ··— ·——· ·——· ·—·· ·· · ··· / ·——· ——— ·—— · ·—· ·—·—·—';
+	@override String get paddleMode => '·——· ·— —·· —·· ·—·· · / —— ——— —·· ·';
+	@override String get iambicA => '·· ·— —— —··· ·· —·—· / ·—';
+	@override String get iambicB => '·· ·— —— —··· ·· —·—· / —···';
+	@override String get sidetonePitch => '··· ·· —·· · — ——— —· · / ·——· ·· — —·—· ····';
+	@override String sidetonePitchRange({required Object min, required Object max}) => '· —· — · ·—· / ·— / ·——· ·· — —·—· ···· / ··—· ·—· ——— —— / ${min} / — ——— / ${max} / ···· ——·· ·—·—·—';
 	@override String get statusConnected => '—·—· ——— —· —· · —·—· — · —··';
 	@override String get statusWaiting => '—· ——— — / —·—· ——— —· —· · —·—· — · —·· / — / ·——· ·—·· ··— ——· / ·· — / ·· —· / ——— ·—· / — ··— ·—· —· / ·· — / ——— —·';
 	@override String get statusNoDevice => '—·—· ···· ——— ——— ··· · / — ···· · / —·· · ···— ·· —·—· · / — ···· ·· ··· / —·—· ——— —· — ·—· ——— ·—·· ·—·· · ·—· / ·· ···';
@@ -8333,6 +8344,17 @@ extension on TranslationsCw {
 			'settings.station.midi.device' => '—·· · ···— ·· —·—· ·',
 			'settings.station.midi.deviceNone' => '—·—· ···· ——— ——— ··· · / ·— / —·· · ···— ·· —·—· ·',
 			'settings.station.midi.deviceMissing' => ({required Object name}) => '${name} / —·——· —· ——— — / —·—· ——— —· —· · —·—· — · —·· —·——·—',
+			'settings.station.midi.inputType' => '·· —· ·——· ··— — / — —·—— ·——· ·',
+			'settings.station.midi.controllerInput' => '—— ·— ·——· ·——· · —·· / —·—· ——— —· — ·—· ——— ·—·· ···',
+			'settings.station.midi.liveCw' => '·—·· ·· ···— · / —·—· ·——',
+			'settings.station.midi.liveCwK4' => '··— ··· · / ——— —· · / ·—·· ——— —·—· ·— ·—·· / ·—· ·— —·· ·· ——— / ·— / ——— —· / — ···· · / —·— ····— ’ ··· / ··· · —·—· ··— ·—· · / —· · — ·—— ——— ·—· —·— / —·—· ——— —· —· · —·—· — ·· ——— —· / ·· —· / —·—· ·—— / —— ——— —·· · ·—·—·—',
+			'settings.station.midi.liveCwUnavailable' => '·—·· ·· ···— · / —·—· ·—— / ·—· · ——·— ··— ·· ·—· · ··· / ···· ·— ·—·· ——— / ··—· ——— ·—· / —— ·— —·—· ——— ··· / ·—— ·· — ···· / — ···· · / —·—· ·—— / —·— · —·—— · ·—· / · —··— ·——· · ·—· ·· —— · —· — / · —· ·— —··· ·—·· · —·· ·—·—·—',
+			'settings.station.midi.tinyMidiPairing' => '·——· ·— ·· ·—· / — ·· —· —·—— —— ·· —·· ·· / ·· —· / —— ·— —·—· ——— ··· / ·— ··— —·· ·· ——— / —— ·· —·· ·· / ··· · — ··— ·——· ·—·—·— / ·· — ··· / ··— ··· —··· —····— —·—· / —·—· ——— —· —· · —·—· — ——— ·—· / ··· ··— ·——· ·——· ·—·· ·· · ··· / ·——· ——— ·—— · ·—· ·—·—·—',
+			'settings.station.midi.paddleMode' => '·——· ·— —·· —·· ·—·· · / —— ——— —·· ·',
+			'settings.station.midi.iambicA' => '·· ·— —— —··· ·· —·—· / ·—',
+			'settings.station.midi.iambicB' => '·· ·— —— —··· ·· —·—· / —···',
+			'settings.station.midi.sidetonePitch' => '··· ·· —·· · — ——— —· · / ·——· ·· — —·—· ····',
+			'settings.station.midi.sidetonePitchRange' => ({required Object min, required Object max}) => '· —· — · ·—· / ·— / ·——· ·· — —·—· ···· / ··—· ·—· ——— —— / ${min} / — ——— / ${max} / ···· ——·· ·—·—·—',
 			'settings.station.midi.statusConnected' => '—·—· ——— —· —· · —·—· — · —··',
 			'settings.station.midi.statusWaiting' => '—· ——— — / —·—· ——— —· —· · —·—· — · —·· / — / ·——· ·—·· ··— ——· / ·· — / ·· —· / ——— ·—· / — ··— ·—· —· / ·· — / ——— —·',
 			'settings.station.midi.statusNoDevice' => '—·—· ···· ——— ——— ··· · / — ···· · / —·· · ···— ·· —·—· · / — ···· ·· ··· / —·—· ——— —· — ·—· ——— ·—·· ·—·· · ·—· / ·· ···',
@@ -8372,6 +8394,8 @@ extension on TranslationsCw {
 			'settings.station.midi.targets.vfoFine' => '···— ··—· ——— / ··—· ·· —· ·',
 			'settings.station.midi.targets.ptt' => '·——· — —',
 			'settings.station.midi.targets.power' => '·——· ——— ·—— · ·—·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.targets.wpm' => '—·— · —·—— · ·—· / ··· ·——· · · —··',
 			'settings.station.midi.targets.bandUp' => '—··· ·— —· —·· / ··— ·——·',
 			'settings.station.midi.targets.bandDown' => '—··· ·— —· —·· / —·· ——— ·—— —·',
@@ -8383,8 +8407,6 @@ extension on TranslationsCw {
 			'settings.station.midi.targets.mute' => '—— ··— — ·',
 			'settings.station.midi.targets.message' => ({required Object n}) => '—— · ··· ··· ·— ——· · / ${n}',
 			'settings.station.midi.targets.stop' => '··· — ——— ·——· / — ·—· ·— —· ··· —— ·· — — ·· —· ——·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.ignored.noRadio' => '—· ——— / ·—· ·— —·· ·· ———',
 			'settings.station.midi.ignored.so2rOff' => '··· ——— ··——— ·—· / ·· ··· / ——— ··—· ··—·',
 			'settings.station.midi.ignored.dataMode' => '—· ——— — / — ··— —· · —·· / ·· —· / ·— / —·· ·· ——· ·· — ·— ·—·· / —— ——— —·· ·',
@@ -8886,6 +8908,8 @@ extension on TranslationsCw {
 			'keyboardShortcuts.description' => '—·—· ··— ··· — ——— —— ·· ——·· · / —·— · —·—— / —— ·— ·——· ·——· ·· —· ——· ···',
 			'keyboardShortcuts.search' => '··· · ·— ·—· —·—· ···· / —·—· ——— —— —— ·— —· —·· ··· / ·— —· —·· / —·— · —·—— ···',
 			'keyboardShortcuts.sets.label' => '··· ···· ——— ·—· — —·—· ··— — / ··· · —',
+			_ => null,
+		} ?? switch (path) {
 			'keyboardShortcuts.sets.title' => '—·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — / ··· · — ···',
 			'keyboardShortcuts.sets.manage' => '—— ·— —· ·— ——· · / ··· ···· ——— ·—· — —·—· ··— — / ··· · — ··· …',
 			'keyboardShortcuts.sets.appDefaults' => '·— ·——· ·——· / —·· · ··—· ·— ··— ·—·· — ···',
@@ -8897,8 +8921,6 @@ extension on TranslationsCw {
 			'keyboardShortcuts.resetAllTitle' => '·—· · ··· · — / · ···— · ·—· —·—— / ··· ···· ——— ·—· — —·—· ··— — ··——··',
 			'keyboardShortcuts.resetAllBody' => '· ···— · ·—· —·—— / —·—· ——— —— —— ·— —· —·· / ——· ——— · ··· / —··· ·— —·—· —·— / — ——— / ·· — ··· / —·· · ··—· ·— ··— ·—·· — / —·— · —·—— ··· ——··—— / ·— —· —·· / — ···· · / —·— · —·—— ··· / —··· ——— ··— —· —·· / — ——— / — —·—— ·——· · —·· / —·—· ——— —— —— ·— —· —·· ··· / ·— ·—· · / ·—· · —— ——— ···— · —·· ·—·—·—',
 			'keyboardShortcuts.resetAllKeepsMidi' => '—·—· ——— —— —— ·— —· —·· ··· / —·— · · ·——· / — ···· · / —— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—·· ··· / —··· ——— ··— —· —·· / — ——— / — ···· · —— ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.reset' => '·—· · ··· · —',
 			'keyboardShortcuts.noKey' => '—· ——— / —·— · —·——',
 			'keyboardShortcuts.changed' => '—·—· ···· ·— —· ——· · —··',
