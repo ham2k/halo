@@ -8760,6 +8760,10 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     'qsos_their_call_matched_start',
     'CREATE INDEX qsos_their_call_matched_start ON qsos (upper(trim(their_call, char(9, 10, 11, 12, 13, 32, 133, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279))), start_at_millis)',
   );
+  late final Index qsosOurCallStart = Index(
+    'qsos_our_call_start',
+    'CREATE INDEX qsos_our_call_start ON qsos (our_call, start_at_millis)',
+  );
   late final Index inboundCapturesDedupeKey = Index(
     'inbound_captures_dedupe_key',
     'CREATE UNIQUE INDEX inbound_captures_dedupe_key ON inbound_captures (dedupe_key)',
@@ -8810,6 +8814,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     qsosOperationCounters,
     qsosSyncedStart,
     qsosTheirCallMatchedStart,
+    qsosOurCallStart,
     inboundCapturesDedupeKey,
     peerEventsOperationSeq,
     peerEventsOperationRecord,

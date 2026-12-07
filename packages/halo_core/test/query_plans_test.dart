@@ -1,13 +1,16 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The two indexes the write path and the sync round lean on, proven by the
-// plans SQLite picks for the REAL queries. Without them the unsynced batch
-// is a scan of the whole log and a sort, three times a sync round, and the
-// live counters read every row of an operation to test `deleted` and `band`
-// after the `(operation, start_at_millis)` index found them. The SQL is
-// captured from the repositories through drift's interceptor, so a query
-// that drifts away from its index fails here, not on an operator's log.
+// The indexes the write path, the sync round, an import and the Logs view
+// lean on, proven by the plans SQLite picks for the REAL queries, and the
+// rule that a contact's query joins its operation without selecting the
+// operation's columns. Without the indexes the unsynced batch is a scan of
+// the whole log and a sort, three times a sync round; the live counters read
+// every row of an operation to test `deleted` and `band` after the
+// `(operation, start_at_millis)` index found them; and a callsign's log is
+// sorted in memory. The SQL is captured from the repositories through
+// drift's interceptor, so a query that drifts away from its index, or picks
+// up the operation's columns again, fails here, not on an operator's log.
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -38,6 +41,7 @@ void main() {
     operationUuid = created.uuid;
     for (var i = 0; i < 3; i++) {
       await qsos.add(operationUuid, {
+        'our': {'call': 'N0CALL'},
         'their': {'call': 'W1AW'},
         'band': '20m',
         'mode': 'SSB',
@@ -64,6 +68,51 @@ void main() {
     expect(plan, contains('USING INDEX qsos_synced_start'));
     expect(plan, isNot(contains('SCAN')));
     expect(plan, isNot(contains('TEMP B-TREE')));
+  });
+
+  test("the Logs view's log for a callsign walks its own index in time order: no scan, no sort", () async {
+    // The sort runs in memory (`SQLITE_TEMP_STORE=2`) and holds every row
+    // of the callsign's log at once.
+    await qsos.watchForOurCalls(['N0CALL']).first;
+
+    final plan = await planOf('our_call');
+    expect(plan, contains('USING INDEX qsos_our_call_start'));
+    expect(plan, isNot(contains('SCAN qsos')));
+    expect(plan, isNot(contains('TEMP B-TREE')));
+  });
+
+  test("the callsign picker scans the log rather than ranging over the callsign index", () async {
+    // A range over nearly every contact, with a lookup for each, is slower
+    // than the scan, and the picker runs again on every write while the
+    // Logs view is open.
+    await qsos.watchDistinctOurCalls().first;
+
+    expect(await planOf('GROUP BY'), isNot(contains('qsos_our_call_start')));
+  });
+
+  test("a contact's reads that join its operation carry none of the operation's columns", () async {
+    // An operation's `local_data` holds its scoring sheet, as large as its
+    // log. Selected beside each contact, it is copied into every row, and a
+    // long log runs SQLite out of memory: "This log could not be read".
+    final anyQso = (await qsos.watchForAnyOurCall().first).qsos.first;
+    await qsos.watchForOurCalls(['N0CALL']).first;
+    await qsos.watchForUuids([anyQso.uuid]).first;
+    await qsos.forOurCall('N0CALL');
+    await qsos.historyForCall('W1AW');
+    await qsos.contactsNearWithHidden([(call: 'W1AW', atMillis: 1000)], window: const Duration(minutes: 5));
+    await qsos.withExternalIds('qrz:n0call', ['1']);
+    await qsos.liveAmong([anyQso.uuid]);
+    await qsos.livePage();
+
+    final joined = [
+      for (final (sql, _) in capture.statements)
+        if (sql.contains('JOIN "operations"')) sql,
+    ];
+    expect(joined, hasLength(9));
+    for (final sql in joined) {
+      expect(sql, isNot(contains('"operations"."data"')));
+      expect(sql, isNot(contains('"operations"."local_data"')));
+    }
   });
 
   test("an import's candidates are a range of the matched-call index for each contact, not a scan of the log", () async {

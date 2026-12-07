@@ -23,6 +23,7 @@ CREATE TRIGGER qsos_external_ids_insert AFTER INSERT ON qsos BEGIN INSERT OR REP
 CREATE TRIGGER qsos_external_ids_update AFTER UPDATE OF data ON qsos BEGIN INSERT OR REPLACE INTO external_ids (service, external_id, qso, record_key) SELECT CASE WHEN instr(t.key, ':') > 0 THEN substr(t.key, 1, instr(t.key, ':') - 1) ELSE t.key END, CAST(json_extract(t.value, '$.id') AS TEXT), NEW.uuid, t.key FROM json_each(CASE WHEN json_valid(NEW.data) THEN NEW.data ELSE '{}' END, '$.transfer') AS t WHERE t.type = 'object' AND json_type(t.value, '$.id') IN ('text', 'integer') AND CAST(json_extract(t.value, '$.id') AS TEXT) <> ''; END
 CREATE INDEX qsos_operation_counters ON qsos (operation, deleted, band, start_at_millis)
 CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)
+CREATE INDEX qsos_our_call_start ON qsos (our_call, start_at_millis)
 CREATE INDEX qsos_synced_start ON qsos (synced, start_at_millis)
 CREATE INDEX qsos_their_call_matched_start ON qsos (upper(trim(their_call, char(9, 10, 11, 12, 13, 32, 133, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279))), start_at_millis)
 CREATE INDEX qsos_their_call_start ON qsos (their_call, start_at_millis)

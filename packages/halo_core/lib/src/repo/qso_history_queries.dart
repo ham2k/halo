@@ -94,7 +94,7 @@ mixin QsoHistoryQueries {
   Future<List<Qso>> historyForCall(String call, {int? limit, HistoryFilter filter = HistoryFilter.none}) async {
     final normalized = call.trim().toUpperCase();
     if (normalized.isEmpty) return const [];
-    final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
+    final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation), useColumns: false)])
       ..where(
         db.qsos.theirCall.equals(normalized) &
             db.qsos.deleted.equals(false) &
@@ -278,7 +278,7 @@ mixin QsoHistoryQueries {
         for (final row in rows) {
           final qso = row.readTable(db.qsos);
           // [_live], read off the row.
-          (!qso.deleted && row.readTableOrNull(db.operations)?.deleted != true ? liveRows : hiddenRows).add(qso);
+          (!qso.deleted && row.read(db.operations.deleted) != true ? liveRows : hiddenRows).add(qso);
         }
         for (final qso in await qsosFromRows(liveRows)) {
           live[qso.uuid] = qso;
@@ -294,10 +294,12 @@ mixin QsoHistoryQueries {
     return (live: live.values.toList(), hidden: hidden.values.toList());
   }
 
-  /// The rows, joined to their operation, of [standing] within [window] of
-  /// each of [contacts], handed to [take] a chunk of ranges at a time. A
-  /// contact inside two lookups' windows comes back from each chunk that
-  /// holds one of them, so [take] keys what it keeps by uuid.
+  /// The rows, with their operation's `deleted` flag, of [standing] within
+  /// [window] of each of [contacts], handed to [take] a chunk of ranges at a
+  /// time. The flag alone: an operation's other columns hold blobs the size
+  /// of its log, copied into every row of it. A contact inside two lookups'
+  /// windows comes back from each chunk that holds one of them, so [take]
+  /// keys what it keeps by uuid.
   Future<void> _scanNear(
     Iterable<({String call, int atMillis})> contacts, {
     required Duration window,
@@ -315,7 +317,8 @@ mixin QsoHistoryQueries {
     const matchedCall = CustomExpression<String>(kTheirCallMatchedSql);
     for (var i = 0; i < ranges.length; i += _rangeChunkSize) {
       final chunk = ranges.sublist(i, math.min(i + _rangeChunkSize, ranges.length));
-      final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
+      final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation), useColumns: false)])
+        ..addColumns([db.operations.deleted])
         ..where(_anyOf([for (final r in chunk) matchedCall.equals(r.call) & db.qsos.startAtMillis.isBetweenValues(r.from, r.to)]) & standing & isContact);
       await take(await query.get());
       onChunk?.call(i + chunk.length, ranges.length);
@@ -341,8 +344,12 @@ mixin QsoHistoryQueries {
     final query = db.selectOnly(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
       ..addColumns([db.qsos.ourCall, count])
       ..where(
-        db.qsos.ourCall.isNotNull() &
-            db.qsos.ourCall.equals('').not() &
+        // The unary `+`, here and in the GROUP BY, keeps SQLite off
+        // `qsos_our_call_start`: a walk of that index over nearly every
+        // contact, with a lookup for each, is slower than the scan, and this
+        // runs again on every write while the view is open. It reads NULL,
+        // not true, for a NULL call, which leaves that out.
+        const CustomExpression<bool>("+qsos.our_call <> ''") &
             db.qsos.deleted.equals(false) &
             // Event markers (start/break/end) carry no real callsign —
             // excluded the same way `historyForCall` excludes them from a
@@ -353,7 +360,7 @@ mixin QsoHistoryQueries {
             isContact &
             (db.operations.deleted.equals(false) | db.operations.uuid.isNull()),
       )
-      ..groupBy([db.qsos.ourCall]);
+      ..groupBy([const CustomExpression<String>('+qsos.our_call')]);
     return query.watch().map((rows) {
       final calls = <String, int>{};
       for (final row in rows) {
@@ -413,7 +420,10 @@ mixin QsoHistoryQueries {
     for (var i = 0; i < wanted.length; i += inClauseChunkSize) {
       final chunk = wanted.sublist(i, math.min(i + inClauseChunkSize, wanted.length));
       final query =
-          db.select(db.qsos).join([innerJoin(x, x.qso.equalsExp(db.qsos.uuid)), leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
+          db.select(db.qsos).join([
+              innerJoin(x, x.qso.equalsExp(db.qsos.uuid)),
+              leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation), useColumns: false),
+            ])
             ..where(
               x.service.equals(recordKey.substring(0, colon)) &
                   x.externalId.isIn(chunk) &
@@ -493,7 +503,7 @@ mixin QsoHistoryQueries {
     final ourCall = normalized == null || normalized.isEmpty
         ? db.qsos.ourCall.isNotNull() & db.qsos.ourCall.equals('').not()
         : db.qsos.ourCall.equals(normalized);
-    final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
+    final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation), useColumns: false)])
       ..where(
         ourCall & (includeDeleted ? const Constant(true) : db.qsos.deleted.equals(false)) & (db.operations.deleted.equals(false) | db.operations.uuid.isNull()),
       )
@@ -506,8 +516,13 @@ mixin QsoHistoryQueries {
   /// [QsoLogRead.unreadable] (see [readQsoLog]): the Logs view shows the
   /// rest of the log and says what it could not show, where failing the
   /// read would leave it with nothing to show at all.
+  ///
+  /// The operation is joined only to leave out a deleted one's contacts,
+  /// and none of its columns are selected: they hold blobs as large as the
+  /// log (`localData['scoring']`), which would be copied into every row and
+  /// run a long log out of memory.
   Stream<QsoLogRead> _watchOurContacts(Expression<bool> ourCall) {
-    final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))])
+    final query = db.select(db.qsos).join([leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation), useColumns: false)])
       ..where(ourCall & db.qsos.deleted.equals(false) & (db.operations.deleted.equals(false) | db.operations.uuid.isNull()))
       ..orderBy([OrderingTerm(expression: db.qsos.startAtMillis)]);
     return query.watch().asyncMap((rows) async {

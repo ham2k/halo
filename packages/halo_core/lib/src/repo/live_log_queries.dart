@@ -22,7 +22,7 @@ mixin LiveLogQueries {
   /// deleted, in no operation or in one that is not deleted. Deleting an
   /// operation leaves its contacts' rows as they were.
   Expression<bool> get _isLive => db.qsos.deleted.equals(false) & (db.operations.deleted.equals(false) | db.operations.uuid.isNull());
-  List<Join<HasResultSet, dynamic>> get _withOperation => [leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation))];
+  List<Join<HasResultSet, dynamic>> get _withOperation => [leftOuterJoin(db.operations, db.operations.uuid.equalsExp(db.qsos.operation), useColumns: false)];
 
   /// The live contacts among [uuids] ([_isLive]). One [changes] names but
   /// this leaves out was deleted, or has left the log with its operation,

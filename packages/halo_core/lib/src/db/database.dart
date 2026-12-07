@@ -100,6 +100,14 @@ const kTheirCallMatchedSql = 'upper(trim(their_call, $_dartWhitespaceSql))';
 // matcher reads it: `their_call` is stored as the contact carried it, so
 // `qsos_their_call_start` misses a contact logged as `k1abc` or `K1ABC `.
 @TableIndex.sql('CREATE INDEX qsos_their_call_matched_start ON qsos ($kTheirCallMatchedSql, start_at_millis)')
+// The Logs view's log for one station callsign (`watchForOurCalls`), and a
+// push of it (`forOurCall`), read in time order off the index. Without it
+// the query scans the whole table and sorts the matches in memory
+// (`SQLITE_TEMP_STORE=2`). The All filter, every callsign at once, is not
+// served by it and still sorts: as many rows as the list the view decodes.
+// The callsign picker (`watchDistinctOurCalls`) is kept off it, as a range
+// over nearly every row with a lookup each is slower than its scan.
+@TableIndex(name: 'qsos_our_call_start', columns: {#ourCall, #startAtMillis})
 class Qsos extends Table {
   TextColumn get uuid => text()();
   TextColumn get operation => text()();
@@ -616,7 +624,7 @@ class HaLoDatabase extends _$HaLoDatabase {
   RecordMaker? Function()? recordMaker;
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
@@ -765,6 +773,9 @@ class HaLoDatabase extends _$HaLoDatabase {
         // Below v23 the table was created above with it.
         if (from >= 23 && from < 26) {
           await m.addColumn(sharedOperations, sharedOperations.pendingSharing);
+        }
+        if (from < 27) {
+          await m.createIndex(qsosOurCallStart);
         }
       });
     },
