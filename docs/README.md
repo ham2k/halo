@@ -28,6 +28,9 @@
   check.**
 - [design/telemetry.md](design/telemetry.md) — event tracking, its consent
   gate, and the event vocabulary.
+- [design/themes.md](design/themes.md) — **RFC (draft):** color themes: the
+  three tiers of tokens, themes and per-scope overrides, and what extensions
+  get. Open questions at the end.
 - [design/contests.md](design/contests.md) — **RFC (draft):** the core
   infrastructure needed to port app-polo's contest extensions, and the porting
   sequence. Open questions at the end need decisions before M0 starts.

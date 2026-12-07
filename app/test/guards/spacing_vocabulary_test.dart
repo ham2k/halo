@@ -17,6 +17,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'source_scan.dart';
+
 /// Values that are geometry rather than spacing, and so deliberately stay
 /// literal. Keyed by the file that may use them: a map camera's fit-bounds
 /// inset has no business tracking a UI spacing rung, and a density pass that
@@ -49,44 +51,6 @@ List<File> _uiSources() {
     }
   }
   return [for (final root in roots) ...root.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart') && !f.path.endsWith('.g.dart'))];
-}
-
-/// The source with comments and string literals blanked out, so a number
-/// inside either can't read as code. Keeps every offset, so line numbers in
-/// the report still point at the real line.
-String _blankNonCode(String source) {
-  final out = source.split('');
-  var i = 0;
-  while (i < out.length) {
-    if (source.startsWith('//', i)) {
-      while (i < out.length && out[i] != '\n') {
-        out[i] = ' ';
-        i++;
-      }
-    } else if (source.startsWith('/*', i)) {
-      final end = source.indexOf('*/', i + 2);
-      final stop = end == -1 ? out.length : end + 2;
-      for (var j = i; j < stop; j++) {
-        if (out[j] != '\n') out[j] = ' ';
-      }
-      i = stop;
-    } else if (out[i] == "'" || out[i] == '"') {
-      final quote = out[i];
-      i++;
-      while (i < out.length && out[i] != quote) {
-        if (out[i] == r'\') {
-          out[i] = ' ';
-          i++;
-        }
-        if (i < out.length && out[i] != '\n') out[i] = ' ';
-        i++;
-      }
-      i++;
-    } else {
-      i++;
-    }
-  }
-  return out.join();
 }
 
 /// The top-level comma-separated arguments of the call whose `(` is at
@@ -147,7 +111,7 @@ void main() {
 
     for (final file in _uiSources()) {
       final raw = file.readAsStringSync();
-      final source = _blankNonCode(raw);
+      final source = blankNonCode(raw);
       final allowed = _allowed.entries.firstWhere((e) => file.path.replaceAll(r'\', '/').endsWith(e.key), orElse: () => const MapEntry('', <double>{})).value;
 
       int lineOf(int offset) => '\n'.allMatches(raw.substring(0, offset)).length + 1;

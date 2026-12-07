@@ -56,7 +56,7 @@ mixin _Elements on State<FormRenderer> {
     final isSection = el['style'] == 'section';
     // Text on the surface, not a fill — HaLoColors.onSurfaceAccent, not
     // colorScheme.primary directly.
-    final onSurfaceAccent = (theme.extension<HaLoColors>() ?? HaLoColors.light).onSurfaceAccent;
+    final onSurfaceAccent = HaLoColors.fromTheme(theme).onSurfaceAccent;
     final subtitleWidget = _headerSubtitle(el, theme);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +81,7 @@ mixin _Elements on State<FormRenderer> {
       return const Divider();
     }
     final devModeColor = _devModeColor(el);
-    final onSurfaceAccent = (theme.extension<HaLoColors>() ?? HaLoColors.light).onSurfaceAccent;
+    final onSurfaceAccent = HaLoColors.fromTheme(theme).onSurfaceAccent;
     return Padding(
       padding: _rowContentPadding,
       child: Row(
@@ -293,7 +293,7 @@ mixin _Elements on State<FormRenderer> {
       contentPadding: _rowContentPadding,
       leading: Icon(
         unavailable ? MdiIcons.keyRemove : (connected ? MdiIcons.checkCircle : MdiIcons.radioboxBlank),
-        color: devModeColor ?? (connected ? (theme.extension<HaLoColors>() ?? HaLoColors.light).onSurfaceAccent : theme.colorScheme.onSurfaceVariant),
+        color: devModeColor ?? (connected ? HaLoColors.fromTheme(theme).onSurfaceAccent : theme.colorScheme.onSurfaceVariant),
       ),
       title: Text(label, style: devModeColor == null ? null : TextStyle(color: devModeColor)),
       subtitle: Text(

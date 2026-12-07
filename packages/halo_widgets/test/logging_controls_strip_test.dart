@@ -1031,6 +1031,36 @@ void main() {
       expect(find.byWidgetPredicate((w) => w is Material && w.color == const Color(0xFFFFDCC6)), findsOneWidget);
     });
 
+    // The editing accent is a copy of the ambient theme. A copy that names its
+    // extensions from scratch drops the resolved tokens, and everything under
+    // the panel then reads the built-in theme instead: unseen for as long as
+    // the built-in theme is the only one there is.
+    testWidgets('the panel keeps the theme\'s tokens while a logged contact is edited', (tester) async {
+      final existing = await qsos.add(operation.uuid, {
+        'their': {'call': 'W1AW'},
+        'band': '20m',
+        'mode': 'SSB',
+      });
+      final theme = buildHaLoTheme(Brightness.light);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: LoggingControls(
+              log: baseLog(),
+              radio: baseRadio(),
+              session: LoggingSession(editingQso: existing),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final inPanel = Theme.of(tester.element(find.byType(ChoiceChip).first));
+      expect(inPanel.extension<HaLoColors>()!.tertiaryLight, HaLoColors.light.secondaryLight, reason: 'the editing accent is in force');
+      expect(inPanel.extension<HaloTokens>(), same(theme.extension<HaloTokens>()));
+    });
+
     // A pill that looks exactly like every other one is how a contact gets
     // logged with no band at all. The open chip is a darker red than the
     // shut one, so the alert can't be mistaken for the chip being expanded.

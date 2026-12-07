@@ -71,6 +71,7 @@ export 'src/status_bar.dart';
 export 'src/tab_chrome.dart';
 export 'src/text_formatters.dart';
 export 'src/theme.dart';
+export 'src/theme_tokens.dart';
 export 'src/timed_undo_slot.dart';
 export 'src/ui_scale.dart';
 export 'src/wall_clock.dart';

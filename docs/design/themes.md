@@ -1,0 +1,539 @@
+# Themes (RFC)
+
+**Status:** draft. The token vocabulary (§2–§5) is settled; the questions in
+§12 are open. Built so far: the token table, holding the tokens the app theme
+itself reads, with the values the app paints today; the resolver for literals,
+references and per-mode values; and the guard (§1). Where the table's value
+for a token differs from this page's, the table says so beside the entry.
+Everything else on this page is design: §7's manipulations, §8, and in §9 all
+but the table, `HaloTokens` and the resolver. The resolver refuses a whole
+theme on a reference cycle or an undefined reference, which is right for the
+built-in table; keeping a token's built-in value instead (§7) comes with
+theme documents.
+
+A theme names every color the app paints with. The operator picks one, an
+extension can offer more, and any view, layout or panel can swap the theme or
+adjust it. Colors come first; fonts, borders, spacing and backgrounds join as
+further groups of the same documents (§11).
+
+Related: [user-interface.md](user-interface.md) (pinned surfaces, wording),
+[layouts.md](layouts.md) (pane and view options, layout files),
+[settings.md](settings.md) (levels), [panel-scenes.md](panel-scenes.md) and
+[../extensions/scenes.md](../extensions/scenes.md) (what a panel is told).
+
+## 1. Three tiers
+
+A color reaches the screen through three tiers of named **tokens**.
+
+| Tier | Answers | Example |
+|---|---|---|
+| **Theme colors** | What colors does this theme have? | `primary`, `tertiaryPale`, `surface` |
+| **Semantic colors** | What does this color mean? | `danger`, `veryImportant`, `band.20m`, `seriesA` |
+| **Functional tokens** | What paints this place? | `header.background`, `logging.new.chip` |
+
+A functional token is defined by pointing at a theme or semantic color, and a
+semantic color may point at a theme color. Code reads functional and semantic
+tokens; a theme author mostly sets theme colors and lets the rest follow. Any
+token at any tier can also be given an explicit color.
+
+**Code never names a color literal.** A `Color(0x…)`, a `Colors.*` or a
+hand-written light/dark branch is a color no theme can reach. A guard test
+(`app/test/guards/color_literals_test.dart`) counts them per file and lets no
+count rise: the files that hold some today are listed with a ceiling that only
+comes down, and the surfaces §6 exempts are the entries that stay.
+
+## 2. Theme colors
+
+Three hues, `primary`, `secondary` and `tertiary`, each in seven **steps**:
+
+| Step | Is |
+|---|---|
+| `…Pale` | The hue as a faint tint: a ground that text sits on |
+| `…Lighter` | Two steps toward white |
+| `…Light` | One step toward white |
+| *(base)* | The hue itself |
+| `…Bright` | The hue made vivid: it stands out on the base and on a surface alike |
+| `…Dark` | One step toward black |
+| `…Darker` | Two steps toward black |
+
+**The steps are absolute.** `tertiaryLight` is lighter than `tertiary` in both
+modes. Where the UI needs "the quieter fill", which is a lighter color in
+light mode and a darker one in dark, that is a functional token picking a
+different step per mode (§5), never a step whose meaning flips.
+
+Each hue has an `on…` ink (`onPrimary`) for text on the base. Text on any other
+step is the functional token's business.
+
+A theme that gives only a base gets its six steps derived from it. The built-in
+theme sets them all:
+
+| Step | `primary` | `secondary` | `tertiary` |
+|---|---|---|---|
+| `Pale` | `#BCE9FF` | `#D2E3FC` | `#FFDCC6` |
+| `Lighter` | derived | derived | `#E6AB73` |
+| `Light` | `#6FC7E0` | `#5B9EDE` | `#D9904C` |
+| base | `#006783` | `#005FAF` | `#964900` |
+| `Bright` | `#00B4E6` | derived | derived |
+| `Dark` | derived | `#3E6096` | `#8C4F20` |
+| `Darker` | `#003049` | `#244462` | `#5D3918` |
+| `on…` | `#F0F0F0` | `#F0F0F0` | `#F0F0F0` |
+
+Material's `…Container` roles are not part of this vocabulary:
+`tertiaryContainer` is `tertiaryPale` in light mode and `tertiaryDark` in dark.
+The app fills Flutter's own `ColorScheme` from the tokens (§5, Stock widgets),
+so stock widgets keep working.
+
+**Neutrals** differ by mode by nature:
+
+| Token | Light | Dark | Is |
+|---|---|---|---|
+| `surface` | `#FBFCFE` | `#191C1E` | Every content ground |
+| `surfaceBright` | `#FFFFFF` | `#212426` | One step toward the light |
+| `surfaceDim` | `#F7F8FA` | `#1E2224` | One step off, under a list |
+| `surfaceContainer` | `#DCE4E9` | `#40484C` | The band: a header, a footer, the rail |
+| `onSurface` | `#191C1E` | `#E1E3E5` | Body text |
+| `onSurfaceVariant` | `#40484C` | `#C0C8CD` | Secondary text |
+| `outline` | `#70787D` | `#8A9296` | Borders, faint text |
+| `outlineVariant` | `#DCE6E8` | `#283034` | Dividers |
+| `shadow` | `#4D000000` | `#4D000000` | Drop shadows |
+| `scrim` | `#8A000000` | `#4DFFFFFF` | Behind a modal; dark mode takes a light veil |
+
+The neutral names are Material's because extensions already receive them
+(`environment.colors`).
+
+## 3. Semantic colors
+
+### Status
+
+`positive`, `warning`, `danger`, `severe` and `neutral`, each in the same
+seven steps. `danger` is the one red: it replaces both `error` and `alert`.
+
+| Step | `positive` | `warning` | `danger` |
+|---|---|---|---|
+| `Pale` | derived | derived | `#FFDAD6` |
+| `Lighter` | derived | derived | `#FFB4AB` |
+| `Light` | `#81C784` | `#FFD54F` | `#F79797` |
+| base | `#2E9E4F` light, `#4E9A51` dark | `#C08316` | `#D04A34` |
+| `Bright` | `#1AA01A` light, `#3CF03C` dark | `#FFC107` | `#FF1A1A` |
+| `Dark` | `#2E7D32` | `#9A7B00` | `#B3261E` |
+| `Darker` | `#005000` | `#553F00` | `#900000` |
+
+`severe` is `#8B5CC7` and `neutral` is `#666666`; their steps are derived.
+`onDanger` (`#FFFFFF`) is the ink on a `danger` fill.
+
+### Attention
+
+What a spot, a suggested call or a chased reference says about itself. The
+Spots panel, the suggested-call line and band-map panels all read these.
+
+| Token | Light | Dark | Means |
+|---|---|---|---|
+| `veryImportant` | `positiveBright` | `positiveBright` | Something new (band, mode, reference, day), or more than one new multiplier |
+| `important` | `positiveDarker` | `positive` | One new multiplier, or a reference worked but not confirmed |
+| `unexpected` | `dangerBright` | `dangerLight` | A sideband wrong for the band, a duplicate |
+| `self` | `tertiary` | `tertiaryLight` | The operator's own spot |
+| `worked` | `onSurface` at 60% | same | Already worked |
+
+Both levels are green and both are drawn bold. They sit 2.8:1 apart in light
+mode and 2.3:1 in dark. Telling the two levels of multiplier apart needs the
+scorer's verdict to carry a multiplier count; it says only `newMult` today.
+
+### Series
+
+`seriesA` to `seriesD` tell apart things of one kind: radio A and radio B,
+lines on a chart. Each has an `on…` ink and a `…Text` form that reads on the
+surface.
+
+| Token | Light | Dark | |
+|---|---|---|---|
+| `seriesA` | `#6B4BC8` | `#A08CF0` | Purple |
+| `seriesB` | `#FF9A00` | `#FFB000` | Orange |
+| `seriesC` | `#D6336C` | `#F783AC` | Pink |
+| `seriesD` | `#546E7A` | `#90A4AE` | Slate |
+
+### Bands
+
+`band.<name>` for every band the app knows (`extendedBands`), and
+`band.other` for anything else. One set of values serves both modes: on a map
+the marker's outline carries the contrast. `bandText.<name>` is the same color
+moved toward black or white until it reads as text (4.5:1) on the surface.
+
+The eleven colors from 160m to 6m are a sequence, purple to red, and the
+sequence repeats: once more from 5m to 13cm, and a third time above that. A
+repeat is exact, so 2m is 60m's blue. Where a run has fewer bands than the
+sequence has colors, the skipped ones are chosen to keep the busiest bands of
+the run far apart.
+
+| Band | Color | |
+|---|---|---|
+| `2190m` | `#51015C` | 160m's purple, darker as the band gets longer |
+| `630m` | `#70017E` | 160m's purple, darker as the band gets longer |
+| `560m` | `#9002A3` | 160m's purple, darker as the band gets longer |
+| `160m` | `#B402CC` |  |
+| `80m` | `#6E20F5` |  |
+| `60m` | `#1E3DEB` |  |
+| `40m` | `#1686F0` |  |
+| `30m` | `#15C2BC` |  |
+| `20m` | `#49C215` |  |
+| `17m` | `#B9D624` |  |
+| `15m` | `#F2F211` |  |
+| `12m` | `#E69119` |  |
+| `11m` | `#E67919` | Halfway between 12m and 10m |
+| `10m` | `#E66119` |  |
+| `6m` | `#EB1018` | Red closes the first run |
+
+| VHF and UHF | Color | Same as |
+|---|---|---|
+| `5m` | `#B402CC` | 160m |
+| `4m` | `#6E20F5` | 80m |
+| `2m` | `#1E3DEB` | 60m |
+| `1.25m` | `#15C2BC` | 30m |
+| `70cm` | `#49C215` | 20m |
+| `33cm` | `#F2F211` | 15m |
+| `23cm` | `#E69119` | 12m |
+| `13cm` | `#EB1018` | 6m |
+
+| Above UHF | Color | Same as |
+|---|---|---|
+| `9cm` | `#B402CC` | 160m |
+| `6cm` | `#6E20F5` | 80m |
+| `3cm` | `#1E3DEB` | 60m |
+| `1.25cm` | `#1686F0` | 40m |
+| `6mm` | `#15C2BC` | 30m |
+| `4mm` | `#49C215` | 20m |
+| `2.5mm` | `#B9D624` | 17m |
+| `2mm` | `#F2F211` | 15m |
+| `1mm` | `#E69119` | 12m |
+| `submm` | `#EB1018` | 6m |
+
+`band.other` is `#808080`, a grey that shows on a light ground and a dark one.
+
+### Others
+
+| Token | Light | Dark | Is |
+|---|---|---|---|
+| `link` | `secondary` | `secondaryLight` | A link |
+| `notice`, `onNotice` | `#FCF4A7`, `#15140A` | same | The post-it and its ink |
+| `devMode` | `#DB7204` | `#F7A145` | A developer-only setting |
+
+## 4. Naming functional tokens
+
+`place.part`, or `place.state.part` where a place has states. The part words
+are `background`, `text` and `border` throughout; `text` covers icons. A token
+that is the whole of its place has no part (`accent`, `divider`).
+
+## 5. Functional tokens
+
+Each row gives the definition for light mode, and for dark where it differs.
+
+### Chrome
+
+| Token | Light | Dark | Paints |
+|---|---|---|---|
+| `header.background` | `primary` | | App bar, pane headers, tab strips |
+| `header.text` | `onPrimary` | | Titles and icons on it |
+| `tab.background` | `header.background` | | An unselected tab |
+| `tab.text` | `header.text` at 70% | | Its label |
+| `tab.selectedBackground` | `header.background` | | The selected tab |
+| `tab.selectedText` | `header.text` | | Its label |
+| `tab.indicator` | `primaryPale` | | The line under the selected tab |
+| `statusBar.background` | `header.background` | | |
+| `statusBar.text` | `header.text` | | |
+| `statusBar.warning` | `warningLight` | | Engine headroom low |
+| `statusBar.critical` | `dangerLighter` | | Engine headroom critical |
+| `rail.background` | `surfaceContainer` | | Navigation rail |
+| `rail.icon` | `onSurfaceVariant` | | |
+| `rail.selected` | `primary` | `primaryLight` | The selected destination |
+| `splitter.background` | `header.background` | | The bar between panes |
+| `splitter.grip` | `header.text` | | Its grip line |
+
+`rail.selected` is not `accent`: a destination is a large solid glyph with a
+bold label on the band color, where the accent reads 3.9:1, below the
+unselected destinations around it.
+
+### Content
+
+| Token | Light | Dark | Paints |
+|---|---|---|---|
+| `background` | `surface` | | Any content ground |
+| `text` | `onSurface` | | |
+| `textMuted` | `onSurfaceVariant` | | |
+| `textFaint` | `outline` | | |
+| `border` | `outline` | | |
+| `divider` | `outlineVariant` | | |
+| `accent` | `primary` | `primaryBright` | Section titles, text buttons, the cursor, focus, progress |
+| `selection` | `accent` at 14% | | The wash under a selected row or command |
+| `button.background` | `primary` | | A filled button |
+| `button.text` | `onPrimary` | | |
+| `button.action` | `primaryBright` | | A standout action: New Operation, a sheet's OK |
+| `field.label` | `textMuted` | | |
+| `field.focused` | `accent` | | A focused field's label, border and cursor |
+| `field.error` | `dangerBright` | `dangerLight` | |
+
+`primary` is a fill in this app and never ink on a surface: on the dark surface
+it reads 2.67:1. `accent` is what reads against the surface.
+
+### Lists
+
+| Token | Light | Dark | Paints |
+|---|---|---|---|
+| `list.background` | `surfaceDim` | | Under the rows |
+| `list.row` | `surface` | | |
+| `list.rowSelected` | `secondaryPale` | `secondaryDark` | |
+| `list.rowSelectedText` | `secondaryDarker`, darkened | `secondaryPale` | |
+| `list.rowSelectedBorder` | `secondary` | `secondaryLight` | 3px above and below |
+| `list.header.background` | `surfaceContainer` | | Column and group headers |
+| `list.header.text` | `textMuted` | | |
+| `list.header.border` | `outline` | | 3px under the header |
+| `list.eventRow` | `primary` at 14% on `surface` | at 22% | A break or event in the log |
+| `list.noteRow` | `notice` at 85% on `surface` | at 65% | An annotation row |
+
+### Dialogs and sheets
+
+| Token | Light | Dark | Paints |
+|---|---|---|---|
+| `dialog.background` | `surface` | | |
+| `dialog.header` | `surfaceContainer` | | Also a Modal Pane's header |
+| `dialog.headerText` | `text` | | |
+| `dialog.secondaryHeader` | `surface` and `dialog.header`, mixed 50% | | A category heading inside |
+| `dialog.footer` | `dialog.header` | | |
+| `dialog.barrier` | `scrim` | | |
+| `sheet.background` | `surfaceDim` | | A list sheet |
+| `sheet.row` | `surfaceBright` | | |
+
+### Logging area
+
+| Token | Light | Dark | Paints |
+|---|---|---|---|
+| `logging.new.background` | `tertiaryPale` | `tertiaryDark` | The area while logging a new QSO |
+| `logging.new.text` | `tertiaryDarker`, darkened | `tertiaryPale` | |
+| `logging.new.accent` | `tertiary` | `tertiaryLight` | The focused field's border, a selected chip |
+| `logging.new.chip` | `tertiaryLighter` | `tertiaryDarker` | Secondary-control chips |
+| `logging.edit.background` | `secondaryPale` | `secondaryDark` | The area while editing an existing QSO |
+| `logging.edit.text` | `secondaryDarker`, darkened | `secondaryPale` | |
+| `logging.edit.accent` | `secondary` | `secondaryLight` | |
+| `logging.edit.chip` | `secondaryLight` | `secondaryDarker` | |
+| `logging.field.background` | `surface` | | A field, in either state |
+
+### Spots, notices, layout editing
+
+| Token | Light | Dark | Paints |
+|---|---|---|---|
+| `spots.current` | `surface` and `logging.new.background`, mixed 50% | | The row of the QSO being logged |
+| `spots.currentEditing` | `surface` and `logging.edit.background`, mixed 50% | | |
+| `spots.boost` | `primary` at 14% | | A row an assistant boosted |
+| `fyi.alert` | `dangerBright` | | |
+| `fyi.warning` | `warningDark` | `warningBright` | |
+| `fyi.operational` | `tertiary` | `tertiaryLight` | |
+| `edit.frame` | `primaryBright` | | Pane outlines while editing a layout |
+| `edit.selectedTab` | `primaryDarker` | | |
+| `edit.scrim` | `#80808080` | | |
+
+### Stock widgets
+
+`material.<role>` is what Flutter's own widgets paint with: the `ColorScheme`
+roles whose meaning is not a theme color's. Material's `secondary` is the
+lighter step in dark mode, which no theme color is. App code reads the tokens
+above, not these; they exist so a theme reaches a stock widget too.
+
+| Token | Light | Dark |
+|---|---|---|
+| `material.primary`, `material.onPrimary` | `primary`, `onPrimary` | |
+| `material.primaryContainer` | `primaryPale` | `primary` |
+| `material.onPrimaryContainer` | `#001F29` | `primaryPale` |
+| `material.secondary` | `secondary` | `secondaryLight` |
+| `material.onSecondary` | `onSecondary` | `#002B4C` |
+| `material.secondaryContainer` | `secondaryPale` | `secondaryDark` |
+| `material.onSecondaryContainer` | `#001C3A` | `#D4E3FF` |
+| `material.tertiary` | `tertiary` | `tertiaryLight` |
+| `material.onTertiary` | `onTertiary` | `#4C2700` |
+| `material.tertiaryContainer` | `tertiaryPale` | `tertiaryDark` |
+| `material.onTertiaryContainer` | `#311300` | `tertiaryPale` |
+| `material.error` | `dangerBright` | `dangerLight` |
+| `material.onError` | `onDanger` | `#680003` |
+| `material.errorContainer` | `dangerPale` | `material.error` |
+| `material.onErrorContainer` | `#410002` | `material.onError` |
+
+Of the neutrals (§2), `surface`, `onSurface`, `onSurfaceVariant`, `outline`
+and `outlineVariant` fill the roles of the same name, and `surfaceContainer`
+fills `surfaceContainerHighest`. `surfaceBright`, `surfaceDim`, `scrim` and
+`shadow` are read by the app only: the roles of those names, like every role
+this list lacks, keep the value Flutter derives for them.
+
+`surfaceContainer` is to fill the role of its own name too. It does not yet,
+so that role is still `surface`, and that is what an extension panel naming
+`surfaceContainer` paints. Filling it changes those panels, so it lands with
+the first slice that changes what the operator sees (§11).
+
+## 6. What a theme does not reach
+
+**Panels with a face of their own.** Maps, the waterfall, the rotator, the
+LCD clock and radio faces paint with colors that belong to the thing drawn, not
+to the app. Each offers named **styles** (a map's `color`, `gray`, `muted`,
+`contrast`, `teal`; a waterfall's `classic`, `heat`, `gray`), and may offer one
+more, `theme`, built from the tokens: a waterfall running `surface` to
+`primary` to `primaryBright`.
+
+**Pinned surfaces.** The onboarding, release and tester overlays, the splash,
+the logo and the map callout keep the built-in light theme under any selection
+([user-interface.md](user-interface.md)).
+
+**Brand colors an extension names.** A manifest's `accentColor`, an activity's
+or a chasing program's `color` are that program's own, the same in every theme.
+
+## 7. Values
+
+A token's value is one of:
+
+| Form | Meaning |
+|---|---|
+| `"#RRGGBB"`, `"#AARRGGBB"` | A literal, in the notation extensions already use |
+| `"tertiaryPale"` | Another token's value |
+| `{ from, mix, lighten, darken, saturate, desaturate, alpha }` | A manipulation of `from`, a literal or a token |
+| `{ light: …, dark: … }` | A different value per mode, each any of the forms above |
+
+Operations apply in the order listed, so key order in a file never matters.
+`mix: [value, amount]` blends toward another color. In an override, `from`
+defaults to the inherited value of the token being set, so
+`{ "darken": 0.1 }` reads "this, a little darker".
+
+A reference cycle is an error and the token keeps its built-in value.
+
+## 8. Themes and overrides
+
+A **theme** gives values to tokens for one or both modes. It `extends` another
+theme, and the built-in `ham2k` theme defines every token, so every theme is
+complete.
+
+```yaml
+ham2k-theme: 1
+key: night-ops
+name: Night Ops
+extends: ham2k
+modes: [dark]
+dark:
+  surface: "#0A0000"
+  onSurface: "#FF6B5E"
+  primary: { from: surface, lighten: 0.08 }
+  band.20m: "#7BE04A"
+```
+
+An **override** is a partial theme attached to a scope. It can name a
+different `theme`, force a `mode`, set tokens under `colors`, or `adjust`
+tokens in bulk by name or by prefix (`"band.*"`, `"*"`).
+
+Scopes, outermost first: the app, a view, a layout, a kind of panel, one
+placement of a panel. Resolving a scope:
+
+1. Collect the overrides from the app down to the scope.
+2. The innermost one naming a `theme` picks the theme and restarts the chain
+   there: a whole new theme replaces what was above it.
+3. The innermost one naming a `mode` picks the mode; without one, the app's.
+4. Start from that theme and mode and apply each remaining override in order.
+
+The result depends on nothing but the theme, the mode and the chain, and is
+cached by them: a scope gets the identical `ThemeData` on every rebuild.
+Without that, each rebuild starts a theme animation that flickers the header's
+icons.
+
+```json
+{
+  "ham2k-theme-overrides": 1,
+  "app": { "colors": { "veryImportant": "#00C853" } },
+  "views": { "logs": { "theme": "ham2k", "mode": "light" } },
+  "layouts": { "operation/Contest": { "adjust": { "*": { "darken": 0.1 } } } },
+  "panels": {
+    "spots": { "mode": "dark", "colors": { "background": { "darken": 0.3 } } },
+    "clock#2": { "colors": { "accent": "#FF3B30" } }
+  }
+}
+```
+
+The selected theme is the setting `general.theme`, beside `general.themeMode`;
+the overrides document is `general.themeOverrides`. A pane's own Theme Mode
+option ([layouts.md](layouts.md)) is the innermost `mode` of its placement.
+
+## 9. In the widget tree
+
+- One **token table**: name, tier, description and built-in definition. The
+  typed accessors, the file validator, this page's tables and what extensions
+  are told all come from it, and a guard fails when this page and the table
+  disagree. Today it is `ham2kThemeTokens`, in
+  `packages/halo_core/lib/src/theme`: name and built-in definition only, with
+  no guard against this page yet.
+- **`HaloTokens`** is the resolved theme in the widget tree, a `ThemeExtension`
+  beside the `ColorScheme` and `HaLoColors` it fills:
+  `HaloTokens.of(context)['sheet.row']`. A guard checks every name written at
+  such a read against the table.
+- The **resolver** is plain Dart with no Flutter import, colors as ARGB
+  integers, so a command-line tool checks a theme with the code that draws it.
+  The packer an extension author runs is a Node script and cannot run it: it
+  needs a validator of its own, held to the same fixtures.
+- `buildHaLoTheme` takes a resolved theme; `buildHaLoTheme(Brightness)` is the
+  built-in theme.
+- A **`ThemeScope`** widget names a scope, extends the ambient chain and wraps
+  its child in the resolved `Theme`: at the app root, around each view with its
+  header, and around each pane's body.
+- The selected theme's resolved values are cached in settings, so the first
+  frame is right before the extension runtime starts. A theme whose extension
+  is gone keeps drawing from that cache and says so.
+- The map script takes resolved colors instead of a dark flag, and HTML panels
+  get the tokens as CSS variables with the app's `color-scheme`.
+
+## 10. Extensions
+
+New surface, in the open API level:
+
+- A **`themes`** hook category: `getThemes()` returns theme documents, called
+  on activation and cached, as `keyerSets` is. A theme's id is
+  `ext:<hook key>:<theme key>`; it is read-only, and the operator duplicates it
+  to change it.
+- **`environment.colors`** carries every token, with the theme's key. A token
+  name is accepted wherever an extension color is, through the one parser
+  (`parseExtensionColor`). `host.theme.get()` serves hooks that are not panels.
+- **`host.themes.override({ key, scope, patch })`** and
+  **`host.themes.clear(key)`**, behind a `requiresThemeControl` grant. An
+  assistant's layers sit on the operator's at the same scope, are named on the
+  status bar and are not stored: an assistant states them again when called
+  with `open`.
+- A scorer's verdict carries how many multipliers a candidate is worth (§3).
+
+## 11. Getting there
+
+| # | Lands | The operator sees |
+|---|---|---|
+| 1 | The token table, the literals moved onto it in slices, the guard | Nothing, apart from near-duplicates merged |
+| 2 | Theme documents, the resolver, `general.theme`, a picker, theme files, the startup cache | A theme picker, behind an experiment |
+| 3 | The overrides document and `ThemeScope` at every scope; pane Theme Mode folded in | Overrides, behind the same experiment |
+| 4 | The `themes` hook, the full environment, CSS variables, `host.themes` | Extension themes, assistant control |
+| 5 | Fonts, borders, spacing, backgrounds as more token groups | |
+| 6 | Overrides edited in the pane and view options, and carried by layout files | |
+
+Slices of 1, in order: status and attention; chrome and content; lists and
+dialogs; the logging area; what is left. The three catalog panels that copy
+the Spots panel's colors by hand (band scope, band map, partial calls) move to
+the tokens with the attention slice.
+
+## 12. Open questions
+
+1. **Theme files.** `.h2kthm`, read as YAML like `.h2klyt` and `.h2kkey`, which
+   takes a JSON file as it is?
+2. **Editing the overrides document.** Import and export, plus a text editor
+   in Settings that applies as it is typed?
+3. **A dialog opened from a themed pane** takes the pane's theme, or the app's
+   as today?
+4. **A pane's tab header** follows the layout's theme, since a tab strip is
+   shared by several panes, or the pane's?
+5. **A layout is selected** by its name, which the operator sees and can
+   change, or by its id?
+6. **The status steps' values.** Each step in §3 keeps one of several
+   near-duplicates the app has today; the rest move to it, a small visible
+   change each.
+7. **Deriving the steps** of a hue from its base: the color space and the
+   size of each step.
+8. **The experiment's name.**
+9. **`secondary` for extensions.** `environment.colors` hands a panel
+   `ColorScheme` roles, and `secondary` there is the lighter step in dark
+   mode (`material.secondary`), where the token `secondary` is the base in
+   both. Before the environment is fed from tokens (§10), the name has to
+   mean one color.

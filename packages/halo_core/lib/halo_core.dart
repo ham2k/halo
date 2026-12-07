@@ -81,6 +81,8 @@ export 'src/sync/sync_types.dart';
 export 'src/hook_names.dart';
 export 'src/sync/sync_progress.dart' show SyncProgress;
 export 'src/text_search.dart';
+export 'src/theme/ham2k_theme.dart';
+export 'src/theme/theme_values.dart';
 export 'src/uuid.dart';
 export 'src/wsjtx/wsjtx_messages.dart';
 export 'src/wsjtx/wsjtx_qso_logged.dart';

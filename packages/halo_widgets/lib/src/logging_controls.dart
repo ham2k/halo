@@ -1187,7 +1187,9 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
               tertiaryContainer: theme.colorScheme.secondaryContainer,
               onTertiaryContainer: theme.colorScheme.onSecondaryContainer,
             ),
-            extensions: [accentPoloColors],
+            // Every extension the theme carries, with the colors swapped: naming
+            // the list from scratch drops the rest, HaloTokens among them.
+            extensions: [...theme.extensions.values, accentPoloColors],
           )
         : theme;
 

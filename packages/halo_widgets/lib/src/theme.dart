@@ -35,6 +35,7 @@ import 'layout.dart';
 import 'mdi_icons.g.dart';
 import 'platform_chrome.dart';
 import 'spacing.dart';
+import 'theme_tokens.dart';
 
 const _tabularFigures = [FontFeature.tabularFigures()];
 
@@ -60,8 +61,8 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
   /// Unselected-chip fill for the secondary control row, matching
   /// app-polo's `LoggerChip` (`${themeColor}Light`, computed there as
   /// `Color(tertiary).lighten(1.3).desaturate(0.3)` in light mode / `.darken
-  /// (0.6).desaturate(0.1)` in dark mode — hex values below were computed
-  /// with that exact formula, not eyeballed).
+  /// (0.6).desaturate(0.1)` in dark mode — the values, held by the token
+  /// `logging.new.chip`, were computed with that exact formula, not eyeballed).
   final Color tertiaryLight;
 
   /// Same idea as [tertiaryLight] but derived from `secondary` — used when
@@ -159,56 +160,35 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
 
   Color bandColor(String? band) => bands[band] ?? bands['other']!;
 
-  static const light = HaLoColors(
-    important: Color(0xFF1AA01A),
-    notice: Color(0xFFFCF4A7),
-    onNotice: Color(0xFF15140A),
-    tertiaryLight: Color(0xFFE6AB73),
-    secondaryLight: Color(0xFF69A9DF),
-    devMode: Color(0xFFDB7204),
-    tabIndicator: _tabIndicatorBlue,
-    onSurfaceAccent: Color(0xFF006783), // = colorScheme.primary; already reads fine here
-    spotMultiplier: Color(0xFFC2500F), // 10m's hue, darkened to 4.6:1 on the light surface
-    listBackground: Color(0xFFF7F8FA), // a hair cooler and darker than surface (#FBFCFE)
-    alert: Color(0xFFFF1A1A), // = colorScheme.error
-    onAlert: Color(0xFFFFFFFF),
-    bands: _bandColors,
-  );
+  /// The built-in theme's colors, one instance per mode.
+  static final light = HaLoColors.fromTokens(HaloTokens.light);
+  static final dark = HaLoColors.fromTokens(HaloTokens.dark);
 
-  static const dark = HaLoColors(
-    important: Color(0xFF1AC81A),
-    notice: Color(0xFFFCF4A7),
-    onNotice: Color(0xFF15140A),
-    tertiaryLight: Color(0xFF5D3918),
-    secondaryLight: Color(0xFF244462),
-    devMode: Color(0xFFF7A145),
-    tabIndicator: _tabIndicatorBlue,
-    onSurfaceAccent: Color(0xFF00A8D6), // same hue/saturation as primary, lightened
-    spotMultiplier: Color(0xFFFF8A4C), // 10m's hue, lightened to 7.3:1 on the dark surface
-    listBackground: Color(0xFF1E2224), // the same one-step-off-surface relationship, inverted
-    alert: Color(0xFFFF1A1A), // light's red, where colorScheme.error is a pale pink; 4.4:1 on the dark surface
-    onAlert: Color(0xFFFFFFFF),
-    bands: _bandColors,
-  );
-
-  static const _tabIndicatorBlue = Color(0xFFBCE9FF);
-
-  static const Map<String, Color> _bandColors = {
-    '160m': Color(0xFFB402CC),
-    '80m': Color(0xFF6E20F5),
-    '60m': Color(0xFF1E3DEB),
-    '40m': Color(0xFF1686F0),
-    '30m': Color(0xFF15C2BC),
-    '20m': Color(0xFF49C215),
-    '17m': Color(0xFFB9D624),
-    '15m': Color(0xFFF2F211),
-    '12m': Color(0xFFE69119),
-    '10m': Color(0xFFE66119),
-    '6m': Color(0xFFEB1018),
-    '2m': Color(0xFFEB1018),
-    '70cm': Color(0xFF7E10EB),
-    'other': Color(0xFF000000),
-  };
+  /// These fields, filled from [tokens]. Three fields carry a name that is
+  /// ANOTHER token's (docs/design/themes.md), so moving a reader from the
+  /// field to the token of the same name changes its color:
+  ///
+  ///  * [important] reads `veryImportant`; the token `important` is what
+  ///    [spotMultiplier] reads.
+  ///  * [tertiaryLight] reads `logging.new.chip` and [secondaryLight] reads
+  ///    `logging.edit.chip`; the tokens `tertiaryLight` and `secondaryLight`
+  ///    are steps of their hues, the same in both modes.
+  HaLoColors.fromTokens(HaloTokens tokens)
+    : this(
+        important: tokens['veryImportant'],
+        notice: tokens['notice'],
+        onNotice: tokens['onNotice'],
+        tertiaryLight: tokens['logging.new.chip'],
+        secondaryLight: tokens['logging.edit.chip'],
+        devMode: tokens['devMode'],
+        tabIndicator: tokens['tab.indicator'],
+        onSurfaceAccent: tokens['accent'],
+        spotMultiplier: tokens['important'],
+        listBackground: tokens['list.background'],
+        alert: tokens['dangerBright'],
+        onAlert: tokens['onDanger'],
+        bands: tokens.under('band.'),
+      );
 
   @override
   HaLoColors copyWith({
@@ -458,8 +438,10 @@ Color haloDialogBandColor(BuildContext context) => Theme.of(context).colorScheme
 /// dialog's own dark surface — a light veil gives the same separation dark
 /// mode's raised surfaces already rely on instead. [lightColor] lets each
 /// call site keep its own existing light-mode barrier.
-Color haloBarrierColor(BuildContext context, {Color lightColor = Colors.black54}) =>
-    Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.30) : lightColor;
+Color haloBarrierColor(BuildContext context, {Color? lightColor}) {
+  final theme = Theme.of(context);
+  return lightColor != null && theme.brightness == Brightness.light ? lightColor : HaloTokens.fromTheme(theme)['dialog.barrier'];
+}
 
 /// The drop shadow every modal surface (dialog card, Modal Pane, sheet) casts
 /// — same in both brightnesses. `shadowColor` defaults to transparent on both
@@ -496,12 +478,12 @@ Color haloCategoryBandColor(BuildContext context) => Color.lerp(Theme.of(context
 /// each row. Rows have to be opaque — the background shows straight through
 /// wherever a section has no row to draw — and both are named here rather
 /// than inlined per sheet so two list sheets can't drift a shade apart.
-/// Deliberately fixed values, not scheme roles: no role in this scheme sits
-/// between `surface` and the band color with enough contrast to separate a
-/// row from the space around it.
-Color haloSheetListBackground(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? const Color(0xFF141618) : const Color(0xFFF3F4F6);
+/// Deliberately tokens of their own, not scheme roles: no role in this scheme
+/// sits between `surface` and the band color with enough contrast to separate
+/// a row from the space around it.
+Color haloSheetListBackground(BuildContext context) => HaloTokens.of(context)['sheet.background'];
 
-Color haloSheetRowColor(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? const Color(0xFF212426) : Colors.white;
+Color haloSheetRowColor(BuildContext context) => HaloTokens.of(context)['sheet.row'];
 
 /// All, some or none of something, in green, amber or red: a self-spot every
 /// source took, a spot destination sent every spot. One palette, so the
@@ -888,7 +870,8 @@ InputDecoration haloInvalidDecoration(BuildContext context, InputDecoration base
 // AppBar action icons to the default black87 — a visible dark flicker on the
 // teal header in light mode (HALO-77). Identical instances make those
 // rebuilds theme-animation-free. The cache survives hot reload, so edits to
-// this file need a hot restart to show up.
+// this file need a hot restart to show up — and so do edits to a token's
+// value, which is resolved once per mode (ham2k_theme.dart).
 final Map<Brightness, ThemeData> _haloThemeCache = {};
 
 ThemeData buildHaLoTheme(Brightness brightness) => _haloThemeCache[brightness] ??= _buildHaLoTheme(brightness);
@@ -898,54 +881,37 @@ const double _headerHeight = 48.0;
 ThemeData _buildHaLoTheme(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
 
-  // Values from app-polo lightColors.json / darkColors.json.
-  final colorScheme = isDark
-      ? const ColorScheme.dark(
-          primary: Color(0xFF006783),
-          onPrimary: Color(0xFFF0F0F0),
-          primaryContainer: Color(0xFF006783),
-          onPrimaryContainer: Color(0xFFBCE9FF),
-          secondary: Color(0xFF5B9EDE),
-          onSecondary: Color(0xFF002B4C),
-          secondaryContainer: Color(0xFF3E6096),
-          onSecondaryContainer: Color(0xFFD4E3FF),
-          tertiary: Color(0xFFD9904C),
-          onTertiary: Color(0xFF4C2700),
-          tertiaryContainer: Color(0xFF8C4F20),
-          onTertiaryContainer: Color(0xFFFFDCC6),
-          error: Color(0xFFF79797),
-          onError: Color(0xFF680003),
-          surface: Color(0xFF191C1E),
-          onSurface: Color(0xFFE1E3E5),
-          surfaceContainerHighest: Color(0xFF40484C),
-          onSurfaceVariant: Color(0xFFC0C8CD),
-          outline: Color(0xFF8A9296),
-          outlineVariant: Color(0xFF283034),
-        )
-      : const ColorScheme.light(
-          primary: Color(0xFF006783),
-          onPrimary: Color(0xFFF0F0F0),
-          primaryContainer: Color(0xFFBCE9FF),
-          onPrimaryContainer: Color(0xFF001F29),
-          secondary: Color(0xFF005FAF),
-          onSecondary: Color(0xFFF0F0F0),
-          secondaryContainer: Color(0xFFD2E3FC),
-          onSecondaryContainer: Color(0xFF001C3A),
-          tertiary: Color(0xFF964900),
-          onTertiary: Color(0xFFF0F0F0),
-          tertiaryContainer: Color(0xFFFFDCC6),
-          onTertiaryContainer: Color(0xFF311300),
-          error: Color(0xFFFF1A1A),
-          onError: Color(0xFFFFFFFF),
-          errorContainer: Color(0xFFFFDAD6),
-          onErrorContainer: Color(0xFF410002),
-          surface: Color(0xFFFBFCFE),
-          onSurface: Color(0xFF191C1E),
-          surfaceContainerHighest: Color(0xFFDCE4E9),
-          onSurfaceVariant: Color(0xFF40484C),
-          outline: Color(0xFF70787D),
-          outlineVariant: Color(0xFFDCE6E8),
-        );
+  final tokens = isDark ? HaloTokens.dark : HaloTokens.light;
+
+  // The roles the theme fills: the `material.*` tokens and six neutrals.
+  // Every other role keeps what `ColorScheme.light`/`.dark` derive for it,
+  // which differs between the two — including `surfaceBright`, `surfaceDim`
+  // and `scrim`, whose tokens are read by the app and do not fill the roles
+  // of the same name.
+  final colorScheme = (isDark ? ColorScheme.dark : ColorScheme.light)(
+    primary: tokens['material.primary'],
+    onPrimary: tokens['material.onPrimary'],
+    primaryContainer: tokens['material.primaryContainer'],
+    onPrimaryContainer: tokens['material.onPrimaryContainer'],
+    secondary: tokens['material.secondary'],
+    onSecondary: tokens['material.onSecondary'],
+    secondaryContainer: tokens['material.secondaryContainer'],
+    onSecondaryContainer: tokens['material.onSecondaryContainer'],
+    tertiary: tokens['material.tertiary'],
+    onTertiary: tokens['material.onTertiary'],
+    tertiaryContainer: tokens['material.tertiaryContainer'],
+    onTertiaryContainer: tokens['material.onTertiaryContainer'],
+    error: tokens['material.error'],
+    onError: tokens['material.onError'],
+    errorContainer: tokens['material.errorContainer'],
+    onErrorContainer: tokens['material.onErrorContainer'],
+    surface: tokens['surface'],
+    onSurface: tokens['onSurface'],
+    surfaceContainerHighest: tokens['surfaceContainer'],
+    onSurfaceVariant: tokens['onSurfaceVariant'],
+    outline: tokens['outline'],
+    outlineVariant: tokens['outlineVariant'],
+  );
 
   // Every theme-derived style names the bundled color-emoji font as a
   // fallback, so an emoji anywhere in the app resolves to a glyph.
@@ -1004,7 +970,7 @@ ThemeData _buildHaLoTheme(Brightness brightness) {
     colorScheme: colorScheme,
     textTheme: textTheme,
     scaffoldBackgroundColor: colorScheme.surface,
-    extensions: [haloColors],
+    extensions: [haloColors, tokens],
     // Flutter's own transitions, each inside a HoldSizeWhileCovered — see it
     // for why a page behind a dialog's keyboard must not relayout.
     pageTransitionsTheme: haloPageTransitionsTheme,
