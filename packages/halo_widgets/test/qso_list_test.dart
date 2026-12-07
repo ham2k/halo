@@ -2599,6 +2599,187 @@ void main() {
     });
   });
 
+  group('rows changing height under a scrolled list', () {
+    // The keyboard moves the logging route to a denser rung, and the rows
+    // shrink. Kept at its offset in points, the list slides every row below
+    // its top: the one the operator was reading beside the panel, or the one
+    // they are editing, moves out from under them.
+    Future<({List<Qso> list, void Function(LayoutDensity density, {String? select, double? height}) set})> pumpScrolledList(
+      WidgetTester tester, {
+      bool newestFirst = false,
+      LayoutDensity initial = LayoutDensity.normal,
+      double initialHeight = 400,
+      bool drag = true,
+      int count = 40,
+      int apart = 60000,
+    }) async {
+      final operation = await operations.create(stationCall: 'KI2D');
+      final list = <Qso>[];
+      for (var i = 1; i <= count; i++) {
+        list.add(
+          await qsos.add(operation.uuid, {
+            'their': {'call': 'K${i}HAM'},
+            'band': '20m',
+            'mode': 'SSB',
+            'startAtMillis': 1000 + i * apart,
+          }),
+        );
+      }
+      var density = initial;
+      var listHeight = initialHeight;
+      String? selected;
+      late StateSetter rebuild;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                rebuild = setState;
+                return LayoutDensityScope(
+                  density: density,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      height: listHeight,
+                      child: QsoList(qsos: list, selectedUuid: selected, newestFirst: newestFirst, onSelect: (_) {}),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (drag) {
+        // Well away from the live edge, at the bottom or (newest first) the top.
+        await tester.drag(find.byType(CustomScrollView), Offset(0, newestFirst ? -500 : 500));
+        await tester.pumpAndSettle();
+      }
+      return (
+        list: list,
+        set: (LayoutDensity next, {String? select, double? height}) => rebuild(() {
+          density = next;
+          selected = select ?? selected;
+          listHeight = height ?? listHeight;
+        }),
+      );
+    }
+
+    // Where the eye is: the text, not the row's edge, which moves by the
+    // padding the denser row sheds.
+    double topOf(WidgetTester tester, String call) => tester.getCenter(find.text(call)).dy;
+
+    testWidgets('the bottom row stays where it was', (tester) async {
+      final scrolled = await pumpScrolledList(tester);
+      final listBottom = tester.getBottomLeft(find.byType(QsoList)).dy;
+      final onScreen = [
+        for (var i = 1; i <= scrolled.list.length; i++)
+          if (find.text('K${i}HAM').evaluate().isNotEmpty && tester.getBottomLeft(find.text('K${i}HAM')).dy <= listBottom) 'K${i}HAM',
+      ];
+      final bottom = onScreen.last;
+      final before = topOf(tester, bottom);
+
+      scrolled.set(LayoutDensity.dense);
+      await tester.pump();
+      expect(topOf(tester, bottom), closeTo(before, 0.5));
+    });
+
+    testWidgets('a selected row stays where it was', (tester) async {
+      final scrolled = await pumpScrolledList(tester);
+      final listTop = tester.getTopLeft(find.byType(QsoList)).dy;
+      final onScreen = [
+        for (var i = 1; i <= scrolled.list.length; i++)
+          if (find.text('K${i}HAM').evaluate().isNotEmpty && tester.getTopLeft(find.text('K${i}HAM')).dy >= listTop) i,
+      ];
+      // Near the top, where the bottom row's anchor would move it the most.
+      final picked = onScreen[1];
+      scrolled.set(LayoutDensity.normal, select: scrolled.list[picked - 1].uuid);
+      await tester.pumpAndSettle();
+      final before = topOf(tester, 'K${picked}HAM');
+
+      scrolled.set(LayoutDensity.dense);
+      await tester.pump();
+      expect(topOf(tester, 'K${picked}HAM'), closeTo(before, 0.5));
+    });
+
+    testWidgets('newest first, the top row stays where it was', (tester) async {
+      // The panel sits above a newest-first list, so the row beside it is
+      // at the top; holding the bottom row would slide the top ones by a
+      // row's shrink for every row on screen.
+      final scrolled = await pumpScrolledList(tester, newestFirst: true);
+      final listTop = tester.getTopLeft(find.byType(QsoList)).dy;
+      final calls = [
+        for (var i = 1; i <= scrolled.list.length; i++)
+          if (find.text('K${i}HAM').evaluate().isNotEmpty && tester.getTopLeft(find.text('K${i}HAM')).dy >= listTop) 'K${i}HAM',
+      ]..sort((a, b) => topOf(tester, a).compareTo(topOf(tester, b)));
+      final top = calls.take(3).toList();
+      final before = [for (final call in top) topOf(tester, call)];
+
+      scrolled.set(LayoutDensity.dense);
+      await tester.pump();
+      final moved = [for (var i = 0; i < top.length; i++) (topOf(tester, top[i]) - before[i]).abs()];
+      expect(moved.any((distance) => distance < 0.5), isTrue, reason: 'one of the top rows holds still: $moved');
+    });
+
+    Future<ScrollPosition> nearTheEnd(WidgetTester tester) async {
+      final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      // Outside the live edge's slack, so the list is not following the
+      // newest contact.
+      position.jumpTo(position.maxScrollExtent - 200);
+      await tester.pumpAndSettle();
+      return position;
+    }
+
+    testWidgets('rows growing as the viewport grows stop at the list end, without springing back', (tester) async {
+      // The keyboard going away: the rows grow back and the viewport grows
+      // by more than the rows below the held one fill. Kept at its offset
+      // from the top, that row would carry the list past its end, where a
+      // correction leaves it and the physics then spring it back in view.
+      final scrolled = await pumpScrolledList(tester, initial: LayoutDensity.dense, initialHeight: 300, drag: false);
+      final position = await nearTheEnd(tester);
+
+      scrolled.set(LayoutDensity.normal, height: 700);
+      await tester.pump();
+      expect(position.pixels, lessThanOrEqualTo(position.maxScrollExtent));
+      final landed = topOf(tester, 'K40HAM');
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 'K40HAM'), landed, reason: 'nothing left to settle');
+    });
+
+    testWidgets('a long log scrolled far down shows its rows in the frame the rows change', (tester) async {
+      // Only the day groups near the view are built, chosen before the
+      // layout that moves the view to the held row. Chosen around the old
+      // offset, they miss a view that moves further than they reach, and
+      // that frame shows the spacers standing in for the rest: an empty list.
+      final scrolled = await pumpScrolledList(tester, count: 400, apart: 6 * 3600 * 1000, drag: false);
+      final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      position.jumpTo(position.maxScrollExtent * 0.75);
+      await tester.pumpAndSettle();
+
+      scrolled.set(LayoutDensity.dense);
+      await tester.pump();
+      final list = tester.getRect(find.byType(QsoList));
+      final shown = find.textContaining(RegExp(r'^K\d+HAM$')).evaluate().where((element) => list.contains(tester.getCenter(find.byWidget(element.widget))));
+      expect(shown, isNotEmpty);
+    });
+
+    testWidgets('a list the rows carried to its end then follows the newest contact', (tester) async {
+      // A correction tells no scroll listener. Unless the list learns it is
+      // at its end, the next viewport shrink (the keyboard rising again)
+      // keeps the offset and covers the newest contact.
+      final scrolled = await pumpScrolledList(tester, initial: LayoutDensity.dense, initialHeight: 300, drag: false);
+      await nearTheEnd(tester);
+      scrolled.set(LayoutDensity.normal, height: 700);
+      await tester.pumpAndSettle();
+
+      scrolled.set(LayoutDensity.normal, height: 300);
+      await tester.pumpAndSettle();
+      final listBottom = tester.getBottomLeft(find.byType(QsoList)).dy;
+      expect(tester.getBottomLeft(find.text('K40HAM')).dy, lessThanOrEqualTo(listBottom));
+    });
+  });
+
   group('viewport height changes / secondary logging controls (#192)', () {
     testWidgets('shrinking viewport height when near bottom pushes list up, keeping bottom QSO in view', (tester) async {
       final operation = await operations.create(stationCall: 'KI2D');

@@ -560,7 +560,9 @@ tighter inside (`tightFieldsOf` — a shorter value line, the label lower and th
 value higher off the underline, the same field height), its pills and the
 expand button shed padding, an open control's panel shrinks to one field's
 height, the gaps between its rows narrow, and a phone's log button gives up its
-48pt tap target to match the fields. The gaps and the panel's padding tie
+48pt tap target to match the fields. It takes those taps back from the empty
+room around it (`TapTargetGaps`): a tap nothing else takes, within the 48pt
+square and nearer the log button than the Wipe button beside it, logs. The gaps and the panel's padding tie
 across `normal`, `sparse` and `sparsest`, so they are switches on the density,
 not ladder metrics (rule 3).
 

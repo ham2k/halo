@@ -491,6 +491,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
   /// it isn't known until after layout) and reused to size the info row's
   /// second button identically — see _buildWipeOrEditButton.
   final GlobalKey _submitButtonKey = GlobalKey();
+  final GlobalKey _actionButtonKey = GlobalKey();
   double? _editButtonDiameter;
 
   /// Prepended to each primary field's formatters so a space typed on an
@@ -1218,221 +1219,230 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
           // with a divider line in the same tint separating it from the
           // QSO list above.
           color: accentTheme.colorScheme.tertiaryContainer,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!widget.prefs.aboveLog && _meetsLog) Container(height: 3, color: accentPoloColors.tertiaryLight),
-              Padding(
-                // No top inset at all — SecondaryControlRow's expanded
-                // panel slides out flush against the divider above, and the
-                // row itself animates the border→pills gap, so any padding
-                // here would show as bare panel background above the
-                // panel's dark area. Left/right add the real device inset
-                // (ham2k/halo-dist#205) — SecondaryControlRow's own
-                // `horizontalBleed` stays keyed to the fixed
-                // `secondaryPanelHorizontalInset` only, so its expanded
-                // panel still stops short of the physical edge by that
-                // device inset instead of bleeding into it.
-                // Mirrored above the log: the expanded panel then sits flush
-                // against the divider BELOW, and the inset goes over the fields.
-                padding: PaneSafeArea.symmetricOf(
-                  context,
-                  horizontal: secondaryPanelHorizontalInset,
-                ).add(EdgeInsets.only(top: widget.prefs.aboveLog ? loggingRowGapOf(context) : 0, bottom: widget.prefs.aboveLog ? 0 : loggingRowGapOf(context))),
-                child: LoggingPanelTheme(
-                  accentTheme: accentTheme,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    // Above the log the whole stack reads the other way up —
-                    // fields, then keyer and info, then the pills and what they
-                    // open — so the fields are what meets the panel's edge.
-                    verticalDirection: widget.prefs.aboveLog ? VerticalDirection.up : VerticalDirection.down,
-                    children: [
-                      if (widget.so2r?.ownsStrip ?? true) ...[
-                        AbsorbPointer(
-                          absorbing: fieldsLocked,
-                          child: Opacity(
-                            opacity: fieldsLocked ? 0.5 : 1,
-                            child: SecondaryControlRow(
-                              // Every pill still shows while editing an event —
-                              // just disabled but Time ([_controlDisabled]), so the row's shape
-                              // doesn't change between editing a contact and an
-                              // event. A BREAK's grid/contest-exchange segment
-                              // override has no editing UI yet either
-                              // (docs/design/contests.md §5.1.3), so it stays
-                              // disabled along with the rest.
-                              controls: _buildSecondaryControls(accentTheme, accentPoloColors),
-                              selectedKey: _selectedControlKey,
-                              onSelect: _onSelectControl,
-                              onOpenSettings: _openControlSettingsDialog,
-                              horizontalBleed: secondaryPanelHorizontalInset,
-                              panelBelow: widget.prefs.aboveLog,
-                              // The dupe warning (and the other scoring notices)
-                              // live on the info area's third line — see
-                              // `_buildInfoArea` (issue #40).
+          // Inside the Material, which takes every tap that reaches it.
+          child: TapTargetGaps(
+            target: _submitButtonKey,
+            // Wipe sits a row gap from it: a thumb just missing Wipe must
+            // not log the contact instead.
+            yieldTo: [_actionButtonKey],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!widget.prefs.aboveLog && _meetsLog) Container(height: 3, color: accentPoloColors.tertiaryLight),
+                Padding(
+                  // No top inset at all — SecondaryControlRow's expanded
+                  // panel slides out flush against the divider above, and the
+                  // row itself animates the border→pills gap, so any padding
+                  // here would show as bare panel background above the
+                  // panel's dark area. Left/right add the real device inset
+                  // (ham2k/halo-dist#205) — SecondaryControlRow's own
+                  // `horizontalBleed` stays keyed to the fixed
+                  // `secondaryPanelHorizontalInset` only, so its expanded
+                  // panel still stops short of the physical edge by that
+                  // device inset instead of bleeding into it.
+                  // Mirrored above the log: the expanded panel then sits flush
+                  // against the divider BELOW, and the inset goes over the fields.
+                  padding: PaneSafeArea.symmetricOf(context, horizontal: secondaryPanelHorizontalInset).add(
+                    EdgeInsets.only(top: widget.prefs.aboveLog ? loggingRowGapOf(context) : 0, bottom: widget.prefs.aboveLog ? 0 : loggingRowGapOf(context)),
+                  ),
+                  child: LoggingPanelTheme(
+                    accentTheme: accentTheme,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      // Above the log the whole stack reads the other way up —
+                      // fields, then keyer and info, then the pills and what they
+                      // open — so the fields are what meets the panel's edge.
+                      verticalDirection: widget.prefs.aboveLog ? VerticalDirection.up : VerticalDirection.down,
+                      children: [
+                        if (widget.so2r?.ownsStrip ?? true) ...[
+                          AbsorbPointer(
+                            absorbing: fieldsLocked,
+                            child: Opacity(
+                              opacity: fieldsLocked ? 0.5 : 1,
+                              child: SecondaryControlRow(
+                                // Every pill still shows while editing an event —
+                                // just disabled but Time ([_controlDisabled]), so the row's shape
+                                // doesn't change between editing a contact and an
+                                // event. A BREAK's grid/contest-exchange segment
+                                // override has no editing UI yet either
+                                // (docs/design/contests.md §5.1.3), so it stays
+                                // disabled along with the rest.
+                                controls: _buildSecondaryControls(accentTheme, accentPoloColors),
+                                selectedKey: _selectedControlKey,
+                                onSelect: _onSelectControl,
+                                onOpenSettings: _openControlSettingsDialog,
+                                horizontalBleed: secondaryPanelHorizontalInset,
+                                panelBelow: widget.prefs.aboveLog,
+                                // The dupe warning (and the other scoring notices)
+                                // live on the info area's third line — see
+                                // `_buildInfoArea` (issue #40).
+                              ),
                             ),
                           ),
-                        ),
-                        SizedBox(height: loggingRowGapOf(context) / 2),
-                      ],
-                      ...so2rFramed(
-                        context,
-                        widget.so2r,
-                        accentTheme,
-                        _radio.band,
-                        entryRowAbove: widget.prefs.aboveLog,
-                        children: [
-                          if (closedRead)
-                            OperationLifecycleRead(
-                              gate: _lifecycle,
-                              accentTheme: accentTheme,
-                              diameter: _editButtonDiameter ?? 44,
-                              summary: widget.lookups.operationStatsLines?.call(widget.log.qsos, closed: true) ?? const [],
-                            )
-                          else
-                            LoggingInfoFrame(
-                              buttonDiameter: _editButtonDiameter ?? 44,
-                              leftieMode: widget.prefs.leftieMode,
-                              signature: _infoAreaSignature(fieldsLocked: fieldsLocked, deletedQso: deletedQso),
-                              footer: widget.strip.infoAreaFooter,
-                              actionWidth: operationLifecycleSlotWidth(context, lifecycleControls, diameter: _editButtonDiameter ?? 44),
-                              actionButton: lifecycleControls.isEmpty
-                                  ? _buildWipeOrEditButton(accentTheme)
-                                  : OperationLifecycleSlot(controls: lifecycleControls, accentTheme: accentTheme, diameter: _editButtonDiameter ?? 44),
-                              entryRowAbove: widget.prefs.aboveLog,
-                              child: fieldsLocked ? LockedFormWarning(theme: theme, text: _lockedWarningText(deletedQso)) : _buildInfoArea(accentTheme),
-                            ),
-                          SizedBox(height: loggingRowGapOf(context)),
-                          // A Stack so the `options` suggestion pills can float over
-                          // the info area above instead of pushing the fields down
-                          // under the operator's cursor. Clip.none: the pills are
-                          // deliberately painted outside this box, and the row itself
-                          // is what gives the Stack its size (the pills are
-                          // positioned, so they never enlarge it).
-                          // Replaced, not dimmed, by a lifecycle lock — see [OperationLifecycleRead].
-                          if (closedRead)
-                            Row(
-                              children: [
-                                OperationLifecycleSlot(controls: lifecycleControls, accentTheme: accentTheme, diameter: _editButtonDiameter ?? 44),
-                                // The note is what gives way on a narrow panel or
-                                // at a raised text scale; the two buttons never do.
-                                Expanded(
-                                  child: switch (_lifecycle.spec) {
-                                    OperationLifecycleSpec(finished: true, lastExportNote: final note?) => Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: Space.md),
-                                      child: OncePerSecond(
-                                        builder: (context, _) => Text(
-                                          note(nowMillis()),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: accentTheme.textTheme.bodySmall?.copyWith(
-                                            color: accentTheme.colorScheme.onTertiaryContainer.withValues(alpha: 0.7),
+                          SizedBox(height: loggingRowGapOf(context) / 2),
+                        ],
+                        ...so2rFramed(
+                          context,
+                          widget.so2r,
+                          accentTheme,
+                          _radio.band,
+                          entryRowAbove: widget.prefs.aboveLog,
+                          children: [
+                            if (closedRead)
+                              OperationLifecycleRead(
+                                gate: _lifecycle,
+                                accentTheme: accentTheme,
+                                diameter: _editButtonDiameter ?? 44,
+                                summary: widget.lookups.operationStatsLines?.call(widget.log.qsos, closed: true) ?? const [],
+                              )
+                            else
+                              LoggingInfoFrame(
+                                buttonDiameter: _editButtonDiameter ?? 44,
+                                leftieMode: widget.prefs.leftieMode,
+                                signature: _infoAreaSignature(fieldsLocked: fieldsLocked, deletedQso: deletedQso),
+                                footer: widget.strip.infoAreaFooter,
+                                actionWidth: operationLifecycleSlotWidth(context, lifecycleControls, diameter: _editButtonDiameter ?? 44),
+                                actionButton: KeyedSubtree(
+                                  key: _actionButtonKey,
+                                  child: lifecycleControls.isEmpty
+                                      ? _buildWipeOrEditButton(accentTheme)
+                                      : OperationLifecycleSlot(controls: lifecycleControls, accentTheme: accentTheme, diameter: _editButtonDiameter ?? 44),
+                                ),
+                                entryRowAbove: widget.prefs.aboveLog,
+                                child: fieldsLocked ? LockedFormWarning(theme: theme, text: _lockedWarningText(deletedQso)) : _buildInfoArea(accentTheme),
+                              ),
+                            SizedBox(height: loggingRowGapOf(context)),
+                            // A Stack so the `options` suggestion pills can float over
+                            // the info area above instead of pushing the fields down
+                            // under the operator's cursor. Clip.none: the pills are
+                            // deliberately painted outside this box, and the row itself
+                            // is what gives the Stack its size (the pills are
+                            // positioned, so they never enlarge it).
+                            // Replaced, not dimmed, by a lifecycle lock — see [OperationLifecycleRead].
+                            if (closedRead)
+                              Row(
+                                children: [
+                                  OperationLifecycleSlot(controls: lifecycleControls, accentTheme: accentTheme, diameter: _editButtonDiameter ?? 44),
+                                  // The note is what gives way on a narrow panel or
+                                  // at a raised text scale; the two buttons never do.
+                                  Expanded(
+                                    child: switch (_lifecycle.spec) {
+                                      OperationLifecycleSpec(finished: true, lastExportNote: final note?) => Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: Space.md),
+                                        child: OncePerSecond(
+                                          builder: (context, _) => Text(
+                                            note(nowMillis()),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: accentTheme.textTheme.bodySmall?.copyWith(
+                                              color: accentTheme.colorScheme.onTertiaryContainer.withValues(alpha: 0.7),
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                    _ => const SizedBox.shrink(),
-                                  },
-                                ),
-                                OperationLifecycleReopenButton(
-                                  spec: _lifecycle.spec,
-                                  accentTheme: accentTheme,
-                                  diameter: _editButtonDiameter ?? 44,
-                                  paused: _lifecycle.spec?.presentsPausedAt(nowMillis()) ?? false,
-                                ),
-                              ],
-                            )
-                          else
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                LoggingEntryRow(
-                                  call: (controller: _callController, focus: _callFocus),
-                                  sent: _showsRSTFields ? _sentSlot : null,
-                                  rcvd: _showsRSTFields ? _rcvdSlot : null,
-                                  rstPlaceholder: _rstPlaceholder,
-                                  rstAdvanceWhen: _rstAdvanceWhen,
-                                  onRstComplete: _ladder.advancePrimaryFocus,
-                                  numericKeyboardType: _numbersAndPunctuationOnIOS,
-                                  exchange: _exchange,
-                                  textControls: _drawnControls(ours: false),
-                                  ourControls: _drawnControls(ours: true),
-                                  theirsFirst: widget.prefs.switchSentRcvd,
-                                  state: _showsStateField ? (controller: _stateController, focus: _stateFocus) : null,
-                                  stateHint: _guessStateHint,
-                                  onStateChanged: (_) {
-                                    _draft.stateTouched = true;
-                                    // Scored on (New State / New Province, and a party's
-                                    // exchange), so a typed state reaches the scorer the
-                                    // way an exchange field's value does.
-                                    _lookup.exchangeEdited();
-                                    _lookup.entriesEdited();
-                                  },
-                                  grid: _showsGridField ? (controller: _gridController, focus: _gridFocus) : null,
-                                  gridHint: _guessGridHint,
-                                  onGridChanged: (_) {
-                                    _draft.markGridTouched();
-                                    // A scorer judges the grid (`shortGrid`).
-                                    _lookup.exchangeEdited();
-                                    _lookup.entriesEdited();
-                                  },
-                                  command: _command,
-                                  virtualSpace: _virtualSpace,
-                                  commandVirtualSpace: _commandVirtualSpace,
-                                  enabled: !fieldsLocked,
-                                  leftieMode: widget.prefs.leftieMode,
-                                  // The log button is a circle as tall as the row, so the
-                                  // height already measured for it is also its width. The
-                                  // 44 fallback (first frame, before that measurement
-                                  // lands) matches the info area's own above.
-                                  buttonWidth: _editButtonDiameter ?? 44,
-                                  submitButton: _buildSubmitButton(accentTheme, editing: editing, deletedQso: deletedQso),
-                                  eventFields: _editingEvent
-                                      ? EventFieldRow(
-                                          editingQso: widget.session.editingQso!,
-                                          textController: _eventTextController,
-                                          textFocus: _eventTextFocus,
-                                          enabled: !fieldsLocked,
-                                          todoDone: _eventTodoDone,
-                                          onTodoDoneChanged: (done) => setState(() => _eventTodoDone = done),
-                                          onSubmitted: _log,
-                                        )
-                                      : null,
-                                  onSubmitted: () => _log(fromEnter: true, asIs: _shiftHeld),
-                                  onExchangeSubmitted: _handleEnter,
-                                  onCallTyped: widget.session.onCallTyped,
-                                  autofocus: widget.so2r?.ownsStrip ?? true,
-                                ),
-                                if (exchangeMenu != null) ExchangeSuggestionsMenu(model: _exchange, menu: exchangeMenu, theme: accentTheme),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ],
+                                      _ => const SizedBox.shrink(),
+                                    },
+                                  ),
+                                  OperationLifecycleReopenButton(
+                                    spec: _lifecycle.spec,
+                                    accentTheme: accentTheme,
+                                    diameter: _editButtonDiameter ?? 44,
+                                    paused: _lifecycle.spec?.presentsPausedAt(nowMillis()) ?? false,
+                                  ),
+                                ],
+                              )
+                            else
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  LoggingEntryRow(
+                                    call: (controller: _callController, focus: _callFocus),
+                                    sent: _showsRSTFields ? _sentSlot : null,
+                                    rcvd: _showsRSTFields ? _rcvdSlot : null,
+                                    rstPlaceholder: _rstPlaceholder,
+                                    rstAdvanceWhen: _rstAdvanceWhen,
+                                    onRstComplete: _ladder.advancePrimaryFocus,
+                                    numericKeyboardType: _numbersAndPunctuationOnIOS,
+                                    exchange: _exchange,
+                                    textControls: _drawnControls(ours: false),
+                                    ourControls: _drawnControls(ours: true),
+                                    theirsFirst: widget.prefs.switchSentRcvd,
+                                    state: _showsStateField ? (controller: _stateController, focus: _stateFocus) : null,
+                                    stateHint: _guessStateHint,
+                                    onStateChanged: (_) {
+                                      _draft.stateTouched = true;
+                                      // Scored on (New State / New Province, and a party's
+                                      // exchange), so a typed state reaches the scorer the
+                                      // way an exchange field's value does.
+                                      _lookup.exchangeEdited();
+                                      _lookup.entriesEdited();
+                                    },
+                                    grid: _showsGridField ? (controller: _gridController, focus: _gridFocus) : null,
+                                    gridHint: _guessGridHint,
+                                    onGridChanged: (_) {
+                                      _draft.markGridTouched();
+                                      // A scorer judges the grid (`shortGrid`).
+                                      _lookup.exchangeEdited();
+                                      _lookup.entriesEdited();
+                                    },
+                                    command: _command,
+                                    virtualSpace: _virtualSpace,
+                                    commandVirtualSpace: _commandVirtualSpace,
+                                    enabled: !fieldsLocked,
+                                    leftieMode: widget.prefs.leftieMode,
+                                    // The log button is a circle as tall as the row, so the
+                                    // height already measured for it is also its width. The
+                                    // 44 fallback (first frame, before that measurement
+                                    // lands) matches the info area's own above.
+                                    buttonWidth: _editButtonDiameter ?? 44,
+                                    submitButton: _buildSubmitButton(accentTheme, editing: editing, deletedQso: deletedQso),
+                                    eventFields: _editingEvent
+                                        ? EventFieldRow(
+                                            editingQso: widget.session.editingQso!,
+                                            textController: _eventTextController,
+                                            textFocus: _eventTextFocus,
+                                            enabled: !fieldsLocked,
+                                            todoDone: _eventTodoDone,
+                                            onTodoDoneChanged: (done) => setState(() => _eventTodoDone = done),
+                                            onSubmitted: _log,
+                                          )
+                                        : null,
+                                    onSubmitted: () => _log(fromEnter: true, asIs: _shiftHeld),
+                                    onExchangeSubmitted: _handleEnter,
+                                    onCallTyped: widget.session.onCallTyped,
+                                    autofocus: widget.so2r?.ownsStrip ?? true,
+                                  ),
+                                  if (exchangeMenu != null) ExchangeSuggestionsMenu(model: _exchange, menu: exchangeMenu, theme: accentTheme),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              // The numbers row is NOT drawn here. It has to sit under the
-              // status footer and directly on the keyboard, and the footer
-              // lives one level up in the app's status-bar overlay — so this
-              // publishes the row and the overlay draws it in that one spot.
-              // See `_syncNumbersRow` / KeyboardAccessoryController.
-              // Reserve the home indicator at the bottom so the fields (and
-              // numbers row) clear it — the Scaffold doesn't resize, it
-              // extends full height so each pane fills behind it. Zero
-              // wherever the host's own bottom chrome already holds that
-              // strip, which the MediaQuery in [_bottomReserve] answers. The
-              // keyboard is NOT reserved here: `_StatusBarOverlay` does that
-              // for the whole app so the footer can ride above it, so the space
-              // this panel is handed already ends above the keyboard. The
-              // spacer takes the numbers row's colour when it's showing (so the
-              // row reads as continuing into the strip); otherwise it's the
-              // panel's own background (Material above), so the home-indicator
-              // strip matches the panel.
-              if (_bottomReserve > 0) SizedBox(width: double.infinity, height: _bottomReserve),
-              if (widget.prefs.aboveLog && _meetsLog) Container(height: 3, color: accentPoloColors.tertiaryLight),
-            ],
+                // The numbers row is NOT drawn here. It has to sit under the
+                // status footer and directly on the keyboard, and the footer
+                // lives one level up in the app's status-bar overlay — so this
+                // publishes the row and the overlay draws it in that one spot.
+                // See `_syncNumbersRow` / KeyboardAccessoryController.
+                // Reserve the home indicator at the bottom so the fields (and
+                // numbers row) clear it — the Scaffold doesn't resize, it
+                // extends full height so each pane fills behind it. Zero
+                // wherever the host's own bottom chrome already holds that
+                // strip, which the MediaQuery in [_bottomReserve] answers. The
+                // keyboard is NOT reserved here: `_StatusBarOverlay` does that
+                // for the whole app so the footer can ride above it, so the space
+                // this panel is handed already ends above the keyboard. The
+                // spacer takes the numbers row's colour when it's showing (so the
+                // row reads as continuing into the strip); otherwise it's the
+                // panel's own background (Material above), so the home-indicator
+                // strip matches the panel.
+                if (_bottomReserve > 0) SizedBox(width: double.infinity, height: _bottomReserve),
+                if (widget.prefs.aboveLog && _meetsLog) Container(height: 3, color: accentPoloColors.tertiaryLight),
+              ],
+            ),
           ),
         ),
       ),

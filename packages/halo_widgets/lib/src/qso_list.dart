@@ -36,6 +36,7 @@ import 'spacing.dart';
 import 'theme.dart';
 import 'ui_scale.dart' show isHandheldPlatform, platformBaseUiScale;
 
+part 'qso_list_anchor.dart';
 part 'qso_list_headers.dart';
 part 'qso_list_event_rows.dart';
 part 'qso_list_metrics.dart';
@@ -346,9 +347,13 @@ class QsoList extends StatefulWidget {
 }
 
 class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
-  final _scrollController = ScrollController();
+  late final _scrollController = _AnchoredScrollController(this);
   @override
   ScrollController get dayWindowController => _scrollController;
+
+  @override
+  double? pendingViewPixels(double viewport) => _pendingAnchorPixels(viewport);
+
   int _lastQsoCount = 0;
   bool _wasNearLiveEdge = true;
 
@@ -385,6 +390,7 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final heldAnchor = _holdAnchorThroughMetrics();
     _metrics = LayoutDensity.metricsOf(context);
     // The OS accessibility text-scale preference composes on top of the
     // app's own Font Scale (ui-scaling.md §3) and can be NON-linear — unlike
@@ -442,6 +448,7 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
     }
 
     _rowHeightScale = [growthOf(haloMonoStyle(context, fontSize: _rowMonoFontSize)), growthOf(theme.textTheme.bodyMedium)].reduce((a, b) => a > b ? a : b);
+    heldAnchor();
   }
 
   /// The resolved dimensions, refreshed by [didChangeDependencies].

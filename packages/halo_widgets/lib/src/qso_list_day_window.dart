@@ -69,6 +69,10 @@ mixin QsoListDayWindow<T extends StatefulWidget> on State<T> {
   /// The list's own controller, whose position the window follows.
   ScrollController get dayWindowController;
 
+  /// Where a correction in the next layout puts the view, in a viewport
+  /// [viewport] tall; null when only the list's end may move it.
+  double? pendingViewPixels(double viewport) => null;
+
   /// The day groups the last layout built, and the spacers between them —
   /// see [DayRun]. [followDayWindow] moves the window when the view nears
   /// a spacer.
@@ -119,13 +123,15 @@ mixin QsoListDayWindow<T extends StatefulWidget> on State<T> {
   ///
   /// The view is where the position will be once this list is laid out:
   /// a list that got shorter (a find narrowing it) pulls the position back
-  /// within its end during layout, with `correctPixels`, which tells no
-  /// listener — so the window is built for the corrected offset up front.
+  /// within its end during layout, and [pendingViewPixels] moves it, both
+  /// with `correctPixels`, which tells no listener — so the window is built
+  /// for the corrected offset up front.
   List<({double top, double bottom})> dayWindowRanges(double viewport, double total, double extent) {
     if (!viewport.isFinite) return const [(top: double.negativeInfinity, bottom: double.infinity)];
     final reach = viewport * dayWindowReach;
     if (dayWindowController.hasClients && dayWindowController.position.hasPixels) {
-      final pixels = dayWindowController.position.pixels.clamp(0.0, extent > viewport ? extent - viewport : 0.0);
+      final view = pendingViewPixels(viewport) ?? dayWindowController.position.pixels;
+      final pixels = view.clamp(0.0, extent > viewport ? extent - viewport : 0.0);
       return [(top: pixels - reach, bottom: pixels + viewport + reach)];
     }
     return [(top: -reach, bottom: viewport + reach), (top: total - viewport - reach, bottom: total + reach)];
