@@ -778,7 +778,7 @@ class OperationSheetState extends State<OperationSheet>
     final refs = _operation.refs;
     // The same color the sheet's top row shows — matching it by hand would
     // drift the moment the pane's own banding changes.
-    final accordionColor = haloDialogBandColorAt(context);
+    final accordionColor = haloDialogBandColor(context);
     final onAccordionColor = theme.colorScheme.onSurfaceVariant;
     // Rows paint an opaque color so they read distinctly from the pane's
     // gray/dark background (the ColoredBox below), which otherwise shows

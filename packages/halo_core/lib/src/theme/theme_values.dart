@@ -46,6 +46,17 @@ final class ThemeAlpha extends ThemeValue {
   final double alpha;
 }
 
+/// [from] blended toward [toward] by [amount], from 0 (all [from]) to 1 (all
+/// [toward]): a wash laid on a ground, or a step half way between two colors.
+/// Each channel moves on its own, the opacity among them.
+final class ThemeMix extends ThemeValue {
+  const ThemeMix(this.from, this.toward, this.amount);
+
+  final ThemeValue from;
+  final ThemeValue toward;
+  final double amount;
+}
+
 /// Every token of one theme in one mode, as colors.
 final class ResolvedTheme {
   ResolvedTheme._(this.key, this.mode, Map<String, int> colors) : colors = Map.unmodifiable(colors);
@@ -121,16 +132,31 @@ class _Resolver {
     ThemeRef(token: final name) => token(name),
     ThemeByMode(:final light, :final dark) => _value(mode == ColorMode.light ? light : dark),
     ThemeAlpha(:final from, :final alpha) => _withAlpha(_value(from), alpha),
+    ThemeMix(:final from, :final toward, :final amount) => _mixed(_value(from), _value(toward), amount),
   };
 
   int _withAlpha(int argb, double alpha) {
-    // Refused here and not by an assert on the value: an opacity above 1
-    // shifts into bits past the alpha byte and comes out as some other color,
-    // in a release build too. Written so that NaN is refused with the rest.
-    if (!(alpha >= 0 && alpha <= 1)) {
-      throw StateError('theme "$key": token "${_path.last}" has an opacity of $alpha, which is not between 0 and 1');
-    }
+    _checkFraction(alpha, 'an opacity');
     // Rounded to eight bits the way `Color.toARGB32` rounds an alpha.
     return (argb & 0x00FFFFFF) | ((alpha * 255).round() << 24);
+  }
+
+  int _mixed(int from, int toward, double amount) {
+    _checkFraction(amount, 'a mix');
+    var mixed = 0;
+    for (var shift = 0; shift <= 24; shift += 8) {
+      final a = (from >> shift) & 0xFF, b = (toward >> shift) & 0xFF;
+      mixed |= (a + (b - a) * amount).round() << shift;
+    }
+    return mixed;
+  }
+
+  /// Refused here and not by an assert on the value: a fraction above 1
+  /// carries into bits past its own byte and comes out as some other color,
+  /// in a release build too. Written so that NaN is refused with the rest.
+  void _checkFraction(double fraction, String what) {
+    if (!(fraction >= 0 && fraction <= 1)) {
+      throw StateError('theme "$key": token "${_path.last}" has $what of $fraction, which is not between 0 and 1');
+    }
   }
 }

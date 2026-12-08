@@ -386,25 +386,26 @@ class _LogsGroupHeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final tokens = HaloTokens.fromTheme(theme);
     final info = context.t.loggingControls.info;
     // DayHeaderRow's row-sized text: the header is a divider within the
     // list, not a heavier element above it.
-    final rowStyle = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.0);
+    final rowStyle = theme.textTheme.bodyMedium?.copyWith(color: tokens['list.header.text'], height: 1.0);
     final innermost = header.level == header.grouping.levels - 1;
     return Material(
-      color: theme.colorScheme.surfaceContainerHighest,
+      color: tokens['list.header.background'],
       child: InkWell(
         onTap: onTap,
         child: Container(
           foregroundDecoration: BoxDecoration(
             border: Border(
-              bottom: innermost ? BorderSide(color: theme.colorScheme.outline, width: 3) : BorderSide(color: theme.colorScheme.outlineVariant),
+              bottom: innermost ? BorderSide(color: tokens['list.header.border'], width: 3) : BorderSide(color: theme.colorScheme.outlineVariant),
             ),
           ),
           padding: PaneSafeArea.symmetricOf(context, horizontal: Space.lg, vertical: 0).add(EdgeInsetsDirectional.only(start: header.level * Space.xl)),
           child: Row(
             children: [
-              Icon(header.collapsed ? MdiIcons.chevronRight : MdiIcons.chevronDown, size: 18, color: theme.colorScheme.onSurfaceVariant),
+              Icon(header.collapsed ? MdiIcons.chevronRight : MdiIcons.chevronDown, size: 18, color: tokens['list.header.text']),
               const SizedBox(width: Space.xs),
               Flexible(
                 child: Text(

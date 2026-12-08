@@ -285,7 +285,7 @@ class _LayoutSheetState extends State<LayoutSheet> {
     final theme = Theme.of(context);
     return Material(
       key: key,
-      color: haloDialogBandColorAt(context),
+      color: haloDialogBandColor(context),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Space.lg, Space.md, Space.lg, Space.md),
         child: Text(

@@ -1403,7 +1403,7 @@ class ExchangeSuggestionsMenu extends StatelessWidget {
               ),
               Container(
                 width: codeWidth,
-                color: haloDialogBandColor(context),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 padding: const EdgeInsets.symmetric(vertical: Space.xs),
                 alignment: Alignment.center,
                 child: Text(option.code, maxLines: 1, style: isSelected ? boldCode : codeStyle),

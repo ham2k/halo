@@ -505,12 +505,10 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
 
   /// The strip the search field sits on.
   ///
-  /// A lighter WASH of the shelf bands' ground, not the ground itself — the
-  /// same treatment and the same reason as the Settings panel's own search
-  /// strip (settings_view.dart): the strip belongs to the chrome above the
-  /// list rather than to the list, and at the band's full strength it merges
-  /// with the collapsed shelves under it into one block of tint with no edge
-  /// between them.
+  /// The category ground the shelf headings under it wear, the same pairing
+  /// as the Settings panel's search strip and its category headings
+  /// (settings_view.dart). The pane's own header above is the stronger band,
+  /// which is what sets the chrome apart from the list.
   ///
   /// [title] and [child] are alternatives — a heading with an optional
   /// [trailing] control, or a control that IS the heading (the search box).
@@ -518,7 +516,7 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
     final theme = Theme.of(context);
     final onHeaderColor = theme.colorScheme.onSurfaceVariant;
     return Material(
-      color: Color.lerp(theme.colorScheme.surface, haloDialogBandColorAt(context), 0.5),
+      color: haloCategoryBandColor(context),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Space.xl, Space.sm, Space.lg, Space.sm),
         child:
@@ -557,7 +555,6 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
       headerKey: _headerKey(group.key),
       expanded: _openGroup == group.key,
       onToggle: () => _toggleGroup(group.key, index),
-      headerColor: haloDialogBandColorAt(context),
       onHeaderColor: onHeaderColor,
       sliver: _rowsSliver(context, group.rows),
     );

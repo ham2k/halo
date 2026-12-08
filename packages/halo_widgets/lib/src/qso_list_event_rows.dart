@@ -71,7 +71,8 @@ class EventRow extends StatelessWidget {
     // sentence; the rest — the time a restart sat, what a finished log came
     // to — in the row's own weight.
     final nameAt = label == null ? -1 : label.text.indexOf(label.name);
-    var ink = selected ? theme.colorScheme.onSecondaryContainer : theme.colorScheme.onSurfaceVariant;
+    final tokens = HaloTokens.fromTheme(theme);
+    var ink = selected ? tokens['list.rowSelectedText'] : tokens['textMuted'];
     // Deleted markers follow the QSO rows' "show deleted" treatment:
     // struck-through and faded, still in the timeline.
     if (qso.deleted) ink = ink.withValues(alpha: 0.5);
@@ -80,10 +81,8 @@ class EventRow extends StatelessWidget {
     // surface, so a blue theme reads blue-gray, and the dark theme gets the
     // same wash rather than a full-strength container. The rule along the
     // top is the same wash, deeper.
-    final isDark = theme.brightness == Brightness.dark;
-    Color wash(double alpha) => Color.alphaBlend(theme.colorScheme.primary.withValues(alpha: alpha), theme.colorScheme.surface);
-    final background = selected ? theme.colorScheme.secondaryContainer : wash(isDark ? 0.22 : 0.14);
-    final rule = wash(isDark ? 0.5 : 0.35);
+    final background = selected ? tokens['list.rowSelected'] : tokens['list.eventRow'];
+    final rule = tokens['list.eventRowBorder'];
     // Matches the ordinary QSO row's own padding exactly (not a hardcoded
     // value) — [QsoList] forces every row into the same fixed
     // [_rowHeight] box (HALO-258, avoids a per-row layout
@@ -188,15 +187,6 @@ class AnnotationRow extends StatelessWidget {
 
   const AnnotationRow({super.key, required this.qso, required this.onTap, this.selected = false, this.leadingWidth = 0});
 
-  /// app-polo's `eventRow` background, `rgb(252, 244, 167)` — blended over
-  /// the surface at app-polo's row opacity (0.85 light / 0.65 dark) so the
-  /// dark theme gets the same muted yellow instead of a full-brightness slab.
-  static const _yellow = Color(0xFFFCF4A7);
-
-  /// app-polo's `eventContent` text color, `rgb(21, 20, 10)` — near-black
-  /// ink that stays readable on the yellow in both themes.
-  static const _ink = Color(0xFF15140A);
-
   /// A to-do's icon tracks its state (same logic as app-polo's
   /// EventNoteItem): done shows a check, deleted hollows out. Everything
   /// else uses the icon the command stored on the event. The done flag is
@@ -214,15 +204,15 @@ class AnnotationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final tokens = HaloTokens.fromTheme(theme);
     final event = qso.event;
     final timeLabel = _utcTimeLabel(qso.startAt);
     final text = asQsonString(event?['description']) ?? asQsonString(event?['note']) ?? qso.eventKind?.toUpperCase() ?? 'Event';
 
-    final background = selected
-        ? theme.colorScheme.secondaryContainer
-        : Color.alphaBlend(_yellow.withValues(alpha: isDark ? 0.65 : 0.85), theme.colorScheme.surface);
-    var ink = selected ? theme.colorScheme.onSecondaryContainer : _ink;
+    // app-polo's `eventRow` yellow at its row opacity, and its near-black
+    // `eventContent` ink, which reads on that yellow in both modes.
+    final background = selected ? tokens['list.rowSelected'] : tokens['list.noteRow'];
+    var ink = selected ? tokens['list.rowSelectedText'] : tokens['onNotice'];
     // SOLAR/WEATHER descriptions mix emoji into the text, so the style
     // needs the bundled color-emoji font as an explicit fallback — the web
     // renderer never falls back to an OS emoji font on its own (see

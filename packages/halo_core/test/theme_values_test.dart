@@ -65,6 +65,56 @@ void main() {
       expect([ends['clear'], ends['solid']], [0x00102030, 0xFF102030], reason: 'both ends of the range are opacities');
     });
 
+    // `list.eventRow` is `primary` at 14% on `surface`: an opaque color, not a
+    // wash, so a row painted with it hides what is under it. Both ends follow
+    // the mode and whatever they refer to.
+    test('a mix moves each channel from one color toward the other, in the mode asked for', () {
+      const tokens = {
+        'ground': ThemeByMode(light: ThemeLiteral(0xFFFBFCFE), dark: ThemeLiteral(0xFF191C1E)),
+        'ink': ThemeLiteral(0xFF006783),
+        'wash': ThemeMix(ThemeRef('ground'), ThemeRef('ink'), 0.14),
+        'veil': ThemeMix(ThemeLiteral(0x00FFFFFF), ThemeLiteral(0xFF000000), 0.5),
+      };
+      expect(_resolve(tokens)['wash'], 0xFFD8E7ED);
+      expect(_resolve(tokens, ColorMode.dark)['wash'], 0xFF16272C);
+      expect(_resolve(tokens)['veil'], 0x80808080, reason: 'the opacity is a channel like the others');
+      final ends = _resolve(const {
+        'a': ThemeLiteral(0xFF102030),
+        'b': ThemeLiteral(0x80E0D0C0),
+        'none': ThemeMix(ThemeRef('a'), ThemeRef('b'), 0),
+        'all': ThemeMix(ThemeRef('a'), ThemeRef('b'), 1),
+      });
+      expect([ends['none'], ends['all']], [0xFF102030, 0x80E0D0C0]);
+    });
+
+    // Above 1 a channel passes 255 and carries into the next one's byte.
+    test('a mix outside 0 to 1 is refused, and the error names the token', () {
+      for (final amount in [1.5, -0.1, double.nan]) {
+        expect(
+          () => _resolve({
+            'a': const ThemeLiteral(0xFF102030),
+            'b': const ThemeLiteral(0xFFE0D0C0),
+            'between': ThemeMix(const ThemeRef('a'), const ThemeRef('b'), amount),
+          }),
+          throwsA(isA<StateError>().having((e) => e.message, 'message', allOf(contains('"between"'), contains('$amount')))),
+          reason: '$amount',
+        );
+      }
+    });
+
+    // The cycle check has to follow both ends: a mix that reaches itself
+    // through `toward` recurses without it.
+    test('a cycle that runs through either end of a mix is still a cycle', () {
+      expect(
+        () => _resolve(const {'a': ThemeMix(ThemeLiteral(0xFF000000), ThemeRef('b'), 0.5), 'b': ThemeRef('a')}),
+        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('a → b → a'))),
+      );
+      expect(
+        () => _resolve(const {'a': ThemeMix(ThemeRef('b'), ThemeLiteral(0xFF000000), 0.5), 'b': ThemeRef('a')}),
+        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('a → b → a'))),
+      );
+    });
+
     // Without the cycle check this recurses until the stack overflows, which
     // names no token at all.
     test('a cycle that runs through an alpha is still a cycle', () {

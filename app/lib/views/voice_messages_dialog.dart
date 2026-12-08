@@ -109,7 +109,7 @@ class _VoiceMessagesPane extends StatelessWidget {
                   // Pinned above the rows, on the band the CW editor's picker sits
                   // on, and stating the same rule: only message 1 repeats.
                   Container(
-                    color: haloDialogBandColorAt(context),
+                    color: haloDialogBandColor(context),
                     padding: const EdgeInsets.fromLTRB(Space.xxl, Space.md, Space.xxl, Space.xl),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

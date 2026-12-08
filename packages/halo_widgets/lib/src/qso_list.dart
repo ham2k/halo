@@ -34,6 +34,7 @@ import 'resizable_split_view.dart' show PaneSafeArea;
 import 'semantic_id.dart';
 import 'spacing.dart';
 import 'theme.dart';
+import 'theme_tokens.dart';
 import 'ui_scale.dart' show isHandheldPlatform, platformBaseUiScale;
 
 part 'qso_list_anchor.dart';
@@ -755,7 +756,7 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
           child: SizedBox(
             height: rowExtent,
             child: Material(
-              color: theme.colorScheme.surface,
+              color: HaloTokens.fromTheme(theme)['list.row'],
               child: Padding(
                 padding: PaneSafeArea.symmetricOf(context, horizontal: Space.lg, vertical: _rowPaddingV(LayoutDensity.metricsOf(context))),
                 child: Align(
@@ -794,6 +795,7 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
     _keyedRowUuid = null;
 
     final theme = Theme.of(context);
+    final tokens = HaloTokens.fromTheme(theme);
     final others = widget.otherQsos;
     if (qsos.isEmpty && others.isEmpty) {
       // The warning only fires while the VFO actually needs attention (the
@@ -806,7 +808,7 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
       // band is only discovered long after the station is gone.
       final warn = widget.needsBandOrMode;
       return Container(
-        color: theme.colorScheme.surfaceContainerHighest,
+        color: tokens['log.background'],
         child: Center(
           child: Text(
             warn ? (widget.bandOrModeWarningLabel ?? 'Please make sure your band and mode are correct') : (widget.noQsosLabel ?? 'No QSOs yet — work someone!'),
@@ -816,18 +818,10 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
       );
     }
 
-    // The callsign and frequency — the two columns a row is scanned by —
-    // paint past onSurface, halfway to pure black (white in dark mode), so
-    // they stand clear of the dim columns beside them without the dim ones
-    // dropping back to outline. Local to this list: the theme's onSurface
-    // is untouched.
-    final strong = Color.lerp(theme.colorScheme.onSurface, theme.brightness == Brightness.dark ? Colors.white : Colors.black, 0.5);
-    final mono = haloMonoStyle(context, fontSize: _rowMonoFontSize, color: strong);
-    // Halfway from `onSurfaceVariant` to `onSurface`: the
-    // variant alone reads too faint for a column of data, while the full
-    // onSurface would put the columns level with the callsign they sit
-    // behind.
-    final monoDim = mono.copyWith(color: Color.lerp(theme.colorScheme.onSurfaceVariant, theme.colorScheme.onSurface, 0.5));
+    // The callsign and frequency, the two columns a row is scanned by, take
+    // `list.rowText`; every other column takes `list.rowTextMuted`.
+    final mono = haloMonoStyle(context, fontSize: _rowMonoFontSize, color: tokens['list.rowText']);
+    final monoDim = mono.copyWith(color: tokens['list.rowTextMuted']);
     // Bold, but the same base size as every other field per the issue: "All
     // fields use the same base font size (except for frequency, see below)."
     final callStyle = mono.copyWith(fontWeight: FontWeight.w700);
@@ -935,12 +929,12 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
       final selected = qso.uuid == selectedUuid;
       final highlighted = !selected && qso.uuid == highlightedUuid;
 
-      // Selected treatment matches app-polo's QSOList: secondaryContainer
-      // fill with a secondary top/bottom border accent, text tinted
-      // toward onSecondaryContainer so it doesn't wash out.
-      var rowMono = selected ? mono.copyWith(color: theme.colorScheme.onSecondaryContainer) : mono;
-      var rowMonoDim = selected ? monoDim.copyWith(color: theme.colorScheme.onSecondaryContainer.withValues(alpha: 0.75)) : monoDim;
-      var rowCall = selected ? callStyle.copyWith(color: theme.colorScheme.onSecondaryContainer) : callStyle;
+      // Selected treatment matches app-polo's QSOList: a fill with a border
+      // accent above and below, and text in the ink that reads on that fill.
+      final selectedText = tokens['list.rowSelectedText'];
+      var rowMono = selected ? mono.copyWith(color: selectedText) : mono;
+      var rowMonoDim = selected ? monoDim.copyWith(color: selectedText.withValues(alpha: 0.75)) : monoDim;
+      var rowCall = selected ? callStyle.copyWith(color: selectedText) : callStyle;
       // A call logged with a `?` scores nothing until it is completed, and
       // the list is where the operator goes looking for the ones to fix — so
       // it stands out in the theme's orange even when selected.
@@ -1059,14 +1053,14 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
           // selected-row accent border can't add any height on top of the
           // hairline row/divider spacing the issue calls for.
           foregroundDecoration: BoxDecoration(
-            border: selected || highlighted ? Border.symmetric(horizontal: BorderSide(color: theme.colorScheme.secondary, width: 3)) : null,
+            border: selected || highlighted ? Border.symmetric(horizontal: BorderSide(color: tokens['list.rowSelectedBorder'], width: 3)) : null,
           ),
           child: Material(
             color: selected
-                ? theme.colorScheme.secondaryContainer
+                ? tokens['list.rowSelected']
                 : highlighted
-                ? Color.alphaBlend(theme.colorScheme.secondaryContainer.withValues(alpha: 0.4), theme.colorScheme.surface)
-                : theme.colorScheme.surface,
+                ? tokens['list.rowHighlighted']
+                : tokens['list.row'],
             child: InkWell(
               onTap: other ? null : () => onSelect(qso),
               mouseCursor: other ? MouseCursor.defer : SystemMouseCursors.click,
@@ -1407,7 +1401,7 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
               // Shows through wherever the list doesn't reach (e.g. below the
               // newest row when there are few QSOs) — rows themselves stay opaque
               // on the normal surface color below.
-              color: theme.colorScheme.surfaceContainerHighest,
+              color: tokens['log.background'],
               child: NotificationListener<ScrollNotification>(
                 onNotification: _onScrollNotification,
                 child: NotificationListener<ScrollMetricsNotification>(

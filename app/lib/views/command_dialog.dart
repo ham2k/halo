@@ -44,7 +44,7 @@ Future<void> showCommandDialog(BuildContext context, HaLoServices services, {Str
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: haloBarrierColor(context, lightColor: Colors.black.withValues(alpha: 0.45)),
+    barrierColor: haloBarrierColor(context),
     transitionDuration: const Duration(milliseconds: 140),
     pageBuilder: (context, _, _) => HoldSizeWhileCovered(
       child: CommandDialog(services: services, initialText: initialText),

@@ -1,12 +1,13 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// Every dialog is banded: header and footer in the Modal Pane chrome colour
-// (surfaceContainerHigh) around a surface-coloured content area — near-white
-// in light mode, near-black in dark.
+// Every dialog is banded: header and footer in the band colour around a
+// surface-coloured content area — near-white in light mode, near-black in
+// dark.
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 void main() {
@@ -32,22 +33,56 @@ void main() {
   Finder contentSurface(ThemeData theme) =>
       find.descendant(of: find.byType(HaloDialog), matching: find.byWidgetPredicate((w) => w is Material && w.color == theme.colorScheme.surface));
 
-  testWidgets('light mode: bands in surfaceContainerHighest, content on near-white surface', (tester) async {
+  // A dialog's card is the band a Modal Pane's chrome paints. Each of the
+  // four is a color nothing else in the theme has, so a card left on the
+  // scheme's container, or a body left on the scheme's surface, fails.
+  testWidgets('a dialog paints its card, body, title and shadow from the dialog tokens', (tester) async {
+    const card = Color(0xFF100001), body = Color(0xFF100002), title = Color(0xFF100003), shadow = Color(0x55100004);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHaLoThemeFrom(
+          HaloTokens(
+            resolveTheme(
+              key: 'test',
+              mode: ColorMode.light,
+              tokens: {
+                ...ham2kThemeTokens,
+                'dialog.header': ThemeLiteral(card.toARGB32()),
+                'dialog.background': ThemeLiteral(body.toARGB32()),
+                'dialog.headerText': ThemeLiteral(title.toARGB32()),
+                'dialog.shadow': ThemeLiteral(shadow.toARGB32()),
+              },
+            ),
+          ),
+        ),
+        home: const Scaffold(
+          body: HaloDialog(title: Text('Title'), content: Text('Body'), actions: [Text('OK')]),
+        ),
+      ),
+    );
+
+    // What reaches the canvas, after anything Material does to the color it
+    // was handed.
+    final painted = tester.widget<PhysicalShape>(find.descendant(of: find.byType(Dialog), matching: find.byType(PhysicalShape)).first);
+    expect(painted.color, card);
+    expect(painted.shadowColor, shadow);
+    expect(tester.widget<Material>(find.ancestor(of: find.text('Body'), matching: find.byType(Material)).first).color, body);
+    expect(DefaultTextStyle.of(tester.element(find.text('Title'))).style.color, title);
+  });
+
+  testWidgets('light mode: bands in the Modal Pane band, content on near-white surface', (tester) async {
     final theme = await pump(tester, Brightness.light);
 
-    expect(tester.widget<Dialog>(find.byType(Dialog)).backgroundColor, theme.colorScheme.surfaceContainerHighest);
+    expect(tester.widget<Dialog>(find.byType(Dialog)).backgroundColor, const Color(0xFFC4D6DE));
     expect(contentSurface(theme), findsOneWidget);
-    // Guards the whole point: the content must not be the band colour.
-    expect(theme.colorScheme.surface, isNot(theme.colorScheme.surfaceContainerHighest));
     expect(theme.colorScheme.surface, const Color(0xFFFBFCFE));
   });
 
   testWidgets('dark mode: content is the near-black surface, still distinct from the bands', (tester) async {
     final theme = await pump(tester, Brightness.dark);
 
-    expect(tester.widget<Dialog>(find.byType(Dialog)).backgroundColor, theme.colorScheme.surfaceContainerHighest);
+    expect(tester.widget<Dialog>(find.byType(Dialog)).backgroundColor, const Color(0xFF394B52));
     expect(contentSurface(theme), findsOneWidget);
-    expect(theme.colorScheme.surface, isNot(theme.colorScheme.surfaceContainerHighest));
     expect(theme.colorScheme.surface, const Color(0xFF191C1E));
   });
 

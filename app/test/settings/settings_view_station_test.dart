@@ -546,10 +546,10 @@ void main() {
     expect(heading.style?.fontWeight, expected.fontWeight);
     expect(heading.style?.color, expected.color);
 
-    // And the search strip must NOT be that same band: at full strength it
-    // merges with the collapsed shelves under it into one block of tint with
-    // no edge between them — the trap the Settings panel's own search strip
-    // is washed to 50% to avoid.
+    // The shelf headings and the search strip share the category ground, as
+    // the Settings panel's category headings and its search strip do. A
+    // shelf on the pane's own header band is the mutation: the list then
+    // reads as more of the pane's chrome.
     Color? bandBehind(Finder of) {
       for (final element in find.ancestor(of: of, matching: find.byType(Material)).evaluate()) {
         if ((element.widget as Material).color case final color?) return color;
@@ -559,8 +559,12 @@ void main() {
 
     final shelfBand = bandBehind(find.text('Elecraft'));
     final searchBand = bandBehind(find.widgetWithText(TextField, 'Search equipment'));
-    expect(shelfBand, haloDialogBandColorAt(context), reason: 'the shelf keeps the category band');
-    expect(searchBand, isNot(shelfBand), reason: 'and the strip above it does not');
+    // The built-in light value of `dialog.secondaryHeader`, which no other
+    // token has: read back through the helper, the expectation would follow
+    // the helper to whichever token it reads.
+    expect(shelfBand, const Color(0xFFE0E9EE), reason: 'the shelf is on the category ground');
+    expect(searchBand, shelfBand, reason: 'and so is the strip above it');
+    expect(shelfBand, isNot(haloDialogBandColor(context)), reason: "which is not the pane's header band");
   });
 
   testWidgets('a shelf lists its models alphabetically, in the current locale', (tester) async {

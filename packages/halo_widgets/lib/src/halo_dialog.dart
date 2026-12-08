@@ -21,6 +21,7 @@ import 'platform_chrome.dart' show shrinkToFitText;
 import 'platform_view_shield.dart';
 import 'spacing.dart';
 import 'theme.dart';
+import 'theme_tokens.dart';
 
 /// The banded header shared by [HaloDialog] and Modal Panes, so the two can't
 /// drift apart: the view-header type (the AppBar's own title style, recoloured
@@ -90,7 +91,9 @@ class HaloDialogHeader extends StatelessWidget {
             if (leading != null) ...[leading!, const SizedBox(width: Space.md)],
             Expanded(
               child: DefaultTextStyle(
-                style: (theme.appBarTheme.titleTextStyle ?? theme.textTheme.headlineSmall ?? const TextStyle()).copyWith(color: theme.colorScheme.onSurface),
+                style: (theme.appBarTheme.titleTextStyle ?? theme.textTheme.headlineSmall ?? const TextStyle()).copyWith(
+                  color: HaloTokens.fromTheme(theme)['dialog.headerText'],
+                ),
                 // Vertical room for a wrapped title, and none of it spent on
                 // a single-line one: the band's minHeight is taller than one
                 // line plus this, so the usual header is exactly the height
@@ -278,9 +281,7 @@ Widget haloDialogFooterBand(
 /// [haloDialogFooterBand] and `showFormPane`, whose footer is a form's own
 /// actions row rather than slots.
 BoxDecoration haloDialogFooterBandDecoration(BuildContext context) => BoxDecoration(
-  // Elevation-corrected for a modal pane's own Material, so a footer reads
-  // the same wherever it appears rather than drifting to a tint of its own.
-  color: haloDialogBandColorAt(context),
+  color: HaloTokens.of(context)['dialog.footer'],
   border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5))),
 );
 
@@ -400,7 +401,6 @@ class HaloDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final side = haloDialogSideInset(context);
     final padding = contentPadding ?? (list ? const EdgeInsets.symmetric(vertical: Space.md) : EdgeInsets.fromLTRB(side, Space.xl, side, Space.xl));
 
@@ -410,7 +410,7 @@ class HaloDialog extends StatelessWidget {
       // their splashes on the nearest Material ancestor, and a plain
       // ColoredBox over it would hide them (Flutter asserts on exactly that).
       body = Material(
-        color: colors.surface,
+        color: HaloTokens.fromTheme(theme)['dialog.background'],
         child: scrollable
             ? SingleChildScrollView(padding: padding, child: _wrapContent(context, content!))
             : Padding(padding: padding, child: _wrapContent(context, content!)),
@@ -421,7 +421,7 @@ class HaloDialog extends StatelessWidget {
       // The card colour IS the band colour: the header and footer are just
       // this showing around the surface-coloured content.
       backgroundColor: haloDialogBandColor(context),
-      shadowColor: haloDialogShadowColor,
+      shadowColor: haloDialogShadowColor(context),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       // A dialog takes its whole allowed width rather than shrink-wrapping:

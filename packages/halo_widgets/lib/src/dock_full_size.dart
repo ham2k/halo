@@ -216,7 +216,7 @@ class DockFullSizeView extends StatelessWidget {
             child: Material(
               color: theme.colorScheme.surface,
               elevation: modalSurfaceElevation,
-              shadowColor: haloDialogShadowColor,
+              shadowColor: haloDialogShadowColor(context),
               surfaceTintColor: theme.colorScheme.surfaceTint,
               borderRadius: BorderRadius.circular(28),
               clipBehavior: Clip.antiAlias,

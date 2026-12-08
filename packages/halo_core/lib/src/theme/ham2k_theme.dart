@@ -196,8 +196,60 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'field.disabled.background': ThemeRef('field.background'),
   'field.error': ThemeByMode(light: ThemeRef('dangerBright'), dark: ThemeRef('dangerLight')),
 
+  // Lists. A row's ground is opaque: the list's own shows wherever no row is
+  // drawn.
   'list.background': ThemeRef('surfaceDim'),
+  'list.row': ThemeRef('surface'),
+  // What a row is scanned by, the callsign and the frequency: past `text`,
+  // half way to the plain contrast of the mode, so they stand clear of the
+  // columns beside them.
+  'list.rowText': ThemeMix(ThemeRef('text'), ThemeByMode(light: ThemeLiteral(0xFF000000), dark: ThemeLiteral(0xFFFFFFFF)), 0.5),
+  // The other columns. `textMuted` alone is too faint for a column of data,
+  // and `text` would put them level with the callsign.
+  'list.rowTextMuted': ThemeMix(ThemeRef('textMuted'), ThemeRef('text'), 0.5),
+  'list.rowSelected': ThemeByMode(light: ThemeRef('secondaryPale'), dark: ThemeRef('secondaryDark')),
+  'list.rowSelectedText': ThemeByMode(light: ThemeLiteral(0xFF001C3A), dark: ThemeRef('secondaryPale')),
+  'list.rowSelectedBorder': ThemeByMode(light: ThemeRef('secondary'), dark: ThemeRef('secondaryLight')),
+  // A row pointed at from elsewhere without being the selection: the
+  // selected fill at part strength, inside the same border.
+  'list.rowHighlighted': ThemeMix(ThemeRef('list.row'), ThemeRef('list.rowSelected'), 0.4),
+  'list.header.background': ThemeRef('surfaceContainer'),
+  'list.header.text': ThemeRef('textMuted'),
+  // `outline`, not `divider`: that one is nearly the header's own ground and
+  // the line all but disappears on it.
+  'list.header.border': ThemeRef('outline'),
+  // Opaque washes, each mixed into the surface a row sits on, so a row
+  // painted with one still hides the list's ground. Dark mode needs more of
+  // the header's hue to read as a break, and less of the post-it's yellow.
+  'list.eventRow': ThemeByMode(light: ThemeMix(ThemeRef('surface'), ThemeRef('primary'), 0.14), dark: ThemeMix(ThemeRef('surface'), ThemeRef('primary'), 0.22)),
+  // The rule along an event row's top: the same wash, deeper.
+  'list.eventRowBorder': ThemeByMode(
+    light: ThemeMix(ThemeRef('surface'), ThemeRef('primary'), 0.35),
+    dark: ThemeMix(ThemeRef('surface'), ThemeRef('primary'), 0.5),
+  ),
+  'list.noteRow': ThemeByMode(light: ThemeMix(ThemeRef('surface'), ThemeRef('notice'), 0.85), dark: ThemeMix(ThemeRef('surface'), ThemeRef('notice'), 0.65)),
+  // The operation log's ground, where it has no row to draw. The band, not
+  // `list.background`: the log fills a pane, and its headers are this color.
+  'log.background': ThemeRef('surfaceContainer'),
+
+  // Dialogs and Modal Panes: a card in the band color, showing as a header
+  // and a footer around a body on `dialog.background`.
+  'dialog.background': ThemeRef('surface'),
+  // The band: a dialog's own card, which shows as its header and footer, a
+  // Modal Pane's header, a footer pinned inside one, a section band in a
+  // sheet. A step toward `primary` off `surfaceContainer`, which is the tint
+  // Material gives a surface raised to a pane's elevation: held here, so
+  // that the color named is the color painted.
+  'dialog.header': ThemeMix(ThemeRef('surfaceContainer'), ThemeRef('primary'), 0.11),
+  'dialog.headerText': ThemeRef('text'),
+  // A category heading inside: half way from the surface to the band, a
+  // shelf without the weight of the header and footer.
+  'dialog.secondaryHeader': ThemeMix(ThemeRef('surface'), ThemeRef('dialog.header'), 0.5),
+  'dialog.footer': ThemeRef('dialog.header'),
   'dialog.barrier': ThemeRef('scrim'),
+  // The shadow a dialog, a Modal Pane or a sheet casts, the same in both
+  // modes.
+  'dialog.shadow': ThemeLiteral(0x4D000000),
   'sheet.background': ThemeRef('surfaceDim'),
   'sheet.row': ThemeRef('surfaceBright'),
   'logging.new.chip': ThemeByMode(light: ThemeRef('tertiaryLighter'), dark: ThemeRef('tertiaryDarker')),

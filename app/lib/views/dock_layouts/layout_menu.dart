@@ -205,7 +205,7 @@ class _LayoutsSheetState extends State<_LayoutsSheet> {
     final theme = Theme.of(context);
     final name = _host.layoutName(layout);
     return ListTile(
-      tileColor: active ? theme.colorScheme.secondaryContainer : haloSheetRowColor(context),
+      tileColor: active ? HaloTokens.fromTheme(theme)['list.rowSelected'] : haloSheetRowColor(context),
       leading: Icon(
         active ? MdiIcons.checkCircle : MdiIcons.viewDashboardOutline,
         color: active ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,

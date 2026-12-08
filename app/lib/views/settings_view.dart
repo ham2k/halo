@@ -522,7 +522,7 @@ class _SettingsViewState extends State<SettingsView> {
               // as one family, but the band still marks a heading and this only
               // marks a row. Derived rather than a fixed tint, so it follows the
               // theme instead of disappearing in dark mode.
-              selectedTileColor: Color.lerp(Theme.of(context).colorScheme.surface, haloDialogBandColorAt(context), 0.5),
+              selectedTileColor: haloCategoryBandColor(context),
               leading: Icon(panel.icon),
               title: titleWidget,
               subtitle: panel.description == null ? null : Text(panel.description!),
@@ -1282,7 +1282,7 @@ class _SettingsPanelState extends State<_SettingsPanel> {
         // on it to type into. At the band's own strength the strip merges
         // with the collapsed bands under it into a single block of tint.
         ColoredBox(
-          color: Color.lerp(theme.colorScheme.surface, haloDialogBandColorAt(context), 0.5)!,
+          color: haloCategoryBandColor(context),
           child: Padding(
             // Bottom as well as top: the categories below have no margin of
             // their own (a heading abuts its rows), so this is what keeps the

@@ -262,7 +262,7 @@ class _VoiceWordsPaneState extends State<_VoiceWordsPane> with SingleTickerProvi
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
-                    color: haloDialogBandColorAt(context),
+                    color: haloDialogBandColor(context),
                     padding: const EdgeInsets.fromLTRB(Space.xxl, Space.md, Space.xxl, Space.xl),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -327,7 +327,7 @@ class _VoiceWordsPaneState extends State<_VoiceWordsPane> with SingleTickerProvi
                   // Material rather than a coloured box, so the Advanced
                   // Settings row's ink shows on it.
                   Material(
-                    color: haloDialogBandColorAt(context),
+                    color: haloDialogBandColor(context),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(Space.xxl, Space.lg, Space.xxl, Space.md),
                       child: Column(

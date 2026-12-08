@@ -25,6 +25,16 @@ class _FlattensAboveRowSizes extends TextScaler {
   double get textScaleFactor => 1.4;
 }
 
+/// The built-in light theme with [colors] in place of the tokens they name.
+/// A test names a token a color nothing else in the theme has and expects
+/// that color: an expected value read back through the token matches
+/// whichever token the widget reads.
+ThemeData _themeWith(Map<String, int> colors) => buildHaLoThemeFrom(
+  HaloTokens(
+    resolveTheme(key: 'test', mode: ColorMode.light, tokens: {...ham2kThemeTokens, for (final color in colors.entries) color.key: ThemeLiteral(color.value)}),
+  ),
+);
+
 void main() {
   late HaLoDatabase db;
   late OperationsRepository operations;
@@ -919,6 +929,105 @@ void main() {
     expect(find.text(t.operation.lifecycle.restartedAfter(name: t.operation.lifecycle.restarted, time: fmtTimeBetween(0, 10 * minute))), findsOneWidget);
   });
 
+  // Each part of the log reads a token of its own, so a theme that sets one
+  // repaints that part alone. Every token here is a color nothing else in the
+  // theme has: a row painted with its neighbor's token, or with a `ColorScheme`
+  // role that happens to hold the same value in the built-in theme, fails.
+  testWidgets('the log paints its ground, rows, header and markers from the list tokens', (tester) async {
+    final operation = await operations.create(stationCall: 'KI2D');
+    final start = await qsos.addEvent(operation.uuid, kind: 'start', atMillis: 500, description: 'at FN31pr');
+    Future<Qso> contact(String call, int at) => qsos.add(operation.uuid, {
+      'their': {'call': call},
+      'band': '20m',
+      'mode': 'SSB',
+      'startAtMillis': at,
+    });
+    final plain = await contact('W1AW', 1000);
+    final selected = await contact('K2HAM', 2000);
+    final highlighted = await contact('N3XT', 3000);
+
+    const ground = Color(0xFF100001), row = Color(0xFF100002), rowText = Color(0xFF100003), rowTextMuted = Color(0xFF100004);
+    const rowSelected = Color(0xFF100005), rowSelectedText = Color(0xFF100006), rowSelectedBorder = Color(0xFF100007), rowHighlighted = Color(0xFF100008);
+    const header = Color(0xFF100009), headerBorder = Color(0xFF10000A), eventRow = Color(0xFF10000B), eventRowBorder = Color(0xFF10000C);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: _themeWith({
+          'log.background': ground.toARGB32(),
+          'list.row': row.toARGB32(),
+          'list.rowText': rowText.toARGB32(),
+          'list.rowTextMuted': rowTextMuted.toARGB32(),
+          'list.rowSelected': rowSelected.toARGB32(),
+          'list.rowSelectedText': rowSelectedText.toARGB32(),
+          'list.rowSelectedBorder': rowSelectedBorder.toARGB32(),
+          'list.rowHighlighted': rowHighlighted.toARGB32(),
+          'list.header.background': header.toARGB32(),
+          'list.header.border': headerBorder.toARGB32(),
+          'list.eventRow': eventRow.toARGB32(),
+          'list.eventRowBorder': eventRowBorder.toARGB32(),
+        }),
+        home: Scaffold(
+          body: QsoList(
+            qsos: [start, plain, selected, highlighted],
+            selectedUuid: selected.uuid,
+            highlightedUuid: highlighted.uuid,
+            onSelect: (_) {},
+            onSelectEvent: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    Finder up(Finder from, Type type) => find.ancestor(of: from, matching: find.byType(type)).first;
+    Color? fill(String call) => tester.widget<Material>(up(find.text(call), Material)).color;
+    // The accent border is a foreground decoration on the Container around
+    // the row's Material.
+    BoxBorder? edge(String call) => (tester.widget<Container>(up(up(find.text(call), Material), Container)).foregroundDecoration as BoxDecoration?)?.border;
+    const accent = Border.symmetric(horizontal: BorderSide(color: rowSelectedBorder, width: 3));
+
+    expect(fill('W1AW'), row);
+    expect(edge('W1AW'), isNull);
+    expect(tester.widget<Text>(find.text('W1AW')).style?.color, rowText);
+    expect(
+      tester.widget<Text>(find.descendant(of: up(find.text('W1AW'), Material), matching: find.text('00:00z'))).style?.color?.withValues(alpha: 1),
+      rowTextMuted,
+    );
+
+    expect(fill('K2HAM'), rowSelected);
+    expect(edge('K2HAM'), accent);
+    expect(tester.widget<Text>(find.text('K2HAM')).style?.color, rowSelectedText);
+
+    expect(fill('N3XT'), rowHighlighted, reason: 'pointed at, not selected: its own fill inside the selection\'s border');
+    expect(edge('N3XT'), accent);
+    expect(tester.widget<Text>(find.text('N3XT')).style?.color, rowText);
+
+    final event = find.byType(EventRow);
+    expect(tester.widget<Material>(find.descendant(of: event, matching: find.byType(Material))).color, eventRow);
+    expect(
+      (tester.widget<Container>(find.descendant(of: event, matching: find.byType(Container))).decoration as BoxDecoration).border?.top.color,
+      eventRowBorder,
+    );
+
+    final day = find.byType(DayHeaderRow);
+    expect(tester.widget<Material>(find.descendant(of: day, matching: find.byType(Material))).color, header);
+    expect(
+      (tester.widget<Container>(find.descendant(of: day, matching: find.byType(Container))).foregroundDecoration as BoxDecoration).border?.bottom.color,
+      headerBorder,
+    );
+
+    // Where the log has no row to draw: under the last one, and all of an
+    // empty log.
+    expect(tester.widget<Container>(up(find.byType(CustomScrollView), Container)).color, ground);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: _themeWith({'log.background': ground.toARGB32()}),
+        home: Scaffold(
+          body: QsoList(qsos: const [], onSelect: (_) {}),
+        ),
+      ),
+    );
+    expect(tester.widget<Container>(find.descendant(of: find.byType(QsoList), matching: find.byType(Container))).color, ground);
+  });
+
   testWidgets('event markers render distinctly and are excluded from QSO numbering', (tester) async {
     final operation = await operations.create(stationCall: 'KI2D');
     final start = await qsos.addEvent(operation.uuid, kind: 'start', atMillis: 500, description: 'at FN31pr');
@@ -1025,6 +1134,7 @@ void main() {
       Qso? tapped;
       await tester.pumpWidget(
         MaterialApp(
+          theme: _themeWith({'list.noteRow': 0xFF7A1FA2, 'onNotice': 0xFF1FA27A}),
           home: Scaffold(
             body: QsoList(qsos: [first, note, second], onSelect: (_) {}, onSelectEvent: (qso) => tapped = qso),
           ),
@@ -1040,11 +1150,10 @@ void main() {
       expect(find.text('1'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
 
-      // app-polo's eventRow yellow, blended over the surface at light-mode
-      // opacity — the "sticky note" treatment the styling is ported from.
+      // The "sticky note" row and the ink that reads on it.
       final material = tester.widget<Material>(find.descendant(of: find.byType(AnnotationRow), matching: find.byType(Material)));
-      final theme = Theme.of(tester.element(find.byType(AnnotationRow)));
-      expect(material.color, Color.alphaBlend(const Color(0xFFFCF4A7).withValues(alpha: 0.85), theme.colorScheme.surface));
+      expect(material.color, const Color(0xFF7A1FA2));
+      expect(tester.widget<Text>(find.text('THIS IS WHEN THE COPS SHOWED UP')).style?.color, const Color(0xFF1FA27A));
 
       await tester.tap(find.text('THIS IS WHEN THE COPS SHOWED UP'));
       expect(tapped?.uuid, note.uuid);
@@ -1922,6 +2031,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: _themeWith({'list.rowTextMuted': 0xFF7A1FA2}),
         home: Scaffold(
           body: QsoList(
             qsos: [qso],
@@ -1937,14 +2047,9 @@ void main() {
       ),
     );
 
-    final finder = find.byIcon(MdiIcons.pineTree);
-    final icon = tester.widget<Icon>(finder);
-    final scheme = Theme.of(tester.element(finder)).colorScheme;
     // The row's dim gray, which the data columns beside it paint in — a
     // reference sits at their weight, not at the callsign's or an accent's.
-    expect(icon.color, Color.lerp(scheme.onSurfaceVariant, scheme.onSurface, 0.5));
-    expect(icon.color, isNot(scheme.tertiary));
-    expect(icon.color, isNot(scheme.onSurface));
+    expect(tester.widget<Icon>(find.byIcon(MdiIcons.pineTree)).color, const Color(0xFF7A1FA2));
   });
 
   testWidgets('shows the other station\'s exchange after the signal reports (#354)', (tester) async {
@@ -2480,6 +2585,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          theme: _themeWith({'list.header.text': 0xFF7A1FA2}),
           home: Scaffold(
             body: QsoList(
               qsos: [qso],
@@ -2498,10 +2604,7 @@ void main() {
         ),
       );
 
-      final finder = find.byIcon(MdiIcons.pineTree);
-      final icon = tester.widget<Icon>(finder);
-      final theme = Theme.of(tester.element(finder));
-      expect(icon.color, theme.colorScheme.onSurfaceVariant);
+      expect(tester.widget<Icon>(find.byIcon(MdiIcons.pineTree)).color, const Color(0xFF7A1FA2));
     });
 
     group('dynamic date label', () {

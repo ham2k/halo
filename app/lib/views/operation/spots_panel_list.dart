@@ -656,13 +656,14 @@ class _SpotsSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final tokens = HaloTokens.fromTheme(theme);
     return Container(
       // No height of its own: [_SpotsSectionHeaderDelegate] imposes the one it
       // declared to the sliver protocol, which is a QSO list day header's.
       alignment: Alignment.centerLeft,
-      color: theme.colorScheme.surfaceContainerHighest,
+      color: tokens['list.header.background'],
       foregroundDecoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: theme.colorScheme.outline, width: 3)),
+        border: Border(bottom: BorderSide(color: tokens['list.header.border'], width: 3)),
       ),
       // Background stays edge-to-edge; the label insets by the split's
       // grab-strip clearance and the real device inset, like the spot rows

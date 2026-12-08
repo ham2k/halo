@@ -272,7 +272,7 @@ class ModalPaneRoute<T> extends PopupRoute<T> implements TapDismissibleRoute {
   }) : _tapOutsideDismissible = barrierDismissible;
 
   @override
-  Color? get barrierColor => navigator != null ? haloBarrierColor(navigator!.context) : Colors.black54;
+  Color? get barrierColor => navigator != null ? haloBarrierColor(navigator!.context) : HaloTokens.light['dialog.barrier'];
 
   /// Always true — see [_tapOutsideDismissible]'s doc for why this is
   /// deliberately not the constructor's `barrierDismissible` value. Escape
@@ -449,10 +449,10 @@ class _ModalPaneScaffold extends StatelessWidget {
                   constraints: dialogConstraints,
                   child: PlatformViewShield(
                     child: Material(
-                      color: theme.dialogTheme.backgroundColor ?? haloDialogBandColor(context),
+                      color: haloDialogBandColor(context),
                       elevation: modalSurfaceElevation,
-                      shadowColor: haloDialogShadowColor,
-                      surfaceTintColor: theme.colorScheme.surfaceTint,
+                      shadowColor: haloDialogShadowColor(context),
+                      surfaceTintColor: Colors.transparent,
                       borderRadius: BorderRadius.circular(28),
                       clipBehavior: Clip.antiAlias,
                       child: Column(
@@ -491,7 +491,7 @@ class _ModalPaneScaffold extends StatelessWidget {
                               // says. Loose, the card is as tall as the body.
                               fit: route.fillHeight ? FlexFit.tight : FlexFit.loose,
                               child: Material(
-                                color: theme.colorScheme.surface,
+                                color: HaloTokens.fromTheme(theme)['dialog.background'],
                                 child: SizedBox(
                                   width: double.infinity,
                                   child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(Space.xxl, Space.xl, Space.xxl, Space.xl), child: _body()),
@@ -507,7 +507,7 @@ class _ModalPaneScaffold extends StatelessWidget {
                               // gets a card that fits it. fillHeight is exactly
                               // the opposite ask — see the scrollable branch.
                               fit: route.fillHeight ? FlexFit.tight : FlexFit.loose,
-                              child: Material(color: theme.colorScheme.surface, child: _body()),
+                              child: Material(color: HaloTokens.fromTheme(theme)['dialog.background'], child: _body()),
                             ),
                         ],
                       ),
@@ -965,10 +965,10 @@ class _TopModalPaneScaffold extends StatelessWidget {
                             ),
                             child: PlatformViewShield(
                               child: Material(
-                                color: theme.dialogTheme.backgroundColor ?? haloDialogBandColor(context),
+                                color: haloDialogBandColor(context),
                                 elevation: modalSurfaceElevation,
-                                shadowColor: haloDialogShadowColor,
-                                surfaceTintColor: theme.colorScheme.surfaceTint,
+                                shadowColor: haloDialogShadowColor(context),
+                                surfaceTintColor: Colors.transparent,
                                 // Square at the bottom in the narrow case — it
                                 // reaches the screen's true edge there, so a
                                 // rounded corner would just look clipped.
@@ -1009,7 +1009,7 @@ class _TopModalPaneScaffold extends StatelessWidget {
                                       if (route.scrollable)
                                         Flexible(
                                           child: Material(
-                                            color: theme.colorScheme.surface,
+                                            color: HaloTokens.fromTheme(theme)['dialog.background'],
                                             child: SizedBox(
                                               width: double.infinity,
                                               child: SingleChildScrollView(
@@ -1021,7 +1021,7 @@ class _TopModalPaneScaffold extends StatelessWidget {
                                         )
                                       else
                                         Expanded(
-                                          child: Material(color: theme.colorScheme.surface, child: _body()),
+                                          child: Material(color: HaloTokens.fromTheme(theme)['dialog.background'], child: _body()),
                                         ),
                                     ],
                                   ),

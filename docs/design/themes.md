@@ -3,7 +3,7 @@
 **Status:** draft. The token vocabulary (§2–§5) is settled; the questions in
 §12 are open. Built so far: the token table, holding the tokens something
 reads, with this page's values; the resolver for literals, references,
-per-mode values and `alpha`; and the guard (§1). Everything else on this page
+per-mode values, `alpha` and `mix`; and the guard (§1). Everything else on this page
 is design: §7's other manipulations, §8, and in §9 all but the table,
 `HaloTokens`, the resolver and the theme built from them. The resolver refuses a whole theme on a reference cycle or an
 undefined reference, which is right for the built-in table; keeping a token's
@@ -335,29 +335,47 @@ every tonal button; a filled button is `material.primary` and
 
 | Token | Light | Dark | Paints |
 |---|---|---|---|
-| `list.background` | `surfaceDim` | | Under the rows |
+| `list.background` | `surfaceDim` | | Under the rows of a list of records: Home's operations |
 | `list.row` | `surface` | | |
+| `list.rowText` | `text` and `#000000`, mixed 50% | `text` and `#FFFFFF` | What a row is scanned by: the callsign, the frequency |
+| `list.rowTextMuted` | `textMuted` and `text`, mixed 50% | | Its other columns |
 | `list.rowSelected` | `secondaryPale` | `secondaryDark` | |
-| `list.rowSelectedText` | `secondaryDarker`, darkened | `secondaryPale` | |
+| `list.rowSelectedText` | `#001C3A` | `secondaryPale` | |
 | `list.rowSelectedBorder` | `secondary` | `secondaryLight` | 3px above and below |
+| `list.rowHighlighted` | `list.row` and `list.rowSelected`, mixed 40% | | A row pointed at without being selected, inside the same border |
 | `list.header.background` | `surfaceContainer` | | Column and group headers |
 | `list.header.text` | `textMuted` | | |
 | `list.header.border` | `outline` | | 3px under the header |
-| `list.eventRow` | `primary` at 14% on `surface` | at 22% | A break or event in the log |
-| `list.noteRow` | `notice` at 85% on `surface` | at 65% | An annotation row |
+| `list.eventRow` | `surface` and `primary`, mixed 14% | mixed 22% | A break or event in the log |
+| `list.eventRowBorder` | `surface` and `primary`, mixed 35% | mixed 50% | The rule along its top |
+| `list.noteRow` | `surface` and `notice`, mixed 85% | mixed 65% | An annotation row |
+| `log.background` | `surfaceContainer` | | Under the rows of the operation log |
+
+A row's ground is opaque, the washes among them: each is mixed into the
+surface, so the list's own ground shows only where no row is drawn. The log
+fills a pane and its ground is the band its headers are drawn in; a list of
+records sits on `list.background`, a step off the surface, where the band
+would read as a panel that failed to load.
 
 ### Dialogs and sheets
 
 | Token | Light | Dark | Paints |
 |---|---|---|---|
-| `dialog.background` | `surface` | | |
-| `dialog.header` | `surfaceContainer` | | Also a Modal Pane's header |
+| `dialog.background` | `surface` | | The body of a dialog or a Modal Pane |
+| `dialog.header` | `surfaceContainer` and `primary`, mixed 11% | | A dialog's header and footer, a Modal Pane's header, a section band in a sheet |
 | `dialog.headerText` | `text` | | |
 | `dialog.secondaryHeader` | `surface` and `dialog.header`, mixed 50% | | A category heading inside |
-| `dialog.footer` | `dialog.header` | | |
-| `dialog.barrier` | `scrim` | | |
+| `dialog.footer` | `dialog.header` | | A footer pinned inside a Modal Pane |
+| `dialog.barrier` | `scrim` | | Behind a dialog, a Modal Pane and the command palette |
+| `dialog.shadow` | `#000000` at 30% | | What a modal surface casts |
 | `sheet.background` | `surfaceDim` | | A list sheet |
 | `sheet.row` | `surfaceBright` | | |
+
+`dialog.header` is the color that paints. Material tints a surface toward
+`primary` by its elevation, 11% at a Modal Pane's, so a band given as
+`surfaceContainer` would paint as another color; the tint is in the token
+instead, and a Modal Pane is raised for its shadow only. A dialog's own
+card paints the same band, so a dialog and a Modal Pane read as one family.
 
 ### Logging area
 
@@ -454,7 +472,8 @@ A token's value is one of:
 | `{ light: …, dark: … }` | A different value per mode, each any of the forms above |
 
 Operations apply in the order listed, so key order in a file never matters.
-`mix: [value, amount]` blends toward another color. In an override, `from`
+`mix: [value, amount]` blends toward another color, each channel on its own
+and the opacity among them: a wash mixed into an opaque ground is opaque. In an override, `from`
 defaults to the inherited value of the token being set, so
 `{ "darken": 0.1 }` reads "this, a little darker".
 

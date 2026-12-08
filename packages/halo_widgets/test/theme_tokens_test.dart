@@ -178,7 +178,6 @@ final _painted = <String, Color Function(ThemeData)>{
   'colors.secondaryLight': (t) => HaLoColors.fromTheme(t).secondaryLight,
   'colors.devMode': (t) => HaLoColors.fromTheme(t).devMode,
   'colors.lessImportant': (t) => HaLoColors.fromTheme(t).lessImportant,
-  'colors.listBackground': (t) => HaLoColors.fromTheme(t).listBackground,
   'colors.alert': (t) => HaLoColors.fromTheme(t).alert,
   'colors.onAlert': (t) => HaLoColors.fromTheme(t).onAlert,
   for (final band in extendedBands) 'band.$band': (t) => HaLoColors.fromTheme(t).bands[band]!,
@@ -196,6 +195,8 @@ const _pinnedTokens = <String, (int, int)>{
   'divider': (0xFFDCE6E8, 0xFF283034),
   'surfaceContainer': (0xFFDCE4E9, 0xFF40484C),
   'selection': (0x24006783, 0x2400B4E6),
+  // The post-it's ink, the same in both modes like the post-it.
+  'onNotice': (0xFF15140A, 0xFF15140A),
   'header.background': (0xFF006783, 0xFF006783),
   'header.text': (0xFFF0F0F0, 0xFFF0F0F0),
   'tab.text': (0xB3F0F0F0, 0xB3F0F0F0),
@@ -232,6 +233,33 @@ const _pinnedTokens = <String, (int, int)>{
   'field.disabled.border': (0x1F191C1E, 0x1FE1E3E5),
   'field.disabled.background': (0x00000000, 0x00000000),
   'field.error': (0xFFFF1A1A, 0xFFF79797),
+  // Near the surface in both modes: the rows are `list.row`, and this only
+  // has to differ from them where it shows below the last one.
+  'list.background': (0xFFF7F8FA, 0xFF1E2224),
+  'list.row': (0xFFFBFCFE, 0xFF191C1E),
+  'list.rowText': (0xFF0D0E0F, 0xFFF0F1F2),
+  'list.rowTextMuted': (0xFF2D3235, 0xFFD1D6D9),
+  'list.rowSelected': (0xFFD2E3FC, 0xFF3E6096),
+  'list.rowSelectedText': (0xFF001C3A, 0xFFD2E3FC),
+  'list.rowSelectedBorder': (0xFF005FAF, 0xFF5B9EDE),
+  'list.rowHighlighted': (0xFFEBF2FD, 0xFF28374E),
+  'list.header.background': (0xFFDCE4E9, 0xFF40484C),
+  'list.header.text': (0xFF40484C, 0xFFC0C8CD),
+  'list.header.border': (0xFF70787D, 0xFF8A9296),
+  // Opaque: each is a wash mixed into the surface, not laid over it.
+  'list.eventRow': (0xFFD8E7ED, 0xFF142D34),
+  'list.eventRowBorder': (0xFFA3C8D3, 0xFF0D4251),
+  'list.noteRow': (0xFFFCF5B4, 0xFFADA877),
+  'log.background': (0xFFDCE4E9, 0xFF40484C),
+  'dialog.background': (0xFFFBFCFE, 0xFF191C1E),
+  // The band a step toward `primary`: what Material's tint made of
+  // `surfaceContainer` on a surface raised to a pane's elevation.
+  'dialog.header': (0xFFC4D6DE, 0xFF394B52),
+  'dialog.headerText': (0xFF191C1E, 0xFFE1E3E5),
+  'dialog.secondaryHeader': (0xFFE0E9EE, 0xFF293438),
+  'dialog.footer': (0xFFC4D6DE, 0xFF394B52),
+  'dialog.barrier': (0x8A000000, 0x4DFFFFFF),
+  'dialog.shadow': (0x4D000000, 0x4D000000),
 };
 
 /// What each of [_painted] is in the built-in theme: light, then dark.
@@ -267,7 +295,6 @@ const _pinned = <String, (int, int)>{
   'colors.secondaryLight': (0xFF5B9EDE, 0xFF244462),
   'colors.devMode': (0xFFDB7204, 0xFFF7A145),
   'colors.lessImportant': (0xFF005000, 0xFF4E9A51),
-  'colors.listBackground': (0xFFF7F8FA, 0xFF1E2224),
   'colors.alert': (0xFFFF1A1A, 0xFFFF1A1A),
   'colors.onAlert': (0xFFFFFFFF, 0xFFFFFFFF),
   'band.2190m': (0xFF51015C, 0xFF51015C),

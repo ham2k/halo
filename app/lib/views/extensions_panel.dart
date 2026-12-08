@@ -1115,7 +1115,7 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
             // which says why): the two panels sit side by side, and their
             // search bars are the same control.
             ColoredBox(
-              color: Color.lerp(Theme.of(context).colorScheme.surface, haloDialogBandColorAt(context), 0.5)!,
+              color: haloCategoryBandColor(context),
               child: Padding(
                 padding: rowInset.add(const EdgeInsets.symmetric(vertical: Space.xl)),
                 child: Row(

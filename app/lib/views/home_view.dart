@@ -131,7 +131,7 @@ class OperationListPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = HaLoColors.of(context).listBackground;
+    final color = HaloTokens.of(context)['list.background'];
     if (operations.isEmpty) {
       if (loading) return ColoredBox(color: color);
       return Container(

@@ -184,7 +184,7 @@ class _LogsSheetColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     Widget band(String title) => Material(
-      color: haloDialogBandColorAt(context),
+      color: haloDialogBandColor(context),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.lg, Space.md),
         child: Text(

@@ -1138,7 +1138,7 @@ class _ChaseStationBand extends StatelessWidget {
     // at right at their natural width, taking all but [_titleMinWidth] of the
     // row before they wrap under themselves.
     return Material(
-      color: haloDialogBandColorAt(context),
+      color: haloDialogBandColor(context),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.lg, Space.md),
         child: LayoutBuilder(
@@ -1321,7 +1321,7 @@ class _ChaseGoalsEditorState extends State<_ChaseGoalsEditor> {
     final t = context.t.chase.goals;
     final theme = Theme.of(context);
     final rowColor = haloSheetRowColor(context);
-    final bandColor = haloDialogBandColorAt(context);
+    final bandColor = haloDialogBandColor(context);
     final onBandColor = theme.colorScheme.onSurfaceVariant;
     final chased = [
       for (final goal in widget.goals)

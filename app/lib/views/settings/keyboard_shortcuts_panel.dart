@@ -357,7 +357,7 @@ class _KeyboardShortcutsPanelState extends State<KeyboardShortcutsPanel> {
             // Application Preferences' search strip: pinned above the scroll,
             // on a lighter wash of the category bands' ground.
             ColoredBox(
-              color: Color.lerp(theme.colorScheme.surface, haloDialogBandColorAt(context), 0.5)!,
+              color: haloCategoryBandColor(context),
               child: Padding(
                 padding: rowInset.add(const EdgeInsets.symmetric(vertical: Space.xl)),
                 child: Row(
@@ -730,7 +730,7 @@ class _ShortcutEditorState extends State<_ShortcutEditor> {
                 // The add equipment dialog's band: a control sitting on the
                 // dialog's width, apart from the rows it adds to.
                 ColoredBox(
-                  color: Color.lerp(theme.colorScheme.surface, haloDialogBandColorAt(context), 0.5)!,
+                  color: haloCategoryBandColor(context),
                   child: Padding(
                     padding: rowInset.add(const EdgeInsets.symmetric(vertical: Space.md)),
                     child: _listening || _listeningMidi

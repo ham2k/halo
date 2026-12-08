@@ -744,7 +744,7 @@ class _QsoListHeaderRowState extends State<_QsoListHeaderRow> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final labelStyle = theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700);
+    final labelStyle = theme.textTheme.labelMedium?.copyWith(color: HaloTokens.fromTheme(theme)['list.header.text'], fontWeight: FontWeight.w700);
     final sort = widget.sort;
 
     // The arrow is a sibling of the text rather than a glyph inside it, so an
@@ -772,13 +772,13 @@ class _QsoListHeaderRowState extends State<_QsoListHeaderRow> {
     // room it will take.
     Widget lifted(String id, double width) => Material(
       elevation: 6,
-      color: theme.colorScheme.surfaceContainerHighest,
+      color: HaloTokens.fromTheme(theme)['list.header.background'],
       child: Container(
         width: width + Space.lg,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(vertical: Space.xs),
         foregroundDecoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: theme.colorScheme.outline, width: 3)),
+          border: Border(bottom: BorderSide(color: HaloTokens.fromTheme(theme)['list.header.border'], width: 3)),
         ),
         child: SizedBox(width: width, child: label(id)),
       ),
@@ -859,12 +859,12 @@ class _QsoListHeaderRowState extends State<_QsoListHeaderRow> {
         return GestureDetector(
           onSecondaryTapUp: (details) => widget.onShowMenu(details.globalPosition),
           child: Container(
-            color: theme.colorScheme.surfaceContainerHighest,
+            color: HaloTokens.fromTheme(theme)['list.header.background'],
             // `foregroundDecoration`, not `decoration` — same reason `DayHeaderRow`
             // uses it: `decoration`'s border would inset the child and grow this
             // row past a plain QSO row's height for the same padding.
             foregroundDecoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: theme.colorScheme.outline, width: 3)),
+              border: Border(bottom: BorderSide(color: HaloTokens.fromTheme(theme)['list.header.border'], width: 3)),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.xs),
@@ -1290,7 +1290,7 @@ class _LogQsoSummaryRow extends StatelessWidget {
     final start = qso.startAtMillis == null ? null : DateTime.fromMillisecondsSinceEpoch(qso.startAtMillis!, isUtc: true);
     final date = start == null ? '' : _dateFormat.format(start);
     final time = start == null ? '' : '${_timeFormat.format(start)}z';
-    final textColor = selected ? theme.colorScheme.onSecondaryContainer : null;
+    final textColor = selected ? HaloTokens.fromTheme(theme)['list.rowSelectedText'] : null;
     final monoStyle = theme.textTheme.bodyMedium?.copyWith(fontFamily: 'RobotoMono', color: textColor);
     final condensedStyle = compact ? monoStyle?.copyWith(fontFamily: 'RobotoCondensed') : monoStyle;
     final columnGap = compact ? Space.xs : Space.lg;
@@ -1413,11 +1413,11 @@ class _LogQsoSummaryRow extends StatelessWidget {
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         border: selected
-            ? Border.symmetric(horizontal: BorderSide(color: theme.colorScheme.secondary, width: 3))
+            ? Border.symmetric(horizontal: BorderSide(color: HaloTokens.fromTheme(theme)['list.rowSelectedBorder'], width: 3))
             : (drawDivider ? Border(bottom: BorderSide(width: 1, color: DividerTheme.of(context).color ?? theme.dividerColor)) : null),
       ),
       child: Material(
-        color: selected ? theme.colorScheme.secondaryContainer : theme.colorScheme.surface,
+        color: selected ? HaloTokens.fromTheme(theme)['list.rowSelected'] : HaloTokens.fromTheme(theme)['list.row'],
         child: InkWell(
           onTap: onTap,
           child: Padding(

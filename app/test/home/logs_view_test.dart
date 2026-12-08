@@ -419,7 +419,8 @@ void main() {
     testWidgets('drops a dragged header into the gap on the side of the column it is over', (tester) async {
       final h = await _harness();
       await _seed(h.services);
-      await _pumpLogs(tester, h);
+      const background = Color(0xFF7A1FA2);
+      await _pumpLogs(tester, h, theme: haloThemeWith({'list.header.background': background.toARGB32()}));
       const headers = ['Date', 'Time', 'Frequency', 'Mode', 'Call', 'Name'];
       List<String> headerOrder() => [...headers]..sort((a, b) => tester.getTopLeft(find.text(a).first).dx.compareTo(tester.getTopLeft(find.text(b).first).dx));
       Rect column(String header) => tester.getRect(find.ancestor(of: find.text(header).first, matching: find.byType(SizedBox)).first);
@@ -443,8 +444,7 @@ void main() {
       expect(line.center.dx, greaterThan(date.right));
       expect(line.center.dx, lessThan(column('Time').left));
 
-      // What the pointer carries is the header cell, on the header's gray.
-      final background = Theme.of(tester.element(find.text('Date').first)).colorScheme.surfaceContainerHighest;
+      // What the pointer carries is the header cell, on the header's ground.
       expect(find.ancestor(of: find.text('Call').last, matching: find.byWidgetPredicate((w) => w is Material && w.color == background)), findsOneWidget);
 
       await gesture.up();
@@ -663,6 +663,57 @@ void main() {
       expect(tester.getTopLeft(lotw).dx, lessThan(tester.getTopLeft(qrz).dx));
       await _unmount(tester);
     });
+  });
+
+  // The Logs table is a log like an operation's: a theme that sets a list
+  // token reaches both. Each token is a color nothing else in the theme has,
+  // so a header or a row left on a `ColorScheme` role fails.
+  testWidgets('the table paints its header and its selected row from the list tokens', (tester) async {
+    final h = await _harness();
+    await _seed(h.services);
+    await h.settings.setLayoutData(LayoutKeys.logsFilter, {'group': 'none'});
+    const header = Color(0xFF100001), headerBorder = Color(0xFF100002), headerText = Color(0xFF100003);
+    const row = Color(0xFF100004), selected = Color(0xFF100005), selectedBorder = Color(0xFF100006), selectedText = Color(0xFF100007);
+    await _pumpLogs(
+      tester,
+      h,
+      theme: haloThemeWith({
+        'list.header.background': header.toARGB32(),
+        'list.header.border': headerBorder.toARGB32(),
+        'list.header.text': headerText.toARGB32(),
+        'list.row': row.toARGB32(),
+        'list.rowSelected': selected.toARGB32(),
+        'list.rowSelectedBorder': selectedBorder.toARGB32(),
+        'list.rowSelectedText': selectedText.toARGB32(),
+      }),
+    );
+
+    final head = find.ancestor(of: find.text('Date').first, matching: find.byWidgetPredicate((widget) => widget is Container && widget.color == header));
+    expect(head, findsOneWidget);
+    expect((tester.widget<Container>(head).foregroundDecoration! as BoxDecoration).border?.bottom.color, headerBorder);
+    expect(tester.widget<Text>(find.text('Date').first).style?.color, headerText);
+
+    Color? fill(String call) => tester.widget<Material>(find.ancestor(of: _row(call), matching: find.byType(Material)).first).color;
+    BoxBorder? edge(String call) =>
+        (tester
+                    .widget<DecoratedBox>(
+                      find
+                          .ancestor(
+                            of: _row(call),
+                            matching: find.byWidgetPredicate((widget) => widget is DecoratedBox && widget.position == DecorationPosition.foreground),
+                          )
+                          .first,
+                    )
+                    .decoration
+                as BoxDecoration)
+            .border;
+    expect(fill('W1AW'), row);
+    await _tapRow(tester, 'W1AW');
+    expect(fill('W1AW'), selected);
+    expect(edge('W1AW'), const Border.symmetric(horizontal: BorderSide(color: selectedBorder, width: 3)));
+    expect(tester.widget<Text>(_row('W1AW')).style?.color, selectedText);
+    expect(fill('K2AA'), row, reason: 'the selection is one row');
+    await _unmount(tester);
   });
 
   group('the sheet', () {

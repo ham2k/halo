@@ -123,7 +123,7 @@ class DayHeaderRow extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(resolveIconName(icon), size: 14, color: activated ? HaLoColors.of(context).important : theme.colorScheme.onSurfaceVariant),
+              Icon(resolveIconName(icon), size: 14, color: activated ? HaLoColors.of(context).important : HaloTokens.fromTheme(theme)['list.header.text']),
               const SizedBox(width: Space.xs),
               Text(summary, style: rowStyle),
             ],
@@ -190,7 +190,7 @@ class DayHeaderRow extends StatelessWidget {
 /// `haloMonoStyle`, which never sets an explicit `height` either — so the
 /// header doesn't come out visibly taller than an ordinary QSO row despite
 /// using the same 14px font size.
-TextStyle? _headerRowStyle(ThemeData theme) => theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.0);
+TextStyle? _headerRowStyle(ThemeData theme) => theme.textTheme.bodyMedium?.copyWith(color: HaloTokens.fromTheme(theme)['list.header.text'], height: 1.0);
 
 /// The band every [QsoList] header is drawn in — [DayHeaderRow]'s, and
 /// [_OtherQsosHeaderRow]'s, which reads as one of them.
@@ -202,17 +202,11 @@ class _HeaderFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final tokens = HaloTokens.of(context);
     return Material(
-      // `surfaceContainerHigh` isn't one of the tones `buildHaLoTheme`
-      // overrides (theme.dart), so it falls back to Flutter's default — an
-      // almost-white tint that doesn't read as "gray" against the QSO
-      // rows' plain `surface`. `surfaceContainerHighest` is an
-      // explicitly-set, visibly gray tone (already used to fill the list's
-      // own empty space above/below its rows), so it actually shows up as
-      // a distinct header background. It sits on the Material, not on the
-      // Container below, so the InkWell's splash isn't painted over.
-      color: theme.colorScheme.surfaceContainerHighest,
+      // On the Material, not on the Container below, so the InkWell's splash
+      // isn't painted over.
+      color: tokens['list.header.background'],
       child: InkWell(
         onTap: onTap,
         mouseCursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
@@ -225,11 +219,9 @@ class _HeaderFrame extends StatelessWidget {
           // box instead keeps the header exactly row-height while still
           // reading as a stronger break than the 1px hairline between ordinary
           // QSO rows — matching app-polo's QSOHeader (`headerRow`'s
-          // `borderBottomWidth: 2`) — using `outline`, not `outlineVariant`,
-          // since `outlineVariant` is nearly the same color as the header's own
-          // background and the border all but disappears against it.
+          // `borderBottomWidth: 2`).
           foregroundDecoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: theme.colorScheme.outline, width: 3)),
+            border: Border(bottom: BorderSide(color: tokens['list.header.border'], width: 3)),
           ),
           child: Padding(
             // Same vertical padding as a QSO row (see `buildRow`'s own

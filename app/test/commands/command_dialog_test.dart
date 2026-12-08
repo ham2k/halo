@@ -537,6 +537,19 @@ void main() {
     await _unmount(tester);
   });
 
+  // One barrier for every modal: a palette with a dim of its own is a color
+  // no theme reaches. In the LIGHT theme, the mode where a dim of the
+  // palette's own differs from the barrier's.
+  testWidgets('the palette dims the app behind it with the dialog barrier', (tester) async {
+    const barrier = Color(0x667A1FA2);
+    final services = await _services(tester);
+    await _pumpDialog(tester, services, theme: haloThemeWith({'dialog.barrier': barrier.toARGB32()}));
+
+    expect(ModalRoute.of(tester.element(find.byType(CommandDialog)))!.barrierColor, barrier);
+
+    await _unmount(tester);
+  });
+
   testWidgets('tapping a parameterless command runs it', (tester) async {
     final services = await _services(tester);
     await _pumpDialog(tester, services);

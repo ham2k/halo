@@ -171,7 +171,7 @@ class _CwMessagesDialogState extends State<_CwMessagesDialog> {
               // title above it and the picker read as two things — the pane's name,
               // and the row that says what is in it.
               Container(
-                color: haloDialogBandColorAt(context),
+                color: haloDialogBandColor(context),
                 padding: const EdgeInsets.fromLTRB(Space.xxl, Space.md, Space.xxl, Space.xl),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

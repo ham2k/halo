@@ -11,13 +11,15 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 void main() {
-  Future<BuildContext> pumpHost(WidgetTester tester) async {
+  Future<BuildContext> pumpHost(WidgetTester tester, {ThemeData? theme}) async {
     late BuildContext hostContext;
     await tester.pumpWidget(
       MaterialApp(
+        theme: theme,
         home: Scaffold(
           key: const Key('host-scaffold'),
           body: Builder(
@@ -48,6 +50,64 @@ void main() {
       for (var i = 0; i < fields; i++) {'type': 'field', 'key': 'f$i', 'fieldType': 'text', 'label': 'Field $i'},
     ],
   };
+
+  // A theme that sets `dialog.header` gets that color and no other. Material
+  // tints a raised surface toward the scheme's `surfaceTint` unless told not
+  // to: with the tint back on the card, the band paints a color no token
+  // holds. Every token here is a color nothing else in the theme has.
+  testWidgets('a pane paints its band, body, pinned footer and barrier from the dialog tokens, untinted', (tester) async {
+    setWidth(tester, 900);
+    addTearDown(tester.view.reset);
+    const band = Color(0xFF100001), body = Color(0xFF100002), footer = Color(0xFF100003), barrier = Color(0x66100004), shadow = Color(0x55100005);
+    final context = await pumpHost(
+      tester,
+      theme: buildHaLoThemeFrom(
+        HaloTokens(
+          resolveTheme(
+            key: 'test',
+            mode: ColorMode.light,
+            tokens: {
+              ...ham2kThemeTokens,
+              'dialog.header': ThemeLiteral(band.toARGB32()),
+              'dialog.background': ThemeLiteral(body.toARGB32()),
+              'dialog.footer': ThemeLiteral(footer.toARGB32()),
+              'dialog.barrier': ThemeLiteral(barrier.toARGB32()),
+              'dialog.shadow': ThemeLiteral(shadow.toARGB32()),
+            },
+          ),
+        ),
+      ),
+    );
+
+    unawaited(
+      showModalPane<void>(
+        context,
+        title: 'Account',
+        scrollable: false,
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('pane body'),
+            haloDialogFooterBand(context, actions: const [Text('pinned footer')]),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // What reaches the canvas, after anything Material does to the color it
+    // was handed.
+    final painted = tester.widget<PhysicalShape>(find.descendant(of: card(), matching: find.byType(PhysicalShape)).first);
+    expect(painted.color, band);
+    expect(painted.shadowColor, shadow);
+    expect(painted.elevation, modalSurfaceElevation, reason: 'still raised: the shadow is the elevation\'s to cast');
+    expect(tester.widget<Material>(find.ancestor(of: find.text('pane body'), matching: find.byType(Material)).first).color, body);
+    final footerBox = find
+        .ancestor(of: find.text('pinned footer'), matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration))
+        .first;
+    expect((tester.widget<Container>(footerBox).decoration! as BoxDecoration).color, footer);
+    expect(ModalRoute.of(tester.element(find.text('pane body')))!.barrierColor, barrier);
+  });
 
   testWidgets('presents as a dialog on L, full screen on S', (tester) async {
     setWidth(tester, 900);

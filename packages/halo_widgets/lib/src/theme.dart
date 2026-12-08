@@ -85,18 +85,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
   /// these never outshouts one new multiplier.
   final Color lessImportant;
 
-  /// The backdrop a list of records is laid on — the operations list on Home
-  /// today. A near-neutral one step off [ColorScheme.surface], not
-  /// `surfaceContainerHighest`: that role is the app's dialog/pane BAND
-  /// (#DCE4E9), a blue-grey heavy enough to read as chrome, and an empty list
-  /// wearing it looks like a panel that failed to load rather than a surface
-  /// waiting to be filled.
-  ///
-  /// Deliberately close to `surface` in both variants: the rows themselves are
-  /// `surface`, and this only has to be distinguishable from them where it
-  /// shows through below the last one.
-  final Color listBackground;
-
   /// The red that says danger — an alert's icon, the FYI area's pill, the
   /// Radio control's dot while the rig transmits — and what reads on it as a
   /// fill. Both modes use light mode's `colorScheme.error`. Dark mode's own
@@ -117,7 +105,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     required this.secondaryLight,
     required this.devMode,
     required this.lessImportant,
-    required this.listBackground,
     required this.alert,
     required this.onAlert,
     required this.bands,
@@ -144,7 +131,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
         secondaryLight: tokens['logging.edit.chip'],
         devMode: tokens['devMode'],
         lessImportant: tokens['lessImportant'],
-        listBackground: tokens['list.background'],
         alert: tokens['dangerBright'],
         onAlert: tokens['onDanger'],
         bands: tokens.under('band.'),
@@ -159,7 +145,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     Color? secondaryLight,
     Color? devMode,
     Color? lessImportant,
-    Color? listBackground,
     Color? alert,
     Color? onAlert,
     Map<String, Color>? bands,
@@ -172,7 +157,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
       secondaryLight: secondaryLight ?? this.secondaryLight,
       devMode: devMode ?? this.devMode,
       lessImportant: lessImportant ?? this.lessImportant,
-      listBackground: listBackground ?? this.listBackground,
       alert: alert ?? this.alert,
       onAlert: onAlert ?? this.onAlert,
       bands: bands ?? this.bands,
@@ -197,7 +181,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
       other.secondaryLight == secondaryLight &&
       other.devMode == devMode &&
       other.lessImportant == lessImportant &&
-      other.listBackground == listBackground &&
       other.alert == alert &&
       other.onAlert == onAlert &&
       mapEquals(other.bands, bands);
@@ -211,7 +194,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     secondaryLight,
     devMode,
     lessImportant,
-    listBackground,
     alert,
     onAlert,
     Object.hashAllUnordered(bands.entries.map((band) => Object.hash(band.key, band.value))),
@@ -375,55 +357,30 @@ double dropdownMenuMaxHeight(BuildContext context) {
 const dropdownTrailingIcon = Icon(MdiIcons.menuDown);
 const dropdownSelectedTrailingIcon = Icon(MdiIcons.menuUp);
 
-/// The background for a modal's chrome — a dialog's header/footer bands and a
-/// Modal Pane's header — framing the [ColorScheme.surface] content area.
-///
-/// Deliberately `surfaceContainerHighest`, NOT `surfaceContainerHigh`: this
-/// scheme never sets the latter, so it falls back to `surface` itself
-/// (#FBFCFE light / #191C1E dark) and banding with it would be invisible.
-/// `surfaceContainerHighest` IS set (#DCE4E9 / #40484C) and is the same tone
-/// the operation list and count pills already use.
-Color haloDialogBandColor(BuildContext context) => Theme.of(context).colorScheme.surfaceContainerHighest;
+/// The band of a modal's chrome: a dialog's own card, a Modal Pane's header,
+/// a footer pinned inside one, a section band in a sheet.
+Color haloDialogBandColor(BuildContext context) => HaloTokens.of(context)['dialog.header'];
 
-/// The modal barrier behind a dialog. In dark mode a black scrim sits on top
-/// of an already-dark backdrop, so it barely separates the backdrop from the
-/// dialog's own dark surface — a light veil gives the same separation dark
-/// mode's raised surfaces already rely on instead. [lightColor] lets each
-/// call site keep its own existing light-mode barrier.
-Color haloBarrierColor(BuildContext context, {Color? lightColor}) {
-  final theme = Theme.of(context);
-  return lightColor != null && theme.brightness == Brightness.light ? lightColor : HaloTokens.fromTheme(theme)['dialog.barrier'];
-}
+/// The modal barrier behind a dialog.
+Color haloBarrierColor(BuildContext context) => HaloTokens.of(context)['dialog.barrier'];
 
-/// The drop shadow every modal surface (dialog card, Modal Pane, sheet) casts
-/// — same in both brightnesses. `shadowColor` defaults to transparent on both
-/// Flutter's own Material 3 [Dialog] and this app's modal surfaces, so none
-/// of them casts a shadow without this.
-const Color haloDialogShadowColor = Color(0x4D000000);
+/// The drop shadow every modal surface (dialog card, Modal Pane, sheet)
+/// casts. `shadowColor` defaults to transparent on both Flutter's own
+/// Material 3 [Dialog] and this app's modal surfaces, so none of them casts a
+/// shadow without this.
+Color haloDialogShadowColor(BuildContext context) => HaloTokens.of(context)['dialog.shadow'];
 
 /// The elevation every modal surface (dialog card, Modal Pane) is raised to.
-/// Content that has to match a pane's own banding from the inside must tint
-/// itself to the same elevation — see [haloDialogBandColorAt].
+/// On a Modal Pane it sets the shadow only: the pane passes a transparent
+/// `surfaceTintColor`, because the tint Material would add at this elevation
+/// is already in `dialog.header`.
 const double modalSurfaceElevation = 6.0;
-
-/// [haloDialogBandColor] as it actually PAINTS inside a modal surface: a
-/// Material at [modalSurfaceElevation] tints its color by that elevation, so
-/// content drawing its own band inside a pane has to apply the same tint or
-/// it lands a shade off the pane's own header.
-Color haloDialogBandColorAt(BuildContext context) {
-  final theme = Theme.of(context);
-  return ElevationOverlay.applySurfaceTint(
-    theme.dialogTheme.backgroundColor ?? haloDialogBandColor(context),
-    theme.colorScheme.surfaceTint,
-    modalSurfaceElevation,
-  );
-}
 
 /// The ground of a CATEGORY heading — [CategoryBand] and the Settings
 /// panel's collapsible categories. Half way from the surface to the dialog
 /// band, so a category reads as a shelf without the weight of a pane's own
-/// header and footer, which keep [haloDialogBandColorAt].
-Color haloCategoryBandColor(BuildContext context) => Color.lerp(Theme.of(context).colorScheme.surface, haloDialogBandColorAt(context), 0.5)!;
+/// header and footer, which keep [haloDialogBandColor].
+Color haloCategoryBandColor(BuildContext context) => HaloTokens.of(context)['dialog.secondaryHeader'];
 
 /// The two tones a sheet that presents a LIST inside a Modal Pane paints
 /// with: [haloSheetListBackground] behind everything, [haloSheetRowColor] on
