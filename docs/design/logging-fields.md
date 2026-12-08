@@ -252,7 +252,7 @@ style rather than dismissing the pill, so with the setting off a tap on
 the last five, an operational message under one key per set, in time to stop
 it, and taken down as the respot goes out, stops, or the set goes away.
 Another station's spot of ours is said once (`SpottedWatch`): `Spotted by
-W1AW on 14.025.0`, an info message for two minutes, on the set whose radio
+W1AW on 14.025.0`, an info message for five seconds, on the set whose radio
 is within 1 kHz of it, else station-wide. A spot already five minutes old
 when it arrives (the first fetch's history), a self-spot, and one naming no
 spotter say nothing.

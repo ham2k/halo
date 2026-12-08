@@ -37,7 +37,7 @@ class SpottedWatch {
   static const freshFor = Duration(minutes: 5);
 
   /// How long the line stays up.
-  static const shownFor = Duration(minutes: 2);
+  static const shownFor = Duration(seconds: 5);
 
   /// How near a radio's frequency a spot has to be to be that set's, in kHz.
   static const sameFrequencyKHz = 1.0;
@@ -82,7 +82,7 @@ class SpottedWatch {
       FyiMessage(
         key: key,
         category: FyiCategory.info,
-        icon: MdiIcons.accountVoice,
+        icon: MdiIcons.handWave,
         text: freq == null ? t.fyi.spottedBy(spotter: newest.spotter) : t.fyi.spottedByOn(spotter: newest.spotter, freq: fmtFreq(freq, minDecimals: 1)),
         radio: freq == null ? null : _setOn(freq),
         expiresIn: shownFor,
