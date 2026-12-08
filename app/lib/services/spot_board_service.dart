@@ -119,9 +119,38 @@ class SpotBoardService extends ChangeNotifier {
   /// Each spotted call's note, marker emoji and continent, as the offline
   /// lookup answered them — the Spots Panel's "Calls of Note" and emoji, and
   /// the continent filter. Kept across refreshes: only calls not yet answered
-  /// for cost a lookup. A view, not a copy — the panel reads it per spot.
+  /// for, answered before the data files last changed, or answered with a
+  /// source that failed a while ago ([_callInfoCurrent]) cost a lookup. A
+  /// view, not a copy — the panel reads it per spot.
   Map<String, SpotCallInfo> get callInfo => UnmodifiableMapView(_callInfo);
   final Map<String, SpotCallInfo> _callInfo = {};
+
+  /// The [dataRevision] each [_callInfo] entry was asked at.
+  final Map<String, int> _callInfoRevision = {};
+
+  /// The [_callInfo] entries whose answer had a lookup source fail, each to
+  /// when: asked again once [_failedRetry] has passed, as guesses are, since
+  /// the source (call notes swapping its file) may answer next time.
+  final Map<String, int> _callInfoFailedAt = {};
+
+  /// Whether [call]'s call info answers for the data files as they are now.
+  bool _callInfoCurrent(String call, int now) =>
+      _callInfoRevision[call] == dataRevision.value &&
+      switch (_callInfoFailedAt[call]) {
+        null => true,
+        final at => now - at < _failedRetry.inMilliseconds,
+      };
+
+  /// Keeps [result] as [call]'s call info, asked at [revision].
+  void _keepCallInfo(String call, Map<String, dynamic> result, int revision) {
+    _callInfo[call] = _spotCallInfoFrom(result);
+    _callInfoRevision[call] = revision;
+    if (result['failed'] case final List<dynamic> failed when failed.isNotEmpty) {
+      _callInfoFailedAt[call] = realNowMillis();
+    } else {
+      _callInfoFailedAt.remove(call);
+    }
+  }
 
   /// The board through the operator's Spots Panel filters, as the panel
   /// sorts it — from [bySource] when given, else everything held. The "auto"
@@ -139,10 +168,12 @@ class SpotBoardService extends ChangeNotifier {
     ).filtered;
   }
 
-  /// Calls whose lookup is out, each to the completion of the pass asking.
-  /// Not yet in [_callInfo], so without this a pass starting meanwhile asks
-  /// for them again — and a lookup timing out leaves its database read
-  /// queued, so every repeat adds to the queue the next one times out behind.
+  /// Calls whose call-info lookup is out, each to the completion of the pass
+  /// asking. Not yet in [_callInfo], so without this a pass starting
+  /// meanwhile asks for them again — and a lookup timing out leaves its
+  /// database read queued, so every repeat adds to the queue the next one
+  /// times out behind. Only call-info passes wait on it: a guess pass waits on
+  /// the exact question ([_guessesAsking]), which this pass registers too.
   final Map<String, Future<void>> _callInfoAsking = {};
   Timer? _callInfoSoon;
   bool _callInfoPending = false;
@@ -294,6 +325,8 @@ class SpotBoardService extends ChangeNotifier {
     _judgements = {};
     _withChase = {};
     _callInfo.clear();
+    _callInfoRevision.clear();
+    _callInfoFailedAt.clear();
     _resetGuesses();
     _loggedPlaces = const {};
     _activityControls = const [];
@@ -470,41 +503,68 @@ class SpotBoardService extends ChangeNotifier {
   /// enough — and it skips every OTHER lookup hook's live fetch (QRZ,
   /// HamDB…) for fields nothing here uses, on a board that can easily hold
   /// far more distinct callsigns than the logging field ever looks up.
+  ///
+  /// Each call is asked as one of its spots, references and all, so that the
+  /// answer is also that spot's guess ([_lookUpGuesses]): asked by call alone,
+  /// every spot with a reference — most of a hunting board — costs a second
+  /// lookup. What is kept as call info (notes, country) does not depend on
+  /// the references.
   Future<void> refreshCallInfo() async {
-    final unknown =
-        <String>{
-            for (final list in spots.spotsBySource.values)
-              for (final spot in list) ...spotOperatorCalls(spot),
-          }
-          ..removeWhere(_callInfo.containsKey)
-          // Never answered (`lookupCalls`), so asked it would only hold a batch's
-          // place — and a batch of them answers nothing, which stops the pass.
-          ..removeWhere((call) => call.length < 3);
-    // Waited on, not asked again: a caller awaiting this expects the board's
-    // calls answered when it returns, whichever pass asks.
-    final elsewhere = {for (final call in unknown) ?_callInfoAsking[call]};
-    final calls = [
-      for (final call in unknown)
-        if (!_callInfoAsking.containsKey(call)) call,
-    ];
-    final done = Completer<void>();
-    for (final call in calls) {
-      _callInfoAsking[call] = done.future;
+    final now = nowMillis();
+    final realNow = realNowMillis();
+    final unknown = <String, Map<String, dynamic>>{};
+    for (final list in spots.spotsBySource.values) {
+      for (final spot in list) {
+        for (final call in spotOperatorCalls(spot)) {
+          // Never answered (`lookupCalls`), so asked it would only hold a
+          // batch's place — and a batch of them answers nothing, which stops
+          // the pass.
+          if (call.length < 3 || _callInfoCurrent(call, realNow)) continue;
+          unknown.putIfAbsent(call, () => spotCandidateQso(call, spot, now: now));
+        }
+      }
     }
     final operationData = _lookupOperation;
     final round = _currentGuesses(operationData);
     final generation = extensions.runtimeGeneration.value;
     final revision = dataRevision.value;
+    // Waited on, not asked again: a caller awaiting this expects the board's
+    // calls answered when it returns, whichever pass asks — another call-info
+    // pass, or a guess pass asking the very question this one would.
+    Future<void>? asking(String call) => _callInfoAsking[call] ?? _guessesAsking[_guessKey(unknown[call]!)];
+    final elsewhere = {for (final call in unknown.keys) ?asking(call)};
+    final calls = [
+      for (final call in unknown.keys)
+        if (asking(call) == null) call,
+    ];
+    final done = Completer<void>();
+    for (final call in calls) {
+      _callInfoAsking[call] = done.future;
+      // Under the round begun above, which a later reset forgets, so a guess
+      // pass in the next round never waits on answers this one will drop.
+      _guessesAsking[_guessKey(unknown[call]!)] = done.future;
+    }
+    Future<List<Map<String, dynamic>?>> ask(List<String> batch, {required bool asSpotted}) => extensions.lookupCalls(
+      [for (final call in batch) (call: call, qso: asSpotted ? unknown[call]! : const <String, dynamic>{})],
+      operation: operationData,
+      online: false,
+      purpose: 'spots',
+      streakKey: _lookupStreakKey,
+    );
     try {
       for (final batch in _batches(calls)) {
-        final results = await extensions.lookupCalls(
-          [for (final call in batch) (call: call, qso: const <String, dynamic>{})],
-          operation: operationData,
-          online: false,
-          purpose: 'spots',
-          streakKey: _lookupStreakKey,
-        );
+        var results = await ask(batch, asSpotted: true);
         if (_subscribers == 0) return;
+        var asSpotted = true;
+        // Asked as spotted, every reference's own source answers too, and a
+        // batch that times out on them answers nothing. The notes and country
+        // do not depend on the references, so asked again by call alone they
+        // still land; the spots' guesses wait for the guess pass.
+        if (results.every((result) => result == null) && batch.any((call) => (unknown[call]!['refs'] as List).isNotEmpty)) {
+          results = await ask(batch, asSpotted: false);
+          if (_subscribers == 0) return;
+          asSpotted = false;
+        }
         // A batch that answered nothing is a runtime that cannot answer right
         // now, and the batches after it would only queue behind the one it
         // is still running. The next refresh asks for them.
@@ -513,22 +573,20 @@ class SpotBoardService extends ChangeNotifier {
         // out — not "nothing known", which comes back as a result. Cached, it
         // would cost that call its note and emoji for the session; left out,
         // the next refresh asks again.
-        _callInfo.addEntries([
-          for (final (i, result) in results.indexed)
-            if (result != null) MapEntry(batch[i], _spotCallInfoFrom(result)),
-        ]);
-        // The same answer is the guess for a spot of the call with no
-        // references, most of a cluster's: asked again for it, every call on
-        // the board would cost two lookups. Not once the board has turned to
-        // another operation, or its activities have changed, meanwhile.
-        if (round != _guessesRound || generation != extensions.runtimeGeneration.value) {
+        for (final (i, result) in results.indexed) {
+          if (result != null) _keepCallInfo(batch[i], result, revision);
+        }
+        // The same answer is the guess for the spot it was asked as. Not once
+        // the board has turned to another operation, or its activities have
+        // changed, meanwhile.
+        if (!asSpotted || round != _guessesRound || generation != extensions.runtimeGeneration.value) {
           _bump();
           continue;
         }
         var learned = false;
         for (final (i, result) in results.indexed) {
           if (result == null) continue;
-          learned |= _keepGuess('${batch[i].toUpperCase()}|', result, revision);
+          learned |= _keepGuess(_guessKey(unknown[batch[i]]!), result, revision);
         }
         if (learned && _shown != null) _scheduleScores(all: false);
         _bump();
@@ -539,6 +597,7 @@ class SpotBoardService extends ChangeNotifier {
       ErrorReportingService.reportIfRepeated(_lookupStreakKey, error, stack, context: 'Looking up spotted calls');
     } finally {
       _callInfoAsking.removeWhere((_, pass) => pass == done.future);
+      _guessesAsking.removeWhere((_, pass) => pass == done.future);
       done.complete();
     }
     await Future.wait(elsewhere);
@@ -832,10 +891,13 @@ class SpotBoardService extends ChangeNotifier {
 
   void _onChaseChanged() => unawaited(_judge());
 
-  /// The data the lookups read has changed: a scoring pass asks again about
-  /// every spot ([_lookUpGuesses]), each keeping the guess it has until its
-  /// new one lands.
+  /// The data the lookups read has changed: every spotted call's info is
+  /// asked again ([refreshCallInfo]), and a scoring pass asks again about
+  /// every spot ([_lookUpGuesses]), each keeping what it has until its new
+  /// answer lands. The call-info pass goes first, so the scoring pass waits on
+  /// the questions it shares with it rather than asking them twice.
   void _onDataChanged() {
+    _refreshCallInfoSoon();
     if (_shown != null) _scheduleScores();
   }
 
@@ -1025,20 +1087,10 @@ class SpotBoardService extends ChangeNotifier {
         // As in [refreshCallInfo]: a call too short to be asked stops a pass.
         if (!known(_guessKey(candidate)) && _candidateCall(candidate).length >= 3) _guessKey(candidate): candidate,
     };
-    var unknown = stillUnknown();
-    // A spot with no references takes its guess from the call-info lookup
-    // ([refreshCallInfo]): one still out for the call is waited on rather
-    // than asked again beside it, and only what it did not answer for this
-    // round is asked after.
-    final fromCallInfo = {
-      for (final MapEntry(:key, value: candidate) in unknown.entries)
-        if (key.endsWith('|')) ?_callInfoAsking[_candidateCall(candidate)],
-    };
-    if (fromCallInfo.isNotEmpty) {
-      await Future.wait(fromCallInfo);
-      if (stale()) return false;
-      unknown = stillUnknown();
-    }
+    // A question the call-info pass ([refreshCallInfo]) is asking is in
+    // [_guessesAsking] too, so it is waited on below rather than asked again;
+    // the call's other references, and a merged spot's, are asked at once.
+    final unknown = stillUnknown();
     final elsewhere = {for (final key in unknown.keys) ?_guessesAsking[key]};
     final asking = [
       for (final entry in unknown.entries)
@@ -1067,6 +1119,10 @@ class SpotBoardService extends ChangeNotifier {
         for (final (i, result) in results.indexed) {
           if (result == null) continue;
           learned |= _keepGuess(batch[i].key, result, revision);
+          // The call info is the same answer, whatever references it was
+          // asked with: kept, a call-info pass need not ask the call again.
+          final call = _candidateCall(batch[i].value);
+          if (!_callInfoCurrent(call, now)) _keepCallInfo(call, result, revision);
         }
       }
     } catch (error, stack) {

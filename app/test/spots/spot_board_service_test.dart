@@ -28,6 +28,9 @@ import '../support/fake_clock.dart';
 class _FakeExtensions extends ExtensionService {
   final List<Map<String, Map<String, dynamic>>> passes = [];
   final List<String> lookedUp = [];
+
+  /// The references each lookup was asked with, in [lookedUp]'s order.
+  final List<Object?> lookedUpRefs = [];
   final ExtensionHost _host = FakeExtensionHost();
 
   /// While set, a scoring pass waits on it — a pass still in flight.
@@ -35,6 +38,10 @@ class _FakeExtensions extends ExtensionService {
 
   /// Calls whose lookup answers null, as a runtime still booting does.
   final Set<String> unanswered = {};
+
+  /// Calls whose lookup answers null only when asked with references, as one
+  /// timing out on the references' own sources does.
+  final Set<String> unansweredAtRefs = {};
 
   /// The calls scoring answers as duplicates; null for every one.
   Set<String>? duplicates;
@@ -144,8 +151,10 @@ class _FakeExtensions extends ExtensionService {
     String? streakKey,
   }) async {
     lookedUp.add(call);
+    lookedUpRefs.add(qso['refs']);
     streakKeys.add(streakKey);
     if (unanswered.contains(call)) return null;
+    if (unansweredAtRefs.contains(call) && ((qso['refs'] as List?) ?? const []).isNotEmpty) return null;
     if (failing.contains(call)) {
       return {
         'guess': <String, dynamic>{},
@@ -673,6 +682,241 @@ void main() {
       }),
     );
 
+    // Most of a hunting board carries a reference. Asked about by call alone,
+    // each of those spots costs a second lookup for its guess.
+    test(
+      'a spot with references costs no lookup beyond its call info either',
+      () => runOnFakeClock((_) async {
+        await openBoard(
+          fetch: false,
+          guesses: {
+            'K1ABC': <String, dynamic>{'state': 'CT'},
+          },
+        );
+        final atPark = {
+          ..._spot('K1ABC', hookKey: 'pota'),
+          'refs': [
+            {'type': 'pota', 'ref': 'US-0001'},
+          ],
+        };
+        extensions.spotItems = [atPark];
+        await show();
+        await services.spots.refresh();
+        await Future<void>.delayed(_lookupWait);
+        await pumpEventQueue();
+        expect(extensions.lookedUp, ['K1ABC']);
+        expect(extensions.lookedUpRefs, [atPark['refs']], reason: "the one lookup is the park spot's own, so its guess can place the park");
+        expect(services.spotBoard.callInfo, contains('K1ABC'));
+        expect(services.spotBoard.guessFor(atPark), {'state': 'CT'});
+      }),
+    );
+
+    // The guess pass waits on a question the call-info pass is asking, and
+    // only that one. Waiting on the whole pass holds every other spot's guess
+    // back behind it; waiting on nothing asks the shared question twice.
+    test(
+      "a guess waits on the call-info lookup asking its own question, and no other spot's waits",
+      () => runOnFakeClock((_) async {
+        await openBoard(fetch: false);
+        final atPark = {
+          ..._spot('N0ABC', hookKey: 'pota'),
+          'refs': [
+            {'type': 'pota', 'ref': 'US-0001'},
+          ],
+        };
+        final onSummit = {
+          ..._spot('N0ABC', hookKey: 'sota'),
+          'freq': 7185.0,
+          'band': '40m',
+          'refs': [
+            {'type': 'sota', 'ref': 'W1/HA-001'},
+          ],
+        };
+        await show();
+        // Past the call-info pass's coalescing, so the refresh below starts it
+        // at once and the scoring pass finds it out.
+        await Future<void>.delayed(_lookupWait);
+        extensions.spotItems = [atPark, onSummit];
+        extensions.lookupBatches.clear();
+        extensions.lookedUp.clear();
+        extensions.lookedUpRefs.clear();
+        extensions.lookupHold = Completer<void>();
+        await services.spots.refresh();
+        await Future<void>.delayed(_debounce);
+        expect(extensions.lookupBatches, [
+          ['N0ABC'],
+          ['N0ABC'],
+        ], reason: 'the summit, which the call-info lookup is not asking about, is asked while it is still out');
+
+        extensions.lookupHold!.complete();
+        extensions.lookupHold = null;
+        await Future<void>.delayed(_lookupWait);
+        await pumpEventQueue();
+        expect([for (final refs in extensions.lookedUpRefs) ((refs as List).single as Map)['type']]..sort(), ['pota', 'sota']);
+      }),
+    );
+
+    // Opened before any operation is shown, the board's call-info lookup asks
+    // as no operation, and showing one starts its guesses anew: what that
+    // lookup answers is dropped, so a guess waiting on it waits for nothing.
+    test(
+      'a guess does not wait on a call-info lookup whose answers its round will drop',
+      () => runOnFakeClock((_) async {
+        await openBoard(fetch: false);
+        extensions.lookupHold = Completer<void>();
+        await services.spots.refresh();
+        await pumpEventQueue();
+        expect(extensions.lookupBatches, hasLength(1), reason: 'the call-info lookup is out');
+
+        await show();
+        expect(extensions.lookupBatches, hasLength(2), reason: "the shown operation's guesses are asked without waiting on it");
+
+        extensions.lookupHold!.complete();
+        extensions.lookupHold = null;
+        await Future<void>.delayed(_lookupWait);
+        await pumpEventQueue();
+      }),
+    );
+
+    // Asked with its references, a call's lookup also waits on each
+    // reference's own source; timing out on them, the batch answers nothing.
+    // The notes and country do not depend on the references.
+    test(
+      "a batch that answers nothing as spotted is asked again by call alone, for the calls' info",
+      () => runOnFakeClock((_) async {
+        await openBoard(fetch: false);
+        final atPark = {
+          ..._spot('K1ABC', hookKey: 'pota'),
+          'refs': [
+            {'type': 'pota', 'ref': 'US-0001'},
+          ],
+        };
+        extensions.spotItems = [atPark];
+        extensions.unansweredAtRefs.add('K1ABC');
+        await services.spots.refresh();
+        await Future<void>.delayed(_lookupWait);
+        await pumpEventQueue();
+        expect(services.spotBoard.callInfo, contains('K1ABC'));
+        expect(extensions.lookedUpRefs.last, isNull, reason: 'asked again with no references');
+      }),
+    );
+
+    // The scoring pass can reach a new spot before the call-info pass does:
+    // that pass is held back while spots keep changing. The answer it gets is
+    // the call's info too, so the call-info pass has nothing left to ask.
+    test(
+      'a call the guess pass looked up first is not looked up again for its call info',
+      () => runOnFakeClock((_) async {
+        await openBoard(fetch: false);
+        await show();
+        await services.spots.refresh();
+        await pumpEventQueue();
+        final atPark = {
+          ..._spot('N0NEW', hookKey: 'pota'),
+          'refs': [
+            {'type': 'pota', 'ref': 'US-0002'},
+          ],
+        };
+        extensions.spotItems = [...extensions.spotItems, atPark];
+        extensions.lookedUp.clear();
+        extensions.lookedUpRefs.clear();
+        await services.spots.refresh();
+        await Future<void>.delayed(_debounce);
+        await pumpEventQueue();
+        expect(services.spotBoard.callInfo, contains('N0NEW'), reason: "the guess pass's answer is its call info");
+
+        await Future<void>.delayed(_lookupWait);
+        await pumpEventQueue();
+        expect(extensions.lookedUp, ['N0NEW']);
+      }),
+    );
+
+    // The guess pass asks a park spot as spotted, the very question the
+    // call-info pass would ask: asked again beside it, a slow lookup queues a
+    // second read behind the first.
+    test(
+      'a call-info lookup waits on the guess pass asking its own question',
+      () => runOnFakeClock((_) async {
+        await openBoard(fetch: false);
+        await show();
+        await services.spots.refresh();
+        await pumpEventQueue();
+        extensions.spotItems = [
+          ...extensions.spotItems,
+          {
+            ..._spot('N0NEW', hookKey: 'pota'),
+            'refs': [
+              {'type': 'pota', 'ref': 'US-0002'},
+            ],
+          },
+        ];
+        extensions.lookupBatches.clear();
+        extensions.lookupHold = Completer<void>();
+        await services.spots.refresh();
+        await Future<void>.delayed(_lookupWait);
+        await pumpEventQueue();
+        expect(extensions.lookupBatches, [
+          ['N0NEW'],
+        ]);
+        var answered = false;
+        unawaited(services.spotBoard.refreshCallInfo().then((_) => answered = true));
+        await pumpEventQueue();
+        expect(answered, isFalse, reason: 'a caller awaiting the call info expects it answered on return');
+
+        extensions.lookupHold!.complete();
+        extensions.lookupHold = null;
+        await pumpEventQueue();
+        expect(answered, isTrue);
+        expect(services.spotBoard.callInfo, contains('N0NEW'));
+        expect(extensions.lookupBatches, hasLength(1));
+      }),
+    );
+
+    // Kept for the session, a call's info answered while call notes was
+    // swapping its file would show no note or emoji until every view closed.
+    test(
+      "a call's info answered with a source that failed is asked again in a while, not at once",
+      () => runOnFakeClock((async) async {
+        await openBoard(fetch: false);
+        extensions.failing.add('K1ABC');
+        await services.spots.refresh();
+        await Future<void>.delayed(_lookupWait);
+        expect(extensions.lookedUp, contains('K1ABC'));
+
+        extensions.failing.clear();
+        extensions.lookedUp.clear();
+        extensions.lookedUpRefs.clear();
+        await services.spots.refresh();
+        await Future<void>.delayed(_lookupWait);
+        expect(extensions.lookedUp, isEmpty, reason: 'not asked again on every refresh');
+
+        async.elapseBlocking(const Duration(minutes: 6));
+        await services.spots.refresh();
+        await Future<void>.delayed(_lookupWait);
+        expect(extensions.lookedUp, ['K1ABC']);
+      }),
+    );
+
+    // A call looked up before the call-notes file landed has no note; kept
+    // until every view closes, it would show none for the whole session.
+    test(
+      "the calls' info is asked again when the data files change",
+      () => runOnFakeClock((_) async {
+        await openBoard(fetch: false);
+        await services.spots.refresh();
+        await Future<void>.delayed(_lookupWait);
+        expect(services.spotBoard.callInfo['K1ABC']?.emoji, isNull);
+
+        extensions.guesses = {
+          'K1ABC': <String, dynamic>{'emoji': '🎉'},
+        };
+        services.dataRevision.value++;
+        await Future<void>.delayed(_lookupWait);
+        await pumpEventQueue();
+        expect(services.spotBoard.callInfo['K1ABC']?.emoji, '🎉');
+      }),
+    );
+
     // A contest's lookups answer for an operation running it alone: a section
     // guessed under Sweepstakes is no guess under the next operation shown.
     test(
@@ -902,6 +1146,7 @@ void main() {
         await openBoard();
         extensions.spotItems = [_spot('K1', hookKey: 'pota'), _spot('N0XYZ', hookKey: 'pota')];
         extensions.lookedUp.clear();
+        extensions.lookedUpRefs.clear();
         await services.spots.refresh();
         await Future<void>.delayed(_lookupWait);
         expect(extensions.lookedUp, ['N0XYZ']);
@@ -934,6 +1179,7 @@ void main() {
         await openBoard();
         extensions.spotItems = board(3);
         extensions.lookedUp.clear();
+        extensions.lookedUpRefs.clear();
         extensions.lookupHold = Completer<void>();
         for (var i = 0; i < 5; i++) {
           await services.spots.refresh();
