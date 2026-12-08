@@ -1826,6 +1826,9 @@ class _Translations$chase$goals$qrp extends Translations$chase$goals$en {
 	@override String get title => 'chasing goals';
 	@override String remove({required Object name}) => 'stop chasing ${name}';
 	@override String get extensionsTitle => 'more chasing programs';
+	@override String setSetting({required Object label}) => 'set ${label}';
+	@override String settingTitle({required Object program, required Object label}) => '${program} ${label}';
+	@override String invalidGrid({required Object grid}) => '${grid} is not a grid square';
 }
 
 // Path: chase.panels
@@ -6198,6 +6201,9 @@ extension on TranslationsQrp {
 			'chase.goals.title' => 'chasing goals',
 			'chase.goals.remove' => ({required Object name}) => 'stop chasing ${name}',
 			'chase.goals.extensionsTitle' => 'more chasing programs',
+			'chase.goals.setSetting' => ({required Object label}) => 'set ${label}',
+			'chase.goals.settingTitle' => ({required Object program, required Object label}) => '${program} ${label}',
+			'chase.goals.invalidGrid' => ({required Object grid}) => '${grid} is not a grid square',
 			'chase.panels.logging' => 'qsos',
 			'chase.panels.loggingDescription' => 'logging controls above the qsos chased in the period.',
 			'chase.panels.info' => 'info',
@@ -6343,11 +6349,11 @@ extension on TranslationsQrp {
 			'operation.layout.panelImportFile' => 'import from file…',
 			'operation.layout.panelExportFile' => 'export to file…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'saved to ${location}',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'couldn\'t save the file: ${error}',
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => 'couldn\'t read that file: ${error}',
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} could not take that file',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} could not do ${entry}',
 			'operation.layout.panelSettingsFailed' => ({required Object panel}) => '${panel} could not keep its settings',
 			'operation.layout.viewName' => 'operation view',
@@ -6857,11 +6863,11 @@ extension on TranslationsQrp {
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'saved ${count} images to photos',
 			'map.postcard.savedToGallery' => 'saved to the gallery',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'saved ${count} images to the gallery',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.photosDenied' => 'photos access is off for this app — allow add photos only in settings',
 			'map.postcard.photosRestricted' => 'adding to photos is restricted on this device, by screen time or a device profile',
 			'map.postcard.downloadedMany' => ({required Object count}) => 'downloading ${count} images — allow them if the browser asks',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.mapLeftOut' => 'the map didn\'t load, so it was left out',
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} — the map didn\'t load, so it was left out',
 			'map.postcard.continued' => ({required Object title}) => '${title} (continued)',
@@ -7371,11 +7377,11 @@ extension on TranslationsQrp {
 			'settings.spotting.destinations' => 'destinations',
 			'settings.spotting.destinationAll' => 'all spots',
 			'settings.spotting.destinationQrvQrt' => 'only qrv and qrt',
+			_ => null,
+		} ?? switch (path) {
 			'settings.spotting.destinationExceptAuto' => 'any except auto re-spots',
 			'settings.spotting.destinationNone' => 'don\'t send spots',
 			'settings.radio.title' => 'cat control',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.loggingAndCat' => 'logging & cat',
 			'settings.radio.tuningSection' => 'tuning',
 			'settings.radio.keyerSection' => 'keyer',
@@ -7885,11 +7891,11 @@ extension on TranslationsQrp {
 			'settings.station.reportManufacturer' => 'manufacturer',
 			'settings.station.reportManufacturerDescription' => 'who makes it — icom, yaesu, kenwood, elecraft…',
 			'settings.station.reportManufacturerRequired' => 'a manufacturer is required',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportModel' => 'model',
 			'settings.station.reportModelDescription' => 'the model, as the radio itself calls it — "ic-7300", "ft-991a".',
 			'settings.station.reportModelRequired' => 'a model is required',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportOutcome' => 'how did it go?',
 			'settings.station.reportOutcomeWorks' => 'worked well',
 			'settings.station.reportOutcomeIssues' => 'worked, with issues',
@@ -8399,11 +8405,11 @@ extension on TranslationsQrp {
 			'settings.station.midi.codings.offset64' => 'relative (offset 64)',
 			'settings.station.midi.codings.sign' => 'relative (sign bit)',
 			'settings.station.midi.codings.absolute' => 'absolute knob',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.step' => 'step',
 			'settings.station.midi.stepCw' => 'cw step',
 			'settings.station.midi.pttHold' => 'hold',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttToggle' => 'toggle',
 			'settings.station.midi.pttMode' => 'ptt mode',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} settings',
@@ -8913,11 +8919,11 @@ extension on TranslationsQrp {
 			'sets.empty' => 'empty folder',
 			'sets.exported' => ({required Object location}) => 'saved to ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'saved ${names}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.imported' => ({required Object name}) => 'imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
 			'sets.problemUnreadable' => 'it is not a set file',

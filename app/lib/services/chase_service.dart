@@ -142,6 +142,35 @@ class ChaseService extends ChangeNotifier {
 
   Future<void> setGoals(List<ChaseGoal> goals) => setOptions({'goals': storedChaseGoals(goals, (options['goals'] as List?) ?? const [])});
 
+  /// The values the operator set for [program]'s settings
+  /// ([ChasingProgram.settings]) under the active profile, by setting key:
+  /// only those set. Each profile keeps its own, as it keeps its own
+  /// chasing station: two callsigns may chase from two places.
+  Map<String, dynamic> goalSettings(String program) {
+    final byProfile = asQsonMap(options['goalSettings']);
+    return {...?asQsonMap(asQsonMap(byProfile?[settings.activeProfileId])?[program])};
+  }
+
+  /// Sets [program]'s setting [key] to [value] for the active profile; null
+  /// or empty clears it.
+  Future<void> setGoalSetting(String program, String key, String? value) {
+    final byProfile = {...?asQsonMap(options['goalSettings'])};
+    final profile = {...?asQsonMap(byProfile[settings.activeProfileId])};
+    final values = {...?asQsonMap(profile[program])};
+    if (value == null || value.isEmpty) {
+      values.remove(key);
+    } else {
+      values[key] = value;
+    }
+    if (values.isEmpty) {
+      profile.remove(program);
+    } else {
+      profile[program] = values;
+    }
+    byProfile[settings.activeProfileId] = profile;
+    return setOptions({'goalSettings': byProfile});
+  }
+
   Set<ChaseVerdict> get alerting {
     final stored = options['alerts'];
     if (stored is! List) return kDefaultChaseAlerts;
@@ -248,14 +277,38 @@ class ChaseService extends ChangeNotifier {
     for (final program in on) {
       final claimsByKey = await _claimsFor(program, candidates, keys);
       if (claimsByKey == null) continue;
+      final chasedAs = await _chasedAs(program, candidates);
       for (final MapEntry(:key, value: contentKey) in keys.entries) {
-        final claimed = claimsByKey[contentKey] ?? const <QsoClaim>[];
-        final held = await _heldFor(program, claimed);
+        final holders = chasedAs[key] ?? const <String>[];
+        final claimed = [for (final claim in claimsByKey[contentKey] ?? const <QsoClaim>[]) holders.isEmpty ? claim : claim.withHolder(holders.first)];
+        final held = await _heldFor(program, claimed, alsoHeldBy: holders.skip(1));
         final judgement = judgeChaseClaims(program, claimed, held);
         if (judgement != null) judged[key]!.add(judgement);
       }
     }
     return judged;
+  }
+
+  /// The holders each of [candidates] is judged for under [program], by
+  /// candidate key, when the operator set the program's settings: the
+  /// checklists they name (WAS's QTH grid, and the contacts logged with no
+  /// place) are the ones being chased, wherever the contact would be made
+  /// from, so a candidate's claims are judged on the first of them, filled
+  /// by any. Empty when nothing is set, or the program fails to say, which
+  /// leaves each claim's own.
+  Future<Map<String, List<String>>> _chasedAs(String program, Map<String, Map<String, dynamic>> candidates) async {
+    final values = goalSettings(program);
+    if (values.isEmpty) return const {};
+    // A board's candidates all share the station they would be worked
+    // from, so this is one question, not one per spot.
+    final byStation = <String, List<String>>{};
+    final chasedAs = <String, List<String>>{};
+    for (final MapEntry(:key, :value) in candidates.entries) {
+      final station = {...?asQsonMap(value['our'])};
+      final holders = byStation[jsonEncode(station)] ??= await extensions.holdersFor(program, station, settings: values) ?? const [];
+      if (holders.isNotEmpty) chasedAs[key] = holders;
+    }
+    return chasedAs;
   }
 
   Future<Map<String, List<QsoClaim>>?> _claimsFor(String program, Map<String, Map<String, dynamic>> candidates, Map<String, String> keys) async {
@@ -281,10 +334,21 @@ class ChaseService extends ChangeNotifier {
     return cache;
   }
 
-  Future<Map<String, ClaimLevel>> _heldFor(String program, List<QsoClaim> claimed) async {
+  /// The slots [claimed] would fill that are filled already, at their
+  /// level: on each claim's own holder's checklist, or on any of
+  /// [alsoHeldBy]'s, the best of them.
+  Future<Map<String, ClaimLevel>> _heldFor(String program, List<QsoClaim> claimed, {Iterable<String> alsoHeldBy = const []}) async {
     final held = <String, ClaimLevel>{};
     for (final (holder, edition) in {for (final claim in claimed) (claim.holder, claim.edition)}) {
       held.addAll(await _checklist(program, holder, edition));
+      for (final other in alsoHeldBy) {
+        if (other == holder) continue;
+        for (final MapEntry(:key, value: level) in (await _checklist(program, other, edition)).entries) {
+          final as = chaseSlotKeyAs(key, holder);
+          final had = held[as];
+          if (had == null || level.index > had.index) held[as] = level;
+        }
+      }
     }
     return held;
   }
@@ -370,8 +434,10 @@ class ChaseService extends ChangeNotifier {
     ChasingEditions.event => null,
   };
 
-  /// Each goal that is on, summarized by its program for [station]'s first
-  /// holder in the current edition. A program that fails is left out.
+  /// Each goal that is on, summarized by its program for [station] in the
+  /// current edition: every checklist its holders keep, one slot per
+  /// reference, band and mode, at the best of them, named for the first
+  /// holder. A program that fails is left out.
   Future<List<ChaseSummary>> summaries(Map<String, dynamic> station) async {
     if (_programs.isEmpty) await _loadPrograms();
     final summaries = <ChaseSummary>[];
@@ -379,9 +445,18 @@ class ChaseService extends ChangeNotifier {
       final program = _programs[goal.key];
       final edition = program == null ? null : currentEdition(program);
       if (!goal.on || program == null || edition == null) continue;
-      final holder = (await extensions.holdersFor(program.key, station))?.firstOrNull;
-      if (holder == null) continue;
-      final slots = await claims.checklist(program.key, holder, edition: edition);
+      final holders = await extensions.holdersFor(program.key, station, settings: goalSettings(program.key)) ?? const <String>[];
+      if (holders.isEmpty) continue;
+      final holder = holders.first;
+      final best = <(String, String?, String?), StoredClaim>{};
+      for (final each in holders.toSet()) {
+        for (final row in await claims.checklist(program.key, each, edition: edition)) {
+          final slot = (row.ref, row.band, row.mode);
+          final had = best[slot];
+          if (had == null || compareClaims(row, had) > 0) best[slot] = row;
+        }
+      }
+      final slots = best.values;
       final tallies = await extensions.summarizeClaims(
         program.key,
         holder: holder,
@@ -409,7 +484,14 @@ class ChaseService extends ChangeNotifier {
     required String text,
     required Map<String, dynamic> station,
   }) async {
-    final read = await extensions.importClaims(program.key, importer: importer.key, name: name, text: text, station: station);
+    final read = await extensions.importClaims(
+      program.key,
+      importer: importer.key,
+      name: name,
+      text: text,
+      station: station,
+      settings: goalSettings(program.key),
+    );
     if (read == null) return null;
     final importedAt = nowMillis();
     final best = <String, ImportedClaim>{};

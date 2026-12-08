@@ -339,7 +339,7 @@ void main() {
     });
   });
 
-  test("a summary is the program's own tally of the station's first holder's checklist", () async {
+  test("a summary is the program's own tally of the station's checklists, named for its first holder", () async {
     await worked('W1AW', level: 'confirmed');
     List<Object?>? slots;
     stubs['chasing:calls:holdersFor'] = (Object? args) => ['ME', 'ME/P'];
@@ -353,6 +353,114 @@ void main() {
     expect(summaries.single.holder, 'ME');
     expect(summaries.single.tallies['calls']!['label'], '1 call');
     expect(slots, hasLength(3));
+  });
+
+  group('settings', () {
+    /// The holder a station claims as: `ME@<qthGrid>` once the operator set
+    /// one, `ME` before.
+    List<String> holders(Object? args) {
+      final grid = asQsonMap((args as Map)['settings'])?['qthGrid'];
+      return [grid is String ? 'ME@$grid' : 'ME'];
+    }
+
+    /// Fills [call]'s slots on [holder]'s checklist.
+    Future<void> workedAs(String holder, String call) => claims.applyUpgrades([
+      for (final claim in _claimsOf(_candidate(call)))
+        StoredClaim.fromQso(program: 'calls', version: 1, claim: QsoClaim.tryParse({...claim, 'holder': holder})!, qso: 'q-$holder-$call', atMillis: 1),
+    ]);
+
+    test('each profile keeps its own values, and clearing the last drops the program', () async {
+      await service.setGoalSetting('calls', 'qthGrid', 'FN21');
+      expect(service.goalSettings('calls'), {'qthGrid': 'FN21'});
+      final profile = settings.activeProfileId;
+      expect(asQsonMap(asQsonMap(service.options['goalSettings'])?[profile])?.keys, ['calls']);
+      await service.setGoalSetting('calls', 'qthGrid', null);
+      expect(service.goalSettings('calls'), isEmpty);
+      expect(asQsonMap(asQsonMap(service.options['goalSettings'])?[profile]), isEmpty);
+    });
+
+    test("a summary reads the checklist the program's settings name", () async {
+      await workedAs('ME@FN21', 'W1AW');
+      String? summarized;
+      stubs['chasing:calls:holdersFor'] = holders;
+      stubs['chasing:calls:summarizeClaims'] = (Object? args) {
+        summarized = (args as Map)['holder'] as String;
+        return {
+          'calls': {'key': 'calls', 'label': '${(args['slots'] as List).length} slots'},
+        };
+      };
+      expect((await service.summaries({'call': 'ME'})).single.tallies['calls']!['label'], '0 slots');
+      await service.setGoalSetting('calls', 'qthGrid', 'FN21');
+      expect((await service.summaries({'call': 'ME'})).single.tallies['calls']!['label'], '3 slots');
+      expect(summarized, 'ME@FN21');
+    });
+
+    // A chaser away from home is still told what is new for home: the
+    // checklist the settings name, not the one the claims of a contact made
+    // here would fill.
+    test("a station is judged against the settings' holder, and the program is asked once per station", () async {
+      await workedAs('ME@FN21', 'W1AW');
+      var holdersAsked = 0;
+      stubs['chasing:calls:holdersFor'] = (Object? args) {
+        holdersAsked++;
+        return holders(args);
+      };
+      expect(verdictOf(await service.judge({'known': _candidate('W1AW')}), 'known'), [ChaseVerdict.newRef]);
+      expect(holdersAsked, 0);
+      await service.setGoalSetting('calls', 'qthGrid', 'FN21');
+      final judged = await service.judge({'known': _candidate('W1AW'), 'fresh': _candidate('K1ABC')});
+      expect(verdictOf(judged, 'known'), [ChaseVerdict.unconfirmed]);
+      expect(verdictOf(judged, 'fresh'), [ChaseVerdict.newRef]);
+      expect(holdersAsked, 1);
+    });
+
+    // WAS keeps the contacts logged with no place under the bare call, and
+    // counts them for home beside the square's own.
+    test('every holder the settings name counts, at the best level any of them holds', () async {
+      await workedAs('ME@FN21', 'W1AW');
+      await claims.applyUpgrades([
+        for (final claim in _claimsOf(_candidate('W1AW')))
+          StoredClaim.fromQso(
+            program: 'calls',
+            version: 1,
+            claim: QsoClaim.tryParse({...claim, 'holder': 'ME', 'level': 'confirmed'})!,
+            qso: 'q-bare-W1AW',
+            atMillis: 2,
+          ),
+      ]);
+      await workedAs('ME', 'K1ABC');
+      stubs['chasing:calls:holdersFor'] = (Object? args) => [...holders(args), if (asQsonMap((args as Map)['settings']) != null) 'ME'];
+      List<Object?>? slots;
+      stubs['chasing:calls:summarizeClaims'] = (Object? args) {
+        slots = (args as Map)['slots'] as List;
+        return {
+          'calls': {'key': 'calls', 'label': 'calls'},
+        };
+      };
+      await service.setGoalSetting('calls', 'qthGrid', 'FN21');
+      final summaries = await service.summaries({'call': 'ME'});
+      expect(summaries.single.holder, 'ME@FN21');
+      expect(slots, hasLength(6), reason: "W1AW's three slots once, and K1ABC's three");
+      expect(
+        {
+          for (final slot in slots!.cast<Map>())
+            if (slot['ref'] == 'W1AW') slot['level'],
+        },
+        {'confirmed'},
+      );
+
+      final judged = await service.judge({'known': _candidate('W1AW'), 'bare': _candidate('K1ABC'), 'fresh': _candidate('N0CALL')});
+      expect(verdictOf(judged, 'known'), [ChaseVerdict.worked], reason: 'confirmed under the bare call');
+      expect(verdictOf(judged, 'bare'), [ChaseVerdict.unconfirmed]);
+      expect(verdictOf(judged, 'fresh'), [ChaseVerdict.newRef]);
+    });
+
+    test('a program that fails to name a holder leaves each claim its own', () async {
+      await worked('W1AW');
+      stubs['chasing:calls:holdersFor'] = ExtensionHostException('timed out');
+      await service.setGoalSetting('calls', 'qthGrid', 'FN21');
+      expect(verdictOf(await service.judge({'known': _candidate('W1AW')}), 'known'), [ChaseVerdict.unconfirmed]);
+    });
   });
 }
 

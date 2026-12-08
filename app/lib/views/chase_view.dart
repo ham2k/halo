@@ -36,6 +36,7 @@ import 'operation/everyware_steering.dart';
 import 'extensions_panel.dart';
 import 'home_navigation_rail.dart';
 import 'chase_import_flow.dart';
+import 'chase_goals_editor.dart';
 import 'chase_integrations.dart';
 import 'file_open/file_router.dart';
 import 'operation/information_panel.dart';
@@ -53,7 +54,7 @@ import 'operation/operation_runtime_state.dart';
 import 'operation/spots_panel.dart';
 import 'operation/watcher_feed_port.dart';
 import 'tester_overlay.dart' show testerOverlayCovering;
-import 'operation_dialogs.dart' show editTwoFieldDialog;
+import 'operation_dialogs.dart' show editOneFieldDialog, editTwoFieldDialog;
 import 'operation_view.dart' show zeroBeatSuggestionFor;
 import 'sheet_header_dots.dart';
 
@@ -991,6 +992,30 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
 
   /// The same editor an operation's location uses, its answer kept as the
   /// chasing location.
+  /// Asks for [setting] of [programKey]'s program, on its goal's row. An
+  /// empty answer clears it; one the setting does not take is held back
+  /// in the dialog, flagged.
+  Future<void> _editGoalSetting(BuildContext context, String programKey, ChasingSetting setting) async {
+    final chase = widget.services.chase;
+    final program = chase.programs[programKey];
+    if (program == null) return;
+    final t = context.t.chase.goals;
+    final label = program.settingLabelFor(setting, LocaleSettings.currentLocale.languageCode);
+    final current = chase.goalSettings(programKey)[setting.key];
+    final entered = await editOneFieldDialog(
+      context,
+      title: t.settingTitle(program: program.label, label: label),
+      fieldLabel: label,
+      fieldInitial: current is String ? current : '',
+      fieldCapitalization: TextCapitalization.characters,
+      saveLabel: context.t.common.save,
+      errorFor: (text) => text.trim().isEmpty || setting.normalize(text.trim()) != null ? null : t.invalidGrid(grid: text.trim()),
+    );
+    if (entered == null) return;
+    final text = entered.trim();
+    await chase.setGoalSetting(programKey, setting.key, text.isEmpty ? null : setting.normalize(text));
+  }
+
   Future<void> _editLocation(BuildContext context) async {
     final patch = await showHaloDialog<Map<String, dynamic>>(
       context: context,
@@ -1059,10 +1084,13 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
               onAlerting: (alerting) => unawaited(widget.services.chase.setAlerting(alerting)),
             ),
             Expanded(
-              child: _ChaseGoalsEditor(
+              child: ChaseGoalsEditor(
                 goals: _goals,
                 onChanged: _setGoals,
                 importersOf: (key) => widget.services.chase.programs[key]?.imports ?? const [],
+                programOf: (key) => widget.services.chase.programs[key],
+                settingsOf: widget.services.chase.goalSettings,
+                onEditSetting: (key, setting) => unawaited(_editGoalSetting(context, key, setting)),
                 onImport: (key, importer) {
                   final program = widget.services.chase.programs[key];
                   if (program != null) unawaited(runChaseImport(context, widget.services, program, importer, station: stationOfOperation(_operation)));
@@ -1243,199 +1271,3 @@ String _alertLabel(BuildContext context, ChaseVerdict verdict) => switch (verdic
   ChaseVerdict.newMode => context.t.chase.alerts.newMode,
   ChaseVerdict.unconfirmed || ChaseVerdict.worked => context.t.chase.alerts.unconfirmed,
 };
-
-/// The goals sheet's body: the programs being chased, in order — each
-/// dragged by its icon and dropped with its trash button — and, below them,
-/// a band offering the rest, the way an operation's sheet offers its
-/// activity types.
-class _ChaseGoalsEditor extends StatefulWidget {
-  final List<ChaseGoal> goals;
-  final ValueChanged<List<ChaseGoal>> onChanged;
-  final VoidCallback onManageExtensions;
-
-  /// The files a goal's program imports, each offered on its row.
-  final List<ChasingImporter> Function(String key) importersOf;
-  final void Function(String key, ChasingImporter importer) onImport;
-
-  /// Whether the extensions band is open — the operator's to decide, and
-  /// remembered with the view's other options, like the operation sheet's
-  /// own Activity Types band.
-  final bool extensionsExpanded;
-  final VoidCallback onToggleExtensions;
-
-  const _ChaseGoalsEditor({
-    required this.goals,
-    required this.onChanged,
-    required this.onManageExtensions,
-    required this.importersOf,
-    required this.onImport,
-    required this.extensionsExpanded,
-    required this.onToggleExtensions,
-  });
-
-  @override
-  State<_ChaseGoalsEditor> createState() => _ChaseGoalsEditorState();
-}
-
-class _ChaseGoalsEditorState extends State<_ChaseGoalsEditor> {
-  /// The activity's icon on its accent, the operation sheet's own treatment
-  /// of an activity type.
-  static Widget _goalIcon(ChaseGoal goal) {
-    final color = resolveExtensionColor(goal.color);
-    final icon = Icon(resolveIconName(goal.icon));
-    return CircleAvatar(backgroundColor: color?.withValues(alpha: 0.6), child: icon);
-  }
-
-  /// One button for a program that imports one kind of file, a menu for
-  /// one that imports several, nothing for one that imports none.
-  List<Widget> _importButtons(BuildContext context, ChaseGoal goal) {
-    final t = context.t.chase.imports;
-    final importers = widget.importersOf(goal.key);
-    if (importers.isEmpty) return const [];
-    if (importers.length == 1) {
-      final importer = importers.single;
-      return [
-        IconButton(
-          icon: Icon(MdiIcons.fileImportOutline, semanticLabel: t.importFrom(label: importer.label)),
-          onPressed: () => widget.onImport(goal.key, importer),
-        ),
-      ];
-    }
-    return [
-      PopupMenuButton<ChasingImporter>(
-        icon: Icon(MdiIcons.fileImportOutline, semanticLabel: t.importFrom(label: goal.label)),
-        onSelected: (importer) => widget.onImport(goal.key, importer),
-        itemBuilder: (context) => [
-          for (final importer in importers)
-            PopupMenuItem(
-              value: importer,
-              child: Text(t.importFrom(label: importer.label)),
-            ),
-        ],
-      ),
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t.chase.goals;
-    final theme = Theme.of(context);
-    final rowColor = haloSheetRowColor(context);
-    final bandColor = haloDialogBandColor(context);
-    final onBandColor = theme.colorScheme.onSurfaceVariant;
-    final chased = [
-      for (final goal in widget.goals)
-        if (goal.on) goal,
-    ];
-    final available = [
-      for (final goal in widget.goals)
-        if (!goal.on) goal,
-    ];
-    // Stored as ONE list, chased first: dropping a goal moves it out of the
-    // order, and adding one puts it at the end of what is chased.
-    void save(List<ChaseGoal> chasedNow, List<ChaseGoal> availableNow) => widget.onChanged([...chasedNow, ...availableNow]);
-
-    return Material(
-      color: haloSheetListBackground(context),
-      child: LayoutBuilder(
-        builder: (context, constraints) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Everything the extensions band does not take.
-            Expanded(
-              child: ReorderableListView(
-                buildDefaultDragHandles: false,
-                onReorderItem: (from, to) {
-                  final reordered = [...chased];
-                  reordered.insert(to, reordered.removeAt(from));
-                  save(reordered, available);
-                },
-                children: [
-                  for (final (index, goal) in chased.indexed)
-                    ListTile(
-                      key: ValueKey(goal.key),
-                      tileColor: rowColor,
-                      leading: ReorderableDragStartListener(
-                        index: index,
-                        child: MouseRegion(cursor: SystemMouseCursors.grab, child: _goalIcon(goal)),
-                      ),
-                      title: Text(goal.label),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ..._importButtons(context, goal),
-                          IconButton(
-                            icon: Icon(MdiIcons.trashCanOutline, semanticLabel: t.remove(name: goal.label)),
-                            onPressed: () => save(
-                              [
-                                for (final g in chased)
-                                  if (g.key != goal.key) g,
-                              ],
-                              [goal.withOn(false), ...available],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            CollapsibleSection.band(
-              title: Padding(
-                padding: const EdgeInsets.only(right: Space.xl),
-                child: Text(
-                  t.extensionsTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(color: onBandColor, fontWeight: FontWeight.w600),
-                ),
-              ),
-              expanded: widget.extensionsExpanded,
-              onToggle: widget.onToggleExtensions,
-              headerColor: bandColor,
-              onHeaderColor: onBandColor,
-              trailing: TextButton.icon(
-                onPressed: widget.onManageExtensions,
-                icon: Icon(MdiIcons.toyBrick, size: 18, color: onBandColor),
-                label: Text(context.t.activitiesView.manage, style: TextStyle(color: onBandColor)),
-                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: Space.lg)),
-              ),
-              // Only as tall as its rows, and never more than half the sheet —
-              // past that it scrolls, so the chased list keeps the rest.
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
-                child: SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  // Its own ink layer inside the viewport, so a row scrolled out
-                  // of it doesn't paint its background over the list above (see
-                  // the operation sheet's Activity Types).
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final goal in available)
-                          ListTile(
-                            tileColor: rowColor,
-                            leading: _goalIcon(goal),
-                            title: Text(goal.label),
-                            onTap: () => save(
-                              [...chased, goal.withOn(true)],
-                              [
-                                for (final g in available)
-                                  if (g.key != goal.key) g,
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

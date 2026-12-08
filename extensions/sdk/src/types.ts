@@ -2250,9 +2250,26 @@ export interface ChasingProgram {
   /// What each of the program's modes is called in a notice
   /// (`{ PHONE: "Phone" }`); a mode left out reads as the program names it.
   modeLabels?: Record<string, string>
-  /// `notices` and `modeLabels` per language (`es`), in the manifest's
-  /// `translations` shape: each replaces the base entry by entry.
+  /// What the operator gives the program on its goal's row in the Chasing
+  /// sheet, each a pill there: WAS's QTH grid, the place its checklist is
+  /// kept for. The values reach `holdersFor` and `importClaims` as
+  /// `settings`. Extension API 33; an older app shows none and passes none.
+  settings?: ChasingSetting[]
+  /// `notices`, `modeLabels` and `settingLabels` per language (`es`), in the
+  /// manifest's `translations` shape: each replaces the base entry by entry.
   translations?: Record<string, ChasingNoticeLabels>
+}
+
+/// One value a chasing program asks the operator for. Extension API 33.
+export interface ChasingSetting {
+  key: string
+  label: string
+  /// `grid`: a Maidenhead locator, 4 to 10 characters, passed in its
+  /// conventional case (`FN21`, `FN21ab`). A placeholder (`AA00`) is
+  /// refused.
+  kind: "grid"
+  /// Flagged on the goal's row while it has no value.
+  required?: boolean
 }
 
 /// The verdicts a program can word for itself.
@@ -2261,6 +2278,9 @@ export type ChaseNoticeVerdict = "newRef" | "newBand" | "newMode" | "unconfirmed
 export interface ChasingNoticeLabels {
   notices?: Partial<Record<ChaseNoticeVerdict, string>>
   modeLabels?: Record<string, string>
+  /// What each of `settings` is called, by its key; read in `translations`
+  /// only. Extension API 33.
+  settingLabels?: Record<string, string>
 }
 
 /// One kind of file a program imports claims from.
@@ -2343,8 +2363,17 @@ export interface ChasingHook {
 
   /// The holders a station claims as, so the app knows whose checklist to
   /// show. `station` carries its place (`grid`, `lat`/`lon`) when it has one,
-  /// as a contact's `our` does.
-  holdersFor(args: { station: { call: string } & Record<string, JSONValue> }, ctx: HookContext): Promise<string[]> | string[]
+  /// as a contact's `our` does. The app reads every holder answered as one
+  /// checklist: the summary and the verdicts take each slot at the best
+  /// level any of them holds. `settings` holds what the operator set for
+  /// `program.settings`, by key, when they set any (Extension API 33): the
+  /// holders answered then are the checklists they chase, and the app judges
+  /// a spot or a typed call against them rather than the holder its claims
+  /// name.
+  holdersFor(
+    args: { station: { call: string } & Record<string, JSONValue>; settings?: Record<string, JSONValue> },
+    ctx: HookContext,
+  ): Promise<string[]> | string[]
 
   summarizeClaims(
     args: { holder: string; edition?: string; slots: ClaimSlot[] },
@@ -2356,7 +2385,12 @@ export interface ChasingHook {
   /// it is, with its place as `holdersFor` gets it. `skipped` counts the records it could not read. Answering no
   /// claims leaves the last import of that kind as it was.
   importClaims?(
-    args: { importer: string; file: { name: string; text: string }; station: { call: string } & Record<string, JSONValue> },
+    args: {
+      importer: string
+      file: { name: string; text: string }
+      station: { call: string } & Record<string, JSONValue>
+      settings?: Record<string, JSONValue>
+    },
     ctx: HookContext,
   ): Promise<{ claims: ImportedClaim[]; skipped?: number }> | { claims: ImportedClaim[]; skipped?: number }
 }

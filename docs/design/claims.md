@@ -67,9 +67,9 @@ interface ChasingHook {
     editions: 'lifetime' | 'annual' | 'event'
   }
   claimsForQsos({ qsos }, ctx): Record<string, QsoClaim[]>    // keyed by qso uuid
-  holdersFor({ station }, ctx): string[]
+  holdersFor({ station, settings? }, ctx): string[]   // settings: the operator's, for program.settings
   summarizeClaims({ holder, edition, slots }, ctx): Record<string, ClaimsTally>
-  importClaims?({ importer, file, station }, ctx): { claims: ImportedClaim[], skipped? }   // §9
+  importClaims?({ importer, file, station, settings? }, ctx): { claims: ImportedClaim[], skipped? }   // §9
 }
 
 interface QsoClaim {
@@ -115,6 +115,18 @@ checklist.
   before a program keyed by place leaves `EXP CHASE`. The holder is
   an opaque string the program builds; `holdersFor` lists the ones a
   station uses, so the view knows which checklist to show.
+- **Settings.** What the operator tells a program that no contact says:
+  WAS's QTH grid, the place whose checklist they chase. A program lists
+  them in `program.settings`; the Chasing sheet asks for each on the
+  goal's row, kept per profile in the view's options, and hands the values
+  to `holdersFor` and `importClaims`. They never reach `claimsForQsos`: a
+  contact claims for where it was made, whatever the operator chases now.
+  Where they name holders, the app judges a spot or a typed call against
+  their checklists, not the claims' own, so a WAS chaser away from home is
+  still told what is new for home. Every holder `holdersFor` answers is read
+  as one checklist, each slot at the best level any holds: WAS with a QTH
+  grid answers the square's and the bare call's, so a contact logged with
+  no place counts for home.
 - **Mode.** Whatever grouping the program uses — `CW`, `PHONE`, `FT8`,
   `DIGITAL`. The app never maps modes for it.
 - **Edition.** Lifetime programs leave it empty. A recurring or special

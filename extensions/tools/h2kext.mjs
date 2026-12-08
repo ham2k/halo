@@ -100,7 +100,8 @@ import yazl from "yazl"
 /// with the node's `program` and the `filters` in `clusterStatus`; 33
 /// `sendSpots`' `call` target and `findInLog`'s `focus`, an integration
 /// descriptor's `chasing`, the shared-operation calls on the
-/// `syncTransport` hook, and a transfer service's `chunkSize`.
+/// `syncTransport` hook, a transfer service's `chunkSize`, and a chasing
+/// program's `settings`.
 export const H2KEXT_API_VERSION = 33
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`

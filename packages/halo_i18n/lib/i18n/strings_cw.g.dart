@@ -1826,6 +1826,9 @@ class _Translations$chase$goals$cw extends Translations$chase$goals$en {
 	@override String get title => '—·—· ···· ·— ··· ·· —· ——· / ——· ——— ·— ·—·· ···';
 	@override String remove({required Object name}) => '··· — ——— ·——· / —·—· ···· ·— ··· ·· —· ——· / ${name}';
 	@override String get extensionsTitle => '—— ——— ·—· · / —·—· ···· ·— ··· ·· —· ——· / ·——· ·—· ——— ——· ·—· ·— —— ···';
+	@override String setSetting({required Object label}) => '··· · — / ${label}';
+	@override String settingTitle({required Object program, required Object label}) => '${program} / ${label}';
+	@override String invalidGrid({required Object grid}) => '${grid} / ·· ··· / —· ——— — / ·— / ——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· ·';
 }
 
 // Path: chase.panels
@@ -6198,6 +6201,9 @@ extension on TranslationsCw {
 			'chase.goals.title' => '—·—· ···· ·— ··· ·· —· ——· / ——· ——— ·— ·—·· ···',
 			'chase.goals.remove' => ({required Object name}) => '··· — ——— ·——· / —·—· ···· ·— ··· ·· —· ——· / ${name}',
 			'chase.goals.extensionsTitle' => '—— ——— ·—· · / —·—· ···· ·— ··· ·· —· ——· / ·——· ·—· ——— ——· ·—· ·— —— ···',
+			'chase.goals.setSetting' => ({required Object label}) => '··· · — / ${label}',
+			'chase.goals.settingTitle' => ({required Object program, required Object label}) => '${program} / ${label}',
+			'chase.goals.invalidGrid' => ({required Object grid}) => '${grid} / ·· ··· / —· ——— — / ·— / ——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· ·',
 			'chase.panels.logging' => '——·— ··· ——— ···',
 			'chase.panels.loggingDescription' => '·—·· ——— ——· ——· ·· —· ——· / —·—· ——— —· — ·—· ——— ·—·· ··· / ·— —··· ——— ···— · / — ···· · / ——·— ··· ——— ··· / —·—· ···· ·— ··· · —·· / ·· —· / — ···· · / ·——· · ·—· ·· ——— —·· ·—·—·—',
 			'chase.panels.info' => '·· —· ··—· ———',
@@ -6343,11 +6349,11 @@ extension on TranslationsCw {
 			'operation.layout.panelImportFile' => '·· —— ·——· ——— ·—· — / ··—· ·—· ——— —— / ··—· ·· ·—·· · …',
 			'operation.layout.panelExportFile' => '· —··— ·——· ——— ·—· — / — ——— / ··—· ·· ·—·· · …',
 			'operation.layout.panelFileSaved' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panelFileFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ··· ·— ···— · / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ·—· · ·— —·· / — ···· ·— — / ··—· ·· ·—·· · ———··· / ${error}',
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} / —·—· ——— ··— ·—·· —·· / —· ——— — / — ·— —·— · / — ···· ·— — / ··—· ·· ·—·· ·',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panelMenuFailed' => ({required Object panel, required Object entry}) => '${panel} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·· ——— / ${entry}',
 			'operation.layout.panelSettingsFailed' => ({required Object panel}) => '${panel} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·· — ··· / ··· · — — ·· —· ——· ···',
 			'operation.layout.viewName' => '——— ·——· · ·—· ·— — ·· ——— —· / ···— ·· · ·——',
@@ -6857,11 +6863,11 @@ extension on TranslationsCw {
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => '··· ·— ···— · —·· / ${count} / ·· —— ·— ——· · ··· / — ——— / ·——· ···· ——— — ——— ···',
 			'map.postcard.savedToGallery' => '··· ·— ···— · —·· / — ——— / — ···· · / ——· ·— ·—·· ·—·· · ·—· —·——',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => '··· ·— ···— · —·· / ${count} / ·· —— ·— ——· · ··· / — ——— / — ···· · / ——· ·— ·—·· ·—·· · ·—· —·——',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.photosDenied' => '·——· ···· ——— — ——— ··· / ·— —·—· —·—· · ··· ··· / ·· ··· / ——— ··—· ··—· / ··—· ——— ·—· / — ···· ·· ··· / ·— ·——· ·——· / — / ·— ·—·· ·—·· ——— ·—— / ·— —·· —·· / ·——· ···· ——— — ——— ··· / ——— —· ·—·· —·—— / ·· —· / ··· · — — ·· —· ——· ···',
 			'map.postcard.photosRestricted' => '·— —·· —·· ·· —· ——· / — ——— / ·——· ···· ——— — ——— ··· / ·· ··· / ·—· · ··· — ·—· ·· —·—· — · —·· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · ——··—— / —··· —·—— / ··· —·—· ·—· · · —· / — ·· —— · / ——— ·—· / ·— / —·· · ···— ·· —·—· · / ·——· ·—· ——— ··—· ·· ·—·· ·',
 			'map.postcard.downloadedMany' => ({required Object count}) => '—·· ——— ·—— —· ·—·· ——— ·— —·· ·· —· ——· / ${count} / ·· —— ·— ——· · ··· / — / ·— ·—·· ·—·· ——— ·—— / — ···· · —— / ·· ··—· / — ···· · / —··· ·—· ——— ·—— ··· · ·—· / ·— ··· —·— ···',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.mapLeftOut' => '— ···· · / —— ·— ·——· / —·· ·· —·· —· ·————· — / ·—·· ——— ·— —·· ——··—— / ··· ——— / ·· — / ·—— ·— ··· / ·—·· · ··—· — / ——— ··— —',
 			'map.postcard.withMapLeftOut' => ({required Object outcome}) => '${outcome} / — / — ···· · / —— ·— ·——· / —·· ·· —·· —· ·————· — / ·—·· ——— ·— —·· ——··—— / ··· ——— / ·· — / ·—— ·— ··· / ·—·· · ··—· — / ——— ··— —',
 			'map.postcard.continued' => ({required Object title}) => '${title} / —·——· —·—· ——— —· — ·· —· ··— · —·· —·——·—',
@@ -7371,11 +7377,11 @@ extension on TranslationsCw {
 			'settings.spotting.destinations' => '—·· · ··· — ·· —· ·— — ·· ——— —· ···',
 			'settings.spotting.destinationAll' => '·— ·—·· ·—·· / ··· ·——· ——— — ···',
 			'settings.spotting.destinationQrvQrt' => '——— —· ·—·· —·—— / ——·— ·—· ···— / ·— —· —·· / ——·— ·—· —',
+			_ => null,
+		} ?? switch (path) {
 			'settings.spotting.destinationExceptAuto' => '·— —· —·—— / · —··— —·—· · ·——· — / ·— ··— — ——— / ·—· · —····— ··· ·——· ——— — ···',
 			'settings.spotting.destinationNone' => '—·· ——— —· ·————· — / ··· · —· —·· / ··· ·——· ——— — ···',
 			'settings.radio.title' => '—·—· ·— — / —·—· ——— —· — ·—· ——— ·—··',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.loggingAndCat' => '·—·· ——— ——· ——· ·· —· ——· / ·—··· / —·—· ·— —',
 			'settings.radio.tuningSection' => '— ··— —· ·· —· ——·',
 			'settings.radio.keyerSection' => '—·— · —·—— · ·—·',
@@ -7885,11 +7891,11 @@ extension on TranslationsCw {
 			'settings.station.reportManufacturer' => '—— ·— —· ··— ··—· ·— —·—· — ··— ·—· · ·—·',
 			'settings.station.reportManufacturerDescription' => '·—— ···· ——— / —— ·— —·— · ··· / ·· — / — / ·· —·—· ——— —— ——··—— / —·—— ·— · ··· ··— ——··—— / —·— · —· ·—— ——— ——— —·· ——··—— / · ·—·· · —·—· ·—· ·— ··—· — …',
 			'settings.station.reportManufacturerRequired' => '·— / —— ·— —· ··— ··—· ·— —·—· — ··— ·—· · ·—· / ·· ··· / ·—· · ——·— ··— ·· ·—· · —··',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportModel' => '—— ——— —·· · ·—··',
 			'settings.station.reportModelDescription' => '— ···· · / —— ——— —·· · ·—·· ——··—— / ·— ··· / — ···· · / ·—· ·— —·· ·· ——— / ·· — ··· · ·—·· ··—· / —·—· ·— ·—·· ·—·· ··· / ·· — / — / ·—··—· ·· —·—· —····— ——··· ···—— ————— ————— ·—··—· ——··—— / ·—··—· ··—· — —····— ————· ————· ·———— ·— ·—··—· ·—·—·—',
 			'settings.station.reportModelRequired' => '·— / —— ——— —·· · ·—·· / ·· ··· / ·—· · ——·— ··— ·· ·—· · —··',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportOutcome' => '···· ——— ·—— / —·· ·· —·· / ·· — / ——· ——— ··——··',
 			'settings.station.reportOutcomeWorks' => '·—— ——— ·—· —·— · —·· / ·—— · ·—·· ·—··',
 			'settings.station.reportOutcomeIssues' => '·—— ——— ·—· —·— · —·· ——··—— / ·—— ·· — ···· / ·· ··· ··· ··— · ···',
@@ -8399,11 +8405,11 @@ extension on TranslationsCw {
 			'settings.station.midi.codings.offset64' => '·—· · ·—·· ·— — ·· ···— · / —·——· ——— ··—· ··—· ··· · — / —···· ····— —·——·—',
 			'settings.station.midi.codings.sign' => '·—· · ·—·· ·— — ·· ···— · / —·——· ··· ·· ——· —· / —··· ·· — —·——·—',
 			'settings.station.midi.codings.absolute' => '·— —··· ··· ——— ·—·· ··— — · / —·— —· ——— —···',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.step' => '··· — · ·——·',
 			'settings.station.midi.stepCw' => '—·—· ·—— / ··· — · ·——·',
 			'settings.station.midi.pttHold' => '···· ——— ·—·· —··',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.pttToggle' => '— ——— ——· ——· ·—·· ·',
 			'settings.station.midi.pttMode' => '·——· — — / —— ——— —·· ·',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} / ··· · — — ·· —· ——· ···',
@@ -8913,11 +8919,11 @@ extension on TranslationsCw {
 			'sets.empty' => '· —— ·——· — —·—— / ··—· ——— ·—·· —·· · ·—·',
 			'sets.exported' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
 			'sets.exportedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.exportFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / · —··— ·——· ——— ·—· — ———··· / ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.imported' => ({required Object name}) => '·· —— ·——· ——— ·—· — · —·· / ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} / ·· ··· / —· ——— — / ·— / ··· · — / — ···· ·· ··· / ·— ·——· ·——· / —·—· ·— —· / ·—· · ·— —·· ———··· / ${problem}',
 			'sets.problemUnreadable' => '·· — / ·· ··· / —· ——— — / ·— / ··· · — / ··—· ·· ·—·· ·',

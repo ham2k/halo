@@ -429,7 +429,10 @@
     "goals": {
       "title": "CHASING GOALS",
       "remove": "STOP CHASING ${name}",
-      "extensionsTitle": "MORE CHASING PROGRAMS"
+      "extensionsTitle": "MORE CHASING PROGRAMS",
+      "setSetting": "SET ${label}",
+      "settingTitle": "${program} ${label}",
+      "invalidGrid": "${grid} IS NOT A GRID SQUARE"
     },
     "panels": {
       "logging": "QSOS",

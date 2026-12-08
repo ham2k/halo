@@ -184,9 +184,9 @@ registerHook("chasing", {
   hook: {
     program: { label: "LLOTA", icon: "waves", version: 1, editions: "lifetime", refLabel: "lake" },
     claimsForQsos({ qsos }, ctx) { /* { [uuid]: QsoClaim[] } */ },
-    holdersFor({ station }, ctx) { /* string[] */ },
+    holdersFor({ station, settings }, ctx) { /* string[] */ },
     summarizeClaims({ holder, edition, slots }, ctx) { /* { [key]: ClaimsTally } */ },
-    importClaims({ importer, file, station }, ctx) { /* { claims: ImportedClaim[], skipped? } */ },   // optional
+    importClaims({ importer, file, station, settings }, ctx) { /* { claims: ImportedClaim[], skipped? } */ },   // optional
   },
 })
 // QsoClaim: { holder, ref, band: string | null, mode: string | null, level: 'worked' | 'confirmed' | 'verified', edition?, by?, label?, guess? }
@@ -206,7 +206,11 @@ registerHook("chasing", {
   words. `supersedes` names the scoring notices your verdicts stand in for
   (DXCC: `newDXCC`). `icon` and `color` mark a spot your verdict alerts for.
   `imports` lists the importers `importClaims` accepts, each
-  `{ key, label, extensions }`.
+  `{ key, label, extensions }`. `settings` (API 33) lists what the operator
+  gives the program on its goal's row in the Chasing sheet, each
+  `{ key, label, kind: 'grid', required? }`, a pill there that is red while
+  a `required` one is empty; `settingLabels` under `translations` words
+  them in another language.
 - **`claimsForQsos`** answers every contact in the batch, by `uuid`, with
   the slots it fills. A caller asking about something that is not a stored
   contact (a spot, the call being typed) gives it a `uuid` of its own, and a
@@ -226,9 +230,16 @@ registerHook("chasing", {
   nothing else of the guess, which would have a program claim a place no
   one reported.
 - **`holdersFor`** lists the holders a station claims as, the opaque strings
-  you put on claims, so the app knows whose checklist to show: the first, in
-  the current edition. `station` carries its call and, when it has one, its
-  place, as a contact's `our` does. An `annual` program names its editions
+  you put on claims, so the app knows whose checklists to show, in the
+  current edition: it reads them as one, each slot at the best level any of
+  them holds, named for the first. `station` carries its call and, when it has one, its
+  place, as a contact's `our` does. `settings` holds what the operator set
+  for `program.settings`, by key, when they set any (WAS: `{ qthGrid:
+  'FN21' }`, keeping the checklist for that place, and the contacts logged
+  with no place, wherever they chase from). When it does, the app judges a
+  spot or the call being typed against the holders you answer, not the
+  holder its claims name, since those are the checklists the operator is
+  chasing. An `annual` program names its editions
   by UTC year (`'2026'`); an `event` program's checklist has no current
   edition to show.
 - **`summarizeClaims`** reads one holder's filled slots
@@ -237,8 +248,8 @@ registerHook("chasing", {
   one line, its `label` and `summary`, with its `longSummary` markdown
   beneath it.
 - **`importClaims`** reads one file (`{ name, text }`) the operator picked or
-  dropped, for the station they chase as (`station`, as `holdersFor` gets
-  it), and answers the claims it makes, each a `QsoClaim` plus `at` (epoch
+  dropped, for the station they chase as (`station` and `settings`, as
+  `holdersFor` gets them), and answers the claims it makes, each a `QsoClaim` plus `at` (epoch
   millis) if the file says when, and `skipped`, the records it could not
   read. Each claim is kept in the log as a claim record and synced with it,
   and `claimsForQsos` is never asked about one. The file is the whole of its

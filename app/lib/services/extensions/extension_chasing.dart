@@ -147,14 +147,20 @@ mixin ExtensionChasing {
     }
   }
 
-  /// The holders [station] claims as under [programKey], or null when the
+  /// The holders [station] claims as under [programKey], given the values
+  /// the operator set for the program's [settings], or null when the
   /// program failed.
-  Future<List<String>?> holdersFor(String programKey, Map<String, dynamic> station) async {
+  Future<List<String>?> holdersFor(String programKey, Map<String, dynamic> station, {Map<String, dynamic> settings = const {}}) async {
     final host = this.host;
     if (host == null) return null;
     final method = Hooks.chasingHoldersFor.method;
     try {
-      final result = await host.invoke(Hooks.chasingHoldersFor, key: programKey, args: {'station': station}, timeout: const Duration(seconds: 5));
+      final result = await host.invoke(
+        Hooks.chasingHoldersFor,
+        key: programKey,
+        args: {'station': station, if (settings.isNotEmpty) 'settings': settings},
+        timeout: const Duration(seconds: 5),
+      );
       if (result is! List) throw FormatException('holdersFor answered ${result.runtimeType}, not a list');
       ErrorReportingService.recordSuccess(_failureKey(programKey, method));
       return [
@@ -199,14 +205,15 @@ mixin ExtensionChasing {
   }
 
   /// What the file [name], read as [text], claims under [programKey]'s
-  /// [importer], for [station] — the file may not say whose it is. Null
-  /// when the program failed.
+  /// [importer], for [station] — the file may not say whose it is — and the
+  /// program's [settings]. Null when the program failed.
   Future<ImportedClaims?> importClaims(
     String programKey, {
     required String importer,
     required String name,
     required String text,
     required Map<String, dynamic> station,
+    Map<String, dynamic> settings = const {},
   }) async {
     final host = this.host;
     if (host == null) return null;
@@ -219,6 +226,7 @@ mixin ExtensionChasing {
           'importer': importer,
           'file': {'name': name, 'text': text},
           'station': station,
+          if (settings.isNotEmpty) 'settings': settings,
         },
         timeout: kImportClaimsTimeout,
       );

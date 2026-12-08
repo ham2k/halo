@@ -77,6 +77,10 @@ String chaseSlotKey(QsoClaim claim) => _slotKey(claim.holder, claim.edition, cla
 
 String chaseSlotKeyOf(StoredClaim claim) => _slotKey(claim.holder, claim.edition, claim.ref, claim.band, claim.mode);
 
+/// [key], a slot as [chaseSlotKey] keys it, on [holder]'s checklist: the
+/// same reference, band, mode and edition, held by another holder.
+String chaseSlotKeyAs(String key, String holder) => '$holder${key.substring(key.indexOf('\u0000'))}';
+
 String _slotKey(String holder, String edition, String ref, String? band, String? mode) =>
     '$holder\u0000$edition\u0000$ref\u0000${band ?? ''}\u0000${mode ?? ''}';
 

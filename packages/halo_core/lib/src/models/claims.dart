@@ -49,6 +49,7 @@ class ChasingProgram {
     this.color,
     this.supersedes = const {},
     this.imports = const [],
+    this.settings = const [],
     this.noticeLabels = const ChasingNoticeLabels(),
     this.translations = const {},
     String? refLabel,
@@ -71,6 +72,10 @@ class ChasingProgram {
   /// The files the program can read claims from (claims.md §9).
   final List<ChasingImporter> imports;
 
+  /// What the operator gives the program on its goal's row in the Chasing
+  /// sheet, which reaches `holdersFor` (claims.md §3).
+  final List<ChasingSetting> settings;
+
   /// The program's own words for its notices ("DXCC ATNO"), and the same per
   /// language code ([translations]), each replacing the base entry by entry.
   final ChasingNoticeLabels noticeLabels;
@@ -84,6 +89,10 @@ class ChasingProgram {
   /// it gives none.
   String modeLabelFor(String mode, String language) => translations[language]?.modeLabels[mode] ?? noticeLabels.modeLabels[mode] ?? mode;
 
+  /// What the program calls [setting] in [language]: its own label when it
+  /// gives no translation.
+  String settingLabelFor(ChasingSetting setting, String language) => translations[language]?.settingLabels[setting.key] ?? setting.label;
+
   /// Null for anything that is not a usable description: an extension
   /// answering a malformed `program` has registered no program.
   static ChasingProgram? tryParse(String key, Object? json) {
@@ -96,6 +105,7 @@ class ChasingProgram {
     final color = json['color'];
     final supersedes = json['supersedes'];
     final imports = json['imports'];
+    final settings = json['settings'];
     final refLabel = json['refLabel'];
     final translations = json['translations'];
     return ChasingProgram(
@@ -107,6 +117,7 @@ class ChasingProgram {
       color: color is String ? color : null,
       supersedes: {if (supersedes is List) ...supersedes.whereType<String>()},
       imports: [if (imports is List) ...imports.map(ChasingImporter.tryParse).nonNulls],
+      settings: [if (settings is List) ...settings.map(ChasingSetting.tryParse).nonNulls],
       refLabel: refLabel is String && refLabel.isNotEmpty ? refLabel : null,
       noticeLabels: ChasingNoticeLabels.parse(json),
       translations: {
@@ -120,21 +131,66 @@ class ChasingProgram {
 
 /// A program's words for its notices: templates by verdict name, where
 /// `{{band}}` and `{{mode}}` name what a new band or mode is, and what each
-/// of its modes is called there. Entries that are not non-empty strings are
-/// left out, so a malformed one reads the app's way.
+/// of its modes is called there; and, in a translation, what each of its
+/// settings is called, by the setting's key. Entries that are not non-empty
+/// strings are left out, so a malformed one reads the app's way.
 class ChasingNoticeLabels {
-  const ChasingNoticeLabels({this.notices = const {}, this.modeLabels = const {}});
+  const ChasingNoticeLabels({this.notices = const {}, this.modeLabels = const {}, this.settingLabels = const {}});
 
   final Map<String, String> notices;
   final Map<String, String> modeLabels;
+  final Map<String, String> settingLabels;
 
   static ChasingNoticeLabels parse(Map<dynamic, dynamic> json) =>
-      ChasingNoticeLabels(notices: _strings(json['notices']), modeLabels: _strings(json['modeLabels']));
+      ChasingNoticeLabels(notices: _strings(json['notices']), modeLabels: _strings(json['modeLabels']), settingLabels: _strings(json['settingLabels']));
 
   static Map<String, String> _strings(Object? json) => {
     if (json is Map)
       for (final MapEntry(:key, :value) in json.entries)
         if (key is String && value is String && value.isNotEmpty) key: value,
+  };
+}
+
+/// The kinds of value a [ChasingSetting] holds.
+enum ChasingSettingKind {
+  /// A Maidenhead locator, kept in its conventional case (`FN21`, `FN21ab`).
+  grid;
+
+  static ChasingSettingKind? tryParse(Object? value) => switch (value) {
+    'grid' => grid,
+    _ => null,
+  };
+}
+
+/// One value the operator gives a program on its goal's row: WAS's QTH
+/// grid, the place its checklist is kept for. The values reach the
+/// program's `holdersFor` and `importClaims` as `settings`, by [key].
+class ChasingSetting {
+  const ChasingSetting({required this.key, required this.label, required this.kind, this.required = false});
+
+  final String key;
+  final String label;
+  final ChasingSettingKind kind;
+
+  /// Flagged on the goal's row while it has no value: without it the
+  /// program keeps the wrong checklist, or none.
+  final bool required;
+
+  /// Null for anything that is not a usable setting, which the program then
+  /// goes without.
+  static ChasingSetting? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final key = json['key'];
+    final label = json['label'];
+    final kind = ChasingSettingKind.tryParse(json['kind']);
+    if (key is! String || key.isEmpty || label is! String || label.isEmpty || kind == null) return null;
+    return ChasingSetting(key: key, label: label, kind: kind, required: json['required'] == true);
+  }
+
+  /// [value] as the setting keeps it, or null when it is not one: a grid
+  /// must be well formed, and a placeholder (`AA00`) names no place.
+  String? normalize(String value) => switch (kind) {
+    ChasingSettingKind.grid => isWellFormedGrid(value) && !isPlaceholderGrid(value) ? normalizeGrid(value) : null,
   };
 }
 
@@ -256,6 +312,10 @@ class QsoClaim {
 
   @override
   int get hashCode => Object.hash(holder, ref, band, mode, edition, level, by, label, guess);
+
+  /// The same claim on [holder]'s checklist.
+  QsoClaim withHolder(String holder) =>
+      QsoClaim(holder: holder, ref: ref, band: band, mode: mode, level: level, edition: edition, by: by, label: label, guess: guess);
 
   @override
   String toString() => 'QsoClaim($holder, $ref, ${band ?? '*'}, ${mode ?? '*'}, ${edition.isEmpty ? '-' : edition}, ${level.name})';

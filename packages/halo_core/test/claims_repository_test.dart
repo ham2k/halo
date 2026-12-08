@@ -388,6 +388,35 @@ void main() {
     expect(program.imports.single.takes('csv'), isFalse);
   });
 
+  // A setting the app cannot ask for would show a pill that takes nothing,
+  // so one it cannot read is left out, and the program goes without it.
+  test('a program lists its settings as data, with their translated labels, and a malformed one is left out', () {
+    final program = ChasingProgram.tryParse('ham2k-was', {
+      'label': 'WAS',
+      'version': 1,
+      'editions': 'lifetime',
+      'settings': [
+        {'key': 'qthGrid', 'label': 'QTH Grid', 'kind': 'grid', 'required': true},
+        {'key': 'color', 'label': 'Color', 'kind': 'color'},
+        {'key': '', 'label': 'Keyless', 'kind': 'grid'},
+        'bogus',
+      ],
+      'translations': {
+        'es': {
+          'settingLabels': {'qthGrid': 'Cuadrícula del QTH'},
+        },
+      },
+    })!;
+    final setting = program.settings.single;
+    expect(setting.key, 'qthGrid');
+    expect(setting.required, isTrue);
+    expect(program.settingLabelFor(setting, 'es'), 'Cuadrícula del QTH');
+    expect(program.settingLabelFor(setting, 'fr'), 'QTH Grid');
+    expect(setting.normalize('fn21AB'), 'FN21ab');
+    expect(setting.normalize('FN2'), isNull);
+    expect(setting.normalize('AA00'), isNull);
+  });
+
   // An imported claim is a row in the log, so it syncs with the log and the
   // claims table can be rebuilt from the log alone. A uuid that moved with
   // anything but the slot would add a second row on every re-import instead

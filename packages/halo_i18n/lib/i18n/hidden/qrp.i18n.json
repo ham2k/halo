@@ -429,7 +429,10 @@
     "goals": {
       "title": "chasing goals",
       "remove": "stop chasing ${name}",
-      "extensionsTitle": "more chasing programs"
+      "extensionsTitle": "more chasing programs",
+      "setSetting": "set ${label}",
+      "settingTitle": "${program} ${label}",
+      "invalidGrid": "${grid} is not a grid square"
     },
     "panels": {
       "logging": "qsos",

@@ -537,7 +537,9 @@ Future<(String, String)?> editTwoFieldDialog(
 
 /// Single-field variant of `editTwoFieldDialog` (operator callsign, link-by-
 /// email) — same disposal-safety shape (see `_TwoFieldDialogState`'s note).
-/// Returns the raw (untrimmed) field value, or null if cancelled.
+/// Returns the raw (untrimmed) field value, or null if cancelled. [errorFor]
+/// says what is wrong with what is typed, shown under the field, and holds
+/// Save back while it says anything; null for a value it takes.
 Future<String?> editOneFieldDialog(
   BuildContext context, {
   required String title,
@@ -546,6 +548,7 @@ Future<String?> editOneFieldDialog(
   TextCapitalization fieldCapitalization = TextCapitalization.none,
   bool callsign = false,
   String saveLabel = 'Save',
+  String? Function(String text)? errorFor,
 }) {
   return showHaloDialog<String>(
     context: context,
@@ -556,6 +559,7 @@ Future<String?> editOneFieldDialog(
       fieldCapitalization: fieldCapitalization,
       callsign: callsign,
       saveLabel: saveLabel,
+      errorFor: errorFor,
     ),
   );
 }
@@ -570,6 +574,7 @@ class _OneFieldDialog extends StatefulWidget {
   /// about when it doesn't parse. [fieldCapitalization] is then moot.
   final bool callsign;
   final String saveLabel;
+  final String? Function(String text)? errorFor;
 
   const _OneFieldDialog({
     required this.title,
@@ -578,6 +583,7 @@ class _OneFieldDialog extends StatefulWidget {
     required this.fieldCapitalization,
     required this.callsign,
     required this.saveLabel,
+    this.errorFor,
   });
 
   @override
@@ -593,7 +599,10 @@ class _OneFieldDialogState extends State<_OneFieldDialog> {
     super.dispose();
   }
 
-  void _save() => Navigator.of(context).pop(_controller.text);
+  void _save() {
+    if (widget.errorFor?.call(_controller.text) != null) return;
+    Navigator.of(context).pop(_controller.text);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -616,13 +625,16 @@ class _OneFieldDialogState extends State<_OneFieldDialog> {
                 );
               },
             )
-          : TextField(
-              selectAllOnFocus: false,
-              controller: _controller,
-              autofocus: true,
-              textCapitalization: widget.fieldCapitalization,
-              decoration: poloFieldDecoration(context, widget.fieldLabel),
-              onSubmitted: (_) => _save(),
+          : ListenableBuilder(
+              listenable: _controller,
+              builder: (context, _) => TextField(
+                selectAllOnFocus: false,
+                controller: _controller,
+                autofocus: true,
+                textCapitalization: widget.fieldCapitalization,
+                decoration: poloFieldDecoration(context, widget.fieldLabel, errorText: widget.errorFor?.call(_controller.text)),
+                onSubmitted: (_) => _save(),
+              ),
             ),
       cancel: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t.common.cancel)),
       actions: [FilledButton(onPressed: _save, child: Text(widget.saveLabel))],
