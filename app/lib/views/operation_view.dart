@@ -58,6 +58,7 @@ import 'operation/logging_panel.dart';
 import 'operation/spot_keys.dart';
 import 'operation/watcher_feed_port.dart';
 import 'operation/map_panel.dart';
+import 'operation/member_access_watch.dart';
 import 'map/map_pane_config.dart';
 import 'operation/operation_export_panel.dart';
 import 'operation/operation_integrations_panel.dart';
@@ -881,14 +882,14 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
       // something on a later re-emission of the operation stream.
       _openedOperationSheetOnboarding = true;
       final markOnboardingSeen = widget.services.settings.onboardingShownCount(OnboardingFlows.operationSheet) == 0;
-      _afterPushTransition(() => _openActivitiesOrPromptForCallsign(operation, markOnboardingSeen: markOnboardingSeen));
+      _afterPushTransition(() => unawaited(_openActivitiesOrPromptForCallsign(operation, markOnboardingSeen: markOnboardingSeen)));
     } else if (!_openedOperationSheetOnboarding && widget.services.settings.onboardingShownCount(OnboardingFlows.operationSheet) == 0) {
       // Independent of the new-operation auto-open above: the
       // FIRST operation this user ever opens — new or existing — shows the
       // sheet once, so it isn't a surprise the first time they go looking
       // for it on an operation that predates the sheet.
       _openedOperationSheetOnboarding = true;
-      _afterPushTransition(() => _openActivitiesOrPromptForCallsign(operation, markOnboardingSeen: true));
+      _afterPushTransition(() => unawaited(_openActivitiesOrPromptForCallsign(operation, markOnboardingSeen: true)));
     }
 
     _runtime.operationChanged(previous, operation);
@@ -1223,7 +1224,7 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
                   id: 'adif:operation:${operation.uuid}',
                   kind: HaloFileKind.adif,
                   label: () => t.fileOpen.importInto(name: displayTitleFor(context, operation)),
-                  accepts: (kind, _) => kind == HaloFileKind.adif && !operation.deleted,
+                  accepts: (kind, _) => kind == HaloFileKind.adif && !operation.deleted && _member.importsAndExports,
                   open: (context, file) => importAdifFile(context, services: widget.services, operation: operation, file: file),
                 ),
               ],

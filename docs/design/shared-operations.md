@@ -397,7 +397,7 @@ no card is still to come (§9).
 | | |
 |---|---|
 | `POST operations/:uuid/sharing` | **New**, served (LOFI-70). private → shared. `{code, autoAdmit, at}`. The owner's device minted `code` (§5.1). LoFi keeps it, unless another live sharing holds it, in which case it mints another and returns it. Once shared, a second start from another of the owner's devices is a rotation: the later `at` decides the code and `autoAdmit`, and the caller gets the current state back. |
-| `PATCH operations/:uuid/sharing` | **New**, served (LOFI-70). `{autoAdmit: "watch" \| null, at}`. Turning it on admits every pending request as a viewer, so nobody who asked before the switch waits behind someone who arrived after it. The owner's device that turns it on offline admits the waiting requests it holds the same way. |
+| `PATCH operations/:uuid/sharing` | **New**, served (LOFI-70). `{autoAdmit: "watch" \| null, at}`. Turning it on admits every pending request as a viewer, so nobody who asked before the switch waits behind someone who arrived after it. The owner's device that turns it on admits the waiting requests it holds the same way, so the switch takes effect with no internet. |
 | `GET operations/:uuid/sharing` | **New**, served (LOFI-70). `{ sharing, code }`. Also open to `manage`, which needs the code to show a QR. |
 | `POST operations/:uuid/sharing/code` | **New**, served (LOFI-70). `{code, at}`. A new join code from the owner's device, with the same collision rule. The old one stops admitting and taking requests at once and is free to be minted again. Members and pending requests stand. |
 | `POST operations/:uuid/sharing/end` | **New**, served (LOFI-72). `{at}`. shared → ended. Terminal: a second end, from another of the owner's devices, changes nothing, and a private operation answers 409 `not_shared`. Frees the join code. Every member device hears it on its own client's channel (§4.5). |
@@ -651,8 +651,21 @@ device and an owner's or manager's device share a peer link, LAN or BLE.
    reaches it with the others (§6.6), and it sends `joined {op, sharing,
    row}` over the link, or the next time the two meet. A refusal before any
    decision (code no longer current, own operation, removed) says so
-   instead. The joining device takes `joined` from the device it sent
-   `join` to, for that operation, and takes its own row from any peer,
+   instead, and so does a failure on the receiving device (`unexpected`):
+   a joining device that hears nothing waits out its time and asks LoFi,
+   which may not know a code made offline. A joining device that LoFi
+   tells it has the wrong code, after a device nearby with that code on the
+   air did not respond, says the device did not respond. A manager's answer
+   carries the manager's own row, which the joining device takes on the
+   answering device's word, as it takes its membership: it holds no member
+   row yet, takes the room's rows only from the owner's devices and members
+   it knows as active, and could not judge the row by its writer, since
+   LoFi keeps no account for the owner who made the device a manager. A link dialled only for the join, refused or
+   unanswered, is closed rather than left waiting to pair. Filing a request
+   and admitting it under auto-admit are one change, so the room never
+   sees as waiting a request already let in. The joining device takes
+   `joined` from the device it sent `join` to, for that operation, and
+   takes its own row from any peer,
    judged by the writer the row carries (§4.3), so a join does not stall
    when the device it asked leaves the room, and a row passed along by a
    device of any level still counts. An admitted device gets a
@@ -686,7 +699,7 @@ per operation this device holds a sharing role in:
 | `state` | `shared` or `ended` |
 | `ownerTag`, `ownerCall` | from `sharing` |
 | `code` | on the owner's and managers' devices only |
-| `pendingSharing` | on the owner's devices, the start or rotation made here that LoFi has not taken yet, and its `at` |
+| `pendingSharing` | on the owner's devices, the start, rotation or auto-admit switch made here that LoFi has not taken yet, and its `at`; a switch beside a start or rotation keeps its own `at`, and goes up after it |
 | `learnedFrom` | `lofi` or `peer`, and for `peer`, since when LoFi has not known the operation (§6.3) |
 | `copy` | `null`, `eligible`, `taken`, `declined` |
 
@@ -766,6 +779,15 @@ do. Written to its seat in the record, LoFi would refuse it, so it stays on
 the device (`localData.ownOperatorCall`), where it outranks the seat. The other
 devices learn it from the contacts it logs, which carry `our.operatorCall`. A
 device that may write the record writes the seat and drops its own word.
+
+The operation's header follows the same lines. Tapping it opens the setup
+sheet on a manager's device and the owner's; a logger or editor gets an
+**Operator** dialog holding that call alone, and a viewer gets nothing. A
+shared operation never opens the sheet by itself, not even as the first
+operation a device ever opens: what its operator would fill in there is the
+owner's. An ADIF import and the operation's exports move everyone's contacts
+at once, so they are offered from `edit` up; below it they show disabled,
+and a dropped ADIF file is not offered to the operation.
 
 ### 6.3 Sync
 
@@ -998,10 +1020,9 @@ log, asked again whenever the member list changes, and no prompt for a peer
 that is only a member: one appears only when the far operator asks, by
 tapping Link on a row admitted by membership. Before confirmation it
 carries `share` on the `hello` and the `sharing` message, and the open
-operation's member rows in a `members` message, to a peer with a part in it;
-`join` and `joined` come with joining over a peer link, `sharing` itself
-with the end (§6.7), and the ephemeral information and control with §6.9's
-resource rows.
+operation's member rows in a `members` message, to a peer with a part in it,
+and `join` and `joined` (§5.3); `sharing` itself comes with the end (§6.7),
+and the ephemeral information and control with §6.9's resource rows.
 
 - a session state between "untrusted" and "established": admitted for a set
   of operations by membership, carrying those operations' durable sync and
@@ -1137,8 +1158,11 @@ effect at once over peer links (§6.6) and goes up to LoFi when it can
 The operation's **Tools** menu has **Share operation…** on the owner's
 devices, while the operation is private and the device is signed in to an
 account, with internet or without. Choosing it starts the sharing on this
-device (§3) and opens the Sharing panel. Until the panel exists, a dialog
-shows the code, with **New code**. While the operation is shared, the
+device (§3) and opens the Sharing panel. Until the panel exists, the
+**Shared Operation** pane stands in for it: a **Join Code** band with the
+code, a copy button and **New code**, and a **Members** band with the
+auto-admit switch and the rows below; waiting requests take a **Requests**
+band above it. While the operation is shared, the
 same item reads **Sharing…** and opens the panel, on the owner's devices and
 on a manager's. A viewer, logger or editor does not see it. An operation
 whose sharing ended shows neither, since it cannot be shared again.
@@ -1167,9 +1191,9 @@ From the top:
 - **Resources** (§6.9): this device's own, each with an **Offer** switch;
   and, for the owner and managers, every resource offered in X, each with
   the member devices that may use it, picked from the members.
-- **Owner only**: the **Let anyone with the code watch** switch, which is
-  auto-admit, with a line underneath saying that anyone nearby can then
-  watch the log; **New code**, which rotates it; and **End sharing**, behind
+- **Owner only**: the **Accept all new requests as “viewer”** switch, which is
+  auto-admit, with a line underneath saying what it does in its current
+  position; **New code**, which rotates it; and **End sharing**, behind
   a confirmation that says it cannot be undone and that members lose the log
   once their contacts are safely on LoFi.
 
@@ -1192,7 +1216,11 @@ through LoFi if not (§5.3). The command answers in the status bar:
 - refused: no live sharing has that code; the code is no longer the current
   one; too many tries, with when to try again; this device was removed from
   it; or it is this account's own operation;
-- nothing nearby carries the code and LoFi can't be reached: it says both;
+- no device nearby has the code and LoFi can't be reached: it says both,
+  and with peer sync off, only that LoFi can't be reached;
+- a device nearby has the code but does not respond in time: it says so,
+  and to try again, whatever LoFi said, since LoFi may not know a code made
+  offline yet;
 - not signed in to an account: joining needs one, and the notice says where
   to sign in.
 

@@ -6,6 +6,8 @@
 // maker's level, and what a member's device stores clean. Most tests drive
 // one side by hand, so a peer can say exactly what a test needs it to.
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:halo_core/halo_core.dart';
@@ -44,7 +46,7 @@ class _Device {
   final ephemeral = <PeerMessage>[];
   final states = <PeerSessionState>[];
 
-  PeerSession session(PeerLink link, String? sharing, {PeerShare? share}) => PeerSession(
+  PeerSession session(PeerLink link, String? sharing, {PeerShare? share, PeerJoinLimit? joinLimit}) => PeerSession(
     link: link,
     localDeviceId: deviceId,
     localDeviceName: deviceId,
@@ -52,6 +54,7 @@ class _Device {
     localDeviceTag: db.recordMaker!()!.deviceTag,
     sharedOperationUuid: sharing,
     share: share,
+    joinLimit: joinLimit,
     outbox: outbox,
     cursors: cursors,
     trust: trust,
@@ -135,11 +138,18 @@ void main() {
 
   /// [device]'s session for [op], with a hand-driven peer on the other end
   /// saying hello as [deviceTag] on [accountTag] with [op] open.
-  Future<(PeerSession, MemoryLinkPair)> handDriven(_Device device, {required String? deviceTag, required String? accountTag, bool paired = false}) async {
+  Future<(PeerSession, MemoryLinkPair)> handDriven(
+    _Device device, {
+    required String? deviceTag,
+    required String? accountTag,
+    bool paired = false,
+    PeerShare? share,
+    PeerJoinLimit? joinLimit,
+  }) async {
     if (paired) await device.trust.trust('peer', name: 'Peer');
     final links = MemoryLinkPair();
     links.b.inbound.listen((_) {});
-    final session = device.session(links.a, op);
+    final session = device.session(links.a, op, share: share, joinLimit: joinLimit);
     await session.start();
     links.b.send(PeerMessage.hello(deviceId: 'peer', deviceName: 'Peer', operationUuid: op, accountTag: accountTag, deviceTag: deviceTag).encode());
     if (paired) links.b.send(PeerMessage.trusted().encode());
@@ -444,6 +454,242 @@ void main() {
       await settle();
       expect((await member.shared.member(op, _memberDevice))!['removed'], isTrue);
       expect((await member.shared.get(op))!.removed, isTrue, reason: 'what the write gate and admission read');
+    });
+  });
+
+  group('joining over the link', () {
+    // A join works with neither device online (§5.3): the device that puts
+    // the code on the air files the request, or admits it at once with
+    // auto-admit on, and answers; whoever decides later, the room's member
+    // rows carry the decision to the joining device.
+    late _Device joiner;
+    late PeerShare share;
+
+    setUp(() {
+      joiner = _Device('joiner-phone', deviceTag: _otherDevice, accountTag: _strangerAccount);
+      share = PeerShare(operationUuid: op, code: 'K7Q2XM', title: 'Park', call: 'K1HQ');
+    });
+
+    tearDown(() => joiner.dispose());
+
+    /// The owner's device putting [share] on the air, linked to the joiner's.
+    Future<PeerSession> room() async {
+      owner.outbox.activeOperationUuid = op;
+      await owner.outbox.scanNow();
+      final links = MemoryLinkPair();
+      await owner.session(links.a, op, share: share).start();
+      final session = joiner.session(links.b, null);
+      await session.start();
+      await settle();
+      return session;
+    }
+
+    Future<void> autoAdmit() async {
+      final record = (await owner.operations.get(op))!;
+      await owner.operations.saveData(
+        Operation(
+          uuid: op,
+          data: {
+            ...record.data,
+            'sharing': {...asQsonMap(record.data['sharing'])!, 'autoAdmit': 'watch'},
+          },
+        ),
+        followRefs: false,
+        lifecycleOnly: true,
+      );
+    }
+
+    /// What the owner's device answered a hand-driven `join` with.
+    String? refusal(MemoryLinkPair links) => links.a.sent.where((m) => m.type == PeerMessageType.joined).lastOrNull?.fields['code'] as String?;
+
+    test("files the request under the joiner's own word, answered at once, and the owner's decision reaches the joiner from the room", () async {
+      final session = await room();
+      // Typed as a person types it: LoFi reads it the same way.
+      final answer = await session.join(code: 'k7q-2xm', call: 'n0call', deviceName: 'Phone');
+      expect(((answer!.fields['shared_operation'] as Map)['member'] as Map)['status'], 'pending');
+      final filed = (await owner.shared.member(op, _otherDevice))!;
+      expect((filed['status'], filed['call'], filed['deviceName']), ('pending', 'N0CALL', 'Phone'));
+      expect((filed['by'] as Map)['status'], containsPair('dev', _otherDevice), reason: "the joiner's own request, judged as one");
+
+      final held = (await joiner.shared.get(op))!;
+      expect((held.role, held.status, held.learnedFrom), ('member', 'pending', 'peer'));
+      expect(held.unknownToLofiSinceMillis, isNotNull, reason: 'LoFi has not listed it yet (§6.3)');
+
+      await owner.shared.decideMember(
+        op,
+        _otherDevice,
+        {'status': 'active', 'level': 'log'},
+        writer: {'dev': _ownerDevice, 'level': 'owner', 'acct': _ownerAccount},
+      );
+      await settle();
+      expect((await joiner.shared.get(op))!.status, 'active');
+      expect(await joiner.operations.get(op), isNotNull, reason: 'admitted, it is served the log');
+    });
+
+    // The joining device takes the room's rows only from the owner's devices
+    // and members it knows as active, and holds no row but its own: without
+    // the manager's row in the answer, it never hears the manager's
+    // decision, nor gets the log, and is asked to pair instead.
+    test("through a manager's device, with the owner away, the manager's decision and the log reach the joiner", () async {
+      // As LoFi serves it: a writer with no `acct`, which a row judged by
+      // its writer fails.
+      final byOwner = {'dev': _ownerDevice, 'level': 'owner', 'saw': 'watch'};
+      await member.holds(op, role: 'member', level: 'manage');
+      await member.shared.putMember(op, {
+        'deviceTag': _memberDevice,
+        'status': 'active',
+        'level': 'manage',
+        'removed': false,
+        'at': {'status': 100, 'level': 100},
+        'by': {'status': byOwner, 'level': byOwner},
+      }, synced: true);
+      member.outbox.activeOperationUuid = op;
+      await member.outbox.scanNow();
+      final links = MemoryLinkPair();
+      await member.session(links.a, op, share: share).start();
+      final session = joiner.session(links.b, null);
+      await session.start();
+      await settle();
+
+      final answer = await session.join(code: 'K7Q2XM', deviceName: 'Phone');
+      expect(((answer!.fields['shared_operation'] as Map)['member'] as Map)['status'], 'pending');
+      await member.shared.decideMember(
+        op,
+        _otherDevice,
+        {'status': 'active', 'level': 'watch'},
+        writer: {'dev': _memberDevice, 'level': 'manage', 'acct': _memberAccount},
+      );
+      await settle();
+      expect((await joiner.shared.get(op))!.status, 'active');
+      expect(await joiner.operations.get(op), isNotNull, reason: 'admitted, it is served the log');
+      expect(session.state, isNot(PeerSessionState.needsPairing));
+    });
+
+    // Filed and admitted apart, the request reaches the room as pending
+    // first, and the devices that decide ring for a request already let in.
+    test('with auto-admit on, the request is never seen waiting', () async {
+      await autoAdmit();
+      final statuses = <Object?>[];
+      final watching = owner.shared.watchMembers(op).listen((rows) {
+        for (final row in rows) {
+          if (row['deviceTag'] == _otherDevice) statuses.add(row['status']);
+        }
+      });
+      addTearDown(watching.cancel);
+      final session = await room();
+      await session.join(code: 'K7Q2XM', deviceName: 'Phone');
+      await settle();
+      expect(statuses, isNotEmpty);
+      expect(statuses, everyElement('active'));
+    });
+
+    // One that hears nothing waits out its time and asks LoFi, which may not
+    // know a code made offline.
+    test('a join that fails on the device asked is still answered', () async {
+      final (_, links) = await handDriven(owner, deviceTag: _otherDevice, accountTag: _strangerAccount, share: share);
+      await owner.db.customStatement('DROP TABLE shared_members');
+      links.b.send(PeerMessage.join(code: 'K7Q2XM', deviceName: 'Phone').encode());
+      await settle();
+      expect(refusal(links), 'unexpected');
+    });
+
+    test('with auto-admit on, lets the joiner in at watch at once', () async {
+      await autoAdmit();
+      final session = await room();
+      final answer = await session.join(code: 'K7Q2XM', deviceName: 'Phone');
+      final member = (answer!.fields['shared_operation'] as Map)['member'] as Map;
+      expect((member['status'], member['level']), ('active', 'watch'));
+      expect((member['by'] as Map)['status'], containsPair('dev', _ownerDevice), reason: "the owner's device admitted it");
+      await settle();
+      expect(await joiner.operations.get(op), isNotNull);
+    });
+
+    test('a device already in gets its row back unchanged, not let in again at watch', () async {
+      await autoAdmit();
+      await owner.member(op, _otherDevice, level: 'edit');
+      final session = await room();
+      final answer = await session.join(code: 'K7Q2XM', deviceName: 'Phone');
+      expect(((answer!.fields['shared_operation'] as Map)['member'] as Map)['level'], 'edit');
+      expect((await owner.shared.member(op, _otherDevice))!['level'], 'edit');
+    });
+
+    test('refuses a code not on the air here, a device with no account, one of the owner\'s, and a removed one', () async {
+      Future<String?> asked({String code = 'K7Q2XM', String? deviceTag = _otherDevice, String? accountTag = _strangerAccount}) async {
+        final (_, links) = await handDriven(owner, deviceTag: deviceTag, accountTag: accountTag, share: share);
+        links.b.send(PeerMessage.join(code: code, deviceName: 'Phone').encode());
+        await settle();
+        return refusal(links);
+      }
+
+      expect(await asked(code: 'K7Q2XN'), 'unknown_code');
+      expect(await asked(accountTag: null), 'no_account');
+      expect(await asked(accountTag: _ownerAccount, deviceTag: 'e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0'), 'own_operation');
+      await owner.member(op, _otherDevice, removed: true);
+      expect(await asked(), 'removed');
+      expect(await owner.shared.member(op, 'e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0'), isNull, reason: 'nothing refused is filed');
+    });
+
+    test('a manager that stopped managing no longer takes joins, whatever code it still says', () async {
+      await member.member(op, _memberDevice, level: 'log');
+      await member.holds(op, role: 'member', level: 'log');
+      final (_, links) = await handDriven(member, deviceTag: _otherDevice, accountTag: _strangerAccount, share: share);
+      links.b.send(PeerMessage.join(code: 'K7Q2XM', deviceName: 'Phone').encode());
+      await settle();
+      expect(refusal(links), 'unknown_code');
+    });
+
+    test('takes 10 joins an hour from one device, across its sessions, and then says how long to wait', () async {
+      final limit = PeerJoinLimit();
+      Future<String?> ask() async {
+        final (_, links) = await handDriven(owner, deviceTag: _otherDevice, accountTag: _strangerAccount, share: share, joinLimit: limit);
+        links.b.send(PeerMessage.join(code: 'K7Q2XM', deviceName: 'Phone').encode());
+        await settle();
+        return refusal(links);
+      }
+
+      for (var i = 0; i < 10; i++) {
+        expect(await ask(), isNull);
+      }
+      expect(await ask(), 'rate_limited');
+    });
+
+    test('the limit frees each join an hour after it was taken', () {
+      final limit = PeerJoinLimit(limit: 2);
+      expect(limit.take('d', 0), isNull);
+      expect(limit.take('d', 1000), isNull);
+      expect(limit.take('d', 2000), const Duration(milliseconds: 3600000 - 2000));
+      expect(limit.take('e', 2000), isNull, reason: 'another device counts apart');
+      expect(limit.take('d', 3600000), isNull);
+    });
+
+    test('takes no answer it did not ask for, nor one for another operation than the one asked', () async {
+      final (session, links) = await handDriven(joiner, deviceTag: _ownerDevice, accountTag: _ownerAccount);
+      Map<String, dynamic> entry(String uuid) => {
+        'operation': {
+          'uuid': uuid,
+          'sharing': {'state': 'shared', 'ownerTag': _ownerAccount},
+        },
+        'member': {'deviceTag': _otherDevice, 'status': 'active', 'level': 'manage'},
+      };
+      links.b.send(PeerMessage.joinedAs(entry(op)).encode());
+      await settle();
+      expect(await joiner.shared.get(op), isNull);
+
+      links.b.send(PeerMessage.sharing(op, share: share).encode());
+      await settle();
+      unawaited(session.join(code: 'K7Q2XM', deviceName: 'Phone'));
+      await settle();
+      links.b.send(PeerMessage.joinedAs(entry('another-operation')).encode());
+      await settle();
+      expect(await joiner.shared.get('another-operation'), isNull);
+    });
+
+    test('reads a code as LoFi does', () {
+      expect(normalizeJoinCode('k7q 2xm'), 'K7Q2XM');
+      expect(normalizeJoinCode('K7Q-2XM'), 'K7Q2XM');
+      expect(normalizeJoinCode('OIL234'), '011234');
+      expect(normalizeJoinCode('K7Q2X'), isNull);
+      expect(normalizeJoinCode('K7Q2XU'), isNull, reason: 'U is not in the alphabet');
     });
   });
 

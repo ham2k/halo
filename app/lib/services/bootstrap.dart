@@ -60,6 +60,7 @@ import '../config/experiments.dart' show loadExperimentsOnByDefault;
 import '../config/navigation.dart';
 import 'app_exit.dart';
 import 'halo_services.dart';
+import 'join_request_notices.dart';
 import 'peer/peer_pairing_prompt.dart';
 import 'agent_link/agent_link_wiring.dart';
 import 'rotator_panel_migration.dart';
@@ -287,6 +288,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   services.maybeStartCatServer();
   services.maybeStartPeerSync();
   listenForPeerPairingRequests(services);
+  listenForJoinRequests(services);
   startAgentLinkWhenWanted(services);
   startExtensionDevLink(services);
   // Reads the flag rather than this branch: a null device key means storage

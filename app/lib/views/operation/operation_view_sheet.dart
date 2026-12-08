@@ -98,10 +98,36 @@ mixin _OperationSheetHost on State<OperationView>, DockHost<OperationView>, _Ope
     );
   }
 
+  /// The setup sheet, on a device that may write the operation's setup: its
+  /// owner's, or a manager's. A member that logs or edits contacts changes
+  /// only who is at its own key, in a dialog of its own; a viewer, which
+  /// changes nothing, gets neither (shared-operations.md §2, §6.2).
   @override
   Future<void> _editActivities(Operation operation) async {
     if (operation.deleted) return;
-    await _openOperationSheet(operation);
+    // Read as held, with no await before a sheet opens: a second tap
+    // landing while a read is out would open a second one.
+    switch (_member.value?.level) {
+      case 'watch':
+        return;
+      case 'log' || 'edit':
+        await _editOwnOperator(operation);
+      default:
+        await _openOperationSheet(operation);
+    }
+  }
+
+  Future<void> _editOwnOperator(Operation operation) async {
+    final result = await editOneFieldDialog(
+      context,
+      title: context.t.activitiesView.operatorTitle,
+      fieldLabel: context.t.common.callsign,
+      fieldInitial: operatorCallFor(operation),
+      callsign: true,
+      saveLabel: context.t.common.save,
+    );
+    if (result == null) return;
+    await widget.services.operations.setOperatorCall(operation.uuid, result.trim().toUpperCase());
   }
 
   /// Opens the operation sheet, or — if the profile still has no operator
@@ -110,20 +136,25 @@ mixin _OperationSheetHost on State<OperationView>, DockHost<OperationView>, _Ope
   /// 'operation-sheet' onboarding flow as shown, but only once the sheet
   /// ITSELF actually opens: the callsign prompt isn't the sheet, so hitting
   /// that branch must not count as having seen it.
-  void _openActivitiesOrPromptForCallsign(Operation operation, {required bool markOnboardingSeen}) {
+  ///
+  /// Neither opens on a shared operation, the first ever opened included:
+  /// its setup is the owner's, and a member below edit could not save it.
+  /// The onboarding then waits for the first operation of the operator's own.
+  Future<void> _openActivitiesOrPromptForCallsign(Operation operation, {required bool markOnboardingSeen}) async {
     // Both branches write to the operation, and a deleted one is read-only.
     if (operation.deleted) return;
+    if (await widget.services.sharedOperations.get(operation.uuid) != null || !mounted) return;
     // The screen we were pushed over can still hold focus while its
     // subtree goes away; leaving it focused lets the engine move DOM
     // focus through a Focus node that is already inactive (web).
     FocusManager.instance.primaryFocus?.unfocus();
     if (widget.services.settings.activeProfile.operatorCall.isEmpty) {
-      _promptForCallsign(operation);
+      unawaited(_promptForCallsign(operation));
     } else {
       if (markOnboardingSeen) {
         unawaited(widget.services.settings.recordOnboardingShown(OnboardingFlows.operationSheet));
       }
-      _editActivities(operation);
+      unawaited(_editActivities(operation));
     }
   }
 

@@ -70,14 +70,16 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery;
+import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery, Value;
 
+import '../app_clock.dart';
 import '../repo/member_rows.dart';
 import '../repo/operations_repository.dart';
 import '../repo/peer_intake.dart';
 import '../repo/qsos_repository.dart';
 import '../repo/shared_operations_repository.dart';
 import 'peer_admission.dart';
+import 'peer_join.dart';
 import 'peer_link.dart';
 import 'peer_protocol.dart';
 import 'peer_trust.dart';
@@ -133,6 +135,10 @@ class PeerSession {
   /// Decides, operation by operation, what this session carries.
   final PeerAdmission admission;
 
+  /// How many joins each device may send this one (§5.1): one for every
+  /// session, so a device dialling again does not start a fresh count.
+  final PeerJoinLimit joinLimit;
+
   final PeerOutbox outbox;
   final PeerCursorStore cursors;
   final PeerTrustStore trust;
@@ -184,6 +190,7 @@ class PeerSession {
     this.localDeviceTag,
     this.localCall,
     PeerAdmission? admission,
+    PeerJoinLimit? joinLimit,
     this.localCapabilities = const [],
     this.batchLimit = defaultBatchLimit,
     this.onChanged,
@@ -192,7 +199,8 @@ class PeerSession {
     this.log,
   }) : _localSharing = sharedOperationUuid,
        _localShare = share,
-       admission = admission ?? PeerAdmission(operations.db);
+       admission = admission ?? PeerAdmission(operations.db),
+       joinLimit = joinLimit ?? PeerJoinLimit();
 
   PeerSessionState _state = PeerSessionState.handshaking;
   PeerSessionState get state => _state;
@@ -371,6 +379,28 @@ class PeerSession {
     await _enqueue(_sendMembers);
   }
 
+  /// Asks the peer to join the operation whose join code it has on the air
+  /// ([peerShare]), as this device, under [call], [deviceName] and [note]
+  /// (§5.3). Completes with the peer's `joined` once it is taken here, or
+  /// with null when the peer puts no code on the air or the session closes
+  /// first. The caller decides how long to wait.
+  Future<PeerMessage?> join({required String code, String? call, required String deviceName, String? note}) {
+    final share = _peerShare;
+    if (share == null || _closed) return Future.value(null);
+    _joining?.complete(null);
+    final asked = Completer<PeerMessage?>();
+    _joining = asked;
+    _joiningOperation = share.operationUuid;
+    _send(PeerMessage.join(code: code, call: call, deviceName: deviceName, note: note));
+    return asked.future;
+  }
+
+  /// The [join] waiting on its answer, and the operation it asked for: a
+  /// `joined` that arrives with none waiting, or for another operation, is
+  /// dropped, or any peer could hand this device a membership.
+  Completer<PeerMessage?>? _joining;
+  String? _joiningOperation;
+
   /// Called when this device's own outbox has grown. No-op unless the
   /// session is past catch-up, since catch-up already sends everything.
   Future<void> pushLocal() => _enqueue(_pushLocal);
@@ -412,6 +442,8 @@ class PeerSession {
       case PeerMessageType.refuse:
       case PeerMessageType.sharing:
       case PeerMessageType.members:
+      case PeerMessageType.join:
+      case PeerMessageType.joined:
       case PeerMessageType.catchUp:
       case PeerMessageType.events:
       case PeerMessageType.ack:
@@ -460,6 +492,10 @@ class PeerSession {
         await _syncStateChanged();
       case PeerMessageType.members:
         await _onMembers(message);
+      case PeerMessageType.join:
+        await _onJoin(message);
+      case PeerMessageType.joined:
+        await _onJoined(message);
       case PeerMessageType.catchUp:
         await _onCatchUp(message);
       case PeerMessageType.events:
@@ -578,6 +614,72 @@ class PeerSession {
     final access = await _access(operationUuid);
     if (!access.serve && access.intake == null) return;
     await shared.mergeMembers(operationUuid, message.memberRows);
+  }
+
+  /// A device asking to join the operation this side puts on the air. It
+  /// hears back whatever happens here: one that hears nothing waits out its
+  /// time and asks LoFi, which may not know the code yet.
+  Future<void> _onJoin(PeerMessage message) async {
+    final peer = _peer;
+    if (peer == null) return;
+    final share = _localShare?.operationUuid == _localSharing ? _localShare : null;
+    final PeerMessage answer;
+    try {
+      answer = await answerJoin(
+        admission.db,
+        message,
+        peer: peer,
+        share: share,
+        localAccountTag: localAccountTag,
+        localDeviceTag: localDeviceTag,
+        limit: joinLimit,
+      );
+    } catch (_) {
+      _send(PeerMessage.joinRefused('unexpected'));
+      rethrow;
+    }
+    _send(answer);
+  }
+
+  /// The answer to this side's [join]. A membership it carries is kept as
+  /// one learned in the room, which LoFi has not listed yet (§6.3), before
+  /// the caller hears of it: the rows that follow it in `members` messages
+  /// are taken only for an operation this device holds a role in.
+  Future<void> _onJoined(PeerMessage message) async {
+    final asked = _joining;
+    final operationUuid = _joiningOperation;
+    if (asked == null) return;
+    final entry = message.fields['shared_operation'];
+    if (entry is Map) {
+      final membership = membershipFromEntry(entry.cast<String, dynamic>(), learnedFrom: 'peer', unknownToLofiSinceMillis: realNowMillis());
+      if (membership == null || membership.uuid.value != operationUuid) return;
+      final shared = SharedOperationsRepository(admission.db);
+      final held = await shared.get(operationUuid!);
+      if (held?.role == 'owner') return;
+      await shared.put(
+        held == null ? membership : membership.copyWith(learnedFrom: Value(held.learnedFrom), unknownToLofiSinceMillis: Value(held.unknownToLofiSinceMillis)),
+      );
+      // The answering device's own row, taken as the membership is, on its
+      // word: judged by its writer, a manager's row LoFi has served fails,
+      // since LoFi keeps no `acct` for the owner who made it manager.
+      final answering = _peer?.deviceTag;
+      for (final row in message.memberRows) {
+        if (answering != null && row['deviceTag'] == answering && await shared.member(operationUuid, answering) == null) {
+          await shared.putMember(operationUuid, row, synced: true);
+        }
+      }
+      // As on the side asked: admitted now, not when the table's change
+      // comes round, or the caller hears of the join while the session
+      // still waits to pair, and its operator is asked.
+      await _membershipChanged();
+    }
+    // A second join, or the session closing, may have answered this one
+    // while the rows were written: that one is the caller's now.
+    if (identical(_joining, asked)) {
+      _joining = null;
+      _joiningOperation = null;
+    }
+    if (!asked.isCompleted) asked.complete(message);
   }
 
   void _setPeerShare(PeerShare? share) {
@@ -860,6 +962,8 @@ class PeerSession {
   Future<void> _finish(PeerSessionState finalState) async {
     if (_closed) return;
     _closed = true;
+    _joining?.complete(null);
+    _joining = null;
     _setState(finalState);
     await _membershipChanges?.cancel();
     _membershipChanges = null;

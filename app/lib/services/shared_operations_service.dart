@@ -5,8 +5,8 @@
 // the calls a device makes to take part in one, and what it records about
 // each in `shared_operations`.
 
-import 'package:drift/drift.dart' show Value;
 import 'package:halo_core/halo_core.dart';
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart' show ham2kAppName;
 
 import '../config/device_identity.dart';
@@ -19,8 +19,14 @@ final _sharedOps = Expando<SharedOperationsService>('sharedOps');
 
 extension SharedOperationsServices on HaLoServices {
   /// The service, built on first use.
-  SharedOperationsService get sharedOps =>
-      _sharedOps[this] ??= SharedOperationsService(extensions: extensions, repository: SharedOperationsRepository(db), settings: settings);
+  SharedOperationsService get sharedOps => _sharedOps[this] ??= SharedOperationsService(
+    extensions: extensions,
+    repository: SharedOperationsRepository(db),
+    settings: settings,
+    // Built only when peer sync is on: with it off, no device nearby is
+    // asked.
+    nearby: (code, {call, required deviceName}) async => await peerServiceIfBuilt?.joinNearby(code, call: call, deviceName: deviceName),
+  );
 
   /// What this device records about the shared operations it holds.
   SharedOperationsRepository get sharedOperations => sharedOps.repository;
@@ -50,6 +56,13 @@ extension SharedOperationsServices on HaLoServices {
     return code;
   }
 
+  /// Turns auto-admit on or off for operation [uuid] (§4.2): while on, a
+  /// device holding the join code is let in as a viewer without asking.
+  Future<void> setAutoAdmit(String uuid, {required bool on}) async {
+    await _ownerSharing.setAutoAdmit(uuid, on: on);
+    sharedSync.notifyChanged();
+  }
+
   /// This device's decision on member [deviceTag] of operation [uuid]
   /// (§4.3): [fields] among `status`, `level` and `removed`, written as the
   /// owner's when this device holds the owner row, as its own level
@@ -74,93 +87,113 @@ extension SharedOperationsServices on HaLoServices {
 
 /// How a join request ended (§7.3): [JoinState.joined] at once, as
 /// auto-admit lets a viewer in; [JoinState.asked], waiting on the owner or a
-/// manager; [JoinState.refused] by LoFi, with its [code] (`unknown_code`,
+/// manager; [JoinState.refused] by LoFi or the device nearby, with its [code] (`unknown_code`,
 /// `removed`, `rate_limited`, `own_operation`, `no_account`, or `unexpected`
 /// for an answer this app cannot read) and [error] text; or
-/// [JoinState.unavailable], when the sync server could not be asked.
-/// [retryAfter] is how long LoFi asks a rate-limited device to wait;
+/// [JoinState.unavailable], when no device nearby admitted or filed the
+/// request and the sync server could not be asked either, with [code]
+/// `no_nearby` when no device nearby has the code on the air, and
+/// `no_answer` when one has but did not respond in time, whatever LoFi
+/// said: LoFi may not know a code the device nearby has just made.
+/// [retryAfter] is how long a rate-limited device is asked to wait;
 /// [title] and [ownerCall] name the operation asked for.
 typedef JoinOutcome = ({JoinState state, String? code, String? error, Duration? retryAfter, String? title, String? ownerCall});
 
 enum JoinState { joined, asked, refused, unavailable }
 
+/// Asks a device nearby to join by join code [code] (`PeerService.joinNearby`);
+/// null when this device does not look for devices nearby.
+typedef NearbyJoin = Future<({bool nearby, PeerMessage? answer})?> Function(String code, {String? call, required String deviceName});
+
 class SharedOperationsService {
-  SharedOperationsService({required this.extensions, required this.repository, required this.settings});
+  SharedOperationsService({required this.extensions, required this.repository, required this.settings, this.nearby});
 
   final ExtensionService extensions;
   final SharedOperationsRepository repository;
   final SettingsService settings;
 
+  /// Joins through a device nearby, tried before LoFi (§5.3).
+  final NearbyJoin? nearby;
+
   /// Asks to join the operation [code] names, as this device, under the
-  /// operator's call and the device's name (§1), and records the membership
-  /// LoFi answers with. With no operator call, LoFi files the request under
-  /// the account's.
+  /// operator's call and the device's name (§1): through the device nearby
+  /// that has the code on the air, which works with no internet, and
+  /// through LoFi when none does or it gives no answer (§5.3). Records the
+  /// membership the answer carries. With no operator call, LoFi files the
+  /// request under the account's.
   Future<JoinOutcome> join(String code) async {
     final device = await deviceIdentity();
-    final call = settings.operatorCall;
+    final operatorCall = settings.operatorCall;
+    final call = operatorCall.isEmpty ? null : operatorCall;
+    final deviceName = device.name.isNotEmpty ? device.name : withEdition(ham2kAppName);
+    final asked = await nearby?.call(code, call: call, deviceName: deviceName);
+    // The session kept the membership before answering: the room's rows
+    // for it follow at once.
+    if (asked?.answer case final answer?) return _read(answer.fields).outcome;
     // A runtime still booting, or being replaced, answers nothing: a join
     // link that cold-launches the app arrives before it is up.
-    final result = await extensions.whenSettled(
-      () => extensions.joinSharedOperation(
-        code: code,
-        call: call.isEmpty ? null : call,
-        deviceName: device.name.isNotEmpty ? device.name : withEdition(ham2kAppName),
-      ),
-    );
-    if (result == null) return _outcome(JoinState.unavailable);
-    final error = result['error'];
-    if (error != null) {
-      final retryAfter = result['retryAfter'];
-      return _outcome(
-        JoinState.refused,
-        code: result['code'] as String?,
-        error: '$error',
-        retryAfter: retryAfter is int && retryAfter > 0 ? Duration(seconds: retryAfter) : null,
-      );
-    }
-
-    final entry = result['shared_operation'];
-    final row = entry is Map ? membershipFromEntry(entry.cast<String, dynamic>()) : null;
-    final state = switch (row?.status.value) {
-      'active' => JoinState.joined,
-      'pending' => JoinState.asked,
-      _ => null,
-    };
-    if (row == null || state == null) return _outcome(JoinState.refused, code: 'unexpected');
-    await repository.put(row);
-    final operation = (entry as Map)['operation'] as Map;
-    final title = operation['title'];
-    return _outcome(state, title: title is String && title.isNotEmpty ? title : null, ownerCall: row.ownerCall.value);
+    final result = await extensions.whenSettled(() => extensions.joinSharedOperation(code: code, call: call, deviceName: deviceName));
+    final unanswered = asked?.nearby == true;
+    if (result == null) return _outcome(JoinState.unavailable, code: asked == null ? null : (unanswered ? 'no_answer' : 'no_nearby'));
+    final (:outcome, :membership) = _read(result);
+    if (unanswered && outcome.code == 'unknown_code') return _outcome(JoinState.unavailable, code: 'no_answer');
+    if (membership != null) await repository.put(membership);
+    return outcome;
   }
+}
+
+/// What a join's answer says, LoFi's or a nearby device's: the same shape
+/// from both (§4.4, §5.3), with the membership it carries.
+({JoinOutcome outcome, SharedOperationsCompanion? membership}) _read(Map<String, dynamic> result) {
+  final code = result['code'];
+  if (result['error'] != null || (result['shared_operation'] == null && code is String)) {
+    final retryAfter = result['retryAfter'];
+    return (
+      outcome: _outcome(
+        JoinState.refused,
+        code: code is String ? code : null,
+        error: '${result['error'] ?? code}',
+        retryAfter: retryAfter is int && retryAfter > 0 ? Duration(seconds: retryAfter) : null,
+      ),
+      membership: null,
+    );
+  }
+  final entry = result['shared_operation'];
+  final membership = entry is Map ? membershipFromEntry(entry.cast<String, dynamic>()) : null;
+  final state = switch (membership?.status.value) {
+    'active' => JoinState.joined,
+    'pending' => JoinState.asked,
+    _ => null,
+  };
+  if (membership == null || state == null) return (outcome: _outcome(JoinState.refused, code: 'unexpected'), membership: null);
+  final title = ((entry as Map)['operation'] as Map)['title'];
+  return (outcome: _outcome(state, title: title is String && title.isNotEmpty ? title : null, ownerCall: membership.ownerCall.value), membership: membership);
+}
+
+/// What [outcome] tells the operator, from the join link or JOIN (§7.3).
+String joinOutcomeText(JoinOutcome outcome) {
+  final strings = t.sharedOperations;
+  final (title, owner, retryAfter) = (outcome.title, outcome.ownerCall, outcome.retryAfter);
+  return switch (outcome.state) {
+    JoinState.joined => owner == null ? strings.joined : strings.joinedFor(owner: owner),
+    JoinState.asked => title == null || owner == null ? strings.asked : strings.askedTo(title: title, owner: owner),
+    JoinState.unavailable => switch (outcome.code) {
+      'no_answer' => strings.noAnswer,
+      'no_nearby' => strings.noNearby,
+      _ => strings.unavailable,
+    },
+    JoinState.refused => switch (outcome.code) {
+      'unknown_code' => strings.unknownCode,
+      'removed' => strings.removed,
+      'rate_limited' when retryAfter != null => strings.rateLimitedFor(count: (retryAfter.inSeconds / 60).ceil()),
+      'rate_limited' => strings.rateLimited,
+      'own_operation' => strings.ownOperation,
+      'no_account' => strings.noAccount,
+      'unexpected' => strings.unexpected,
+      _ => strings.failed(error: outcome.error ?? ''),
+    },
+  };
 }
 
 JoinOutcome _outcome(JoinState state, {String? code, String? error, Duration? retryAfter, String? title, String? ownerCall}) =>
     (state: state, code: code, error: error, retryAfter: retryAfter, title: title, ownerCall: ownerCall);
-
-/// What a `shared_operations` entry (§4.4) says this device is to its
-/// operation, as a member, or null when it names no operation. The level,
-/// status and removal are the device's own member row's; `copy` is
-/// `eligible`, or `taken` once LoFi names the copy. LoFi's answer is the
-/// membership's confirmation, so it clears [SharedOperationRow.unknownToLofiSinceMillis].
-SharedOperationsCompanion? membershipFromEntry(Map<String, dynamic> entry, {String learnedFrom = 'lofi'}) {
-  final operation = entry['operation'];
-  if (operation is! Map) return null;
-  final uuid = operation['uuid'];
-  if (uuid is! String || uuid.isEmpty) return null;
-  final sharing = operation['sharing'] is Map ? operation['sharing'] as Map : const <String, dynamic>{};
-  final member = entry['member'] is Map ? entry['member'] as Map : const <String, dynamic>{};
-  final copy = entry['copy'];
-  return SharedOperationsCompanion.insert(
-    uuid: uuid,
-    role: 'member',
-    level: Value(member['level'] as String?),
-    status: Value(member['status'] as String?),
-    removed: Value(member['removed'] == true),
-    state: (sharing['state'] as String?) ?? 'shared',
-    ownerTag: Value(sharing['ownerTag'] as String?),
-    ownerCall: Value(sharing['ownerCall'] as String?),
-    learnedFrom: learnedFrom,
-    unknownToLofiSinceMillis: const Value(null),
-    copy: Value(copy == 'eligible' ? 'eligible' : (copy is Map ? 'taken' : null)),
-  );
-}

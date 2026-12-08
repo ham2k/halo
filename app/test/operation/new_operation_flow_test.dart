@@ -13,12 +13,14 @@
 // operation — otherwise the operation logs QSOs under an empty identity.
 
 import 'package:material_ui/material_ui.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/shared_operations_service.dart';
 import 'package:ham2k_logger/views/operation/activities_view.dart';
 import 'package:ham2k_logger/views/operation_view.dart';
 
@@ -60,6 +62,45 @@ void main() {
 
     // Tear the tree down and drain the services' debounce timers (rescore,
     // lookup) so the binding's pending-timer invariant passes.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets("a shared operation, even the first ever opened, opens without the sheet, and the onboarding waits for one of the operator's own", (
+    tester,
+  ) async {
+    // The sheet edits the owner's setup, which a joined member below edit
+    // cannot save, and on a first join it would bury the log the operator
+    // came for.
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final HaLoHarness(:services, :settings) = await makeHaLoServices();
+    await settings.setProfileOperatorCall(SettingsService.defaultProfileId, 'KI2D');
+    final operation = await services.operations.create(stationCall: 'N0DEV');
+    await services.sharedOperations.put(
+      SharedOperationsCompanion.insert(
+        uuid: operation.uuid,
+        role: 'member',
+        state: 'shared',
+        learnedFrom: 'peer',
+        level: const Value('watch'),
+        status: const Value('active'),
+      ),
+    );
+    expect(settings.onboardingShownCount(OnboardingFlows.operationSheet), 0);
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: OperationView(services: services, operationUuid: operation.uuid),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(OperationSheet), findsNothing);
+    expect(settings.onboardingShownCount(OnboardingFlows.operationSheet), 0);
+
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });

@@ -377,6 +377,61 @@ void main() {
     await waitFor('and on the beacon', () => deviceB.service.peers['device-a']?.beacon.share?.title == 'Summit');
   });
 
+  test('a join goes to the device nearby with the code on the air, dialled even by the higher id, with no pairing asked', () async {
+    // §5.3: no internet needed. B is the higher id and A hears no
+    // announcements, so nothing would link them but the join itself.
+    final op = await sharedOperation();
+    deviceA.accountTag = 'owner-account';
+    deviceB.accountTag = 'member-account';
+    deviceA.db.recordMaker = () => (deviceTag: 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0', accountTag: 'owner-account');
+    deviceB.db.recordMaker = () => (deviceTag: 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', accountTag: 'member-account');
+    final code = await OwnerSharing(
+      operations: deviceA.operations,
+      shared: SharedOperationsRepository(deviceA.db),
+    ).start(op, ownerTag: 'owner-account', ownerCall: 'KI2D');
+    deviceA.host.deaf = true;
+    await deviceA.service.setOpenOperation(op);
+    await deviceB.service.setOpenOperation(null);
+    await waitFor('B to hear the code', () => deviceB.service.peers['device-a']?.beacon.share?.code == code);
+    expect(deviceB.service.peers['device-a']!.session, isNull, reason: 'precondition: nothing has dialled');
+
+    final nowhere = await deviceB.service.joinNearby('ZZZZZZ', deviceName: 'Phone');
+    expect((nowhere!.nearby, nowhere.answer), (false, null), reason: 'no device nearby has that code');
+
+    final asked = (await deviceB.service.joinNearby(code!.toLowerCase(), call: 'N0CALL', deviceName: 'Phone'))!;
+    expect(asked.nearby, isTrue);
+    expect(((asked.answer!.fields['shared_operation'] as Map)['member'] as Map)['status'], 'pending');
+    expect((await SharedOperationsRepository(deviceB.db).get(op))?.status, 'pending');
+    expect((await SharedOperationsRepository(deviceA.db).member(op, 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0'))?['call'], 'N0CALL');
+    expect(deviceB.service.pendingPairing, isNull, reason: 'a join is not a pairing');
+    expect(deviceA.service.pendingPairing, isNull, reason: 'nor on the side asked');
+    expect(deviceB.service.peers['device-a']!.joinWanted, isFalse);
+  });
+
+  // The higher id dialled only for the join: kept up after a refusal, the
+  // link waits to pair, and asks the operator to link a device they meant
+  // only to join through.
+  test('a join refused leaves no link behind to ask about', () async {
+    final op = await sharedOperation();
+    deviceA.accountTag = 'owner-account';
+    deviceA.db.recordMaker = () => (deviceTag: 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0', accountTag: 'owner-account');
+    final code = await OwnerSharing(
+      operations: deviceA.operations,
+      shared: SharedOperationsRepository(deviceA.db),
+    ).start(op, ownerTag: 'owner-account', ownerCall: 'KI2D');
+    deviceA.host.deaf = true;
+    await deviceA.service.setOpenOperation(op);
+    await deviceB.service.setOpenOperation(null);
+    await waitFor('B to hear the code', () => deviceB.service.peers['device-a']?.beacon.share?.code == code);
+
+    final refused = (await deviceB.service.joinNearby(code!, deviceName: 'Phone'))!;
+    expect(refused.answer?.fields['code'], 'no_account', reason: 'precondition: B is signed in to no account');
+    await waitFor('the link dialled for it to close', () => deviceB.service.peers['device-a']?.session?.state != PeerSessionState.needsPairing);
+    await Future<void>.delayed(const Duration(seconds: 1));
+    expect(deviceB.service.pendingPairing, isNull);
+    expect(deviceA.service.pendingPairing, isNull);
+  });
+
   test('declining leaves the peer un-trusted and stops asking', () async {
     final op = await sharedOperation();
     await deviceA.qsos.add(op, {

@@ -144,26 +144,11 @@ void _showNeedsSync(HaLoServices services, {required String key, String? title, 
 /// Tells the operator how a join from a link went (§7.3). The join screen
 /// says more; a link has only this.
 void _reportJoin(HaLoServices services, JoinOutcome outcome) {
-  final strings = t.sharedOperations;
   if (outcome.state == JoinState.refused && outcome.code == 'no_account') {
-    _showNeedsSync(services, key: 'shared-operations:join', text: strings.noAccount);
+    _showNeedsSync(services, key: 'shared-operations:join', text: t.sharedOperations.noAccount);
     return;
   }
-  final (title, owner, retryAfter) = (outcome.title, outcome.ownerCall, outcome.retryAfter);
-  final text = switch (outcome.state) {
-    JoinState.joined => title == null ? strings.joined : strings.joinedTo(title: title),
-    JoinState.asked => title == null || owner == null ? strings.asked : strings.askedTo(title: title, owner: owner),
-    JoinState.unavailable => strings.unavailable,
-    JoinState.refused => switch (outcome.code) {
-      'unknown_code' => strings.unknownCode,
-      'removed' => strings.removed,
-      'rate_limited' when retryAfter != null => strings.rateLimitedFor(count: (retryAfter.inSeconds / 60).ceil()),
-      'rate_limited' => strings.rateLimited,
-      'own_operation' => strings.ownOperation,
-      'unexpected' => strings.unexpected,
-      _ => strings.failed(error: outcome.error ?? ''),
-    },
-  };
+  final text = joinOutcomeText(outcome);
   services.statusBar.showNotice(key: 'shared-operations:join', icon: 'account-group', text: text);
 }
 

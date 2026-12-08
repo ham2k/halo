@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The SYNCALL command's user-visible strings. The per-locale catalogs live
+// The commands' user-visible strings. The per-locale catalogs live
 // in i18n/<locale>.json (flat key → string maps, editable without touching
 // code); hooks build a translator from `ctx.locale` via `tFor`.
 

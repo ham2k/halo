@@ -99,6 +99,8 @@ extension _ActionDispatch on _LoggingControlsState {
         _time.applyCommand((map['setTime'] as Map).cast<String, dynamic>());
       } else if (map.containsKey('syncAll')) {
         await widget.commands.onCommandAction?.call('syncAll');
+      } else if (map['joinSharedOperation'] is Map) {
+        await widget.commands.onCommandAction?.call('joinSharedOperation', (map['joinSharedOperation'] as Map).cast<String, dynamic>());
       } else if (map['purgeTests'] is Map) {
         await widget.commands.onCommandAction?.call('purgeTests', (map['purgeTests'] as Map).cast<String, dynamic>());
       } else if (map['sendSpots'] is Map || map['autoRespot'] is Map) {

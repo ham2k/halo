@@ -38,6 +38,7 @@ import '../keyer_area.dart';
 import 'extension_panel.dart' show PanelRenderContext;
 import 'lazy_qso_list.dart';
 import 'log_find_bar.dart';
+import 'member_access_watch.dart';
 import 'operation_lifecycle_presentation.dart';
 import 'respot_countdown.dart';
 
@@ -1333,7 +1334,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
     // calls could answer it either side of a minute boundary. None when chasing: no operation of its own.
     final lifecycle = widget.scope == LoggingScope.chase
         ? null
-        : operationLifecycleSpec(context, widget.services, widget.operation, loggedAtMillis: _loggedAtMillis, quiet: _member?.atLeast('manage') ?? true);
+        : operationLifecycleSpec(context, widget.services, widget.operation, loggedAtMillis: _loggedAtMillis, member: _member);
     // Cached by `ScoringService.rescoreOperation` into `Operation.localData`
     // (never synced — DESIGN.md §4); absent until the first rescore lands.
     final scoring = widget.operation.localData['scoring'] as Map<String, dynamic>?;

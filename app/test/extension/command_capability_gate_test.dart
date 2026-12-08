@@ -67,6 +67,8 @@ String hook() => '''
                 return { describe: 'Swap radios', confirm: 'Swapped', commands: [{ swapRadios: {} }] };
               case 'SENTRY':
                 return { describe: 'Files a report', confirm: 'Filed', commands: [{ devSentry: { message: 'hi' } }] };
+              case 'JOIN':
+                return { describe: 'Joins', commands: [{ joinSharedOperation: { code: 'K7Q2XM' } }] };
               case 'LOG':
                 return {
                   describe: 'Logs W1AW',
@@ -136,6 +138,8 @@ void main() {
     // Retunes both radios at once: as much the radio's as POWER.
     expect((await interpret('SWAP', execute: true))?['error'], t.extensionService.commandMayNotControlRadio(name: 'plain probe'));
     expect((await interpret('SENTRY', execute: true))?['error'], t.extensionService.commandDeveloperOnly(name: 'plain probe'));
+    // Sends the operator's call to whoever holds the code: the app's alone.
+    expect((await interpret('JOIN', execute: true))?['error'], t.extensionService.commandDeveloperOnly(name: 'plain probe'));
 
     await load(bundle('rig', radioWrite: true, core: false));
     expect((await interpret('POWER', execute: true))?['commands'], [
@@ -152,6 +156,11 @@ void main() {
     expect((await interpret('SENTRY', execute: true))?['commands'], [
       {
         'devSentry': {'message': 'hi'},
+      },
+    ]);
+    expect((await interpret('JOIN', execute: true))?['commands'], [
+      {
+        'joinSharedOperation': {'code': 'K7Q2XM'},
       },
     ]);
   }, timeout: const Timeout(Duration(seconds: 90)));

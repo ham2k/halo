@@ -108,3 +108,22 @@ test("a server error throws rather than read as the server's answer", async () =
   await assert.rejects(call("syncSharedOperation", { uuid, payload: { qsos: [] } }))
   await assert.rejects(call("joinSharedOperation", { code: "K7Q2XM", deviceName: "Galaxy" }))
 })
+
+// JOIN stays out of sight with shared operations still behind their
+// experiment: neither matching nor listed. Once on, the code goes to the app
+// as typed, which reads it as LoFi does and answers with how the join went.
+test("JOIN answers only with the shared experiment on, and hands the app the code", async () => {
+  const join = (input: string, enabledExperiments: string[]) =>
+    lofi.runHook("command", "interpret", { input }, { key: "ham2k-lofi-join", ctx: { enabledExperiments } }) as Promise<Record<string, unknown> | null>
+  const catalog = (enabledExperiments: string[]) =>
+    // Called with the context alone, as `CommandHook.catalog` declares.
+    lofi.runHook("command", "catalog", { enabledExperiments }, { key: "ham2k-lofi-join" }) as Promise<unknown[]>
+
+  assert.equal(await join("JOIN K7Q2XM", []), null)
+  assert.deepEqual(await catalog([]), [])
+
+  assert.deepEqual((await join("join k7q-2xm", ["shared"]))?.commands, [{ joinSharedOperation: { code: "k7q-2xm" } }])
+  assert.deepEqual(await join("JOIN", ["shared"]), { expectsParams: true })
+  assert.equal(await join("JOINT", ["shared"]), null)
+  assert.equal((await catalog(["shared"])).length, 1)
+})

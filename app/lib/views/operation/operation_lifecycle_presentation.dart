@@ -17,6 +17,7 @@ import 'package:intl/intl.dart';
 import '../../services/halo_services.dart';
 import '../../services/operation_lifecycle_commands.dart';
 import '../../tools/operation_stats.dart';
+import 'member_access_watch.dart' show MemberImportsExports;
 import 'operation_export_panel.dart';
 
 /// What the logging panel is handed to show and drive [operation]'s lifecycle,
@@ -40,11 +41,12 @@ import 'operation_export_panel.dart';
 /// written per contact, which would move the operation's revision and cost
 /// each contact a full rescore.
 ///
-/// [quiet] false leaves out the half-hour quiet read, for a shared
-/// operation's member below `manage`: the Continue it offers is not that
-/// device's to write, and the log is still `active` (shared-operations.md
-/// §7.5).
-OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoServices services, Operation operation, {int? loggedAtMillis, bool quiet = true}) {
+/// [member] is this device's standing in a shared operation it is a member
+/// of (shared-operations.md §6.2). Below `manage` the half-hour quiet read is
+/// left out: the Continue it offers is not that device's to write, and the
+/// log is still `active` (§7.5). Below `edit` Exports is left out too: a file
+/// of everyone's contacts is not a logger's or a viewer's to send.
+OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoServices services, Operation operation, {int? loggedAtMillis, MemberAccess? member}) {
   if (!services.settings.experimentEnabled('cycle') /* stored key, see experiments.yaml */ ) return null;
   final t = context.t.operation.lifecycle;
 
@@ -59,7 +61,7 @@ OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoService
 
   return OperationLifecycleSpec(
     status: operation.status,
-    lastActivityMillis: quiet ? lastActivity : null,
+    lastActivityMillis: member?.atLeast('manage') ?? true ? lastActivity : null,
     statusAtMillis: operation.statusAtMillis,
     // A log sent or archived is still, to the operator at the panel, a
     // completed one: what was done with it afterwards is the exports' story.
@@ -83,7 +85,7 @@ OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoService
     // here because it is the only thing left to do with a finished log,
     // and the slot it sits in is otherwise spent on a wipe button for an
     // entry row that is not there.
-    onExports: () => unawaited(showOperationExportPanel(context, services: services, operation: operation)),
+    onExports: member.importsAndExports ? () => unawaited(showOperationExportPanel(context, services: services, operation: operation)) : null,
   );
 }
 

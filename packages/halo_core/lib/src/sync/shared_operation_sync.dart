@@ -24,6 +24,7 @@ import '../app_clock.dart';
 import '../db/database.dart';
 import '../hook_names.dart';
 import '../models/models.dart';
+import '../models/qson_values.dart';
 import '../repo/operations_repository.dart';
 import '../repo/owner_sharing.dart';
 import '../repo/qsos_repository.dart';
@@ -416,17 +417,30 @@ class SharedOperationSync {
   Future<bool> _sendSharing(SharedOperationRow row) async {
     final pending = pendingSharingOf(row);
     final code = row.code;
+    final autoAdmit = asQsonMap((await OperationsRepository(db).get(row.uuid))?.data['sharing'])?['autoAdmit'] == 'watch' ? 'watch' : null;
     Future<Map<String, dynamic>> start(PendingSharing pending, String code) =>
-        transport(Hooks.syncTransportStartSharing, {'uuid': row.uuid, 'code': code, 'autoAdmit': null, 'at': pending.at});
+        transport(Hooks.syncTransportStartSharing, {'uuid': row.uuid, 'code': code, 'autoAdmit': autoAdmit, 'at': pending.at});
+    Future<Map<String, dynamic>> setAutoAdmit(int at) => transport(Hooks.syncTransportSetAutoAdmit, {'uuid': row.uuid, 'autoAdmit': autoAdmit, 'at': at});
     final Map<String, dynamic> response;
-    if (pending == null || code == null) {
+    if (pending?.call == 'autoAdmit') {
+      // Needs no code: LoFi returns the one it holds. Where LoFi holds no
+      // sharing, this device starts it, auto-admit and all, under a new
+      // code when it holds none: the start that made it was lost.
+      final set = await setAutoAdmit(pending!.at);
+      response = set['code'] == 'not_shared' ? await start(pending, code ?? mintJoinCode()) : set;
+    } else if (pending == null || code == null) {
       response = await transport(Hooks.syncTransportGetSharing, {'uuid': row.uuid, 'own': true});
-    } else if (pending.call == 'rotate') {
-      final rotated = await transport(Hooks.syncTransportRotateJoinCode, {'uuid': row.uuid, 'code': code, 'at': pending.at});
-      // A start another device made has not reached LoFi: this one starts it.
-      response = rotated['code'] == 'not_shared' ? await start(pending, code) : rotated;
     } else {
-      response = await start(pending, code);
+      final sent = pending.call == 'rotate'
+          ? await transport(Hooks.syncTransportRotateJoinCode, {'uuid': row.uuid, 'code': code, 'at': pending.at})
+          : await start(pending, code);
+      // A start another device made has not reached LoFi: this one starts it.
+      final taken = sent['code'] == 'not_shared' ? await start(pending, code) : sent;
+      // The switch goes up under its own stamp, later than the start's or
+      // the rotation's: under theirs, a change made since on another of the
+      // owner's devices would win over it.
+      final autoAdmitAt = pending.autoAdmitAt;
+      response = autoAdmitAt != null && taken['error'] == null ? await setAutoAdmit(autoAdmitAt) : taken;
     }
     final sharing = response['sharing'];
     if (response['code'] == 'ended' || (sharing is Map && sharing['state'] == 'ended')) {
@@ -456,7 +470,7 @@ class SharedOperationSync {
               ? SharedOperationsCompanion(code: Value(taken), pendingSharing: const Value(null))
               : SharedOperationsCompanion(
                   code: Value(mintJoinCode()),
-                  pendingSharing: Value(encodePendingSharing((call: sharing is Map ? 'rotate' : 'start', at: realNowMillis()))),
+                  pendingSharing: Value(encodePendingSharing((call: sharing is Map ? 'rotate' : 'start', at: realNowMillis(), autoAdmitAt: null))),
                 ),
         );
     return true;

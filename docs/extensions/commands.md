@@ -44,12 +44,14 @@ never arbitrary state:
 | `updateOperation`, `markSegment` | changes the operation, marks a break | |
 | `setCallField`, `findInLog`, `navigate`, `openSettings` | moves the operator somewhere; `findInLog` with `focus: false` (API 33) opens the Find bar and leaves the keyboard where it is | |
 | `sendSpots`, `autoRespot`, `syncAll`, `setTime` | the app's own actions; `sendSpots` with a `source` posts only to the spot sources whose hook key carries that word (`pota` for `ham2k-pota`), the app's preview names them, and a word no source carries is refused; with `target: 'call'` and a `call` (API 33) it spots the contact being typed under that call, at its frequency and mode | |
+| `joinSharedOperation` | (API 33) joins the shared operation a join code names, as `{ code }`, and answers with how it went | the app's own extensions |
 | `updateSetting`, `updateSettings`, `toggleExperiment`, `setEnterSends`, `setOpStyle`, `setKeyerSpeed`, `showKeyer` | changes the app's own settings; `setOpStyle` (API 19) is `{ opStyle: 'run' \| 'normal' }`, the operating style of the set the operator is in, refused while the operator never tracks styles | `requiresSettingsWrite` |
 
 A command carrying an action its extension may not run is refused before it
 runs, and the command bar says so. The developer actions (`dev…`,
-`reloadDataFiles`) and the app's own upkeep (`updateDataFiles`, `updateApp`,
-`updateExtensions`) run only for the app's own extensions.
+`reloadDataFiles`), the app's own upkeep (`updateDataFiles`, `updateApp`,
+`updateExtensions`) and `joinSharedOperation` run only for the app's own
+extensions.
 
 **Rules of the field:**
 

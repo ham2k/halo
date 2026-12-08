@@ -379,8 +379,10 @@ class SharedOperations extends Table {
   TextColumn get code => text().nullable()();
 
   /// On the owner's devices, the sharing change made here that LoFi has not
-  /// taken yet, as JSON: `{"call": "start" | "rotate", "at": millis}`, the
-  /// code being [code]. Null once LoFi holds it.
+  /// taken yet, as JSON: `{"call": "start" | "rotate" | "autoAdmit", "at":
+  /// millis, "autoAdmitAt": millis}`, the code being [code]; `autoAdmitAt`
+  /// is when auto-admit was switched beside a start or a rotation, and
+  /// absent otherwise (`pendingSharingOf`). Null once LoFi holds it.
   TextColumn get pendingSharing => text().nullable()();
 
   /// `lofi` or `peer`.

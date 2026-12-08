@@ -79,6 +79,7 @@ defineExtension({
     })
     registerHook("command", { key: "ham2k-lofi-syncall", hook: { interpret: syncAllCommand, catalog: syncAllCatalog } })
     registerHook("command", { key: "ham2k-lofi-report", hook: { interpret: reportCommand, catalog: reportCatalog } })
+    registerHook("command", { key: "ham2k-lofi-join", hook: { interpret: joinCommand, catalog: joinCatalog } })
   },
 })
 
@@ -104,6 +105,43 @@ async function syncAllCatalog(ctx: HookContext): Promise<CommandCatalogEntry[]> 
       keywords: ["SYNC", "RESYNC", "CLOUD"],
       describe: t("catalogSyncAll"),
       category: t("catalogCategory"),
+    },
+  ]
+}
+
+/// The experiment shared operations are behind: JOIN neither matches nor
+/// lists while it is off.
+const SHARED_EXPERIMENT = "shared"
+
+const JOIN_PATTERN = /^JOIN(?:\s+(.*))?$/i
+
+/// JOIN <code>: joins a shared operation by its join code, through a device
+/// nearby or through LoFi; the app reads the code as LoFi does, and its
+/// answer says how the join went (shared-operations.md §7.3).
+async function joinCommand({ input }: { input: string }, ctx: HookContext): Promise<CommandInterpretation | null> {
+  if (!ctx.enabledExperiments?.includes(SHARED_EXPERIMENT)) return null
+  const match = JOIN_PATTERN.exec(input.trim())
+  if (!match) return null
+  const code = match[1]?.trim()
+  if (!code) return { expectsParams: true }
+  const t = tFor(ctx)
+  return {
+    describe: t("joinDescribe", { code: code.toUpperCase() }),
+    commands: [{ joinSharedOperation: { code } }],
+  }
+}
+
+async function joinCatalog(ctx: HookContext): Promise<CommandCatalogEntry[]> {
+  if (!ctx.enabledExperiments?.includes(SHARED_EXPERIMENT)) return []
+  const t = tFor(ctx)
+  return [
+    {
+      command: "JOIN",
+      keywords: ["SHARED", "SHARE", "CODE"],
+      params: t("catalogJoinParams"),
+      describe: t("catalogJoin"),
+      category: t("catalogCategory"),
+      expectsParams: true,
     },
   ]
 }

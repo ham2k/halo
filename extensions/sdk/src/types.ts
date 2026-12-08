@@ -2463,6 +2463,11 @@ export interface CommandAction {
   /// sent.
   autoRespot?: { minutes?: number; off?: boolean }
   syncAll?: Record<string, never>
+  /// JOIN: joins the shared operation `code` names, through a device nearby
+  /// that has the code on the air, or through the sync server when none
+  /// does, and answers with how it went. The app's own extensions only, as
+  /// it sends the operator's call to whoever holds the code. Extension API 33.
+  joinSharedOperation?: { code: string }
   /// PURGETESTS (`test-ops-commands`): app-side lists Test Operations, asks
   /// for confirmation, then purges each — see `HaLoServices.purgeOperation`.
   /// The bare `{}` here just carries the intent through the same

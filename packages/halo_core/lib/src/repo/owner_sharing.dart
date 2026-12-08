@@ -31,8 +31,21 @@ String mintJoinCode([Random? random]) {
   return String.fromCharCodes([for (var i = 0; i < 6; i++) joinCodeAlphabet.codeUnitAt(source.nextInt(joinCodeAlphabet.length))]);
 }
 
-/// The sharing call a `pendingSharing` holds, and when it was made.
-typedef PendingSharing = ({String call, int at});
+/// [typed] as a join code, or null when it is not one: case, spaces and
+/// hyphens aside, O read as 0 and I or L as 1 (§5.1), as LoFi reads it.
+String? normalizeJoinCode(String typed) {
+  final code = typed.toUpperCase().replaceAll(RegExp('[ \t-]'), '').replaceAll('O', '0').replaceAll(RegExp('[IL]'), '1');
+  if (code.length != 6) return null;
+  for (final unit in code.codeUnits) {
+    if (!joinCodeAlphabet.contains(String.fromCharCode(unit))) return null;
+  }
+  return code;
+}
+
+/// The sharing call a `pendingSharing` holds (`start`, `rotate`, or
+/// `autoAdmit` alone), and when it was made; and when auto-admit was last
+/// turned on or off here, while a rotation waits to go up beside it.
+typedef PendingSharing = ({String call, int at, int? autoAdmitAt});
 
 /// [row]'s `pendingSharing`, or null when LoFi holds what this device did.
 PendingSharing? pendingSharingOf(SharedOperationRow row) {
@@ -41,15 +54,15 @@ PendingSharing? pendingSharingOf(SharedOperationRow row) {
   try {
     final decoded = jsonDecode(raw);
     if (decoded is! Map) return null;
-    final (call, at) = (decoded['call'], decoded['at']);
-    return call is String && at is int ? (call: call, at: at) : null;
+    final (call, at, autoAdmitAt) = (decoded['call'], decoded['at'], decoded['autoAdmitAt']);
+    return call is String && at is int ? (call: call, at: at, autoAdmitAt: autoAdmitAt is int ? autoAdmitAt : null) : null;
   } on FormatException {
     return null;
   }
 }
 
 /// [pending] as `pendingSharing` holds it.
-String encodePendingSharing(PendingSharing pending) => jsonEncode({'call': pending.call, 'at': pending.at});
+String encodePendingSharing(PendingSharing pending) => jsonEncode({'call': pending.call, 'at': pending.at, 'autoAdmitAt': ?pending.autoAdmitAt});
 
 class OwnerSharing {
   OwnerSharing({required this.operations, required this.shared, this.random});
@@ -124,7 +137,7 @@ class OwnerSharing {
         ownerTag: Value(ownerTag),
         ownerCall: Value(ownerCall),
         code: Value(code),
-        pendingSharing: Value(encodePendingSharing((call: 'start', at: at))),
+        pendingSharing: Value(encodePendingSharing((call: 'start', at: at, autoAdmitAt: null))),
       ),
     );
     return code;
@@ -137,9 +150,59 @@ class OwnerSharing {
     final row = await shared.get(uuid);
     if (row == null || row.role != 'owner' || row.state != 'shared') throw StateError('operation $uuid is not shared from this account');
     final code = mintJoinCode(random);
-    final call = pendingSharingOf(row)?.call == 'start' ? 'start' : 'rotate';
-    await shared.patch(uuid, SharedOperationsCompanion(code: Value(code), pendingSharing: Value(encodePendingSharing((call: call, at: realNowMillis())))));
+    final pending = pendingSharingOf(row);
+    final next = pending?.call == 'start'
+        ? (call: 'start', at: realNowMillis(), autoAdmitAt: null)
+        : (call: 'rotate', at: realNowMillis(), autoAdmitAt: pending?.call == 'autoAdmit' ? pending!.at : pending?.autoAdmitAt);
+    await shared.patch(uuid, SharedOperationsCompanion(code: Value(code), pendingSharing: Value(encodePendingSharing(next))));
     return code;
+  });
+
+  /// Turns auto-admit on or off for operation [uuid], shared from this
+  /// account (§4.2): while on, a device holding the join code is let in as a
+  /// viewer without asking. Takes effect here at once, in the record's
+  /// `sharing`, which reaches the owner's other devices and the managers' in
+  /// the room; LoFi hears of it with the next sync, beside a start or a
+  /// rotation still waiting to go up, or by itself, under its own stamp.
+  /// Turned on, it admits the requests waiting here as viewers, as LoFi
+  /// does (§4.4), so nobody who asked before the switch waits behind someone
+  /// who asked after it, internet or not.
+  Future<void> setAutoAdmit(String uuid, {required bool on}) => operations.db.transaction(() async {
+    final row = await shared.get(uuid);
+    if (row == null || row.role != 'owner' || row.state != 'shared') throw StateError('operation $uuid is not shared from this account');
+    final operation = await operations.get(uuid);
+    final sharing = asQsonMap(operation?.data['sharing']);
+    if (operation == null || sharing == null) throw StateError('operation $uuid holds no sharing');
+    await operations.saveData(
+      Operation(
+        uuid: uuid,
+        data: {
+          ...operation.data,
+          'sharing': {...sharing, 'autoAdmit': on ? 'watch' : null},
+        },
+      ),
+      followRefs: false,
+      lifecycleOnly: true,
+    );
+    final at = realNowMillis();
+    final pending = pendingSharingOf(row);
+    final PendingSharing next = switch (pending?.call) {
+      'start' || 'rotate' => (call: pending!.call, at: pending.at, autoAdmitAt: at),
+      _ => (call: 'autoAdmit', at: at, autoAdmitAt: null),
+    };
+    await shared.patch(uuid, SharedOperationsCompanion(pendingSharing: Value(encodePendingSharing(next))));
+    final maker = operations.db.recordMaker?.call();
+    if (!on || maker == null) return;
+    for (final member in await shared.members(uuid)) {
+      final deviceTag = member['deviceTag'];
+      if (member['status'] != 'pending' || member['removed'] == true || deviceTag is! String) continue;
+      await shared.decideMember(
+        uuid,
+        deviceTag,
+        {'status': 'active', 'level': 'watch'},
+        writer: {'dev': maker.deviceTag, 'level': 'owner', 'acct': maker.accountTag},
+      );
+    }
   });
 }
 

@@ -62,8 +62,9 @@ import 'peer_screen.dart';
 /// account takes a foreign trusted peer's records for any operation both
 /// hold with no per-record check, merges them dirty and carries them up
 /// through the owner's account: wider again. The same version puts a
-/// shared operation's join code on the air ([PeerShare]) and carries its
-/// member rows ([PeerMessageType.members]).
+/// shared operation's join code on the air ([PeerShare]), carries its
+/// member rows ([PeerMessageType.members]), and takes a join over the link
+/// ([PeerMessageType.join]).
 const int peerProtocolVersion = 4;
 
 /// Message types. `t` on every envelope.
@@ -109,6 +110,17 @@ abstract final class PeerMessageType {
   /// confirmation (shared-operations.md §6.6), so a removal reaches a
   /// device no longer admitted to the log itself.
   static const members = 'members';
+
+  /// A device asking to join the shared operation the receiver puts on the
+  /// air, by its join code (shared-operations.md §5.3), with the call,
+  /// device name and note it files the request under. Crosses before any
+  /// confirmation: it is how a stranger's device asks in.
+  static const join = 'join';
+
+  /// The answer to a [join], to the device that sent it: what it is to the
+  /// operation now, as LoFi's `shared_operations` entry carries it, or why
+  /// the request was refused before anyone decided on it.
+  static const joined = 'joined';
 
   /// Ephemeral, latest-value-wins, never persisted (HALO-310's data-class
   /// model): the sender's current GPS fix. A missed one costs nothing — the
@@ -289,6 +301,21 @@ class PeerMessage {
 
   static PeerMessage members(String operationUuid, List<Map<String, dynamic>> rows) =>
       PeerMessage(PeerMessageType.members, {'operationUuid': operationUuid, 'rows': rows});
+
+  static PeerMessage join({required String code, String? call, required String deviceName, String? note}) =>
+      PeerMessage(PeerMessageType.join, {'code': code, 'call': ?call, 'deviceName': deviceName, 'note': ?note});
+
+  /// An admitted or filed request: [entry] is `{operation, member}`, the
+  /// shape LoFi's `join` answers with (§4.4), and [rows] the member rows
+  /// the joining device needs to know the answering device by, read as a
+  /// [members] message's ([memberRows]).
+  static PeerMessage joinedAs(Map<String, dynamic> entry, {List<Map<String, dynamic>> rows = const []}) =>
+      PeerMessage(PeerMessageType.joined, {'shared_operation': entry, if (rows.isNotEmpty) 'rows': rows});
+
+  /// A request refused before any decision, with LoFi's refusal codes
+  /// (`unknown_code`, `removed`, `rate_limited`, `own_operation`,
+  /// `no_account`) and, when rate-limited, how many seconds to wait.
+  static PeerMessage joinRefused(String code, {int? retryAfter}) => PeerMessage(PeerMessageType.joined, {'code': code, 'retryAfter': ?retryAfter});
 
   /// The member rows a `members` message carries; unreadable entries left out.
   List<Map<String, dynamic>> get memberRows => [

@@ -4,12 +4,15 @@
 // The join code dialog on the owner's device (docs/design/shared-operations.md
 // §7.1). The traps: a code shown as one run of six characters, which is not
 // how it is read aloud across a table; a dialog that keeps the code it
-// opened with after New Code or after LoFi replaced it; and no sign that the
+// opened with after New Code or after LoFi replaced it; no sign that the
 // code has not reached LoFi, so a JOIN through LoFi elsewhere fails with
-// nothing on screen saying why; a blank where the code goes on a device
-// still waiting for it; and New Code offered on a sharing that ended.
+// nothing on screen saying why, or one that flashes on every New Code, or
+// shows for an auto-admit switch that leaves the code as it was; a blank
+// where the code goes on a device still waiting for it; New Code offered on
+// a sharing that ended; and a code that takes more than a tap to copy.
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
@@ -42,7 +45,9 @@ void main() {
       TranslationProvider(
         child: MaterialApp(
           home: Scaffold(
-            body: JoinCodeDialog(services: services, operationUuid: op),
+            body: SingleChildScrollView(
+              child: JoinCodeDialog(services: services, operationUuid: op),
+            ),
           ),
         ),
       ),
@@ -57,27 +62,51 @@ void main() {
     await settle();
     final strings = t.activitiesView;
     expect(find.text('K7Q 2XM'), findsOneWidget);
-    expect(find.text(strings.joinCodeNotSynced), findsOneWidget);
+
+    final copied = <String?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String?);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.tap(find.text('K7Q 2XM'));
+    await tester.tap(find.bySemanticsLabel(strings.copyJoinCode));
+    await settle();
+    expect(copied, ['K7Q2XM', 'K7Q2XM'], reason: 'the code itself copies as well as its button');
+    expect(find.bySemanticsLabel(strings.joinCodeNotSynced), findsOneWidget, reason: 'a change long past waiting for LoFi');
 
     await tester.runAsync(() => services.sharedOperations.patch(op, const SharedOperationsCompanion(pendingSharing: Value(null))));
     await settle();
-    expect(find.text(strings.joinCodeNotSynced), findsNothing);
+    expect(find.bySemanticsLabel(strings.joinCodeNotSynced), findsNothing);
 
-    await tester.tap(find.text(strings.newJoinCode));
+    await tester.runAsync(
+      () => services.sharedOperations.patch(
+        op,
+        SharedOperationsCompanion(pendingSharing: Value(encodePendingSharing((call: 'autoAdmit', at: 1, autoAdmitAt: null)))),
+      ),
+    );
+    await settle();
+    expect(find.bySemanticsLabel(strings.joinCodeNotSynced), findsNothing, reason: 'an auto-admit switch leaves the code as LoFi has it');
+    await tester.runAsync(() => services.sharedOperations.patch(op, const SharedOperationsCompanion(pendingSharing: Value(null))));
+    await settle();
+
+    await tester.tap(find.bySemanticsLabel(strings.newJoinCode));
     await settle();
     final code = (await tester.runAsync(() => services.sharedOperations.get(op)))!.code!;
     expect(code, isNot('K7Q2XM'));
     expect(find.text('${code.substring(0, 3)} ${code.substring(3)}'), findsOneWidget);
-    expect(find.text(strings.joinCodeNotSynced), findsOneWidget, reason: 'the new code is still to reach LoFi');
+    expect(find.bySemanticsLabel(strings.joinCodeNotSynced), findsNothing, reason: 'LoFi gets a few seconds before it counts as not reached');
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.bySemanticsLabel(strings.joinCodeNotSynced), findsOneWidget, reason: 'the new code has still not reached LoFi');
 
     await tester.runAsync(() => services.sharedOperations.patch(op, const SharedOperationsCompanion(state: Value('ended'))));
     await settle();
-    expect(find.text(strings.newJoinCode), findsNothing, reason: 'an ended sharing takes no new code');
+    expect(find.bySemanticsLabel(strings.newJoinCode), findsNothing, reason: 'an ended sharing takes no new code');
 
     await tester.runAsync(() => services.sharedOperations.patch(op, const SharedOperationsCompanion(state: Value('shared'), code: Value(null))));
     await settle();
     expect(find.text(strings.joinCodeWaiting), findsOneWidget, reason: "on the owner's other device, until LoFi gives it the code");
-    expect(find.text(strings.newJoinCode), findsNothing);
+    expect(find.bySemanticsLabel(strings.newJoinCode), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     for (var i = 0; i < 5; i++) {

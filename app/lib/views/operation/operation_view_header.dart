@@ -13,6 +13,26 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
   GlobalKey<OperationSheetState>? get _activeSheetKey;
   Future<void> _editActivities(Operation operation);
 
+  /// This device's standing in the operation, for the imports and exports a
+  /// member below `edit` is not offered (shared-operations.md §6.2).
+  late final MemberAccessWatch _member;
+
+  @override
+  void initState() {
+    super.initState();
+    _member = MemberAccessWatch(widget.services, widget.operationUuid)..addListener(_onMemberChanged);
+  }
+
+  @override
+  void dispose() {
+    _member.dispose();
+    super.dispose();
+  }
+
+  void _onMemberChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// The AppBar's own `leadingWidth` — factored out so the sheet's
   /// headerTrailing can size its own (X) copy identically (see
   /// _openOperationSheet): a copy centered in a differently-sized box would
@@ -204,7 +224,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
 
   Future<void> _integrations(Operation operation) async {
     if (operation.deleted) return;
-    await showOperationIntegrationsPanel(context, services: widget.services, operation: operation);
+    await showOperationIntegrationsPanel(context, services: widget.services, operation: operation, importAdif: _member.importsAndExports);
   }
 
   /// Counted only once it has happened: a refusal throws past the `then`,
@@ -449,12 +469,12 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
   }) {
     final t = context.t.activitiesView;
     final labeled = _headerActionsFitLabels(context, isTwoPane: isTwoPane, title: headerTitle, subtitle: headerSubtitle);
-    Widget headerButton({required IconData icon, required String label, required VoidCallback onPressed}) =>
+    Widget headerButton({required IconData icon, required String label, required VoidCallback? onPressed}) =>
         headerActionButton(context, icon: icon, label: label, labeled: labeled, onPressed: onPressed);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (isTwoPane) headerButton(icon: MdiIcons.export, label: t.exports, onPressed: onExport),
+        if (isTwoPane) headerButton(icon: MdiIcons.export, label: t.exports, onPressed: _member.importsAndExports ? onExport : null),
         if (isTwoPane) headerButton(icon: MdiIcons.connection, label: t.integrations, onPressed: onIntegrations),
         headerButton(icon: MdiIcons.tools, label: t.tools, onPressed: onOptions),
       ],
@@ -520,6 +540,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
           children: [
             if (includeExport)
               ListTile(
+                enabled: _member.importsAndExports,
                 leading: const Icon(MdiIcons.export),
                 title: Text(t.exportLogs),
                 onTap: () {

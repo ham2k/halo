@@ -52,7 +52,7 @@ void main() {
       );
       for (final member in [
         row('d1', 'W1AW', status: 'pending', level: 'watch'),
-        row('d2', 'K1ABC'),
+        {...row('d2', 'K1ABC'), 'deviceTag': 'd2d2d2d2e5e5e5e5', 'deviceName': 'web'},
         row('d3', 'N0BOSS', level: 'manage'),
         row('d4', 'K9GONE', removed: true),
       ]) {
@@ -63,7 +63,9 @@ void main() {
       TranslationProvider(
         child: MaterialApp(
           home: Scaffold(
-            body: JoinCodeDialog(services: services, operationUuid: op),
+            body: SingleChildScrollView(
+              child: JoinCodeDialog(services: services, operationUuid: op),
+            ),
           ),
         ),
       ),
@@ -78,6 +80,11 @@ void main() {
     expect(find.text('W1AW'), findsOneWidget);
     expect(find.text(s.sharingManager), findsWidgets, reason: 'the owner grants every level');
     expect(find.text('K9GONE'), findsOneWidget, reason: 'the owner sees who was removed');
+    expect(
+      find.text(s.sharingDeviceNamed(id: 'd2d2d2d2', name: 'web')),
+      findsOneWidget,
+      reason: "the device, under the call: two of one operator's browsers share a call and a name",
+    );
 
     await tester.tap(find.widgetWithText(TextButton, s.sharingLogger).first);
     await settle(tester);
@@ -93,7 +100,7 @@ void main() {
     expect(find.widgetWithText(TextButton, s.sharingManager), findsNothing);
     expect(find.text('K9GONE'), findsNothing);
     // Remove on N0BOSS's row would be refused by every peer and by LoFi.
-    expect(find.widgetWithText(TextButton, s.sharingRemove), findsOneWidget, reason: "K1ABC's alone");
+    expect(find.bySemanticsLabel(s.sharingRemove), findsOneWidget, reason: "K1ABC's alone");
     await unmount(tester);
   });
 
@@ -107,6 +114,40 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, t.activitiesView.sharingDecline));
     await settle(tester);
     expect((await tester.runAsync(() => services.sharedOperations.member(op, 'd1')))!['status'], 'declined');
+    await unmount(tester);
+  });
+
+  testWidgets("the owner's switch lets anyone with the code in as a viewer, at once here and on its way to LoFi; a manager has none", (tester) async {
+    await open(tester, role: 'owner');
+    await tester.runAsync(() async {
+      final record = (await services.operations.get(op))!;
+      await services.operations.saveData(
+        Operation(
+          uuid: op,
+          data: {
+            ...record.data,
+            'sharing': {'state': 'shared', 'ownerTag': _account},
+          },
+        ),
+        followRefs: false,
+        lifecycleOnly: true,
+      );
+    });
+    await settle(tester);
+    await tester.ensureVisible(find.text(t.activitiesView.sharingAutoAdmit));
+    expect(find.text(t.activitiesView.sharingAutoAdmitOff), findsOneWidget);
+    await tester.tap(find.text(t.activitiesView.sharingAutoAdmit));
+    await settle(tester);
+    final record = (await tester.runAsync(() => services.operations.get(op)))!;
+    expect(asQsonMap(record.data['sharing'])?['autoAdmit'], 'watch');
+    final held = await tester.runAsync(() => services.sharedOperations.get(op));
+    expect(pendingSharingOf(held!)?.call, 'autoAdmit');
+    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue);
+    expect(find.text(t.activitiesView.sharingAutoAdmitOn), findsOneWidget, reason: 'the line under the switch says what its position does');
+    await unmount(tester);
+
+    await open(tester, role: 'member');
+    expect(find.text(t.activitiesView.sharingAutoAdmit), findsNothing, reason: "turning it on is the owner's alone");
     await unmount(tester);
   });
 

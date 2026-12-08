@@ -23,6 +23,7 @@ import '../views/operation_dialogs.dart';
 import '../views/review_set_request.dart';
 
 import 'error_reporting_service.dart';
+import 'shared_operations_service.dart';
 import 'update_check_service.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
@@ -70,6 +71,8 @@ Future<bool> runCommandAction(HaLoServices services, String action, [Map<String,
       outcome = await _runPurgeTests(services, context);
     case 'syncAll':
       outcome = await _runSyncAll(services, context);
+    case 'joinSharedOperation':
+      outcome = await _runJoin(services, asQsonString(params?['code']) ?? '');
     case 'navigate':
       outcome = await _runNavigate(services, asQsonString(params?['to']) ?? '');
     case 'updateDataFiles':
@@ -93,6 +96,17 @@ Future<bool> runCommandAction(HaLoServices services, String action, [Map<String,
   if (outcome == null) return false;
   services.reportCommandOutcome(outcome);
   return true;
+}
+
+/// JOIN: joins the shared operation a join code names, through the device
+/// nearby that has it on the air or through LoFi (shared-operations.md
+/// §7.3), and answers as the join link does.
+Future<CommandActionOutcome?> _runJoin(HaLoServices services, String code) async {
+  services.track('command_executed', {'command': 'joinSharedOperation'});
+  if (!services.settings.experimentEnabled(kSharedOperationsExperiment)) return null;
+  if (!services.settings.syncEnabled) return (text: t.sharedOperations.noAccount, failed: true);
+  final outcome = await services.sharedOps.join(code);
+  return (text: joinOutcomeText(outcome), failed: outcome.state == JoinState.refused || outcome.state == JoinState.unavailable);
 }
 
 /// DEVLATENCY: opens the loop latency dialog (docs/design/audio.md § 8),

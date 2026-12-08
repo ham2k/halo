@@ -865,6 +865,8 @@ Future<void> dispatchCommandActions(
       }
     } else if (map.containsKey('syncAll')) {
       await runAction('syncAll', null);
+    } else if (map['joinSharedOperation'] is Map) {
+      await runAction('joinSharedOperation', (map['joinSharedOperation'] as Map).cast<String, dynamic>());
     } else if (map['purgeTests'] is Map) {
       await runAction('purgeTests', (map['purgeTests'] as Map).cast<String, dynamic>());
     } else if (map['devNotice'] is Map) {

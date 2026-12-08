@@ -50,6 +50,12 @@ class SharedOperationsRepository {
     db.sharedMembers,
   )..where((m) => m.operation.equals(operationUuid))).watch().map((rows) => [for (final row in rows) jsonDecode(row.data) as Map<String, dynamic>]);
 
+  /// Every member row this device holds, of every operation, as it changes.
+  Stream<List<({String operation, Map<String, dynamic> row})>> watchAllMembers() => db
+      .select(db.sharedMembers)
+      .watch()
+      .map((rows) => [for (final held in rows) (operation: held.operation, row: jsonDecode(held.data) as Map<String, dynamic>)]);
+
   /// Every shared operation this device holds a role in.
   Future<List<SharedOperationRow>> all() => db.select(db.sharedOperations).get();
 
@@ -207,3 +213,35 @@ int? _latestStamp(Map<String, dynamic> row) {
   }
   return latest;
 }
+
+/// What a `shared_operations` entry (§4.4) says this device is to its
+/// operation, as a member, or null when it names no operation. The level,
+/// status and removal are the device's own member row's; `copy` is
+/// `eligible`, or `taken` once LoFi names the copy. LoFi's answer is the
+/// membership's confirmation, so it clears [SharedOperationRow.unknownToLofiSinceMillis];
+/// a peer's answer is not, and [unknownToLofiSinceMillis] says since when
+/// LoFi has not listed it (§6.3).
+SharedOperationsCompanion? membershipFromEntry(Map<String, dynamic> entry, {String learnedFrom = 'lofi', int? unknownToLofiSinceMillis}) {
+  final operation = entry['operation'];
+  if (operation is! Map) return null;
+  final uuid = operation['uuid'];
+  if (uuid is! String || uuid.isEmpty) return null;
+  final sharing = operation['sharing'] is Map ? operation['sharing'] as Map : const <String, dynamic>{};
+  final member = entry['member'] is Map ? entry['member'] as Map : const <String, dynamic>{};
+  final copy = entry['copy'];
+  return SharedOperationsCompanion.insert(
+    uuid: uuid,
+    role: 'member',
+    level: Value(_textOf(member['level'])),
+    status: Value(_textOf(member['status'])),
+    removed: Value(member['removed'] == true),
+    state: _textOf(sharing['state']) ?? 'shared',
+    ownerTag: Value(_textOf(sharing['ownerTag'])),
+    ownerCall: Value(_textOf(sharing['ownerCall'])),
+    learnedFrom: learnedFrom,
+    unknownToLofiSinceMillis: Value(unknownToLofiSinceMillis),
+    copy: Value(copy == 'eligible' ? 'eligible' : (copy is Map ? 'taken' : null)),
+  );
+}
+
+String? _textOf(Object? value) => value is String ? value : null;

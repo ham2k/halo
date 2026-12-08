@@ -51,7 +51,9 @@ const _captureIndent = _caretWidth + Space.xl;
 /// not so far that their titles leave the listener's behind.
 const _senderIndent = Space.xl;
 
-Future<void> showOperationIntegrationsPanel(BuildContext context, {required HaLoServices services, required Operation operation}) {
+/// [importAdif] false offers Import ADIF disabled, for a member below `edit`
+/// (`MemberAccessWatch.importsAndExports`).
+Future<void> showOperationIntegrationsPanel(BuildContext context, {required HaLoServices services, required Operation operation, bool importAdif = true}) {
   final t = context.t;
   return showModalPane<void>(
     context,
@@ -61,7 +63,7 @@ Future<void> showOperationIntegrationsPanel(BuildContext context, {required HaLo
     // the way out — so no X in the header (see haloDialogFooterBand).
     scrollable: false,
     closeButton: false,
-    builder: (_) => OperationIntegrationsPanel(services: services, operation: operation),
+    builder: (_) => OperationIntegrationsPanel(services: services, operation: operation, importAdif: importAdif),
   );
 }
 
@@ -99,7 +101,10 @@ class OperationIntegrationsPanel extends StatefulWidget {
   /// row to hold it.
   final Future<void> Function(WatcherDefinition integration, bool on)? setOn;
 
-  const OperationIntegrationsPanel({super.key, required this.services, required this.operation, this.standIn, this.setOn});
+  /// Whether Import ADIF is enabled; see [showOperationIntegrationsPanel].
+  final bool importAdif;
+
+  const OperationIntegrationsPanel({super.key, required this.services, required this.operation, this.standIn, this.setOn, this.importAdif = true});
 
   @override
   State<OperationIntegrationsPanel> createState() => _OperationIntegrationsPanelState();
@@ -416,6 +421,7 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     final t = context.t.operation.import;
 
     final importAdifRow = ListTile(
+      enabled: widget.importAdif,
       leading: const Icon(MdiIcons.import),
       title: Text(t.importAdifAction),
       onTap: () => unawaited(pickAndImportAdif(context, services: widget.services, operation: widget.operation)),

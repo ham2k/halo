@@ -1239,11 +1239,17 @@ class Translations$activitiesView$en {
 	/// en: 'Sharing…'
 	String get sharingOperation => 'Sharing…';
 
+	/// en: 'Shared Operation'
+	String get sharedOperation => 'Shared Operation';
+
+	/// en: 'Operator'
+	String get operatorTitle => 'Operator';
+
 	/// en: 'Join Code'
 	String get joinCode => 'Join Code';
 
-	/// en: 'Other operators join this operation with this code.'
-	String get joinCodeHint => 'Other operators join this operation with this code.';
+	/// en: 'Others can join this operation using this code'
+	String get joinCodeHint => 'Others can join this operation using this code';
 
 	/// en: 'Not synced yet'
 	String get joinCodeNotSynced => 'Not synced yet';
@@ -1253,6 +1259,21 @@ class Translations$activitiesView$en {
 
 	/// en: 'New Code'
 	String get newJoinCode => 'New Code';
+
+	/// en: 'Copy code'
+	String get copyJoinCode => 'Copy code';
+
+	/// en: 'Copied the join code'
+	String get copiedJoinCode => 'Copied the join code';
+
+	/// en: 'Accept all new requests as “viewer”'
+	String get sharingAutoAdmit => 'Accept all new requests as “viewer”';
+
+	/// en: 'Anyone with the join code is added as a “viewer”, without asking'
+	String get sharingAutoAdmitOn => 'Anyone with the join code is added as a “viewer”, without asking';
+
+	/// en: 'Each member has to be approved manually'
+	String get sharingAutoAdmitOff => 'Each member has to be approved manually';
 
 	/// en: 'Could not share this operation'
 	String get shareFailed => 'Could not share this operation';
@@ -1265,6 +1286,12 @@ class Translations$activitiesView$en {
 
 	/// en: 'Removed'
 	String get sharingRemoved => 'Removed';
+
+	/// en: 'Device #${id}'
+	String sharingDevice({required Object id}) => 'Device #${id}';
+
+	/// en: 'Device #${id} - ${name}'
+	String sharingDeviceNamed({required Object id, required Object name}) => 'Device #${id} - ${name}';
 
 	/// en: 'Viewer'
 	String get sharingViewer => 'Viewer';
@@ -3746,11 +3773,11 @@ class Translations$sharedOperations$en {
 
 	// Translations
 
-	/// en: 'You joined the shared operation'
-	String get joined => 'You joined the shared operation';
+	/// en: 'You joined a shared operation'
+	String get joined => 'You joined a shared operation';
 
-	/// en: 'You joined ${title}'
-	String joinedTo({required Object title}) => 'You joined ${title}';
+	/// en: 'You joined a shared operation for ${owner}'
+	String joinedFor({required Object owner}) => 'You joined a shared operation for ${owner}';
 
 	/// en: 'You asked to join. The owner or a manager will decide'
 	String get asked => 'You asked to join. The owner or a manager will decide';
@@ -3764,20 +3791,20 @@ class Translations$sharedOperations$en {
 	/// en: 'This device was removed from that operation'
 	String get removed => 'This device was removed from that operation';
 
-	/// en: 'Too many wrong codes. Try again later'
-	String get rateLimited => 'Too many wrong codes. Try again later';
+	/// en: 'Too many tries. Try again later'
+	String get rateLimited => 'Too many tries. Try again later';
 
-	/// en: '(one) {Too many wrong codes. Try again in ${count} minute} (other) {Too many wrong codes. Try again in ${count} minutes}'
+	/// en: '(one) {Too many tries. Try again in ${count} minute} (other) {Too many tries. Try again in ${count} minutes}'
 	String rateLimitedFor({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
-		one: 'Too many wrong codes. Try again in ${count} minute',
-		other: 'Too many wrong codes. Try again in ${count} minutes',
+		one: 'Too many tries. Try again in ${count} minute',
+		other: 'Too many tries. Try again in ${count} minutes',
 	);
 
 	/// en: 'That is one of your operations'
 	String get ownOperation => 'That is one of your operations';
 
-	/// en: 'Could not join: the sync server's answer was not understood'
-	String get unexpected => 'Could not join: the sync server\'s answer was not understood';
+	/// en: 'Could not join: the response was not understood'
+	String get unexpected => 'Could not join: the response was not understood';
 
 	/// en: 'Turn on sync in Settings to join a shared operation'
 	String get noAccount => 'Turn on sync in Settings to join a shared operation';
@@ -3787,6 +3814,21 @@ class Translations$sharedOperations$en {
 
 	/// en: 'Could not reach the sync server to join'
 	String get unavailable => 'Could not reach the sync server to join';
+
+	/// en: 'No device nearby has that join code, and the sync server can't be reached'
+	String get noNearby => 'No device nearby has that join code, and the sync server can\'t be reached';
+
+	/// en: '${call} asks to join'
+	String request({required Object call}) => '${call} asks to join';
+
+	/// en: '${call} asks to join ${title}'
+	String requestTo({required Object call, required Object title}) => '${call} asks to join ${title}';
+
+	/// en: 'Open'
+	String get requestOpen => 'Open';
+
+	/// en: 'The device nearby with that join code didn't respond. Try again'
+	String get noAnswer => 'The device nearby with that join code didn\'t respond. Try again';
 
 	late final Translations$sharedOperations$refused$en refused = Translations$sharedOperations$refused$en.internal(_root);
 }
@@ -14093,15 +14135,24 @@ extension on Translations {
 			'activitiesView.share' => 'Share',
 			'activitiesView.shareOperation' => 'Share Operation…',
 			'activitiesView.sharingOperation' => 'Sharing…',
+			'activitiesView.sharedOperation' => 'Shared Operation',
+			'activitiesView.operatorTitle' => 'Operator',
 			'activitiesView.joinCode' => 'Join Code',
-			'activitiesView.joinCodeHint' => 'Other operators join this operation with this code.',
+			'activitiesView.joinCodeHint' => 'Others can join this operation using this code',
 			'activitiesView.joinCodeNotSynced' => 'Not synced yet',
 			'activitiesView.joinCodeWaiting' => 'The code arrives once this device syncs.',
 			'activitiesView.newJoinCode' => 'New Code',
+			'activitiesView.copyJoinCode' => 'Copy code',
+			'activitiesView.copiedJoinCode' => 'Copied the join code',
+			'activitiesView.sharingAutoAdmit' => 'Accept all new requests as “viewer”',
+			'activitiesView.sharingAutoAdmitOn' => 'Anyone with the join code is added as a “viewer”, without asking',
+			'activitiesView.sharingAutoAdmitOff' => 'Each member has to be approved manually',
 			'activitiesView.shareFailed' => 'Could not share this operation',
 			'activitiesView.sharingRequests' => 'Requests',
 			'activitiesView.sharingMembers' => 'Members',
 			'activitiesView.sharingRemoved' => 'Removed',
+			'activitiesView.sharingDevice' => ({required Object id}) => 'Device #${id}',
+			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'Device #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'Viewer',
 			'activitiesView.sharingLogger' => 'Logger',
 			'activitiesView.sharingEditor' => 'Editor',
@@ -14512,6 +14563,8 @@ extension on Translations {
 			'settings.spotting.minutes' => ({required Object minutes}) => '${minutes} min',
 			'settings.spotting.autoRespotByDefault' => 'Auto re-spot by default',
 			'settings.spotting.autoRespotByDefaultOn' => 'Enable auto re-spot after any spot is posted',
+			_ => null,
+		} ?? switch (path) {
 			'settings.spotting.autoRespotByDefaultOff' => 'Require user action to enable auto re-spotting',
 			'settings.spotting.pulseBeforeRespot' => 'Pulse before each auto re-spot',
 			'settings.spotting.pulseBeforeRespotOn' => ({required Object seconds}) => 'The Spotting chip pulses blue for the ${seconds} seconds before each re-spot',
@@ -14521,8 +14574,6 @@ extension on Translations {
 			'settings.spotting.destinations' => 'Destinations',
 			'settings.spotting.destinationAll' => 'All spots',
 			'settings.spotting.destinationQrvQrt' => 'Only QRV and QRT',
-			_ => null,
-		} ?? switch (path) {
 			'settings.spotting.destinationExceptAuto' => 'Any except auto re-spots',
 			'settings.spotting.destinationNone' => 'Don\'t send spots',
 			'settings.radio.title' => 'CAT Control',
@@ -15026,6 +15077,8 @@ extension on Translations {
 			'settings.station.connect' => 'Connect',
 			'settings.station.disconnect' => 'Disconnect',
 			'settings.station.remove' => 'Remove',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.removeTitle' => ({required Object name}) => 'Remove ${name}?',
 			'settings.station.removeMessage' => 'This only removes it from the app. The equipment\'s settings stay as they are.',
 			'settings.station.unknownType' => ({required Object typeKey}) => 'Unrecognized equipment type "${typeKey}"',
@@ -15035,8 +15088,6 @@ extension on Translations {
 			'settings.station.reportManufacturer' => 'Manufacturer',
 			'settings.station.reportManufacturerDescription' => 'Who makes it — Icom, Yaesu, Kenwood, Elecraft…',
 			'settings.station.reportManufacturerRequired' => 'A manufacturer is required',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportModel' => 'Model',
 			'settings.station.reportModelDescription' => 'The model, as the radio itself calls it — "IC-7300", "FT-991A".',
 			'settings.station.reportModelRequired' => 'A model is required',
@@ -15540,6 +15591,8 @@ extension on Translations {
 			'settings.station.midi.learning' => 'Move a control…',
 			'settings.station.midi.clear' => 'Clear',
 			'settings.station.midi.unmapped' => '—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.needsButton' => 'Needs a button or pad — try another',
 			'settings.station.midi.needsEncoder' => 'Needs a knob sending CC — try another',
 			'settings.station.midi.needsFader' => 'Needs a knob or slider — try another',
@@ -15549,8 +15602,6 @@ extension on Translations {
 			'settings.station.midi.codings.offset64' => 'Relative (offset 64)',
 			'settings.station.midi.codings.sign' => 'Relative (sign bit)',
 			'settings.station.midi.codings.absolute' => 'Absolute knob',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.step' => 'Step',
 			'settings.station.midi.stepCw' => 'CW step',
 			'settings.station.midi.pttHold' => 'Hold',
@@ -16054,6 +16105,8 @@ extension on Translations {
 			'sets.topLevel' => 'Top level',
 			'sets.export' => 'Export…',
 			'sets.import' => 'Import…',
+			_ => null,
+		} ?? switch (path) {
 			'sets.delete' => 'Delete…',
 			'sets.deleteSet' => 'Delete Set',
 			'sets.deleteConfirm' => ({required Object name}) => 'Delete ${name}? This cannot be undone.',
@@ -16063,8 +16116,6 @@ extension on Translations {
 			'sets.empty' => 'Empty folder',
 			'sets.exported' => ({required Object location}) => 'Saved to ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'Saved ${names}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
@@ -16515,19 +16566,24 @@ extension on Translations {
 			'fileOpen.importAsOperation' => 'Import as a new operation',
 			'fileOpen.importLayoutInto' => ({required Object view}) => 'Import as a ${view} layout',
 			'fileOpen.importChaseClaims' => 'Import into Chasing',
-			'sharedOperations.joined' => 'You joined the shared operation',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'You joined ${title}',
+			'sharedOperations.joined' => 'You joined a shared operation',
+			'sharedOperations.joinedFor' => ({required Object owner}) => 'You joined a shared operation for ${owner}',
 			'sharedOperations.asked' => 'You asked to join. The owner or a manager will decide',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'You asked to join ${title}. ${owner} or a manager will decide',
 			'sharedOperations.unknownCode' => 'No shared operation has that join code',
 			'sharedOperations.removed' => 'This device was removed from that operation',
-			'sharedOperations.rateLimited' => 'Too many wrong codes. Try again later',
-			'sharedOperations.rateLimitedFor' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Too many wrong codes. Try again in ${count} minute', other: 'Too many wrong codes. Try again in ${count} minutes', ), 
+			'sharedOperations.rateLimited' => 'Too many tries. Try again later',
+			'sharedOperations.rateLimitedFor' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Too many tries. Try again in ${count} minute', other: 'Too many tries. Try again in ${count} minutes', ), 
 			'sharedOperations.ownOperation' => 'That is one of your operations',
-			'sharedOperations.unexpected' => 'Could not join: the sync server\'s answer was not understood',
+			'sharedOperations.unexpected' => 'Could not join: the response was not understood',
 			'sharedOperations.noAccount' => 'Turn on sync in Settings to join a shared operation',
 			'sharedOperations.failed' => ({required Object error}) => 'Could not join: ${error}',
 			'sharedOperations.unavailable' => 'Could not reach the sync server to join',
+			'sharedOperations.noNearby' => 'No device nearby has that join code, and the sync server can\'t be reached',
+			'sharedOperations.request' => ({required Object call}) => '${call} asks to join',
+			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} asks to join ${title}',
+			'sharedOperations.requestOpen' => 'Open',
+			'sharedOperations.noAnswer' => 'The device nearby with that join code didn\'t respond. Try again',
 			'sharedOperations.refused.title' => 'Change not saved',
 			'sharedOperations.refused.sharingEnded' => 'This shared operation has ended. You can still read it, but not change it',
 			'sharedOperations.refused.notAdmitted' => 'This device is not taking part in this shared operation right now, so it cannot change it',

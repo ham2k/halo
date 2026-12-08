@@ -169,6 +169,17 @@ void main() {
     });
   });
 
+  test("JOIN's action reaches runAction with its code", () async {
+    final (commandEngine, dispatched) = await engine();
+    await commandEngine.dispatchActions([
+      {
+        'joinSharedOperation': {'code': 'K7Q2XM'},
+      },
+    ]);
+    expect(dispatched.map((e) => e.key).toList(), ['joinSharedOperation']);
+    expect(dispatched.single.value, {'code': 'K7Q2XM'});
+  });
+
   test('the branches that bypass runAction still take effect', () async {
     // updateSettings never reaches runAction — it writes the setting directly —
     // so the dispatched list cannot see it, and deleting its branch drops the

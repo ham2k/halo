@@ -9,59 +9,38 @@
 part of 'logging_panel.dart';
 
 mixin _LoggingPanelMembership on State<LoggingPanel> {
-  StreamSubscription<void>? _membershipWatch;
-  SharedOperationRow? _membership;
-  RecordMaker? _maker;
+  MemberAccessWatch? _memberWatch;
 
   /// This device's standing in the operation as a member, null where it is
-  /// none: from the stored membership and the maker the device would stamp.
-  MemberAccess? get _member => memberAccessOf(_membership, _maker);
+  /// none.
+  MemberAccess? get _member => _memberWatch?.value;
 
   @override
   void initState() {
     super.initState();
-    _followMembership(null);
+    _followMembership();
   }
 
   @override
   void didUpdateWidget(LoggingPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _followMembership(oldWidget);
+    if (oldWidget.operation.uuid != widget.operation.uuid) _followMembership();
   }
 
   @override
   void dispose() {
-    widget.services.settings.removeListener(_onMakerMaybeChanged);
-    unawaited(_membershipWatch?.cancel());
+    _memberWatch?.dispose();
     super.dispose();
   }
 
   /// Follows the membership of the panel's operation, again whenever the
-  /// panel moves to another one. [oldWidget] is null at the first call.
-  void _followMembership(LoggingPanel? oldWidget) {
-    if (oldWidget == null) {
-      _maker = widget.services.db.recordMaker?.call();
-      widget.services.settings.addListener(_onMakerMaybeChanged);
-    } else if (oldWidget.operation.uuid == widget.operation.uuid) {
-      return;
-    }
-    unawaited(_membershipWatch?.cancel());
-    _membership = null;
-    final uuid = widget.operation.uuid;
-    final shared = SharedOperationsRepository(widget.services.db);
-    Future<void> read() async {
-      final row = await shared.get(uuid);
-      if (mounted && widget.operation.uuid == uuid) setState(() => _membership = row);
-    }
-
-    _membershipWatch = shared.changes.listen((_) => unawaited(read()));
-    unawaited(read());
+  /// panel moves to another one.
+  void _followMembership() {
+    _memberWatch?.dispose();
+    _memberWatch = MemberAccessWatch(widget.services, widget.operation.uuid)..addListener(_onMemberChanged);
   }
 
-  /// The maker follows the account data in settings (`followRecordMaker`),
-  /// so signing out of sync, or in, changes what a member device may write.
-  void _onMakerMaybeChanged() {
-    final maker = widget.services.db.recordMaker?.call();
-    if (maker != _maker && mounted) setState(() => _maker = maker);
+  void _onMemberChanged() {
+    if (mounted) setState(() {});
   }
 }

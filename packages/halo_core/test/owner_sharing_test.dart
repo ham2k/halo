@@ -42,7 +42,7 @@ class _Transport {
 
   List<(String, Map<String, dynamic>)> sharingCalls() => [
     for (final call in calls)
-      if (const {'startSharing', 'rotateJoinCode', 'getSharing'}.contains(call.$1)) call,
+      if (const {'startSharing', 'rotateJoinCode', 'getSharing', 'setAutoAdmit'}.contains(call.$1)) call,
   ];
 }
 
@@ -291,6 +291,130 @@ void main() {
         expect(row.code, matches(RegExp(r'^[0-9A-HJKMNP-TV-Z]{6}$')), reason: call);
         expect(pendingSharingOf(row)?.call, call);
       }
+    });
+  });
+
+  group('auto-admit', () {
+    // A device holding the code is let in at once while it is on (§4.3):
+    // the switch takes effect here at once, for joins in the room, and must
+    // still reach LoFi, beside whatever sharing change is waiting, for joins
+    // through it.
+    Future<Object?> held() async => asQsonMap((await operations.get(op))!.data['sharing'])?['autoAdmit'];
+    void answerShared() => transport.answer = (method, args) => {
+      'sharing': {'state': 'shared'},
+      'code': args['code'] ?? 'K7Q2XM',
+    };
+
+    test('turned on with nothing else waiting takes effect here at once, and goes up by itself', () async {
+      await sharing.start(op, ownerTag: _account);
+      await shared.patch(op, const SharedOperationsCompanion(pendingSharing: Value(null)));
+      await sharing.setAutoAdmit(op, on: true);
+      expect(await held(), 'watch');
+      final at = pendingSharingOf((await shared.get(op))!)!.at;
+      answerShared();
+
+      await sync.runOnce();
+
+      final call = transport.sharingCalls().single;
+      expect(call.$1, 'setAutoAdmit');
+      expect(call.$2, {'uuid': op, 'autoAdmit': 'watch', 'at': at});
+      expect((await shared.get(op))!.pendingSharing, isNull);
+
+      await sharing.setAutoAdmit(op, on: false);
+      expect(await held(), isNull);
+    });
+
+    // Under the start's stamp alone, a change made since on another of the
+    // owner's devices would win over this switch.
+    test('a start still waiting carries it, and the switch follows under its own stamp', () async {
+      await sharing.start(op, ownerTag: _account);
+      final startedAt = pendingSharingOf((await shared.get(op))!)!.at;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await sharing.setAutoAdmit(op, on: true);
+      answerShared();
+      await sync.runOnce();
+      final calls = transport.sharingCalls();
+      expect(calls.map((c) => (c.$1, c.$2['autoAdmit'])), [('startSharing', 'watch'), ('setAutoAdmit', 'watch')]);
+      expect(calls.last.$2['at'] as int, greaterThan(startedAt));
+      expect((await shared.get(op))!.pendingSharing, isNull);
+    });
+
+    // A switch whose pending sharing reads the same as before would be
+    // cleared by the start's answer, and never reach LoFi.
+    test('switched while the start is on its way, it goes up on the next pass', () async {
+      await sharing.start(op, ownerTag: _account);
+      answerShared();
+      transport.during = (method) async {
+        if (method == 'startSharing') await sharing.setAutoAdmit(op, on: true);
+      };
+      await sync.runOnce();
+      transport.during = null;
+      expect((await shared.get(op))!.pendingSharing, isNotNull);
+      transport.calls.clear();
+      await sync.runOnce();
+      expect(transport.sharingCalls().map((c) => (c.$1, c.$2['autoAdmit'])), contains(('setAutoAdmit', 'watch')));
+      expect((await shared.get(op))!.pendingSharing, isNull);
+    });
+
+    test('with no code here and no sharing on LoFi, it starts the sharing under a new code', () async {
+      await sharing.start(op, ownerTag: _account);
+      await shared.patch(op, const SharedOperationsCompanion(code: Value(null), pendingSharing: Value(null)));
+      await sharing.setAutoAdmit(op, on: true);
+      transport.answer = (method, args) => method == 'setAutoAdmit'
+          ? {'error': 'Not shared', 'code': 'not_shared'}
+          : {
+              'sharing': {'state': 'shared'},
+              'code': args['code'],
+            };
+      await sync.runOnce();
+      final started = transport.sharingCalls().last;
+      expect((started.$1, started.$2['autoAdmit']), ('startSharing', 'watch'));
+      final row = (await shared.get(op))!;
+      expect((row.code, row.pendingSharing), (started.$2['code'], null));
+    });
+
+    // LoFi admits the waiting requests when it hears of the switch (§4.4);
+    // with no internet, only this device can, or an early asker waits
+    // behind every device that asks after the switch.
+    test('turned on, it admits the requests waiting here as viewers; a removed device stays out', () async {
+      await sharing.start(op, ownerTag: _account);
+      Map<String, dynamic> request(String tag, {bool removed = false}) => {
+        'deviceTag': tag,
+        'status': 'pending',
+        'removed': removed,
+        'at': {'status': 100, 'removed': 100},
+      };
+      await shared.putMember(op, request('c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1'), synced: true);
+      await shared.putMember(op, request('c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2', removed: true), synced: true);
+
+      await sharing.setAutoAdmit(op, on: false);
+      expect((await shared.member(op, 'c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1'))!['status'], 'pending', reason: 'turned off admits nobody');
+
+      await sharing.setAutoAdmit(op, on: true);
+      final admitted = (await shared.member(op, 'c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1'))!;
+      expect((admitted['status'], admitted['level']), ('active', 'watch'));
+      expect((await shared.member(op, 'c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2'))!['status'], 'pending');
+      expect(await shared.unsyncedMembers(op), hasLength(1), reason: 'the admission goes up to LoFi');
+    });
+
+    test('beside a rotation, both go up, whichever came first', () async {
+      await sharing.start(op, ownerTag: _account);
+      for (final rotateFirst in [false, true]) {
+        transport.calls.clear();
+        await shared.patch(op, const SharedOperationsCompanion(pendingSharing: Value(null)));
+        if (rotateFirst) await sharing.rotate(op);
+        await sharing.setAutoAdmit(op, on: true);
+        if (!rotateFirst) await sharing.rotate(op);
+        answerShared();
+        await sync.runOnce();
+        expect(transport.sharingCalls().map((c) => c.$1), ['rotateJoinCode', 'setAutoAdmit'], reason: rotateFirst ? 'rotated first' : 'switched first');
+        expect((await shared.get(op))!.pendingSharing, isNull);
+      }
+    });
+
+    test("is the owner's alone", () async {
+      await shared.put(SharedOperationsCompanion.insert(uuid: op, role: 'member', state: 'shared', learnedFrom: 'lofi'));
+      expect(() => sharing.setAutoAdmit(op, on: true), throwsStateError);
     });
   });
 

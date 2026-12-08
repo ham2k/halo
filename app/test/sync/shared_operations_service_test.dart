@@ -12,7 +12,8 @@
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:halo_core/halo_core.dart' show SharedOperationsCompanion;
+import 'package:halo_core/halo_core.dart' show PeerMessage, SharedOperationsCompanion, membershipFromEntry;
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/config/device_identity.dart';
 import 'package:ham2k_logger/services/deep_link_service.dart';
 import 'package:ham2k_logger/services/shared_operations_service.dart';
@@ -53,6 +54,11 @@ void main() {
 
     expect(asked, {'code': 'K7Q2XM', 'call': 'N0CALL', 'deviceName': 'Galaxy'});
     expect((outcome.state, outcome.title, outcome.ownerCall), (JoinState.joined, 'Field Day', 'KI2D'));
+    expect(
+      joinOutcomeText(outcome),
+      'You joined a shared operation for KI2D',
+      reason: "the owner's call, not the title: often a bare reference the operator never typed",
+    );
     final row = await harness.services.sharedOperations.get(_uuid);
     expect(row?.role, 'member');
     expect((row?.level, row?.status, row?.state, row?.ownerCall, row?.learnedFrom), ('watch', 'active', 'shared', 'KI2D', 'lofi'));
@@ -162,6 +168,93 @@ void main() {
 
     expect(outcome.state, JoinState.unavailable);
     expect(outcome.code, isNull);
+  });
+
+  group('through a device nearby', () {
+    // Tried first (§5.3): it works with no internet, and a sharing started
+    // offline has no code on LoFi yet. Its answer is the answer, a refusal
+    // included; only silence sends the join on to LoFi.
+    // [nearby] null: this device does not look for devices nearby.
+    Future<(SharedOperationsService, List<Object?>)> service({required bool? nearby, PeerMessage? answer, Object? lofi}) async {
+      final asked = <Object?>[];
+      final harness = await makeHaLoServices(
+        stubs: {
+          if (lofi != null)
+            'syncTransport:null:joinSharedOperation': (Object? args) {
+              asked.add(args);
+              return lofi;
+            },
+        },
+      );
+      await harness.settings.setProfileOperatorCall(harness.settings.activeProfileId, 'n0call');
+      return (
+        SharedOperationsService(
+          extensions: harness.services.extensions,
+          repository: harness.services.sharedOperations,
+          settings: harness.settings,
+          nearby: (code, {call, required deviceName}) async {
+            asked.add(('nearby', code, call, deviceName));
+            return nearby == null ? null : (nearby: nearby, answer: answer);
+          },
+        ),
+        asked,
+      );
+    }
+
+    test("is asked first, as the operator at this device, and its answer is the join's", () async {
+      final (sharedOps, asked) = await service(
+        nearby: true,
+        answer: PeerMessage.joinedAs(_entry(status: 'pending')),
+        lofi: {'shared_operation': _entry()},
+      );
+      final outcome = await sharedOps.join('K7Q2XM');
+      expect((outcome.state, outcome.title, outcome.ownerCall), (JoinState.asked, 'Field Day', 'KI2D'));
+      expect(asked, [('nearby', 'K7Q2XM', 'N0CALL', 'Galaxy')], reason: 'LoFi is not asked');
+    });
+
+    test('a refusal from it says why, and LoFi is not asked over it', () async {
+      final (sharedOps, asked) = await service(
+        nearby: true,
+        answer: PeerMessage.joinRefused('rate_limited', retryAfter: 120),
+        lofi: {'shared_operation': _entry()},
+      );
+      final outcome = await sharedOps.join('K7Q2XM');
+      expect((outcome.state, outcome.code, outcome.retryAfter), (JoinState.refused, 'rate_limited', const Duration(minutes: 2)));
+      expect(joinOutcomeText(outcome), 'Too many tries. Try again in 2 minutes');
+      expect(asked, hasLength(1));
+    });
+
+    test('one that gives no answer leaves the join to LoFi', () async {
+      final (sharedOps, asked) = await service(nearby: true, lofi: {'shared_operation': _entry()});
+      final outcome = await sharedOps.join('K7Q2XM');
+      expect(outcome.state, JoinState.joined);
+      expect(asked, hasLength(2));
+    });
+
+    test('with LoFi out of reach too, the operator hears which nearby failed, and nothing of devices nearby when none is looked for', () async {
+      final (silent, _) = await service(nearby: true);
+      final noAnswer = await silent.join('K7Q2XM');
+      expect((noAnswer.state, noAnswer.code), (JoinState.unavailable, 'no_answer'));
+      expect(joinOutcomeText(noAnswer), t.sharedOperations.noAnswer);
+
+      final (none, _) = await service(nearby: false);
+      expect(joinOutcomeText(await none.join('K7Q2XM')), t.sharedOperations.noNearby);
+
+      final (off, _) = await service(nearby: null);
+      expect(joinOutcomeText(await off.join('K7Q2XM')), t.sharedOperations.unavailable);
+    });
+
+    // A sharing started offline has its code on the air before LoFi knows
+    // it: "no shared operation has that join code" would send the operator
+    // away from the device that does.
+    test("LoFi not knowing a code a device nearby has on the air reads as that device's silence", () async {
+      final (sharedOps, _) = await service(nearby: true, lofi: {'error': 'Unknown join code', 'code': 'unknown_code'});
+      final outcome = await sharedOps.join('K7Q2XM');
+      expect((outcome.state, outcome.code), (JoinState.unavailable, 'no_answer'));
+
+      final (away, _) = await service(nearby: false, lofi: {'error': 'Unknown join code', 'code': 'unknown_code'});
+      expect((await away.join('K7Q2XM')).code, 'unknown_code');
+    });
   });
 
   test('a copy LoFi has made reads as taken, one on offer as eligible', () {

@@ -562,15 +562,24 @@ class _Translations$activitiesView$qro extends Translations$activitiesView$en {
 	@override String get share => 'SHARE';
 	@override String get shareOperation => 'SHARE OPERATION…';
 	@override String get sharingOperation => 'SHARING…';
+	@override String get sharedOperation => 'SHARED OPERATION';
+	@override String get operatorTitle => 'OPERATOR';
 	@override String get joinCode => 'JOIN CODE';
-	@override String get joinCodeHint => 'OTHER OPERATORS JOIN THIS OPERATION WITH THIS CODE.';
+	@override String get joinCodeHint => 'OTHERS CAN JOIN THIS OPERATION USING THIS CODE';
 	@override String get joinCodeNotSynced => 'NOT SYNCED YET';
 	@override String get joinCodeWaiting => 'THE CODE ARRIVES ONCE THIS DEVICE SYNCS.';
 	@override String get newJoinCode => 'NEW CODE';
+	@override String get copyJoinCode => 'COPY CODE';
+	@override String get copiedJoinCode => 'COPIED THE JOIN CODE';
+	@override String get sharingAutoAdmit => 'ACCEPT ALL NEW REQUESTS AS “VIEWER”';
+	@override String get sharingAutoAdmitOn => 'ANYONE WITH THE JOIN CODE IS ADDED AS A “VIEWER”, WITHOUT ASKING';
+	@override String get sharingAutoAdmitOff => 'EACH MEMBER HAS TO BE APPROVED MANUALLY';
 	@override String get shareFailed => 'COULD NOT SHARE THIS OPERATION';
 	@override String get sharingRequests => 'REQUESTS';
 	@override String get sharingMembers => 'MEMBERS';
 	@override String get sharingRemoved => 'REMOVED';
+	@override String sharingDevice({required Object id}) => 'DEVICE #${id}';
+	@override String sharingDeviceNamed({required Object id, required Object name}) => 'DEVICE #${id} - ${name}';
 	@override String get sharingViewer => 'VIEWER';
 	@override String get sharingLogger => 'LOGGER';
 	@override String get sharingEditor => 'EDITOR';
@@ -1674,22 +1683,27 @@ class _Translations$sharedOperations$qro extends Translations$sharedOperations$e
 	final TranslationsQro _root; // ignore: unused_field
 
 	// Translations
-	@override String get joined => 'YOU JOINED THE SHARED OPERATION';
-	@override String joinedTo({required Object title}) => 'YOU JOINED ${title}';
+	@override String get joined => 'YOU JOINED A SHARED OPERATION';
+	@override String joinedFor({required Object owner}) => 'YOU JOINED A SHARED OPERATION FOR ${owner}';
 	@override String get asked => 'YOU ASKED TO JOIN. THE OWNER OR A MANAGER WILL DECIDE';
 	@override String askedTo({required Object title, required Object owner}) => 'YOU ASKED TO JOIN ${title}. ${owner} OR A MANAGER WILL DECIDE';
 	@override String get unknownCode => 'NO SHARED OPERATION HAS THAT JOIN CODE';
 	@override String get removed => 'THIS DEVICE WAS REMOVED FROM THAT OPERATION';
-	@override String get rateLimited => 'TOO MANY WRONG CODES. TRY AGAIN LATER';
+	@override String get rateLimited => 'TOO MANY TRIES. TRY AGAIN LATER';
 	@override String rateLimitedFor({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
-		one: 'TOO MANY WRONG CODES. TRY AGAIN IN ${count} MINUTE',
-		other: 'TOO MANY WRONG CODES. TRY AGAIN IN ${count} MINUTES',
+		one: 'TOO MANY TRIES. TRY AGAIN IN ${count} MINUTE',
+		other: 'TOO MANY TRIES. TRY AGAIN IN ${count} MINUTES',
 	);
 	@override String get ownOperation => 'THAT IS ONE OF YOUR OPERATIONS';
-	@override String get unexpected => 'COULD NOT JOIN: THE SYNC SERVER\'S ANSWER WAS NOT UNDERSTOOD';
+	@override String get unexpected => 'COULD NOT JOIN: THE RESPONSE WAS NOT UNDERSTOOD';
 	@override String get noAccount => 'TURN ON SYNC IN SETTINGS TO JOIN A SHARED OPERATION';
 	@override String failed({required Object error}) => 'COULD NOT JOIN: ${error}';
 	@override String get unavailable => 'COULD NOT REACH THE SYNC SERVER TO JOIN';
+	@override String get noNearby => 'NO DEVICE NEARBY HAS THAT JOIN CODE, AND THE SYNC SERVER CAN\'T BE REACHED';
+	@override String request({required Object call}) => '${call} ASKS TO JOIN';
+	@override String requestTo({required Object call, required Object title}) => '${call} ASKS TO JOIN ${title}';
+	@override String get requestOpen => 'OPEN';
+	@override String get noAnswer => 'THE DEVICE NEARBY WITH THAT JOIN CODE DIDN\'T RESPOND. TRY AGAIN';
 	@override late final _Translations$sharedOperations$refused$qro refused = _Translations$sharedOperations$refused$qro._(_root);
 }
 
@@ -6954,15 +6968,24 @@ extension on TranslationsQro {
 			'activitiesView.share' => 'SHARE',
 			'activitiesView.shareOperation' => 'SHARE OPERATION…',
 			'activitiesView.sharingOperation' => 'SHARING…',
+			'activitiesView.sharedOperation' => 'SHARED OPERATION',
+			'activitiesView.operatorTitle' => 'OPERATOR',
 			'activitiesView.joinCode' => 'JOIN CODE',
-			'activitiesView.joinCodeHint' => 'OTHER OPERATORS JOIN THIS OPERATION WITH THIS CODE.',
+			'activitiesView.joinCodeHint' => 'OTHERS CAN JOIN THIS OPERATION USING THIS CODE',
 			'activitiesView.joinCodeNotSynced' => 'NOT SYNCED YET',
 			'activitiesView.joinCodeWaiting' => 'THE CODE ARRIVES ONCE THIS DEVICE SYNCS.',
 			'activitiesView.newJoinCode' => 'NEW CODE',
+			'activitiesView.copyJoinCode' => 'COPY CODE',
+			'activitiesView.copiedJoinCode' => 'COPIED THE JOIN CODE',
+			'activitiesView.sharingAutoAdmit' => 'ACCEPT ALL NEW REQUESTS AS “VIEWER”',
+			'activitiesView.sharingAutoAdmitOn' => 'ANYONE WITH THE JOIN CODE IS ADDED AS A “VIEWER”, WITHOUT ASKING',
+			'activitiesView.sharingAutoAdmitOff' => 'EACH MEMBER HAS TO BE APPROVED MANUALLY',
 			'activitiesView.shareFailed' => 'COULD NOT SHARE THIS OPERATION',
 			'activitiesView.sharingRequests' => 'REQUESTS',
 			'activitiesView.sharingMembers' => 'MEMBERS',
 			'activitiesView.sharingRemoved' => 'REMOVED',
+			'activitiesView.sharingDevice' => ({required Object id}) => 'DEVICE #${id}',
+			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'DEVICE #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'VIEWER',
 			'activitiesView.sharingLogger' => 'LOGGER',
 			'activitiesView.sharingEditor' => 'EDITOR',
@@ -7373,6 +7396,8 @@ extension on TranslationsQro {
 			'settings.spotting.minutes' => ({required Object minutes}) => '${minutes} MIN',
 			'settings.spotting.autoRespotByDefault' => 'AUTO RE-SPOT BY DEFAULT',
 			'settings.spotting.autoRespotByDefaultOn' => 'ENABLE AUTO RE-SPOT AFTER ANY SPOT IS POSTED',
+			_ => null,
+		} ?? switch (path) {
 			'settings.spotting.autoRespotByDefaultOff' => 'REQUIRE USER ACTION TO ENABLE AUTO RE-SPOTTING',
 			'settings.spotting.pulseBeforeRespot' => 'PULSE BEFORE EACH AUTO RE-SPOT',
 			'settings.spotting.pulseBeforeRespotOn' => ({required Object seconds}) => 'THE SPOTTING CHIP PULSES BLUE FOR THE ${seconds} SECONDS BEFORE EACH RE-SPOT',
@@ -7382,8 +7407,6 @@ extension on TranslationsQro {
 			'settings.spotting.destinations' => 'DESTINATIONS',
 			'settings.spotting.destinationAll' => 'ALL SPOTS',
 			'settings.spotting.destinationQrvQrt' => 'ONLY QRV AND QRT',
-			_ => null,
-		} ?? switch (path) {
 			'settings.spotting.destinationExceptAuto' => 'ANY EXCEPT AUTO RE-SPOTS',
 			'settings.spotting.destinationNone' => 'DON\'T SEND SPOTS',
 			'settings.radio.title' => 'CAT CONTROL',
@@ -7887,6 +7910,8 @@ extension on TranslationsQro {
 			'settings.station.connect' => 'CONNECT',
 			'settings.station.disconnect' => 'DISCONNECT',
 			'settings.station.remove' => 'REMOVE',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.removeTitle' => ({required Object name}) => 'REMOVE ${name}?',
 			'settings.station.removeMessage' => 'THIS ONLY REMOVES IT FROM THE APP. THE EQUIPMENT\'S SETTINGS STAY AS THEY ARE.',
 			'settings.station.unknownType' => ({required Object typeKey}) => 'UNRECOGNIZED EQUIPMENT TYPE "${typeKey}"',
@@ -7896,8 +7921,6 @@ extension on TranslationsQro {
 			'settings.station.reportManufacturer' => 'MANUFACTURER',
 			'settings.station.reportManufacturerDescription' => 'WHO MAKES IT — ICOM, YAESU, KENWOOD, ELECRAFT…',
 			'settings.station.reportManufacturerRequired' => 'A MANUFACTURER IS REQUIRED',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportModel' => 'MODEL',
 			'settings.station.reportModelDescription' => 'THE MODEL, AS THE RADIO ITSELF CALLS IT — "IC-7300", "FT-991A".',
 			'settings.station.reportModelRequired' => 'A MODEL IS REQUIRED',
@@ -8401,6 +8424,8 @@ extension on TranslationsQro {
 			'settings.station.midi.learning' => 'MOVE A CONTROL…',
 			'settings.station.midi.clear' => 'CLEAR',
 			'settings.station.midi.unmapped' => '—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.needsButton' => 'NEEDS A BUTTON OR PAD — TRY ANOTHER',
 			'settings.station.midi.needsEncoder' => 'NEEDS A KNOB SENDING CC — TRY ANOTHER',
 			'settings.station.midi.needsFader' => 'NEEDS A KNOB OR SLIDER — TRY ANOTHER',
@@ -8410,8 +8435,6 @@ extension on TranslationsQro {
 			'settings.station.midi.codings.offset64' => 'RELATIVE (OFFSET 64)',
 			'settings.station.midi.codings.sign' => 'RELATIVE (SIGN BIT)',
 			'settings.station.midi.codings.absolute' => 'ABSOLUTE KNOB',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.step' => 'STEP',
 			'settings.station.midi.stepCw' => 'CW STEP',
 			'settings.station.midi.pttHold' => 'HOLD',
@@ -8915,6 +8938,8 @@ extension on TranslationsQro {
 			'sets.topLevel' => 'TOP LEVEL',
 			'sets.export' => 'EXPORT…',
 			'sets.import' => 'IMPORT…',
+			_ => null,
+		} ?? switch (path) {
 			'sets.delete' => 'DELETE…',
 			'sets.deleteSet' => 'DELETE SET',
 			'sets.deleteConfirm' => ({required Object name}) => 'DELETE ${name}? THIS CANNOT BE UNDONE.',
@@ -8924,8 +8949,6 @@ extension on TranslationsQro {
 			'sets.empty' => 'EMPTY FOLDER',
 			'sets.exported' => ({required Object location}) => 'SAVED TO ${location}',
 			'sets.exportedNamed' => ({required Object names}) => 'SAVED ${names}',
-			_ => null,
-		} ?? switch (path) {
 			'sets.exportFailed' => ({required Object error}) => 'COULD NOT EXPORT: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'COULD NOT OPEN THE FILE: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
@@ -9376,19 +9399,24 @@ extension on TranslationsQro {
 			'fileOpen.importAsOperation' => 'IMPORT AS A NEW OPERATION',
 			'fileOpen.importLayoutInto' => ({required Object view}) => 'IMPORT AS A ${view} LAYOUT',
 			'fileOpen.importChaseClaims' => 'IMPORT INTO CHASING',
-			'sharedOperations.joined' => 'YOU JOINED THE SHARED OPERATION',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'YOU JOINED ${title}',
+			'sharedOperations.joined' => 'YOU JOINED A SHARED OPERATION',
+			'sharedOperations.joinedFor' => ({required Object owner}) => 'YOU JOINED A SHARED OPERATION FOR ${owner}',
 			'sharedOperations.asked' => 'YOU ASKED TO JOIN. THE OWNER OR A MANAGER WILL DECIDE',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'YOU ASKED TO JOIN ${title}. ${owner} OR A MANAGER WILL DECIDE',
 			'sharedOperations.unknownCode' => 'NO SHARED OPERATION HAS THAT JOIN CODE',
 			'sharedOperations.removed' => 'THIS DEVICE WAS REMOVED FROM THAT OPERATION',
-			'sharedOperations.rateLimited' => 'TOO MANY WRONG CODES. TRY AGAIN LATER',
-			'sharedOperations.rateLimitedFor' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'TOO MANY WRONG CODES. TRY AGAIN IN ${count} MINUTE', other: 'TOO MANY WRONG CODES. TRY AGAIN IN ${count} MINUTES', ), 
+			'sharedOperations.rateLimited' => 'TOO MANY TRIES. TRY AGAIN LATER',
+			'sharedOperations.rateLimitedFor' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'TOO MANY TRIES. TRY AGAIN IN ${count} MINUTE', other: 'TOO MANY TRIES. TRY AGAIN IN ${count} MINUTES', ), 
 			'sharedOperations.ownOperation' => 'THAT IS ONE OF YOUR OPERATIONS',
-			'sharedOperations.unexpected' => 'COULD NOT JOIN: THE SYNC SERVER\'S ANSWER WAS NOT UNDERSTOOD',
+			'sharedOperations.unexpected' => 'COULD NOT JOIN: THE RESPONSE WAS NOT UNDERSTOOD',
 			'sharedOperations.noAccount' => 'TURN ON SYNC IN SETTINGS TO JOIN A SHARED OPERATION',
 			'sharedOperations.failed' => ({required Object error}) => 'COULD NOT JOIN: ${error}',
 			'sharedOperations.unavailable' => 'COULD NOT REACH THE SYNC SERVER TO JOIN',
+			'sharedOperations.noNearby' => 'NO DEVICE NEARBY HAS THAT JOIN CODE, AND THE SYNC SERVER CAN\'T BE REACHED',
+			'sharedOperations.request' => ({required Object call}) => '${call} ASKS TO JOIN',
+			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} ASKS TO JOIN ${title}',
+			'sharedOperations.requestOpen' => 'OPEN',
+			'sharedOperations.noAnswer' => 'THE DEVICE NEARBY WITH THAT JOIN CODE DIDN\'T RESPOND. TRY AGAIN',
 			'sharedOperations.refused.title' => 'CHANGE NOT SAVED',
 			'sharedOperations.refused.sharingEnded' => 'THIS SHARED OPERATION HAS ENDED. YOU CAN STILL READ IT, BUT NOT CHANGE IT',
 			'sharedOperations.refused.notAdmitted' => 'THIS DEVICE IS NOT TAKING PART IN THIS SHARED OPERATION RIGHT NOW, SO IT CANNOT CHANGE IT',

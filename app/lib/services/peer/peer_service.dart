@@ -81,6 +81,12 @@ class PeerRuntime {
   /// recorded only once the session establishes.
   bool linkRequested = false;
 
+  /// This device is asking the peer to join the operation it puts on the
+  /// air (`PeerService.joinNearby`): dialled whichever id is lower, and not
+  /// asked about here meanwhile, since the join is what the operator asked
+  /// for, not a pairing.
+  bool joinWanted = false;
+
   bool get isConnected => session != null && session!.state != PeerSessionState.closed;
 }
 
@@ -377,12 +383,15 @@ class PeerService extends ChangeNotifier {
       // Not one the operator asked to link: [_onSessionChanged] accepts that
       // one itself, and a prompt raised in between would ask a question
       // already answered.
-      if (session != null && session.asksToPair && !runtime.promptDismissed && !runtime.linkRequested) {
+      if (session != null && session.asksToPair && !runtime.promptDismissed && !runtime.linkRequested && !runtime.joinWanted) {
         return runtime;
       }
     }
     return null;
   }
+
+  /// Joins taken over a link, per device, across every session (§5.1).
+  final PeerJoinLimit _joinLimit = PeerJoinLimit();
 
   bool _enabled = true;
   bool _bleEnabled = false;
@@ -657,6 +666,75 @@ class PeerService extends ChangeNotifier {
     // Guarded: a Link's accept runs unawaited, and the service can be
     // disposed while it awaits the trust store.
     if (!_disposed) notifyListeners();
+  }
+
+  /// Joins the shared operation whose join code [code] a device nearby puts
+  /// on the air, through that device (shared-operations.md §5.3), as this
+  /// device under [call], [deviceName] and [note]. [nearby] is false when no
+  /// session or beacon heard carries the code; [answer] is the device's
+  /// `joined`, or null when it gave none within [wait]. Null when peer sync
+  /// is not running. A device heard but not connected is dialled for it,
+  /// whichever id is lower.
+  Future<({bool nearby, PeerMessage? answer})?> joinNearby(
+    String code, {
+    String? call,
+    required String deviceName,
+    String? note,
+    Duration wait = const Duration(seconds: 5),
+  }) async {
+    final wanted = normalizeJoinCode(code);
+    bool carries(PeerShare? share) => wanted != null && share != null && normalizeJoinCode(share.code) == wanted;
+    PeerSession? carrier() {
+      for (final session in [for (final runtime in _peers.values) ?runtime.session, ..._unidentifiedSessions]) {
+        if (session.state != PeerSessionState.closed && carries(session.peerShare)) return session;
+      }
+      return null;
+    }
+
+    if (!_running) return null;
+    if (wanted == null) return (nearby: false, answer: null);
+    final deadline = realNowUtc().add(wait);
+    var session = carrier();
+    PeerRuntime? dialled;
+    if (session == null) {
+      dialled = _peers.values.where((runtime) => carries(runtime.beacon.share)).firstOrNull;
+      if (dialled == null) return (nearby: false, answer: null);
+      dialled.joinWanted = true;
+      dialled.retryTimer?.cancel();
+      dialled.failures = 0;
+      unawaited(_maybeDial(dialled));
+      final ready = Completer<void>();
+      void heard() {
+        if (carrier() != null && !ready.isCompleted) ready.complete();
+      }
+
+      addListener(heard);
+      try {
+        await ready.future.timeout(deadline.difference(realNowUtc()), onTimeout: () {});
+      } finally {
+        removeListener(heard);
+      }
+      session = carrier();
+    }
+    try {
+      if (session == null) return (nearby: true, answer: null);
+      final answer = await session
+          .join(code: wanted, call: call, deviceName: deviceName, note: note)
+          .timeout(deadline.difference(realNowUtc()), onTimeout: () => null);
+      return (nearby: true, answer: answer);
+    } finally {
+      if (dialled != null) {
+        dialled.joinWanted = false;
+        // Dialled only for the join: refused, or with no answer, it would
+        // otherwise sit waiting to pair, and ask this operator to link a
+        // device they only meant to join through.
+        final left = dialled.session;
+        if (left != null && left.state == PeerSessionState.needsPairing && !_weDial(dialled.beacon.deviceId)) {
+          dialled.attemptSeq++;
+          unawaited(left.close());
+        }
+      }
+    }
   }
 
   /// The operator asked to link [peerDeviceId], from the Peers panel: the
@@ -990,7 +1068,7 @@ class PeerService extends ChangeNotifier {
     if (!_running) return;
     final peerId = runtime.beacon.deviceId;
     if (!_weDial(peerId)) {
-      if (!runtime.linkRequested) {
+      if (!runtime.linkRequested && !runtime.joinWanted) {
         if (!_linkedDeviceIds.contains(peerId)) return;
         if (!fallback) {
           runtime.retryTimer?.cancel();
@@ -1097,6 +1175,7 @@ class PeerService extends ChangeNotifier {
       operations: operations,
       qsos: qsos,
       batchLimit: batchLimit,
+      joinLimit: _joinLimit,
       onChanged: _onSessionChanged,
       onEphemeral: (session, message) {
         final deviceId = session.peer?.deviceId;
