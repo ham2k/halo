@@ -1141,12 +1141,14 @@ class _ChaseStationBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final t = context.t.chase.station;
-    final chipColor = HaloTokens.fromTheme(theme)['header.background'];
-    final textStyle = theme.textTheme.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold);
+    final tokens = HaloTokens.fromTheme(theme);
+    final chipColor = tokens['header.background'];
+    final onChip = tokens['header.text'];
+    final textStyle = theme.textTheme.labelLarge?.copyWith(color: onChip, fontWeight: FontWeight.bold);
     const callStyle = TextStyle(fontFamily: 'RobotoMono');
     final operatorCall = operatorCallFor(operation);
     final located = operation.location != null;
-    final pin = located ? operationLocationPin(operation, deviceGrid: deviceGrid) : (icon: MdiIcons.mapMarkerOff, color: const Color(0xFFC62828));
+    final pin = located ? operationLocationPin(operation, deviceGrid: deviceGrid) : (icon: MdiIcons.mapMarkerOff, color: tokens['location.missing']);
 
     // [onTap] null leaves the tap to whatever wraps the pill — the period's
     // menu button.
@@ -1209,7 +1211,7 @@ class _ChaseStationBand extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(pin.icon, size: 16, color: Colors.white),
+                          Icon(pin.icon, size: 16, color: onChip),
                           const SizedBox(width: Space.xs),
                           Text(located ? (operation.displayGrid ?? '') : t.noLocation, style: located ? callStyle : null),
                         ],
@@ -1224,10 +1226,10 @@ class _ChaseStationBand extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(MdiIcons.calendarRange, size: 16, color: Colors.white),
+                            Icon(MdiIcons.calendarRange, size: 16, color: onChip),
                             const SizedBox(width: Space.xs),
                             Text(period.label(context)),
-                            const Icon(MdiIcons.menuDown, size: 18, color: Colors.white),
+                            Icon(MdiIcons.menuDown, size: 18, color: onChip),
                           ],
                         ),
                       ),
@@ -1246,10 +1248,10 @@ class _ChaseStationBand extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(alerting.isEmpty ? MdiIcons.bellOffOutline : MdiIcons.bellRingOutline, size: 16, color: Colors.white),
+                            Icon(alerting.isEmpty ? MdiIcons.bellOffOutline : MdiIcons.bellRingOutline, size: 16, color: onChip),
                             const SizedBox(width: Space.xs),
                             Text(context.t.chase.alerts.title),
-                            const Icon(MdiIcons.menuDown, size: 18, color: Colors.white),
+                            Icon(MdiIcons.menuDown, size: 18, color: onChip),
                           ],
                         ),
                       ),

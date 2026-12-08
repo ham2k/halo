@@ -163,12 +163,12 @@ class _SceneLayerViewState extends State<_SceneLayerView> with SingleTickerProvi
                 fontWeight: FontWeight.values[((text['fontWeight'] as num? ?? 400) / 100).round().clamp(1, 9) - 1],
                 height: (text['lineHeight'] as num? ?? 1.2).toDouble(),
                 letterSpacing: (text['letterSpacing'] as num? ?? 0).toDouble(),
-                color: text['color'] == null ? null : Color(0xff000000 | int.parse((text['color'] as String).substring(1), radix: 16)),
+                color: text['color'] == null ? null : parseExtensionColor(text['color'] as String)!,
                 // A halo that keeps light text legible over whatever it is drawn on: a tight
                 // shadow for the edge, a wider one for the glow.
                 shadows: switch (text['glow']) {
                   final String glow => [
-                    for (final blur in const [1.5, 4.0]) Shadow(color: Color(0xff000000 | int.parse(glow.substring(1), radix: 16)), blurRadius: blur),
+                    for (final blur in const [1.5, 4.0]) Shadow(color: parseExtensionColor(glow)!, blurRadius: blur),
                   ],
                   _ => null,
                 },

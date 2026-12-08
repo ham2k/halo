@@ -94,10 +94,11 @@ void main() {
     expect(condition(), isTrue, reason: 'timed out waiting for $what');
   }
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {ThemeData? theme}) async {
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
+          theme: theme,
           home: Scaffold(body: PeersPanel(services: services)),
         ),
       ),
@@ -145,6 +146,23 @@ void main() {
       await tester.pump();
       expect(find.text(peers.waitingForThem), findsOneWidget);
       expect(find.widgetWithText(TextButton, peers.link), findsNothing);
+    });
+  });
+
+  testWidgets('a connected member wears the connected dot', (tester) async {
+    // `connected` is `positive` in the built-in theme, as `solar.good` is, and
+    // `pending` is `tertiary`: a dot on either of those, or the two tokens
+    // swapped, passes on the built-in colors.
+    const connected = Color(0xFF7A1FA2), pending = Color(0xFF1FA27A);
+    await withBothAdmitted(tester, () async {
+      await pump(tester, theme: haloThemeWith({'connected': connected.toARGB32(), 'pending': pending.toARGB32()}));
+      expect(find.text(t.settings.peers.connected), findsOneWidget);
+
+      final dot = find.descendant(
+        of: find.widgetWithText(ListTile, 'Phone'),
+        matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).shape == BoxShape.circle),
+      );
+      expect((tester.widget<Container>(dot).decoration! as BoxDecoration).color, connected);
     });
   });
 

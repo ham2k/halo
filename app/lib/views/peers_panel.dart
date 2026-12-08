@@ -294,7 +294,7 @@ Widget _statusDot(BuildContext context, PeerRuntime? runtime) {
   final live = runtime?.session?.state == PeerSessionState.live || runtime?.session?.state == PeerSessionState.connected;
   final busy = runtime?.session?.state == PeerSessionState.syncing || runtime?.session?.state == PeerSessionState.handshaking;
   final color = live
-      ? Colors.green
+      ? HaloTokens.fromTheme(theme)['connected']
       : busy
       ? HaloTokens.fromTheme(theme)['pending']
       : theme.disabledColor;

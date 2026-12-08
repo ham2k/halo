@@ -196,7 +196,8 @@ to its icon and nothing sits against the trailing edge; a lone info message
 reads from the left as an alert would. A high-priority alert is drawn as a
 filled pill, the alert colour behind its text, so it is told apart from a
 reading at a glance; priority changes nothing else. A message may also ask
-for a pill of another colour (`backgroundColor`), whatever its priority.
+for a pill of its own kind (`pill`: Run's, S&P's), whatever its priority; the
+area draws each in its theme token.
 
 **Resizes animate.** A message arriving grows into its room from nothing
 and one leaving shrinks out of it, the rest of the line following, over
@@ -2082,8 +2083,9 @@ against the entry row, the radio's letter, its band, and Run or S&P — and,
 above the letter while an SO2R switcher switches, headphones on the pill of
 each radio the operator hears (`So2rSet.heard`; [cat.md](cat.md) § The SO2R
 switcher), the slot kept on the other so the letter never jumps. Each
-radio has its own colour — violet for A, gold for B, neither of them a
-colour the theme or editing already uses — and its pill and rule are filled
+radio has its own colour — violet for A, gold for B (the theme's `seriesA`
+and `seriesB`), neither of them a colour the app or editing already uses —
+and its pill and rule are filled
 solid, with a wash of it behind the set, while the keyboard is in that set. A tap on the Run / S&P
 line flips that radio's mode (each radio has its own, and its set's ESM sends
 that half of the exchange); a tap anywhere else opens the radio's control in

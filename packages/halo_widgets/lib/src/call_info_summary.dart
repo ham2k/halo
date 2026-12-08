@@ -23,6 +23,7 @@ import 'inline_markdown.dart';
 import 'mdi_icons.g.dart';
 import 'spacing.dart';
 import 'theme.dart';
+import 'theme_tokens.dart';
 
 /// A snapshot of the current call-info — the same data the compact call-info
 /// area renders, and what the richer detail panel (the Info tab on wide
@@ -67,17 +68,6 @@ class CallInfoData {
   });
 }
 
-/// The app's positive green — matching app-polo's red/green pill convention,
-/// [CallInfoSummary]'s notice pill pairs this with `theme.colorScheme.error`
-/// for alert/notice, and the Radio control's status color pairs it the same
-/// way for connected/configured-but-disconnected. One constant so the two
-/// "things are good" indicators can't drift apart.
-const positiveGreen = Color(0xFF2E7D32);
-
-/// The third pill colour: app-polo's `info` level — neither a verdict on the
-/// QSO nor an alert, just a fact about the station (how often it was worked).
-const infoGrey = Color(0xFF666666);
-
 enum NoticeLevel { alert, notice, info }
 
 /// The scoring key every scorer reports a duplicate contact under.
@@ -104,12 +94,14 @@ List<String> scorePillLabels(List<String> keys, Map<String, List<String>> source
 /// ground rules out relying on the neutral scheme containers
 /// for contrast.
 Widget noticePill(ThemeData theme, String label, {required NoticeLevel level}) {
-  final background = switch (level) {
-    NoticeLevel.alert => theme.colorScheme.error,
-    NoticeLevel.notice => positiveGreen,
-    NoticeLevel.info => infoGrey,
+  // app-polo's three pill levels: an alert, a verdict on the QSO, and a plain
+  // fact about the station (how often it was worked).
+  final tokens = HaloTokens.fromTheme(theme);
+  final (background, foreground) = switch (level) {
+    NoticeLevel.alert => (theme.colorScheme.error, theme.colorScheme.onError),
+    NoticeLevel.notice => (tokens['pill.positive.background'], tokens['pill.positive.text']),
+    NoticeLevel.info => (tokens['pill.info.background'], tokens['pill.info.text']),
   };
-  final foreground = level == NoticeLevel.alert ? theme.colorScheme.onError : Colors.white;
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: Space.xxs),
     decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(3)),
@@ -142,12 +134,7 @@ final _leadingEmoji = RegExp(r'^[\u{1F000}-\u{1FFFF}\u{2300}-\u{23FF}\u{2600}-\u
 List<Shadow> glyphGlow(ThemeData theme) => [Shadow(color: glyphGlowColor(theme), blurRadius: 6)];
 
 /// [glyphGlow]'s halo color, for a glow drawn at another strength.
-Color glyphGlowColor(ThemeData theme) {
-  // Black carries further than white at the same alpha, so light mode
-  // takes a fainter halo to read as the same weight.
-  final dark = theme.brightness == Brightness.dark;
-  return (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.4 : 0.25);
-}
+Color glyphGlowColor(ThemeData theme) => HaloTokens.fromTheme(theme)['glyph.glow'];
 
 /// Shared layout for every state of an info area: a top-aligned leading icon
 /// with a column of lines to its right, which naturally indents lines 2+ past
@@ -425,11 +412,9 @@ class CallInfoSummary extends StatelessWidget {
   /// — without this, backticks vanish and the run reads as ordinary prose.
   TextStyle _noteCodeStyle(BuildContext context, double fontSize) => haloMonoStyle(context, fontSize: fontSize * 0.85);
 
-  /// A link blue tuned per theme so the note's socials/URLs read clearly on the
-  /// area's fill — darker on light, lighter on dark. Shared with
+  /// The link color that reads on the area's fill. Shared with
   /// [_measureNoteWidth], so the measurement styles links the way they paint.
-  TextStyle _noteLinkStyle(ThemeData theme) =>
-      TextStyle(color: linkColor ?? (theme.brightness == Brightness.dark ? Colors.blue.shade200 : Colors.blue.shade800), fontWeight: FontWeight.w600);
+  TextStyle _noteLinkStyle(ThemeData theme) => TextStyle(color: linkColor ?? HaloTokens.fromTheme(theme)['logging.link'], fontWeight: FontWeight.w600);
 
   /// Line 2: the plain name, or the note rendered as markdown with its leading
   /// emoji cluster glowed (emoji only, not the prose).

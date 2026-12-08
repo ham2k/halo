@@ -156,7 +156,7 @@ void main() {
         radio: baseRadio().copyWith(hasConfiguredRadio: true, onOpenStationConfig: () {}),
       ),
     );
-    expect(stationConfigButtonColor(tester), const Color(0xFFFF8A80));
+    expect(stationConfigButtonColor(tester), const Color(0xFFF79797));
 
     // Connected — a lighter green than _noticePill's, same contrast reasoning.
     await tester.pumpWidget(
@@ -182,9 +182,9 @@ void main() {
         radio: baseRadio().copyWith(hasConfiguredRadio: true, onOpenStationConfig: () {}),
       ),
     );
-    expect(pillIconColor(tester), const Color(0xFFB71C1C)); // unselected: on the bright tan fill
+    expect(pillIconColor(tester), const Color(0xFF900000)); // unselected: on the bright tan fill
     await openControl(tester, MdiIcons.cat);
-    expect(pillIconColor(tester), const Color(0xFFFF8A80)); // selected: on the dark tertiary fill
+    expect(pillIconColor(tester), const Color(0xFFF79797)); // selected: on the dark accent fill
   });
 
   testWidgets('the Radio pill icon color flips between selected and unselected: dark mode', (tester) async {
@@ -195,17 +195,17 @@ void main() {
         radio: baseRadio().copyWith(hasConfiguredRadio: true, onOpenStationConfig: () {}),
       ),
     );
-    expect(pillIconColor(tester), const Color(0xFFFF8A80)); // unselected: on the near-black fill
+    expect(pillIconColor(tester), const Color(0xFFF79797)); // unselected: on the near-black fill
     await openControl(tester, MdiIcons.cat);
-    // A LITERAL, deliberately, where the sibling states could each name a
-    // scheme role: dark mode's own `colorScheme.error` is a pale #F79797 that
-    // reads at 1.23:1 on the amber this branch actually paints on in the app,
-    // so an assertion phrased as `theme.colorScheme.error` would follow the
-    // scheme straight back to the invisible value this pins away from.
-    expect(pillIconColor(tester), const Color(0xFFA00000)); // selected: on the light amber fill
+    // A LITERAL, deliberately: dark mode's own `colorScheme.error` is a pale
+    // #F79797 that reads at 1.23:1 on the amber this branch actually paints
+    // on in the app, so an assertion phrased as `theme.colorScheme.error`
+    // would follow the scheme straight back to the invisible value this pins
+    // away from.
+    expect(pillIconColor(tester), const Color(0xFF900000)); // selected: on the light amber fill
   });
 
-  testWidgets('a connected radio is its own color in dark mode, not the shared positiveGreen', (tester) async {
+  testWidgets('a connected radio on the dark-mode accent takes the dark green, not the one made for dark fills', (tester) async {
     final theme = ThemeData(useMaterial3: true, brightness: Brightness.dark);
     await tester.pumpWidget(
       host(
@@ -215,11 +215,10 @@ void main() {
     );
     await openControl(tester, MdiIcons.cat);
     // The cell an operator actually sits in — rig connected, Radio control
-    // open — and the one that reaches for a SHARED constant most naturally.
-    // [positiveGreen] is tuned for its own dark fills and reads 1.97:1 on the
+    // open. The green dark mode uses everywhere else reads under 2:1 on the
     // amber this cell paints on, so taking it here would be invisible and
     // would look like reuse rather than a mistake.
-    expect(pillIconColor(tester), const Color(0xFF005A00));
+    expect(pillIconColor(tester), const Color(0xFF005000));
   });
 
   testWidgets('the Station Configuration button is disabled while editing an existing QSO', (tester) async {

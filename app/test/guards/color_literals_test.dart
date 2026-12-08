@@ -13,10 +13,10 @@
 // and a file that loses one has its entry lowered in the same change, off the
 // list at zero. A file that is not listed holds none.
 //
-// A number here goes UP only when the maintainer says so. A surface that
-// keeps colors of its own for good (themes.md §6: a map, a waterfall, a radio
-// face, a pinned overlay) is an entry that stays, with a comment saying which
-// of those it is.
+// A number here goes UP only when the maintainer says so. Every entry left
+// is one that stays, with a comment saying why: a surface that keeps colors
+// of its own for good (themes.md §6: a map, a waterfall, a radio face, a
+// pinned overlay), or a match that is not a color drawn at all.
 //
 // `Colors.transparent` is not counted: it is the absence of a color.
 //
@@ -63,7 +63,7 @@ const _ceilings = <String, int>{
   'lib/views/operation/panel_scene/scene_rotator_painter.dart': 2,
 
   // The clock's faces.
-  'lib/views/operation/clock/clock_faces.dart': 6,
+  'lib/views/operation/clock/clock_faces.dart': 5,
 
   // A radio's LCD face.
   'lib/views/operation/radio/radio_panel.dart': 1,
@@ -76,59 +76,36 @@ const _ceilings = <String, int>{
   'lib/views/splash_view.dart': 4,
   'lib/views/tester_overlay.dart': 8,
 
-  // Chooses the built-in theme, by brightness, for a theme that carries no
-  // tokens of its own.
-  '../packages/halo_widgets/lib/src/theme_tokens.dart': 2,
-
-  // ---- Everything else: colors on their way to a token.
-  '../packages/halo_widgets/lib/src/activity_controls.dart': 2,
-  '../packages/halo_widgets/lib/src/call_info_summary.dart': 9,
-  '../packages/halo_widgets/lib/src/connection_toggle.dart': 3,
-  '../packages/halo_widgets/lib/src/dock_chrome.dart': 2,
-  '../packages/halo_widgets/lib/src/dock_tab.dart': 1,
-  '../packages/halo_widgets/lib/src/form_renderer.dart': 1,
-  '../packages/halo_widgets/lib/src/halo_markdown.dart': 1,
-  '../packages/halo_widgets/lib/src/icon_resolver.dart': 2,
-  '../packages/halo_widgets/lib/src/logging_controls_radio_fields.dart': 8,
-  '../packages/halo_widgets/lib/src/logging_controls_so2r.dart': 16,
-  '../packages/halo_widgets/lib/src/logging_controls_spotting.dart': 4,
-  '../packages/halo_widgets/lib/src/logging_controls_time.dart': 1,
+  // The Windows close button: its hover red and the glyph on it are the
+  // platform's convention, the same on every Windows app.
   '../packages/halo_widgets/lib/src/platform_chrome.dart': 2,
-  '../packages/halo_widgets/lib/src/resizable_split_view.dart': 1,
-  '../packages/halo_widgets/lib/src/scroll_edge_shadows.dart': 2,
-  '../packages/halo_widgets/lib/src/secondary_control_row.dart': 2,
-  '../packages/halo_widgets/lib/src/status_bar.dart': 2,
-  '../packages/halo_widgets/lib/src/status_bar_notices.dart': 1,
-  '../packages/halo_widgets/lib/src/theme.dart': 11,
-  'lib/main.dart': 1,
-  'lib/services/cat/style_watch.dart': 2,
-  'lib/services/settings_service.dart': 1,
-  'lib/views/chase_view.dart': 7,
-  'lib/views/command_dialog.dart': 2,
-  'lib/views/error_tile.dart': 5,
-  'lib/views/extension_screenshots.dart': 2,
-  'lib/views/fyi_area.dart': 3,
-  'lib/views/home_branding_pane.dart': 2,
-  'lib/views/home_view.dart': 1,
-  'lib/views/operation/activities_view.dart': 1,
-  'lib/views/operation/activities_view_header.dart': 1,
-  'lib/views/operation/activities_view_sections.dart': 2,
-  'lib/views/operation/call_info_panel.dart': 2,
-  'lib/views/operation/information_panel.dart': 1,
-  'lib/views/operation/operation_integrations_panel.dart': 3,
-  'lib/views/operation/operation_location_screen.dart': 2,
-  'lib/views/operation/operation_postcard.dart': 4,
-  'lib/views/operation/panel_scene/scene_grid.dart': 1,
-  'lib/views/operation/panel_scene/scene_layer_view.dart': 2,
-  'lib/views/operation/panel_scene/scene_model.dart': 1,
-  'lib/views/operation/postcard_overlay.dart': 4,
-  'lib/views/operation/postcard_summary.dart': 1,
-  'lib/views/operation/solar/solar_charts.dart': 4,
-  'lib/views/peers_panel.dart': 1,
-  'lib/views/sets/set_picker_field.dart': 3,
-  'lib/views/settings/about_panel.dart': 2,
-  'lib/views/settings/supporter_row.dart': 2,
+
+  // A QR code's quiet zone: white whatever the theme, for a camera to read.
   'lib/views/switch_accounts_dialog.dart': 1,
+
+  // ---- Not a color drawn. These entries stay too.
+
+  // The mode read that picks which built-in theme stands in: for a theme that
+  // carries no tokens of its own, for the theme built from a brightness, and
+  // for the `ThemeData` brightness a set of tokens is.
+  '../packages/halo_widgets/lib/src/theme_tokens.dart': 2,
+  '../packages/halo_widgets/lib/src/theme.dart': 3,
+
+  // The mode named, not a color picked by it: the startup report's
+  // `colorScheme`, the light/dark toggle, and which of a map palette's two
+  // faces an Information pane wears.
+  'lib/main.dart': 1,
+  'lib/services/settings_service.dart': 1,
+  'lib/views/operation/information_panel.dart': 1,
+
+  // An opacity mask (`BlendMode.dstIn`): only the alpha is used, and the
+  // color under it is never drawn.
+  'lib/views/operation/panel_scene/scene_grid.dart': 1,
+  'lib/views/settings/about_panel.dart': 2,
+
+  // The two ends a run-time color is moved toward. A color the theme knows
+  // gets a token that mixes it instead.
+  '../packages/halo_widgets/lib/src/color_math.dart': 2,
 };
 
 /// Every non-generated `.dart` file under the app's and the widget package's

@@ -975,9 +975,6 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
   /// button says in teal.
   bool get _custom => !_legend || _grayline || _picks.order.isNotEmpty || _picks.hidden.isNotEmpty;
 
-  /// Bright enough to be seen as a mark, on a light pane and a dark one.
-  static const _customColor = Color(0xFF00BFA5);
-
   void _goTo(int page) => _pages?.animateToPage(page, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
 
   @override
@@ -1060,7 +1057,7 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
         label: t.options,
         child: IconButton(
           onPressed: _busy ? null : _pickOptions,
-          icon: Icon(MdiIcons.formatListBulleted, color: _custom ? _customColor : null),
+          icon: Icon(MdiIcons.formatListBulleted, color: _custom ? HaloTokens.of(context)['postcard.custom'] : null),
         ),
       ),
     );
@@ -1170,10 +1167,11 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
     final theme = Theme.of(context);
     final border = Border.all(color: theme.colorScheme.outlineVariant);
     // A dark postcard on a dark pane, or a light one on a light pane, would
-    // melt into it: a glow of the other tone sets it off.
-    final glow = _isDark != (theme.brightness == Brightness.dark)
-        ? null
-        : [BoxShadow(color: (_isDark ? Colors.white : Colors.black).withValues(alpha: 0.35), blurRadius: Space.lg)];
+    // melt into it: a glow of the other tone sets it off. Each tone's glow is
+    // clear in the mode it does not need one in.
+    final tokens = HaloTokens.fromTheme(theme);
+    final glowColor = _isDark ? tokens['postcard.dark.glow'] : tokens['postcard.light.glow'];
+    final glow = glowColor.a == 0 ? null : [BoxShadow(color: glowColor, blurRadius: Space.lg)];
     Widget framed(int index) => Padding(
       padding: const EdgeInsets.only(top: top, bottom: bottom),
       child: Center(

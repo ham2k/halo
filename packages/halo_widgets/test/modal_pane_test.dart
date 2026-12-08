@@ -14,6 +14,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
+ThemeData _themeWith(Map<String, int> colors) => buildHaLoThemeFrom(
+  HaloTokens(
+    resolveTheme(key: 'test', mode: ColorMode.light, tokens: {...ham2kThemeTokens, for (final color in colors.entries) color.key: ThemeLiteral(color.value)}),
+  ),
+);
+
 void main() {
   Future<BuildContext> pumpHost(WidgetTester tester, {ThemeData? theme}) async {
     late BuildContext hostContext;
@@ -107,6 +113,22 @@ void main() {
         .first;
     expect((tester.widget<Container>(footerBox).decoration! as BoxDecoration).color, footer);
     expect(ModalRoute.of(tester.element(find.text('pane body')))!.barrierColor, barrier);
+  });
+
+  testWidgets('a scrolling pane paints its body from the dialog ground too', (tester) async {
+    // The scrolling body is a branch of its own, with its own read.
+    // `dialog.background` is `surface` in the built-in theme, as a list row
+    // and a logging field's ground are: a body on either of those passes on
+    // the built-in colors.
+    setWidth(tester, 900);
+    addTearDown(tester.view.reset);
+    const body = Color(0xFF7A1FA2);
+    final context = await pumpHost(tester, theme: _themeWith({'dialog.background': body.toARGB32()}));
+
+    unawaited(showModalPane<void>(context, title: 'Account', builder: (context) => const Text('pane body')));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Material>(find.ancestor(of: find.text('pane body'), matching: find.byType(Material)).first).color, body);
   });
 
   testWidgets('presents as a dialog on L, full screen on S', (tester) async {
@@ -443,6 +465,26 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.text('top pane body'), findsNothing);
+    });
+
+    testWidgets('a top pane paints its body from the dialog ground, scrolling or not', (tester) async {
+      // `dialog.background` is `surface` in the built-in theme, as a list row
+      // and a logging field's ground are: a body on either of those, or on
+      // the role, passes on the built-in colors.
+      const body = Color(0xFF7A1FA2);
+      final context = await pumpHost(tester, theme: _themeWith({'dialog.background': body.toARGB32()}));
+
+      for (final scrollable in [true, false]) {
+        unawaited(showTopModalPane<void>(context, scrollable: scrollable, builder: (context) => const Text('top pane body')));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<Material>(find.ancestor(of: find.text('top pane body'), matching: find.byType(Material)).first).color,
+          body,
+          reason: 'scrollable: $scrollable',
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('an inset measured off the left of the window still opens the pane', (tester) async {

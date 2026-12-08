@@ -12,6 +12,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_widgets/halo_widgets.dart' show HaloTokens;
 import 'package:ham2k_logger/views/operation/solar/solar_charts.dart';
 
 void main() {
@@ -109,31 +110,32 @@ void main() {
   });
 
   group('threshold colours', () {
+    final palette = SolarPalette(HaloTokens.light);
     test('K follows the SOLAR command\'s own thresholds', () {
       // Ported from `emojiForKIndex` in extensions/shared/spaceWeather.ts,
       // which the runtime owns and Dart cannot reach. A threshold changed
       // there and not here has a command and a panel describing the same
       // storm differently — this is what catches that.
-      expect(solarKColor(3), SolarPalette.good);
-      expect(solarKColor(4), SolarPalette.fair);
-      expect(solarKColor(5), SolarPalette.poor);
-      expect(solarKColor(7), SolarPalette.severe);
+      expect(solarKColor(palette, 3), palette.good);
+      expect(solarKColor(palette, 4), palette.fair);
+      expect(solarKColor(palette, 5), palette.poor);
+      expect(solarKColor(palette, 7), palette.severe);
     });
 
     test('A follows emojiForAIndex, with its brown band folded into poor', () {
-      expect(solarAColor(19), SolarPalette.good);
-      expect(solarAColor(20), SolarPalette.fair);
-      expect(solarAColor(30), SolarPalette.poor);
-      expect(solarAColor(60), SolarPalette.poor, reason: 'the emoji table\'s 🟤 band');
-      expect(solarAColor(100), SolarPalette.severe);
+      expect(solarAColor(palette, 19), palette.good);
+      expect(solarAColor(palette, 20), palette.fair);
+      expect(solarAColor(palette, 30), palette.poor);
+      expect(solarAColor(palette, 60), palette.poor, reason: 'the emoji table\'s 🟤 band');
+      expect(solarAColor(palette, 100), palette.severe);
     });
 
     test('flux runs the other way — a high number is the good news', () {
       // The one scale here that inverts. A red 200 beside a grid of "Good"
       // would contradict the row under it.
-      expect(solarFluxColor(90), SolarPalette.poor);
-      expect(solarFluxColor(120), SolarPalette.fair);
-      expect(solarFluxColor(200), SolarPalette.good);
+      expect(solarFluxColor(palette, 90), palette.poor);
+      expect(solarFluxColor(palette, 120), palette.fair);
+      expect(solarFluxColor(palette, 200), palette.good);
     });
   });
 }

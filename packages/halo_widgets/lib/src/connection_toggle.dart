@@ -6,10 +6,11 @@
 
 import 'package:material_ui/material_ui.dart';
 
-/// One green that reads on both a light and a dark surface. Spelled out
-/// because the scheme has no semantic "success" colour, and `primary` is the
-/// app's accent — it says nothing about being connected.
-Color connectedGreen(ThemeData theme) => theme.brightness == Brightness.dark ? Colors.green.shade600 : Colors.green.shade700;
+import 'theme_tokens.dart';
+
+/// What says something is up, as text or a glyph on the surface. `primary`
+/// is the app's accent: it says nothing about being connected.
+Color connectedGreen(ThemeData theme) => HaloTokens.fromTheme(theme)['connected'];
 
 /// What a connection toggle shows while a connect or disconnect is under
 /// way, in place of the button — a tap then could only queue a second

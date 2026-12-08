@@ -520,11 +520,12 @@ void main() {
   });
 
   // Run's pill (StyleWatch): a low alert, filled all the same, in a colour
-  // that is not the alert's.
-  testWidgets('a message with a background colour draws as a pill in it, whatever its priority', (tester) async {
-    const green = Color(0xFF5E7D63);
-    fyi.post(FyiMessage(key: 'style', category: FyiCategory.alert, priority: FyiPriority.low, icon: MdiIcons.run, text: 'Run', backgroundColor: green));
-    await tester.pumpWidget(host());
+  // that is not the alert's. S&P's follows it under the same key: a switch
+  // that sent both kinds to one token would pass on Run alone.
+  testWidgets('a message asking for a pill draws as one in its own token, whatever its priority', (tester) async {
+    const green = Color(0xFF5E7D63), slate = Color(0xFF41506B);
+    fyi.post(const FyiMessage(key: 'style', category: FyiCategory.alert, priority: FyiPriority.low, icon: MdiIcons.run, text: 'Run', pill: FyiPill.run));
+    await tester.pumpWidget(host(theme: haloThemeWith({'fyi.run': green.toARGB32(), 'fyi.sp': slate.toARGB32()})));
     await settle(tester);
     expect(
       find.ancestor(of: find.text('Run'), matching: find.byWidgetPredicate((w) => w is Container && (w.decoration as BoxDecoration?)?.color == green)),
@@ -532,6 +533,13 @@ void main() {
     );
     final onAlert = HaLoColors.of(tester.element(find.byType(FyiArea))).onAlert;
     expect(tester.widget<Icon>(find.byIcon(MdiIcons.run)).color, onAlert, reason: 'the icon in the colour that reads on a pill');
+
+    fyi.post(const FyiMessage(key: 'style', category: FyiCategory.alert, priority: FyiPriority.low, icon: MdiIcons.magnify, text: 'S&P', pill: FyiPill.sp));
+    await settle(tester);
+    expect(
+      find.ancestor(of: find.text('S&P'), matching: find.byWidgetPredicate((w) => w is Container && (w.decoration as BoxDecoration?)?.color == slate)),
+      findsOneWidget,
+    );
   });
 
   // logging-fields.md § Draft suggestions. The trap is a list shown for text

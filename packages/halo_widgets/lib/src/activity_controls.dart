@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'icon_resolver.dart';
 import 'mdi_icons.g.dart';
+import 'theme_tokens.dart';
 
 /// The controls entry for [refType], or null for a type with no active
 /// control.
@@ -138,10 +139,15 @@ List<({String type, String? code})> unhandledRefsIn(List<Map<String, dynamic>> r
 Widget activityRefIcon(List<Map<String, dynamic>> controls, String? refType, {String? code, double? iconSize, double? avatarRadius}) {
   final control = controlForRef(controls, type: refType, code: code);
   if (control == null) {
-    return CircleAvatar(
-      radius: avatarRadius,
-      backgroundColor: Colors.red,
-      child: Icon(MdiIcons.help, color: Colors.white, size: iconSize ?? 16),
+    return Builder(
+      builder: (context) {
+        final tokens = HaloTokens.of(context);
+        return CircleAvatar(
+          radius: avatarRadius,
+          backgroundColor: tokens['danger'],
+          child: Icon(MdiIcons.help, color: tokens['onDanger'], size: iconSize ?? 16),
+        );
+      },
     );
   }
   final icon = Icon(resolveIconName(control['icon'] as String?), size: iconSize);

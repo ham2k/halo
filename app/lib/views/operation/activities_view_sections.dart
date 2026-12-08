@@ -299,7 +299,7 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
 
     // Every variation is the same filled button: white icon and
     // label on a state color, rather than colored text on nothing.
-    const onLocationColor = Colors.white;
+    final onLocationColor = HaloTokens.of(context)['location.onPin'];
     final Widget locationPin;
     final String label;
     final Color locationColor;
@@ -334,7 +334,7 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
         // map marker takes one frame of it.
         locationIsGps = true;
         locationIcon = gpsPillIcon;
-        locationPin = const PulsingGpsPin(color: onLocationColor);
+        locationPin = PulsingGpsPin(color: onLocationColor);
         label = 'GPS…';
         locationColor = gpsDotColor;
       } else if (locStatus == LocationStatus.available && widget.services.location.grid != null) {
@@ -346,7 +346,7 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
       } else if (locStatus == LocationStatus.available && widget.services.location.grid == null) {
         locationIsGps = true;
         locationIcon = gpsPillIcon;
-        locationPin = const PulsingGpsPin(color: onLocationColor);
+        locationPin = PulsingGpsPin(color: onLocationColor);
         label = 'GPS…';
         locationColor = gpsDotColor;
       } else {
@@ -363,7 +363,7 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
         // text is the problem; dropping it would leave the operator
         // wondering where what they typed went.
         label = operationGrid ?? '';
-        locationColor = const Color(0xFFC62828);
+        locationColor = HaloTokens.of(context)['location.missing'];
       }
     }
 

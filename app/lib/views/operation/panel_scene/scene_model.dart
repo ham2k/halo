@@ -633,7 +633,7 @@ Map<dynamic, dynamic> _map(Map<dynamic, dynamic> json, String key) =>
 ({String name, Color? color}) _layerIcon(Map<dynamic, dynamic> json) {
   final color = json['color'] == null ? null : string(json, 'color');
   if (color != null && !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color)) throw const FormatException('Invalid icon color');
-  return (name: string(json, 'name'), color: color == null ? null : Color(0xff000000 | int.parse(color.substring(1), radix: 16)));
+  return (name: string(json, 'name'), color: color == null ? null : parseExtensionColor(color));
 }
 
 /// What a control kind's `value` names.

@@ -10,7 +10,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'density.dart';
-import 'theme.dart' show fabAccentColor;
+import 'theme_tokens.dart';
 
 /// Thick enough to read as the pane's own outline from across the window
 /// rather than as a hairline somebody left on, which is the whole job: while
@@ -23,27 +23,18 @@ const double editingFrameWidth = 5.0;
 /// a rounded corner there reads as a gap somebody forgot to close.
 const double editingFrameRadius = 8.0;
 
-/// Fills the tab that is showing, so the pane's own tab is picked out of the
-/// strip at a glance while the operator is deciding what to move. A fixed
-/// dark blue rather than a ColorScheme role, for the same reason
-/// [fabAccentColor] is one: the strip is the app's teal chrome in both
-/// brightnesses, so what sits on it has to be chosen against THAT rather than
-/// against a surface.
-const Color editingSelectedTabColor = Color(0xFF003049);
-
-/// [fabAccentColor], not `colorScheme.primary` like the drop bands: this
-/// frame sits ON pane content in both brightnesses, and that is exactly the
-/// role fabAccentColor exists for — a color that pops against primary chrome
-/// and surfaces alike. Keeping the two apart also keeps them legible
-/// together, since the frames are up while a drag paints its band.
-const Color _editingFrameColor = fabAccentColor;
-
-/// Over the contents of every pane while editing. Heavy, and deliberately
-/// neutral: the panes are blocks to be arranged then, not things to read, and
-/// a half-opaque grey says that about a map's tiles and a log's table alike.
-/// It doubles as the drop regions' wash does — a painted surface is what
-/// routes pointer events over a native platform view back to Flutter.
-const Color _editingScrimColor = Color(0x80808080);
+// The three colors of a layout being edited are the theme's `edit.*`:
+//
+//  * `edit.selectedTab` fills the tab that is showing, so the pane's own tab
+//    is picked out of the strip while the operator decides what to move. The
+//    strip is the header's fill in both modes, so it is chosen against that
+//    and not against a surface.
+//  * `edit.frame` outlines every pane. It sits on pane content in both modes
+//    and has to stand out on chrome and surfaces alike; and it is not the
+//    drop bands' color, since the frames are up while a drag paints its band.
+//  * `edit.scrim` lies over every pane's contents. It doubles as the drop
+//    regions' wash does: a painted surface is what routes pointer events over
+//    a native platform view back to Flutter.
 
 /// The showing tab's fill, bled down into the top of the pane so the two read
 /// as one surface rather than as a coloured tab above a grey pane.
@@ -60,7 +51,9 @@ class EditingPaneWash extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = constraints.maxHeight;
-        if (!height.isFinite || height <= 0) return const ColoredBox(color: _editingScrimColor);
+        final tokens = HaloTokens.of(context);
+        final scrim = tokens['edit.scrim'];
+        if (!height.isFinite || height <= 0) return ColoredBox(color: scrim);
         // A pane can be shorter than the fade — a three-way vertical split in
         // a small window, or a large font scale — so it takes at most half of
         // what there is.
@@ -73,7 +66,7 @@ class EditingPaneWash extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: const [editingSelectedTabColor, _editingScrimColor, _editingScrimColor],
+              colors: [tokens['edit.selectedTab'], scrim, scrim],
               stops: [0, fade / height, 1],
             ),
           ),
@@ -83,8 +76,8 @@ class EditingPaneWash extends StatelessWidget {
   }
 }
 
-Paint get _editingFramePaint => Paint()
-  ..color = _editingFrameColor
+Paint _editingFramePaint(Color color) => Paint()
+  ..color = color
   ..style = PaintingStyle.stroke
   ..strokeWidth = editingFrameWidth
   ..strokeCap = StrokeCap.butt
@@ -110,7 +103,10 @@ class TabFramePainter extends CustomPainter {
   final bool isFirst;
   final bool isLast;
 
-  const TabFramePainter({required this.selected, required this.isFirst, required this.isLast});
+  /// The theme's `edit.frame`.
+  final Color color;
+
+  const TabFramePainter({required this.selected, required this.isFirst, required this.isLast, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -138,11 +134,12 @@ class TabFramePainter extends CustomPainter {
         ..moveTo(0, size.height - half)
         ..lineTo(size.width, size.height - half);
     }
-    canvas.drawPath(path, _editingFramePaint);
+    canvas.drawPath(path, _editingFramePaint(color));
   }
 
   @override
-  bool shouldRepaint(TabFramePainter oldDelegate) => oldDelegate.selected != selected || oldDelegate.isFirst != isFirst || oldDelegate.isLast != isLast;
+  bool shouldRepaint(TabFramePainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.selected != selected || oldDelegate.isFirst != isFirst || oldDelegate.isLast != isLast;
 }
 
 /// The rest of the outline: the pane body's leading, trailing and bottom
@@ -155,13 +152,16 @@ class PaneFramePainter extends CustomPainter {
   /// moved, and three sides of one reads as an unfinished box.
   final bool topFromStrip;
 
-  const PaneFramePainter({this.topFromStrip = true});
+  /// The theme's `edit.frame`.
+  final Color color;
+
+  const PaneFramePainter({required this.color, this.topFromStrip = true});
 
   @override
   void paint(Canvas canvas, Size size) {
     const half = editingFrameWidth / 2;
     if (!topFromStrip) {
-      canvas.drawRect(Rect.fromLTRB(half, half, size.width - half, size.height - half), _editingFramePaint);
+      canvas.drawRect(Rect.fromLTRB(half, half, size.width - half, size.height - half), _editingFramePaint(color));
       return;
     }
     // Starts at y = 0, which is the strip's own bottom edge — the horizontal
@@ -178,9 +178,9 @@ class PaneFramePainter extends CustomPainter {
       ..lineTo(half, size.height - half)
       ..lineTo(size.width - half, size.height - half)
       ..lineTo(size.width - half, 0);
-    canvas.drawPath(path, _editingFramePaint);
+    canvas.drawPath(path, _editingFramePaint(color));
   }
 
   @override
-  bool shouldRepaint(PaneFramePainter oldDelegate) => oldDelegate.topFromStrip != topFromStrip;
+  bool shouldRepaint(PaneFramePainter oldDelegate) => oldDelegate.color != color || oldDelegate.topFromStrip != topFromStrip;
 }

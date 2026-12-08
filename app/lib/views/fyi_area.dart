@@ -585,8 +585,13 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
     final style = theme.textTheme.bodyMedium ?? const TextStyle();
     // A high alert is drawn as a filled pill — the alert red behind it, its
     // icon and text in the colour that reads on that — and so is a message
-    // asking for a pill of its own colour.
-    final fill = m.backgroundColor ?? (m.category == FyiCategory.alert && m.priority == FyiPriority.high ? colors.alert : null);
+    // asking for a pill of its own kind.
+    final tokens = HaloTokens.fromTheme(theme);
+    final fill = switch (m.pill) {
+      FyiPill.run => tokens['fyi.run'],
+      FyiPill.sp => tokens['fyi.sp'],
+      null => m.category == FyiCategory.alert && m.priority == FyiPriority.high ? colors.alert : null,
+    };
     final pill = fill != null;
     final onPill = pill ? colors.onAlert : null;
     final content = Row(
@@ -695,7 +700,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
     final style = _suggestionStyle(context);
     final shown = !leaving && !hidden;
     final areaAccent = LoggingColors.fromTheme(theme).accent;
-    final dark = theme.brightness == Brightness.dark;
+    final added = HaloTokens.fromTheme(theme)['suggestion.added'];
     Widget call(int index, DraftSuggestion draft) {
       final typedHere = draft.call == typed;
       final accent = draft.isDuplicate
@@ -727,7 +732,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
                 TextSpan(
                   text: letter.char,
                   style: switch (letter.kind) {
-                    CallLetterKind.added => TextStyle(color: dark ? _addedLetterDark : _addedLetter, fontWeight: FontWeight.w700),
+                    CallLetterKind.added => TextStyle(color: added, fontWeight: FontWeight.w700),
                     CallLetterKind.changed => TextStyle(color: error, fontWeight: FontWeight.w700),
                     _ => null,
                   },
@@ -812,10 +817,6 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
   /// The calls on the suggestions line are in the callsign font, as the
   /// call field, the log and the spots draw calls.
   static TextStyle _suggestionStyle(BuildContext context) => haloMonoStyle(context, fontSize: Theme.of(context).textTheme.bodyMedium?.fontSize);
-
-  /// A letter a suggested call adds, bold and brighter than the important
-  /// green, so it stands apart from the letters typed beside it.
-  static const _addedLetter = Color(0xFF00B400), _addedLetterDark = Color(0xFF3CF03C);
 
   /// The bar drawn where a call leaves out a letter typed, and the room on
   /// each side of it.

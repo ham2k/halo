@@ -32,7 +32,7 @@ void main() {
     services.cat.setStyle('A', OperatingStyle.run);
     final run = said('A')!;
     expect((run.category, run.priority, run.text, run.radio), (FyiCategory.operational, FyiPriority.high, 'Run', 'A'));
-    expect(run.backgroundColor, StyleWatch.runColor, reason: 'a state, not a problem: a pill, but not in the alert colour');
+    expect(run.pill, FyiPill.run, reason: 'a state, not a problem: a pill, but not in the alert colour');
     // A tap is the switch: dismissed, it would hide a run still going.
     expect(run.dismissible, isFalse);
     services.cat.setStyle('A', OperatingStyle.normal);
@@ -47,7 +47,7 @@ void main() {
 
     await services.settings.setSettingValue(SettingsService.loggingGroup, 'alwaysShowStyle', true);
     final sp = said('A')!;
-    expect((sp.text, sp.backgroundColor, sp.dismissible), ('S&P', StyleWatch.spColor, false));
+    expect((sp.text, sp.pill, sp.dismissible), ('S&P', FyiPill.sp, false));
     sp.onTap!();
     expect(services.cat.styleOf('A'), OperatingStyle.run);
     expect(said('A')?.text, 'Run');

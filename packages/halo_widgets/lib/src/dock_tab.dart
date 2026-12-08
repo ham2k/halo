@@ -21,6 +21,7 @@ import 'theme.dart' show textWidth;
 
 import 'dock_chrome.dart';
 import 'dock_full_size.dart' show DoubleTapListener;
+import 'color_math.dart';
 import 'theme_tokens.dart';
 
 /// A tab's action while the dock is being USED, painted quiet and coming up
@@ -89,7 +90,7 @@ const double _minQuietContrast = 3.0;
 @visibleForTesting
 Color quietTabActionTone(Color header, Color active) {
   for (var t = _quietening; t < 1.0; t += 0.05) {
-    final tone = Color.lerp(header, Colors.black, t)!;
+    final tone = towardBlack(header, t);
     if (_contrastBetween(tone, header) >= _minQuietContrast) return tone;
   }
   return active;
@@ -446,7 +447,7 @@ class DockTab extends StatelessWidget {
     // splashing on the strip underneath, out of sight.
     final filledTab = selected
         ? Material(
-            color: editingSelectedTabColor,
+            color: HaloTokens.of(context)['edit.selectedTab'],
             borderRadius: const BorderRadius.vertical(top: Radius.circular(editingFrameRadius)),
             child: tab,
           )
@@ -454,7 +455,7 @@ class DockTab extends StatelessWidget {
     // A foreground painter, so the outline lands over the tab's own selection
     // indicator and over the fill, rather than under either.
     final framedTab = CustomPaint(
-      foregroundPainter: TabFramePainter(selected: selected, isFirst: isFirst, isLast: isLast),
+      foregroundPainter: TabFramePainter(selected: selected, isFirst: isFirst, isLast: isLast, color: HaloTokens.of(context)['edit.frame']),
       child: filledTab,
     );
     // Framed and filled like its neighbours, but with no drag and no grab

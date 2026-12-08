@@ -29,6 +29,10 @@ enum FyiCategory {
 /// A high alert is the one drawn as a filled pill.
 enum FyiPriority { high, normal, low }
 
+/// The pills a message can ask for besides the alert's: one per operating
+/// style (`fyi.run`, `fyi.sp`).
+enum FyiPill { run, sp }
+
 /// One message in the area: an icon, a line of inline markdown, and what
 /// the tap that puts it away does.
 class FyiMessage {
@@ -46,10 +50,11 @@ class FyiMessage {
   final String text;
   final Color? textColor;
 
-  /// Draws the message as a filled pill in this colour, as a high alert is
-  /// in the alert's, its icon and text by default in the colour that reads
-  /// on the alert's.
-  final Color? backgroundColor;
+  /// Draws the message as a filled pill of this kind, as a high alert is
+  /// in the alert's colour, its icon and text by default in the colour that
+  /// reads on the alert's. A kind and not a colour: the service has no theme
+  /// to read one from, so the area that draws the pill picks it.
+  final FyiPill? pill;
 
   /// `A` or `B` for a message about one radio, shown in that set's area
   /// alone; null for one about the station, shown in both.
@@ -76,7 +81,7 @@ class FyiMessage {
     this.iconColor,
     required this.text,
     this.textColor,
-    this.backgroundColor,
+    this.pill,
     this.radio,
     this.onTap,
     this.dismissible = true,
@@ -94,7 +99,7 @@ class FyiMessage {
       iconColor == other.iconColor &&
       text == other.text &&
       textColor == other.textColor &&
-      backgroundColor == other.backgroundColor &&
+      pill == other.pill &&
       radio == other.radio &&
       dismissible == other.dismissible;
 }

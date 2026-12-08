@@ -34,6 +34,7 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'primaryPale': ThemeLiteral(0xFFBCE9FF),
   'primaryLight': ThemeLiteral(0xFF6FC7E0),
   'primaryBright': ThemeLiteral(0xFF00B4E6),
+  'primaryDarker': ThemeLiteral(0xFF003049),
 
   'secondary': ThemeLiteral(0xFF005FAF),
   'onSecondary': ThemeLiteral(0xFFF0F0F0),
@@ -65,20 +66,40 @@ const ham2kThemeTokens = <String, ThemeValue>{
 
   // ---- Semantic colors (themes.md §3).
   'warningLight': ThemeLiteral(0xFFFFD54F),
+  'warning': ThemeLiteral(0xFFC08316),
   'warningBright': ThemeLiteral(0xFFFFC107),
   'warningDark': ThemeLiteral(0xFF9A7B00),
+  'warningDarker': ThemeLiteral(0xFF553F00),
   'dangerPale': ThemeLiteral(0xFFFFDAD6),
   'dangerLighter': ThemeLiteral(0xFFFFB4AB),
   'dangerLight': ThemeLiteral(0xFFF79797),
+  'danger': ThemeLiteral(0xFFD04A34),
   // The red that says danger in both modes: `dangerLight` is a pale pink that
   // reads as decoration where a warning is meant.
   'dangerBright': ThemeLiteral(0xFFFF1A1A),
+  'dangerDark': ThemeLiteral(0xFFB3261E),
+  'dangerDarker': ThemeLiteral(0xFF900000),
   'onDanger': ThemeLiteral(0xFFFFFFFF),
   // A status hue's base and its `Bright` are the two steps that differ by
   // mode: each is the one that reads as text on that mode's surface.
+  'positiveLight': ThemeLiteral(0xFF81C784),
   'positive': ThemeByMode(light: ThemeLiteral(0xFF2E9E4F), dark: ThemeLiteral(0xFF4E9A51)),
   'positiveBright': ThemeByMode(light: ThemeLiteral(0xFF1AA01A), dark: ThemeLiteral(0xFF1AC81A)),
+  'positiveDark': ThemeLiteral(0xFF2E7D32),
   'positiveDarker': ThemeLiteral(0xFF005000),
+  'onPositive': ThemeLiteral(0xFFFFFFFF),
+  'severe': ThemeLiteral(0xFF8B5CC7),
+  'neutral': ThemeLiteral(0xFF666666),
+  'onNeutral': ThemeLiteral(0xFFFFFFFF),
+
+  // Series: things of one kind told apart, radio A from radio B. Each has
+  // the ink that reads on it and a form that reads as text on the surface.
+  'seriesA': ThemeByMode(light: ThemeLiteral(0xFF6B4BC8), dark: ThemeLiteral(0xFFA08CF0)),
+  'onSeriesA': ThemeByMode(light: ThemeLiteral(0xFFFFFFFF), dark: ThemeLiteral(0xFF24124F)),
+  'seriesAText': ThemeByMode(light: ThemeLiteral(0xFF5A3DB0), dark: ThemeLiteral(0xFFB9A9F5)),
+  'seriesB': ThemeByMode(light: ThemeLiteral(0xFFFF9A00), dark: ThemeLiteral(0xFFFFB000)),
+  'onSeriesB': ThemeLiteral(0xFF3A2A00),
+  'seriesBText': ThemeByMode(light: ThemeLiteral(0xFF945200), dark: ThemeLiteral(0xFFFFBF1F)),
 
   // Attention: what a spot or a suggested call says about itself. Every level
   // is a green. The lower one is the duller, and no darker in dark mode than
@@ -92,6 +113,7 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'notice': ThemeLiteral(0xFFFCF4A7),
   'onNotice': ThemeLiteral(0xFF15140A),
   'devMode': ThemeByMode(light: ThemeLiteral(0xFFDB7204), dark: ThemeLiteral(0xFFF7A145)),
+  'link': ThemeByMode(light: ThemeRef('secondary'), dark: ThemeRef('secondaryLight')),
   // Something not settled yet, as an ink on a plain surface: a call logged
   // incomplete, a peer mid-sync, a confirmation on a service's word.
   'pending': ThemeByMode(light: ThemeRef('tertiary'), dark: ThemeRef('tertiaryLight')),
@@ -302,6 +324,112 @@ const ham2kThemeTokens = <String, ThemeValue>{
   // Where a dragged pane may land while a layout is edited; the reader sets
   // how strong the wash is.
   'edit.dropTarget': ThemeByMode(light: ThemeRef('tertiary'), dark: ThemeRef('tertiaryLight')),
+  'edit.frame': ThemeRef('primaryBright'),
+  // On the tab strip, which is the header's fill in both modes.
+  'edit.selectedTab': ThemeRef('primaryDarker'),
+  // Over every pane while a layout is edited: heavy and neutral, so a map's
+  // tiles and a log's table read alike as blocks to arrange.
+  'edit.scrim': ThemeLiteral(0x80808080),
+
+  // A verdict as text or a glyph: how a spot was taken, whether a radio is
+  // connected, what a form's row reports. The plain form reads on the surface
+  // and on the mode's quieter fills; `onAccent` reads on an accent fill, which
+  // is the darker of the two in light mode and the lighter in dark.
+  'tone.good': ThemeByMode(light: ThemeRef('positiveDarker'), dark: ThemeRef('positiveLight')),
+  'tone.good.onAccent': ThemeByMode(light: ThemeRef('positiveLight'), dark: ThemeRef('positiveDarker')),
+  'tone.partial': ThemeByMode(light: ThemeRef('warningDarker'), dark: ThemeRef('warningLight')),
+  'tone.partial.onAccent': ThemeByMode(light: ThemeRef('warningLight'), dark: ThemeRef('warningDarker')),
+  'tone.bad': ThemeByMode(light: ThemeRef('dangerDarker'), dark: ThemeRef('dangerLight')),
+  'tone.bad.onAccent': ThemeByMode(light: ThemeRef('dangerLight'), dark: ThemeRef('dangerDarker')),
+  // Something that is up: a connection, a sync, a push that went through.
+  'connected': ThemeRef('positive'),
+  // A small filled pill beside a call: a verdict on the contact, or a fact
+  // about the station.
+  'pill.positive.background': ThemeRef('positiveDark'),
+  'pill.positive.text': ThemeRef('onPositive'),
+  'pill.info.background': ThemeRef('neutral'),
+  'pill.info.text': ThemeRef('onNeutral'),
+  // An operation with no location, and the ink on any location button.
+  'location.missing': ThemeRef('dangerDark'),
+  'location.onPin': ThemeLiteral(0xFFFFFFFF),
+  // Where a widget failed to build.
+  'errorTile.text': ThemeRef('dangerDark'),
+  'errorTile.background': ThemeAlpha(ThemeRef('dangerDark'), 0.08),
+  'errorTile.border': ThemeAlpha(ThemeRef('dangerDark'), 0.4),
+  // Propagation, from good to a severe storm.
+  'solar.good': ThemeRef('positive'),
+  'solar.fair': ThemeRef('warning'),
+  'solar.poor': ThemeRef('danger'),
+  'solar.severe': ThemeRef('severe'),
+  // Over an invalid field's fill. Stronger over a dark fill, where the same
+  // share of red barely lifts it.
+  'field.error.wash': ThemeByMode(light: ThemeAlpha(ThemeRef('field.error'), 0.1), dark: ThemeAlpha(ThemeRef('field.error'), 0.2)),
+
+  // A link on the post-it, which is the same paper in both modes.
+  'notice.link': ThemeRef('secondary'),
+  // A link in the logging area's info lines, on the area's ground.
+  'logging.link': ThemeByMode(light: ThemeRef('secondary'), dark: ThemeRef('secondaryPale')),
+  // The Time chip while the clock is stopped, the same in both modes.
+  'logging.manualTime': ThemeRef('dangerDarker'),
+  // What the Spotting chip pulses toward before an auto-respot: it colors
+  // text, so each reads at 4.5:1 on its fill.
+  'spotting.respotSoon': ThemeByMode(light: ThemeLiteral(0xFF001C99), dark: ThemeLiteral(0xFF7DF9FF)),
+  'spotting.respotSoon.onAccent': ThemeByMode(light: ThemeLiteral(0xFF7DF9FF), dark: ThemeLiteral(0xFF001C99)),
+  // A letter a suggested call adds: brighter than `important`, so it stands
+  // apart from the letters typed beside it.
+  'suggestion.added': ThemeByMode(light: ThemeLiteral(0xFF00B400), dark: ThemeLiteral(0xFF3CF03C)),
+  // The halo behind a glyph or an emoji. Black carries further than white at
+  // the same strength, so light mode takes the fainter one.
+  'glyph.glow': ThemeByMode(light: ThemeAlpha(ThemeLiteral(0xFF000000), 0.25), dark: ThemeAlpha(ThemeLiteral(0xFFFFFFFF), 0.4)),
+  // The operating style's pills on the FYI line. The alert's ink reads on
+  // both, in both modes.
+  'fyi.run': ThemeLiteral(0xFF4F8559),
+  'fyi.sp': ThemeLiteral(0xFF7787A3),
+
+  // Shadows, each the strength its surface needs.
+  'scroll.shadow': ThemeAlpha(ThemeLiteral(0xFF000000), 0.22),
+  'palette.shadow': ThemeAlpha(ThemeLiteral(0xFF000000), 0.45),
+  'palette.results.shadow': ThemeAlpha(ThemeLiteral(0xFF000000), 0.35),
+  'button.action.shadow': ThemeAlpha(ThemeLiteral(0xFF000000), 0.15),
+  // The status bar's menu: the bar's own fill lifted, toward white in both
+  // modes.
+  'statusBar.menu.background': ThemeMix(ThemeRef('statusBar.background'), ThemeLiteral(0xFFFFFFFF), 0.1),
+  // The chips beside an operation's station chip: the same hue a step
+  // lighter, so the station reads first.
+  'operation.chip.companion': ThemeMix(ThemeRef('header.background'), ThemeLiteral(0xFFFFFFFF), 0.25),
+  // Over the last screenshot shown, counting the ones that are not.
+  'screenshots.more.background': ThemeLiteral(0x8A000000),
+  'screenshots.more.text': ThemeLiteral(0xFFFFFFFF),
+
+  // An extension that names no accent, and the glyph on any accent.
+  'extension.accent': ThemeLiteral(0xFF52525B),
+  'extension.onAccent': ThemeLiteral(0xFFFFFFFF),
+
+  // The postcard is light or dark by its own setting, not by the mode: a set
+  // for each. The glow sets a postcard off from a pane of its own tone, so
+  // each has one only in the mode where it would melt in.
+  'postcard.light.band': ThemeLiteral(0xB3F2F8FA),
+  'postcard.light.ink': ThemeLiteral(0xFF222222),
+  'postcard.light.glow': ThemeByMode(light: ThemeAlpha(ThemeLiteral(0xFF000000), 0.35), dark: ThemeLiteral(0x00000000)),
+  'postcard.dark.band': ThemeLiteral(0xB3121A20),
+  'postcard.dark.ink': ThemeLiteral(0xFFEEEEEE),
+  'postcard.dark.glow': ThemeByMode(light: ThemeLiteral(0x00FFFFFF), dark: ThemeAlpha(ThemeLiteral(0xFFFFFFFF), 0.35)),
+  // The mark that a postcard's options differ from the defaults.
+  'postcard.custom': ThemeLiteral(0xFF00BFA5),
+
+  // Home's branding pane: a veil of the surface over the release photo,
+  // heavier in dark mode where a bright photo swallows light text, and the
+  // product name over it.
+  'home.branding.veil': ThemeByMode(light: ThemeAlpha(ThemeRef('surface'), 0.55), dark: ThemeAlpha(ThemeRef('surface'), 0.62)),
+  'home.branding.name': ThemeLiteral(0xFF212121),
+  // The supporter row: the post-it's paper faded into the surface, fainter at
+  // night where the same share of yellow turns olive, under a brown rule.
+  'supporter.background': ThemeByMode(
+    light: ThemeMix(ThemeRef('surface'), ThemeRef('notice'), 0.28),
+    dark: ThemeMix(ThemeRef('surface'), ThemeRef('notice'), 0.1),
+  ),
+  'supporter.border': ThemeLiteral(0xFFB07B4B),
+
   // ---- What stock Material widgets paint with: the `ColorScheme` roles whose
   // meaning is not a theme color's. The neutrals keep Material's names and
   // fill their roles directly. A role Material has and this list lacks keeps

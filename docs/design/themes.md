@@ -37,8 +37,14 @@ token at any tier can also be given an explicit color.
 **Code never names a color literal.** A `Color(0x…)`, a `Colors.*` or a
 hand-written light/dark branch is a color no theme can reach. A guard test
 (`app/test/guards/color_literals_test.dart`) counts them per file and lets no
-count rise: the files that hold some today are listed with a ceiling that only
-comes down, and the surfaces §6 exempts are the entries that stay.
+count rise. Every file it lists is one that stays: a surface §6 exempts, or a
+match that is not a color drawn, such as the mode read that picks a built-in
+theme, or an opacity mask.
+
+A second guard (`app/test/guards/theme_docs_test.dart`) holds this page to the
+token table by name: every token in the table has a row in §2 to §5, and every
+row names a token in the table, or one of the few it lists as designed and not
+yet read by anything.
 
 ## 2. Theme colors
 
@@ -116,8 +122,14 @@ seven steps. `danger` is the one red: it replaces both `error` and `alert`.
 | `Dark` | `#2E7D32` | `#9A7B00` | `#B3261E` |
 | `Darker` | `#005000` | `#553F00` | `#900000` |
 
-`severe` is `#8B5CC7` and `neutral` is `#666666`; their steps are derived.
-`onDanger` (`#FFFFFF`) is the ink on a `danger` fill.
+`severe` and `neutral` have a base, and their steps are derived. A status
+fill has an `on…` ink.
+
+| Token | Value | Is |
+|---|---|---|
+| `severe` | `#8B5CC7` | Beyond `danger`: a severe geomagnetic storm |
+| `neutral` | `#666666` | A fact, neither good nor bad |
+| `onPositive`, `onDanger`, `onNeutral` | `#FFFFFF` | The ink on a fill of that status |
 
 ### Attention
 
@@ -154,7 +166,11 @@ surface.
 | Token | Light | Dark | |
 |---|---|---|---|
 | `seriesA` | `#6B4BC8` | `#A08CF0` | Purple |
+| `onSeriesA` | `#FFFFFF` | `#24124F` | |
+| `seriesAText` | `#5A3DB0` | `#B9A9F5` | |
 | `seriesB` | `#FF9A00` | `#FFB000` | Orange |
+| `onSeriesB` | `#3A2A00` | | |
+| `seriesBText` | `#945200` | `#FFBF1F` | |
 | `seriesC` | `#D6336C` | `#F783AC` | Pink |
 | `seriesD` | `#546E7A` | `#90A4AE` | Slate |
 
@@ -213,7 +229,9 @@ the run far apart.
 | `1mm` | `#E69119` | 12m |
 | `submm` | `#EB1018` | 6m |
 
-`band.other` is `#808080`, a grey that shows on a light ground and a dark one.
+| Anything else | Color | |
+|---|---|---|
+| `other` | `#808080` | A grey that shows on a light ground and a dark one |
 
 ### Others
 
@@ -249,6 +267,7 @@ Each row gives the definition for light mode, and for dark where it differs.
 | `statusBar.text` | `header.text` | | |
 | `statusBar.warning` | `warningLight` | | Engine headroom low |
 | `statusBar.critical` | `dangerLighter` | | Engine headroom critical |
+| `statusBar.menu.background` | `statusBar.background` and `#FFFFFF`, mixed 10% | | The menu the bar opens: its own fill lifted, so it reads as the same chrome held off the band |
 | `rail.background` | `surfaceContainer` | | Navigation rail |
 | `rail.icon` | `onSurfaceVariant` | | |
 | `rail.selected` | `primary` | `primaryLight` | The selected destination |
@@ -258,6 +277,7 @@ Each row gives the definition for light mode, and for dark where it differs.
 | `chrome.hairline` | none | `#616161` | The line down a surfaces split |
 | `chrome.grip` | `textMuted` | | The grab line on a surfaces split, hovered or dragged |
 | `chrome.restingGrip` | `textMuted` at 50% | `#000000` | The same line at rest |
+| `operation.chip.companion` | `header.background` and `#FFFFFF`, mixed 25% | | The chips beside an operation's station chip: a step lighter, so the station reads first |
 
 `rail.selected` is not `accent`: a destination is a large solid glyph with a
 bold label on the band color, where the accent reads 3.9:1, below the
@@ -284,6 +304,7 @@ against the glow, so in dark mode the grip rests at black.
 | `button.background` | `primary` | | A filled button |
 | `button.text` | `onPrimary` | | |
 | `button.action` | `primaryBright` | | A standout action: New Operation, a sheet's OK |
+| `button.action.shadow` | `#000000` at 15% | | Under the New Operation button |
 | `field.label` | `textMuted` | | A field's label |
 | `field.border` | `border` | | Its line |
 | `field.background` | none | | Its ground |
@@ -294,7 +315,8 @@ against the glow, so in dark mode the grip rests at black.
 | `field.disabled.label` | `field.label` | | |
 | `field.disabled.border` | `text` at 12% | | |
 | `field.disabled.background` | `field.background` | | |
-| `field.error` | `dangerBright` | `dangerLight` | The line and wash of a value its field does not recognize |
+| `field.error` | `dangerBright` | `dangerLight` | The line of a value its field does not recognize |
+| `field.error.wash` | `field.error` at 10% | at 20% | Over that field's fill; stronger on a dark fill, which the same share of red barely lifts |
 
 `primary` is a fill in this app and never ink on a surface: on the dark surface
 it reads 2.67:1. `accent` is what reads against the surface.
@@ -351,6 +373,7 @@ every tonal button; a filled button is `material.primary` and
 | `list.eventRowBorder` | `surface` and `primary`, mixed 35% | mixed 50% | The rule along its top |
 | `list.noteRow` | `surface` and `notice`, mixed 85% | mixed 65% | An annotation row |
 | `log.background` | `surfaceContainer` | | Under the rows of the operation log |
+| `scroll.shadow` | `#000000` at 22% | | Along the edge of a capped list with more rows past it |
 
 A row's ground is opaque, the washes among them: each is mixed into the
 surface, so the list's own ground shows only where no row is drawn. The log
@@ -369,6 +392,8 @@ would read as a panel that failed to load.
 | `dialog.footer` | `dialog.header` | | A footer pinned inside a Modal Pane |
 | `dialog.barrier` | `scrim` | | Behind a dialog, a Modal Pane and the command palette |
 | `dialog.shadow` | `#000000` at 30% | | What a modal surface casts |
+| `palette.shadow` | `#000000` at 45% | | Under the command palette's bar: tight and dark, so the bar sits on top of any view |
+| `palette.results.shadow` | `#000000` at 35% | | Under its results |
 | `pane.fullSize.background` | `surface` and `primary`, mixed 11% | | The card of a pane opened full size |
 | `sheet.background` | `surfaceDim` | | A list sheet |
 | `sheet.row` | `surfaceBright` | | |
@@ -396,6 +421,12 @@ A pane opened full size is raised the same way, and
 | `logging.edit.onAccent` | `onSecondary` | `#002B4C` | |
 | `logging.edit.chip` | `secondaryLight` | `secondaryDarker` | |
 | `logging.field.background` | `surface` | | A field, in either state |
+| `logging.link` | `secondary` | `secondaryPale` | A link in the area's info lines |
+| `logging.manualTime` | `dangerDarker` | | The Time chip while the clock is stopped |
+| `spotting.respotSoon` | `#001C99` | `#7DF9FF` | What the Spotting chip pulses toward before an auto-respot |
+| `spotting.respotSoon.onAccent` | `#7DF9FF` | `#001C99` | The same while the chip is selected |
+| `suggestion.added` | `#00B400` | `#3CF03C` | A letter a suggested call adds: brighter than `important`, apart from the letters typed |
+| `glyph.glow` | `#000000` at 25% | `#FFFFFF` at 40% | The halo behind a glyph or an emoji |
 
 The two sets hold the same parts, so the area is drawn once and only its
 state picks the set. In the widget tree that is `LoggingColors`, a
@@ -425,12 +456,72 @@ have a token each, below, and keep it in both states.
 | `spots.filter.chip` | `logging.new.chip` | | A pill on the bar |
 | `fyi.alert` | `dangerBright` | | An alert's icon, when the message names no color |
 | `fyi.warning` | `warningDark` | `warningBright` | A warning's |
+| `fyi.run` | `#4F8559` | | The Run pill on the FYI line; the alert's ink reads on it |
+| `fyi.sp` | `#7787A3` | | The S&P pill |
+| `notice.link` | `secondary` | | A link on the post-it, the same paper in both modes |
 | `caution.background` | `tertiaryPale` | `tertiaryDark` | A banner or a pill asking the operator to look before going on: an account waiting on a choice, QSOs to review, QSOs that could not be read, an extension off the stable channel |
 | `caution.text` | `#311300` | `tertiaryPale` | |
 | `edit.frame` | `primaryBright` | | Pane outlines while editing a layout |
 | `edit.selectedTab` | `primaryDarker` | | |
 | `edit.scrim` | `#80808080` | | |
 | `edit.dropTarget` | `tertiary` | `tertiaryLight` | Where a dragged pane may land; the reader sets the wash's strength |
+
+### Verdicts and states
+
+| Token | Light | Dark | Paints |
+|---|---|---|---|
+| `tone.good` | `positiveDarker` | `positiveLight` | A verdict as text or a glyph: how a spot was taken, whether a radio is connected, what a form's row reports |
+| `tone.good.onAccent` | `positiveLight` | `positiveDarker` | The same on an accent fill |
+| `tone.partial` | `warningDarker` | `warningLight` | |
+| `tone.partial.onAccent` | `warningLight` | `warningDarker` | |
+| `tone.bad` | `dangerDarker` | `dangerLight` | |
+| `tone.bad.onAccent` | `dangerLight` | `dangerDarker` | |
+| `connected` | `positive` | | Something that is up: a connection, a sync, a push that went through |
+| `pill.positive.background` | `positiveDark` | | A small filled pill beside a call: a verdict on the contact |
+| `pill.positive.text` | `onPositive` | | |
+| `pill.info.background` | `neutral` | | The same pill for a fact about the station |
+| `pill.info.text` | `onNeutral` | | |
+| `location.missing` | `dangerDark` | | The location button of an operation that has none |
+| `location.onPin` | `#FFFFFF` | | The ink on a location button and a GPS avatar |
+| `solar.good` | `positive` | | A propagation rating or an index reading |
+| `solar.fair` | `warning` | | |
+| `solar.poor` | `danger` | | |
+| `solar.severe` | `severe` | | A severe storm, which the K scale reaches |
+| `errorTile.text` | `dangerDark` | | The tile where a widget failed to build |
+| `errorTile.background` | `dangerDark` at 8% | | |
+| `errorTile.border` | `dangerDark` at 40% | | |
+
+An accent fill is the darker of a mode's two fills in light mode and the
+lighter in dark, so a tone's `onAccent` is the step from the other end. The
+plain form does not read there: `dangerLight`, dark mode's `tone.bad`, is
+1.2:1 on that mode's amber accent.
+
+The error tile reads the built-in theme's values under any selection: it is
+drawn where a build failed, and takes nothing from the tree around it.
+
+### Single places
+
+| Token | Light | Dark | Paints |
+|---|---|---|---|
+| `extension.accent` | `#52525B` | | The icon tile of an extension that names no accent: the neutral the catalog site uses |
+| `extension.onAccent` | `#FFFFFF` | | The glyph on any extension's accent |
+| `screenshots.more.background` | `#8A000000` | | Over the last screenshot shown, counting the rest |
+| `screenshots.more.text` | `#FFFFFF` | | |
+| `postcard.light.band` | `#B3F2F8FA` | | The text band of a postcard on a light map |
+| `postcard.light.ink` | `#222222` | | |
+| `postcard.light.glow` | `#000000` at 35% | none | Around it on a pane of its own tone |
+| `postcard.dark.band` | `#B3121A20` | | The same on a dark map |
+| `postcard.dark.ink` | `#EEEEEE` | | |
+| `postcard.dark.glow` | none | `#FFFFFF` at 35% | |
+| `postcard.custom` | `#00BFA5` | | The mark that a postcard's options differ from how it comes |
+| `home.branding.veil` | `surface` at 55% | at 62% | Over Home's release photo; heavier in dark mode, where a bright photo swallows light text |
+| `home.branding.name` | `#212121` | | The product name over it |
+| `supporter.background` | `surface` and `notice`, mixed 28% | mixed 10% | The supporter row: the post-it's paper faded into the surface |
+| `supporter.border` | `#B07B4B` | | The rule along its top |
+
+A postcard is light or dark by its map's style, not by the mode, so it has a
+set for each. Its glow sets it off from a pane of its own tone: each set's
+glow is fully transparent in the mode where the postcard already stands out.
 
 ### Stock widgets
 
@@ -488,7 +579,17 @@ the logo and the map callout keep the built-in light theme under any selection
 ([user-interface.md](user-interface.md)).
 
 **Brand colors an extension names.** A manifest's `accentColor`, an activity's
-or a chasing program's `color` are that program's own, the same in every theme.
+or a chasing program's `color`, and the colors a scene's layers name are that
+program's own, the same in every theme. One parser reads them all
+(`parseExtensionColor`).
+
+**Platform conventions.** The Windows close button lights up in the red every
+Windows app uses, and a QR code sits on a white quiet zone for a camera to
+read.
+
+**A color that arrives at run time** and is moved toward black or white from
+there: a pane's own header, a chip's own fill. One the theme knows by name
+gets a token that mixes it.
 
 ## 7. Values
 
@@ -620,8 +721,8 @@ New surface, in the open API level:
 | 5 | Fonts, borders, spacing, backgrounds as more token groups | |
 | 6 | Overrides edited in the pane and view options, and carried by layout files | |
 
-Slices of 1, in order: attention and bands; status; chrome and content; lists
-and dialogs; the logging area; what is left. The three catalog panels that
+Slices of 1, in order: attention and bands; chrome and content; lists and
+dialogs; the logging area; status, with what is left. The three catalog panels that
 copy the Spots panel's colors by hand (band scope, band map, partial calls)
 move to the tokens once the environment carries them (4).
 
@@ -637,22 +738,19 @@ move to the tokens once the environment carries them (4).
    shared by several panes, or the pane's?
 5. **A layout is selected** by its name, which the operator sees and can
    change, or by its id?
-6. **The status steps' values.** Each step in §3 keeps one of several
-   near-duplicates the app has today; the rest move to it, a small visible
-   change each.
-7. **Deriving the steps** of a hue from its base: the color space and the
+6. **Deriving the steps** of a hue from its base: the color space and the
    size of each step.
-8. **The experiment's name.**
-9. **`secondary` for extensions.** `environment.colors` hands a panel
+7. **The experiment's name.**
+8. **`secondary` for extensions.** `environment.colors` hands a panel
    `ColorScheme` roles, and `secondary` there is the lighter step in dark
    mode (`material.secondary`), where the token `secondary` is the base in
    both. Before the environment is fed from tokens (§10), the name has to
    mean one color.
-10. **What makes a spot `veryImportant`.** A chasing program declaring which
+9. **What makes a spot `veryImportant`.** A chasing program declaring which
     of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
     naming a rare multiplier in its verdict, or both; and the neon's value and
     whether it is an ink or a fill in dark mode.
-11. **The line under a filled field.** A field that fills itself is on
+10. **The line under a filled field.** A field that fills itself is on
     Material's filled line, which no token reaches; a field the theme fills
     wears `field.border`. A theme with a field ground shows both. One line for
     every field, from the tokens, or a `field.filled.border` pair?

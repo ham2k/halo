@@ -1771,7 +1771,9 @@ class DockLayoutViewState extends State<DockLayoutView> with SingleTickerProvide
                 if (widget.editing && !showingNested)
                   Positioned.fill(
                     child: IgnorePointer(
-                      child: CustomPaint(painter: PaneFramePainter(topFromStrip: showHeader)),
+                      child: CustomPaint(
+                        painter: PaneFramePainter(color: HaloTokens.of(context)['edit.frame'], topFromStrip: showHeader),
+                      ),
                     ),
                   ),
                 // Above the frame and the wash both: it is the only thing in a

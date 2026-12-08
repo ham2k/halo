@@ -32,6 +32,7 @@ import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:halo_i18n/halo_i18n.dart';
 
 import 'call_info_summary.dart' show glyphGlowColor;
+import 'color_math.dart';
 import 'mdi_icons.g.dart';
 import 'density.dart';
 import 'logging_colors.dart';
@@ -986,9 +987,9 @@ class _ControlChip extends StatelessWidget {
     // Mode badges: a pale error container beside the chip-colored pills
     // reads as just another chip.
     if (control.alert ? poloColors.alert : control.fill case final fill?) {
-      foreground = Colors.white;
+      foreground = poloColors.onAlert;
       background = fill;
-      selectedColor = Color.lerp(fill, Colors.black, 0.35)!;
+      selectedColor = towardBlack(fill, 0.35);
     }
     // Every color here is pinned explicitly (below), which bypasses
     // ChoiceChip's own built-in disabled treatment — fade everything by

@@ -40,8 +40,8 @@ void main() {
       ),
     );
     expect(find.text('3 QSOs'), findsOneWidget);
-    expect((pillOf(tester, '3 QSOs').decoration as BoxDecoration).color, infoGrey);
-    expect((pillOf(tester, 'NEWBAND').decoration as BoxDecoration).color, positiveGreen);
+    expect((pillOf(tester, '3 QSOs').decoration as BoxDecoration).color, HaloTokens.light['pill.info.background']);
+    expect((pillOf(tester, 'NEWBAND').decoration as BoxDecoration).color, HaloTokens.light['pill.positive.background']);
     // Name first, then the notice, then the count — all on one line.
     final notice = tester.getTopLeft(find.text('NEWBAND'));
     final pill = tester.getTopLeft(find.text('3 QSOs'));

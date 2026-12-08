@@ -105,7 +105,7 @@ mixin _ActivitiesHeader on State<OperationSheet> {
     // Only the station chip carries the full teal; its companions are the
     // same hue a step lighter, so the station callsign reads first.
     final chipColor = HaloTokens.fromTheme(theme)['header.background'];
-    final lightChipColor = Color.lerp(chipColor, Colors.white, 0.25)!;
+    final lightChipColor = HaloTokens.fromTheme(theme)['operation.chip.companion'];
     // Carried on the spans themselves rather than left to the chip's
     // DefaultTextStyle: the measuring below has to see the very style the
     // pill renders at, or the line count it predicts is not the one the Wrap

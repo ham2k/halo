@@ -29,6 +29,7 @@ import 'panel_model.dart';
 import 'secondary_control_row.dart' show SecondaryControlSpec;
 import 'spacing.dart';
 import 'theme.dart';
+import 'theme_tokens.dart';
 
 /// What the model reads from the panel's live configuration.
 typedef TimeControlConfig = ({Qso? editingQso, ManualTimeHooks manualTime});
@@ -427,20 +428,16 @@ class _ManualTimeSettingsDialogState extends State<_ManualTimeSettingsDialog> {
 /// The Time chip's glyph — the settings dialog's entry reads this too.
 const timeChipIcon = MdiIcons.clockOutline;
 
-/// The Time chip's fill in manual time entry: the same dark red in both
-/// themes, so a stopped clock reads the same whatever the brightness.
-const manualTimeChipColor = Color(0xFF8E1B1B);
-
 /// A century, the most a `setTime` delta may move: past int64 microseconds a
 /// [Duration] wraps rather than throws. The time-commands parser holds the
 /// same bound, so its operator sees the reason.
 const _maxDeltaMillis = 100 * 365 * Duration.millisecondsPerDay;
 
 /// The Time chip and its expanded fields, read from [model].
-SecondaryControlSpec timeControlSpec(TimeControlModel model) => SecondaryControlSpec(
+SecondaryControlSpec timeControlSpec(TimeControlModel model, ThemeData theme) => SecondaryControlSpec(
   key: 'time',
   icon: model.isManual ? MdiIcons.pause : timeChipIcon,
-  fill: model.isManual ? manualTimeChipColor : null,
+  fill: model.isManual ? HaloTokens.fromTheme(theme)['logging.manualTime'] : null,
   summary: model.summary,
   // Live clock only while nothing overrides the timestamp (a manually
   // set time, or editing an existing — necessarily historical — QSO);

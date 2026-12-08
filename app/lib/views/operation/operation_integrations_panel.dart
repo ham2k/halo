@@ -840,7 +840,7 @@ Widget _lightIcon(BuildContext context, {required bool active, required bool nes
 Color _lightColor(BuildContext context, {required bool active}) {
   final theme = Theme.of(context);
   if (!active) return theme.colorScheme.error;
-  return theme.brightness == Brightness.dark ? Colors.green.shade600 : Colors.green.shade700;
+  return HaloTokens.fromTheme(theme)['connected'];
 }
 
 /// What came of offering an extension the catalog would not give.

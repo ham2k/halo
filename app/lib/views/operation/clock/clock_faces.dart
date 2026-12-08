@@ -16,7 +16,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
-import 'package:halo_widgets/halo_widgets.dart' show fabAccentColor;
 
 import 'clock_math.dart';
 
@@ -50,14 +49,14 @@ class ClockPalette {
 /// only a translucent ghost keeps its distance from the lit segments through
 /// that fade — an opaque one lands at the dimmed ink's own strength and turns
 /// every digit into a solid 8.
-ClockPalette lcdPalette(Brightness brightness) => brightness == Brightness.dark
-    ? ClockPalette(face: const Color(0xFF0D1418), ink: fabAccentColor, ghost: fabAccentColor.withValues(alpha: 0.13), accent: fabAccentColor)
-    : ClockPalette(
-        face: const Color(0xFFA9B79F),
-        ink: const Color(0xFF161A12),
-        ghost: const Color(0xFF161A12).withValues(alpha: 0.09),
-        accent: const Color(0xFF161A12),
-      );
+ClockPalette lcdPalette(Brightness brightness) {
+  // The lit ink is the built-in theme's action cyan, written out: an LCD
+  // keeps its face under any theme (themes.md §6).
+  const lit = Color(0xFF00B4E6), printed = Color(0xFF161A12);
+  return brightness == Brightness.dark
+      ? ClockPalette(face: const Color(0xFF0D1418), ink: lit, ghost: lit.withValues(alpha: 0.13), accent: lit)
+      : ClockPalette(face: const Color(0xFFA9B79F), ink: printed, ghost: printed.withValues(alpha: 0.09), accent: printed);
+}
 
 /// A seven-segment readout.
 ///

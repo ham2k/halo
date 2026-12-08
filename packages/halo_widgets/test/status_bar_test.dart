@@ -750,12 +750,12 @@ void main() {
     expect(sheet.code!.color, ink);
     expect(sheet.blockquote!.color, ink);
     expect(sheet.listBullet!.color, ink);
-    // Links stay a distinct color, but one that reads on yellow rather than
-    // fromTheme's mid-blue. Color and nothing else: the markdown builder
+    // Links stay a distinct color, but one that reads on yellow in both
+    // modes rather than dark mode's light link blue. Color and nothing else: the markdown builder
     // merges the link style onto its parent and `merge` takes every non-null
     // field, so a body-derived style here shrinks the `# Head` above to body
     // size the moment a link appears inside a heading or a bold run.
-    expect(sheet.a!.color, Colors.blue.shade900);
+    expect(sheet.a!.color, const Color(0xFF005FAF));
     expect(sheet.a!.fontSize, isNull);
     expect(sheet.a!.fontWeight, isNull);
 

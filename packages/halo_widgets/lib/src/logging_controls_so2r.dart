@@ -19,6 +19,7 @@ import 'secondary_control_row.dart';
 import 'semantic_id.dart';
 import 'spacing.dart';
 import 'theme.dart';
+import 'theme_tokens.dart';
 
 /// Which of the two sets a `LoggingControls` is, and the link to the other.
 class So2rSet {
@@ -171,14 +172,12 @@ List<Qso> so2rQsos(So2rSet? so2r, List<Qso> qsos) => so2r == null
     final alert = HaLoColors.fromTheme(theme);
     return (fill: alert.alert, onFill: alert.onAlert, ink: alert.alert);
   }
-  return _radioColors(so2r.radio, theme.brightness);
+  return _radioColors(so2r.radio, HaloTokens.fromTheme(theme));
 }
 
-({Color fill, Color onFill, Color ink}) _radioColors(String radio, Brightness brightness) => switch ((radio, brightness)) {
-  ('A', Brightness.light) => (fill: const Color(0xFF6B4BC8), onFill: Colors.white, ink: const Color(0xFF5A3DB0)),
-  ('A', Brightness.dark) => (fill: const Color(0xFFA08CF0), onFill: const Color(0xFF24124F), ink: const Color(0xFFB9A9F5)),
-  (_, Brightness.light) => (fill: const Color(0xFFFF9A00), onFill: const Color(0xFF3A2A00), ink: const Color(0xFF945200)),
-  (_, Brightness.dark) => (fill: const Color(0xFFFFB000), onFill: const Color(0xFF3A2A00), ink: const Color(0xFFFFBF1F)),
+({Color fill, Color onFill, Color ink}) _radioColors(String radio, HaloTokens tokens) => switch (radio) {
+  'A' => (fill: tokens['seriesA'], onFill: tokens['onSeriesA'], ink: tokens['seriesAText']),
+  _ => (fill: tokens['seriesB'], onFill: tokens['onSeriesB'], ink: tokens['seriesBText']),
 };
 
 /// The pill's three lines, top to bottom: the radio's letter, large, then its
@@ -295,7 +294,7 @@ List<Widget> so2rFramed(BuildContext context, So2rSet? so2r, ThemeData theme, St
                 bottom: 0,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: _radioColors(so2r.radio, theme.brightness).fill.withValues(alpha: 0.14),
+                    color: _radioColors(so2r.radio, HaloTokens.fromTheme(theme)).fill.withValues(alpha: 0.14),
                     borderRadius: entryRowAbove
                         ? const BorderRadiusDirectional.only(topEnd: Radius.circular(8))
                         : const BorderRadiusDirectional.only(bottomEnd: Radius.circular(8)),

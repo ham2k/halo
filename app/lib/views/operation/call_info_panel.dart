@@ -511,8 +511,9 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
   List<Widget> _pills(BuildContext context) {
     final theme = Theme.of(context);
     Widget pill(String label, {required bool alert}) {
-      final bg = alert ? theme.colorScheme.error : const Color(0xFF2E7D32);
-      final fg = alert ? theme.colorScheme.onError : Colors.white;
+      final tokens = HaloTokens.fromTheme(theme);
+      final bg = alert ? theme.colorScheme.error : tokens['pill.positive.background'];
+      final fg = alert ? theme.colorScheme.onError : tokens['pill.positive.text'];
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: Space.xxs),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),

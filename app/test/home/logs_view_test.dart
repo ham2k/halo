@@ -241,6 +241,19 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets('a group\'s header row paints its ground from the list header token', (tester) async {
+      // `list.header.background` is `surfaceContainer` in the built-in theme,
+      // as `log.background` and the rail's ground are: a row on any of those,
+      // or on the role itself, passes on the built-in colors.
+      final h = await _harness();
+      await _seed(h.services);
+      const ground = Color(0xFF7A1FA2);
+      await _pumpLogs(tester, h, theme: haloThemeWith({'list.header.background': ground.toARGB32()}));
+
+      expect(tester.widget<Material>(find.ancestor(of: _row('September'), matching: find.byType(Material)).first).color, ground);
+      await _unmount(tester);
+    });
+
     testWidgets('not grouped, it is one list with no headers at all', (tester) async {
       final h = await _harness();
       await h.settings.setLayoutData(LayoutKeys.logsFilter, {'group': 'none'});
@@ -575,6 +588,26 @@ void main() {
       await settleFrames(tester);
       expect(_order(tester, ['K2AA', 'W1AW', 'N3BB']), hasLength(3));
       expect(find.text('Bad grid'), findsNothing);
+      await _unmount(tester);
+    });
+
+    testWidgets('the bar over a set paints from the caution tokens', (tester) async {
+      // In the built-in theme the caution pair is also the logging area's
+      // composing ground and ink, and Material's tertiary container pair: a
+      // bar reading either of those passes on the built-in colors.
+      final h = await _harness();
+      final (_, qsos) = await _seed(h.services);
+      final set = await h.services.reviewSets.report(source: 'transfer:echo:k1abc', title: 'Echo K1ABC', failed: {qsos['K2AA']!.uuid: 'Bad grid'});
+      reviewSetRequest.value = set!.uuid;
+      addTearDown(() => reviewSetRequest.value = null);
+      const ground = Color(0xFF7A1FA2), ink = Color(0xFF1FA27A);
+      await _pumpLogs(tester, h, theme: haloThemeWith({'caution.background': ground.toARGB32(), 'caution.text': ink.toARGB32()}));
+
+      final count = find.text(t.home.logs.review.count(count: 1, n: '1'));
+      final bar = find.ancestor(of: count, matching: find.byWidgetPredicate((w) => w is Card && w.color == ground));
+      expect(bar, findsOneWidget);
+      expect(tester.widget<Text>(count).style?.color, ink);
+      expect(tester.widget<Icon>(find.descendant(of: bar, matching: find.byIcon(MdiIcons.clipboardCheckOutline))).color, ink);
       await _unmount(tester);
     });
   });

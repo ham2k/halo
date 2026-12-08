@@ -18,27 +18,34 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:halo_widgets/halo_widgets.dart' show HaloTokens;
 
 /// The colours the panel uses for a rating or an index level, in a single
 /// place because three surfaces have to agree: the band grid's cells, the Kp
 /// bars, and the headline numbers' own accents. A green bar over a cell
 /// called "Poor" is the failure this prevents.
 ///
-/// Fixed values rather than `ColorScheme` roles, and the same in both
-/// brightnesses. There is no green/amber/red in the scheme to take, and these
-/// have to keep their MEANING rather than invert with the theme — an operator
-/// reads "red" as a warning at midnight too. Mid-tones, so each stays legible
-/// on the light surface (#FDFCFF) and the dark one (#191C1E) alike.
+/// The theme's `solar.*` tokens, which are status steps rather than
+/// `ColorScheme` roles: there is no green/amber/red in the scheme to take, and
+/// these have to keep their MEANING rather than invert with the mode — an
+/// operator reads "red" as a warning at midnight too. Mid-tones, so each stays
+/// legible on the light surface and the dark one alike.
 class SolarPalette {
-  static const Color good = Color(0xFF2E9E4F);
-  static const Color fair = Color(0xFFC08316);
-  static const Color poor = Color(0xFFD04A34);
+  final Color good, fair, poor;
 
   /// Beyond poor: a severe geomagnetic storm, which the K scale reaches and
   /// the band ratings do not. Violet rather than a darker red, matching the
   /// SOLAR command's own 🟣 (`extensions/shared/spaceWeather.ts`) — the two
   /// must not disagree about what a K of 8 looks like.
-  static const Color severe = Color(0xFF8B5CC7);
+  final Color severe;
+
+  SolarPalette(HaloTokens tokens) : good = tokens['solar.good'], fair = tokens['solar.fair'], poor = tokens['solar.poor'], severe = tokens['solar.severe'];
+
+  @override
+  bool operator ==(Object other) => other is SolarPalette && other.good == good && other.fair == fair && other.poor == poor && other.severe == severe;
+
+  @override
+  int get hashCode => Object.hash(good, fair, poor, severe);
 }
 
 /// The colour for a Kp or K reading, on the same thresholds
@@ -46,22 +53,22 @@ class SolarPalette {
 /// rather than shared because that table lives in the extension runtime and
 /// cannot be reached from Dart — a threshold changed there has to be changed
 /// here too, or a command and a panel describe the same storm differently.
-Color solarKColor(double k) {
-  if (k <= 3) return SolarPalette.good;
-  if (k < 5) return SolarPalette.fair;
-  if (k < 7) return SolarPalette.poor;
-  return SolarPalette.severe;
+Color solarKColor(SolarPalette palette, double k) {
+  if (k <= 3) return palette.good;
+  if (k < 5) return palette.fair;
+  if (k < 7) return palette.poor;
+  return palette.severe;
 }
 
 /// The colour for an A index, likewise ported from `emojiForAIndex`. Its
 /// 🟤 band (50–99) folds into [SolarPalette.poor] here: brown reads as a
 /// muted colour rather than a worse one at chip size, so the scale would go
 /// backwards on screen where it does not in emoji.
-Color solarAColor(int a) {
-  if (a < 20) return SolarPalette.good;
-  if (a < 30) return SolarPalette.fair;
-  if (a < 100) return SolarPalette.poor;
-  return SolarPalette.severe;
+Color solarAColor(SolarPalette palette, int a) {
+  if (a < 20) return palette.good;
+  if (a < 30) return palette.fair;
+  if (a < 100) return palette.poor;
+  return palette.severe;
 }
 
 /// The colour for a solar flux index, from `emojiForSFI`. Its scale runs the
@@ -69,10 +76,10 @@ Color solarAColor(int a) {
 /// no equivalent here, so it folds up into [SolarPalette.good] rather than
 /// down: 150 is a good day on the air, and a colour saying otherwise would
 /// contradict the band grid beside it.
-Color solarFluxColor(int sfi) {
-  if (sfi < 100) return SolarPalette.poor;
-  if (sfi < 150) return SolarPalette.fair;
-  return SolarPalette.good;
+Color solarFluxColor(SolarPalette palette, int sfi) {
+  if (sfi < 100) return palette.poor;
+  if (sfi < 150) return palette.fair;
+  return palette.good;
 }
 
 /// Vertical breathing room, so the highest point is not clipped by the top
@@ -364,6 +371,9 @@ class SolarLineChartPainter extends CustomPainter {
 
 class SolarKpChartPainter extends CustomPainter {
   final List<double> values;
+
+  /// What each bar's reading is coloured from.
+  final SolarPalette palette;
   final Color storm;
 
   /// The bar the pointer is over, or null. See [SolarLineChartPainter.hovered].
@@ -384,6 +394,7 @@ class SolarKpChartPainter extends CustomPainter {
 
   const SolarKpChartPainter({
     required this.values,
+    required this.palette,
     required this.storm,
     required this.highlight,
     required this.labelStyle,
@@ -407,7 +418,7 @@ class SolarKpChartPainter extends CustomPainter {
 
     for (final (index, rect) in solarBars(values, size).indexed) {
       final bar = RRect.fromRectAndCorners(rect, topLeft: const Radius.circular(1.5), topRight: const Radius.circular(1.5));
-      canvas.drawRRect(bar, Paint()..color = solarKColor(values[index]));
+      canvas.drawRRect(bar, Paint()..color = solarKColor(palette, values[index]));
       // Outlined rather than recoloured: every bar's colour already MEANS
       // something here, and a hover that changed one would be saying the
       // period got quieter or stormier under the cursor.
@@ -437,6 +448,7 @@ class SolarKpChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(SolarKpChartPainter old) =>
       !listEquals(old.values, values) ||
+      old.palette != palette ||
       old.storm != storm ||
       old.highlight != highlight ||
       old.hovered != hovered ||

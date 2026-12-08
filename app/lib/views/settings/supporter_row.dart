@@ -84,9 +84,9 @@ class _SupporterFooterState extends State<SupporterFooter> {
             // The notice card's paper faded well into the surface: warm enough
             // to set the row apart, too faint to read as a notice, and fainter
             // at night, where the same share of yellow turns olive.
-            color: Color.lerp(theme.colorScheme.surface, HaLoColors.of(context).notice, theme.brightness == Brightness.light ? 0.28 : 0.1),
+            color: HaloTokens.fromTheme(theme)['supporter.background'],
             // Brown, to go with the paper; the same in both themes, as the paper is.
-            border: const Border(top: BorderSide(color: Color(0xFFB07B4B))),
+            border: Border(top: BorderSide(color: HaloTokens.fromTheme(theme)['supporter.border'])),
             boxShadow: [if (!_folded) BoxShadow(color: theme.colorScheme.shadow.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, -2))],
           ),
           child: ClipRect(

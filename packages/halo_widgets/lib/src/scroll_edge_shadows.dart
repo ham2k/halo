@@ -8,6 +8,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'theme_tokens.dart';
+
 class ScrollEdgeShadows extends StatefulWidget {
   /// A vertical scroll view; the shadows follow the nearest one below.
   final Widget child;
@@ -40,6 +42,7 @@ class _ScrollEdgeShadowsState extends State<ScrollEdgeShadows> {
   }
 
   Widget _shadow({required bool visible, required Alignment from}) {
+    final shadow = HaloTokens.of(context)['scroll.shadow'];
     return IgnorePointer(
       child: AnimatedOpacity(
         opacity: visible ? 1 : 0,
@@ -47,7 +50,7 @@ class _ScrollEdgeShadowsState extends State<ScrollEdgeShadows> {
         child: Container(
           height: ScrollEdgeShadows._height,
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: from, end: -from, colors: [Colors.black.withValues(alpha: 0.22), Colors.black.withValues(alpha: 0)]),
+            gradient: LinearGradient(begin: from, end: -from, colors: [shadow, shadow.withValues(alpha: 0)]),
           ),
         ),
       ),

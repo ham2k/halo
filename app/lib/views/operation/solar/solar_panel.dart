@@ -847,6 +847,7 @@ class _SolarReadoutState extends State<_SolarReadout> {
                                 ),
                                 painterFor: (hovered, labels) => SolarKpChartPainter(
                                   values: [for (final point in kp) point.value],
+                                  palette: SolarPalette(HaloTokens.of(context)),
                                   storm: scheme.outlineVariant,
                                   highlight: scheme.onSurface,
                                   labelStyle: _chartLabelStyle(context),
@@ -901,6 +902,7 @@ class _SolarReadoutState extends State<_SolarReadout> {
   /// narrow was never going to fit.
   Widget _numbers(BuildContext context, double size, {required bool showPairs}) {
     final theme = Theme.of(context);
+    final palette = SolarPalette(HaloTokens.fromTheme(theme));
     final sfi = reading.solarFlux;
     final style = theme.textTheme.displaySmall?.copyWith(
       fontSize: size,
@@ -918,7 +920,7 @@ class _SolarReadoutState extends State<_SolarReadout> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(MdiIcons.whiteBalanceSunny, size: size * 0.80, color: sfi == null ? theme.colorScheme.onSurfaceVariant : solarFluxColor(sfi)),
+          Icon(MdiIcons.whiteBalanceSunny, size: size * 0.80, color: sfi == null ? theme.colorScheme.onSurfaceVariant : solarFluxColor(palette, sfi)),
           SizedBox(width: Space.sm),
           Text('SFI ${sfi ?? '—'}', style: style),
           if (showPairs) ...[
@@ -934,8 +936,8 @@ class _SolarReadoutState extends State<_SolarReadout> {
             ]),
             SizedBox(width: Space.lg),
             _pair(context, size, [
-              if (reading.aIndex case final a?) (label: context.t.operation.layout.panels.solarAIndex, value: '$a', color: solarAColor(a)),
-              if (reading.kIndex case final k?) (label: context.t.operation.layout.panels.solarKIndex, value: '$k', color: solarKColor(k.toDouble())),
+              if (reading.aIndex case final a?) (label: context.t.operation.layout.panels.solarAIndex, value: '$a', color: solarAColor(palette, a)),
+              if (reading.kIndex case final k?) (label: context.t.operation.layout.panels.solarKIndex, value: '$k', color: solarKColor(palette, k.toDouble())),
             ]),
           ],
         ],
@@ -1218,10 +1220,11 @@ class _BandGrid extends StatelessWidget {
   Widget _cell(BuildContext context, BandRating rating) {
     final theme = Theme.of(context);
     final t = context.t.operation.layout.panels;
+    final palette = SolarPalette(HaloTokens.fromTheme(theme));
     final (color, label) = switch (rating) {
-      BandRating.good => (SolarPalette.good, t.solarBandGood),
-      BandRating.fair => (SolarPalette.fair, t.solarBandFair),
-      BandRating.poor => (SolarPalette.poor, t.solarBandPoor),
+      BandRating.good => (palette.good, t.solarBandGood),
+      BandRating.fair => (palette.fair, t.solarBandFair),
+      BandRating.poor => (palette.poor, t.solarBandPoor),
       // A dash, not an empty cell: a blank row reads as a layout fault, where
       // this reads as the feed not having said.
       BandRating.unknown => (theme.colorScheme.outline, '—'),

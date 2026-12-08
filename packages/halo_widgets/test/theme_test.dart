@@ -858,22 +858,23 @@ void main() {
       // A share of red that reads on a light fill barely lifts a dark one.
       for (final (brightness, share) in [(Brightness.light, 0.10), (Brightness.dark, 0.20)]) {
         final theme = buildHaLoTheme(brightness);
-        final error = theme.colorScheme.error;
+        // The wash is a token, and a token's opacity is a whole step of 255.
+        final wash = theme.colorScheme.error.withAlpha((share * 255).round());
 
         // Unfilled, the field shows the surface; the tint goes over that.
         final (_, plain) = await decorate(tester, theme, (context) => poloFieldDecoration(context, 'Exch'));
         expect(plain.filled, isTrue, reason: '$brightness');
-        expect(plain.fillColor, Color.alphaBlend(error.withValues(alpha: share), theme.colorScheme.surface), reason: '$brightness');
+        expect(plain.fillColor, Color.alphaBlend(wash, theme.colorScheme.surface), reason: '$brightness');
 
         // Filled, as the logging panel's fields are: the tint goes over that fill.
         const fill = Color(0xFF336699);
         final (_, filled) = await decorate(tester, theme, (context) => const InputDecoration(filled: true, fillColor: fill));
-        expect(filled.fillColor, Color.alphaBlend(error.withValues(alpha: share), fill), reason: '$brightness');
+        expect(filled.fillColor, Color.alphaBlend(wash, fill), reason: '$brightness');
 
         // Filled by the theme around it, as the panel does it.
         final themed = theme.copyWith(inputDecorationTheme: theme.inputDecorationTheme.copyWith(filled: true, fillColor: fill));
         final (_, fromTheme) = await decorate(tester, themed, (context) => const InputDecoration());
-        expect(fromTheme.fillColor, Color.alphaBlend(error.withValues(alpha: share), fill), reason: '$brightness');
+        expect(fromTheme.fillColor, Color.alphaBlend(wash, fill), reason: '$brightness');
       }
     });
   });

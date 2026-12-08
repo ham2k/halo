@@ -6,6 +6,8 @@
 // reflects the switch, lists what is paired, and that the destructive action
 // asks first.
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -13,6 +15,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/peer/peer_beacon_types.dart';
 import 'package:ham2k_logger/services/peer/peer_service.dart';
 import 'package:ham2k_logger/views/peers_panel.dart';
 
@@ -37,10 +40,11 @@ void main() {
   /// StreamBuilder over a live drift query, which keeps the tree scheduling
   /// frames — pumpAndSettle waits out its full 10-minute budget and then
   /// fails, naming whatever test happened to be running.
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {ThemeData? theme}) async {
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
+          theme: theme,
           home: Scaffold(body: PeersPanel(services: services)),
         ),
       ),
@@ -171,6 +175,61 @@ void main() {
 
     expect(find.text(t.settings.peers.bleProblem(error: 'Bluetooth is turned off')), findsOneWidget);
     await unmount(tester);
+  });
+
+  testWidgets('a device whose hello is still unanswered wears the pending dot', (tester) async {
+    // `pending` is `tertiary` in the built-in theme, as `self` and the logging
+    // area's accent are, and `connected` is `positive`: a dot on any of
+    // those, or the two tokens swapped, passes on the built-in colors.
+    const pending = Color(0xFF7A1FA2), connected = Color(0xFF1FA27A);
+    final lan = FakeLan();
+    PeerService? peer;
+    try {
+      // Built in real time, not only started there: constructed in the test's
+      // fake-time zone, the service never comes up.
+      await tester.runAsync(() async {
+        final started = peer = PeerService(
+          db: db,
+          outbox: PeerOutbox(db),
+          operations: OperationsRepository(db),
+          qsos: QsosRepository(db),
+          localDeviceId: 'device-a',
+          localDeviceName: 'Laptop',
+          beaconPort: fakeBeaconPort,
+          network: lan.host().network,
+        );
+        services = HaLoServices(db, settings, extensions: ExtensionServiceWithFakeHost()..settings = settings, peerService: started);
+        await settings.setExperimentEnabled('p2p', true);
+        await settings.setPeerSyncEnabled(true);
+        services.openOperationContext('op-1');
+        await waitFor('sharing to start', () => started.running);
+        // A far end that takes the link and says nothing: the session stays
+        // where every session starts.
+        final silent = lan.host();
+        final server = await silent.network.bindLinkServer();
+        final beacon = PeerBeacon(deviceId: 'device-b', deviceName: 'Phone', port: server.port);
+        lan.sendRaw(utf8.encode(jsonEncode(beacon.toJson())), port: fakeBeaconPort, from: silent.address);
+        await waitFor('the dial', () => started.peers['device-b']?.session?.state == PeerSessionState.handshaking);
+      });
+      await pump(tester, theme: haloThemeWith({'pending': pending.toARGB32(), 'connected': connected.toARGB32()}));
+
+      final dot = find.descendant(
+        of: find.widgetWithText(ListTile, 'Phone'),
+        matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).shape == BoxShape.circle),
+      );
+      expect((tester.widget<Container>(dot).decoration! as BoxDecoration).color, pending);
+    } finally {
+      // Whether or not it passes, and whether or not the unmount does: left
+      // running, the service's beacons and retries outlive the test.
+      try {
+        await unmount(tester);
+      } finally {
+        await tester.runAsync(() async {
+          await peer?.setEnabled(false);
+          peer?.dispose();
+        });
+      }
+    }
   });
 
   group('the nearby group', () {

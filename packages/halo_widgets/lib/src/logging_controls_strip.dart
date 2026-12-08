@@ -152,7 +152,7 @@ extension _ControlStrip on _LoggingControlsState {
       if (so2r != null && !_so2rStripKeys.contains(descriptor.key)) continue;
       switch (descriptor.key) {
         case 'time':
-          specs.add(timeControlSpec(_time));
+          specs.add(timeControlSpec(_time, theme));
         case 'radio':
           specs.add(
             radioControlSpec(

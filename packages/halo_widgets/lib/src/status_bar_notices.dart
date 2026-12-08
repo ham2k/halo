@@ -293,7 +293,7 @@ MarkdownStyleSheet _noticeMarkdownStyle(MarkdownStyleSheet base, ThemeData theme
     // fontSize or fontWeight here would override the heading or bold run the
     // link sits inside. No underline either, since without an `onTapLink`
     // these links do nothing; [StatusBarActionData]s are the actionable part.
-    a: TextStyle(color: Colors.blue.shade900),
+    a: TextStyle(color: HaloTokens.fromTheme(theme)['notice.link']),
     code: body?.copyWith(backgroundColor: faint, fontFamily: 'monospace', fontSize: theme.textTheme.bodyMedium!.fontSize! * 0.85),
     h1: theme.textTheme.headlineSmall?.copyWith(color: onNotice),
     h2: theme.textTheme.titleLarge?.copyWith(color: onNotice),

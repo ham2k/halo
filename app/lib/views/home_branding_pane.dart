@@ -52,9 +52,7 @@ class BrandingPane extends StatelessWidget {
         // 0.7 it stops being a background and becomes a tint nobody can tell
         // from a flat fill. Heavier in dark mode, where the text is light and
         // a bright photo is what would swallow it.
-        Positioned.fill(
-          child: ColoredBox(color: theme.colorScheme.surface.withValues(alpha: theme.brightness == Brightness.dark ? 0.62 : 0.55)),
-        ),
+        Positioned.fill(child: ColoredBox(color: HaloTokens.fromTheme(theme)['home.branding.veil'])),
         _brandingContent(context, theme),
       ],
     );
@@ -91,7 +89,7 @@ class BrandingPane extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 fontSize: (theme.textTheme.headlineSmall?.fontSize ?? 24) * 1.56,
               ),
-              color: Colors.grey.shade900,
+              color: HaloTokens.fromTheme(theme)['home.branding.name'],
             ),
             // Edition badge below the name, centered, a bit smaller (Regular has
             // none). Pinned by WIDTH, so the badge spans the same measure under

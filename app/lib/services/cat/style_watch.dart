@@ -5,7 +5,6 @@
 // area), one per set.
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show Color;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart' show MdiIcons;
 
@@ -28,10 +27,6 @@ class StyleWatch {
   final CatService cat;
   final FyiService fyi;
   final SettingsService settings;
-
-  /// The pills': the alert's white reads on both, on either theme.
-  static const runColor = Color(0xFF4F8559);
-  static const spColor = Color(0xFF7787A3);
 
   late final Listenable _changes = Listenable.merge([cat.styleChanges, settings]);
 
@@ -58,7 +53,7 @@ class StyleWatch {
           priority: FyiPriority.high,
           icon: run ? MdiIcons.run : MdiIcons.magnify,
           text: run ? t.fyi.run : t.fyi.sp,
-          backgroundColor: run ? runColor : spColor,
+          pill: run ? FyiPill.run : FyiPill.sp,
           radio: radio,
           dismissible: false,
           onTap: () => cat.toggleStyle(radio),

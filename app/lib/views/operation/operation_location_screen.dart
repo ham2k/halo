@@ -340,7 +340,7 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
                 // location wears (`gpsDotColor`).
                 leading: CircleAvatar(
                   backgroundColor: gpsDotColor,
-                  child: Icon(gpsPillIcon, color: Colors.white),
+                  child: Icon(gpsPillIcon, color: HaloTokens.of(context)['location.onPin']),
                 ),
                 // A fix served on a peer's behalf is named as such — calling the
                 // phone's position "Device GPS" would tell the operator this
@@ -361,7 +361,7 @@ class _OperationLocationScreenState extends State<OperationLocationScreen> {
                 SwitchListTile(
                   secondary: CircleAvatar(
                     backgroundColor: gpsDotColor,
-                    child: Icon(gpsFollowIcon, color: Colors.white),
+                    child: Icon(gpsFollowIcon, color: HaloTokens.of(context)['location.onPin']),
                   ),
                   title: Text(t.liveGps),
                   subtitle: Text(fixData == null ? gpsSubtitle : t.liveGpsNow(grid: locationToGrid6(fixData['lat'] as double, fixData['lon'] as double))),

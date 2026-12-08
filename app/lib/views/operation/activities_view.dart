@@ -365,7 +365,7 @@ class OperationSheetState extends State<OperationSheet>
     final refOption = (leading: activityRefIcon(_controls, ref['type'] as String?, code: refCodeOf(ref)), title: _refLabel(ref), subtitle: mono(refGrid));
     Widget gpsLeading(IconData icon) => CircleAvatar(
       backgroundColor: gpsDotColor,
-      child: Icon(icon, color: Colors.white),
+      child: Icon(icon, color: HaloTokens.of(context)['location.onPin']),
     );
     String square(GridLocation at) => locationToGrid6(at.latitude, at.longitude);
     // Live is offered beside a GPS location only, with a fix to follow:

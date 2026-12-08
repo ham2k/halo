@@ -24,6 +24,7 @@ import 'package:flutter/widgets.dart';
 
 import 'icon_codepoints.g.dart';
 import 'mdi_icons.g.dart';
+import 'theme_tokens.dart';
 
 /// Resolves an extension-provided icon name string to an [IconData].
 /// A bare name (e.g. `'pine-tree'`) looks up Material Design Icons; a
@@ -77,10 +78,6 @@ final _extensionColorPattern = RegExp(r'^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$');
 /// value, so an extension typo just means no accent rather than a crash.
 Color? resolveExtensionColor(String? hex) => hex == null || hex.length != 7 ? null : parseExtensionColor(hex);
 
-/// The tile colour for an extension whose manifest names no accent — the same
-/// neutral the catalog site falls back to (`web/components/ui.tsx`).
-const kExtensionAccentFallback = Color(0xFF52525B);
-
 /// How wide an extension's icon tile is where nothing says otherwise: a
 /// ListTile leading box, which is what almost every one of them sits in.
 const kExtensionIconTileSize = 40.0;
@@ -106,7 +103,7 @@ class ExtensionIconTile extends StatelessWidget {
   final String? icon;
 
   /// The manifest's `accentColor` as `'#RRGGBB'`; anything else, including
-  /// nothing, draws [kExtensionAccentFallback] rather than no tile — an
+  /// nothing, draws the theme's `extension.accent` rather than no tile — an
   /// extension without an accent is still an extension, and a bare glyph in a
   /// column of tiles reads as a row that failed to load.
   final String? accentColor;
@@ -146,7 +143,10 @@ class ExtensionIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = resolveExtensionColor(accentColor) ?? kExtensionAccentFallback;
+    // `extension.accent` is the neutral the catalog site falls back to
+    // (`web/components/ui.tsx`) for a manifest that names no accent.
+    final tokens = HaloTokens.of(context);
+    final accent = resolveExtensionColor(accentColor) ?? tokens['extension.accent'];
     final tile = Container(
       width: size,
       height: size,
@@ -157,9 +157,9 @@ class ExtensionIconTile extends StatelessWidget {
       child: Icon(
         resolveIconName(icon, fallback: fallbackIcon),
         size: size * 0.6,
-        // White reads on every accent the vocabulary allows; the glyph on its
-        // own has nothing behind it, so it wears the accent itself.
-        color: filled ? const Color(0xFFFFFFFF) : accent,
+        // One ink reads on every accent the vocabulary allows; the glyph on
+        // its own has nothing behind it, so it wears the accent itself.
+        color: filled ? tokens['extension.onAccent'] : accent,
       ),
     );
     // The whole tile, not the glyph: fading a white glyph against a solid

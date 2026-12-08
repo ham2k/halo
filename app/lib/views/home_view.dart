@@ -1192,7 +1192,7 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver, RouteA
                       decoration: BoxDecoration(
                         color: HaloTokens.of(context)['button.action'],
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 6, offset: const Offset(0, 3))],
+                        boxShadow: [BoxShadow(color: HaloTokens.of(context)['button.action.shadow'], blurRadius: 6, offset: const Offset(0, 3))],
                       ),
                       // A node of its own. An InkWell is no semantics
                       // boundary, so without this its tap merges into the

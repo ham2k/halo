@@ -649,7 +649,11 @@ void main() {
     expect(x(viewOptions).dx, lessThan(x(plus).dx));
     expect(x(plus).dx, lessThan(x(discard).dx));
     expect(x(discard).dx, lessThan(x(save).dx));
-    expect(tester.widget<FilledButton>(save).style?.backgroundColor?.resolve({}), fabAccentColor, reason: "filled as the setup sheet's OK is");
+    expect(
+      tester.widget<FilledButton>(save).style?.backgroundColor?.resolve({}),
+      HaloTokens.light['button.action'],
+      reason: "filled as the setup sheet's OK is",
+    );
     final saveAt = x(save);
 
     // Under the Add a Panel sheet the header takes no taps: the sheet's copy

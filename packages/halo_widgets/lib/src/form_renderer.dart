@@ -54,7 +54,7 @@ typedef FormOpenPanel = void Function(String panelKey);
 Color? _toneColor(Map<String, dynamic> el, ThemeData theme) => switch (el['tone']) {
   'connected' => connectedGreen(theme),
   'error' => theme.colorScheme.error,
-  final tone => Tone.values.asNameMap()[tone]?.color(onDarkerFill: theme.brightness == Brightness.dark),
+  final tone => Tone.values.asNameMap()[tone]?.color(HaloTokens.fromTheme(theme)),
 };
 
 /// Where a form's section folds outlast the form: the host keeps, per

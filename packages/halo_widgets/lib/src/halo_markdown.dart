@@ -129,7 +129,7 @@ MarkdownStyleSheet _houseStyleSheet(ThemeData theme) {
   final body = text.bodyMedium!;
   final card = theme.cardTheme.color ?? theme.cardColor;
   return MarkdownStyleSheet(
-    a: const TextStyle(color: Colors.blue),
+    a: TextStyle(color: HaloTokens.fromTheme(theme)['link']),
     p: body,
     pPadding: EdgeInsets.zero,
     // The bundled mono face: the generic `monospace` names no font the app

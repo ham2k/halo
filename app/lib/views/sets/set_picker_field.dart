@@ -120,7 +120,7 @@ class _SetPickerFieldState extends State<SetPickerField> with WidgetsBindingObse
     final category = widget.category;
     final tree = category.tree;
     final name = category.sets.where((set) => set.id == widget.value).firstOrNull?.name ?? '?';
-    final iconColor = theme.brightness == Brightness.dark ? Colors.white70 : Colors.grey.shade700;
+    final iconColor = theme.colorScheme.onSurfaceVariant;
     return Actions(
       actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _open())},
       child: Semantics(

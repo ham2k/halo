@@ -36,7 +36,7 @@ Future<HaLoServices> _services() async {
   return (await makeHaLoServices()).services;
 }
 
-Future<void> _pumpHome(WidgetTester tester, HaLoServices services, {required Size size}) async {
+Future<void> _pumpHome(WidgetTester tester, HaLoServices services, {required Size size, ThemeData? theme}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -46,6 +46,7 @@ Future<void> _pumpHome(WidgetTester tester, HaLoServices services, {required Siz
   await tester.pumpWidget(
     TranslationProvider(
       child: MaterialApp(
+        theme: theme,
         home: HomeRailShell(
           services: services,
           routes: HomeView(services: services),
@@ -109,6 +110,24 @@ void main() {
       lessThan(tester.getSize(find.byType(HomeView)).width * 0.9),
       reason: 'the branding column takes the right third; a list spanning the window means the default lost a pane',
     );
+    await _endOfTest(tester);
+  });
+
+  testWidgets('the operations list paints its ground from the list token', (tester) async {
+    // `list.background` is `surfaceDim` in the built-in theme, as
+    // `sheet.background` is: a list on that token, or on the role, passes on
+    // the built-in colors.
+    const ground = Color(0xFF7A1FA2);
+    final services = await _services();
+    await services.operations.create(stationCall: 'K1ABC');
+    await _pumpHome(tester, services, size: const Size(1200, 800), theme: haloThemeWith({'list.background': ground.toARGB32()}));
+
+    expect(
+      find.descendant(of: find.byType(OperationListPanel), matching: find.byType(ListView)),
+      findsOneWidget,
+      reason: 'the list is up, not its placeholder',
+    );
+    expect(find.descendant(of: find.byType(OperationListPanel), matching: find.byWidgetPredicate((w) => w is ColoredBox && w.color == ground)), findsOneWidget);
     await _endOfTest(tester);
   });
 

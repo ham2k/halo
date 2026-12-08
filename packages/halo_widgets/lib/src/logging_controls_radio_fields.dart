@@ -23,35 +23,10 @@ part of 'logging_controls_radio.dart';
 /// the theme.
 Color? radioStatusColor(ThemeData theme, {required bool hasConfiguredRadio, required bool connected, required bool selected}) {
   if (!hasConfiguredRadio) return null;
-  final dark = theme.brightness == Brightness.dark;
-  if (dark != selected) {
-    // light+selected or dark+unselected: sitting on the darker fill —
-    // needs a light pastel pair.
-    return connected ? const Color(0xFF81C784) : const Color(0xFFFF8A80);
-  }
-  if (dark) {
-    // dark+selected: sitting on dark mode's new-QSO accent
-    // (#D9904C), a LIGHT amber — so this branch needs a dark pair, like
-    // light+unselected below, not the light pastels above. Notably neither
-    // `colorScheme.error` (dark mode's is a pale #F79797: 1.23:1 on that
-    // amber, and it simply vanishes) nor the shared [positiveGreen], which
-    // is tuned for its own dark fills and lands at 1.97:1 here.
-    //
-    // The amber is not the only fill this cell paints on: editing a logged
-    // QSO puts the edit accent (#5B9EDE) here, where the same
-    // pair reads 2.96:1 and 3.00:1 — at the threshold rather than above it.
-    // Retuning that accent is what would push it under.
-    //
-    // Both are FULLY SATURATED at the darkness the amber forces, rather
-    // than the muddier tones a burgundy/forest pair would use: 3:1 caps
-    // luminance at 0.083 on this fill, and spending all of that on one
-    // channel is what keeps them reading as red and green rather than as
-    // two dark browns. 3.2:1 both.
-    return connected ? const Color(0xFF005A00) : const Color(0xFFA00000);
-  }
-  // light+unselected: the chip is a fairly bright tan — needs a
-  // properly dark pair to clear 3:1.
-  return connected ? const Color(0xFF1B5E20) : const Color(0xFFB71C1C);
+  // The selected cell is an accent fill, and the `.onAccent` half of each tone
+  // is the one tuned to clear 3:1 there: `colorScheme.error` does not (dark
+  // mode's pale red is 1.23:1 on the new-QSO amber and simply vanishes).
+  return (connected ? Tone.good : Tone.bad).color(HaloTokens.fromTheme(theme), onAccent: selected);
 }
 
 /// The Radio control's expanded row: Band, Frequency, Mode, and the Station
@@ -95,7 +70,7 @@ class RadioControlFields extends StatelessWidget {
   /// that same fill. Dimmed further while editing a logged QSO, when the
   /// button is disabled.
   Color _stationConfigIconColor({required bool editing}) {
-    final status = model.statusColor(theme, selected: true) ?? Color.lerp(LoggingColors.fromTheme(theme).accent, Colors.white, 0.4)!;
+    final status = model.statusColor(theme, selected: true) ?? towardWhite(LoggingColors.fromTheme(theme).accent, 0.4);
     return editing ? status.withValues(alpha: 0.38) : status;
   }
 

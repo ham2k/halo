@@ -56,7 +56,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   }
 
-  Future<DockHost> pumpWide(WidgetTester tester, HaLoServices services) async {
+  Future<DockHost> pumpWide(WidgetTester tester, HaLoServices services, {ThemeData? theme}) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -64,6 +64,7 @@ void main() {
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
+          theme: theme,
           home: OperationView(services: services, operationUuid: operation.uuid),
         ),
       ),
@@ -142,6 +143,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.viewLayouts.layouts.map((l) => l.id), [ViewLayouts.defaultId]);
     expect(host.dockSpec!.collectModules(), ['logging', '$clockPanelId#1']);
+    await unmount(tester);
+  });
+
+  testWidgets('the sheet marks the layout on screen, and no other, from the selected-row token', (tester) async {
+    // `list.rowSelected` is `secondaryPale` in the built-in theme, as the
+    // logging area's editing ground and Material's secondary container are: a
+    // row on either of those passes on the built-in colors.
+    const selected = Color(0xFF7A1FA2);
+    final services = await servicesWith(tester);
+    final host = await pumpWide(tester, services, theme: haloThemeWith({'list.rowSelected': selected.toARGB32()}));
+    await host.duplicateLayout(ViewLayouts.defaultId, 'Contest');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(LayoutSwitcherButton));
+    await tester.pumpAndSettle();
+
+    final layouts = host.viewLayouts;
+    expect(layouts.layouts, hasLength(2));
+    for (final layout in layouts.layouts) {
+      final name = host.layoutName(layout);
+      expect(tester.widget<ListTile>(find.widgetWithText(ListTile, name)).tileColor == selected, layout.id == layouts.active, reason: name);
+    }
     await unmount(tester);
   });
 

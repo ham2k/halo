@@ -87,7 +87,7 @@ Future<(HaLoServices, _Extensions)> makeServices(Map<String, dynamic>? account, 
   return (HaLoServices(db, settings, extensions: extensions, push: push), extensions);
 }
 
-Future<void> openSyncPanel(WidgetTester tester, HaLoServices services) async {
+Future<void> openSyncPanel(WidgetTester tester, HaLoServices services, {ThemeData? theme}) async {
   tester.view.physicalSize = const Size(1000, 1400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -95,7 +95,10 @@ Future<void> openSyncPanel(WidgetTester tester, HaLoServices services) async {
 
   await tester.pumpWidget(
     TranslationProvider(
-      child: MaterialApp(home: SettingsView(services: services)),
+      child: MaterialApp(
+        theme: theme,
+        home: SettingsView(services: services),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -375,5 +378,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(extensions.emailsSet, ['mine@example.com']);
+  });
+
+  testWidgets('the banner for an account still to be combined or replaced paints from the caution tokens', (tester) async {
+    // In the built-in theme the caution pair is also the logging area's
+    // composing ground and ink, and Material's tertiary container pair: a
+    // banner reading either of those passes on the built-in colors.
+    final (services, _) = await makeServices({'uuid': 'acct-1', 'email': 'me@example.com'});
+    await services.settings.setSyncState({'pendingAccountUUID': 'acct-2'});
+    const ground = Color(0xFF7A1FA2), ink = Color(0xFF1FA27A);
+    await openSyncPanel(tester, services, theme: haloThemeWith({'caution.background': ground.toARGB32(), 'caution.text': ink.toARGB32()}));
+
+    final title = find.text(t.settings.syncPanel.pendingBannerTitle);
+    final banner = find.ancestor(of: title, matching: find.byWidgetPredicate((w) => w is Card && w.color == ground));
+    expect(banner, findsOneWidget);
+    expect(tester.widget<Icon>(find.descendant(of: banner, matching: find.byIcon(MdiIcons.cloudQuestion))).color, ink);
+    expect(tester.widget<Text>(title).style?.color, ink);
+    expect(tester.widget<Text>(find.text(t.settings.syncPanel.pendingBannerBody)).style?.color, ink);
   });
 }

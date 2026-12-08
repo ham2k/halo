@@ -496,7 +496,7 @@ class _StatusBarFooterState extends State<StatusBarFooter> {
                               duration: const Duration(milliseconds: 200),
                               curve: Curves.fastOutSlowIn,
                               alignment: Alignment.bottomCenter,
-                              child: expanded ? _buildExpanded(context, foregroundColor) : _buildCollapsed(context, foregroundColor, backgroundColor),
+                              child: expanded ? _buildExpanded(context, foregroundColor) : _buildCollapsed(context, foregroundColor),
                             ),
                           ),
                         ),
@@ -509,7 +509,7 @@ class _StatusBarFooterState extends State<StatusBarFooter> {
     );
   }
 
-  Widget _buildCollapsed(BuildContext context, Color foregroundColor, Color backgroundColor) {
+  Widget _buildCollapsed(BuildContext context, Color foregroundColor) {
     final theme = Theme.of(context);
     final messageStyle = theme.textTheme.bodySmall?.copyWith(color: foregroundColor);
     final last = widget.items.isNotEmpty ? widget.items.last : null;
@@ -647,7 +647,7 @@ class _StatusBarFooterState extends State<StatusBarFooter> {
             if (widget.perma.isNotEmpty) ...[
               const SizedBox(width: Space.sm),
               Center(
-                child: _PermaIcons(perma: widget.perma, color: foregroundColor, background: backgroundColor),
+                child: _PermaIcons(perma: widget.perma, color: foregroundColor),
               ),
             ],
           ],
@@ -734,10 +734,7 @@ class _PermaIcons extends StatefulWidget {
   final List<StatusBarPerma> perma;
   final Color color;
 
-  /// The bar's own fill, which the menu is tinted from — see [_menuFill].
-  final Color background;
-
-  const _PermaIcons({required this.perma, required this.color, required this.background});
+  const _PermaIcons({required this.perma, required this.color});
 
   @override
   State<_PermaIcons> createState() => _PermaIconsState();
@@ -748,9 +745,8 @@ class _PermaIconsState extends State<_PermaIcons> {
 
   /// The menu's fill: the bar's own colour lifted a little, so it reads as the
   /// same piece of chrome held up off the band rather than as a surface
-  /// borrowed from the page behind it. Toward white in both brightnesses —
-  /// "lighter" is what raises a surface either way.
-  Color _menuFill(BuildContext context) => Color.lerp(widget.background, Colors.white, 0.10)!;
+  /// borrowed from the page behind it.
+  Color _menuFill(BuildContext context) => HaloTokens.of(context)['statusBar.menu.background'];
 
   /// A muted status's glyph and badge, held back from the bar's own colour
   /// without being lost against it.
@@ -840,7 +836,7 @@ class _PermaIconsState extends State<_PermaIcons> {
               child: Material(
                 color: _menuFill(context),
                 elevation: 3,
-                shadowColor: Colors.black.withValues(alpha: 0.3),
+                shadowColor: HaloTokens.of(context)['dialog.shadow'],
                 borderRadius: BorderRadius.circular(Space.xs),
                 clipBehavior: Clip.antiAlias,
                 child: Column(

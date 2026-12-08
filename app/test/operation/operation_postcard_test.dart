@@ -799,7 +799,7 @@ void main() {
           .boxShadow;
       // The test app is light: a light map on it needs the dark shadow.
       await pumpPanel(tester, await freshSettings(), mapIsFlutter: false);
-      expect(glow()?.single.color, Colors.black.withValues(alpha: 0.35));
+      expect(glow()?.single.color, const Color(0x59000000));
       final settings = await freshSettings();
       await settings.setPostcardMapStyle(MapStyle.darkMatter);
       await pumpPanel(tester, settings, mapIsFlutter: false);

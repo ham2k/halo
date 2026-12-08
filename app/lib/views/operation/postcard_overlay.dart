@@ -57,18 +57,16 @@ class PostcardOverlay extends StatelessWidget {
     this.calloutKey,
   });
 
-  static const _lightBand = Color(0xB3F2F8FA);
-  static const _lightInk = Color(0xFF222222);
-  static const _darkBand = Color(0xB3121A20);
-  static const _darkInk = Color(0xFFEEEEEE);
-
-  static Color bandColor(bool isDark) => isDark ? _darkBand : _lightBand;
-  static Color inkColor(bool isDark) => isDark ? _darkInk : _lightInk;
+  /// The band and its ink follow the MAP's tone ([isDark]), not the app's
+  /// mode: a postcard is the same picture whatever it is viewed in.
+  static Color bandColor(HaloTokens tokens, {required bool isDark}) => isDark ? tokens['postcard.dark.band'] : tokens['postcard.light.band'];
+  static Color inkColor(HaloTokens tokens, {required bool isDark}) => isDark ? tokens['postcard.dark.ink'] : tokens['postcard.light.ink'];
 
   @override
   Widget build(BuildContext context) {
-    final band = bandColor(isDark);
-    final ink = inkColor(isDark);
+    final tokens = HaloTokens.of(context);
+    final band = bandColor(tokens, isDark: isDark);
+    final ink = inkColor(tokens, isDark: isDark);
     final heading = TextStyle(fontFamily: 'RobotoSlab', fontWeight: FontWeight.w900, fontSize: 24, height: 1.2, color: ink);
     final body = TextStyle(fontFamily: 'Roboto', fontSize: 18, height: 1.25, color: ink);
 

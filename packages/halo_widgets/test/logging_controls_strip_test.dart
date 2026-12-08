@@ -9,7 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
-import 'package:halo_widgets/src/logging_controls_time.dart' show TimeControlModel, manualTimeChipColor;
+import 'package:halo_widgets/src/logging_controls_time.dart' show TimeControlModel;
 
 import 'support/logging_controls_harness.dart';
 
@@ -900,7 +900,7 @@ void main() {
         // contact is stamped with the time it is logged.
         expect(pausedChip(tester).label, isA<Text>());
         expect((pausedChip(tester).label as Text).data, '07:08:00z');
-        expect(pausedChip(tester).backgroundColor, manualTimeChipColor);
+        expect(pausedChip(tester).backgroundColor, HaloTokens.light['logging.manualTime']);
 
         // A list is one moment: its calls keep their usual spacing, and the
         // clock moves on once, from the first.

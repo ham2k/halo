@@ -634,7 +634,8 @@ class _Measurer {
 
   _Measurer(this.width);
 
-  static const _type = _Type(Color(0xFF000000));
+  // Measuring never paints, so the ink is any colour at all.
+  static const _type = _Type(Colors.transparent);
 
   _Measured call(PostcardBlock block) => switch (block) {
     final PostcardHeading heading => _heading(heading),
@@ -729,8 +730,9 @@ class PostcardSummaryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final band = PostcardOverlay.bandColor(isDark);
-    final type = _Type(PostcardOverlay.inkColor(isDark));
+    final tokens = HaloTokens.of(context);
+    final band = PostcardOverlay.bandColor(tokens, isDark: isDark);
+    final type = _Type(PostcardOverlay.inkColor(tokens, isDark: isDark));
     return SizedBox.fromSize(
       size: shape.logicalSize,
       child: Stack(

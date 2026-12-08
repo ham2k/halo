@@ -128,11 +128,14 @@ class _Thumbnail extends StatelessWidget {
                   ),
                   if (more > 0)
                     ColoredBox(
-                      color: Colors.black54,
+                      color: HaloTokens.fromTheme(theme)['screenshots.more.background'],
                       child: Center(
                         child: Text(
                           context.t.extensionsPanel.moreScreenshots(count: more),
-                          style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: HaloTokens.fromTheme(theme)['screenshots.more.text'],
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),

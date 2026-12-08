@@ -30,6 +30,7 @@ import 'panel_model.dart';
 import 'secondary_control_row.dart' show SecondaryControlSpec;
 import 'spacing.dart';
 import 'theme.dart';
+import 'theme_tokens.dart';
 import 'wall_clock.dart' show OncePerSecond;
 
 /// What the model reads from the panel's live configuration — re-read on
@@ -1352,21 +1353,22 @@ class SpottingControlFields extends StatelessWidget {
 /// one color sits on two fills, and which of them is the darker flips between
 /// light and dark mode. Every color here clears 3:1 on each fill its branch
 /// paints on — the amber pair, and the blue pair editing a logged QSO swaps
-/// in. No single yellow does on all of them, and the Radio chip's own pairs
-/// fall under 3:1 on some.
+/// in. No single yellow does on all of them.
 Color spotOutcomeColor(ThemeData theme, SpotOutcome outcome, {required bool selected}) => switch (outcome) {
   SpotOutcome.allTook => Tone.good,
   SpotOutcome.someTook => Tone.partial,
   SpotOutcome.noneTook => Tone.bad,
-  // light+selected or dark+unselected are the darker fills.
-}.color(onDarkerFill: (theme.brightness == Brightness.dark) != selected);
+  // A selected chip is an accent fill.
+}.color(HaloTokens.fromTheme(theme), onAccent: selected);
 
 /// The color the Spotting chip's icon and label pulse toward in the last
 /// [SpottingControlModel.respotSoonLead] before an auto-respot: an electric blue on the darker fills, a deep vivid
 /// one on the lighter. Both clear 4.5:1 — it colors text, not just a glyph —
 /// on every fill, the blue ones editing a logged QSO swaps in included.
-Color respotSoonColor(ThemeData theme, {required bool selected}) =>
-    (theme.brightness == Brightness.dark) != selected ? const Color(0xFF7DF9FF) : const Color(0xFF001C99);
+Color respotSoonColor(ThemeData theme, {required bool selected}) {
+  final tokens = HaloTokens.fromTheme(theme);
+  return selected ? tokens['spotting.respotSoon.onAccent'] : tokens['spotting.respotSoon'];
+}
 
 /// The Spotting chip's glyph — the settings dialog's entry reads this too.
 const spottingChipIcon = MdiIcons.handWave;

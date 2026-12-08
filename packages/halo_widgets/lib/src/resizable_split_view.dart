@@ -609,7 +609,7 @@ class _DividerHandleState extends State<_DividerHandle> {
         child: SizedBox(
           width: ResizableSplitView.dividerWidth,
           child: ColoredBox(
-            color: Colors.black.withValues(alpha: ResizableSplitView._platformViewHitWashAlpha),
+            color: HaloTokens.of(context)['chrome.shadow'].withValues(alpha: ResizableSplitView._platformViewHitWashAlpha),
             // The grab line centres in the divider's own height, which is
             // already the visible strip: the app's status-bar overlay holds the
             // on-screen keyboard's height back above everything and consumes

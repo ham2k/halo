@@ -372,29 +372,15 @@ enum Tone {
   partial,
   bad;
 
-  /// As text or a glyph: light pastels on a darker fill ([onDarkerFill] —
-  /// dark mode's surface, or the Spotting chip's darker fills), dark
-  /// saturated tones on a lighter one.
-  Color color({required bool onDarkerFill}) => onDarkerFill
-      ? switch (this) {
-          good => const Color(0xFF81C784),
-          partial => const Color(0xFFFFD54F),
-          bad => const Color(0xFFFF9E9E),
-        }
-      : switch (this) {
-          good => const Color(0xFF005000),
-          partial => const Color(0xFF553F00),
-          bad => const Color(0xFF900000),
-        };
+  /// As text or a glyph, in [tokens]' `tone.*`: on the surface or one of the
+  /// mode's quieter fills, or [onAccent] on an accent fill, which is the
+  /// darker of the two in light mode and the lighter in dark.
+  Color color(HaloTokens tokens, {bool onAccent = false}) => switch (this) {
+    good => onAccent ? tokens['tone.good.onAccent'] : tokens['tone.good'],
+    partial => onAccent ? tokens['tone.partial.onAccent'] : tokens['tone.partial'],
+    bad => onAccent ? tokens['tone.bad.onAccent'] : tokens['tone.bad'],
+  };
 }
-
-/// A vivid cyan-leaning version of colorScheme.primary (#006783, same hue,
-/// lightness pushed up) — the fill for the app's standout action buttons
-/// (the home screen's New Operation FAB, the operation sheet's accept
-/// button), paired with onPrimary content. Deliberately NOT a ColorScheme
-/// role: it must pop against primary-colored chrome and surfaces alike, in
-/// both brightnesses.
-const Color fabAccentColor = Color(0xFF00B4E6);
 
 /// The width a plain prompt or confirmation gets — a line or two of text and
 /// a couple of buttons. They look stranded stretched to [maxDialogWidth], so
@@ -758,8 +744,7 @@ InputDecoration haloInvalidDecoration(BuildContext context, InputDecoration base
     // Filled from here on, so under a filled field's line where the theme's
     // border is the one that resolves by state ([haloFilledDecoration]).
     border: base.border ?? (fields.border is WidgetStateProperty<InputBorder> ? const UnderlineInputBorder() : null),
-    // Stronger over a dark fill, where the same share of red barely lifts it.
-    fillColor: Color.alphaBlend(error.withValues(alpha: theme.brightness == Brightness.dark ? 0.20 : 0.10), fill),
+    fillColor: Color.alphaBlend(HaloTokens.fromTheme(theme)['field.error.wash'], fill),
     enabledBorder: underline(idle * 2),
     focusedBorder: underline(focused),
   );

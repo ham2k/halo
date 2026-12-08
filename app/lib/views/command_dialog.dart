@@ -889,7 +889,7 @@ class _CommandDialogState extends State<CommandDialog> {
         boxShadow: [
           // Tight and dark rather than a wide haze — the bar has to sit
           // clearly ON TOP of whatever view it opened over.
-          BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(color: HaloTokens.of(context)['palette.shadow'], blurRadius: 10, offset: const Offset(0, 4)),
         ],
       ),
       clipBehavior: Clip.antiAlias,
@@ -917,7 +917,7 @@ class _CommandDialogState extends State<CommandDialog> {
           // Offset down and pulled in (negative spread) so the shadow starts
           // BELOW the card's top edge — otherwise it would smear up across
           // the bar it's attached to.
-          BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 10, spreadRadius: -4, offset: const Offset(0, 6)),
+          BoxShadow(color: HaloTokens.of(context)['palette.results.shadow'], blurRadius: 10, spreadRadius: -4, offset: const Offset(0, 6)),
         ],
       ),
       // So the results list can't paint outside the rounded corners.

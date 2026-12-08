@@ -928,11 +928,11 @@ title becomes **Editing Layout**. While editing:
   while editing (below), the logger included, so a header that went on
   naming the view would make edit mode look like a logger that has stopped
   answering. The name says why; the way out is the header's last control,
-  Save, filled in `fabAccentColor` as the operation setup sheet's OK is, so
+  Save, filled in `button.action` as the operation setup sheet's OK is, so
   that it — not Discard's arrow beside it, which reads as a back button and
   throws away the edit — is the one the eye lands on. The title is what gives
   way on a narrow header, never the buttons;
-- each pane is **outlined as a folder** in `fabAccentColor` — every tab is a
+- each pane is **outlined as a folder** in `edit.frame` — every tab is a
   block with a rounded top, and the one that is showing is filled dark blue
   and leaves its bottom open, so the line runs down into the pane's body and
   around it; the pane and the tab naming it read as one object to pick up.

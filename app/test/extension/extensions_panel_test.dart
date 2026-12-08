@@ -1951,6 +1951,55 @@ void main() {
       expect(services.catalog.channelFollowedBy('ki2d-rough'), CatalogChannel.stable);
     });
 
+    testWidgets('the pill naming a track off stable paints from the caution tokens', (tester) async {
+      // In the built-in theme the caution pair is also the logging area's
+      // composing ground and ink, and Material's tertiary container pair: a
+      // pill reading either of those passes on the built-in colors.
+      SharedPreferences.setMockInitialValues({
+        'extensionInstalledFrom': jsonEncode({
+          'ki2d-rough': {'host': kCatalogHost, 'sha256': 'a' * 64, 'version': '1.0.0', 'channel': 'unstable'},
+        }),
+      });
+      final settings = SettingsService(await SharedPreferences.getInstance());
+      final db = HaLoDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final extensions = ExtensionServiceWithFakeHost(FakeExtensionHost({}))..settings = settings;
+      extensions.debugSetAvailableExtensions(const [
+        ExtensionInfo(
+          key: 'ki2d-rough',
+          file: 'index.js',
+          core: false,
+          name: 'Rough',
+          category: 'activity',
+          source: ExtensionSource.installed,
+          version: '1.0.0',
+        ),
+      ]);
+      // With the settings the track is read from, which `_emptyCatalog` has none of.
+      final catalog = CatalogService(
+        client: MockClient((_) async => http.Response(jsonEncode({'extensions': []}), 200)),
+        settings: settings,
+        userAgent: () async => 'Ham2K Logger/test',
+        locale: () => 'en',
+      );
+      final services = HaLoServices(db, settings, extensions: extensions, catalog: catalog);
+      const ground = Color(0xFF7A1FA2), ink = Color(0xFF1FA27A);
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: haloThemeWith({'caution.background': ground.toARGB32(), 'caution.text': ink.toARGB32()}),
+            home: Scaffold(body: ExtensionsPanel(services: services)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final pill = find.descendant(of: find.byKey(const ValueKey('extension-ki2d-rough')), matching: find.byType(StationPill));
+      expect((tester.widget<Container>(find.descendant(of: pill, matching: find.byType(Container))).decoration! as BoxDecoration).color, ground);
+      expect(tester.widget<Text>(find.descendant(of: pill, matching: find.text('Unstable'))).style?.color, ink);
+    });
+
     /// The full panel over an in-memory store and a catalog whose
     /// `ki2d-my-clock` listing answers with [listing] — the fixture bundle at
     /// 1.2.3 — for a pasted link to install from.
