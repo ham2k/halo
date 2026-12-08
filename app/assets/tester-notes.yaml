@@ -6,14 +6,14 @@
 
 upcoming:
   changes:
-    - "The app is now Power Logger on every platform, phones included"
+    - "Improved speed with very large logs"
+    - "New `KI2D:SPOT` and `KI2D:?` commands spot or find the station you typed"
     - "Improved K4 Band Scope: zoom adjusts the radio's sweep for coverage and detail (thanks to N1RWJ)"
     - "New Elecraft K4 meters: receive signal, forward power, and SWR (thanks to N1RWJ)"
     - "New built-in antenna tuner controls for Elecraft K4 radios (thanks to N1RWJ)"
-    - "New `KI2D:SPOT` and `KI2D:?` commands spot or find the station you typed"
     - "New Full Duplex switch for FlexRadio, in the station panel"
     - "Updated spot and band colors: new multipliers in green, new colors for VHF and UHF bands"
-    - "New QTH Grid on WAS's row in Chasing Goals, so its count is the states worked from home"
+    - "Sent and Rcvd turn CW cut numbers into digits"
 
 "197":
   changes:
