@@ -568,6 +568,18 @@ class _Translations$activitiesView$qrp extends Translations$activitiesView$en {
 	@override String get joinCodeWaiting => 'the code arrives once this device syncs.';
 	@override String get newJoinCode => 'new code';
 	@override String get shareFailed => 'could not share this operation';
+	@override String get sharingRequests => 'requests';
+	@override String get sharingMembers => 'members';
+	@override String get sharingRemoved => 'removed';
+	@override String get sharingViewer => 'viewer';
+	@override String get sharingLogger => 'logger';
+	@override String get sharingEditor => 'editor';
+	@override String get sharingManager => 'manager';
+	@override String get sharingDecline => 'decline';
+	@override String get sharingRemove => 'remove';
+	@override String get sharingLetBackIn => 'let back in';
+	@override String get sharingRefusedTitle => 'member not changed';
+	@override String get sharingRefusedText => 'another decision about this member came first.';
 	@override String get archive => 'archive';
 	@override String get deleteOperation => 'delete operation';
 	@override String get undeleteOperation => 'undelete operation';
@@ -6937,6 +6949,18 @@ extension on TranslationsQrp {
 			'activitiesView.joinCodeWaiting' => 'the code arrives once this device syncs.',
 			'activitiesView.newJoinCode' => 'new code',
 			'activitiesView.shareFailed' => 'could not share this operation',
+			'activitiesView.sharingRequests' => 'requests',
+			'activitiesView.sharingMembers' => 'members',
+			'activitiesView.sharingRemoved' => 'removed',
+			'activitiesView.sharingViewer' => 'viewer',
+			'activitiesView.sharingLogger' => 'logger',
+			'activitiesView.sharingEditor' => 'editor',
+			'activitiesView.sharingManager' => 'manager',
+			'activitiesView.sharingDecline' => 'decline',
+			'activitiesView.sharingRemove' => 'remove',
+			'activitiesView.sharingLetBackIn' => 'let back in',
+			'activitiesView.sharingRefusedTitle' => 'member not changed',
+			'activitiesView.sharingRefusedText' => 'another decision about this member came first.',
 			'activitiesView.archive' => 'archive',
 			'activitiesView.deleteOperation' => 'delete operation',
 			'activitiesView.undeleteOperation' => 'undelete operation',
@@ -7350,6 +7374,8 @@ extension on TranslationsQrp {
 			'settings.spotting.destinationExceptAuto' => 'any except auto re-spots',
 			'settings.spotting.destinationNone' => 'don\'t send spots',
 			'settings.radio.title' => 'cat control',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.loggingAndCat' => 'logging & cat',
 			'settings.radio.tuningSection' => 'tuning',
 			'settings.radio.keyerSection' => 'keyer',
@@ -7362,8 +7388,6 @@ extension on TranslationsQrp {
 			'settings.radio.units.hz' => 'hz',
 			'settings.radio.pttKey.title' => 'control ptt with keyboard',
 			'settings.radio.pttKey.modes.off' => 'no',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.modes.toggle' => 'toggle',
 			'settings.radio.pttKey.modes.hold' => 'hold',
 			'settings.radio.pttKey.descriptions.off' => 'the keyboard does not key the radio.',
@@ -7864,6 +7888,8 @@ extension on TranslationsQrp {
 			'settings.station.reportModel' => 'model',
 			'settings.station.reportModelDescription' => 'the model, as the radio itself calls it — "ic-7300", "ft-991a".',
 			'settings.station.reportModelRequired' => 'a model is required',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportOutcome' => 'how did it go?',
 			'settings.station.reportOutcomeWorks' => 'worked well',
 			'settings.station.reportOutcomeIssues' => 'worked, with issues',
@@ -7876,8 +7902,6 @@ extension on TranslationsQrp {
 			'settings.station.reportSend' => 'send report',
 			'settings.station.reportSending' => 'sending your report…',
 			'settings.station.reportSent' => ({required Object ref}) => 'thanks — your report was filed as ${ref}.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportSentNoRef' => 'thanks — your report was sent.',
 			'settings.station.reportFailed' => ({required Object error}) => 'the report wasn\'t sent: ${error}',
 			'settings.station.troubleshootingNotes' => 'troubleshooting notes',
@@ -8378,6 +8402,8 @@ extension on TranslationsQrp {
 			'settings.station.midi.step' => 'step',
 			'settings.station.midi.stepCw' => 'cw step',
 			'settings.station.midi.pttHold' => 'hold',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.pttToggle' => 'toggle',
 			'settings.station.midi.pttMode' => 'ptt mode',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} settings',
@@ -8390,8 +8416,6 @@ extension on TranslationsQrp {
 			'settings.station.midi.targets.power' => 'power',
 			'settings.station.midi.targets.wpm' => 'keyer speed',
 			'settings.station.midi.targets.bandUp' => 'band up',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.bandDown' => 'band down',
 			'settings.station.midi.targets.modeNext' => 'next mode',
 			'settings.station.midi.targets.passbandLow' => 'passband low edge',
@@ -8892,6 +8916,8 @@ extension on TranslationsQrp {
 			'sets.exportFailed' => ({required Object error}) => 'could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.imported' => ({required Object name}) => 'imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
 			'sets.problemUnreadable' => 'it is not a set file',
@@ -8904,8 +8930,6 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.description' => 'customize key mappings',
 			'keyboardShortcuts.search' => 'search commands and keys',
 			'keyboardShortcuts.sets.label' => 'shortcut set',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.sets.title' => 'keyboard shortcut sets',
 			'keyboardShortcuts.sets.manage' => 'manage shortcut sets…',
 			'keyboardShortcuts.sets.appDefaults' => 'app defaults',

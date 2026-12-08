@@ -62,7 +62,8 @@ import 'peer_screen.dart';
 /// account takes a foreign trusted peer's records for any operation both
 /// hold with no per-record check, merges them dirty and carries them up
 /// through the owner's account: wider again. The same version puts a
-/// shared operation's join code on the air ([PeerShare]).
+/// shared operation's join code on the air ([PeerShare]) and carries its
+/// member rows ([PeerMessageType.members]).
 const int peerProtocolVersion = 4;
 
 /// Message types. `t` on every envelope.
@@ -102,6 +103,12 @@ abstract final class PeerMessageType {
   /// ephemeral traffic, and the durable sync engages only while both sides
   /// share the same one.
   static const sharing = 'sharing';
+
+  /// A shared operation's member rows, as the wire carries them (§4.3),
+  /// between devices that both have a part in it. Crosses before any
+  /// confirmation (shared-operations.md §6.6), so a removal reaches a
+  /// device no longer admitted to the log itself.
+  static const members = 'members';
 
   /// Ephemeral, latest-value-wins, never persisted (HALO-310's data-class
   /// model): the sender's current GPS fix. A missed one costs nothing — the
@@ -279,6 +286,15 @@ class PeerMessage {
   /// Null means "sharing nothing now" — a real state, not an error.
   static PeerMessage sharing(String? operationUuid, {PeerShare? share}) =>
       PeerMessage(PeerMessageType.sharing, {'operationUuid': ?operationUuid, 'share': ?share?.toJson()});
+
+  static PeerMessage members(String operationUuid, List<Map<String, dynamic>> rows) =>
+      PeerMessage(PeerMessageType.members, {'operationUuid': operationUuid, 'rows': rows});
+
+  /// The member rows a `members` message carries; unreadable entries left out.
+  List<Map<String, dynamic>> get memberRows => [
+    for (final row in (fields['rows'] is List ? fields['rows'] as List : const []))
+      if (row is Map) row.cast<String, dynamic>(),
+  ];
 
   /// The [PeerShare] a `hello` or `sharing` message carries, or null.
   PeerShare? get share => PeerShare.fromJson(fields['share']);

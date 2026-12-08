@@ -396,6 +396,11 @@ class PeerService extends ChangeNotifier {
   /// operation switch and the apply that follows it, a beacon or hello would
   /// otherwise name one operation beside the other's code.
   PeerShare? get _currentShare => _openShare?.operationUuid == _openOperationUuid ? _openShare : null;
+
+  /// The open shared operation's record, followed so a rename reaches the
+  /// air: the title is the one part of [_openShare] no sharing change moves.
+  StreamSubscription<Operation?>? _openRecord;
+  String? _followed;
   StreamSubscription<void>? _sharedChanges;
   PeerBleTransport? _bleTransport;
 
@@ -511,6 +516,7 @@ class PeerService extends ChangeNotifier {
   Future<void> _applyNow() async {
     final shared = _enabled ? _openOperationUuid : null;
     _openShare = shared == null ? null : await shareOnAir(db, shared);
+    _follow(_openShare == null ? null : shared);
     if (outbox.activeOperationUuid != shared) {
       outbox.activeOperationUuid = shared;
       if (shared != null) {
@@ -1216,10 +1222,28 @@ class PeerService extends ChangeNotifier {
 
   bool _disposed = false;
 
+  /// Follows operation [uuid]'s record while it is on the air, re-applying
+  /// only when its title changes: the record changes with every contact
+  /// logged, and each apply sends a beacon.
+  void _follow(String? uuid) {
+    if (uuid == _followed) return;
+    unawaited(_openRecord?.cancel());
+    _openRecord = null;
+    _followed = uuid;
+    // An apply that outlived dispose must not open a stream nothing closes.
+    if (uuid == null || _disposed) return;
+    _openRecord = operations.watchOperation(uuid).listen((operation) {
+      final share = _openShare;
+      if (operation == null || share == null || !_running) return;
+      if (shareTitleOf(operation) != share.title) unawaited(_apply());
+    });
+  }
+
   @override
   void dispose() {
     _disposed = true;
     unawaited(_sharedChanges?.cancel());
+    unawaited(_openRecord?.cancel());
     unawaited(_stop());
     // The reconciler owns the transport in life; in teardown nothing will
     // run it again, so the radio is released here. Its async tail can still

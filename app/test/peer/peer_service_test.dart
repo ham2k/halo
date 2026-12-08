@@ -369,6 +369,12 @@ void main() {
     final next = await sharing.rotate(op);
     await waitFor('the new code over the session', () => deviceB.service.peers['device-a']?.session?.peerShare?.code == next);
     expect(deviceB.service.peers['device-a']!.session!.peerShare!.title, 'Park');
+
+    // Renamed: no sharing change moves the title, so the record is followed.
+    final held = (await deviceA.operations.get(op))!;
+    await deviceA.operations.saveData(Operation(uuid: op, data: {...held.data, 'userTitle': 'Summit'}));
+    await waitFor('the new title over the session', () => deviceB.service.peers['device-a']?.session?.peerShare?.title == 'Summit');
+    await waitFor('and on the beacon', () => deviceB.service.peers['device-a']?.beacon.share?.title == 'Summit');
   });
 
   test('declining leaves the peer un-trusted and stops asking', () async {

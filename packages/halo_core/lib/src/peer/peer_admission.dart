@@ -14,6 +14,7 @@ import 'package:drift/drift.dart';
 
 import '../db/database.dart';
 import '../repo/peer_intake.dart';
+import '../repo/shared_operations_repository.dart';
 import 'peer_protocol.dart';
 
 /// What a session may do with one operation and one peer.
@@ -65,7 +66,7 @@ class PeerAdmission {
       return PeerOperationAccess.none;
     }
     final takes = owner || (row.status == 'active' && !row.removed && row.state == 'shared');
-    final ownerTag = row.ownerTag ?? await _sharingOwnerTag(operationUuid) ?? (owner ? localAccountTag : null);
+    final ownerTag = await SharedOperationsRepository(db).ownerTagOf(operationUuid) ?? (owner ? localAccountTag : null);
     final ownersDevice = owner ? peer.sameAccountAs(localAccountTag) : ownerTag != null && peer.accountTag == ownerTag;
     final memberRow = await _memberRow(operationUuid, peer.deviceTag);
     final activeMember = memberRow != null && memberRow['status'] == 'active' && memberRow['removed'] != true;
@@ -78,6 +79,18 @@ class PeerAdmission {
     );
   }
 
+  /// Whether [peer] decides on operation [operationUuid]'s members: one of
+  /// the owner's devices, or an active manager. Only those are sent the
+  /// `call`, `deviceName` and `note` of rows that are not active (§6.6).
+  Future<bool> decidesFor(PeerHello peer, String operationUuid, {required String? localAccountTag}) async {
+    final row = await (db.select(db.sharedOperations)..where((s) => s.uuid.equals(operationUuid))).getSingleOrNull();
+    if (row == null) return false;
+    final ownerTag = await SharedOperationsRepository(db).ownerTagOf(operationUuid) ?? (row.role == 'owner' ? localAccountTag : null);
+    if (row.role == 'owner' ? peer.sameAccountAs(localAccountTag) : ownerTag != null && peer.accountTag == ownerTag) return true;
+    final member = await _memberRow(operationUuid, peer.deviceTag);
+    return member != null && member['status'] == 'active' && member['removed'] != true && member['level'] == 'manage';
+  }
+
   /// Whether [peer] has a part in some shared operation this device holds,
   /// so the session carries those operations with no pairing prompt: served
   /// where it counts, and taken from where it has any row at all.
@@ -87,21 +100,6 @@ class PeerAdmission {
       if (access.serve || access.intake != null) return true;
     }
     return false;
-  }
-
-  /// The `sharing.ownerTag` of the operation as held here, for a row that
-  /// does not record it.
-  Future<String?> _sharingOwnerTag(String operationUuid) async {
-    final row = await (db.select(db.operations)..where((o) => o.uuid.equals(operationUuid))).getSingleOrNull();
-    if (row == null) return null;
-    try {
-      final data = jsonDecode(row.data);
-      final sharing = data is Map ? data['sharing'] : null;
-      final tag = sharing is Map ? sharing['ownerTag'] : null;
-      return tag is String && tag.isNotEmpty ? tag : null;
-    } on FormatException {
-      return null;
-    }
   }
 
   Future<bool> _holds(String operationUuid) async => await (db.select(db.operations)..where((o) => o.uuid.equals(operationUuid))).getSingleOrNull() != null;

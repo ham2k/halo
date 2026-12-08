@@ -996,9 +996,12 @@ Peers panel names it and says which of the two needs updating.
 **What the session needs for this.** v4 has the admitted state for the
 log, asked again whenever the member list changes, and no prompt for a peer
 that is only a member: one appears only when the far operator asks, by
-tapping Link on a row admitted by membership. The routes before
-confirmation and `share` come with joining over a peer link; the ephemeral
-information and control with §6.9's resource rows.
+tapping Link on a row admitted by membership. Before confirmation it
+carries `share` on the `hello` and the `sharing` message, and the open
+operation's member rows in a `members` message, to a peer with a part in it;
+`join` and `joined` come with joining over a peer link, `sharing` itself
+with the end (§6.7), and the ephemeral information and control with §6.9's
+resource rows.
 
 - a session state between "untrusted" and "established": admitted for a set
   of operations by membership, carrying those operations' durable sync and

@@ -568,6 +568,18 @@ class _Translations$activitiesView$qro extends Translations$activitiesView$en {
 	@override String get joinCodeWaiting => 'THE CODE ARRIVES ONCE THIS DEVICE SYNCS.';
 	@override String get newJoinCode => 'NEW CODE';
 	@override String get shareFailed => 'COULD NOT SHARE THIS OPERATION';
+	@override String get sharingRequests => 'REQUESTS';
+	@override String get sharingMembers => 'MEMBERS';
+	@override String get sharingRemoved => 'REMOVED';
+	@override String get sharingViewer => 'VIEWER';
+	@override String get sharingLogger => 'LOGGER';
+	@override String get sharingEditor => 'EDITOR';
+	@override String get sharingManager => 'MANAGER';
+	@override String get sharingDecline => 'DECLINE';
+	@override String get sharingRemove => 'REMOVE';
+	@override String get sharingLetBackIn => 'LET BACK IN';
+	@override String get sharingRefusedTitle => 'MEMBER NOT CHANGED';
+	@override String get sharingRefusedText => 'ANOTHER DECISION ABOUT THIS MEMBER CAME FIRST.';
 	@override String get archive => 'ARCHIVE';
 	@override String get deleteOperation => 'DELETE OPERATION';
 	@override String get undeleteOperation => 'UNDELETE OPERATION';
@@ -6937,6 +6949,18 @@ extension on TranslationsQro {
 			'activitiesView.joinCodeWaiting' => 'THE CODE ARRIVES ONCE THIS DEVICE SYNCS.',
 			'activitiesView.newJoinCode' => 'NEW CODE',
 			'activitiesView.shareFailed' => 'COULD NOT SHARE THIS OPERATION',
+			'activitiesView.sharingRequests' => 'REQUESTS',
+			'activitiesView.sharingMembers' => 'MEMBERS',
+			'activitiesView.sharingRemoved' => 'REMOVED',
+			'activitiesView.sharingViewer' => 'VIEWER',
+			'activitiesView.sharingLogger' => 'LOGGER',
+			'activitiesView.sharingEditor' => 'EDITOR',
+			'activitiesView.sharingManager' => 'MANAGER',
+			'activitiesView.sharingDecline' => 'DECLINE',
+			'activitiesView.sharingRemove' => 'REMOVE',
+			'activitiesView.sharingLetBackIn' => 'LET BACK IN',
+			'activitiesView.sharingRefusedTitle' => 'MEMBER NOT CHANGED',
+			'activitiesView.sharingRefusedText' => 'ANOTHER DECISION ABOUT THIS MEMBER CAME FIRST.',
 			'activitiesView.archive' => 'ARCHIVE',
 			'activitiesView.deleteOperation' => 'DELETE OPERATION',
 			'activitiesView.undeleteOperation' => 'UNDELETE OPERATION',
@@ -7350,6 +7374,8 @@ extension on TranslationsQro {
 			'settings.spotting.destinationExceptAuto' => 'ANY EXCEPT AUTO RE-SPOTS',
 			'settings.spotting.destinationNone' => 'DON\'T SEND SPOTS',
 			'settings.radio.title' => 'CAT CONTROL',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.loggingAndCat' => 'LOGGING & CAT',
 			'settings.radio.tuningSection' => 'TUNING',
 			'settings.radio.keyerSection' => 'KEYER',
@@ -7362,8 +7388,6 @@ extension on TranslationsQro {
 			'settings.radio.units.hz' => 'HZ',
 			'settings.radio.pttKey.title' => 'CONTROL PTT WITH KEYBOARD',
 			'settings.radio.pttKey.modes.off' => 'NO',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.modes.toggle' => 'TOGGLE',
 			'settings.radio.pttKey.modes.hold' => 'HOLD',
 			'settings.radio.pttKey.descriptions.off' => 'THE KEYBOARD DOES NOT KEY THE RADIO.',
@@ -7864,6 +7888,8 @@ extension on TranslationsQro {
 			'settings.station.reportModel' => 'MODEL',
 			'settings.station.reportModelDescription' => 'THE MODEL, AS THE RADIO ITSELF CALLS IT — "IC-7300", "FT-991A".',
 			'settings.station.reportModelRequired' => 'A MODEL IS REQUIRED',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportOutcome' => 'HOW DID IT GO?',
 			'settings.station.reportOutcomeWorks' => 'WORKED WELL',
 			'settings.station.reportOutcomeIssues' => 'WORKED, WITH ISSUES',
@@ -7876,8 +7902,6 @@ extension on TranslationsQro {
 			'settings.station.reportSend' => 'SEND REPORT',
 			'settings.station.reportSending' => 'SENDING YOUR REPORT…',
 			'settings.station.reportSent' => ({required Object ref}) => 'THANKS — YOUR REPORT WAS FILED AS ${ref}.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportSentNoRef' => 'THANKS — YOUR REPORT WAS SENT.',
 			'settings.station.reportFailed' => ({required Object error}) => 'THE REPORT WASN\'T SENT: ${error}',
 			'settings.station.troubleshootingNotes' => 'TROUBLESHOOTING NOTES',
@@ -8378,6 +8402,8 @@ extension on TranslationsQro {
 			'settings.station.midi.step' => 'STEP',
 			'settings.station.midi.stepCw' => 'CW STEP',
 			'settings.station.midi.pttHold' => 'HOLD',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.pttToggle' => 'TOGGLE',
 			'settings.station.midi.pttMode' => 'PTT MODE',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} SETTINGS',
@@ -8390,8 +8416,6 @@ extension on TranslationsQro {
 			'settings.station.midi.targets.power' => 'POWER',
 			'settings.station.midi.targets.wpm' => 'KEYER SPEED',
 			'settings.station.midi.targets.bandUp' => 'BAND UP',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.bandDown' => 'BAND DOWN',
 			'settings.station.midi.targets.modeNext' => 'NEXT MODE',
 			'settings.station.midi.targets.passbandLow' => 'PASSBAND LOW EDGE',
@@ -8892,6 +8916,8 @@ extension on TranslationsQro {
 			'sets.exportFailed' => ({required Object error}) => 'COULD NOT EXPORT: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'COULD NOT OPEN THE FILE: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.imported' => ({required Object name}) => 'IMPORTED ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} IS NOT A SET THIS APP CAN READ: ${problem}',
 			'sets.problemUnreadable' => 'IT IS NOT A SET FILE',
@@ -8904,8 +8930,6 @@ extension on TranslationsQro {
 			'keyboardShortcuts.description' => 'CUSTOMIZE KEY MAPPINGS',
 			'keyboardShortcuts.search' => 'SEARCH COMMANDS AND KEYS',
 			'keyboardShortcuts.sets.label' => 'SHORTCUT SET',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.sets.title' => 'KEYBOARD SHORTCUT SETS',
 			'keyboardShortcuts.sets.manage' => 'MANAGE SHORTCUT SETS…',
 			'keyboardShortcuts.sets.appDefaults' => 'APP DEFAULTS',

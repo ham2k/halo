@@ -1257,6 +1257,42 @@ class Translations$activitiesView$en {
 	/// en: 'Could not share this operation'
 	String get shareFailed => 'Could not share this operation';
 
+	/// en: 'Requests'
+	String get sharingRequests => 'Requests';
+
+	/// en: 'Members'
+	String get sharingMembers => 'Members';
+
+	/// en: 'Removed'
+	String get sharingRemoved => 'Removed';
+
+	/// en: 'Viewer'
+	String get sharingViewer => 'Viewer';
+
+	/// en: 'Logger'
+	String get sharingLogger => 'Logger';
+
+	/// en: 'Editor'
+	String get sharingEditor => 'Editor';
+
+	/// en: 'Manager'
+	String get sharingManager => 'Manager';
+
+	/// en: 'Decline'
+	String get sharingDecline => 'Decline';
+
+	/// en: 'Remove'
+	String get sharingRemove => 'Remove';
+
+	/// en: 'Let back in'
+	String get sharingLetBackIn => 'Let back in';
+
+	/// en: 'Member not changed'
+	String get sharingRefusedTitle => 'Member not changed';
+
+	/// en: 'Another decision about this member came first.'
+	String get sharingRefusedText => 'Another decision about this member came first.';
+
 	/// en: 'Archive'
 	String get archive => 'Archive';
 
@@ -14036,6 +14072,18 @@ extension on Translations {
 			'activitiesView.joinCodeWaiting' => 'The code arrives once this device syncs.',
 			'activitiesView.newJoinCode' => 'New Code',
 			'activitiesView.shareFailed' => 'Could not share this operation',
+			'activitiesView.sharingRequests' => 'Requests',
+			'activitiesView.sharingMembers' => 'Members',
+			'activitiesView.sharingRemoved' => 'Removed',
+			'activitiesView.sharingViewer' => 'Viewer',
+			'activitiesView.sharingLogger' => 'Logger',
+			'activitiesView.sharingEditor' => 'Editor',
+			'activitiesView.sharingManager' => 'Manager',
+			'activitiesView.sharingDecline' => 'Decline',
+			'activitiesView.sharingRemove' => 'Remove',
+			'activitiesView.sharingLetBackIn' => 'Let back in',
+			'activitiesView.sharingRefusedTitle' => 'Member not changed',
+			'activitiesView.sharingRefusedText' => 'Another decision about this member came first.',
 			'activitiesView.archive' => 'Archive',
 			'activitiesView.deleteOperation' => 'Delete Operation',
 			'activitiesView.undeleteOperation' => 'Undelete Operation',
@@ -14449,6 +14497,8 @@ extension on Translations {
 			'settings.spotting.destinationExceptAuto' => 'Any except auto re-spots',
 			'settings.spotting.destinationNone' => 'Don\'t send spots',
 			'settings.radio.title' => 'CAT Control',
+			_ => null,
+		} ?? switch (path) {
 			'settings.radio.loggingAndCat' => 'Logging & CAT',
 			'settings.radio.tuningSection' => 'Tuning',
 			'settings.radio.keyerSection' => 'Keyer',
@@ -14461,8 +14511,6 @@ extension on Translations {
 			'settings.radio.units.hz' => 'Hz',
 			'settings.radio.pttKey.title' => 'Control PTT with Keyboard',
 			'settings.radio.pttKey.modes.off' => 'No',
-			_ => null,
-		} ?? switch (path) {
 			'settings.radio.pttKey.modes.toggle' => 'Toggle',
 			'settings.radio.pttKey.modes.hold' => 'Hold',
 			'settings.radio.pttKey.descriptions.off' => 'The keyboard does not key the radio.',
@@ -14963,6 +15011,8 @@ extension on Translations {
 			'settings.station.reportModel' => 'Model',
 			'settings.station.reportModelDescription' => 'The model, as the radio itself calls it — "IC-7300", "FT-991A".',
 			'settings.station.reportModelRequired' => 'A model is required',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.reportOutcome' => 'How did it go?',
 			'settings.station.reportOutcomeWorks' => 'Worked well',
 			'settings.station.reportOutcomeIssues' => 'Worked, with issues',
@@ -14975,8 +15025,6 @@ extension on Translations {
 			'settings.station.reportSend' => 'Send report',
 			'settings.station.reportSending' => 'Sending your report…',
 			'settings.station.reportSent' => ({required Object ref}) => 'Thanks — your report was filed as ${ref}.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.reportSentNoRef' => 'Thanks — your report was sent.',
 			'settings.station.reportFailed' => ({required Object error}) => 'The report wasn\'t sent: ${error}',
 			'settings.station.troubleshootingNotes' => 'Troubleshooting Notes',
@@ -15477,6 +15525,8 @@ extension on Translations {
 			'settings.station.midi.step' => 'Step',
 			'settings.station.midi.stepCw' => 'CW step',
 			'settings.station.midi.pttHold' => 'Hold',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.pttToggle' => 'Toggle',
 			'settings.station.midi.pttMode' => 'PTT mode',
 			'settings.station.midi.settingsFor' => ({required Object target}) => '${target} settings',
@@ -15489,8 +15539,6 @@ extension on Translations {
 			'settings.station.midi.targets.power' => 'Power',
 			'settings.station.midi.targets.wpm' => 'Keyer Speed',
 			'settings.station.midi.targets.bandUp' => 'Band Up',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.targets.bandDown' => 'Band Down',
 			'settings.station.midi.targets.modeNext' => 'Next Mode',
 			'settings.station.midi.targets.passbandLow' => 'Passband Low Edge',
@@ -15991,6 +16039,8 @@ extension on Translations {
 			'sets.exportFailed' => ({required Object error}) => 'Could not export: ${error}',
 			'sets.importPickerFailed' => ({required Object error}) => 'Could not open the file: ${error}',
 			'sets.importFailed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'sets.imported' => ({required Object name}) => 'Imported ${name}',
 			'sets.importUnreadable' => ({required Object filename, required Object problem}) => '${filename} is not a set this app can read: ${problem}',
 			'sets.problemUnreadable' => 'it is not a set file',
@@ -16003,8 +16053,6 @@ extension on Translations {
 			'keyboardShortcuts.description' => 'Customize key mappings',
 			'keyboardShortcuts.search' => 'Search commands and keys',
 			'keyboardShortcuts.sets.label' => 'Shortcut Set',
-			_ => null,
-		} ?? switch (path) {
 			'keyboardShortcuts.sets.title' => 'Keyboard Shortcut Sets',
 			'keyboardShortcuts.sets.manage' => 'Manage Shortcut Sets…',
 			'keyboardShortcuts.sets.appDefaults' => 'App Defaults',

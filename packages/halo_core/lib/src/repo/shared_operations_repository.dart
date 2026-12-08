@@ -11,7 +11,9 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../app_clock.dart';
 import '../db/database.dart';
+import 'member_rows.dart';
 
 class SharedOperationsRepository {
   SharedOperationsRepository(this.db);
@@ -51,6 +53,12 @@ class SharedOperationsRepository {
   /// Every shared operation this device holds a role in.
   Future<List<SharedOperationRow>> all() => db.select(db.sharedOperations).get();
 
+  /// Every member row of operation [operationUuid], as the wire carries it.
+  Future<List<Map<String, dynamic>>> members(String operationUuid) async {
+    final rows = await (db.select(db.sharedMembers)..where((m) => m.operation.equals(operationUuid))).get();
+    return [for (final row in rows) jsonDecode(row.data) as Map<String, dynamic>];
+  }
+
   /// The member rows of operation [operationUuid] that LoFi does not hold
   /// yet, as the wire carries them.
   Future<List<Map<String, dynamic>>> unsyncedMembers(String operationUuid) async {
@@ -71,6 +79,103 @@ class SharedOperationsRepository {
       await putMember(operationUuid, row, synced: true);
     }
   });
+
+  /// Member row [deviceTag] of operation [operationUuid], as the wire
+  /// carries it, or null.
+  Future<Map<String, dynamic>?> member(String operationUuid, String deviceTag) async {
+    final held = await (db.select(db.sharedMembers)..where((m) => m.operation.equals(operationUuid) & m.deviceTag.equals(deviceTag))).getSingleOrNull();
+    return held == null ? null : jsonDecode(held.data) as Map<String, dynamic>;
+  }
+
+  /// Merges member [rows] of operation [operationUuid] that came from a peer
+  /// (§4.3, §6.6), each field judged by the writer it carries. What changes
+  /// is kept to carry up to LoFi, from whichever device holding it syncs
+  /// first. Returns whether any row changed.
+  Future<bool> mergeMembers(String operationUuid, List<Map<String, dynamic>> rows) => db.transaction(() async {
+    final ownerTag = await ownerTagOf(operationUuid);
+    var any = false;
+    for (final incoming in rows) {
+      final deviceTag = incoming['deviceTag'];
+      if (deviceTag is! String || deviceTag.isEmpty) continue;
+      final held = await _heldMember(operationUuid, deviceTag);
+      final stored = held == null ? null : jsonDecode(held.data) as Map<String, dynamic>;
+      final offer = offerMemberRow(stored, incoming, ownerTag: ownerTag, nowMillis: realNowMillis());
+      if (!offer.changed) {
+        // Only what is shown moved: kept, but as clean as it was, since LoFi
+        // keeps those itself and a row dirtied by them would go up forever.
+        if (offer.shown && held != null) await putMember(operationUuid, offer.row, synced: held.synced);
+        continue;
+      }
+      await putMember(operationUuid, offer.row, synced: false);
+      any = true;
+      // This device's own row is also what it is to the operation, which the
+      // write gate and peer admission read: a removal heard in the room
+      // takes effect here with no internet (§6.6).
+      if (deviceTag == db.recordMaker?.call()?.deviceTag && offer.row['status'] is String) {
+        await (db.update(db.sharedOperations)..where((s) => s.uuid.equals(operationUuid) & s.role.equals('member'))).write(
+          SharedOperationsCompanion(
+            level: Value(memberLevelOf(offer.row)),
+            status: Value(offer.row['status'] as String),
+            removed: Value(offer.row['removed'] == true),
+          ),
+        );
+      }
+    }
+    return any;
+  });
+
+  /// This device's decision on member row [deviceTag] of operation
+  /// [operationUuid]: [fields] among `status`, `level` and `removed`, as
+  /// [writer] (`dev`, `level`, `acct`), judged as any other device's change
+  /// is. Kept to carry up. Returns the fields refused, with their reasons.
+  ///
+  /// Real time, not the app clock: the stamps persist and reach LoFi. Never
+  /// at or before the stamp a field already holds, which LoFi's clock wrote
+  /// on a row taken from it: on a device whose clock runs behind, the
+  /// decision would otherwise be no change at all, and nothing would say so.
+  Future<Map<String, String>> decideMember(String operationUuid, String deviceTag, Map<String, Object?> fields, {required Map<String, String> writer}) =>
+      db.transaction(() async {
+        final stored = await member(operationUuid, deviceTag) ?? {'deviceTag': deviceTag};
+        final stamps = stored['at'] is Map ? stored['at'] as Map : const <String, dynamic>{};
+        var at = realNowMillis();
+        for (final field in fields.keys) {
+          final held = stamps[field];
+          if (held is int && held >= at) at = held + 1;
+        }
+        final change = memberChange(stored, fields, writer: {...writer, 'saw': memberLevelOf(stored) ?? 'watch'}, atMillis: at);
+        final offer = offerMemberRow(stored, change, ownerTag: await ownerTagOf(operationUuid), nowMillis: at);
+        if (offer.changed) await putMember(operationUuid, offer.row, synced: false);
+        return offer.refused;
+      });
+
+  /// The account tag operation [operationUuid] is shared from: what its row
+  /// records, or failing that its record's `sharing.ownerTag`, or, on the
+  /// owner's own device, this device's account. Peer admission and the
+  /// member rows read it alike, or a device admitted as the owner's would
+  /// have every decision it sends refused as `not_owner`.
+  Future<String?> ownerTagOf(String operationUuid) async {
+    final row = await get(operationUuid);
+    if (row?.ownerTag case final tag? when tag.isNotEmpty) return tag;
+    final record = await (db.select(db.operations)..where((o) => o.uuid.equals(operationUuid))).getSingleOrNull();
+    if (record != null) {
+      try {
+        final data = jsonDecode(record.data);
+        final sharing = data is Map ? data['sharing'] : null;
+        final tag = sharing is Map ? sharing['ownerTag'] : null;
+        if (tag is String && tag.isNotEmpty) return tag;
+      } on FormatException {
+        // An unreadable record names no owner.
+      }
+    }
+    return row?.role == 'owner' ? db.recordMaker?.call()?.accountTag : null;
+  }
+
+  /// Whether this device holds a change to member row [deviceTag] that LoFi
+  /// has not taken yet.
+  Future<bool> memberDirty(String operationUuid, String deviceTag) async => (await _heldMember(operationUuid, deviceTag))?.synced == false;
+
+  Future<SharedMemberRow?> _heldMember(String operationUuid, String deviceTag) =>
+      (db.select(db.sharedMembers)..where((m) => m.operation.equals(operationUuid) & m.deviceTag.equals(deviceTag))).getSingleOrNull();
 
   /// Stores member [row] of operation [operationUuid] as given. [synced]
   /// says LoFi already holds it, as for a row LoFi itself answered with.

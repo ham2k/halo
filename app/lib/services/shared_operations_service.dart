@@ -50,6 +50,25 @@ extension SharedOperationsServices on HaLoServices {
     return code;
   }
 
+  /// This device's decision on member [deviceTag] of operation [uuid]
+  /// (§4.3): [fields] among `status`, `level` and `removed`, written as the
+  /// owner's when this device holds the owner row, as its own level
+  /// otherwise. Returns the fields refused; the controls offer only what
+  /// this device may decide, so a refusal is a row that moved meanwhile.
+  Future<Map<String, String>> decideMember(String uuid, String deviceTag, Map<String, Object?> fields) async {
+    final maker = db.recordMaker?.call();
+    final row = await sharedOperations.get(uuid);
+    if (maker == null || row == null) return {for (final field in fields.keys) field: 'not_allowed'};
+    final refused = await sharedOperations.decideMember(
+      uuid,
+      deviceTag,
+      fields,
+      writer: {'dev': maker.deviceTag, 'level': row.role == 'owner' ? 'owner' : row.level ?? 'watch', 'acct': maker.accountTag},
+    );
+    sharedSync.notifyChanged();
+    return refused;
+  }
+
   OwnerSharing get _ownerSharing => OwnerSharing(operations: operations, shared: sharedOperations);
 }
 

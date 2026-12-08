@@ -205,7 +205,8 @@ class SharedOperationSync {
       // write starts a pass of its own, and each logged contact would cost a
       // listing.
       final refreshEvery = quiet ? quietRefreshPeriod : _checkPeriod;
-      if (_refreshDue || _lastRefresh == null || now.difference(_lastRefresh!) >= refreshEvery) {
+      final refreshing = _refreshDue || _lastRefresh == null || now.difference(_lastRefresh!) >= refreshEvery;
+      if (refreshing) {
         soonest(await _guarded('', refreshMemberships));
         soonest(await _guarded('', _adoptOwnShares));
         rows = await shared.all();
@@ -221,16 +222,32 @@ class SharedOperationSync {
           soonest(heldUntil.difference(now));
           continue;
         }
+        // One guarded step per row, never several: a step that succeeds
+        // clears the backoff the one before it earned.
         if (row.role == 'member') {
-          soonest(await _guarded(row.uuid, () => syncOperation(row)));
+          soonest(
+            await _guarded(row.uuid, () async {
+              final wait = await syncOperation(row);
+              // A manager hands the code out too (§5.2), and only LoFi gives it.
+              if (row.state == 'shared' && isActiveManager(row) && (row.code == null || refreshing)) await _readManagersCode(row.uuid);
+              return wait;
+            }),
+          );
         } else if (row.role == 'owner' && row.state == 'shared') {
           // The code is read again with the member rows: a rotation made on
           // another of the owner's devices reaches this one no other way.
           final refresh = _membersDue.remove(row.uuid);
-          if (row.pendingSharing != null || row.code == null || refresh) {
-            soonest(await _guarded(row.uuid, () => _sendSharing(row)));
-          }
-          if (refresh) soonest(await _guarded(row.uuid, () => _readMembers(row.uuid)));
+          soonest(
+            await _guarded(row.uuid, () async {
+              // The members first: a sharing change refused below must not
+              // cost the read a push or a refresh asked for.
+              if (refresh) await _readMembers(row.uuid);
+              // Ended: no row changes after an end (§4.4), so none goes up.
+              if ((row.pendingSharing != null || row.code == null || refresh) && !await _sendSharing(row)) return null;
+              await _putMembers(row.uuid);
+              return null;
+            }),
+          );
         }
       }
       soonest(await _guarded('', () => _publishChannels(rows)));
@@ -304,13 +321,17 @@ class SharedOperationSync {
       // a membership, whatever a listing says.
       if (held?.role == 'owner') continue;
       final sharing = operation['sharing'];
+      // A change to this device's own row heard in the room, which LoFi has
+      // not taken yet, stands over LoFi's older word until it has (§6.6).
+      final deviceTag = db.recordMaker?.call()?.deviceTag;
+      final ahead = deviceTag != null && await shared.memberDirty(uuid, deviceTag);
       await shared.put(
         SharedOperationsCompanion(
           uuid: Value(uuid),
           role: const Value('member'),
-          level: Value(_text(permission['level'])),
-          status: Value(_text(permission['status'])),
-          removed: Value(permission['removed'] == true),
+          level: ahead ? const Value.absent() : Value(_text(permission['level'])),
+          status: ahead ? const Value.absent() : Value(_text(permission['status'])),
+          removed: ahead ? const Value.absent() : Value(permission['removed'] == true),
           state: Value((sharing is Map ? _text(sharing['state']) : null) ?? held?.state ?? 'shared'),
           ownerTag: sharing is Map ? Value(_text(sharing['ownerTag'])) : const Value.absent(),
           ownerCall: sharing is Map ? Value(_text(sharing['ownerCall'])) : const Value.absent(),
@@ -391,7 +412,8 @@ class SharedOperationSync {
   /// the device that minted it was lost before syncing, gets a new one
   /// here, as a rotation (§4.4), or as a start where LoFi holds no sharing.
   /// A refusal throws, so the row backs off and a lasting one is reported.
-  Future<void> _sendSharing(SharedOperationRow row) async {
+  /// Returns whether the sharing is still live.
+  Future<bool> _sendSharing(SharedOperationRow row) async {
     final pending = pendingSharingOf(row);
     final code = row.code;
     Future<Map<String, dynamic>> start(PendingSharing pending, String code) =>
@@ -409,7 +431,7 @@ class SharedOperationSync {
     final sharing = response['sharing'];
     if (response['code'] == 'ended' || (sharing is Map && sharing['state'] == 'ended')) {
       await shared.patch(row.uuid, const SharedOperationsCompanion(state: Value('ended'), pendingSharing: Value(null)));
-      return;
+      return false;
     }
     if (response['error'] != null) {
       // A 404 is an operation LoFi does not hold yet, which account sync
@@ -437,6 +459,48 @@ class SharedOperationSync {
                   pendingSharing: Value(encodePendingSharing((call: sharing is Map ? 'rotate' : 'start', at: realNowMillis()))),
                 ),
         );
+    return true;
+  }
+
+  /// Carries up the member rows the owner's device changed, or took from a
+  /// peer (§6.6): the owner's devices sync no operation round of their own,
+  /// so each goes up by itself, and LoFi's answer, its row as it now holds
+  /// it, replaces it here. A field LoFi refused is in that answer as LoFi
+  /// has it, so nothing refused stays dirty.
+  Future<void> _putMembers(String uuid) async {
+    for (final row in await shared.unsyncedMembers(uuid)) {
+      final deviceTag = row['deviceTag'];
+      if (deviceTag is! String) continue;
+      final key = '$uuid/$deviceTag';
+      final waiting = _quarantined[key];
+      if (waiting != null && waiting.isAfter(realNowUtc())) continue;
+      final response = await transport(Hooks.syncTransportPutMember, {'uuid': uuid, 'deviceTag': deviceTag, 'member': row});
+      if (response['error'] != null) {
+        // One row at a time: a device LoFi has not heard of yet
+        // (`unknown_device`) is the usual answer, and must not hold the rest
+        // back. It waits aside, still dirty, and goes again later.
+        _quarantined[key] = realNowUtc().add(refusalQuarantine);
+        log?.call('[sync] shared operation $uuid: member row $deviceTag not taken: ${response['error']} (${response['error_status']})');
+        continue;
+      }
+      final member = response['member'];
+      if (member is Map) await shared.takeMembers(uuid, [member.cast<String, dynamic>()], sent: [row]);
+      final refused = response['refused'];
+      if (refused is Map && refused.isNotEmpty) log?.call('[sync] shared operation $uuid: member row $deviceTag refused: $refused');
+    }
+  }
+
+  /// The join code, on an active manager's device. A refusal is logged and
+  /// left for the next refresh, never thrown: it runs in the operation's
+  /// own step, whose contact sync it must not back off.
+  Future<void> _readManagersCode(String uuid) async {
+    final response = await transport(Hooks.syncTransportGetSharing, {'uuid': uuid});
+    if (response['error'] != null) {
+      log?.call('[sync] shared operation $uuid: code not read: ${response['error']} (${response['error_status']})');
+      return;
+    }
+    final code = response['code'];
+    if (code is String && code.isNotEmpty) await shared.patch(uuid, SharedOperationsCompanion(code: Value(code)));
   }
 
   Future<void> _readMembers(String uuid) async {

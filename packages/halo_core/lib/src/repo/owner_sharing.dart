@@ -154,14 +154,18 @@ Future<PeerShare?> shareOnAir(HaLoDatabase db, String uuid) async {
   if (row.role != 'owner' && !isActiveManager(row)) return null;
   final operation = await OperationsRepository(db).get(uuid);
   if (operation == null) return null;
-  final title = [operation.userTitle, operation.title, operation.stationCall].firstWhere((t) => t.isNotEmpty, orElse: () => '');
   return PeerShare(
     operationUuid: uuid,
     code: code,
-    title: _clipped(title, 60),
+    title: shareTitleOf(operation),
     call: _clipped(row.ownerCall ?? asQsonString(asQsonMap(operation.data['sharing'])?['ownerCall']), 20),
   );
 }
+
+/// The title [operation] goes on the air under: its own, the generated one,
+/// or its station call, clipped short.
+String? shareTitleOf(Operation operation) =>
+    _clipped([operation.userTitle, operation.title, operation.stationCall].firstWhere((t) => t.isNotEmpty, orElse: () => ''), 60);
 
 /// Whether [row] is this device's active, unremoved membership at `manage`:
 /// a device that may hand the join code out (§5.2).

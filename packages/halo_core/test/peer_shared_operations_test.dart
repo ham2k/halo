@@ -377,6 +377,76 @@ void main() {
     });
   });
 
+  group('member rows across the link', () {
+    // They cross before any confirmation (§6.6): a removal must reach a
+    // device no longer admitted to the log itself, and a request reach every
+    // device that may decide it.
+    Map<String, dynamic> request(String deviceTag, {String call = 'W1AW'}) => {
+      'deviceTag': deviceTag,
+      'status': 'pending',
+      'level': 'watch',
+      'call': call,
+      'at': {'status': 100, 'call': 100},
+      'by': {
+        'status': {'dev': deviceTag, 'level': 'watch', 'saw': 'watch'},
+      },
+    };
+    List<Map<String, dynamic>> sentRows(MemoryLinkPair links) => [
+      for (final m in links.a.sent.where((m) => m.type == PeerMessageType.members)) ...m.memberRows,
+    ];
+
+    test("go out to a member, without the self-report of rows not yet in, which only a decider sees", () async {
+      await owner.shared.putMember(op, request(_otherDevice), synced: true);
+      final (_, links) = await handDriven(owner, deviceTag: _memberDevice, accountTag: _memberAccount);
+      final rows = {for (final row in sentRows(links)) row['deviceTag']: row};
+      expect(rows.keys, containsAll([_memberDevice, _otherDevice]));
+      expect(rows[_otherDevice]!.containsKey('call'), isFalse);
+      expect((rows[_otherDevice]!['at'] as Map).containsKey('call'), isFalse);
+    });
+
+    test("go to the owner's other device whole", () async {
+      await owner.shared.putMember(op, request(_otherDevice), synced: true);
+      final (_, links) = await handDriven(owner, deviceTag: 'e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0', accountTag: _ownerAccount);
+      expect({for (final row in sentRows(links)) row['deviceTag']: row['call']}, containsPair(_otherDevice, 'W1AW'));
+    });
+
+    test('go nowhere near a device with no part in the operation, and nothing from it is taken', () async {
+      final (_, links) = await handDriven(owner, deviceTag: _otherDevice, accountTag: _strangerAccount);
+      expect(sentRows(links), isEmpty);
+      links.b.send(PeerMessage.members(op, [request('f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0')]).encode());
+      await settle();
+      expect(await owner.shared.member(op, 'f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0'), isNull);
+    });
+
+    test("a decision from the owner's device is taken here, and a removal too, even from a link not admitted to the log", () async {
+      await member.shared.putMember(op, request(_otherDevice), synced: true);
+      final (_, links) = await handDriven(member, deviceTag: _ownerDevice, accountTag: _ownerAccount);
+      Map<String, dynamic> byOwner(Map<String, Object?> fields) => memberChange(
+        {'deviceTag': _otherDevice},
+        fields,
+        writer: {'dev': _ownerDevice, 'level': 'owner', 'saw': 'watch', 'acct': _ownerAccount},
+        atMillis: 200,
+      );
+      links.b.send(
+        PeerMessage.members(op, [
+          byOwner({'status': 'active', 'level': 'log'}),
+        ]).encode(),
+      );
+      await settle();
+      expect(memberGrants((await member.shared.member(op, _otherDevice))!), isTrue);
+
+      // The member's own removal, after which it is admitted to nothing.
+      links.b.send(
+        PeerMessage.members(op, [
+          memberChange({'deviceTag': _memberDevice}, {'removed': true}, writer: {'dev': _ownerDevice, 'level': 'owner', 'acct': _ownerAccount}, atMillis: 300),
+        ]).encode(),
+      );
+      await settle();
+      expect((await member.shared.member(op, _memberDevice))!['removed'], isTrue);
+      expect((await member.shared.get(op))!.removed, isTrue, reason: 'what the write gate and admission read');
+    });
+  });
+
   group('pairing a peer admitted by membership', () {
     // Membership never prompts, so pairing one for its radios has to start
     // from an operator's tap. Without it, a device admitted on one side and

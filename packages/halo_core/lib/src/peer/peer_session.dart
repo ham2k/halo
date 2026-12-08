@@ -72,9 +72,11 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery;
 
+import '../repo/member_rows.dart';
 import '../repo/operations_repository.dart';
 import '../repo/peer_intake.dart';
 import '../repo/qsos_repository.dart';
+import '../repo/shared_operations_repository.dart';
 import 'peer_admission.dart';
 import 'peer_link.dart';
 import 'peer_protocol.dart';
@@ -366,6 +368,7 @@ class PeerSession {
     _serveBusy = false;
     _send(PeerMessage.sharing(operationUuid, share: share));
     await _enqueue(_syncStateChanged);
+    await _enqueue(_sendMembers);
   }
 
   /// Called when this device's own outbox has grown. No-op unless the
@@ -408,6 +411,7 @@ class PeerSession {
       case PeerMessageType.trusted:
       case PeerMessageType.refuse:
       case PeerMessageType.sharing:
+      case PeerMessageType.members:
       case PeerMessageType.catchUp:
       case PeerMessageType.events:
       case PeerMessageType.ack:
@@ -454,6 +458,8 @@ class PeerSession {
         _peerSharing = message.operationUuid;
         _setPeerShare(message.share);
         await _syncStateChanged();
+      case PeerMessageType.members:
+        await _onMembers(message);
       case PeerMessageType.catchUp:
         await _onCatchUp(message);
       case PeerMessageType.events:
@@ -492,6 +498,7 @@ class PeerSession {
     // A member is not asked about: the approval that admitted it was the
     // room's decision, and pairing would hand it the radios too.
     if (_admitted) await _syncStateChanged();
+    await _sendMembers();
     if (_closed) return;
     final db = admission.db;
     _membershipChanges = db
@@ -512,12 +519,65 @@ class PeerSession {
     // As at hello: a peer no longer admitted, and not paired, waits on its
     // operator. One admitted again reads as what it carries, below.
     if (!admitted && !_established) _setState(PeerSessionState.needsPairing);
+    await _sendMembers();
     final pending = _catchUpOperation;
     if (pending != null && (!_carriesLogs || (await _access(pending)).intake == null)) {
       _catchUpOperation = null;
       _receiveBusy = false;
     }
     await _syncStateChanged();
+  }
+
+  /// What [_sendMembers] last sent, so a table change that left the rows as
+  /// they were sends nothing.
+  String? _membersSent;
+
+  /// The member rows of the operation this side has open, to a peer with a
+  /// part in it: a member at any status, or one of the owner's devices
+  /// (§6.6), confirmed or not, so a removal reaches a device no longer
+  /// admitted to the log. `call`, `deviceName` and `note` of rows that are
+  /// not active go only to a peer that decides on them.
+  Future<void> _sendMembers() async {
+    final peer = _peer;
+    final operationUuid = _localSharing;
+    if (peer == null || operationUuid == null || _closed) return;
+    final shared = SharedOperationsRepository(admission.db);
+    if (await shared.get(operationUuid) == null) return;
+    final access = await _access(operationUuid);
+    if (!access.serve && access.intake == null) return;
+    final decides = await admission.decidesFor(peer, operationUuid, localAccountTag: localAccountTag);
+    final rows = [for (final row in await shared.members(operationUuid)) decides || memberGrants(row) ? row : _withoutSelfReport(row)];
+    if (rows.isEmpty) return;
+    final message = PeerMessage.members(operationUuid, rows);
+    final encoded = jsonEncode(message.fields);
+    if (encoded == _membersSent) return;
+    _membersSent = encoded;
+    _send(message);
+  }
+
+  static Map<String, dynamic> _withoutSelfReport(Map<String, dynamic> row) {
+    const self = ['call', 'deviceName', 'note'];
+    return {
+      for (final entry in row.entries)
+        if (!self.contains(entry.key)) entry.key: entry.value,
+      if (row['at'] is Map)
+        'at': {
+          for (final entry in (row['at'] as Map).entries)
+            if (!self.contains(entry.key)) entry.key: entry.value,
+        },
+    };
+  }
+
+  /// Member rows from a peer with a part in the operation, for one this
+  /// device holds a role in: each field judged by the writer it carries.
+  Future<void> _onMembers(PeerMessage message) async {
+    final operationUuid = message.operationUuid;
+    if (_peer == null || operationUuid == null) return;
+    final shared = SharedOperationsRepository(admission.db);
+    if (await shared.get(operationUuid) == null) return;
+    final access = await _access(operationUuid);
+    if (!access.serve && access.intake == null) return;
+    await shared.mergeMembers(operationUuid, message.memberRows);
   }
 
   void _setPeerShare(PeerShare? share) {

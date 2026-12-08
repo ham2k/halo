@@ -294,6 +294,164 @@ void main() {
     });
   });
 
+  group('member rows', () {
+    // The owner's devices run no operation round, so a decision made here,
+    // or a row taken from a peer, reaches LoFi only by PUT members.
+    test("the owner's device carries a changed row up, and LoFi's answer replaces it", () async {
+      await sharing.start(op, ownerTag: _account);
+      await shared.patch(op, const SharedOperationsCompanion(pendingSharing: Value(null), code: Value('K7Q2XM')));
+      await shared.putMember(op, {
+        'deviceTag': 'dev1',
+        'status': 'pending',
+        'at': {'status': 1},
+      }, synced: true);
+      await shared.decideMember(op, 'dev1', {'status': 'active', 'level': 'log'}, writer: {'dev': _me.deviceTag, 'level': 'owner', 'acct': _account});
+      transport.answer = (method, args) => method == 'putMember'
+          ? {
+              'member': {...(args['member'] as Map), 'lastSeenAt': '2026-12-07T00:00:00Z'},
+              'refused': <String, Object>{},
+            }
+          : const {};
+
+      await sync.runOnce();
+
+      final put = transport.calls.where((c) => c.$1 == 'putMember').single.$2;
+      expect((put['uuid'], put['deviceTag'], (put['member'] as Map)['status']), (op, 'dev1', 'active'));
+      expect(await shared.unsyncedMembers(op), isEmpty);
+    });
+
+    test('a refused row waits aside, still to carry, and holds back none of the others', () async {
+      // `unknown_device` is LoFi's usual answer for a device it has not
+      // heard of yet; thrown, it would keep a removal behind it off LoFi.
+      await sharing.start(op, ownerTag: _account);
+      await shared.patch(op, const SharedOperationsCompanion(pendingSharing: Value(null), code: Value('K7Q2XM')));
+      await shared.putMember(op, {
+        'deviceTag': 'dev1',
+        'status': 'active',
+        'at': {'status': 1},
+      }, synced: false);
+      await shared.putMember(op, {
+        'deviceTag': 'dev2',
+        'status': 'active',
+        'removed': true,
+        'at': {'removed': 1},
+      }, synced: false);
+      transport.answer = (method, args) => method == 'putMember'
+          ? (args['deviceTag'] == 'dev1' ? {'error': 'unknown device', 'error_status': 404} : {'member': args['member'], 'refused': <String, Object>{}})
+          : const {};
+      await sync.runOnce();
+      await sync.runOnce();
+      expect(transport.calls.where((c) => c.$1 == 'putMember').map((c) => c.$2['deviceTag']), ['dev1', 'dev2']);
+      expect((await shared.unsyncedMembers(op)).map((r) => r['deviceTag']), ['dev1']);
+    });
+
+    test('a sharing change LoFi refuses costs the member read nothing', () async {
+      await sharing.start(op, ownerTag: _account);
+      transport.answer = (method, args) => switch (method) {
+        'listSharedOperations' => {'shared_operations': <Object>[]},
+        'startSharing' => {'error': 'Not Found', 'error_status': 404},
+        _ => const <String, dynamic>{},
+      };
+      await sync.runOnce();
+      expect(transport.calls.where((c) => c.$1 == 'listMembers'), hasLength(1));
+    });
+
+    test('an ended sharing sends no rows up', () async {
+      await sharing.start(op, ownerTag: _account);
+      await shared.putMember(op, {
+        'deviceTag': 'dev1',
+        'status': 'active',
+        'at': {'status': 1},
+      }, synced: false);
+      transport.answer = (method, args) => method == 'startSharing' ? {'error': 'ended', 'error_status': 409, 'code': 'ended'} : const {};
+      await sync.runOnce();
+      expect(transport.calls.where((c) => c.$1 == 'putMember'), isEmpty);
+    });
+
+    test("a manager's code that cannot be read backs nothing off: the contact sync goes on", () async {
+      final theirs = (await operations.create(stationCall: 'K1HQ')).uuid;
+      await shared.put(
+        SharedOperationsCompanion.insert(
+          uuid: theirs,
+          role: 'member',
+          state: 'shared',
+          learnedFrom: 'lofi',
+          level: const Value('manage'),
+          status: const Value('active'),
+        ),
+      );
+      transport.answer = (method, args) => method == 'getSharing' ? {'error': 'Not Found', 'error_status': 404} : const {};
+      await sync.runOnce();
+      // Something to carry: a backed-off operation would sit on it.
+      db.recordMaker = () => _me;
+      await QsosRepository(db).add(theirs, {
+        'their': {'call': 'W1AW'},
+        'band': '20m',
+      });
+      final before = transport.calls.where((c) => c.$1 == 'syncSharedOperation').length;
+      await sync.runOnce();
+      expect(transport.calls.where((c) => c.$1 == 'syncSharedOperation').length, before + 1);
+    });
+
+    test("a change to this device's own row heard in the room stands over LoFi's older listing", () async {
+      // Until LoFi has the removal, its listing still says active: taken,
+      // it would let the removed device write and be served again.
+      final theirs = (await operations.create(stationCall: 'K1HQ')).uuid;
+      await shared.put(
+        SharedOperationsCompanion.insert(
+          uuid: theirs,
+          role: 'member',
+          state: 'shared',
+          learnedFrom: 'lofi',
+          level: const Value('log'),
+          status: const Value('active'),
+          removed: const Value(true),
+        ),
+      );
+      await shared.putMember(theirs, {
+        'deviceTag': _me.deviceTag,
+        'status': 'active',
+        'removed': true,
+        'at': {'removed': 5},
+      }, synced: false);
+      transport.answer = (method, args) => method == 'listSharedOperations'
+          ? {
+              'shared_operations': [
+                {
+                  'operation': {'uuid': theirs},
+                  'permission': {'level': 'log', 'status': 'active', 'removed': false},
+                },
+              ],
+            }
+          : const {};
+      await sync.runOnce();
+      expect((await shared.get(theirs))!.removed, isTrue);
+    });
+
+    test("an active manager's device reads the code, since it hands it out too", () async {
+      final theirs = (await operations.create(stationCall: 'K1HQ')).uuid;
+      await shared.put(
+        SharedOperationsCompanion.insert(
+          uuid: theirs,
+          role: 'member',
+          state: 'shared',
+          learnedFrom: 'lofi',
+          level: const Value('manage'),
+          status: const Value('active'),
+        ),
+      );
+      transport.answer = (method, args) => method == 'getSharing'
+          ? {
+              'sharing': {'state': 'shared'},
+              'code': 'MGR123',
+            }
+          : const {};
+      await sync.runOnce();
+      expect((await shared.get(theirs))!.code, 'MGR123');
+      expect(transport.calls.where((c) => c.$1 == 'getSharing').single.$2, {'uuid': theirs}, reason: "a member's own route, not the owner's");
+    });
+  });
+
   test("another of the owner's devices takes an owner row and the code for a sharing it hears of", () async {
     // The record arrives by account sync or from a peer. Without the row
     // this device admits no member (peer_admission.dart), and without the
