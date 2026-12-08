@@ -111,6 +111,15 @@ void main() {
       expect(DensityPreference.sparse.resolve(600), LayoutDensity.dense);
     });
 
+    test('a pane resolves its own pick on the pane ladder', () {
+      // A pane's override must agree with what the pane inherits
+      // (LayoutDensityScope.forHeight): on the window's ladder, picking Auto
+      // or Normal for a 600pt pane comes out tighter than leaving it alone.
+      expect(DensityPreference.auto.resolve(600, pane: true), LayoutDensity.forPaneHeight(600));
+      expect(DensityPreference.normal.resolve(600, pane: true), LayoutDensity.normal);
+      expect(DensityPreference.normal.resolve(450, pane: true), LayoutDensity.dense, reason: 'a genuinely short pane still caps the pick');
+    });
+
     test('a roomier pick stands on any window that is not short', () {
       // The regression that made two of the three rungs unreachable: an
       // ordinary desktop window is under 1000pt, so clamping `sparse` to what
@@ -397,7 +406,7 @@ void main() {
 
       // A short pane inside a tall window: the pane wins, because it is the
       // one that has to fit.
-      await tester.pumpWidget(host(outer: LayoutDensity.sparse, paneHeight: 300));
+      await tester.pumpWidget(host(outer: LayoutDensity.sparse, paneHeight: 250));
       expect(seen, LayoutDensity.densest);
 
       // A tall pane inside a dense window cannot buy back room the window
@@ -407,6 +416,22 @@ void main() {
 
       await tester.pumpWidget(host(outer: LayoutDensity.sparse, paneHeight: 1500));
       expect(seen, LayoutDensity.sparse);
+
+      // A pane carries none of the window's header or status bar: a 700pt
+      // window is normal, and a 600pt pane is about its content area. On the
+      // window's ladder that pane would go dense inside a normal window.
+      expect(LayoutDensity.forHeight(700), LayoutDensity.normal);
+      expect(LayoutDensity.forHeight(600), LayoutDensity.dense);
+      await tester.pumpWidget(host(outer: LayoutDensity.sparse, paneHeight: 600));
+      expect(seen, LayoutDensity.normal);
+    });
+
+    test('the pane ladder sits below the window ladder, one band per rung', () {
+      expect(LayoutDensity.paneBands.length, LayoutDensity.bands.length);
+      for (var i = 0; i < LayoutDensity.bands.length; i++) {
+        expect(LayoutDensity.paneBands[i], lessThan(LayoutDensity.bands[i]), reason: 'a pane never needs more height than a window for the same rung');
+        if (i > 0) expect(LayoutDensity.paneBands[i], greaterThan(LayoutDensity.paneBands[i - 1]));
+      }
     });
 
     testWidgets('a text field actually gets shorter as the density tightens', (tester) async {

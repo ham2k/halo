@@ -547,7 +547,12 @@ strip.
 **5. A pane may tighten the density, never loosen it.** The root scope reads
 the window; a vertical dock split and a Modal Pane are genuinely shorter than
 the window and publish their own via `LayoutDensityScope.forHeight`. A pane
-cannot buy back room the window does not have.
+cannot buy back room the window does not have. A pane judges its height on a
+lower ladder (`LayoutDensity.paneBands`: 300 / 500 / 850 / 1250), because the
+window's height includes the app header and status bar and a pane's does not;
+on the window's ladder a pane filling a normal window's content area goes dense
+while the window itself stays normal. A pane's or view's own Layout Density
+override resolves on the same pane ladder.
 
 **6. Anything that is a colour boundary still goes through `PixelGrid` — and
 the density-resolved value is what gets snapped.** Snapping a base constant

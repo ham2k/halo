@@ -75,10 +75,23 @@ enum LayoutDensity {
   /// [DensityPreference.resolve].
   static const List<double> bands = [450.0, 650.0, 1000.0, 1400.0];
 
+  /// [bands] for a pane: a vertical dock split's pane or a Modal Pane card.
+  ///
+  /// Lower than the window's because a window's height includes the app
+  /// header and status bar, which a pane does not carry. Judged on [bands],
+  /// a pane filling a normal window's content area goes dense while the
+  /// window itself stays normal.
+  static const List<double> paneBands = [300.0, 500.0, 850.0, 1250.0];
+
   /// The density [height] alone calls for, before any user preference.
-  static LayoutDensity forHeight(double height) {
+  static LayoutDensity forHeight(double height) => _onLadder(height, bands);
+
+  /// The density a pane [height] tall calls for ([paneBands]).
+  static LayoutDensity forPaneHeight(double height) => _onLadder(height, paneBands);
+
+  static LayoutDensity _onLadder(double height, List<double> ladder) {
     var index = 0;
-    while (index < bands.length && height >= bands[index]) {
+    while (index < ladder.length && height >= ladder[index]) {
       index++;
     }
     return values[index];
@@ -185,8 +198,12 @@ enum DensityPreference {
   /// The band boundaries are about what suits a height by DEFAULT, not about
   /// what fits. Conflating the two is what once made every roomier rung a
   /// no-op below 1000pt.
-  LayoutDensity resolve(double height) {
-    final fromHeight = LayoutDensity.forHeight(height);
+  ///
+  /// [pane] reads [height] on the pane ladder ([LayoutDensity.paneBands]),
+  /// for an area that carries no app header or status bar. Without it, a
+  /// pane's explicit pick resolves tighter than leaving the pane to inherit.
+  LayoutDensity resolve(double height, {bool pane = false}) {
+    final fromHeight = pane ? LayoutDensity.forPaneHeight(height) : LayoutDensity.forHeight(height);
     if (this == DensityPreference.auto) return fromHeight;
     final pick = LayoutDensity.values.byName(name);
     if (fromHeight.index < LayoutDensity.normal.index) return pick.atMost(fromHeight);
@@ -446,14 +463,15 @@ class LayoutDensityScope extends InheritedWidget {
   /// one.
   LayoutDensityScope.blending({super.key, required this.position, required super.child}) : density = LayoutDensity.values[position.round()];
 
-  /// Inserts a scope for a subtree [height] logical pixels tall, never
-  /// sparser than what is already in effect: a pane cannot be roomier than
-  /// the window it sits in, however tall the pane itself is.
+  /// Inserts a scope for a pane [height] logical pixels tall, on the pane
+  /// ladder ([LayoutDensity.paneBands]) and never sparser than what is
+  /// already in effect: a pane cannot be roomier than the window it sits in,
+  /// however tall the pane itself is.
   static Widget forHeight({Key? key, required double height, required Widget child}) {
     return Builder(
       builder: (context) => LayoutDensityScope.blending(
         key: key,
-        position: math.min(LayoutDensity.forHeight(height).index.toDouble(), LayoutDensity.positionOf(context)),
+        position: math.min(LayoutDensity.forPaneHeight(height).index.toDouble(), LayoutDensity.positionOf(context)),
         child: child,
       ),
     );

@@ -1125,8 +1125,10 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
       wrapped = LayoutBuilder(
         // Resolved against the PANE's own height, not the window's — the
         // ceiling `resolve` puts on a roomier pick is about whether the rows
-        // fit, and what they have to fit in here is this pane.
-        builder: (context, constraints) => LayoutDensityScope(density: preference.resolve(constraints.maxHeight), child: inner),
+        // fit, and what they have to fit in here is this pane. On the pane
+        // ladder, as the dock's own split scopes are: the view's dock area
+        // and a pane both carry no app header or status bar.
+        builder: (context, constraints) => LayoutDensityScope(density: preference.resolve(constraints.maxHeight, pane: true), child: inner),
       );
     }
     if (options.fontScaleValue case final scale?) {
