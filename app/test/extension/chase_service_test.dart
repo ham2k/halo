@@ -455,9 +455,28 @@ void main() {
       expect(verdictOf(judged, 'fresh'), [ChaseVerdict.newRef]);
     });
 
+    // WAS answers no holder for a station more than 50 miles from the QTH
+    // grid: no contact made there counts for home, so nothing is new.
+    test('a station the settings name no holder for gets no verdict', () async {
+      await worked('W1AW');
+      stubs['chasing:calls:holdersFor'] = (Object? args) => const <String>[];
+      await service.setGoalSetting('calls', 'qthGrid', 'FN21');
+      final judged = await service.judge({'known': _candidate('W1AW'), 'fresh': _candidate('K1ABC')});
+      expect(judged['known'], isEmpty);
+      expect(judged['fresh'], isEmpty);
+      expect(await service.summaries({'call': 'ME'}), isEmpty);
+    });
+
     test('a program that fails to name a holder leaves each claim its own', () async {
       await worked('W1AW');
       stubs['chasing:calls:holdersFor'] = ExtensionHostException('timed out');
+      await service.setGoalSetting('calls', 'qthGrid', 'FN21');
+      expect(verdictOf(await service.judge({'known': _candidate('W1AW')}), 'known'), [ChaseVerdict.unconfirmed]);
+    });
+
+    test('an answer with nothing but non-holders in it is a failure, not an empty one', () async {
+      await worked('W1AW');
+      stubs['chasing:calls:holdersFor'] = (Object? args) => <Object?>[null, ''];
       await service.setGoalSetting('calls', 'qthGrid', 'FN21');
       expect(verdictOf(await service.judge({'known': _candidate('W1AW')}), 'known'), [ChaseVerdict.unconfirmed]);
     });

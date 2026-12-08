@@ -162,11 +162,16 @@ mixin ExtensionChasing {
         timeout: const Duration(seconds: 5),
       );
       if (result is! List) throw FormatException('holdersFor answered ${result.runtimeType}, not a list');
-      ErrorReportingService.recordSuccess(_failureKey(programKey, method));
-      return [
+      final holders = [
         for (final holder in result)
           if (holder is String && holder.isNotEmpty) holder,
       ];
+      // An empty answer says the station chases nothing, which silences the
+      // program's verdicts; one that only looks empty after dropping what is
+      // not a holder is a broken answer, not that.
+      if (holders.isEmpty && result.isNotEmpty) throw FormatException('holdersFor answered no holder among $result');
+      ErrorReportingService.recordSuccess(_failureKey(programKey, method));
+      return holders;
     } catch (e, stackTrace) {
       _reportFailure(programKey, method, e, stackTrace);
       return null;

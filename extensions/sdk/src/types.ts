@@ -2369,7 +2369,8 @@ export interface ChasingHook {
   /// `program.settings`, by key, when they set any (Extension API 33): the
   /// holders answered then are the checklists they chase, and the app judges
   /// a spot or a typed call against them rather than the holder its claims
-  /// name.
+  /// name, and an empty answer says the station chases nothing: no verdict,
+  /// and no progress shown.
   holdersFor(
     args: { station: { call: string } & Record<string, JSONValue>; settings?: Record<string, JSONValue> },
     ctx: HookContext,

@@ -280,6 +280,8 @@ class ChaseService extends ChangeNotifier {
       final chasedAs = await _chasedAs(program, candidates);
       for (final MapEntry(:key, value: contentKey) in keys.entries) {
         final holders = chasedAs[key] ?? const <String>[];
+        // Nothing chased from this station: no verdict.
+        if (chasedAs.containsKey(key) && holders.isEmpty) continue;
         final claimed = [for (final claim in claimsByKey[contentKey] ?? const <QsoClaim>[]) holders.isEmpty ? claim : claim.withHolder(holders.first)];
         final held = await _heldFor(program, claimed, alsoHeldBy: holders.skip(1));
         final judgement = judgeChaseClaims(program, claimed, held);
@@ -294,19 +296,24 @@ class ChaseService extends ChangeNotifier {
   /// checklists they name (WAS's QTH grid, and the contacts logged with no
   /// place) are the ones being chased, wherever the contact would be made
   /// from, so a candidate's claims are judged on the first of them, filled
-  /// by any. Empty when nothing is set, or the program fails to say, which
-  /// leaves each claim's own.
+  /// by any. An empty list means the station chases nothing (WAS more than
+  /// 50 miles from the QTH grid), and the candidate gets no verdict. Left
+  /// out when nothing is set, or the program fails to say, which leaves
+  /// each claim's own.
   Future<Map<String, List<String>>> _chasedAs(String program, Map<String, Map<String, dynamic>> candidates) async {
     final values = goalSettings(program);
     if (values.isEmpty) return const {};
     // A board's candidates all share the station they would be worked
     // from, so this is one question, not one per spot.
-    final byStation = <String, List<String>>{};
+    final byStation = <String, List<String>?>{};
     final chasedAs = <String, List<String>>{};
     for (final MapEntry(:key, :value) in candidates.entries) {
       final station = {...?asQsonMap(value['our'])};
-      final holders = byStation[jsonEncode(station)] ??= await extensions.holdersFor(program, station, settings: values) ?? const [];
-      if (holders.isNotEmpty) chasedAs[key] = holders;
+      final stationKey = jsonEncode(station);
+      final holders = byStation.containsKey(stationKey)
+          ? byStation[stationKey]
+          : byStation[stationKey] = await extensions.holdersFor(program, station, settings: values);
+      if (holders != null) chasedAs[key] = holders;
     }
     return chasedAs;
   }

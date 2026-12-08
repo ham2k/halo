@@ -239,7 +239,9 @@ registerHook("chasing", {
   with no place, wherever they chase from). When it does, the app judges a
   spot or the call being typed against the holders you answer, not the
   holder its claims name, since those are the checklists the operator is
-  chasing. An `annual` program names its editions
+  chasing; an empty answer then says the station chases nothing (WAS more
+  than 50 miles from the QTH grid), and no spot or typed call gets a
+  verdict. An `annual` program names its editions
   by UTC year (`'2026'`); an `event` program's checklist has no current
   edition to show.
 - **`summarizeClaims`** reads one holder's filled slots

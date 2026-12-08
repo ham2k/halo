@@ -123,7 +123,10 @@ checklist.
   contact claims for where it was made, whatever the operator chases now.
   Where they name holders, the app judges a spot or a typed call against
   their checklists, not the claims' own, so a WAS chaser away from home is
-  still told what is new for home. Every holder `holdersFor` answers is read
+  still told what is new for home. Answering no holder says the station
+  chases nothing (WAS more than 50 miles from the QTH grid, where no
+  contact counts for home): no spot or typed call gets a verdict, and the
+  view shows no progress. Every holder `holdersFor` answers is read
   as one checklist, each slot at the best level any holds: WAS with a QTH
   grid answers the square's and the bare call's, so a contact logged with
   no place counts for home.
