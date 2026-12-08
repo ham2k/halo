@@ -87,15 +87,15 @@ class _LogsReadProblemsBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final t = context.t.home.logs;
-    final style = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onTertiaryContainer);
+    final style = theme.textTheme.bodyMedium?.copyWith(color: HaloTokens.fromTheme(theme)['caution.text']);
     return Card(
       margin: const EdgeInsets.all(Space.md),
-      color: theme.colorScheme.tertiaryContainer,
+      color: HaloTokens.fromTheme(theme)['caution.background'],
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.md),
         child: Row(
           children: [
-            Icon(MdiIcons.alertOutline, color: theme.colorScheme.onTertiaryContainer),
+            Icon(MdiIcons.alertOutline, color: HaloTokens.fromTheme(theme)['caution.text']),
             const SizedBox(width: Space.md),
             Expanded(
               child: Column(

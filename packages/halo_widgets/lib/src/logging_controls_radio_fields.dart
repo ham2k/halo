@@ -13,12 +13,12 @@ part of 'logging_controls_radio.dart';
 /// default.
 ///
 /// [selected] is the pill's own — the SAME `iconColor` renders on two
-/// different fills: `colorScheme.tertiary` when the Radio control is
-/// selected/expanded (also the expanded button's own background), and the
-/// lighter `HaLoColors.tertiaryLight` when it's a plain unselected chip.
+/// different fills: the area's accent when the Radio control is
+/// selected/expanded (also the expanded button's own background), and its
+/// chip color when it's a plain unselected chip.
 /// Which of those two is the DARKER one flips between light and dark mode
-/// (light mode: tertiary is a dark amber, tertiaryLight a light tan; dark
-/// mode: tertiary is a light-ish amber, tertiaryLight a near-black brown)
+/// (light mode: the accent is a dark amber, the chip a light tan; dark
+/// mode: the accent is a light-ish amber, the chip a near-black brown)
 /// — so which color pair reads well flips with `selected`, not just with
 /// the theme.
 Color? radioStatusColor(ThemeData theme, {required bool hasConfiguredRadio, required bool connected, required bool selected}) {
@@ -30,7 +30,7 @@ Color? radioStatusColor(ThemeData theme, {required bool hasConfiguredRadio, requ
     return connected ? const Color(0xFF81C784) : const Color(0xFFFF8A80);
   }
   if (dark) {
-    // dark+selected: sitting on dark mode's `colorScheme.tertiary`
+    // dark+selected: sitting on dark mode's new-QSO accent
     // (#D9904C), a LIGHT amber — so this branch needs a dark pair, like
     // light+unselected below, not the light pastels above. Notably neither
     // `colorScheme.error` (dark mode's is a pale #F79797: 1.23:1 on that
@@ -38,9 +38,9 @@ Color? radioStatusColor(ThemeData theme, {required bool hasConfiguredRadio, requ
     // is tuned for its own dark fills and lands at 1.97:1 here.
     //
     // The amber is not the only fill this cell paints on: editing a logged
-    // QSO swaps the panel's accent to `secondary` (#5B9EDE), where the same
+    // QSO puts the edit accent (#5B9EDE) here, where the same
     // pair reads 2.96:1 and 3.00:1 — at the threshold rather than above it.
-    // Retuning `secondary` is what would push it under.
+    // Retuning that accent is what would push it under.
     //
     // Both are FULLY SATURATED at the darkness the amber forces, rather
     // than the muddier tones a burgundy/forest pair would use: 3:1 caps
@@ -49,7 +49,7 @@ Color? radioStatusColor(ThemeData theme, {required bool hasConfiguredRadio, requ
     // two dark browns. 3.2:1 both.
     return connected ? const Color(0xFF005A00) : const Color(0xFFA00000);
   }
-  // light+unselected: tertiaryLight is a fairly bright tan — needs a
+  // light+unselected: the chip is a fairly bright tan — needs a
   // properly dark pair to clear 3:1.
   return connected ? const Color(0xFF1B5E20) : const Color(0xFFB71C1C);
 }
@@ -95,7 +95,7 @@ class RadioControlFields extends StatelessWidget {
   /// that same fill. Dimmed further while editing a logged QSO, when the
   /// button is disabled.
   Color _stationConfigIconColor({required bool editing}) {
-    final status = model.statusColor(theme, selected: true) ?? Color.lerp(theme.colorScheme.tertiary, Colors.white, 0.4)!;
+    final status = model.statusColor(theme, selected: true) ?? Color.lerp(LoggingColors.fromTheme(theme).accent, Colors.white, 0.4)!;
     return editing ? status.withValues(alpha: 0.38) : status;
   }
 
@@ -117,9 +117,9 @@ class RadioControlFields extends StatelessWidget {
       // Frequency field beside these dropdowns gets it from there.
       visualDensity: tightFieldsOf(context) ? Theme.of(context).inputDecorationTheme.visualDensity : null,
       filled: true,
-      fillColor: theme.colorScheme.surface,
+      fillColor: LoggingColors.fromTheme(theme).fieldBackground,
       floatingLabelBehavior: FloatingLabelBehavior.always,
-      floatingLabelStyle: TextStyle(fontSize: 14, color: theme.colorScheme.onTertiaryContainer),
+      floatingLabelStyle: TextStyle(fontSize: 14, color: LoggingColors.fromTheme(theme).text),
       contentPadding: EdgeInsets.fromLTRB(
         Space.xs,
         fieldPaddingTopOf(context) * dropdownTextScale,
@@ -228,7 +228,7 @@ class RadioControlFields extends StatelessWidget {
               focusNode: model.freqFocus,
               selectAllOnFocus: false,
               style: textStyle,
-              decoration: poloFieldDecoration(context, t.loggingControls.frequency, labelColor: Theme.of(context).colorScheme.onTertiaryContainer),
+              decoration: poloFieldDecoration(context, t.loggingControls.frequency, labelColor: LoggingColors.of(context).text),
               keyboardType: freqKeyboardType,
               // No autocorrect/suggestions/smart punctuation — see Sent.
               autocorrect: false,
@@ -372,7 +372,7 @@ class RadioControlFields extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             height: tightFieldsOf(context) ? 1.2 : null,
-                            color: theme.colorScheme.onTertiary.withValues(alpha: editing ? 0.38 : 1),
+                            color: LoggingColors.fromTheme(theme).onAccent.withValues(alpha: editing ? 0.38 : 1),
                           ),
                         ),
                       ),
@@ -432,7 +432,7 @@ class PowerControlFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelColor = Theme.of(context).colorScheme.onTertiaryContainer;
+    final labelColor = LoggingColors.of(context).text;
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,

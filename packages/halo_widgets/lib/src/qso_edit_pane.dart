@@ -28,6 +28,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 
 import 'form_pane.dart';
 import 'mdi_icons.g.dart';
+import 'logging_colors.dart';
 import 'secondary_control_row.dart';
 import 'text_formatters.dart';
 import 'theme.dart';
@@ -428,7 +429,7 @@ SecondaryControlSpec notesControlSpec(
         focusNode: focusNode,
         selectAllOnFocus: false,
         style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
-        decoration: poloFieldDecoration(context, label, labelColor: theme.colorScheme.onTertiaryContainer),
+        decoration: poloFieldDecoration(context, label, labelColor: LoggingColors.fromTheme(theme).text),
         // `textCapitalization` is only a hint to an on-screen keyboard — it
         // does nothing on a desktop or in a browser — so the formatter is what
         // actually delivers the capital, on every platform.

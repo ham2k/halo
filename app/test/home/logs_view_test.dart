@@ -645,6 +645,24 @@ void main() {
       await _unmount(tester);
     });
 
+    // A service's own word is the weakest confirmation there is. On `accent`
+    // it would read as a paper card, which outranks it.
+    testWidgets('a contact confirmed on a service\'s word alone is marked in the pending ink', (tester) async {
+      final h = await _harness();
+      final operation = await h.services.operations.create(stationCall: 'K1ABC');
+      await confirmed(h.services, operation, 'W1AW', _utc(20, 10), {
+        'qrz': {'received': true},
+        'received': true,
+      });
+      await h.settings.setLayoutData(LayoutKeys.logsQsoVisibleColumns, {'qsl': true});
+      await h.settings.setLayoutData(LayoutKeys.logsFilter, {'group': 'none'});
+      const pending = Color(0xFF7A1FA2);
+      await _pumpLogs(tester, h, theme: haloThemeWith({'pending': pending.toARGB32()}));
+
+      expect(markOf(tester, 'W1AW')?.color, pending);
+      await _unmount(tester);
+    });
+
     testWidgets('the selected contact lists every confirmation, most trusted first, with the day it arrived', (tester) async {
       final h = await _harness();
       final operation = await h.services.operations.create(stationCall: 'K1ABC');
@@ -934,6 +952,50 @@ void main() {
   });
 
   group('the editor', () {
+    // The panel edits a logged QSO, as the logging area does when a row is
+    // opened there, and has to read as the same act: the area's editing
+    // ground, not a role that is the same blue in the built-in theme.
+    testWidgets('paints from the logging area\'s editing colors: ground, rule, buttons and ink', (tester) async {
+      final h = await _harness();
+      await _seed(h.services);
+      const ground = Color(0xFF7A1FA2), accent = Color(0xFF1FA27A), onAccent = Color(0xFFA27A1F), ink = Color(0xFF1F7AA2);
+      await _pumpLogs(
+        tester,
+        h,
+        theme: haloThemeWith({
+          'logging.edit.background': ground.toARGB32(),
+          'logging.edit.accent': accent.toARGB32(),
+          'logging.edit.onAccent': onAccent.toARGB32(),
+          'logging.edit.text': ink.toARGB32(),
+        }),
+      );
+      expect(find.byWidgetPredicate((w) => w is Material && w.color == ground), findsNothing);
+
+      await _tapRow(tester, 'W1AW');
+      final panel = find.ancestor(of: _field('Name'), matching: find.byWidgetPredicate((w) => w is Material && w.color == ground));
+      expect(panel, findsOneWidget);
+      bool ruled(Widget w) {
+        final decoration = w is DecoratedBox ? w.decoration : null;
+        final border = decoration is BoxDecoration ? decoration.border : null;
+        return border is Border && border.bottom.color == accent;
+      }
+
+      expect(find.descendant(of: panel, matching: find.byWidgetPredicate(ruled)), findsOneWidget);
+      final save = tester.widget<FilledButton>(find.ancestor(of: find.byIcon(MdiIcons.contentSave), matching: find.byType(FilledButton)));
+      expect(save.style!.backgroundColor!.resolve({}), accent);
+      expect(save.style!.foregroundColor!.resolve({}), onAccent);
+      expect(
+        find.descendant(of: panel, matching: find.byWidgetPredicate((w) => w is IconButton && w.color == accent)),
+        findsOneWidget,
+        reason: 'the delete button',
+      );
+      final open = tester.widget<ButtonStyleButton>(
+        find.ancestor(of: find.byIcon(MdiIcons.openInNew), matching: find.byWidgetPredicate((w) => w is OutlinedButton)),
+      );
+      expect(open.style!.foregroundColor!.resolve({}), ink);
+      await _unmount(tester);
+    });
+
     testWidgets('asks before another row takes it, and does what the answer says', (tester) async {
       final h = await _harness();
       final (_, qsos) = await _seed(h.services);
@@ -1810,6 +1872,19 @@ void main() {
   });
 
   group('a log it cannot read', () {
+    testWidgets('the banner is a caution: its ground and ink are the caution tokens', (tester) async {
+      final h = await _harness();
+      final (_, qsos) = await _seed(h.services);
+      await tester.runAsync(() => h.db.customStatement('UPDATE qsos SET data = ? WHERE uuid = ?', ['[]', qsos['K2AA']!.uuid]));
+      const ground = Color(0xFF7A1FA2), ink = Color(0xFF1FA27A);
+      await _pumpLogs(tester, h, theme: haloThemeWith({'caution.background': ground.toARGB32(), 'caution.text': ink.toARGB32()}));
+
+      final banner = find.text('1 QSO in this log could not be read');
+      expect(find.ancestor(of: banner, matching: find.byWidgetPredicate((w) => w is Card && w.color == ground)), findsOneWidget);
+      expect(tester.widget<Text>(banner).style?.color, ink);
+      await _unmount(tester);
+    });
+
     testWidgets('a QSO whose data is damaged is left out, named in one banner for the log, and copyable whole', (tester) async {
       // Without the skip, one damaged row fails the whole query and the
       // table spins forever. Left out silently, the log comes up one short

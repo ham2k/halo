@@ -15,6 +15,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 
 import 'dense_tap_target.dart';
 import 'density.dart';
+import 'logging_colors.dart';
 import 'logging_controls_metrics.dart';
 import 'spacing.dart';
 
@@ -73,9 +74,9 @@ class EventFieldRow extends StatelessWidget {
     final kind = editingQso.eventKind;
     final event = editingQso.event;
     final label = kind?.toUpperCase() ?? 'EVENT';
-    // Tinted against the panel's accent — tertiary while composing, secondary
-    // while editing — which is the ambient theme the panel builds the row under.
-    final textStyle = mainFieldStyle(context, fontWeight: FontWeight.w500).copyWith(color: Theme.of(context).colorScheme.onTertiaryContainer);
+    // Tinted against the panel's ground, in the set for the state the panel
+    // is in: the ambient theme it builds the row under carries it.
+    final textStyle = mainFieldStyle(context, fontWeight: FontWeight.w500).copyWith(color: LoggingColors.of(context).text);
 
     Widget trailing;
     if (kind == 'note' || kind == 'todo') {

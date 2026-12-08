@@ -222,6 +222,7 @@ the run far apart.
 | `link` | `secondary` | `secondaryLight` | A link |
 | `notice`, `onNotice` | `#FCF4A7`, `#15140A` | same | The post-it and its ink |
 | `devMode` | `#DB7204` | `#F7A145` | A developer-only setting |
+| `pending` | `tertiary` | `tertiaryLight` | Something not settled yet, as an ink: a call logged incomplete, a peer mid-sync, a confirmation on a service's word |
 
 ## 4. Naming functional tokens
 
@@ -368,6 +369,7 @@ would read as a panel that failed to load.
 | `dialog.footer` | `dialog.header` | | A footer pinned inside a Modal Pane |
 | `dialog.barrier` | `scrim` | | Behind a dialog, a Modal Pane and the command palette |
 | `dialog.shadow` | `#000000` at 30% | | What a modal surface casts |
+| `pane.fullSize.background` | `surface` and `primary`, mixed 11% | | The card of a pane opened full size |
 | `sheet.background` | `surfaceDim` | | A list sheet |
 | `sheet.row` | `surfaceBright` | | |
 
@@ -376,20 +378,40 @@ would read as a panel that failed to load.
 `surfaceContainer` would paint as another color; the tint is in the token
 instead, and a Modal Pane is raised for its shadow only. A dialog's own
 card paints the same band, so a dialog and a Modal Pane read as one family.
+A pane opened full size is raised the same way, and
+`pane.fullSize.background` holds the tint for the same reason.
 
 ### Logging area
 
 | Token | Light | Dark | Paints |
 |---|---|---|---|
 | `logging.new.background` | `tertiaryPale` | `tertiaryDark` | The area while logging a new QSO |
-| `logging.new.text` | `tertiaryDarker`, darkened | `tertiaryPale` | |
-| `logging.new.accent` | `tertiary` | `tertiaryLight` | The focused field's border, a selected chip |
+| `logging.new.text` | `#311300` | `tertiaryPale` | |
+| `logging.new.accent` | `tertiary` | `tertiaryLight` | The focused field's border, a selected chip, the log button |
+| `logging.new.onAccent` | `onTertiary` | `#4C2700` | What is drawn on an accent fill |
 | `logging.new.chip` | `tertiaryLighter` | `tertiaryDarker` | Secondary-control chips |
 | `logging.edit.background` | `secondaryPale` | `secondaryDark` | The area while editing an existing QSO |
-| `logging.edit.text` | `secondaryDarker`, darkened | `secondaryPale` | |
+| `logging.edit.text` | `#001C3A` | `secondaryPale` | |
 | `logging.edit.accent` | `secondary` | `secondaryLight` | |
+| `logging.edit.onAccent` | `onSecondary` | `#002B4C` | |
 | `logging.edit.chip` | `secondaryLight` | `secondaryDarker` | |
 | `logging.field.background` | `surface` | | A field, in either state |
+
+The two sets hold the same parts, so the area is drawn once and only its
+state picks the set. In the widget tree that is `LoggingColors`, a
+`ThemeExtension` the area puts in the theme around its controls:
+`LoggingColors.of(context).accent` is the accent of whichever state the area
+is in, and a control never asks which. Outside an area it answers with the
+`new` set. The area does not change the `ColorScheme`: a stock widget inside
+it paints the same roles as anywhere else.
+
+What borrows the area's look reads the same set, with no token of its own
+for it: the keyer strip and the FYI line, which sit in it; the Logs view's
+edit panel, which is the `edit` set; the Spots panel's slide-to-log action,
+which is the `new` accent; and the map's marker for the QSO in the area, in
+the accent of the area's state. An FYI line of the `operational` category
+wears the area's accent, so it follows the state too; an alert and a warning
+have a token each, below, and keep it in both states.
 
 ### Spots, notices, layout editing
 
@@ -398,19 +420,27 @@ card paints the same band, so a dialog and a Modal Pane read as one family.
 | `spots.current` | `surface` and `logging.new.background`, mixed 50% | | The row of the QSO being logged |
 | `spots.currentEditing` | `surface` and `logging.edit.background`, mixed 50% | | |
 | `spots.boost` | `primary` at 14% | | A row an assistant boosted |
-| `fyi.alert` | `dangerBright` | | |
-| `fyi.warning` | `warningDark` | `warningBright` | |
-| `fyi.operational` | `tertiary` | `tertiaryLight` | |
+| `spots.filter.background` | `logging.new.background` | | The filter bar above the list |
+| `spots.filter.text` | `logging.new.text` | | |
+| `spots.filter.chip` | `logging.new.chip` | | A pill on the bar |
+| `fyi.alert` | `dangerBright` | | An alert's icon, when the message names no color |
+| `fyi.warning` | `warningDark` | `warningBright` | A warning's |
+| `caution.background` | `tertiaryPale` | `tertiaryDark` | A banner or a pill asking the operator to look before going on: an account waiting on a choice, QSOs to review, QSOs that could not be read, an extension off the stable channel |
+| `caution.text` | `#311300` | `tertiaryPale` | |
 | `edit.frame` | `primaryBright` | | Pane outlines while editing a layout |
 | `edit.selectedTab` | `primaryDarker` | | |
 | `edit.scrim` | `#80808080` | | |
+| `edit.dropTarget` | `tertiary` | `tertiaryLight` | Where a dragged pane may land; the reader sets the wash's strength |
 
 ### Stock widgets
 
 `material.<role>` is what Flutter's own widgets paint with: the `ColorScheme`
 roles whose meaning is not a theme color's. Material's `secondary` is the
 lighter step in dark mode, which no theme color is. App code reads the tokens
-above, not these; they exist so a theme reaches a stock widget too.
+above, not these; they exist so a theme reaches a stock widget too. For the
+four tertiary roles a guard holds that: they are the logging area's orange in
+the built-in theme, and a control in the area that read one would stay orange
+while a QSO is edited.
 
 | Token | Light | Dark |
 |---|---|---|

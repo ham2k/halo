@@ -1276,11 +1276,10 @@ class _SettingsPanelState extends State<_SettingsPanel> {
         // key, title, and description; categories with no match disappear
         // entirely, heading included.
         //
-        // On a lighter wash of the category bands' ground, with the field
-        // itself on the surface: the strip belongs to the chrome above the
-        // list rather than to the list, and the field reads as the one thing
-        // on it to type into. At the band's own strength the strip merges
-        // with the collapsed bands under it into a single block of tint.
+        // On the category bands' own ground, with the field itself on the
+        // surface: the strip belongs to the chrome above the list rather than
+        // to the list, and the field reads as the one thing on it to type
+        // into.
         ColoredBox(
           color: haloCategoryBandColor(context),
           child: Padding(

@@ -296,7 +296,7 @@ Widget _statusDot(BuildContext context, PeerRuntime? runtime) {
   final color = live
       ? Colors.green
       : busy
-      ? theme.colorScheme.tertiary
+      ? HaloTokens.fromTheme(theme)['pending']
       : theme.disabledColor;
   return Semantics(
     label: _statusLabel(context, runtime),

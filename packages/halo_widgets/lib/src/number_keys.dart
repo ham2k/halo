@@ -52,7 +52,7 @@ class NumberKeys extends StatelessWidget {
   final bool vibrate;
 
   /// Bar fill and key color, passed in so the bar matches the logging panel's
-  /// current accent (tertiary while composing, secondary while editing).
+  /// current accent (one composing, another editing).
   final Color backgroundColor;
   final Color foregroundColor;
 

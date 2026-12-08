@@ -239,20 +239,18 @@ class SpotWorkedOverrides {
   void toggle(Map<String, dynamic> spot, {required bool worked}) => _verdicts[_rowKey(spotOperatorCalls(spot).toList())] = !worked;
 }
 
-/// The fill for the row of the QSO being logged: the logging panel's own
-/// background — `tertiaryContainer` composing a new QSO, `secondaryContainer`
-/// editing an existing one (`LoggingControls`' `accentTheme`) — blended
-/// halfway into the surface the spots list sits on. The map says the same
-/// thing in the same two hues but as a MARKER rather than a fill, so it reads
-/// `tertiary`/`secondary` instead; new-vs-editing is what the three share, not
-/// a colour token.
+/// The fill for the row of the QSO being logged: the logging area's own
+/// ground, composing a new QSO or editing an existing one, blended halfway
+/// into the surface the spots list sits on. The map says the same thing in
+/// the same two hues but as a MARKER rather than a fill, so it reads the
+/// area's accents instead; new-vs-editing is what the three share, not a
+/// colour token.
 ///
 /// Blended toward the surface rather than lightened in HSL, in both
-/// brightnesses: the row is an echo of the logging panel and must read weaker
+/// brightnesses: the row is an echo of the logging area and must read weaker
 /// than it, and in dark mode a literally lighter tint is the brighter of the
 /// two. Public for `spots_panel_current_qso_test.dart`.
-Color currentQsoHighlight(ColorScheme scheme, {required bool editing}) =>
-    Color.lerp(scheme.surface, editing ? scheme.secondaryContainer : scheme.tertiaryContainer, 0.5)!;
+Color currentQsoHighlight(HaloTokens tokens, {required bool editing}) => editing ? tokens['spots.currentEditing'] : tokens['spots.current'];
 
 /// Everything a spot row is made of EXCEPT its density-driven spacing: the two
 /// text lines [_SpotTile] paints, and the hairline divider (which is a

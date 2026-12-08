@@ -77,10 +77,11 @@ class _CwTypingFieldState extends State<CwTypingField> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accent = LoggingColors.fromTheme(theme).accent;
     final style = theme.textTheme.bodyMedium ?? const TextStyle();
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide(color: theme.colorScheme.tertiary),
+      borderSide: BorderSide(color: accent),
     );
     return Focus(
       canRequestFocus: false,
@@ -115,7 +116,7 @@ class _CwTypingFieldState extends State<CwTypingField> {
             contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
             border: border,
             enabledBorder: border,
-            focusedBorder: border.copyWith(borderSide: BorderSide(color: theme.colorScheme.tertiary, width: 2)),
+            focusedBorder: border.copyWith(borderSide: BorderSide(color: accent, width: 2)),
             hintText: context.t.settings.radio.cwMessages.keyboardField,
             hintStyle: style.copyWith(color: style.color?.withValues(alpha: 0.38)),
           ),

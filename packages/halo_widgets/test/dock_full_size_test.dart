@@ -5,7 +5,9 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
+import 'package:halo_widgets/src/dock_drop_targets.dart';
 
 void main() {
   DockNode twoGroups() => DockSplit(
@@ -17,20 +19,33 @@ void main() {
     [1, 1],
   );
 
-  Widget harness({Map<String, Widget>? children, Set<String> unexpandableModules = const {}, bool editing = false, Map<String, WidgetBuilder>? tabActions}) =>
-      MaterialApp(
-        home: Scaffold(
-          body: DockLayoutView(
-            initialSpec: twoGroups(),
-            titles: const {'a': 'Alpha', 'b': 'Bravo', 'c': 'Charlie'},
-            children: children ?? {'a': const _Counter(label: 'count-a'), 'b': const _Counter(label: 'count-b'), 'c': const _Counter(label: 'count-c')},
-            tabActions: tabActions,
-            unexpandableModules: unexpandableModules,
-            editing: editing,
-            fullSizeCloseLabel: 'Close',
-          ),
-        ),
-      );
+  Widget harness({
+    Map<String, Widget>? children,
+    Set<String> unexpandableModules = const {},
+    bool editing = false,
+    Map<String, WidgetBuilder>? tabActions,
+    ThemeData? theme,
+  }) => MaterialApp(
+    theme: theme,
+    home: Scaffold(
+      body: DockLayoutView(
+        initialSpec: twoGroups(),
+        titles: const {'a': 'Alpha', 'b': 'Bravo', 'c': 'Charlie'},
+        children: children ?? {'a': const _Counter(label: 'count-a'), 'b': const _Counter(label: 'count-b'), 'c': const _Counter(label: 'count-c')},
+        tabActions: tabActions,
+        unexpandableModules: unexpandableModules,
+        editing: editing,
+        fullSizeCloseLabel: 'Close',
+      ),
+    ),
+  );
+
+  /// The built-in theme with [colors] in place of the tokens they name.
+  ThemeData themeWith(Map<String, int> colors) => buildHaLoThemeFrom(
+    HaloTokens(
+      resolveTheme(key: 'test', mode: ColorMode.light, tokens: {...ham2kThemeTokens, for (final color in colors.entries) color.key: ThemeLiteral(color.value)}),
+    ),
+  );
 
   void wide(WidgetTester tester) {
     tester.view.physicalSize = const Size(1200, 800);
@@ -225,6 +240,33 @@ void main() {
     expect(pane.width, greaterThan(dockRect.width * 0.85), reason: 'most of the dock: a dialog\'s margins, no width cap');
     // The header is still the view's, under no barrier.
     expect(find.text('Header').hitTestable(), findsOneWidget);
+  });
+
+  // Material tints a raised surface toward `primary`. The card's color is its
+  // token's with the tint off: left on, a theme's card paints a color the
+  // theme never named.
+  testWidgets('the card paints the full-size pane token, with no tint over it', (tester) async {
+    wide(tester);
+    const ground = Color(0xFF7A1FA2);
+    await tester.pumpWidget(harness(theme: themeWith({'pane.fullSize.background': ground.toARGB32()})));
+    await doubleTap(tester, find.text('Alpha'));
+
+    final card = tester.widget<Material>(find.byWidgetPredicate((w) => w is Material && w.elevation == modalSurfaceElevation));
+    expect(card.color, ground);
+    expect(card.surfaceTintColor, Colors.transparent);
+  });
+
+  // The reader sets how strong the wash is; the hue is the token's.
+  testWidgets('a place a pane can be dropped is washed in the drop-target token', (tester) async {
+    const wash = Color(0xFF7A1FA2);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeWith({'edit.dropTarget': wash.toARGB32()}),
+        home: DockEdgeDropTarget(region: DockRegion.left, onDrop: (_) {}),
+      ),
+    );
+    final target = tester.widget<Container>(find.descendant(of: find.byType(DockEdgeDropTarget), matching: find.byType(Container)));
+    expect(target.color, wash.withValues(alpha: 0.10));
   });
 
   testWidgets('Escape closes the card even when a field behind the barrier had the keyboard', (tester) async {

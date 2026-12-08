@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'call_info_summary.dart';
 import 'halo_markdown.dart';
 import 'mdi_icons.g.dart';
+import 'logging_colors.dart';
 import 'spacing.dart';
 import 'wall_clock.dart';
 
@@ -41,7 +42,7 @@ class LoggingInfoArea extends StatelessWidget {
     required this.onOpenLink,
   });
 
-  /// The panel's accent theme — the area sits on its tertiaryContainer fill.
+  /// The panel's theme — the area sits on its ground.
   final ThemeData theme;
 
   /// A command's describe preview, error or confirmation, as markdown.
@@ -101,7 +102,7 @@ class LoggingInfoArea extends StatelessWidget {
       return HaloMarkdown(
         data: message,
         style: (base) => base.copyWith(
-          p: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onTertiaryContainer, fontWeight: FontWeight.w500),
+          p: theme.textTheme.bodyMedium?.copyWith(color: LoggingColors.fromTheme(theme).text, fontWeight: FontWeight.w500),
         ),
       );
     }
@@ -115,10 +116,10 @@ class LoggingInfoArea extends StatelessWidget {
         noticeLabel: noticeLabel,
         workedBeforeLabel: workedBeforeLabel,
         onFindCall: onFindCall == null ? null : () => onFindCall!(callInfo.call),
-        // The panel's own tertiaryContainer fill, and the accent the main
-        // buttons use (tertiary, or secondary while editing).
-        foregroundColor: theme.colorScheme.onTertiaryContainer,
-        iconColor: theme.colorScheme.tertiary,
+        // Read against the panel's own ground, with the accent the main
+        // buttons use.
+        foregroundColor: LoggingColors.fromTheme(theme).text,
+        iconColor: LoggingColors.fromTheme(theme).accent,
         onOpenLink: onOpenLink,
       );
     }
@@ -128,8 +129,8 @@ class LoggingInfoArea extends StatelessWidget {
       return CallInfoSummary(
         data: const CallInfoData(call: ''),
         locationLine: line,
-        foregroundColor: theme.colorScheme.onTertiaryContainer,
-        iconColor: theme.colorScheme.tertiary,
+        foregroundColor: LoggingColors.fromTheme(theme).text,
+        iconColor: LoggingColors.fromTheme(theme).accent,
       );
     }
     return OncePerSecond(
@@ -138,17 +139,16 @@ class LoggingInfoArea extends StatelessWidget {
         if (lines.isEmpty) return const SizedBox.shrink();
         return infoIconRows(
           theme,
-          // Filled icon in the same accent as the main buttons (tertiary, or
-          // secondary while editing).
+          // Filled icon in the same accent as the main buttons.
           icon: MdiIcons.timerOutline,
-          iconColor: theme.colorScheme.tertiary,
+          iconColor: LoggingColors.fromTheme(theme).accent,
           children: [
             for (final line in lines)
               Text(
                 line,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onTertiaryContainer),
+                style: theme.textTheme.bodyMedium?.copyWith(color: LoggingColors.fromTheme(theme).text),
               ),
           ],
         );

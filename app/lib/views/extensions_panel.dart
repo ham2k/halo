@@ -1375,15 +1375,15 @@ class _ChannelTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (channel == CatalogChannel.stable) return Text(name);
-    final colors = Theme.of(context).colorScheme;
+    final tokens = HaloTokens.of(context);
     return Row(
       children: [
         Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
         const SizedBox(width: Space.sm),
         StationPill(
           label: channel == CatalogChannel.bleeding ? t.extensionsPanel.channelBleeding : t.extensionsPanel.channelUnstable,
-          background: colors.tertiaryContainer,
-          foreground: colors.onTertiaryContainer,
+          background: tokens['caution.background'],
+          foreground: tokens['caution.text'],
         ),
       ],
     );

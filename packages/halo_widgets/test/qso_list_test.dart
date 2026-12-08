@@ -596,7 +596,10 @@ void main() {
       'mode': 'SSB',
       'startAtMillis': 2000,
     });
-    final theme = buildHaLoTheme(Brightness.light);
+    // A color nothing else in the theme has: the ink is the token's, not a
+    // role that happens to be the same orange.
+    const pending = Color(0xFF7A1FA2);
+    final theme = _themeWith({'pending': 0xFF7A1FA2});
 
     Future<void> pumpList({String? selectedUuid}) => tester.pumpWidget(
       MaterialApp(
@@ -608,11 +611,11 @@ void main() {
     );
 
     await pumpList();
-    expect(tester.widget<Text>(find.text('K1A?C')).style?.color, theme.colorScheme.tertiary);
-    expect(tester.widget<Text>(find.text('W1AW')).style?.color, isNot(theme.colorScheme.tertiary));
+    expect(tester.widget<Text>(find.text('K1A?C')).style?.color, pending);
+    expect(tester.widget<Text>(find.text('W1AW')).style?.color, isNot(pending));
 
     await pumpList(selectedUuid: incomplete.uuid);
-    expect(tester.widget<Text>(find.text('K1A?C')).style?.color, theme.colorScheme.tertiary);
+    expect(tester.widget<Text>(find.text('K1A?C')).style?.color, pending);
   });
 
   // A `?` in the exchange is how a contact gets past a scorer that wanted it
@@ -632,7 +635,10 @@ void main() {
       'mode': 'CW',
       'startAtMillis': 2000,
     });
-    final theme = buildHaLoTheme(Brightness.light);
+    // A color nothing else in the theme has: the ink is the token's, not a
+    // role that happens to be the same orange.
+    const pending = Color(0xFF7A1FA2);
+    final theme = _themeWith({'pending': 0xFF7A1FA2});
     await tester.pumpWidget(
       MaterialApp(
         theme: theme,
@@ -642,9 +648,9 @@ void main() {
       ),
     );
 
-    expect(tester.widget<Text>(find.text('? MA')).style?.color, theme.colorScheme.tertiary);
-    expect(tester.widget<Text>(find.text('A CT')).style?.color, isNot(theme.colorScheme.tertiary));
-    expect(tester.widget<Text>(find.text('K1ABC')).style?.color, isNot(theme.colorScheme.tertiary), reason: 'the call was copied');
+    expect(tester.widget<Text>(find.text('? MA')).style?.color, pending);
+    expect(tester.widget<Text>(find.text('A CT')).style?.color, isNot(pending));
+    expect(tester.widget<Text>(find.text('K1ABC')).style?.color, isNot(pending), reason: 'the call was copied');
   });
 
   testWidgets('newest QSO renders at the bottom, next to the logging panel', (tester) async {

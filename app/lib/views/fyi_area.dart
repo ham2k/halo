@@ -78,11 +78,6 @@ const _keyerKey = '\u0000keyer';
 /// The suggestions line's slot (logging-fields.md § Draft suggestions).
 const _suggestionsKey = '\u0000suggestions';
 
-/// A warning's icon: an amber apart from the theme's tertiary, which is the
-/// operational colour on the same line, and legible on either surface.
-const _warningLight = Color(0xFF9A7B00);
-const _warningDark = Color(0xFFFFC107);
-
 /// One set's FYI area. See the file comment and [FyiService].
 ///
 /// [keyer] hosts the radio's keyer line as its operational item; [phone], [digital] and [suppressed] are the keyer line's —
@@ -598,7 +593,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
       mainAxisSize: MainAxisSize.min,
       spacing: Space.sm,
       children: [
-        Icon(m.icon, size: _iconSize, color: m.iconColor ?? onPill ?? _categoryColor(theme, colors, m.category)),
+        Icon(m.icon, size: _iconSize, color: m.iconColor ?? onPill ?? _categoryColor(theme, m.category)),
         Flexible(
           // The emoji font behind the text, so a flag or a pictograph in a
           // message draws on every platform.
@@ -662,7 +657,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: lineBarBelowText),
-            child: Icon(widget.phone ? MdiIcons.microphone : MdiIcons.key, size: _iconSize, color: theme.colorScheme.tertiary),
+            child: Icon(widget.phone ? MdiIcons.microphone : MdiIcons.key, size: _iconSize, color: LoggingColors.fromTheme(theme).accent),
           ),
           Flexible(
             child: KeyerLineItem(model: keyer, services: widget.services),
@@ -699,7 +694,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
     final colors = HaLoColors.of(context);
     final style = _suggestionStyle(context);
     final shown = !leaving && !hidden;
-    final tertiary = theme.colorScheme.tertiary;
+    final areaAccent = LoggingColors.fromTheme(theme).accent;
     final dark = theme.brightness == Brightness.dark;
     Widget call(int index, DraftSuggestion draft) {
       final typedHere = draft.call == typed;
@@ -754,7 +749,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
             onTap: tap,
             child: Container(
               padding: const EdgeInsets.only(left: Space.xs, right: Space.xs, top: _textInset, bottom: _textInset),
-              decoration: index == picked ? BoxDecoration(color: tertiary.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(3)) : null,
+              decoration: index == picked ? BoxDecoration(color: areaAccent.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(3)) : null,
               child: text,
             ),
           ),
@@ -769,7 +764,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: _textInset),
-            child: Icon(MdiIcons.accountSearch, size: _iconSize, color: tertiary),
+            child: Icon(MdiIcons.accountSearch, size: _iconSize, color: areaAccent),
           ),
           Flexible(
             child: LayoutBuilder(
@@ -850,11 +845,13 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
     return count;
   }
 
-  /// The colour a category's icon takes when the message names none.
-  static Color _categoryColor(ThemeData theme, HaLoColors colors, FyiCategory category) => switch (category) {
-    FyiCategory.alert => colors.alert,
-    FyiCategory.warning => theme.brightness == Brightness.dark ? _warningDark : _warningLight,
-    FyiCategory.operational => theme.colorScheme.tertiary,
+  /// The colour a category's icon takes when the message names none. A
+  /// warning's amber stands apart from the area's accent, which is the
+  /// operational colour on the same line, and reads on either ground.
+  static Color _categoryColor(ThemeData theme, FyiCategory category) => switch (category) {
+    FyiCategory.alert => HaloTokens.fromTheme(theme)['fyi.alert'],
+    FyiCategory.warning => HaloTokens.fromTheme(theme)['fyi.warning'],
+    FyiCategory.operational => LoggingColors.fromTheme(theme).accent,
     FyiCategory.info => theme.colorScheme.onSurface.withValues(alpha: 0.6),
   };
 }

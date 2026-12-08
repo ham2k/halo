@@ -72,7 +72,7 @@ class NumbersRowExtraKey extends StatelessWidget {
 /// Deliberately data, not a widget: a published widget would close over the
 /// publisher's `BuildContext` and go stale the moment that route rebuilt, and
 /// the row's colours have to come from the host's *current* accent (the
-/// logging panel swaps tertiary→secondary while editing an existing QSO).
+/// logging area changes colors while editing an existing QSO).
 @immutable
 class KeyboardAccessorySpec {
   /// Fired with the tapped character: '0'–'9', or [extraKey].

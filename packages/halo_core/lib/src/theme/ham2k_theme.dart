@@ -65,6 +65,8 @@ const ham2kThemeTokens = <String, ThemeValue>{
 
   // ---- Semantic colors (themes.md §3).
   'warningLight': ThemeLiteral(0xFFFFD54F),
+  'warningBright': ThemeLiteral(0xFFFFC107),
+  'warningDark': ThemeLiteral(0xFF9A7B00),
   'dangerPale': ThemeLiteral(0xFFFFDAD6),
   'dangerLighter': ThemeLiteral(0xFFFFB4AB),
   'dangerLight': ThemeLiteral(0xFFF79797),
@@ -84,11 +86,19 @@ const ham2kThemeTokens = <String, ThemeValue>{
   // an accent harder to read than the plain label beside it.
   'important': ThemeRef('positiveBright'),
   'lessImportant': ThemeByMode(light: ThemeRef('positiveDarker'), dark: ThemeRef('positive')),
+  'self': ThemeByMode(light: ThemeRef('tertiary'), dark: ThemeRef('tertiaryLight')),
   // The post-it and its ink, the same in both modes: one that inverts to
   // yellow on olive at night reads as an error banner, not a note.
   'notice': ThemeLiteral(0xFFFCF4A7),
   'onNotice': ThemeLiteral(0xFF15140A),
   'devMode': ThemeByMode(light: ThemeLiteral(0xFFDB7204), dark: ThemeLiteral(0xFFF7A145)),
+  // Something not settled yet, as an ink on a plain surface: a call logged
+  // incomplete, a peer mid-sync, a confirmation on a service's word.
+  'pending': ThemeByMode(light: ThemeRef('tertiary'), dark: ThemeRef('tertiaryLight')),
+  // A banner or a pill asking the operator to look before going on, and its
+  // ink.
+  'caution.background': ThemeByMode(light: ThemeRef('tertiaryPale'), dark: ThemeRef('tertiaryDark')),
+  'caution.text': ThemeByMode(light: ThemeLiteral(0xFF311300), dark: ThemeRef('tertiaryPale')),
 
   // One set of band colors serves both modes, and every band the app knows
   // (`extendedBands`) has one. The eleven colors from 160m to 6m are a
@@ -250,10 +260,48 @@ const ham2kThemeTokens = <String, ThemeValue>{
   // The shadow a dialog, a Modal Pane or a sheet casts, the same in both
   // modes.
   'dialog.shadow': ThemeLiteral(0x4D000000),
+  // A pane opened full size is a card over the dock: the surface a step
+  // toward `primary`, which is what Material's tint makes of it at a modal
+  // surface's elevation.
+  'pane.fullSize.background': ThemeMix(ThemeRef('surface'), ThemeRef('primary'), 0.11),
   'sheet.background': ThemeRef('surfaceDim'),
   'sheet.row': ThemeRef('surfaceBright'),
+
+  // The logging area, by what it is doing: `new` while a QSO is composed,
+  // `edit` while an existing one is changed. The two sets hold the same parts
+  // at the same contrast, one in each hue, so the area reads the same in
+  // both and only its color says which it is.
+  'logging.new.background': ThemeByMode(light: ThemeRef('tertiaryPale'), dark: ThemeRef('tertiaryDark')),
+  'logging.new.text': ThemeByMode(light: ThemeLiteral(0xFF311300), dark: ThemeRef('tertiaryPale')),
+  'logging.new.accent': ThemeByMode(light: ThemeRef('tertiary'), dark: ThemeRef('tertiaryLight')),
+  'logging.new.onAccent': ThemeByMode(light: ThemeRef('onTertiary'), dark: ThemeLiteral(0xFF4C2700)),
   'logging.new.chip': ThemeByMode(light: ThemeRef('tertiaryLighter'), dark: ThemeRef('tertiaryDarker')),
+  'logging.edit.background': ThemeByMode(light: ThemeRef('secondaryPale'), dark: ThemeRef('secondaryDark')),
+  'logging.edit.text': ThemeByMode(light: ThemeLiteral(0xFF001C3A), dark: ThemeRef('secondaryPale')),
+  'logging.edit.accent': ThemeByMode(light: ThemeRef('secondary'), dark: ThemeRef('secondaryLight')),
+  'logging.edit.onAccent': ThemeByMode(light: ThemeRef('onSecondary'), dark: ThemeLiteral(0xFF002B4C)),
   'logging.edit.chip': ThemeByMode(light: ThemeRef('secondaryLight'), dark: ThemeRef('secondaryDarker')),
+  // A field in the area, in either state.
+  'logging.field.background': ThemeRef('surface'),
+
+  // The Spots panel's filter bar is the same kind of control strip as the
+  // logging area's, so it starts from the area's colors; a theme can part
+  // them.
+  'spots.filter.background': ThemeRef('logging.new.background'),
+  'spots.filter.text': ThemeRef('logging.new.text'),
+  'spots.filter.chip': ThemeRef('logging.new.chip'),
+  // The row of the QSO in the logging area: an echo of the area, so half its
+  // ground over the list's, in the hue of what the area is doing.
+  'spots.current': ThemeMix(ThemeRef('surface'), ThemeRef('logging.new.background'), 0.5),
+  'spots.currentEditing': ThemeMix(ThemeRef('surface'), ThemeRef('logging.edit.background'), 0.5),
+  // What an FYI line's icon takes from its category when the message names
+  // no color. An operational line has no token: it wears the logging area's
+  // accent, whichever state the area is in.
+  'fyi.alert': ThemeRef('dangerBright'),
+  'fyi.warning': ThemeByMode(light: ThemeRef('warningDark'), dark: ThemeRef('warningBright')),
+  // Where a dragged pane may land while a layout is edited; the reader sets
+  // how strong the wash is.
+  'edit.dropTarget': ThemeByMode(light: ThemeRef('tertiary'), dark: ThemeRef('tertiaryLight')),
   // ---- What stock Material widgets paint with: the `ColorScheme` roles whose
   // meaning is not a theme color's. The neutrals keep Material's names and
   // fill their roles directly. A role Material has and this list lacks keeps

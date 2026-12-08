@@ -314,12 +314,12 @@ class DockEdgeDropTarget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tertiary = Theme.of(context).colorScheme.tertiary;
+    final wash = HaloTokens.of(context)['edit.dropTarget'];
     return DragTarget<String>(
       onAcceptWithDetails: (details) => onDrop(details.data),
       builder: (context, candidates, _) {
         final active = candidates.isNotEmpty;
-        return Container(color: tertiary.withValues(alpha: active ? 0.45 : 0.10));
+        return Container(color: wash.withValues(alpha: active ? 0.45 : 0.10));
       },
     );
   }

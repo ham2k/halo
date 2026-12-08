@@ -355,7 +355,7 @@ class _KeyboardShortcutsPanelState extends State<KeyboardShortcutsPanel> {
               ),
             ),
             // Application Preferences' search strip: pinned above the scroll,
-            // on a lighter wash of the category bands' ground.
+            // on the category bands' ground.
             ColoredBox(
               color: haloCategoryBandColor(context),
               child: Padding(

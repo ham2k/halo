@@ -822,6 +822,7 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
     // `list.rowText`; every other column takes `list.rowTextMuted`.
     final mono = haloMonoStyle(context, fontSize: _rowMonoFontSize, color: tokens['list.rowText']);
     final monoDim = mono.copyWith(color: tokens['list.rowTextMuted']);
+    final pending = tokens['pending'];
     // Bold, but the same base size as every other field per the issue: "All
     // fields use the same base font size (except for frequency, see below)."
     final callStyle = mono.copyWith(fontWeight: FontWeight.w700);
@@ -937,8 +938,8 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
       var rowCall = selected ? callStyle.copyWith(color: selectedText) : callStyle;
       // A call logged with a `?` scores nothing until it is completed, and
       // the list is where the operator goes looking for the ones to fix — so
-      // it stands out in the theme's orange even when selected.
-      if (qso.hasIncompleteCall) rowCall = rowCall.copyWith(color: theme.colorScheme.tertiary);
+      // it stands out in the pending ink even when selected.
+      if (qso.hasIncompleteCall) rowCall = rowCall.copyWith(color: pending);
       // Deleted QSOs only ever show up here when the "show deleted QSOs"
       // menu toggle is on — struck-through and faded so they read as
       // gone without disappearing from the timeline.
@@ -1191,10 +1192,10 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
                             child: Text(
                               qso.theirExchange ?? '',
                               // A `?` is a part of their exchange logged as not
-                              // copied, past a scorer that asked for it: orange
+                              // copied, past a scorer that asked for it: the same ink
                               // like an incomplete call, for the same reason.
                               style: (qso.theirExchange ?? '').contains('?')
-                                  ? rowMonoDim.copyWith(color: theme.colorScheme.tertiary.withValues(alpha: rowMonoDim.color?.a ?? 1.0))
+                                  ? rowMonoDim.copyWith(color: pending.withValues(alpha: rowMonoDim.color?.a ?? 1.0))
                                   : rowMonoDim,
                               textAlign: TextAlign.right,
                             ),

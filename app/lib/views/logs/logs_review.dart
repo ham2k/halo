@@ -165,7 +165,7 @@ class _ReviewSetBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final t = context.t.home.logs.review;
-    final color = theme.colorScheme.onTertiaryContainer;
+    final color = HaloTokens.fromTheme(theme)['caution.text'];
     return Padding(
       padding: const EdgeInsets.all(Space.md),
       child: Row(
@@ -175,7 +175,7 @@ class _ReviewSetBar extends StatelessWidget {
           Expanded(
             child: Card(
               margin: EdgeInsets.zero,
-              color: theme.colorScheme.tertiaryContainer,
+              color: HaloTokens.fromTheme(theme)['caution.background'],
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.md),
                 child: Wrap(

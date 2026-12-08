@@ -145,7 +145,7 @@ extension _ControlStrip on _LoggingControlsState {
   /// The strip's specs, in row order, each carrying the panel's keyboard
   /// policy. Which controls appear is [_catalog]'s call; what each one shows
   /// is its model's.
-  List<SecondaryControlSpec> _buildSecondaryControls(ThemeData theme, HaLoColors poloColors) {
+  List<SecondaryControlSpec> _buildSecondaryControls(ThemeData theme) {
     final specs = <SecondaryControlSpec>[];
     final so2r = widget.so2r;
     for (final descriptor in _catalog.visibleControls()) {

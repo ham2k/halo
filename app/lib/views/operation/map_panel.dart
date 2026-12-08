@@ -897,13 +897,13 @@ class _MapPanelState extends State<MapPanel> with WebviewSupportProbe<MapPanel> 
     );
   }
 
-  /// The current QSO's highlight, using the logging panel's accent colours —
-  /// `colorScheme.tertiary` (orange) composing, `.secondary` (blue) editing.
+  /// The current QSO's highlight, in the logging area's accents: the one it
+  /// wears composing a new QSO, or the one it wears editing.
   ({List<MapMarkerData> markers, List<MapLineData> lines}) _buildHighlight(ThemeData theme, {required bool isDark}) => buildHighlightData(
     callInfo: widget.callInfo,
     operationLocation: widget.operation.location,
-    composingColor: mapHighlightColor(theme.colorScheme.tertiary),
-    editingColor: mapHighlightColor(theme.colorScheme.secondary),
+    composingColor: mapHighlightColor(LoggingColors.fromTokens(HaloTokens.fromTheme(theme), editing: false).accent),
+    editingColor: mapHighlightColor(LoggingColors.fromTokens(HaloTokens.fromTheme(theme), editing: true).accent),
     strokeColor: isDark ? _qsoStrokeDark : _qsoStrokeLight,
   );
 
@@ -1015,8 +1015,8 @@ Color mapPillLabelColor(Color fill) => ThemeData.estimateBrightnessForColor(fill
 
 /// A brighter, more vivid take on [base] for the map highlight: same hue,
 /// pushed to full saturation and a punchy mid lightness so it pops over the
-/// map tiles, rather than the theme's muted tertiary/secondary (light-mode
-/// tertiary is a dark brownish orange). Keeps the alpha.
+/// map tiles, rather than the logging area's muted accents (its light-mode
+/// orange is a dark brownish one). Keeps the alpha.
 Color mapHighlightColor(Color base) {
   final hsl = HSLColor.fromColor(base);
   return hsl.withSaturation(1.0).withLightness(0.5).toColor();
@@ -1026,8 +1026,7 @@ Color mapHighlightColor(Color base) {
 /// logging panel's [callInfo], or empty when nothing is being entered or its
 /// location can't be resolved. [composingColor] is used for a new QSO and
 /// [editingColor] when editing one (`CallInfoData.isEditing`) — the caller
-/// passes `colorScheme.tertiary` / `.secondary` to match LoggingControls' own
-/// accent. Both items are flagged `highlight: true` so each backend draws them
+/// passes the logging area's two accents, so the map and the area agree. Both items are flagged `highlight: true` so each backend draws them
 /// last, on top. The marker is a pill with the call whether or not the log's
 /// contacts are: it is the one call on the map not yet in the log, and the
 /// operator is checking where it lands. Extracted (and public) so the

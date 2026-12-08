@@ -167,7 +167,7 @@ class _SpotTile extends StatelessWidget {
     final dim = worked ? 0.6 : (isSelf ? 0.7 : 1.0);
     Color faded(Color color) => dim == 1.0 ? color : color.withValues(alpha: color.a * dim);
 
-    final baseColor = faded(isSelf ? theme.colorScheme.tertiary : theme.colorScheme.onSurface);
+    final baseColor = faded(isSelf ? HaloTokens.fromTheme(theme)['self'] : theme.colorScheme.onSurface);
     final decoration = logged ? TextDecoration.lineThrough : null;
 
     final mono = haloMonoStyle(context, fontSize: 14, color: baseColor).copyWith(decoration: decoration, decorationColor: baseColor);

@@ -20,6 +20,7 @@ import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/views/operation/spots_panel.dart';
 
 import '../support/fake_extension_host.dart' show LookupCallsOneByOne;
+import '../support/themed.dart';
 
 /// Serves a fixed board instead of reaching for the extension runtime, same
 /// shape as spots_panel_reveal_test.dart's fake.
@@ -105,6 +106,7 @@ void main() {
     required HaLoServices services,
     void Function(Map<String, dynamic> qso, {bool reveal})? onSuggestQso,
     ValueChanged<Map<String, dynamic>>? onLogQso,
+    ThemeData? theme,
   }) async {
     tester.view.physicalSize = const Size(500, 600);
     tester.view.devicePixelRatio = 1.0;
@@ -113,7 +115,7 @@ void main() {
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
-          theme: buildHaLoTheme(Brightness.light),
+          theme: theme ?? buildHaLoTheme(Brightness.light),
           home: Scaffold(
             body: SpotsPanel(
               operation: operation,
@@ -168,6 +170,40 @@ void main() {
 
     // The re-tune schedules a debounced prefs write; flush it so no timer
     // outlives the test.
+    await services.radio.flushPendingWrites();
+  });
+
+  // Each under a color nothing else in the theme has. In the built-in theme
+  // the bar is the logging area's ground and our own spot is the same orange
+  // as its accent, so the right color there says nothing about which token
+  // painted it.
+  testWidgets('the filter bar, a section header and our own spot each paint from their own token', (tester) async {
+    const bar = Color(0xFF7A1FA2), barText = Color(0xFF1FA27A), header = Color(0xFFA27A1F), self = Color(0xFF1F7AA2), chip = Color(0xFFA21F7A);
+    final services = await servicesWith([_spot('K1ABC', freq: 14050.0), _spot('N0CALL', freq: 14285.0)]);
+    await pumpPanel(
+      tester,
+      services: services,
+      theme: haloThemeWith({
+        'spots.filter.background': bar.toARGB32(),
+        'spots.filter.text': barText.toARGB32(),
+        'spots.filter.chip': chip.toARGB32(),
+        'list.header.background': header.toARGB32(),
+        'self': self.toARGB32(),
+      }),
+    );
+
+    expect(find.byWidgetPredicate((w) => w is Container && w.color == bar), findsOneWidget);
+    // The bar reads its text token in two places, the count and each pill,
+    // so each is looked for where it is.
+    final pill = find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).color == chip);
+    expect(pill, findsWidgets);
+    expect(find.descendant(of: pill.first, matching: find.byWidgetPredicate((w) => w is Icon && w.color == barText)), findsOneWidget);
+    expect(tester.widget<Text>(find.text('2 spots')).style?.color, barText);
+    expect(find.ancestor(of: find.text('Your Spots - 1 spot'), matching: find.byWidgetPredicate((w) => w is Container && w.color == header)), findsOneWidget);
+    // Dimmed to 70% like the rest of a row that is ours: the hue is the token's.
+    final ours = self.withValues(alpha: 0.7);
+    expect(tester.widget<Text>(find.text('N0CALL').first).style?.color, ours);
+    expect(tester.widget<Text>(find.text('K1ABC')).style?.color, isNot(ours));
     await services.radio.flushPendingWrites();
   });
 

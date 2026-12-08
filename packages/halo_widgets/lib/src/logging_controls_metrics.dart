@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart' show debugPrint, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import 'density.dart';
+import 'logging_colors.dart';
 import 'spacing.dart';
 import 'theme.dart';
 
@@ -288,8 +289,7 @@ typedef MainFieldLayout = ({List<double> widths, double gapScale, double fieldPa
 
 /// Shared look for the main logging row (Their call/Sent/Rcvd and the rest) —
 /// same font size across all of them, built on the app-wide field styling
-/// (theme.dart), tinted to read against the panel's tertiaryContainer
-/// background.
+/// (theme.dart), tinted to read against the area's ground.
 TextStyle mainFieldStyle(BuildContext context, {required FontWeight fontWeight}) => haloMonoStyle(context, fontSize: 15, fontWeight: fontWeight);
 
 /// The main fields' caret height on iOS and macOS. `RenderEditable` draws an
@@ -327,7 +327,7 @@ double? mainFieldCursorHeight(BuildContext context) {
 final _cursorHeights = <(TextStyle?, TextScaler, double), double>{};
 
 /// The logging panel's theme: [accentTheme] with every field's label and
-/// underline reading clearly against the tertiary-tinted panel, without
+/// underline reading clearly against the area's tinted ground, without
 /// touching the rest of the theme (the log button keeps its own deliberate
 /// primaryContainer styling).
 ///
@@ -349,22 +349,22 @@ class LoggingPanelTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = accentTheme.colorScheme;
+    final colors = LoggingColors.fromTheme(accentTheme);
     final base = accentTheme.copyWith(
       inputDecorationTheme: accentTheme.inputDecorationTheme.copyWith(
         // Matches app-polo's H2kTextInput, whose fields sit on a near-white
-        // `colors.background` fill regardless of the panel's own
-        // (tertiary-tinted) background.
+        // `colors.background` fill regardless of the panel's own tinted
+        // ground.
         filled: true,
-        fillColor: colors.surface,
+        fillColor: colors.fieldBackground,
         // Plain, in place of the app theme's, which resolves by state and
         // would draw an unfilled field's line under these filled ones: fainter
         // on a closed log's disabled fields (see [haloFilledDecoration]).
         border: const UnderlineInputBorder(),
-        labelStyle: TextStyle(color: colors.onTertiaryContainer.withValues(alpha: 0.85)),
-        floatingLabelStyle: TextStyle(color: colors.onTertiaryContainer),
-        enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.onTertiaryContainer.withValues(alpha: 0.4))),
-        focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.tertiary, width: 4)),
+        labelStyle: TextStyle(color: colors.text.withValues(alpha: 0.85)),
+        floatingLabelStyle: TextStyle(color: colors.text),
+        enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.text.withValues(alpha: 0.4))),
+        focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.accent, width: 4)),
       ),
     );
     final tightness = LayoutDensity.denseOf(context);
@@ -423,7 +423,7 @@ InputDecoration mainFieldDecoration(BuildContext context, String label, {String?
   final base = poloFieldDecoration(
     context,
     label,
-    labelColor: Theme.of(context).colorScheme.onTertiaryContainer,
+    labelColor: LoggingColors.of(context).text,
     hintText: hintText,
     // A squeezed field is narrower than its own label ("Their call" over 6
     // characters, "State" over 2), and a label left to wrap makes the

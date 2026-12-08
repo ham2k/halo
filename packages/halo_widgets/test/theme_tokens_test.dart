@@ -174,8 +174,6 @@ final _painted = <String, Color Function(ThemeData)>{
   'colors.important': (t) => HaLoColors.fromTheme(t).important,
   'colors.notice': (t) => HaLoColors.fromTheme(t).notice,
   'colors.onNotice': (t) => HaLoColors.fromTheme(t).onNotice,
-  'colors.tertiaryLight': (t) => HaLoColors.fromTheme(t).tertiaryLight,
-  'colors.secondaryLight': (t) => HaLoColors.fromTheme(t).secondaryLight,
   'colors.devMode': (t) => HaLoColors.fromTheme(t).devMode,
   'colors.lessImportant': (t) => HaLoColors.fromTheme(t).lessImportant,
   'colors.alert': (t) => HaLoColors.fromTheme(t).alert,
@@ -260,6 +258,34 @@ const _pinnedTokens = <String, (int, int)>{
   'dialog.footer': (0xFFC4D6DE, 0xFF394B52),
   'dialog.barrier': (0x8A000000, 0x4DFFFFFF),
   'dialog.shadow': (0x4D000000, 0x4D000000),
+  // The surface a step toward `primary`, as `dialog.header` is of its band.
+  'pane.fullSize.background': (0xFFDFECF0, 0xFF162429),
+  // The logging area's two sets hold the same parts, one in each hue.
+  'logging.new.background': (0xFFFFDCC6, 0xFF8C4F20),
+  'logging.new.text': (0xFF311300, 0xFFFFDCC6),
+  'logging.new.accent': (0xFF964900, 0xFFD9904C),
+  'logging.new.onAccent': (0xFFF0F0F0, 0xFF4C2700),
+  'logging.new.chip': (0xFFE6AB73, 0xFF5D3918),
+  'logging.edit.background': (0xFFD2E3FC, 0xFF3E6096),
+  'logging.edit.text': (0xFF001C3A, 0xFFD2E3FC),
+  'logging.edit.accent': (0xFF005FAF, 0xFF5B9EDE),
+  'logging.edit.onAccent': (0xFFF0F0F0, 0xFF002B4C),
+  'logging.edit.chip': (0xFF5B9EDE, 0xFF244462),
+  'logging.field.background': (0xFFFBFCFE, 0xFF191C1E),
+  // The filter bar starts from the logging area's new-QSO colors.
+  'spots.filter.background': (0xFFFFDCC6, 0xFF8C4F20),
+  'spots.filter.text': (0xFF311300, 0xFFFFDCC6),
+  'spots.filter.chip': (0xFFE6AB73, 0xFF5D3918),
+  // Half the logging area's ground over the list's.
+  'spots.current': (0xFFFDECE2, 0xFF53361F),
+  'spots.currentEditing': (0xFFE7F0FD, 0xFF2C3E5A),
+  'fyi.alert': (0xFFFF1A1A, 0xFFFF1A1A),
+  'fyi.warning': (0xFF9A7B00, 0xFFFFC107),
+  'self': (0xFF964900, 0xFFD9904C),
+  'pending': (0xFF964900, 0xFFD9904C),
+  'caution.background': (0xFFFFDCC6, 0xFF8C4F20),
+  'caution.text': (0xFF311300, 0xFFFFDCC6),
+  'edit.dropTarget': (0xFF964900, 0xFFD9904C),
 };
 
 /// What each of [_painted] is in the built-in theme: light, then dark.
@@ -291,8 +317,6 @@ const _pinned = <String, (int, int)>{
   'colors.important': (0xFF1AA01A, 0xFF1AC81A),
   'colors.notice': (0xFFFCF4A7, 0xFFFCF4A7),
   'colors.onNotice': (0xFF15140A, 0xFF15140A),
-  'colors.tertiaryLight': (0xFFE6AB73, 0xFF5D3918),
-  'colors.secondaryLight': (0xFF5B9EDE, 0xFF244462),
   'colors.devMode': (0xFFDB7204, 0xFFF7A145),
   'colors.lessImportant': (0xFF005000, 0xFF4E9A51),
   'colors.alert': (0xFFFF1A1A, 0xFFFF1A1A),

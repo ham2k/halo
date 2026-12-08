@@ -236,10 +236,9 @@ void main() {
     test('secondary control row uses the tertiary family, matching app-polo\'s LoggerChip', () {
       // Values computed from app-polo's own formula (lightColors/darkColors
       // tertiary run through Color(...).lighten(1.3).desaturate(0.3) in
-      // light mode, .darken(0.6).desaturate(0.1) in dark mode) — see
-      // theme.dart's HaLoColors.tertiaryLight doc comment.
-      expect(HaLoColors.light.tertiaryLight, const Color(0xFFE6AB73));
-      expect(HaLoColors.dark.tertiaryLight, const Color(0xFF5D3918));
+      // light mode, .darken(0.6).desaturate(0.1) in dark mode).
+      expect(LoggingColors.fromTheme(buildHaLoTheme(Brightness.light)).chip, const Color(0xFFE6AB73));
+      expect(LoggingColors.fromTheme(buildHaLoTheme(Brightness.dark)).chip, const Color(0xFF5D3918));
 
       // Dark mode previously had no tertiaryContainer/onTertiaryContainer at
       // all, silently falling back to Material's unrelated default — the
@@ -1282,11 +1281,10 @@ void main() {
   group('HaLoColors', () {
     test('compares by value, so a theme rebuilt around a fresh copy reads as unchanged', () {
       // ThemeData's own equality compares its extensions with ==. Without
-      // this, LoggingControls' editing accent — a copyWith that puts a fresh
-      // HaLoColors into the theme on every build — makes `Theme` notify every
-      // dependent under it on every keystroke.
-      final a = HaLoColors.light.copyWith(tertiaryLight: HaLoColors.light.secondaryLight);
-      final b = HaLoColors.light.copyWith(tertiaryLight: HaLoColors.light.secondaryLight);
+      // this, a theme copied around a fresh HaLoColors on every build makes
+      // `Theme` notify every dependent under it each time.
+      final a = HaLoColors.light.copyWith(devMode: HaLoColors.light.alert);
+      final b = HaLoColors.light.copyWith(devMode: HaLoColors.light.alert);
       expect(a, equals(b));
       expect(a.hashCode, b.hashCode);
       expect(a, isNot(equals(HaLoColors.light)));
@@ -1294,8 +1292,8 @@ void main() {
 
       final theme = buildHaLoTheme(Brightness.light);
       final colors = theme.extension<HaLoColors>()!;
-      ThemeData accent() => theme.copyWith(extensions: [colors.copyWith(tertiaryLight: colors.secondaryLight)]);
-      expect(accent(), equals(accent()));
+      ThemeData copied() => theme.copyWith(extensions: [colors.copyWith(devMode: colors.alert)]);
+      expect(copied(), equals(copied()));
     });
   });
 }

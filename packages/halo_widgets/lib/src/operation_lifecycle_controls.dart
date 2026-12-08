@@ -17,6 +17,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 
 import 'format_utils.dart';
 import 'mdi_icons.g.dart';
+import 'logging_colors.dart';
 import 'operation_lifecycle_spec.dart';
 import 'semantic_id.dart';
 import 'spacing.dart';
@@ -130,8 +131,8 @@ class OperationLifecycleSlot extends StatelessWidget {
           height: diameter,
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: accentTheme.colorScheme.tertiary,
-              foregroundColor: accentTheme.colorScheme.onTertiary,
+              backgroundColor: LoggingColors.fromTheme(accentTheme).accent,
+              foregroundColor: LoggingColors.fromTheme(accentTheme).onAccent,
               padding: _trailingIconPadding,
               iconSize: _labelledIconSize,
             ),
@@ -156,7 +157,7 @@ class OperationLifecycleSlot extends StatelessWidget {
                 onPressed: control.onPressed,
                 // Screen-reader name only — no hover tooltip (user-interface.md).
                 icon: Icon(control.icon, semanticLabel: control.label),
-                color: accentTheme.colorScheme.tertiary,
+                color: LoggingColors.fromTheme(accentTheme).accent,
                 padding: EdgeInsets.zero,
                 iconSize: diameter * 0.5 * 1.2,
               ),
@@ -220,8 +221,8 @@ class OperationLifecycleRead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final secondLine = theme.textTheme.bodyMedium?.copyWith(color: accentTheme.colorScheme.onTertiaryContainer.withValues(alpha: 0.7));
-    final title = theme.textTheme.titleMedium?.copyWith(color: accentTheme.colorScheme.onTertiaryContainer, fontWeight: FontWeight.w600);
+    final secondLine = theme.textTheme.bodyMedium?.copyWith(color: LoggingColors.fromTheme(accentTheme).text.withValues(alpha: 0.7));
+    final title = theme.textTheme.titleMedium?.copyWith(color: LoggingColors.fromTheme(accentTheme).text, fontWeight: FontWeight.w600);
     final pausedSince = spec?.pausedSinceAt(nowMillis());
     // Beside the title: a finished log's count, which leaves the line below
     // to the rate. A pause leaves the count out — its title already says how
@@ -300,8 +301,8 @@ class OperationLifecycleReopenButton extends StatelessWidget {
         height: diameter,
         child: OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: accentTheme.colorScheme.tertiary,
-            side: BorderSide(color: accentTheme.colorScheme.tertiary),
+            foregroundColor: LoggingColors.fromTheme(accentTheme).accent,
+            side: BorderSide(color: LoggingColors.fromTheme(accentTheme).accent),
             padding: _trailingIconPadding,
           ),
           onPressed: onReopen,

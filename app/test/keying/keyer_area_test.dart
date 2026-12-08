@@ -126,8 +126,10 @@ void main() {
     bool enterSends = false,
     ValueNotifier<EsmFacts?>? esmFacts,
     bool panel = true,
+    ThemeData? theme,
   }) => TranslationProvider(
     child: MaterialApp(
+      theme: theme,
       home: Scaffold(
         body: Column(
           children: [
@@ -644,6 +646,36 @@ void main() {
       expect(digital.icon, MdiIcons.key);
       expect(digital.summary, 'Keyer');
       expect(keyerHostControl(services: services, superMode: 'CW').spec().enabled, isTrue);
+    });
+
+    // The panel sits on the strip's accent ground, so what is drawn on it
+    // takes the ink that reads there. The area's accent itself, on its own
+    // fill, is a button nobody can see.
+    testWidgets('its buttons are drawn in the ink that reads on the area\'s accent', (tester) async {
+      await connectPlaceholder(tester);
+      await messages({1: ('CQ CQ DE N0DEV K', 'CQ')});
+      const accent = Color(0xFF7A1FA2), onAccent = Color(0xFF1FA27A);
+      await tester.pumpWidget(host(theme: haloThemeWith({'logging.new.accent': accent.toARGB32(), 'logging.new.onAccent': onAccent.toARGB32()})));
+      await tester.pump();
+
+      expect(tester.widget<Icon>(inPanel(find.byIcon(MdiIcons.tune))).color, onAccent);
+      final label = tester.widget<Text>(inPanel(find.text('CQ')));
+      expect(DefaultTextStyle.of(tester.element(inPanel(find.text('CQ')))).style.merge(label.style).color, onAccent);
+      expect(inPanel(find.byWidgetPredicate((w) => w is Icon && w.color == accent)), findsNothing);
+      // The outline is the one part a button reads as the area's accent, so
+      // it is the part that vanishes if the panel stops handing its children
+      // the ink in the accent's place.
+      final outline = tester.widget<Material>(find.ancestor(of: button('CQ'), matching: find.byType(Material)).first).shape! as RoundedRectangleBorder;
+      expect(outline.side.color, onAccent);
+
+      // Keyboard mode's field has a ground of its own, not the panel's, and
+      // there the accent is the color that reads: the panel hands it back.
+      await tester.tap(find.byIcon(MdiIcons.keyboardOutline));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final typed = tester.widget<TextField>(inPanel(find.byType(TextField))).decoration!;
+      expect((typed.enabledBorder! as OutlineInputBorder).borderSide.color, accent);
+      await tester.pump(const Duration(seconds: 62));
     });
 
     // A row whose buttons came and went as messages were written would move

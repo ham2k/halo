@@ -100,8 +100,8 @@ List<String> scorePillLabels(List<String> keys, Map<String, List<String>> source
 
 /// One scoring pill. Alerts are the error color; notices a positive green;
 /// the worked-before count app-polo's neutral grey (matching its
-/// red/green/grey pill convention) — the logging panel's own
-/// tertiaryContainer fill rules out relying on the neutral scheme containers
+/// red/green/grey pill convention) — the logging area's own
+/// ground rules out relying on the neutral scheme containers
 /// for contrast.
 Widget noticePill(ThemeData theme, String label, {required NoticeLevel level}) {
   final background = switch (level) {
@@ -204,8 +204,8 @@ class CallInfoSummary extends StatelessWidget {
   /// is no pill at all: the widget has no clock to bucket the times by.
   final String? Function(List<int> startTimes)? workedBeforeLabel;
 
-  /// The colour the text paints in — the logging panel sits on its own
-  /// tertiaryContainer fill, the Quick Lookup bar on the app-bar fill, and
+  /// The colour the text paints in — the logging area sits on its own
+  /// ground, the Quick Lookup bar on the app-bar fill, and
   /// neither can be derived from the ambient scheme alone.
   final Color foregroundColor;
 

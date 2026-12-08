@@ -646,7 +646,7 @@ class _PendingAccountBanner extends StatelessWidget {
       // Lined up with the rows it sits among, off the ambient ListTileTheme
       // (grab-strip clearance and pane centring included).
       margin: (ListTileTheme.of(context).contentPadding ?? EdgeInsets.zero).add(const EdgeInsets.only(top: Space.xs, bottom: Space.lg)),
-      color: theme.colorScheme.tertiaryContainer,
+      color: HaloTokens.fromTheme(theme)['caution.background'],
       child: Padding(
         padding: const EdgeInsets.all(Space.xl),
         child: Column(
@@ -654,18 +654,21 @@ class _PendingAccountBanner extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(MdiIcons.cloudQuestion, color: theme.colorScheme.onTertiaryContainer),
+                Icon(MdiIcons.cloudQuestion, color: HaloTokens.fromTheme(theme)['caution.text']),
                 const SizedBox(width: Space.md),
                 Expanded(
                   child: Text(
                     context.t.settings.syncPanel.pendingBannerTitle,
-                    style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onTertiaryContainer),
+                    style: theme.textTheme.titleSmall?.copyWith(color: HaloTokens.fromTheme(theme)['caution.text']),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: Space.md),
-            Text(context.t.settings.syncPanel.pendingBannerBody, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onTertiaryContainer)),
+            Text(
+              context.t.settings.syncPanel.pendingBannerBody,
+              style: theme.textTheme.bodyMedium?.copyWith(color: HaloTokens.fromTheme(theme)['caution.text']),
+            ),
             const SizedBox(height: Space.lg),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

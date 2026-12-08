@@ -43,6 +43,7 @@ import 'draft_suggestions.dart';
 import 'key_bindings.dart';
 import 'keyboard_accessory.dart';
 import 'keyboard_dismiss.dart';
+import 'logging_colors.dart';
 import 'logging_controls_catalog.dart';
 import 'logging_controls_command.dart';
 import 'logging_controls_controller.dart';
@@ -77,7 +78,6 @@ import 'semantic_id.dart';
 import 'secondary_control_row.dart';
 import 'spacing.dart';
 import 'text_formatters.dart';
-import 'theme.dart';
 import 'wall_clock.dart';
 import 'draft_patch.dart';
 import 'theme_tokens.dart';
@@ -1161,15 +1161,11 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
       _lastPublishedCalls = null;
     }
     final theme = Theme.of(context);
-    final poloColors = HaLoColors.of(context);
 
-    // While editing an existing QSO, the panel swaps its tertiary ("new
-    // QSO") accent for the secondary ("editing") accent — mirrors
-    // app-polo's `themeColor` switching. Only the tertiary* tokens are
-    // remapped (not a full ColorScheme swap), so unrelated colors
-    // (primary, error) are unaffected. `accentTheme` carries the remapped
-    // HaLoColors extension too, so SecondaryControlRow's chips (which read
-    // HaLoColors.of(context)/Theme.of(context) ambiently) pick it up.
+    // The area's colors say what it is doing: one set while a new QSO is
+    // composed, another while an existing one is edited. `accentTheme`
+    // carries the set for everything built under it ([LoggingColors]) and
+    // changes nothing else of the theme.
     final editing = widget.session.editingQso != null;
     // Viewing an already-deleted QSO: fields are read-only, same as a
     // staged delete — the only actions are restoring it (the second
@@ -1180,20 +1176,8 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
     // A closed log reads top-down: what it is and what it holds where the
     // info area was, and what is left to do with it in place of the entry row.
     final closedRead = _lifecycleLocked;
-    final accentPoloColors = editing ? poloColors.copyWith(tertiaryLight: poloColors.secondaryLight) : poloColors;
-    final accentTheme = editing
-        ? theme.copyWith(
-            colorScheme: theme.colorScheme.copyWith(
-              tertiary: theme.colorScheme.secondary,
-              onTertiary: theme.colorScheme.onSecondary,
-              tertiaryContainer: theme.colorScheme.secondaryContainer,
-              onTertiaryContainer: theme.colorScheme.onSecondaryContainer,
-            ),
-            // Every extension the theme carries, with the colors swapped: naming
-            // the list from scratch drops the rest, HaloTokens among them.
-            extensions: [...theme.extensions.values, accentPoloColors],
-          )
-        : theme;
+    final accentTheme = LoggingColors.themed(theme, editing: editing);
+    final loggingColors = LoggingColors.fromTheme(accentTheme);
 
     _syncNumbersRow(context, accentTheme);
 
@@ -1215,11 +1199,9 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
       child: FocusTraversalGroup(
         child: Material(
           elevation: _meetsLog ? 4 : 0,
-          // app-polo's logging panel uses the operation's theme color
-          // (tertiary here, secondary while editing) as its background,
-          // with a divider line in the same tint separating it from the
-          // QSO list above.
-          color: accentTheme.colorScheme.tertiaryContainer,
+          // The area's ground, with a divider line in its chip tint
+          // separating it from the QSO list above.
+          color: loggingColors.background,
           // Inside the Material, which takes every tap that reaches it.
           child: TapTargetGaps(
             target: _submitButtonKey,
@@ -1229,7 +1211,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!widget.prefs.aboveLog && _meetsLog) Container(height: 3, color: accentPoloColors.tertiaryLight),
+                if (!widget.prefs.aboveLog && _meetsLog) Container(height: 3, color: loggingColors.chip),
                 Padding(
                   // No top inset at all — SecondaryControlRow's expanded
                   // panel slides out flush against the divider above, and the
@@ -1269,7 +1251,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
                                 // override has no editing UI yet either
                                 // (docs/design/contests.md §5.1.3), so it stays
                                 // disabled along with the rest.
-                                controls: _buildSecondaryControls(accentTheme, accentPoloColors),
+                                controls: _buildSecondaryControls(accentTheme),
                                 selectedKey: _selectedControlKey,
                                 onSelect: _onSelectControl,
                                 onOpenSettings: _openControlSettingsDialog,
@@ -1336,9 +1318,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
                                             note(nowMillis()),
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
-                                            style: accentTheme.textTheme.bodySmall?.copyWith(
-                                              color: accentTheme.colorScheme.onTertiaryContainer.withValues(alpha: 0.7),
-                                            ),
+                                            style: accentTheme.textTheme.bodySmall?.copyWith(color: loggingColors.text.withValues(alpha: 0.7)),
                                           ),
                                         ),
                                       ),
@@ -1441,7 +1421,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
                 // panel's own background (Material above), so the home-indicator
                 // strip matches the panel.
                 if (_bottomReserve > 0) SizedBox(width: double.infinity, height: _bottomReserve),
-                if (widget.prefs.aboveLog && _meetsLog) Container(height: 3, color: accentPoloColors.tertiaryLight),
+                if (widget.prefs.aboveLog && _meetsLog) Container(height: 3, color: loggingColors.chip),
               ],
             ),
           ),

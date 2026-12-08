@@ -403,13 +403,17 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
     return KeyEventResult.handled;
   }
 
+  /// The logging area's colors as it wears them while editing: this panel
+  /// edits a logged QSO too, and has to read as the same act.
+  static LoggingColors _editColors(ThemeData theme) => LoggingColors.fromTokens(HaloTokens.fromTheme(theme), editing: true);
+
   Widget _buildPanel(BuildContext context, ThemeData theme, Translations t) {
     return Material(
-      color: theme.colorScheme.secondaryContainer,
+      color: _editColors(theme).background,
       elevation: 4,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: theme.colorScheme.secondary, width: 3)),
+          border: Border(bottom: BorderSide(color: _editColors(theme).accent, width: 3)),
         ),
         child: Padding(
           // Room above the first row for its fields' floating labels, which
@@ -496,7 +500,7 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
                   Flexible(child: _operationButton(context, theme)),
                   const SizedBox(width: Space.md),
                   Flexible(
-                    child: _QslDetails(qso: widget.qso, color: theme.colorScheme.onSecondaryContainer),
+                    child: _QslDetails(qso: widget.qso, color: _editColors(theme).text),
                   ),
                 ],
               ),
@@ -532,7 +536,7 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
   /// text inside it with its overflow showing, and one run together with
   /// "open operation" could wrap out of the button onto what lies below.
   Widget _operationButton(BuildContext context, ThemeData theme) {
-    final foreground = theme.colorScheme.onSecondaryContainer;
+    final foreground = _editColors(theme).text;
     final stream = _operationStream;
     if (stream == null) {
       return Text(
@@ -610,10 +614,8 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
     );
   }
 
-  /// Same circular, `secondary`-filled button `LoggingControls` shows while
-  /// editing (there it's a `tertiary`→`secondary` theme remap; here the
-  /// panel's own accent already IS secondary, so this just paints straight
-  /// from it). Becomes the actual delete action while [_pendingDelete].
+  /// Same circular, accent-filled button `LoggingControls` shows while
+  /// editing. Becomes the actual delete action while [_pendingDelete].
   Widget _saveButton(ThemeData theme) {
     const diameter = 44.0;
     return SizedBox(
@@ -621,8 +623,8 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
       height: diameter,
       child: FilledButton(
         style: FilledButton.styleFrom(
-          backgroundColor: theme.colorScheme.secondary,
-          foregroundColor: theme.colorScheme.onSecondary,
+          backgroundColor: _editColors(theme).accent,
+          foregroundColor: _editColors(theme).onAccent,
           minimumSize: Size.zero,
           padding: EdgeInsets.zero,
           shape: const CircleBorder(),
@@ -667,7 +669,7 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
         icon: Icon(icon, semanticLabel: label),
         iconSize: diameter * 0.6,
         padding: EdgeInsets.zero,
-        color: theme.colorScheme.secondary,
+        color: _editColors(theme).accent,
         // Mid-write the stage it would flip is already decided: an Undo then
         // would be overridden by the delete landing, and a delete staged
         // during a save would close with the editor unasked.

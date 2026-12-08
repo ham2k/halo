@@ -27,8 +27,8 @@ import '../support/map_tile_cache.dart';
 void main() {
   useTempMapTileCache();
 
-  const composing = Color(0xFFFF8800); // stand-in for colorScheme.tertiary
-  const editing = Color(0xFF0088FF); // stand-in for colorScheme.secondary
+  const composing = Color(0xFFFF8800); // stand-in for the logging area's new-QSO accent
+  const editing = Color(0xFF0088FF); // stand-in for its editing accent
   const stroke = Color(0xFF1A1A1A);
 
   ({List<MapMarkerData> markers, List<MapLineData> lines}) build(CallInfoData? info, {GridLocation? qth, String? grid = 'CM87'}) =>

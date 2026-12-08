@@ -402,7 +402,7 @@ extension _WipeAndUndo on _LoggingControlsState {
       icon: icon,
       label: actionLabel,
       onPressed: onPressed,
-      color: accentTheme.colorScheme.tertiary,
+      color: LoggingColors.fromTheme(accentTheme).accent,
     );
   }
 }

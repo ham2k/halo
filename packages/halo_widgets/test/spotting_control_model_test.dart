@@ -14,9 +14,11 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/src/logging_controls_spotting.dart';
 import 'package:halo_widgets/src/logging_controls_types.dart' show SpotDestinationPolicy;
 import 'package:halo_widgets/src/icon_resolver.dart';
+import 'package:halo_widgets/src/logging_colors.dart';
 import 'package:halo_widgets/src/mdi_icons.g.dart';
 import 'package:halo_widgets/src/secondary_control_row.dart' show SecondaryControlSpec;
 import 'package:halo_widgets/src/theme.dart';
+import 'package:halo_widgets/src/theme_tokens.dart';
 import 'support/fake_clock.dart';
 
 class _FakeVfoStore implements VfoStore {
@@ -1518,13 +1520,9 @@ void main() {
 
       for (final brightness in Brightness.values) {
         final theme = buildHaLoTheme(brightness);
-        final colors = brightness == Brightness.dark ? HaLoColors.dark : HaLoColors.light;
-        for (final (selected, fill) in [
-          (true, theme.colorScheme.tertiary),
-          (false, colors.tertiaryLight),
-          (true, theme.colorScheme.secondary),
-          (false, colors.secondaryLight),
-        ]) {
+        final composing = LoggingColors.fromTokens(HaloTokens.fromTheme(theme), editing: false);
+        final editing = LoggingColors.fromTokens(HaloTokens.fromTheme(theme), editing: true);
+        for (final (selected, fill) in [(true, composing.accent), (false, composing.chip), (true, editing.accent), (false, editing.chip)]) {
           expect(contrast(respotSoonColor(theme, selected: selected), fill), greaterThanOrEqualTo(4.5), reason: '$brightness, selected $selected, on $fill');
         }
       }
@@ -1543,13 +1541,9 @@ void main() {
 
       for (final brightness in Brightness.values) {
         final theme = buildHaLoTheme(brightness);
-        final colors = brightness == Brightness.dark ? HaLoColors.dark : HaLoColors.light;
-        for (final (selected, fill) in [
-          (true, theme.colorScheme.tertiary),
-          (false, colors.tertiaryLight),
-          (true, theme.colorScheme.secondary),
-          (false, colors.secondaryLight),
-        ]) {
+        final composing = LoggingColors.fromTokens(HaloTokens.fromTheme(theme), editing: false);
+        final editing = LoggingColors.fromTokens(HaloTokens.fromTheme(theme), editing: true);
+        for (final (selected, fill) in [(true, composing.accent), (false, composing.chip), (true, editing.accent), (false, editing.chip)]) {
           final drawn = {for (final o in SpotOutcome.values) o: spotOutcomeColor(theme, o, selected: selected)};
           expect(drawn.values.toSet(), hasLength(3), reason: '$brightness selected $selected: three outcomes, three colors');
           for (final MapEntry(key: outcome, value: color) in drawn.entries) {

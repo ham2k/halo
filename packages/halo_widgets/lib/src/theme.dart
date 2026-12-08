@@ -59,20 +59,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
   final Color notice;
   final Color onNotice;
 
-  /// Unselected-chip fill for the secondary control row, matching
-  /// app-polo's `LoggerChip` (`${themeColor}Light`, computed there as
-  /// `Color(tertiary).lighten(1.3).desaturate(0.3)` in light mode / `.darken
-  /// (0.6).desaturate(0.1)` in dark mode — the values, held by the token
-  /// `logging.new.chip`, were computed with that exact formula, not eyeballed).
-  final Color tertiaryLight;
-
-  /// Same idea as [tertiaryLight] but derived from `secondary` — used when
-  /// the logging panel switches to its "editing an existing QSO" accent
-  /// (see `LoggingControls`'s `accentPoloColors`), so the chips keep the
-  /// same amount of contrast against their container that they have in the
-  /// tertiary ("new QSO") case, instead of blending into it.
-  final Color secondaryLight;
-
   /// app-polo's `styles.colors.devMode` (`lightColors.json`/`darkColors.json`:
   /// `rgb(219,114,4)` light, `rgb(247,161,69)` dark) — the accent applied to
   /// icon/title/description of any dev-mode-only setting, matching that
@@ -101,8 +87,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     required this.important,
     required this.notice,
     required this.onNotice,
-    required this.tertiaryLight,
-    required this.secondaryLight,
     required this.devMode,
     required this.lessImportant,
     required this.alert,
@@ -116,19 +100,12 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
   static final light = HaLoColors.fromTokens(HaloTokens.light);
   static final dark = HaLoColors.fromTokens(HaloTokens.dark);
 
-  /// These fields, filled from [tokens]. Two fields carry a name that is
-  /// ANOTHER token's (docs/design/themes.md), so moving a reader from the
-  /// field to the token of the same name changes its color: [tertiaryLight]
-  /// reads `logging.new.chip` and [secondaryLight] reads `logging.edit.chip`;
-  /// the tokens `tertiaryLight` and `secondaryLight` are steps of their hues,
-  /// the same in both modes.
+  /// These fields, filled from [tokens].
   HaLoColors.fromTokens(HaloTokens tokens)
     : this(
         important: tokens['important'],
         notice: tokens['notice'],
         onNotice: tokens['onNotice'],
-        tertiaryLight: tokens['logging.new.chip'],
-        secondaryLight: tokens['logging.edit.chip'],
         devMode: tokens['devMode'],
         lessImportant: tokens['lessImportant'],
         alert: tokens['dangerBright'],
@@ -141,8 +118,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     Color? important,
     Color? notice,
     Color? onNotice,
-    Color? tertiaryLight,
-    Color? secondaryLight,
     Color? devMode,
     Color? lessImportant,
     Color? alert,
@@ -153,8 +128,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
       important: important ?? this.important,
       notice: notice ?? this.notice,
       onNotice: onNotice ?? this.onNotice,
-      tertiaryLight: tertiaryLight ?? this.tertiaryLight,
-      secondaryLight: secondaryLight ?? this.secondaryLight,
       devMode: devMode ?? this.devMode,
       lessImportant: lessImportant ?? this.lessImportant,
       alert: alert ?? this.alert,
@@ -169,16 +142,15 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
   /// By value, because [ThemeData]'s own equality compares its extensions
   /// with `==`: without this, a theme that differs from the last build's only
   /// by a fresh copy of these colours reads as changed, and `Theme` rebuilds
-  /// everything under it that reads the theme — which `LoggingControls`'
-  /// editing accent would do on every keystroke.
+  /// everything under it that reads the theme — which a subtree that copies
+  /// its theme on every build, as `LoggingControls` does, would do on every
+  /// keystroke.
   @override
   bool operator ==(Object other) =>
       other is HaLoColors &&
       other.important == important &&
       other.notice == notice &&
       other.onNotice == onNotice &&
-      other.tertiaryLight == tertiaryLight &&
-      other.secondaryLight == secondaryLight &&
       other.devMode == devMode &&
       other.lessImportant == lessImportant &&
       other.alert == alert &&
@@ -190,8 +162,6 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
     important,
     notice,
     onNotice,
-    tertiaryLight,
-    secondaryLight,
     devMode,
     lessImportant,
     alert,
@@ -370,10 +340,10 @@ Color haloBarrierColor(BuildContext context) => HaloTokens.of(context)['dialog.b
 /// shadow without this.
 Color haloDialogShadowColor(BuildContext context) => HaloTokens.of(context)['dialog.shadow'];
 
-/// The elevation every modal surface (dialog card, Modal Pane) is raised to.
-/// On a Modal Pane it sets the shadow only: the pane passes a transparent
-/// `surfaceTintColor`, because the tint Material would add at this elevation
-/// is already in `dialog.header`.
+/// The elevation every modal surface (dialog card, Modal Pane, a pane opened
+/// full size) is raised to. It sets the shadow only: each passes a
+/// transparent `surfaceTintColor`, because the tint Material would add at
+/// this elevation is already in the token it paints.
 const double modalSurfaceElevation = 6.0;
 
 /// The ground of a CATEGORY heading — [CategoryBand] and the Settings
@@ -539,7 +509,7 @@ TextStyle poloFieldLabelStyle(BuildContext context, {Color? labelColor}) {
 /// "large placeholder until focused" default), and tight, consistent
 /// padding. [labelColor] defaults to a plain-background-appropriate tone;
 /// pass the surrounding container's "on" color explicitly when the field
-/// sits on a tinted background (e.g. LoggingControls' tertiaryContainer) —
+/// sits on a tinted background (e.g. the logging area's ground) —
 /// setting floatingLabelStyle at all replaces the ambient
 /// InputDecorationTheme's rather than merging with it, so the color has to
 /// come along with the rest of the style rather than being left to inherit.
@@ -711,8 +681,8 @@ const tightFieldLineHeight = 1.1;
 /// The focused-field underline, in the theme's `field.focused.border`: in the
 /// built-in theme a plain, high-contrast "you are here" cue, near-black in
 /// light and near-white in dark, rather than Material's focus color
-/// (primary), which competes with the `tertiaryContainer` tint some fields sit
-/// on and is barely visible on the dark surface besides.
+/// (primary), which competes with the logging area's tint some fields sit on
+/// and is barely visible on the dark surface besides.
 ///
 /// Deliberately NOT installed on `inputDecorationTheme` — see the comment
 /// there. A theme-level `focusedBorder` reshapes every field that didn't set
@@ -1050,7 +1020,7 @@ ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
       // A selection wash is read THROUGH: what matters is the selected text's
       // contrast against the composite, and every surface carrying a text
       // field in dark mode carries LIGHT text. Darkening the background under
-      // it helps; lightening it hurts. Against `tertiaryContainer` — the
+      // it helps; lightening it hurts. Against `logging.new.background` — the
       // logging panel's fields, where most of the app's typing happens —
       // `onSurface` reads at 5.63:1 through primary's wash and only 4.05:1
       // through the accent's, i.e. under AA. Material's default is what this

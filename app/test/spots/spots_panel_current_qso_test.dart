@@ -354,18 +354,22 @@ void main() {
   group('currentQsoHighlight', () {
     for (final brightness in Brightness.values) {
       final name = brightness.name;
-      final scheme = buildHaLoTheme(brightness).colorScheme;
+      final tokens = brightness == Brightness.dark ? HaloTokens.dark : HaloTokens.light;
+      final surface = tokens['surface'];
+      Color ground({required bool editing}) => editing ? tokens['logging.edit.background'] : tokens['logging.new.background'];
 
-      // The same new-vs-editing accent LoggingControls swaps its own panel
-      // background between, and the map its highlight marker: a spots list that
+      // The same new-vs-editing colors LoggingControls paints its own panel
+      // ground with, and the map its highlight marker: a spots list that
       // stayed orange while the logging panel went blue would be telling the
       // operator they are composing a QSO they are actually editing.
-      test('$name: composing reads as tertiary, editing as secondary', () {
-        final composing = currentQsoHighlight(scheme, editing: false);
-        final editing = currentQsoHighlight(scheme, editing: true);
+      test('$name: composing is half the area\'s new-QSO ground, editing half its editing one', () {
+        final composing = currentQsoHighlight(tokens, editing: false);
+        final editing = currentQsoHighlight(tokens, editing: true);
         expect(composing, isNot(editing));
-        expect(_strengthOf(composing, surface: scheme.surface, container: scheme.tertiaryContainer), closeTo(0.5, 0.01));
-        expect(_strengthOf(editing, surface: scheme.surface, container: scheme.secondaryContainer), closeTo(0.5, 0.01));
+        // Within a step of half: the token is a whole 8-bit color, and half
+        // of an odd distance rounds.
+        expect(_strengthOf(composing, surface: surface, container: ground(editing: false)), closeTo(0.5, 0.02));
+        expect(_strengthOf(editing, surface: surface, container: ground(editing: true)), closeTo(0.5, 0.02));
       });
 
       // The row is an ECHO of the logging panel, and has to stay the quieter of
@@ -374,9 +378,9 @@ void main() {
       // colour and anything lighter than it is louder.
       test('$name: the tint sits between the list surface and the panel fill', () {
         for (final editing in [false, true]) {
-          final tint = currentQsoHighlight(scheme, editing: editing);
-          final container = editing ? scheme.secondaryContainer : scheme.tertiaryContainer;
-          for (final channel in [(tint.r, scheme.surface.r, container.r), (tint.g, scheme.surface.g, container.g), (tint.b, scheme.surface.b, container.b)]) {
+          final tint = currentQsoHighlight(tokens, editing: editing);
+          final container = ground(editing: editing);
+          for (final channel in [(tint.r, surface.r, container.r), (tint.g, surface.g, container.g), (tint.b, surface.b, container.b)]) {
             final (value, surface, fill) = channel;
             expect(value, inInclusiveRange(surface < fill ? surface : fill, surface < fill ? fill : surface));
           }

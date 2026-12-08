@@ -838,7 +838,7 @@ Color? scorerIconColor(Operation operation, String scorerKey, List<Map<String, d
       refs.firstWhere((r) => r?['type'] == scorerKey, orElse: () => null) ??
       refs.firstWhere((r) => (r?['type'] as String?)?.startsWith(scorerKey) ?? false, orElse: () => null);
   // Each extension's own declared accent (same color `activityRefIcon`
-  // tints its icon with) rather than one shared tertiary for every
+  // tints its icon with) rather than one shared accent for every
   // scorer.
   // Falling back to the scorer key whenever the ref's own type misses, not
   // only when there is no ref: a control declares the HUNTING type

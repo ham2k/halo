@@ -107,7 +107,7 @@ const _ceilings = <String, int>{
   'lib/views/command_dialog.dart': 2,
   'lib/views/error_tile.dart': 5,
   'lib/views/extension_screenshots.dart': 2,
-  'lib/views/fyi_area.dart': 6,
+  'lib/views/fyi_area.dart': 3,
   'lib/views/home_branding_pane.dart': 2,
   'lib/views/home_view.dart': 1,
   'lib/views/operation/activities_view.dart': 1,

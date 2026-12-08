@@ -1029,7 +1029,7 @@ void main() {
     await openControl(tester, MdiIcons.pineTree);
     await tester.enterText(find.widgetWithText(TextField, 'POTA'), 'US-1234');
     await tester.pump();
-    expect(potaChip().selectedColor, theme.colorScheme.tertiary);
+    expect(potaChip().selectedColor, const Color(0xFF964900)); // logging.new.accent
     expect(potaChip().backgroundColor, isNot(alert));
   });
 

@@ -9,7 +9,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
-import 'package:halo_widgets/halo_widgets.dart' show DraftSuggestion, DraftSuggestionList, DraftSuggestions, HaLoColors, MdiIcons;
+import 'package:halo_widgets/halo_widgets.dart' show DraftSuggestion, DraftSuggestionList, DraftSuggestions, HaLoColors, LoggingColors, MdiIcons;
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import 'package:ham2k_logger/services/fyi_service.dart';
@@ -33,21 +33,28 @@ void main() {
   const width = 640.0;
 
   /// The area at a known width, as a set's info frame gives it one.
-  Widget host({String radio = 'A', bool keyer = false, bool suppressed = false, DraftSuggestions? suggestions, bool Function(String call)? worked}) =>
-      TranslationProvider(
-        child: MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: width,
-                child: Column(
-                  children: [FyiArea(services: services, radio: radio, keyer: keyer, suppressed: suppressed, suggestions: suggestions, worked: worked)],
-                ),
-              ),
+  Widget host({
+    String radio = 'A',
+    bool keyer = false,
+    bool suppressed = false,
+    DraftSuggestions? suggestions,
+    bool Function(String call)? worked,
+    ThemeData? theme,
+  }) => TranslationProvider(
+    child: MaterialApp(
+      theme: theme,
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: width,
+            child: Column(
+              children: [FyiArea(services: services, radio: radio, keyer: keyer, suppressed: suppressed, suggestions: suggestions, worked: worked)],
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   FyiMessage message(String key, FyiCategory category, String text, {IconData icon = MdiIcons.antenna, String? radio, VoidCallback? onTap}) =>
       FyiMessage(key: key, category: category, icon: icon, text: text, radio: radio, onTap: onTap);
@@ -428,6 +435,71 @@ void main() {
       services.cat.stopCw();
       await tester.pump(const Duration(seconds: 62));
     });
+  });
+
+  // The area sits in the logging area, which is orange composing a QSO and
+  // blue editing one. An operational line wears the area's accent and turns
+  // with it; a warning and an alert keep their own colors in both.
+  testWidgets('an icon takes its category\'s color: the FYI tokens, and for an operational line the area\'s accent', (tester) async {
+    const alert = Color(0xFF7A1FA2), warning = Color(0xFF1FA27A), composing = Color(0xFFA27A1F), editing = Color(0xFF1F7AA2);
+    final theme = haloThemeWith({
+      'fyi.alert': alert.toARGB32(),
+      'fyi.warning': warning.toARGB32(),
+      'logging.new.accent': composing.toARGB32(),
+      'logging.edit.accent': editing.toARGB32(),
+    });
+    fyi.post(message('swr', FyiCategory.alert, 'SWR 2.4', icon: MdiIcons.alert));
+    fyi.post(message('oob', FyiCategory.warning, 'Edge', icon: MdiIcons.radio));
+    fyi.post(message('style', FyiCategory.operational, 'Run', icon: MdiIcons.run));
+    Color? colorOf(IconData icon) => tester.widget<Icon>(find.byIcon(icon)).color;
+
+    await tester.pumpWidget(host(theme: theme));
+    await settle(tester);
+    expect(colorOf(MdiIcons.alert), alert);
+    expect(colorOf(MdiIcons.radio), warning);
+    expect(colorOf(MdiIcons.run), composing);
+
+    await tester.pumpWidget(host(theme: LoggingColors.themed(theme, editing: true)));
+    await settle(tester);
+    expect(colorOf(MdiIcons.alert), alert);
+    expect(colorOf(MdiIcons.radio), warning);
+    expect(colorOf(MdiIcons.run), editing);
+  });
+
+  // Neither is a message with a category, so neither goes through the
+  // category's color: each reads the area's accent itself, and one left on a
+  // ColorScheme role is the built-in orange under any theme.
+  testWidgets('the keyer line\'s key and the suggestions line\'s icon are drawn in the area\'s accent', (tester) async {
+    const accent = Color(0xFF7A1FA2);
+    final theme = haloThemeWith({'logging.new.accent': accent.toARGB32()});
+    final node = await services.cat.addNode(typeKey: 'placeholder-radio', name: 'Bench Rig', config: placeholderRadioModel.variants.single.defaultConfig);
+    await tester.runAsync(() => services.cat.connect(node.uuid));
+    addTearDown(() => services.cat.disconnect(node.uuid));
+    final suggestions = DraftSuggestions()
+      ..list = const DraftSuggestionList(
+        forCall: 'K1A',
+        drafts: [
+          DraftSuggestion(
+            call: 'K1AB',
+            qso: {
+              'their': {'call': 'K1AB'},
+            },
+          ),
+        ],
+      )
+      ..call = 'K1A';
+    addTearDown(suggestions.dispose);
+
+    await tester.pumpWidget(host(suggestions: suggestions, theme: theme));
+    await settle(tester);
+    expect(tester.widget<Icon>(find.byIcon(MdiIcons.accountSearch)).color, accent);
+
+    await tester.pumpWidget(host(keyer: true, theme: theme));
+    services.cat.sendCw('CQ DE N0DEV');
+    await settle(tester);
+    expect(tester.widget<Icon>(find.byIcon(MdiIcons.key)).color, accent);
+    services.cat.stopCw();
+    await tester.pump(const Duration(seconds: 62));
   });
 
   testWidgets('a high-priority alert draws as a filled pill, a plain one as text', (tester) async {

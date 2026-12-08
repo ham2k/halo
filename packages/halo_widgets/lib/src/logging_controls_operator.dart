@@ -27,6 +27,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'dense_tap_target.dart';
 import 'halo_dialog.dart';
 import 'mdi_icons.g.dart';
+import 'logging_colors.dart';
 import 'modal_pane.dart' show showHaloDialog;
 import 'panel_model.dart';
 import 'secondary_control_row.dart';
@@ -438,7 +439,7 @@ class _OperatorControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onStrip = theme.colorScheme.onTertiaryContainer;
+    final onStrip = LoggingColors.fromTheme(theme).text;
     // One call: the operator, and no list to edit — a second call is added
     // in Operation Details, where the operator is cleared with it.
     if (!model.multiCall) {
@@ -459,7 +460,6 @@ class _OperatorControls extends StatelessWidget {
     // No builder of its own: the model's notify rebuilds the whole panel,
     // and this with it.
     final checked = model.checked;
-    final scheme = theme.colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -469,7 +469,7 @@ class _OperatorControls extends StatelessWidget {
         Flexible(
           child: DecoratedBox(
             // The logging controls' own ground, the one their fields sit on.
-            decoration: BoxDecoration(color: scheme.tertiaryContainer, borderRadius: BorderRadius.circular(6)),
+            decoration: BoxDecoration(color: LoggingColors.fromTheme(theme).background, borderRadius: BorderRadius.circular(6)),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: Space.xs),

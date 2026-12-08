@@ -374,7 +374,7 @@ class KeyerControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final logging = LoggingColors.fromTheme(theme);
     final cat = services.cat;
     // Rebuilt as the operator moves between SO2R sets: the panel is that
     // set's radio's.
@@ -387,7 +387,11 @@ class KeyerControls extends StatelessWidget {
         final send = onSendMessage;
         return Theme(
           data: theme.copyWith(
-            colorScheme: scheme.copyWith(tertiary: scheme.onTertiary, onSurface: scheme.onTertiary),
+            colorScheme: theme.colorScheme.copyWith(onSurface: logging.onAccent),
+            extensions: [
+              ...theme.extensions.values,
+              logging.copyWith(accent: logging.onAccent),
+            ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -435,7 +439,7 @@ class KeyerControls extends StatelessWidget {
                       icon: Icon(
                         typing ? MdiIcons.keyboard : MdiIcons.keyboardOutline,
                         size: 18,
-                        color: scheme.onTertiary,
+                        color: logging.onAccent,
                         semanticLabel: context.t.settings.radio.cwMessages.keyboard,
                       ),
                       isSelected: typing,
@@ -453,7 +457,7 @@ class KeyerControls extends StatelessWidget {
                 icon: Icon(
                   MdiIcons.tune,
                   size: 18,
-                  color: scheme.onTertiary,
+                  color: logging.onAccent,
                   semanticLabel: phone ? context.t.settings.radio.voiceMessages.title : context.t.settings.radio.cwMessages.title,
                 ),
                 visualDensity: VisualDensity.compact,
@@ -754,7 +758,8 @@ class _MessageButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    var color = theme.colorScheme.tertiary;
+    final logging = LoggingColors.fromTheme(theme);
+    var color = logging.accent;
     var textColor = theme.colorScheme.onSurface;
     if (!enabled) {
       color = color.withValues(alpha: 0.5);
@@ -765,7 +770,7 @@ class _MessageButton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: Space.sm),
       child: Material(
-        color: esm ? theme.colorScheme.tertiary.withValues(alpha: 0.18) : Colors.transparent,
+        color: esm ? logging.accent.withValues(alpha: 0.18) : Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: borderRadius,
           side: BorderSide(color: color, width: esm ? 2 : 1),
@@ -892,7 +897,7 @@ class _NotSupported extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     overflow: TextOverflow.ellipsis,
-    style: TextStyle(fontFamily: 'RobotoCondensed', fontSize: 12, color: Theme.of(context).colorScheme.tertiary.withValues(alpha: 0.5)),
+    style: TextStyle(fontFamily: 'RobotoCondensed', fontSize: 12, color: LoggingColors.of(context).accent.withValues(alpha: 0.5)),
   );
 }
 
@@ -983,7 +988,7 @@ class _EnterSendsPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final poloColors = HaLoColors.of(context);
+    final logging = LoggingColors.fromTheme(theme);
     final borderRadius = BorderRadius.circular(8);
     final strings = context.t.settings.radio.enterSends;
     return ListenableBuilder(
@@ -995,8 +1000,8 @@ class _EnterSendsPill extends StatelessWidget {
             : cat.isRunning(radio)
             ? strings.pillRun
             : strings.pillSp;
-        var foreground = theme.colorScheme.onTertiaryContainer;
-        var background = poloColors.tertiaryLight;
+        var foreground = logging.text;
+        var background = logging.chip;
         if (!esm.on) {
           foreground = foreground.withValues(alpha: 0.5);
           background = background.withValues(alpha: 0.5);

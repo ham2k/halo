@@ -13,6 +13,80 @@ import 'package:halo_widgets/src/logging_controls_time.dart' show TimeControlMod
 
 import 'support/logging_controls_harness.dart';
 
+ThemeData _themeWith(Map<String, int> colors) => buildHaLoThemeFrom(
+  HaloTokens(
+    resolveTheme(key: 'test', mode: ColorMode.light, tokens: {...ham2kThemeTokens, for (final color in colors.entries) color.key: ThemeLiteral(color.value)}),
+  ),
+);
+
+// The two states' colors, each one nothing else in the theme has: in the
+// built-in theme the composing set is the ColorScheme's tertiary family, so
+// the right orange there does not say which of the two painted it.
+const _composing = {
+  'logging.new.background': 0xFF7A1FA2,
+  'logging.new.text': 0xFF1FA27A,
+  'logging.new.accent': 0xFFA27A1F,
+  'logging.new.onAccent': 0xFF1F7AA2,
+  'logging.new.chip': 0xFFA21F7A,
+};
+const _editing = {
+  'logging.edit.background': 0xFF3B0D52,
+  'logging.edit.text': 0xFF0D523B,
+  'logging.edit.accent': 0xFF523B0D,
+  'logging.edit.onAccent': 0xFF0D3B52,
+  'logging.edit.chip': 0xFF520D3B,
+};
+
+/// Every color a widget under the logging controls is given, without its
+/// alpha: a wash of a state's color is still that state's.
+Set<int> _paintedUnderControls(WidgetTester tester) {
+  final painted = <int>{};
+  void add(Color? color) {
+    if (color != null) painted.add(color.toARGB32() | 0xFF000000);
+  }
+
+  void addDecoration(Decoration? decoration) {
+    if (decoration is! BoxDecoration) return;
+    add(decoration.color);
+    final border = decoration.border;
+    if (border is Border) {
+      for (final side in [border.top, border.right, border.bottom, border.left]) {
+        if (side.style != BorderStyle.none) add(side.color);
+      }
+    }
+  }
+
+  for (final widget in tester.widgetList(find.descendant(of: find.byType(LoggingControls), matching: find.byWidgetPredicate((_) => true)))) {
+    switch (widget) {
+      case Icon():
+        add(widget.color);
+      case Text():
+        add(widget.style?.color);
+      case DefaultTextStyle():
+        add(widget.style.color);
+      case IconTheme():
+        add(widget.data.color);
+      case Material():
+        add(widget.color);
+      case ColoredBox():
+        add(widget.color);
+      case Container():
+        add(widget.color);
+        addDecoration(widget.decoration);
+      case DecoratedBox():
+        addDecoration(widget.decoration);
+      case ChoiceChip():
+        add(widget.backgroundColor);
+        add(widget.selectedColor);
+      case TextField():
+        add(widget.decoration?.fillColor);
+        add(widget.decoration?.labelStyle?.color);
+        add(widget.decoration?.floatingLabelStyle?.color);
+    }
+  }
+  return painted;
+}
+
 void main() {
   installLoggingHarness();
 
@@ -1009,10 +1083,10 @@ void main() {
       expect(potaChip().side, BorderSide.none);
     });
 
-    testWidgets('chips match app-polo LoggerChip styling: tertiary family, rounded rectangle', (tester) async {
+    testWidgets('chips match app-polo LoggerChip styling: the area\'s chip and accent, rounded rectangle', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildHaLoTheme(Brightness.light),
+          theme: _themeWith(_composing),
           home: Scaffold(
             body: LoggingControls(log: baseLog(), radio: baseRadio()),
           ),
@@ -1020,15 +1094,56 @@ void main() {
       );
 
       final chip = tester.widget<ChoiceChip>(find.ancestor(of: find.byIcon(MdiIcons.radio), matching: find.byType(ChoiceChip)));
-      expect(chip.backgroundColor, HaLoColors.light.tertiaryLight);
-      expect(chip.selectedColor, const Color(0xFF964900)); // colorScheme.tertiary
+      expect(chip.backgroundColor, Color(_composing['logging.new.chip']!));
+      expect(chip.selectedColor, Color(_composing['logging.new.accent']!));
       expect(chip.shape, isA<RoundedRectangleBorder>());
       expect((chip.shape as RoundedRectangleBorder).borderRadius, BorderRadius.circular(8));
 
-      // The whole panel — not just the chips — carries the tertiary tint.
+      // The whole panel — not just the chips — carries the area's ground.
       // (ChoiceChip has its own internal Material for ink effects, so we
       // match by fill color instead of "closest Material ancestor.")
-      expect(find.byWidgetPredicate((w) => w is Material && w.color == const Color(0xFFFFDCC6)), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Material && w.color == Color(_composing['logging.new.background']!)), findsOneWidget);
+    });
+
+    // One widget still on the composing set is the one orange thing in a blue
+    // panel, and it is whichever widget nobody thought to test alone. So this
+    // looks at all of them at once, with a control open so that its fields
+    // and its selected chip are among them.
+    testWidgets('nothing under the controls paints a composing color while a logged contact is edited, nor an editing one while composing', (tester) async {
+      final existing = await qsos.add(operation.uuid, {
+        'their': {'call': 'W1AW'},
+        'band': '20m',
+        'mode': 'SSB',
+      });
+      Widget panel({required bool editing}) => MaterialApp(
+        theme: _themeWith({..._composing, ..._editing}),
+        home: Scaffold(
+          body: LoggingControls(
+            log: baseLog(),
+            radio: baseRadio(),
+            session: editing ? LoggingSession(editingQso: existing) : const LoggingSession(),
+          ),
+        ),
+      );
+      Set<int> named(Map<String, int> colors, List<String> members) => {
+        for (final member in members) colors.entries.firstWhere((e) => e.key.endsWith('.$member')).value,
+      };
+
+      await tester.pumpWidget(panel(editing: false));
+      await tester.pump();
+      await openControl(tester, MdiIcons.radio);
+      var painted = _paintedUnderControls(tester);
+      // Not vacuously: the sweep sees the state's own colors where they are.
+      expect(painted, containsAll(named(_composing, ['background', 'text', 'accent', 'onAccent', 'chip'])));
+      expect(painted.intersection(_editing.values.toSet()), isEmpty);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(panel(editing: true));
+      await tester.pump();
+      await openControl(tester, MdiIcons.radio);
+      painted = _paintedUnderControls(tester);
+      expect(painted, containsAll(named(_editing, ['background', 'text', 'accent', 'onAccent', 'chip'])));
+      expect(painted.intersection(_composing.values.toSet()), isEmpty);
     });
 
     // The editing accent is a copy of the ambient theme. A copy that names its
@@ -1057,7 +1172,11 @@ void main() {
       await tester.pump();
 
       final inPanel = Theme.of(tester.element(find.byType(ChoiceChip).first));
-      expect(inPanel.extension<HaLoColors>()!.tertiaryLight, HaLoColors.light.secondaryLight, reason: 'the editing accent is in force');
+      expect(inPanel.extension<LoggingColors>()!.chip, const Color(0xFF5B9EDE), reason: 'the editing colors are in force');
+      // And they are what paints: the panel's ground is the editing blue, with
+      // none of the new-QSO ground left under it.
+      expect(find.byWidgetPredicate((w) => w is Material && w.color == const Color(0xFFD2E3FC)), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Material && w.color == const Color(0xFFFFDCC6)), findsNothing);
       expect(inPanel.extension<HaloTokens>(), same(theme.extension<HaloTokens>()));
     });
 
@@ -1138,7 +1257,7 @@ void main() {
       // The same frequency for a Region 2 operator is an ordinary phone
       // QSO — the alert is about where the operator is, not the number.
       await tester.pumpWidget(panel(2));
-      expect(radioChip().backgroundColor, HaLoColors.light.tertiaryLight);
+      expect(radioChip().backgroundColor, const Color(0xFFE6AB73));
       expect(find.text('${fmtFreq(7250)} • SSB'), findsOneWidget);
     });
 

@@ -214,10 +214,10 @@ class DockFullSizeView extends StatelessWidget {
           padding: isMobilePlatform ? const EdgeInsets.all(Space.xl) : const EdgeInsets.symmetric(horizontal: dialogSideInset, vertical: Space.xl),
           child: PlatformViewShield(
             child: Material(
-              color: theme.colorScheme.surface,
+              color: HaloTokens.fromTheme(theme)['pane.fullSize.background'],
               elevation: modalSurfaceElevation,
               shadowColor: haloDialogShadowColor(context),
-              surfaceTintColor: theme.colorScheme.surfaceTint,
+              surfaceTintColor: Colors.transparent,
               borderRadius: BorderRadius.circular(28),
               clipBehavior: Clip.antiAlias,
               child: _card(context, pane, titleInset: Space.md),

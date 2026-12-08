@@ -140,14 +140,16 @@ void main() {
       ),
     );
     await openControl(tester, MdiIcons.radio);
-    expect(stationConfigButtonColor(tester), Color.lerp(theme.colorScheme.tertiary, Colors.white, 0.4));
+    // The area's accent, which a theme with no tokens of its own takes from
+    // the built-in one, not from its ColorScheme.
+    expect(stationConfigButtonColor(tester), Color.lerp(const Color(0xFF964900), Colors.white, 0.4));
     await tester.tap(find.byKey(const ValueKey('stationConfigButton')));
     expect(opened, isTrue);
 
     // Still expanded — State survives a same-shaped pumpWidget. Configured
     // but not connected now reads red — lighter than the scheme's own error
-    // color, which reads under 3:1 against this row's dark amber `tertiary`
-    // fill (the accent color, not a pastel container).
+    // color, which reads under 3:1 against this row's dark amber fill
+    // (the area's accent, not a pastel container).
     await tester.pumpWidget(
       host(
         appTheme: theme,
@@ -166,9 +168,8 @@ void main() {
     expect(stationConfigButtonColor(tester), const Color(0xFF81C784));
   });
 
-  // The same `iconColor` renders on two different fills (colorScheme
-  // .tertiary when selected/expanded, the lighter HaLoColors.tertiaryLight
-  // otherwise) — which one is actually darker flips between light and dark
+  // The same `iconColor` renders on two different fills (the area's accent
+  // when selected/expanded, its lighter chip color otherwise) — which one is actually darker flips between light and dark
   // mode, so the color has to flip with `selected`, not just with the theme.
   Color pillIconColor(WidgetTester tester) =>
       (tester.widget<ChoiceChip>(find.ancestor(of: find.byIcon(MdiIcons.cat), matching: find.byType(ChoiceChip))).avatar as Icon).color!;

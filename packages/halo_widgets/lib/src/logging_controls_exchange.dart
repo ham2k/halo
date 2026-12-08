@@ -30,6 +30,7 @@ import 'ref_text_input.dart';
 import 'spacing.dart';
 import 'text_formatters.dart';
 import 'theme.dart';
+import 'theme_tokens.dart';
 
 /// The `options` suggestion menu's own key — a focused TextField has a
 /// follower of its own (selection handles), so this one is named, for tests.
@@ -1403,7 +1404,7 @@ class ExchangeSuggestionsMenu extends StatelessWidget {
               ),
               Container(
                 width: codeWidth,
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                color: HaloTokens.fromTheme(theme)['surfaceContainer'],
                 padding: const EdgeInsets.symmetric(vertical: Space.xs),
                 alignment: Alignment.center,
                 child: Text(option.code, maxLines: 1, style: isSelected ? boldCode : codeStyle),

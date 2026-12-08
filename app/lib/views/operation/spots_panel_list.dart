@@ -46,7 +46,9 @@ mixin _SpotsList on State<SpotsPanel> {
     final leftWidth = _spotLeftColumnWidth(context, visibleSpots, hzDigits);
 
     final currentCall = widget.callInfo?.call.toUpperCase();
-    final highlight = widget.callInfo == null ? null : currentQsoHighlight(theme.colorScheme, editing: widget.callInfo!.isEditing);
+    final tokens = HaloTokens.fromTheme(theme);
+    final highlight = widget.callInfo == null ? null : currentQsoHighlight(tokens, editing: widget.callInfo!.isEditing);
+    final submit = LoggingColors.fromTokens(tokens, editing: false);
     _reveal.locate([for (final section in sections) section.spots], currentCall, declaredHeightOf: _spotRowHeightOf);
     // The height every section header is FORCED into, and the same figure
     // [SpotRevealState.locate] counts a header as — a pinned sliver states its
@@ -145,12 +147,12 @@ mixin _SpotsList on State<SpotsPanel> {
                                         : _SlideAction(
                                             icon: MdiIcons.upload,
                                             label: t.operation.spots.slideLogIt,
-                                            // The logging panel's own submit accent and
-                                            // glyph: the gesture ends in the act that
-                                            // button performs, so it may not look like a
-                                            // different one.
-                                            background: theme.colorScheme.tertiary,
-                                            foreground: theme.colorScheme.onTertiary,
+                                            // The logging area's own submit accent and
+                                            // glyph, as it wears them for a new QSO: the
+                                            // gesture ends in the act that button performs,
+                                            // so it may not look like a different one.
+                                            background: submit.accent,
+                                            foreground: submit.onAccent,
                                             // The peek is SPENT here, not withdrawn (see
                                             // [_SlidableSpotRowState._fire]), so nothing
                                             // fires `onWithdrawn` on this path and the

@@ -208,8 +208,8 @@ extension _Submit on _LoggingControlsState {
             // event row has neither a callsign nor a command to accept.
             onPressed: (!deletedQso && (_pendingDelete || _canLog || _command.hasExecutableCommand || _editingEvent)) ? () => _log(asIs: _shiftHeld) : null,
             style: FilledButton.styleFrom(
-              backgroundColor: accentTheme.colorScheme.tertiary,
-              foregroundColor: accentTheme.colorScheme.onTertiary,
+              backgroundColor: LoggingColors.fromTheme(accentTheme).accent,
+              foregroundColor: LoggingColors.fromTheme(accentTheme).onAccent,
               minimumSize: Size.zero,
               padding: EdgeInsets.zero,
               // A phone's 48pt tap target would grow the whole row to that

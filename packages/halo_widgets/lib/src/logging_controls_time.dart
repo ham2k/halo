@@ -20,6 +20,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'call_info_summary.dart' show glyphGlow;
 import 'dense_tap_target.dart';
 import 'halo_dialog.dart';
+import 'logging_colors.dart';
 import 'logging_controls_draft.dart';
 import 'logging_controls_types.dart' show ManualTimeHooks;
 import 'mdi_icons.g.dart';
@@ -297,7 +298,7 @@ class TimeControlFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500);
-    final labelColor = Theme.of(context).colorScheme.onTertiaryContainer;
+    final labelColor = LoggingColors.of(context).text;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

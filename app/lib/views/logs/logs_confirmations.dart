@@ -58,12 +58,12 @@ String? _bestQslMedium(Qso qso) {
 }
 
 /// Each trust rank's color, from the theme's own roles so both brightnesses
-/// read: green for LoTW, the app's teal for a paper card, tertiary for a
-/// service's word, muted for the rest.
+/// read: green for LoTW, the app's teal for a paper card, the pending ink for
+/// a service's word, muted for the rest.
 Color _qslColor(BuildContext context, String medium) => switch (_qslTrustRank(medium)) {
   0 => HaLoColors.of(context).important,
   1 => HaloTokens.of(context)['accent'],
-  2 => Theme.of(context).colorScheme.tertiary,
+  2 => HaloTokens.of(context)['pending'],
   _ => Theme.of(context).colorScheme.onSurfaceVariant,
 };
 

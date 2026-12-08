@@ -41,9 +41,9 @@ class _SpotsFilterPill extends StatelessWidget {
         : t.operation.spots.spotsCountFiltered(count: filteredCount, total: totalCount);
 
     return Container(
-      // Same background as the main logging control area (logging_controls.dart's
-      // outer `Material`), so this toggle row reads as the same kind of UI chrome.
-      color: theme.colorScheme.tertiaryContainer,
+      // The logging area's ground until a theme parts them: this toggle row
+      // reads as the same kind of UI chrome.
+      color: HaloTokens.fromTheme(theme)['spots.filter.background'],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -82,7 +82,7 @@ class _SpotsFilterPill extends StatelessWidget {
                   // Two points larger than the default caption so the spot count
                   // reads clearly under the pills.
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onTertiaryContainer,
+                    color: HaloTokens.fromTheme(theme)['spots.filter.text'],
                     fontSize: (theme.textTheme.bodySmall?.fontSize ?? 12) + 2,
                   ),
                 ),
@@ -90,9 +90,9 @@ class _SpotsFilterPill extends StatelessWidget {
             ),
           ),
           // Reserved whether or not the initial fetch is in flight —
-          // lives at the bottom of THIS pill's own (salmon/tertiaryContainer)
-          // background, flush with its lower edge, rather than floating on
-          // the plain scaffold background below the whole filter area.
+          // lives at the bottom of THIS bar's own background, flush with its
+          // lower edge, rather than floating on the plain scaffold background
+          // below the whole filter area.
           SizedBox(
             height: _spotsProgressHeight,
             child: loading ? const LinearProgressIndicator(minHeight: _spotsProgressHeight) : null,
@@ -119,12 +119,12 @@ class _FilterInfoPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final poloColors = HaLoColors.of(context);
-    final effectiveColor = theme.colorScheme.onTertiaryContainer;
+    final tokens = HaloTokens.fromTheme(theme);
+    final effectiveColor = tokens['spots.filter.text'];
 
     final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm),
-      decoration: BoxDecoration(color: poloColors.tertiaryLight, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: tokens['spots.filter.chip'], borderRadius: BorderRadius.circular(8)),
       // Fixed height regardless of whether `label` is present, so the
       // icon-only refresh pill matches the icon+text filter-summary pills
       // instead of coming out shorter.

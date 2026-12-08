@@ -23,6 +23,7 @@ import 'dense_tap_target.dart';
 import 'density.dart';
 import 'hover_label.dart';
 import 'icon_resolver.dart';
+import 'logging_colors.dart';
 import 'logging_controls_types.dart';
 import 'mdi_icons.g.dart';
 import 'panel_model.dart';
@@ -1225,7 +1226,7 @@ class SpottingControlFields extends StatelessWidget {
               initialValue: model.respotComment ?? '',
               enabled: false,
               style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
-              decoration: poloFieldDecoration(context, t.loggingControls.spotComment, labelColor: theme.colorScheme.onTertiaryContainer),
+              decoration: poloFieldDecoration(context, t.loggingControls.spotComment, labelColor: LoggingColors.fromTheme(theme).text),
             ),
           ),
         // Shown so the row keeps its shape, but out of the focus ladder like
@@ -1237,7 +1238,7 @@ class SpottingControlFields extends StatelessWidget {
               controller: model.commentController,
               enabled: false,
               style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
-              decoration: poloFieldDecoration(context, t.loggingControls.spotComment, labelColor: theme.colorScheme.onTertiaryContainer),
+              decoration: poloFieldDecoration(context, t.loggingControls.spotComment, labelColor: LoggingColors.fromTheme(theme).text),
             ),
           ),
         if (state.showComment)
@@ -1249,16 +1250,16 @@ class SpottingControlFields extends StatelessWidget {
               // Explicitly mixed-case, like Name/Notes: a spot comment is
               // free prose for other operators, not logging data.
               style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
-              decoration: poloFieldDecoration(context, t.loggingControls.spotComment, labelColor: theme.colorScheme.onTertiaryContainer),
+              decoration: poloFieldDecoration(context, t.loggingControls.spotComment, labelColor: LoggingColors.fromTheme(theme).text),
             ),
           ),
         const SizedBox(width: Space.sm),
         DenseTapTarget(
           builder: (tapTargetSize) => FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: theme.colorScheme.tertiaryContainer,
-              foregroundColor: theme.colorScheme.onTertiaryContainer,
-              disabledBackgroundColor: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.4),
+              backgroundColor: LoggingColors.fromTheme(theme).background,
+              foregroundColor: LoggingColors.fromTheme(theme).text,
+              disabledBackgroundColor: LoggingColors.fromTheme(theme).background.withValues(alpha: 0.4),
               // On the dense rungs, no taller than the fields beside it: the
               // open panel is one field's height there, and a button padded out
               // to a phone's 48pt would grow it as the operator switches to it.
@@ -1306,7 +1307,7 @@ class SpottingControlFields extends StatelessWidget {
                               color: switch (model.statusOf(source['hookKey'] as String? ?? '')) {
                                 true => spotOutcomeColor(theme, SpotOutcome.allTook, selected: true),
                                 false => spotOutcomeColor(theme, SpotOutcome.noneTook, selected: true),
-                                null => theme.colorScheme.onTertiaryContainer,
+                                null => LoggingColors.fromTheme(theme).text,
                               },
                               shadows: glyphGlow(theme),
                             ),
@@ -1334,7 +1335,7 @@ class SpottingControlFields extends StatelessWidget {
               onTap: onOpenSettings,
               child: Padding(
                 padding: const EdgeInsets.all(Space.xs),
-                child: Icon(MdiIcons.tune, size: 20, color: theme.colorScheme.onTertiaryContainer, shadows: glyphGlow(theme)),
+                child: Icon(MdiIcons.tune, size: 20, color: LoggingColors.fromTheme(theme).text, shadows: glyphGlow(theme)),
               ),
             ),
           ),

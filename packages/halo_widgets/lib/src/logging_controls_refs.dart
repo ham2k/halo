@@ -17,6 +17,7 @@ import 'package:halo_core/halo_core.dart';
 
 import 'icon_resolver.dart';
 import 'keyboard_accessory.dart';
+import 'logging_colors.dart';
 import 'logging_controls_draft.dart';
 import 'panel_model.dart';
 import 'ref_text_input.dart';
@@ -489,7 +490,7 @@ SecondaryControlSpec activityControlSpec(
             onRefsChanged();
           },
           decorate: decorate,
-          labelColor: Theme.of(context).colorScheme.onTertiaryContainer,
+          labelColor: LoggingColors.of(context).text,
         ),
       ),
     ),

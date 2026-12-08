@@ -34,6 +34,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'call_info_summary.dart' show glyphGlowColor;
 import 'mdi_icons.g.dart';
 import 'density.dart';
+import 'logging_colors.dart';
 import 'spacing.dart';
 import 'theme.dart';
 import 'wall_clock.dart';
@@ -125,7 +126,7 @@ class SecondaryControlSpec {
   final bool enabled;
 
   /// Paints the chip as a [fill] of [HaLoColors.alert] instead of the
-  /// tertiary pair, for something wrong with the value the chip is
+  /// chip's own pair, for something wrong with the value the chip is
   /// summarizing that is only cheap to fix while the station is still on the
   /// air. The Radio control
   /// sets it when there is no band to log on — nothing tuned, or a frequency
@@ -681,7 +682,7 @@ class _SecondaryControlRowState extends State<SecondaryControlRow> with SingleTi
                       // the top and sides, with its own regular inner
                       // padding around the content.
                       width: constraints.maxWidth + widget.horizontalBleed * 2,
-                      color: theme.colorScheme.tertiary,
+                      color: LoggingColors.fromTheme(theme).accent,
                       // Horizontal inset matches the pill row's own — that
                       // row has no padding of its own, so its chips sit
                       // exactly `horizontalBleed` in from the true edge
@@ -843,7 +844,7 @@ class _SecondaryControlRowState extends State<SecondaryControlRow> with SingleTi
                               // (0.875 of the 64px width), so the chips are
                               // completely gone a beat before the caret.
                               stops: const [0, 0.875],
-                              colors: [theme.colorScheme.tertiaryContainer.withValues(alpha: 0), theme.colorScheme.tertiaryContainer],
+                              colors: [LoggingColors.fromTheme(theme).background.withValues(alpha: 0), LoggingColors.fromTheme(theme).background],
                             ),
                           ),
                         ),
@@ -872,7 +873,7 @@ class _SecondaryControlRowState extends State<SecondaryControlRow> with SingleTi
                   child: Center(
                     child: IconButton(
                       style: IconButton.styleFrom(
-                        backgroundColor: HaLoColors.of(context).tertiaryLight.withValues(alpha: 0.5),
+                        backgroundColor: LoggingColors.of(context).chip.withValues(alpha: 0.5),
                         fixedSize: Size.lerp(const Size.square(_standardExpandButton), Size(_chipPillHeight + Space.md, _chipPillHeight), dense),
                         minimumSize: Size.zero,
                         padding: EdgeInsets.zero,
@@ -888,7 +889,7 @@ class _SecondaryControlRowState extends State<SecondaryControlRow> with SingleTi
             else
               IconButton(
                 visualDensity: VisualDensity.compact,
-                style: IconButton.styleFrom(backgroundColor: HaLoColors.of(context).tertiaryLight.withValues(alpha: 0.5)),
+                style: IconButton.styleFrom(backgroundColor: LoggingColors.of(context).chip.withValues(alpha: 0.5)),
                 icon: _expandChevron(context),
                 onPressed: _toggleGrid,
               ),
@@ -973,16 +974,16 @@ class _ControlChip extends StatelessWidget {
     final theme = Theme.of(context);
     final poloColors = HaLoColors.of(context);
 
-    // Matches app-polo's LoggerChip: unselected = tertiaryLight fill with
-    // onTertiaryContainer text/icon; selected = solid tertiary fill with
-    // onTertiary (near-white) text/icon. A rounded-rectangle shape, not
+    // Matches app-polo's LoggerChip: unselected = the area's chip fill with
+    // its text color for text/icon; selected = solid accent fill with
+    // onAccent (near-white) text/icon. A rounded-rectangle shape, not
     // Flutter's default full-pill chip — app-polo's chips (react-native-paper
     // Chip, flat mode) are boxy with a modest corner radius.
-    var foreground = selected ? theme.colorScheme.onTertiary : theme.colorScheme.onTertiaryContainer;
-    var background = poloColors.tertiaryLight;
-    var selectedColor = theme.colorScheme.tertiary;
+    var foreground = selected ? LoggingColors.fromTheme(theme).onAccent : LoggingColors.fromTheme(theme).text;
+    var background = LoggingColors.fromTheme(theme).chip;
+    var selectedColor = LoggingColors.fromTheme(theme).accent;
     // An alert is a fill in the same red as the logging panel's No Band / No
-    // Mode badges: a pale error container beside the tertiaryLight pills
+    // Mode badges: a pale error container beside the chip-colored pills
     // reads as just another chip.
     if (control.alert ? poloColors.alert : control.fill case final fill?) {
       foreground = Colors.white;
@@ -1010,7 +1011,7 @@ class _ControlChip extends StatelessWidget {
         control.icon,
         size: 16 * MediaQuery.textScalerOf(context).scale(1.0),
         // The accent shows whenever the field holds a reference — open
-        // (selected, solid tertiary fill) or closed (tertiaryLight fill).
+        // (selected, solid accent fill) or closed (chip fill).
         // Holding one is all it means: a reference the control's pattern
         // rejects is kept like any other, and says so through [alert] below
         // rather than by withholding the accent. Contrast against the selected fill isn't
@@ -1147,7 +1148,6 @@ class _SettingsPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final poloColors = HaLoColors.of(context);
     final borderRadius = BorderRadius.circular(8);
 
     return GestureDetector(
@@ -1160,14 +1160,14 @@ class _SettingsPill extends StatelessWidget {
           child: SizedBox.square(
             dimension: pillHeight,
             child: Material(
-              color: poloColors.tertiaryLight,
+              color: LoggingColors.fromTheme(theme).chip,
               borderRadius: borderRadius,
               child: InkWell(
                 borderRadius: borderRadius,
                 mouseCursor: SystemMouseCursors.click,
                 onTap: onTap,
                 child: Center(
-                  child: Icon(MdiIcons.cog, size: 16 * MediaQuery.textScalerOf(context).scale(1.0), color: theme.colorScheme.onTertiaryContainer),
+                  child: Icon(MdiIcons.cog, size: 16 * MediaQuery.textScalerOf(context).scale(1.0), color: LoggingColors.fromTheme(theme).text),
                 ),
               ),
             ),

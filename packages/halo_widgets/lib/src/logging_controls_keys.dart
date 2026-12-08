@@ -293,10 +293,10 @@ extension _SpaceAndNumbers on _LoggingControlsState {
           extraKey: _numbersRowExtraKey,
           vibrate: widget.prefs.vibrateNumbersRow,
           // The header's colour — the app's chrome — deliberately NOT the
-          // editing-swappable tertiary/secondary accent, so the row reads as
-          // chrome in every mode. (The editing accent swaps roles of the
-          // scheme and carries the tokens through untouched, so `theme` here
-          // being the accent theme is fine.)
+          // logging area's accent, so the row reads as chrome whether a QSO
+          // is being composed or edited. (The area's theme carries the
+          // tokens through untouched, so `theme` here being that theme is
+          // fine.)
           backgroundColor: HaloTokens.fromTheme(theme)['header.background'].toARGB32(),
           foregroundColor: HaloTokens.fromTheme(theme)['header.text'].toARGB32(),
         ),
