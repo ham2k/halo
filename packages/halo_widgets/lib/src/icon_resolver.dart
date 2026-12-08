@@ -21,6 +21,7 @@
 // HaLo.
 
 import 'package:flutter/widgets.dart';
+import 'package:halo_core/halo_core.dart' show parseHexColor;
 
 import 'icon_codepoints.g.dart';
 import 'mdi_icons.g.dart';
@@ -65,13 +66,9 @@ IconData resolveIconName(String? name, {IconData fallback = MdiIcons.puzzle}) {
 /// surface does; the one parser, so the notation cannot drift between
 /// surfaces.
 Color? parseExtensionColor(String raw) {
-  final match = _extensionColorPattern.firstMatch(raw);
-  if (match == null) return null;
-  final hex = match[1]!;
-  return Color(int.parse(hex.length == 6 ? 'FF$hex' : hex, radix: 16));
+  final argb = parseHexColor(raw);
+  return argb == null ? null : Color(argb);
 }
-
-final _extensionColorPattern = RegExp(r'^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$');
 
 /// Resolves an extension's accent colour — `#RRGGBB` only; a tile has no
 /// transparency of its own — to a [Color]. Null for a missing or malformed

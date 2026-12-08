@@ -40,8 +40,9 @@ List<String> _cells(String row) => [for (final cell in row.split('|').skip(1)) c
 ///
 /// A row names its tokens in backticks in its first cell. Two kinds of table
 /// name them another way: a step table (first header cell `Step`, a hue per
-/// column) holds `hue` + `step` wherever the cell is not `derived`, and the
-/// tables under "Bands" hold `band.` + the row's name.
+/// column) holds `hue` + `step` wherever the cell is not empty, a `derived`
+/// step being a token like any other, and the tables under "Bands" hold
+/// `band.` + the row's name.
 Set<String> documentedTokens(String page) {
   final from = page.indexOf('\n## 2. '), to = page.indexOf('\n## 6. ');
   if (from < 0 || to < from) fail('themes.md no longer has a §2 and a §6 to read between');
@@ -67,7 +68,7 @@ Set<String> documentedTokens(String page) {
       final step = first.isEmpty ? cells.first : first.single;
       for (var column = 1; column < header.length && column < cells.length; column++) {
         final hue = _name.firstMatch(header[column])?[1];
-        if (hue == null || cells[column] == 'derived') continue;
+        if (hue == null || cells[column].isEmpty) continue;
         names.add(switch (step) {
           'base' => hue,
           'on…' => 'on${hue[0].toUpperCase()}${hue.substring(1)}',
@@ -112,7 +113,7 @@ void main() {
 |---|---|---|
 | `Pale` | `#BCE9FF` | derived |
 | base | `#006783` | `#D04A34` |
-| `on…` | `#F0F0F0` | derived |
+| `on…` | `#F0F0F0` | |
 
 ### Bands
 | Band | Color |
@@ -128,6 +129,6 @@ void main() {
 ## 6. After
 | `alsoIgnored` | |
 ''';
-    expect(documentedTokens(page), {'primaryPale', 'primary', 'danger', 'onPrimary', 'band.20m', 'notice', 'onNotice', 'header.text'});
+    expect(documentedTokens(page), {'primaryPale', 'dangerPale', 'primary', 'danger', 'onPrimary', 'band.20m', 'notice', 'onNotice', 'header.text'});
   });
 }

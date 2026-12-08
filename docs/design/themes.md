@@ -2,12 +2,11 @@
 
 **Status:** draft. The token vocabulary (§2–§5) is settled; the questions in
 §12 are open. Built so far: the token table, holding the tokens something
-reads, with this page's values; the resolver for literals, references,
-per-mode values, `alpha` and `mix`; and the guard (§1). Everything else on this page
-is design: §7's other manipulations, §8, and in §9 all but the table,
-`HaloTokens`, the resolver and the theme built from them. The resolver refuses a whole theme on a reference cycle or an
-undefined reference, which is right for the built-in table; keeping a token's
-built-in value instead (§7) comes with theme documents.
+reads and every step of every hue, with this page's values; the resolver, with
+every form of value in §7; theme documents and what they extend (§8, up to
+overrides); and the guards (§1). Nothing selects a theme yet. Everything else
+on this page is design: overrides and scopes in §8, and in §9 all but the
+table, `HaloTokens`, the resolver and the theme built from them.
 
 A theme names every color the app paints with. The operator picks one, an
 extension can offer more, and any view, layout or panel can swap the theme or
@@ -68,8 +67,13 @@ different step per mode (§5), never a step whose meaning flips.
 Each hue has an `on…` ink (`onPrimary`) for text on the base. Text on any other
 step is the functional token's business.
 
-A theme that gives only a base gets its six steps derived from it. The built-in
-theme sets them all:
+A theme that sets a hue's base gets each step it does not set derived from
+that base, in the mode it set the base for: the steps of the theme it extends
+belong to that theme's base. A step that a new base is made from cannot be
+derived from that base in turn (`primary: primaryBright`, or two hues each
+made from a step of the other): it keeps the color it had. A hue the theme
+leaves alone keeps the steps it had. The built-in theme sets most steps by
+hand, and the rest are derived:
 
 | Step | `primary` | `secondary` | `tertiary` |
 |---|---|---|---|
@@ -81,6 +85,18 @@ theme sets them all:
 | `Dark` | derived | `#3E6096` | `#8C4F20` |
 | `Darker` | `#003049` | `#244462` | `#5D3918` |
 | `on…` | `#F0F0F0` | `#F0F0F0` | `#F0F0F0` |
+
+A derived step is worked out in OKLCH (§7), holding the hue. The amounts are
+the built-in theme's hand-set steps, averaged:
+
+| Step | Lightness | Chroma |
+|---|---|---|
+| `Pale` | 0.915, or 75% of the way to white where that is lighter | The base's, and 0.045 at most |
+| `Lighter` | 60% of the way to white | × 0.65 |
+| `Light` | 45% of the way to white | × 0.90 |
+| `Bright` | 25% of the way to white | × 1.5 |
+| `Dark` | 10% of the way to black | × 0.85 |
+| `Darker` | 33% of the way to black | × 0.70 |
 
 Material's `…Container` roles are not part of this vocabulary:
 `tertiaryContainer` is `tertiaryPale` in light mode and `tertiaryDark` in dark.
@@ -112,23 +128,21 @@ The neutral names are Material's because extensions already receive them
 `positive`, `warning`, `danger`, `severe` and `neutral`, each in the same
 seven steps. `danger` is the one red: it replaces both `error` and `alert`.
 
-| Step | `positive` | `warning` | `danger` |
-|---|---|---|---|
-| `Pale` | derived | derived | `#FFDAD6` |
-| `Lighter` | derived | derived | `#FFB4AB` |
-| `Light` | `#81C784` | `#FFD54F` | `#F79797` |
-| base | `#2E9E4F` light, `#4E9A51` dark | `#C08316` | `#D04A34` |
-| `Bright` | `#1AA01A` light, `#1AC81A` dark | `#FFC107` | `#FF1A1A` |
-| `Dark` | `#2E7D32` | `#9A7B00` | `#B3261E` |
-| `Darker` | `#005000` | `#553F00` | `#900000` |
+| Step | `positive` | `warning` | `danger` | `severe` | `neutral` |
+|---|---|---|---|---|---|
+| `Pale` | derived | derived | `#FFDAD6` | derived | derived |
+| `Lighter` | derived | derived | `#FFB4AB` | derived | derived |
+| `Light` | `#81C784` | `#FFD54F` | `#F79797` | derived | derived |
+| base | `#2E9E4F` light, `#4E9A51` dark | `#C08316` | `#D04A34` | `#8B5CC7` | `#666666` |
+| `Bright` | `#1AA01A` light, `#1AC81A` dark | `#FFC107` | `#FF1A1A` | derived | derived |
+| `Dark` | `#2E7D32` | `#9A7B00` | `#B3261E` | derived | derived |
+| `Darker` | `#005000` | `#553F00` | `#900000` | derived | derived |
 
-`severe` and `neutral` have a base, and their steps are derived. A status
-fill has an `on…` ink.
+`severe` is beyond `danger`, a severe geomagnetic storm; `neutral` is a fact,
+neither good nor bad. A status fill has an `on…` ink.
 
 | Token | Value | Is |
 |---|---|---|
-| `severe` | `#8B5CC7` | Beyond `danger`: a severe geomagnetic storm |
-| `neutral` | `#666666` | A fact, neither good nor bad |
 | `onPositive`, `onDanger`, `onNeutral` | `#FFFFFF` | The ink on a fill of that status |
 
 ### Attention
@@ -581,7 +595,8 @@ the logo and the map callout keep the built-in light theme under any selection
 **Brand colors an extension names.** A manifest's `accentColor`, an activity's
 or a chasing program's `color`, and the colors a scene's layers name are that
 program's own, the same in every theme. One parser reads them all
-(`parseExtensionColor`).
+(`parseExtensionColor`), over the reader a theme's own colors go through
+(`parseHexColor`), so the notation is one.
 
 **Platform conventions.** The Windows close button lights up in the red every
 Windows app uses, and a QR code sits on a white quiet zone for a camera to
@@ -603,18 +618,38 @@ A token's value is one of:
 | `{ light: …, dark: … }` | A different value per mode, each any of the forms above |
 
 Operations apply in the order listed, so key order in a file never matters.
-`mix: [value, amount]` blends toward another color, each channel on its own
-and the opacity among them: a wash mixed into an opaque ground is opaque. In an override, `from`
-defaults to the inherited value of the token being set, so
-`{ "darken": 0.1 }` reads "this, a little darker".
+Every amount is from 0 to 1.
 
-A reference cycle is an error and the token keeps its built-in value.
+- `mix: [value, amount]` blends toward another color, each channel on its own
+  and the opacity among them: a wash mixed into an opaque ground is opaque.
+- `lighten` and `darken` move the color's lightness in OKLCH by that much of
+  the whole range from black to white, so `0.1` looks like the same step on a
+  yellow as on a blue. The hue holds. A color too vivid for its new lightness
+  gives up chroma until sRGB can show it.
+- `saturate` and `desaturate` scale its chroma by that share: `saturate: 0.5`
+  is half as much again, and `desaturate: 1` is the grey of the same
+  lightness. A color already as vivid as sRGB can show stays as it is:
+  saturating never leaves it with less chroma than it had.
+- `alpha` sets the opacity.
+
+A theme's value names its `from`. In an override, `from` defaults to the
+inherited value of the token being set, so `{ "darken": 0.1 }` reads "this, a
+little darker".
+
+**Nothing in a theme stops it from drawing.** A value that cannot be read (a
+color without its quotes or its `#`, an amount out of range, a key that is not
+one of the above), a name that is not a token, a reference to a token nobody
+defines and a reference cycle each cost the tokens involved and nothing else.
+Those stay as the theme it extends has them, by definition and not by color:
+a token the parent points at `surface` follows the child's `surface`. A hue's
+base that is lost this way takes none of its steps with it. The theme reports
+what was wrong, in itself and in the themes it extends.
 
 ## 8. Themes and overrides
 
 A **theme** gives values to tokens for one or both modes. It `extends` another
-theme, and the built-in `ham2k` theme defines every token, so every theme is
-complete.
+theme, the built-in `ham2k` one unless it says otherwise, and that one defines
+every token, so every theme is complete.
 
 ```yaml
 ham2k-theme: 1
@@ -628,6 +663,26 @@ dark:
   primary: { from: surface, lighten: 0.08 }
   band.20m: "#7BE04A"
 ```
+
+`colors` sets a token in both modes, where a value may still give each mode
+its own (§7), or name one mode and leave the other alone. `light` and `dark`
+set a token in that mode only, over `colors`, and a value there is one
+color: one for each mode belongs in `colors`.
+
+`modes` lists the modes a theme is made for. A theme made for one draws in it
+whatever Theme Mode says, and the setting shows that the theme decides. A
+theme that lists none takes the modes of the theme it extends, and one that
+extends the built-in theme is made for both.
+
+A chain of themes stops at one that is missing, or that extends a theme
+already in it: the theme draws on the built-in one from there and reports it.
+A document whose `ham2k-theme` is a later version than the app knows is
+refused whole, and so is one that takes the key `ham2k` or a key longer than
+64 characters. In a document the
+app can read, a key that is not one of these is reported and read past, as a
+misspelled `colour` would otherwise be a theme that changes nothing. What is
+reported about a theme is the same in either mode: what is wrong in its dark
+half is reported while it draws in light.
 
 An **override** is a partial theme attached to a scope. It can name a
 different `theme`, force a `mode`, set tokens under `colors`, or `adjust`
@@ -670,8 +725,8 @@ option ([layouts.md](layouts.md)) is the innermost `mode` of its placement.
   typed accessors, the file validator, this page's tables and what extensions
   are told all come from it, and a guard fails when this page and the table
   disagree. Today it is `ham2kThemeTokens`, in
-  `packages/halo_core/lib/src/theme`: name and built-in definition only, with
-  no guard against this page yet.
+  `packages/halo_core/lib/src/theme`: name and built-in definition only, held
+  to this page by name (§1).
 - **`HaloTokens`** is the resolved theme in the widget tree, a `ThemeExtension`
   beside the `ColorScheme` and `HaLoColors` it fills:
   `HaloTokens.of(context)['sheet.row']`. A guard checks every name written at
@@ -738,19 +793,17 @@ move to the tokens once the environment carries them (4).
    shared by several panes, or the pane's?
 5. **A layout is selected** by its name, which the operator sees and can
    change, or by its id?
-6. **Deriving the steps** of a hue from its base: the color space and the
-   size of each step.
-7. **The experiment's name.**
-8. **`secondary` for extensions.** `environment.colors` hands a panel
+6. **The experiment's name.**
+7. **`secondary` for extensions.** `environment.colors` hands a panel
    `ColorScheme` roles, and `secondary` there is the lighter step in dark
    mode (`material.secondary`), where the token `secondary` is the base in
    both. Before the environment is fed from tokens (§10), the name has to
    mean one color.
-9. **What makes a spot `veryImportant`.** A chasing program declaring which
+8. **What makes a spot `veryImportant`.** A chasing program declaring which
     of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
     naming a rare multiplier in its verdict, or both; and the neon's value and
     whether it is an ink or a fill in dark mode.
-10. **The line under a filled field.** A field that fills itself is on
+9. **The line under a filled field.** A field that fills itself is on
     Material's filled line, which no token reaches; a field the theme fills
     wears `field.border`. A theme with a field ground shows both. One line for
     every field, from the tokens, or a `field.filled.border` pair?

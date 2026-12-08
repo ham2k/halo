@@ -6,6 +6,10 @@
 // has to run where there is no Flutter, so a theme can be checked by the same
 // code that draws with it.
 
+import 'dart:math' as math;
+
+import 'oklch.dart';
+
 /// The mode a theme is resolved for. Flutter's `ThemeMode` also has `system`,
 /// which is a setting: it becomes one of these before any color is resolved.
 enum ColorMode { light, dark }
@@ -14,6 +18,17 @@ enum ColorMode { light, dark }
 sealed class ThemeValue {
   const ThemeValue();
 }
+
+/// A color written `#RRGGBB`, or `#AARRGGBB` for one with its own opacity, as
+/// `0xAARRGGBB`; null for anything else. The one reader of the notation, for a
+/// theme and for an extension alike, so that it cannot drift between them.
+int? parseHexColor(String text) {
+  final hex = _hexColor.firstMatch(text)?[1];
+  if (hex == null) return null;
+  return int.parse(hex.length == 6 ? 'FF$hex' : hex, radix: 16);
+}
+
+final _hexColor = RegExp(r'^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$');
 
 /// A color, as `0xAARRGGBB`.
 final class ThemeLiteral extends ThemeValue {
@@ -57,6 +72,111 @@ final class ThemeMix extends ThemeValue {
   final double amount;
 }
 
+/// [from] made lighter (a [delta] above 0) or darker (below), by that much of
+/// the whole range from black to white. The hue holds, and a color too vivid
+/// for its new lightness gives up chroma.
+final class ThemeLightness extends ThemeValue {
+  const ThemeLightness(this.from, this.delta);
+
+  final ThemeValue from;
+  final double delta;
+}
+
+/// [from] with its chroma multiplied by [factor]: 0 is the grey of the same
+/// lightness, 1 leaves it alone, 2 is the most a value asks for.
+final class ThemeChroma extends ThemeValue {
+  const ThemeChroma(this.from, this.factor);
+
+  final ThemeValue from;
+  final double factor;
+}
+
+/// A step of a hue (docs/design/themes.md §2), named by what it adds to the
+/// base's token name.
+enum HueStep {
+  pale('Pale'),
+  lighter('Lighter'),
+  light('Light'),
+  bright('Bright'),
+  dark('Dark'),
+  darker('Darker');
+
+  const HueStep(this.suffix);
+
+  final String suffix;
+}
+
+/// The [step] of the hue whose base is [from], derived from it: what a hue
+/// has for a step its theme does not set.
+final class ThemeStep extends ThemeValue {
+  const ThemeStep(this.from, this.step);
+
+  final ThemeValue from;
+  final HueStep step;
+}
+
+/// Every token [value] leads to in [mode], through any number of references
+/// in [tokens].
+Set<String> themeReferences(ThemeValue value, ColorMode mode, Map<String, ThemeValue> tokens) {
+  final found = <String>{};
+  void walk(ThemeValue value) {
+    switch (value) {
+      case ThemeLiteral():
+        break;
+      case ThemeRef(:final token):
+        final next = tokens[token];
+        if (found.add(token) && next != null) walk(next);
+      case ThemeByMode(:final light, :final dark):
+        walk(mode == ColorMode.light ? light : dark);
+      case ThemeMix(:final from, :final toward):
+        walk(from);
+        walk(toward);
+      case ThemeAlpha(:final from) || ThemeLightness(:final from) || ThemeChroma(:final from) || ThemeStep(:final from):
+        walk(from);
+    }
+  }
+
+  walk(value);
+  return found;
+}
+
+/// What was wrong with one token of a theme.
+enum ThemeProblemKind {
+  /// A name that is not a token.
+  unknownToken,
+
+  /// A value that is none of the forms a token takes, or an amount out of
+  /// range.
+  badValue,
+
+  /// A value that refers to a token nobody defines.
+  undefinedReference,
+
+  /// Tokens that refer to each other in a circle.
+  referenceCycle,
+
+  /// A theme that extends one that is not there, or that extends itself
+  /// through others.
+  unknownParent,
+}
+
+/// Something wrong in a theme that it draws without: the token keeps the
+/// value it has in the theme extended.
+final class ThemeProblem {
+  const ThemeProblem(this.kind, this.detail, {this.token});
+
+  final ThemeProblemKind kind;
+
+  /// The token it is about; null where it is about the theme as a whole.
+  final String? token;
+
+  /// In English, for the console and a theme's author: never the screen.
+  final String detail;
+
+  @override
+  String toString() => '${kind.name}: $detail';
+}
+
 /// Every token of one theme in one mode, as colors.
 final class ResolvedTheme {
   ResolvedTheme._(this.key, this.mode, Map<String, int> colors) : colors = Map.unmodifiable(colors);
@@ -92,11 +212,55 @@ final class ResolvedTheme {
 /// Resolves every token in [tokens] for [mode].
 ///
 /// Throws a [StateError] naming the tokens involved when one refers to a token
-/// that is not defined, or when references form a cycle.
+/// that is not defined, when references form a cycle, or when an amount is out
+/// of range. That is right for a table written in code, where each is a
+/// mistake to fix; a theme somebody else wrote goes through
+/// `resolveThemeDocument`.
 ResolvedTheme resolveTheme({required String key, required ColorMode mode, required Map<String, ThemeValue> tokens}) {
   final resolver = _Resolver(key, mode, tokens);
-  tokens.keys.forEach(resolver.token);
+  try {
+    tokens.keys.forEach(resolver.token);
+  } on _Unresolvable catch (failure) {
+    throw StateError(failure.problem.detail);
+  }
   return ResolvedTheme._(key, mode, resolver.colors);
+}
+
+/// What stops a theme's tokens from resolving: the tokens at fault, and why.
+typedef ThemeFault = ({List<String> tokens, ThemeProblem problem});
+
+/// [tokens] resolved for [mode], or every fault that stops them: what
+/// [resolveTheme] throws on, all of them and not the first. A caller that can
+/// do without the tokens at fault takes them out and asks again.
+({ResolvedTheme? theme, List<ThemeFault> faults}) tryResolveTheme({required String key, required ColorMode mode, required Map<String, ThemeValue> tokens}) {
+  final resolver = _Resolver(key, mode, tokens);
+  final faults = <ThemeFault>[];
+  for (final name in tokens.keys) {
+    // Each fault settles at least one token, so this ends.
+    while (true) {
+      try {
+        resolver.token(name);
+        break;
+      } on _Unresolvable catch (failure) {
+        resolver.abandon();
+        // Any color: it stands in so that what refers to a token at fault is
+        // not counted as one, and the result is thrown away.
+        for (final failed in failure.tokens) {
+          resolver.colors[failed] = 0;
+        }
+        faults.add((tokens: failure.tokens, problem: failure.problem));
+      }
+    }
+  }
+  return (theme: faults.isEmpty ? ResolvedTheme._(key, mode, resolver.colors) : null, faults: faults);
+}
+
+/// What stops a token from resolving: the [tokens] at fault, and why.
+class _Unresolvable implements Exception {
+  _Unresolvable(this.tokens, this.problem);
+
+  final List<String> tokens;
+  final ThemeProblem problem;
 }
 
 class _Resolver {
@@ -111,15 +275,25 @@ class _Resolver {
   /// led to the one in hand.
   final _path = <String>[];
 
+  /// Forgets the chain a failure left half walked.
+  void abandon() => _path.clear();
+
   int token(String name) {
     final resolved = colors[name];
     if (resolved != null) return resolved;
     final value = tokens[name];
     if (value == null) {
-      throw StateError('theme "$key": token "${_path.last}" refers to "$name", which is not defined');
+      throw _Unresolvable([
+        _path.last,
+      ], ThemeProblem(ThemeProblemKind.undefinedReference, 'theme "$key": token "${_path.last}" refers to "$name", which is not defined', token: _path.last));
     }
     if (_path.contains(name)) {
-      throw StateError('theme "$key": reference cycle ${[..._path.skipWhile((seen) => seen != name), name].join(' → ')}');
+      final cycle = [..._path.skipWhile((seen) => seen != name)];
+      // One cycle is one problem, whichever of its tokens it is walked into
+      // by: it is told from the same token every time.
+      final first = cycle.reduce((a, b) => a.compareTo(b) <= 0 ? a : b);
+      final told = [...cycle.skipWhile((seen) => seen != first), ...cycle.takeWhile((seen) => seen != first), first];
+      throw _Unresolvable(cycle, ThemeProblem(ThemeProblemKind.referenceCycle, 'theme "$key": reference cycle ${told.join(' → ')}', token: first));
     }
     _path.add(name);
     final argb = _value(value);
@@ -133,16 +307,19 @@ class _Resolver {
     ThemeByMode(:final light, :final dark) => _value(mode == ColorMode.light ? light : dark),
     ThemeAlpha(:final from, :final alpha) => _withAlpha(_value(from), alpha),
     ThemeMix(:final from, :final toward, :final amount) => _mixed(_value(from), _value(toward), amount),
+    ThemeLightness(:final from, :final delta) => _lightened(_value(from), delta),
+    ThemeChroma(:final from, :final factor) => _saturated(_value(from), factor),
+    ThemeStep(:final from, :final step) => _stepped(_value(from), step),
   };
 
   int _withAlpha(int argb, double alpha) {
-    _checkFraction(alpha, 'an opacity');
+    _checkRange(alpha, 0, 1, 'an opacity');
     // Rounded to eight bits the way `Color.toARGB32` rounds an alpha.
     return (argb & 0x00FFFFFF) | ((alpha * 255).round() << 24);
   }
 
   int _mixed(int from, int toward, double amount) {
-    _checkFraction(amount, 'a mix');
+    _checkRange(amount, 0, 1, 'a mix');
     var mixed = 0;
     for (var shift = 0; shift <= 24; shift += 8) {
       final a = (from >> shift) & 0xFF, b = (toward >> shift) & 0xFF;
@@ -151,12 +328,50 @@ class _Resolver {
     return mixed;
   }
 
+  int _lightened(int argb, double delta) {
+    _checkRange(delta, -1, 1, 'a change of lightness');
+    final color = oklchOf(argb);
+    return argbOf((l: color.l + delta, c: color.c, h: color.h), argb >> 24);
+  }
+
+  int _saturated(int argb, double factor) {
+    _checkRange(factor, 0, 2, 'a chroma factor');
+    final color = oklchOf(argb);
+    // The color's own chroma fits, so more of it never comes out as less.
+    return argbOf((l: color.l, c: color.c * factor, h: color.h), argb >> 24, fitting: factor >= 1 ? color.c : 0);
+  }
+
+  /// The steps as the built-in theme's hand-set ones run, on average: the
+  /// lighter ones a share of the way to white, the darker ones a share of the
+  /// way to black, each with the chroma that lightness carries. `Pale` is a
+  /// ground for text whatever the base, so its lightness is fixed, until the
+  /// base is light enough that the fixed one would fall under the steps meant
+  /// to sit below it.
+  int _stepped(int argb, HueStep step) {
+    final (:l, :c, :h) = oklchOf(argb);
+    return argbOf(switch (step) {
+      HueStep.pale => (l: math.max(0.915, l + (1 - l) * 0.75), c: math.min(c, 0.045), h: h),
+      HueStep.lighter => (l: l + (1 - l) * 0.60, c: c * 0.65, h: h),
+      HueStep.light => (l: l + (1 - l) * 0.45, c: c * 0.90, h: h),
+      HueStep.bright => (l: l + (1 - l) * 0.25, c: c * 1.5, h: h),
+      HueStep.dark => (l: l * 0.90, c: c * 0.85, h: h),
+      HueStep.darker => (l: l * 0.67, c: c * 0.70, h: h),
+    }, argb >> 24);
+  }
+
   /// Refused here and not by an assert on the value: a fraction above 1
   /// carries into bits past its own byte and comes out as some other color,
   /// in a release build too. Written so that NaN is refused with the rest.
-  void _checkFraction(double fraction, String what) {
-    if (!(fraction >= 0 && fraction <= 1)) {
-      throw StateError('theme "$key": token "${_path.last}" has $what of $fraction, which is not between 0 and 1');
+  void _checkRange(double amount, int low, int high, String what) {
+    if (!(amount >= low && amount <= high)) {
+      throw _Unresolvable(
+        [_path.last],
+        ThemeProblem(
+          ThemeProblemKind.badValue,
+          'theme "$key": token "${_path.last}" has $what of $amount, which is not between $low and $high',
+          token: _path.last,
+        ),
+      );
     }
   }
 }

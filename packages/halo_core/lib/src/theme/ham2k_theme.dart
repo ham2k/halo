@@ -4,7 +4,8 @@
 // The built-in theme: the token table of docs/design/themes.md, with the value
 // each token has in the theme every other theme starts from.
 //
-// The table holds the tokens something reads. A token themes.md names and
+// The table holds the tokens something reads, and every step of every hue,
+// which a theme may point a token at. Any other token themes.md names and
 // nothing paints with yet joins it with its first reader.
 
 import 'theme_values.dart';
@@ -25,6 +26,10 @@ ResolvedTheme ham2kTheme(ColorMode mode) => switch (mode) {
 final _light = resolveTheme(key: ham2kThemeKey, mode: ColorMode.light, tokens: ham2kThemeTokens);
 final _dark = resolveTheme(key: ham2kThemeKey, mode: ColorMode.dark, tokens: ham2kThemeTokens);
 
+/// The hues that come in steps (themes.md §2 and §3): each is a token, and so
+/// is each with a [HueStep]'s suffix.
+const themeHues = ['primary', 'secondary', 'tertiary', 'positive', 'warning', 'danger', 'severe', 'neutral'];
+
 const ham2kThemeTokens = <String, ThemeValue>{
   // ---- Theme colors (themes.md §2). The steps of a hue are absolute: a
   // `…Light` is lighter than its base in both modes, so none of these is a
@@ -35,6 +40,8 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'primaryLight': ThemeLiteral(0xFF6FC7E0),
   'primaryBright': ThemeLiteral(0xFF00B4E6),
   'primaryDarker': ThemeLiteral(0xFF003049),
+  'primaryLighter': ThemeStep(ThemeRef('primary'), HueStep.lighter),
+  'primaryDark': ThemeStep(ThemeRef('primary'), HueStep.dark),
 
   'secondary': ThemeLiteral(0xFF005FAF),
   'onSecondary': ThemeLiteral(0xFFF0F0F0),
@@ -42,6 +49,8 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'secondaryLight': ThemeLiteral(0xFF5B9EDE),
   'secondaryDark': ThemeLiteral(0xFF3E6096),
   'secondaryDarker': ThemeLiteral(0xFF244462),
+  'secondaryLighter': ThemeStep(ThemeRef('secondary'), HueStep.lighter),
+  'secondaryBright': ThemeStep(ThemeRef('secondary'), HueStep.bright),
 
   'tertiary': ThemeLiteral(0xFF964900),
   'onTertiary': ThemeLiteral(0xFFF0F0F0),
@@ -50,6 +59,7 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'tertiaryLight': ThemeLiteral(0xFFD9904C),
   'tertiaryDark': ThemeLiteral(0xFF8C4F20),
   'tertiaryDarker': ThemeLiteral(0xFF5D3918),
+  'tertiaryBright': ThemeStep(ThemeRef('tertiary'), HueStep.bright),
 
   // Neutrals differ by mode by nature.
   'surface': ThemeByMode(light: ThemeLiteral(0xFFFBFCFE), dark: ThemeLiteral(0xFF191C1E)),
@@ -70,6 +80,8 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'warningBright': ThemeLiteral(0xFFFFC107),
   'warningDark': ThemeLiteral(0xFF9A7B00),
   'warningDarker': ThemeLiteral(0xFF553F00),
+  'warningPale': ThemeStep(ThemeRef('warning'), HueStep.pale),
+  'warningLighter': ThemeStep(ThemeRef('warning'), HueStep.lighter),
   'dangerPale': ThemeLiteral(0xFFFFDAD6),
   'dangerLighter': ThemeLiteral(0xFFFFB4AB),
   'dangerLight': ThemeLiteral(0xFFF79797),
@@ -80,16 +92,31 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'dangerDark': ThemeLiteral(0xFFB3261E),
   'dangerDarker': ThemeLiteral(0xFF900000),
   'onDanger': ThemeLiteral(0xFFFFFFFF),
-  // A status hue's base and its `Bright` are the two steps that differ by
-  // mode: each is the one that reads as text on that mode's surface.
+  // A status hue's base and its `Bright` are the two set per mode: each is
+  // the one that reads as text on that mode's surface. A step derived from
+  // such a base follows it, so it differs by mode too.
   'positiveLight': ThemeLiteral(0xFF81C784),
   'positive': ThemeByMode(light: ThemeLiteral(0xFF2E9E4F), dark: ThemeLiteral(0xFF4E9A51)),
   'positiveBright': ThemeByMode(light: ThemeLiteral(0xFF1AA01A), dark: ThemeLiteral(0xFF1AC81A)),
   'positiveDark': ThemeLiteral(0xFF2E7D32),
   'positiveDarker': ThemeLiteral(0xFF005000),
+  'positivePale': ThemeStep(ThemeRef('positive'), HueStep.pale),
+  'positiveLighter': ThemeStep(ThemeRef('positive'), HueStep.lighter),
   'onPositive': ThemeLiteral(0xFFFFFFFF),
   'severe': ThemeLiteral(0xFF8B5CC7),
+  'severePale': ThemeStep(ThemeRef('severe'), HueStep.pale),
+  'severeLighter': ThemeStep(ThemeRef('severe'), HueStep.lighter),
+  'severeLight': ThemeStep(ThemeRef('severe'), HueStep.light),
+  'severeBright': ThemeStep(ThemeRef('severe'), HueStep.bright),
+  'severeDark': ThemeStep(ThemeRef('severe'), HueStep.dark),
+  'severeDarker': ThemeStep(ThemeRef('severe'), HueStep.darker),
   'neutral': ThemeLiteral(0xFF666666),
+  'neutralPale': ThemeStep(ThemeRef('neutral'), HueStep.pale),
+  'neutralLighter': ThemeStep(ThemeRef('neutral'), HueStep.lighter),
+  'neutralLight': ThemeStep(ThemeRef('neutral'), HueStep.light),
+  'neutralBright': ThemeStep(ThemeRef('neutral'), HueStep.bright),
+  'neutralDark': ThemeStep(ThemeRef('neutral'), HueStep.dark),
+  'neutralDarker': ThemeStep(ThemeRef('neutral'), HueStep.darker),
   'onNeutral': ThemeLiteral(0xFFFFFFFF),
 
   // Series: things of one kind told apart, radio A from radio B. Each has

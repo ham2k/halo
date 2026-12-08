@@ -5,9 +5,9 @@ import 'package:halo_core/halo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The resolved theme a subtree paints with: every token of
-/// `ham2kThemeTokens`, by name. That table holds the tokens something reads,
-/// which is fewer than docs/design/themes.md names: a token joins it with its
-/// first reader.
+/// `ham2kThemeTokens`, by name. That table holds the tokens something reads
+/// and the steps of every hue, which is fewer than docs/design/themes.md
+/// names: any other token joins it with its first reader.
 ///
 /// This is where a color comes from. A `Color(0x…)`, a `Colors.*` or a branch
 /// on the brightness in a widget is a color no theme can reach, and
