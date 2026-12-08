@@ -74,9 +74,9 @@
     },
     {
       "key": "ham2k-was",
-      "version": "0.1.2",
-      "file": "ham2k-was-0.1.2.h2kext",
-      "sha256": "e8d3e395030f75750963bd8b7051633c021396022f29baf18703c135d0ff83b4"
+      "version": "0.2.0",
+      "file": "ham2k-was-0.2.0.h2kext",
+      "sha256": "63db058320fb8ecbbd28bcc44013400ea4b815ac4efb0408596a84b27b0f9695"
     },
     {
       "key": "ham2k-wwff",
