@@ -48,6 +48,7 @@ import 'edition_keychain.dart' show KeychainMoveIncomplete, MacKeychainMove;
 import 'extensions/extension_keychain_values.dart' show ExtensionKeychainUnreadable;
 import 'export_service.dart' show ExportException;
 import 'file_pick.dart' show PickedCopyLeftBehind;
+import 'import_copies.dart' show ImportCopyLost, ImportCopyRefused;
 import 'sets/set_category.dart' show SetFileException;
 import 'spot_rows_unplaced.dart' show SpotRowsUnplaced;
 import 'extensions/extension_catalog_migration.dart' show BundleWouldNotEvaluate, CatalogNotWired, UpgradeLeftNoRuntime;
@@ -163,6 +164,26 @@ class ErrorPolicy {
           'what the console line is for',
       disposition: ErrorDisposition.logOnly,
       matches: (error, _) => error is WriteRefused,
+    ),
+    ErrorRule(
+      id: 'import-copy-lost',
+      reason:
+          'a file the operator imported was left with no copy: the sync service refused it for good. '
+          'Worth knowing about, since the file can no longer be read '
+          'back, but the import itself went through and nothing the operator did can bring the '
+          'copy back, so a notice would only alarm',
+      disposition: ErrorDisposition.report,
+      matches: (error, _) => error is ImportCopyLost,
+    ),
+    ErrorRule(
+      id: 'import-copy-refused',
+      reason:
+          'the sync service, or something between it and the app, answered a request for a copy '
+          'with a status the app does not act on. An upload keeps the copy and tries it again later, '
+          'reported only once it fails every time; a download says so in its own notice. Nothing '
+          'for a generic notice to add',
+      disposition: ErrorDisposition.report,
+      matches: (error, _) => error is ImportCopyRefused,
     ),
     ErrorRule(
       id: 'sync-records-rejected',

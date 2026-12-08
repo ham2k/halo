@@ -1493,6 +1493,11 @@ class _Translations$adifImport$qrp extends Translations$adifImport$en {
 		other: '${formatted} already in your log',
 	);
 	@override String importedBefore({required Object date}) => 'this file was already imported on ${date}';
+	@override String get downloadCopy => 'download it';
+	@override String copyUnavailable({required Object filename}) => 'the copy of ${filename} could not be downloaded.';
+	@override String noCopyKept({required Object filename}) => 'no copy of ${filename} is kept.';
+	@override String copySaved({required Object location}) => 'saved to ${location}';
+	@override String copySavedNamed({required Object names}) => 'saved ${names}';
 	@override String deletedSkipped({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
 		one: '${count} deleted from your log, so not imported again',
 		other: '${formatted} deleted from your log, so not imported again',
@@ -9268,6 +9273,11 @@ extension on TranslationsQrp {
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${total} records, ${unique} unique qso', other: '${total} records, ${unique} unique qsos', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 
 			'adifImport.importedBefore' => ({required Object date}) => 'this file was already imported on ${date}',
+			'adifImport.downloadCopy' => 'download it',
+			'adifImport.copyUnavailable' => ({required Object filename}) => 'the copy of ${filename} could not be downloaded.',
+			'adifImport.noCopyKept' => ({required Object filename}) => 'no copy of ${filename} is kept.',
+			'adifImport.copySaved' => ({required Object location}) => 'saved to ${location}',
+			'adifImport.copySavedNamed' => ({required Object names}) => 'saved ${names}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} deleted from your log, so not imported again', other: '${formatted} deleted from your log, so not imported again', ), 
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso does not say which call it was made with', other: '${formatted} qsos do not say which call they were made with', ), 
 			'adifImport.stationCallLabel' => 'import them as',

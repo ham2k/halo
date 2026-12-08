@@ -4043,6 +4043,11 @@
       "other": "${formatted} already in your log"
     },
     "importedBefore": "This file was already imported on ${date}",
+    "downloadCopy": "Download it",
+    "copyUnavailable": "The copy of ${filename} could not be downloaded.",
+    "noCopyKept": "No copy of ${filename} is kept.",
+    "copySaved": "Saved to ${location}",
+    "copySavedNamed": "Saved ${names}",
     "deletedSkipped": {
       "one": "${count} deleted from your log, so not imported again",
       "other": "${formatted} deleted from your log, so not imported again"

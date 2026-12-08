@@ -3359,6 +3359,21 @@ class Translations$adifImport$en {
 	/// en: 'This file was already imported on ${date}'
 	String importedBefore({required Object date}) => 'This file was already imported on ${date}';
 
+	/// en: 'Download it'
+	String get downloadCopy => 'Download it';
+
+	/// en: 'The copy of ${filename} could not be downloaded.'
+	String copyUnavailable({required Object filename}) => 'The copy of ${filename} could not be downloaded.';
+
+	/// en: 'No copy of ${filename} is kept.'
+	String noCopyKept({required Object filename}) => 'No copy of ${filename} is kept.';
+
+	/// en: 'Saved to ${location}'
+	String copySaved({required Object location}) => 'Saved to ${location}';
+
+	/// en: 'Saved ${names}'
+	String copySavedNamed({required Object names}) => 'Saved ${names}';
+
 	/// en: '(one) {${count} deleted from your log, so not imported again} (other) {${formatted} deleted from your log, so not imported again}'
 	String deletedSkipped({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
 		one: '${count} deleted from your log, so not imported again',
@@ -16397,6 +16412,11 @@ extension on Translations {
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${total} records, ${unique} unique QSO', other: '${total} records, ${unique} unique QSOs', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 
 			'adifImport.importedBefore' => ({required Object date}) => 'This file was already imported on ${date}',
+			'adifImport.downloadCopy' => 'Download it',
+			'adifImport.copyUnavailable' => ({required Object filename}) => 'The copy of ${filename} could not be downloaded.',
+			'adifImport.noCopyKept' => ({required Object filename}) => 'No copy of ${filename} is kept.',
+			'adifImport.copySaved' => ({required Object location}) => 'Saved to ${location}',
+			'adifImport.copySavedNamed' => ({required Object names}) => 'Saved ${names}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} deleted from your log, so not imported again', other: '${formatted} deleted from your log, so not imported again', ), 
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO does not say which call it was made with', other: '${formatted} QSOs do not say which call they were made with', ), 
 			'adifImport.stationCallLabel' => 'Import them as',

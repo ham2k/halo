@@ -90,9 +90,15 @@ void main() {
       expect([for (final qso in contacts) qsoHistoryOf(qso.data).single['importFile']], [row.uuid, row.uuid]);
     });
 
+    await tester.runAsync(() async {
+      final row = await db.select(db.importFiles).getSingle();
+      expect(await harness.services.imports.pendingCopies(), [row.sha256], reason: 'the file is kept until the sync service has it');
+    });
+
     await tester.tap(find.text('import'));
     await _until(tester, find.byType(Dialog));
     expect(find.textContaining(t.adifImport.importedBefore(date: '')), findsOneWidget);
+    expect(find.text(t.adifImport.downloadCopy), findsOneWidget, reason: 'what the earlier import read can be had back');
     expect(find.text(t.adifImport.alreadyLogged(count: 2, formatted: '2')), findsOneWidget);
     expect(find.text(t.adifImport.nothingToImport), findsNothing, reason: 'the file was recognized, all of it');
     expect(find.text(t.adifImport.confirm), findsNothing, reason: 'nothing in it changed');

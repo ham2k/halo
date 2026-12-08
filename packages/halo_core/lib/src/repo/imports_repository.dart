@@ -38,8 +38,12 @@ class ImportsRepository {
 
   /// Forgets every file imported, when the log is replaced with another
   /// account's: the contacts they brought in are gone, and a file one of
-  /// them came from would read as already imported.
-  Future<void> clearAll() => db.delete(db.importFiles).go();
+  /// them came from would read as already imported. Its copies waiting here
+  /// go too: they are the other account's.
+  Future<void> clearAll() => db.transaction(() async {
+    await db.delete(db.importFiles).go();
+    await db.delete(db.pendingImportCopies).go();
+  });
 
   /// Writes one import of a file, once the operator has gone through with
   /// it and its contacts are written: those name [ImportFileDraft.uuid] in
@@ -81,6 +85,71 @@ class ImportsRepository {
       ),
     );
     if (written > 0) onChange?.call();
+  }
+
+  // --- Copies (imports.md §2) ---
+
+  /// Keeps [gzip], the file whose bytes hash to [sha256], until the sync
+  /// service holds it. One already kept for the hash stays.
+  Future<void> keepCopy(String sha256, Uint8List gzip) async {
+    await db
+        .into(db.pendingImportCopies)
+        .insert(
+          PendingImportCopiesCompanion.insert(sha256: sha256, gzip: gzip, createdAtMillis: realNowMillis()),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  /// The hashes of the copies waiting for the sync service, oldest first.
+  Future<List<String>> pendingCopies() async {
+    final p = db.pendingImportCopies;
+    final query = db.selectOnly(p)
+      ..addColumns([p.sha256])
+      ..orderBy([OrderingTerm(expression: p.createdAtMillis)]);
+    return [for (final row in await query.get()) row.read(p.sha256)!];
+  }
+
+  /// Whether a copy of [sha256] is kept here.
+  Future<bool> keepsCopy(String sha256) async {
+    final p = db.pendingImportCopies;
+    final query = db.selectOnly(p)
+      ..addColumns([p.sha256])
+      ..where(p.sha256.equals(sha256));
+    return await query.getSingleOrNull() != null;
+  }
+
+  /// The copy of [sha256] kept here, gzipped, or null.
+  Future<Uint8List?> pendingCopy(String sha256) async =>
+      (await (db.select(db.pendingImportCopies)..where((p) => p.sha256.equals(sha256))).getSingleOrNull())?.gzip;
+
+  /// Drops the copy of [sha256] kept here: the sync service holds it, or
+  /// never will.
+  Future<void> dropCopy(String sha256) => (db.delete(db.pendingImportCopies)..where((p) => p.sha256.equals(sha256))).go();
+
+  /// Drops every copy kept here: the sync service takes none from this
+  /// device.
+  Future<void> dropAllCopies() => db.delete(db.pendingImportCopies).go();
+
+  /// Drops the copies no live file row names any longer: deleted here or by
+  /// another device, every one of them. Kept, such a copy would never go up,
+  /// with no row to go up through, and never be read back.
+  Future<void> dropOrphanCopies() async {
+    final f = db.importFiles;
+    final live = db.selectOnly(f)
+      ..addColumns([f.sha256])
+      ..where(f.deleted.equals(false));
+    await (db.delete(db.pendingImportCopies)..where((p) => p.sha256.isNotInQuery(live))).go();
+  }
+
+  /// A live file row of [sha256] the sync service holds, its copy reached
+  /// through it; null until one has synced.
+  Future<ImportFileRow?> syncedFileOf(String sha256) {
+    final f = db.importFiles;
+    return (db.select(f)
+          ..where((r) => r.sha256.equals(sha256) & r.deleted.equals(false) & r.synced.equals(true))
+          ..orderBy([(r) => OrderingTerm.desc(r.importedAtMillis)])
+          ..limit(1))
+        .getSingleOrNull();
   }
 
   // --- Sync (imports.md §5) ---
@@ -269,6 +338,10 @@ class ImportFileDraft {
   /// How the file's rows were sorted.
   final Map<String, int> counts;
 
+  /// The file as read, for the copy its account keeps (imports.md §2); never
+  /// on the row.
+  final Uint8List? bytes;
+
   ImportFileDraft({
     String? uuid,
     required this.filename,
@@ -278,5 +351,6 @@ class ImportFileDraft {
     required this.headers,
     required this.device,
     required this.counts,
+    this.bytes,
   }) : uuid = uuid ?? uuidGenerator.v4();
 }

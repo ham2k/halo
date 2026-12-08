@@ -1493,6 +1493,11 @@ class _Translations$adifImport$cw extends Translations$adifImport$en {
 		other: '${formatted} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·',
 	);
 	@override String importedBefore({required Object date}) => '— ···· ·· ··· / ··—· ·· ·—·· · / ·—— ·— ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ——— —· / ${date}';
+	@override String get downloadCopy => '—·· ——— ·—— —· ·—·· ——— ·— —·· / ·· —';
+	@override String copyUnavailable({required Object filename}) => '— ···· · / —·—· ——— ·——· —·—— / ——— ··—· / ${filename} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / —·· ——— ·—— —· ·—·· ——— ·— —·· · —·· ·—·—·—';
+	@override String noCopyKept({required Object filename}) => '—· ——— / —·—· ——— ·——· —·—— / ——— ··—· / ${filename} / ·· ··· / —·— · ·——· — ·—·—·—';
+	@override String copySaved({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}';
+	@override String copySavedNamed({required Object names}) => '··· ·— ···— · —·· / ${names}';
 	@override String deletedSkipped({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
 		one: '${count} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·',
 		other: '${formatted} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·',
@@ -9268,6 +9273,11 @@ extension on TranslationsCw {
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${total} / ·—· · —·—· ——— ·—· —·· ··· ——··—— / ${unique} / ··— —· ·· ——·— ··— · / ——·— ··· ———', other: '${total} / ·—· · —·—· ——— ·—· —·· ··· ——··—— / ${unique} / ··— —· ·· ——·— ··— · / ——·— ··· ——— ···', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·', other: '${formatted} / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——·', ), 
 			'adifImport.importedBefore' => ({required Object date}) => '— ···· ·· ··· / ··—· ·· ·—·· · / ·—— ·— ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·· —— ·——· ——— ·—· — · —·· / ——— —· / ${date}',
+			'adifImport.downloadCopy' => '—·· ——— ·—— —· ·—·· ——— ·— —·· / ·· —',
+			'adifImport.copyUnavailable' => ({required Object filename}) => '— ···· · / —·—· ——— ·——· —·—— / ——— ··—· / ${filename} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / —·· ——— ·—— —· ·—·· ——— ·— —·· · —·· ·—·—·—',
+			'adifImport.noCopyKept' => ({required Object filename}) => '—· ——— / —·—· ——— ·——· —·—— / ——— ··—· / ${filename} / ·· ··· / —·— · ·——· — ·—·—·—',
+			'adifImport.copySaved' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
+			'adifImport.copySavedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·', other: '${formatted} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·', ), 
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·— ··· ——— / —·· ——— · ··· / —· ——— — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·—· ·— ·—·· ·—·· / ·· — / ·—— ·— ··· / —— ·— —·· · / ·—— ·· — ····', other: '${formatted} / ——·— ··· ——— ··· / —·· ——— / —· ——— — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·—· ·— ·—·· ·—·· / — ···· · —·—— / ·—— · ·—· · / —— ·— —·· · / ·—— ·· — ····', ), 
 			'adifImport.stationCallLabel' => '·· —— ·——· ——— ·—· — / — ···· · —— / ·— ···',

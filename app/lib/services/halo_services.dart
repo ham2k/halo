@@ -47,6 +47,8 @@ import 'midi/midi_station.dart';
 import 'deep_link_service.dart';
 import 'edition_keychain.dart';
 import 'export_service.dart';
+import 'adif_import_records.dart' show importKeepsRecords;
+import 'import_copies.dart';
 import 'transfer_service.dart';
 import 'connectivity_service.dart';
 import 'error_policy.dart';
@@ -401,6 +403,14 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// The files imports read (docs/design/imports.md).
   @override
   late final ImportsRepository imports = ImportsRepository(db, onChange: () => syncEngine.notifyChanged());
+
+  /// Sends the copies of imported files kept here to the sync service
+  /// (docs/design/imports.md §2), after a round that leaves nothing to push:
+  /// the rows they go up through have synced by then.
+  late final ImportCopyUploader importCopies = ImportCopyUploader(imports: imports, requests: importCopyRequests, enabled: () => importKeepsRecords(this));
+
+  /// The requests that reach those copies at the sync service.
+  late final ImportCopyRequests importCopyRequests = ImportCopyRequests(extensions: extensions);
   late final ClaimsService claimsService = ClaimsService.forApp(
     extensions: extensions,
     qsos: qsos,
@@ -956,7 +966,13 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     log: debugPrint,
     onProgress: _showSyncProgress,
     onAccountPushChannel: setAccountPushChannel,
-    onPushBacklog: wakeLock.onPushBacklog,
+    onPushBacklog: (draining) {
+      wakeLock.onPushBacklog(draining);
+      if (draining) return;
+      unawaited(
+        importCopies.uploadPending().catchError((Object e, StackTrace stack) => ErrorReportingService.report(e, stack, context: 'importCopies:upload')),
+      );
+    },
     onError: ErrorReportingService.report,
     onAuthError: _showSyncAuthNotice,
     onAccountReplaced: _showSyncAccountReplacedNotice,

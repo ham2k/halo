@@ -151,6 +151,14 @@ method follows:
   (`meta.flags.claims`), and `importFiles`, the log files the account
   imported, once it has said it takes those (`meta.flags.imports`;
   Extension API 33).
+- **`importFileCopyRequest`** (Extension API 33) answers the request that
+  reaches the account's copy of a log file it imported, through one of its
+  synced `importFiles` rows by `uuid`: `{ url, headers }`. The app sends it
+  itself, the file never passing through the extension, and asks again with
+  `renew: true` when the headers are refused (401). The service answers
+  `HEAD` with 200 when it holds the copy and 404 when not, `GET` with the
+  gzipped file, and stores a `PUT`'s gzipped body; a row it does not hold
+  yet answers 409. The URL must be on one of the extension's `domains`.
 - **`linkClient` must not mail anything.** It asks to join another account
   and answers a pending challenge code, an immediately active permission for
   an already-permitted account, or a blank permission for QR linking; an

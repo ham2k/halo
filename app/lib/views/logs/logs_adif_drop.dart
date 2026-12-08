@@ -389,7 +389,8 @@ mixin _LogsAdifDrop on State<LogsView> {
           // nothing in the file was recognized rather than as "nothing
           // has changed since last time."
           Text(totalInFile),
-          ...adifTriageLines(dialogContext, triage, plan, fromFile: pulled == null, deletedByService: match.gone).map(Text.new),
+          ?adifImportedBeforeLine(dialogContext, widget.services, triage, fromFile: pulled == null, line: Text.new),
+          ...adifTriageLines(dialogContext, triage, plan, deletedByService: match.gone).map(Text.new),
           if (plan.alreadyLoggedCount > 0) Text(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount))),
           Text(t.willImport(count: plan.importCount, formatted: formatNumber(plan.importCount))),
           if (plan.mayDropReferences) Text(t.stackingTypesUnknown),
@@ -437,7 +438,8 @@ mixin _LogsAdifDrop on State<LogsView> {
       // `adif_import_flow.dart` handles them — nothing to write, so the
       // only thing to do is close the summary.
     }, canImport: !plan.isEmpty);
-    Future<void> recordFile({required int imported}) => recordAdifOutcome(widget.services, triage, plan, imported: imported, deletedByService: match.gone);
+    Future<void> recordFile({required int imported}) =>
+        recordAdifOutcome(widget.services, triage, plan, imported: imported, deletedByService: match.gone, keepCopy: pulled == null);
 
     // Closing a summary with nothing to write is going through with it: the
     // next import of the file says it was imported before.

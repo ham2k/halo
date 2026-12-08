@@ -165,6 +165,7 @@ Future<ImportTriage> triageImport({
       headers: log.headers,
       device: device,
       counts: {'rows': rows.length, 'deleted': deleted.length, 'changed': pinned.length},
+      bytes: bytes,
     ),
     earlier: earlier,
     toPlan: toPlan,

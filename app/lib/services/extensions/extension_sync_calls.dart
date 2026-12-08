@@ -12,6 +12,9 @@ part of 'extension_service.dart';
 /// and [HaLoServices.connectLofiRealtime] alike.
 typedef LofiClientRegistration = ({String pushChannelName, String webhookClientToken});
 
+/// A request [ExtensionService.importFileCopyRequest] answers.
+typedef ImportCopyRequest = ({Uri url, Map<String, String> headers});
+
 mixin _ExtensionSyncCalls {
   // Owned by the class or by another part of this library.
   ExtensionHost? get host;
@@ -363,4 +366,21 @@ mixin _ExtensionSyncCalls {
       _syncTransportCall(Hooks.syncTransportRotateJoinCode, {'uuid': uuid, 'code': code, 'at': at});
 
   Future<Map<String, dynamic>?> endSharing(String uuid, {required int at}) => _syncTransportCall(Hooks.syncTransportEndSharing, {'uuid': uuid, 'at': at});
+
+  /// The request that reaches the account's copy of a file it imported,
+  /// through the synced file row [uuid] names (docs/design/imports.md §2):
+  /// where it goes and the headers that let it in. The app sends it itself,
+  /// since a whole log is far more than a call into the extension carries.
+  /// [renew] when the last one's headers were refused. Null when the
+  /// runtime couldn't answer or the transport predates the call.
+  Future<ImportCopyRequest?> importFileCopyRequest(String uuid, {bool renew = false}) async {
+    final answer = await _syncTransportCall(Hooks.syncTransportImportFileCopyRequest, {
+      'uuid': uuid,
+      if (renew) 'renew': true,
+    }, timeout: const Duration(seconds: 30));
+    final url = Uri.tryParse('${answer?['url']}');
+    final headers = answer?['headers'];
+    if (answer?['url'] is! String || url == null || headers is! Map) return null;
+    return (url: url, headers: {for (final MapEntry(:key, :value) in headers.entries) '$key': '$value'});
+  }
 }

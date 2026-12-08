@@ -301,7 +301,7 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
     statusBar.clear('adifImport:status');
     if (!context.mounted) return;
 
-    final decision = await _showSummary(context, plan, triage, failedProgramNames(services.extensions.availableExtensions, plan.failedHooks));
+    final decision = await _showSummary(context, services, plan, triage, failedProgramNames(services.extensions.availableExtensions, plan.failedHooks));
     Future<void> recordFile({required int imported}) => recordAdifOutcome(services, triage, plan, imported: imported, operation: operation.uuid);
 
     // Closing a summary with nothing to write is going through with it: the
@@ -498,28 +498,74 @@ Future<bool?> _confirmTooMany(BuildContext context, String message) => showHaloD
   ),
 );
 
-/// What earlier imports, and the operator's deletions, mean for this one.
-/// Shared with the Logs view's import summary, which leaves out
-/// [ImportTriage.earlier] for a pull ([fromFile] false): the operator picked
-/// no file, and two pulls bringing nothing new can bring the same bytes.
-/// A pull's rows whose service id names a deleted contact
-/// ([deletedByService]) join the one count of rows deleted from the log.
-List<String> adifTriageLines(
-  BuildContext context,
-  ImportTriage triage,
-  AdifImportPlan plan, {
-  bool fromFile = true,
-  Map<int, String> deletedByService = const {},
-}) {
+/// What the operator's deletions mean for this import. Shared with the Logs
+/// view's import summary. A pull's rows whose service id names a deleted
+/// contact ([deletedByService]) join the one count of rows deleted from the
+/// log.
+List<String> adifTriageLines(BuildContext context, ImportTriage triage, AdifImportPlan plan, {Map<int, String> deletedByService = const {}}) {
   final t = context.t.adifImport;
   final deleted = adifDeletedRows(triage, plan, deletedByService: deletedByService);
-  return [
-    if (triage.earlier case final earlier? when fromFile)
-      t.importedBefore(
-        date: DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(DateTime.fromMillisecondsSinceEpoch(earlier.importedAtMillis)),
-      ),
-    if (deleted > 0) t.deletedSkipped(count: deleted, formatted: formatNumber(deleted)),
-  ];
+  return [if (deleted > 0) t.deletedSkipped(count: deleted, formatted: formatNumber(deleted))];
+}
+
+/// The summary's "already imported" line for a file read before, drawn by
+/// [line], with a way to download what the earlier import read where the
+/// account keeps copies (imports.md §2). Null for a new file, or for a pull
+/// ([fromFile] false): the operator picked no file, and two pulls bringing
+/// nothing new can bring the same bytes.
+Widget? adifImportedBeforeLine(
+  BuildContext context,
+  HaLoServices services,
+  ImportTriage triage, {
+  bool fromFile = true,
+  required Widget Function(String) line,
+}) {
+  final earlier = triage.earlier;
+  if (earlier == null || !fromFile) return null;
+  final t = context.t.adifImport;
+  final text = line(
+    t.importedBefore(
+      date: DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(DateTime.fromMillisecondsSinceEpoch(earlier.importedAtMillis)),
+    ),
+  );
+  if (!importKeepsRecords(services)) return text;
+  return Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      text,
+      _DownloadCopyButton(services: services, earlier: earlier),
+    ],
+  );
+}
+
+/// Saves the file an earlier import read ([downloadImportCopy]). Off while
+/// one runs: a large file takes a while to come down, and a second tap would
+/// fetch it again and open a second save dialog.
+class _DownloadCopyButton extends StatefulWidget {
+  const _DownloadCopyButton({required this.services, required this.earlier});
+
+  final HaLoServices services;
+  final ImportFileRow earlier;
+
+  @override
+  State<_DownloadCopyButton> createState() => _DownloadCopyButtonState();
+}
+
+class _DownloadCopyButtonState extends State<_DownloadCopyButton> {
+  bool _running = false;
+
+  Future<void> _download() async {
+    final box = context.findRenderObject() as RenderBox?;
+    setState(() => _running = true);
+    try {
+      await downloadImportCopy(widget.services, widget.earlier, origin: box == null || !box.attached ? null : box.localToGlobal(Offset.zero) & box.size);
+    } finally {
+      if (mounted) setState(() => _running = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton(onPressed: _running ? null : _download, child: Text(context.t.adifImport.downloadCopy));
 }
 
 /// The failed hooks as the operator names them — 'POTA', not 'pota'.
@@ -611,14 +657,15 @@ class _ImportDecision {
   const _ImportDecision({required this.import, required this.addActivation});
 }
 
-Future<_ImportDecision?> _showSummary(BuildContext context, AdifImportPlan plan, ImportTriage triage, List<String> failedPrograms) {
+Future<_ImportDecision?> _showSummary(BuildContext context, HaLoServices services, AdifImportPlan plan, ImportTriage triage, List<String> failedPrograms) {
   return showHaloDialog<_ImportDecision>(
     context: context,
-    builder: (dialogContext) => _SummaryContent(plan: plan, triage: triage, failedPrograms: failedPrograms),
+    builder: (dialogContext) => _SummaryContent(services: services, plan: plan, triage: triage, failedPrograms: failedPrograms),
   );
 }
 
 class _SummaryContent extends StatefulWidget {
+  final HaLoServices services;
   final AdifImportPlan plan;
   final ImportTriage triage;
 
@@ -626,7 +673,7 @@ class _SummaryContent extends StatefulWidget {
   /// services and this dialog is handed only the plan.
   final List<String> failedPrograms;
 
-  const _SummaryContent({required this.plan, required this.triage, required this.failedPrograms});
+  const _SummaryContent({required this.services, required this.plan, required this.triage, required this.failedPrograms});
   @override
   State<_SummaryContent> createState() => _SummaryContentState();
 }
@@ -664,6 +711,7 @@ class _SummaryContentState extends State<_SummaryContent> {
           // are already logged otherwise shows neither line above and reads as
           // though nothing in it was recognized, rather than as already logged.
           if (plan.alreadyLoggedCount > 0) stat(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount)), muted: true),
+          ?adifImportedBeforeLine(context, widget.services, widget.triage, line: (line) => stat(line, muted: true)),
           ...adifTriageLines(context, widget.triage, plan).map((line) => stat(line, muted: true)),
           if (plan.unusable.isNotEmpty) stat(t.unusable(count: plan.unusable.length, formatted: formatNumber(plan.unusable.length)), muted: true),
           if (plan.undated.isNotEmpty) stat(t.noDate(count: plan.undated.length, formatted: formatNumber(plan.undated.length)), muted: true),

@@ -4,14 +4,16 @@
 // Keeping what an ADIF file said (docs/design/imports.md), for both ADIF
 // imports: the operation's and the Logs view's.
 
-import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
+import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
 import '../config/experiments.dart';
 import 'adif_import_plan.dart';
 import 'error_reporting_service.dart';
+import 'import_copies.dart';
 import 'halo_services.dart';
 
 /// Whether imports keep a row for each file they read, match across the
@@ -126,11 +128,63 @@ int adifRepeatedRows(ImportTriage triage, AdifImportPlan plan, {Map<int, String>
 int adifDeletedRows(ImportTriage triage, AdifImportPlan plan, {Map<int, String> deletedByService = const {}}) =>
     triage.deleted + plan.deletedCount + deletedByService.length;
 
+/// Saves the file [earlier] read, the way this platform saves an export: a
+/// download in the browser, the share sheet on iOS, anchored at [origin]
+/// (iPadOS shows none without one), a save dialog elsewhere, saying where it
+/// went. Says so when there is no copy to save.
+Future<void> downloadImportCopy(HaLoServices services, ImportFileRow earlier, {Rect? origin}) async {
+  try {
+    final copy = await importCopyOf(services.imports, services.importCopyRequests, earlier);
+    final bytes = copy.bytes;
+    if (bytes == null) {
+      // No sync service answered: its call reports its own failures.
+      services.statusBar.showNotice(
+        key: 'adifImport:copy',
+        text: copy.noneKept ? t.adifImport.noCopyKept(filename: earlier.filename) : t.adifImport.copyUnavailable(filename: earlier.filename),
+        persist: false,
+      );
+      return;
+    }
+    final files = [
+      {'filename': earlier.filename, 'content': bytes},
+    ];
+    if (kIsWeb) {
+      await services.exports.downloadFiles(files);
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await services.exports.shareFiles(files, sharePositionOrigin: origin);
+    } else {
+      // Null when the operator cancelled the dialog: nothing to say.
+      final saved = await services.exports.saveToDisk(files);
+      if (saved == null) return;
+      services.statusBar.showNotice(
+        key: 'adifImport:copy',
+        // Android names the file it saved, not where: "to" a name would read
+        // as a destination.
+        text: saved.namesFiles ? t.adifImport.copySavedNamed(names: saved.location) : t.adifImport.copySaved(location: saved.location),
+        persist: false,
+      );
+    }
+  } catch (e, stack) {
+    ErrorReportingService.report(
+      e,
+      stack,
+      context: 'adifImport:copy',
+      notice: ErrorNotice(
+        services.statusBar,
+        key: 'adifImport:copy',
+        text: t.adifImport.copyUnavailable(filename: earlier.filename),
+      ),
+    );
+  }
+}
+
 /// Records the file, once its contacts are written: their history names it
 /// ([ImportFileDraft.uuid]). For an import the operator went through with —
 /// confirmed, or closed with nothing to write — with [imported] in the
 /// file's counts. [operation]: the one it was imported into, whose purge
-/// deletes it too.
+/// deletes it too. [keepCopy]: whether the account keeps a copy of the
+/// file (imports.md §2); not for a pull, which a service writes anew each
+/// time.
 ///
 /// Never throws: the contacts are committed by now, and a failure here must
 /// not read as a failed import. It says what it costs instead.
@@ -141,6 +195,7 @@ Future<void> recordAdifOutcome(
   required int imported,
   Map<int, String> deletedByService = const {},
   String? operation,
+  bool keepCopy = true,
 }) async {
   final draft = triage.draft;
   if (draft == null) return;
@@ -164,5 +219,13 @@ Future<void> recordAdifOutcome(
         text: t.adifImport.recordFailed(filename: draft.filename),
       ),
     );
+    return;
+  }
+  if (!keepCopy) return;
+  try {
+    await keepImportCopy(services.imports, draft);
+  } catch (e, stack) {
+    // The file is left with no copy, and nothing else says so.
+    ErrorReportingService.report(e, stack, context: 'importCopies:keep');
   }
 }

@@ -7239,6 +7239,279 @@ class ImportFilesCompanion extends UpdateCompanion<ImportFileRow> {
   }
 }
 
+class $PendingImportCopiesTable extends PendingImportCopies
+    with TableInfo<$PendingImportCopiesTable, PendingImportCopyRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingImportCopiesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gzipMeta = const VerificationMeta('gzip');
+  @override
+  late final GeneratedColumn<Uint8List> gzip = GeneratedColumn<Uint8List>(
+    'gzip',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMillisMeta = const VerificationMeta(
+    'createdAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMillis = GeneratedColumn<int>(
+    'created_at_millis',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [sha256, gzip, createdAtMillis];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_import_copies';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingImportCopyRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('gzip')) {
+      context.handle(
+        _gzipMeta,
+        gzip.isAcceptableOrUnknown(data['gzip']!, _gzipMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gzipMeta);
+    }
+    if (data.containsKey('created_at_millis')) {
+      context.handle(
+        _createdAtMillisMeta,
+        createdAtMillis.isAcceptableOrUnknown(
+          data['created_at_millis']!,
+          _createdAtMillisMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMillisMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sha256};
+  @override
+  PendingImportCopyRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingImportCopyRow(
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      gzip: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}gzip'],
+      )!,
+      createdAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_millis'],
+      )!,
+    );
+  }
+
+  @override
+  $PendingImportCopiesTable createAlias(String alias) {
+    return $PendingImportCopiesTable(attachedDatabase, alias);
+  }
+}
+
+class PendingImportCopyRow extends DataClass
+    implements Insertable<PendingImportCopyRow> {
+  final String sha256;
+  final Uint8List gzip;
+  final int createdAtMillis;
+  const PendingImportCopyRow({
+    required this.sha256,
+    required this.gzip,
+    required this.createdAtMillis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['sha256'] = Variable<String>(sha256);
+    map['gzip'] = Variable<Uint8List>(gzip);
+    map['created_at_millis'] = Variable<int>(createdAtMillis);
+    return map;
+  }
+
+  PendingImportCopiesCompanion toCompanion(bool nullToAbsent) {
+    return PendingImportCopiesCompanion(
+      sha256: Value(sha256),
+      gzip: Value(gzip),
+      createdAtMillis: Value(createdAtMillis),
+    );
+  }
+
+  factory PendingImportCopyRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingImportCopyRow(
+      sha256: serializer.fromJson<String>(json['sha256']),
+      gzip: serializer.fromJson<Uint8List>(json['gzip']),
+      createdAtMillis: serializer.fromJson<int>(json['createdAtMillis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sha256': serializer.toJson<String>(sha256),
+      'gzip': serializer.toJson<Uint8List>(gzip),
+      'createdAtMillis': serializer.toJson<int>(createdAtMillis),
+    };
+  }
+
+  PendingImportCopyRow copyWith({
+    String? sha256,
+    Uint8List? gzip,
+    int? createdAtMillis,
+  }) => PendingImportCopyRow(
+    sha256: sha256 ?? this.sha256,
+    gzip: gzip ?? this.gzip,
+    createdAtMillis: createdAtMillis ?? this.createdAtMillis,
+  );
+  PendingImportCopyRow copyWithCompanion(PendingImportCopiesCompanion data) {
+    return PendingImportCopyRow(
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      gzip: data.gzip.present ? data.gzip.value : this.gzip,
+      createdAtMillis: data.createdAtMillis.present
+          ? data.createdAtMillis.value
+          : this.createdAtMillis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingImportCopyRow(')
+          ..write('sha256: $sha256, ')
+          ..write('gzip: $gzip, ')
+          ..write('createdAtMillis: $createdAtMillis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(sha256, $driftBlobEquality.hash(gzip), createdAtMillis);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingImportCopyRow &&
+          other.sha256 == this.sha256 &&
+          $driftBlobEquality.equals(other.gzip, this.gzip) &&
+          other.createdAtMillis == this.createdAtMillis);
+}
+
+class PendingImportCopiesCompanion
+    extends UpdateCompanion<PendingImportCopyRow> {
+  final Value<String> sha256;
+  final Value<Uint8List> gzip;
+  final Value<int> createdAtMillis;
+  final Value<int> rowid;
+  const PendingImportCopiesCompanion({
+    this.sha256 = const Value.absent(),
+    this.gzip = const Value.absent(),
+    this.createdAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingImportCopiesCompanion.insert({
+    required String sha256,
+    required Uint8List gzip,
+    required int createdAtMillis,
+    this.rowid = const Value.absent(),
+  }) : sha256 = Value(sha256),
+       gzip = Value(gzip),
+       createdAtMillis = Value(createdAtMillis);
+  static Insertable<PendingImportCopyRow> custom({
+    Expression<String>? sha256,
+    Expression<Uint8List>? gzip,
+    Expression<int>? createdAtMillis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sha256 != null) 'sha256': sha256,
+      if (gzip != null) 'gzip': gzip,
+      if (createdAtMillis != null) 'created_at_millis': createdAtMillis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingImportCopiesCompanion copyWith({
+    Value<String>? sha256,
+    Value<Uint8List>? gzip,
+    Value<int>? createdAtMillis,
+    Value<int>? rowid,
+  }) {
+    return PendingImportCopiesCompanion(
+      sha256: sha256 ?? this.sha256,
+      gzip: gzip ?? this.gzip,
+      createdAtMillis: createdAtMillis ?? this.createdAtMillis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (gzip.present) {
+      map['gzip'] = Variable<Uint8List>(gzip.value);
+    }
+    if (createdAtMillis.present) {
+      map['created_at_millis'] = Variable<int>(createdAtMillis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingImportCopiesCompanion(')
+          ..write('sha256: $sha256, ')
+          ..write('gzip: $gzip, ')
+          ..write('createdAtMillis: $createdAtMillis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ExternalIdsTable extends ExternalIds
     with TableInfo<$ExternalIdsTable, ExternalIdRow> {
   @override
@@ -8735,6 +9008,8 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   late final $ClaimsTable claims = $ClaimsTable(this);
   late final $ReviewSetsTable reviewSets = $ReviewSetsTable(this);
   late final $ImportFilesTable importFiles = $ImportFilesTable(this);
+  late final $PendingImportCopiesTable pendingImportCopies =
+      $PendingImportCopiesTable(this);
   late final $ExternalIdsTable externalIds = $ExternalIdsTable(this);
   late final $SharedOperationsTable sharedOperations = $SharedOperationsTable(
     this,
@@ -8806,6 +9081,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     claims,
     reviewSets,
     importFiles,
+    pendingImportCopies,
     externalIds,
     sharedOperations,
     sharedMembers,
@@ -12478,6 +12754,197 @@ typedef $$ImportFilesTableProcessedTableManager =
       ImportFileRow,
       PrefetchHooks Function()
     >;
+typedef $$PendingImportCopiesTableCreateCompanionBuilder =
+    PendingImportCopiesCompanion Function({
+      required String sha256,
+      required Uint8List gzip,
+      required int createdAtMillis,
+      Value<int> rowid,
+    });
+typedef $$PendingImportCopiesTableUpdateCompanionBuilder =
+    PendingImportCopiesCompanion Function({
+      Value<String> sha256,
+      Value<Uint8List> gzip,
+      Value<int> createdAtMillis,
+      Value<int> rowid,
+    });
+
+class $$PendingImportCopiesTableFilterComposer
+    extends Composer<_$HaLoDatabase, $PendingImportCopiesTable> {
+  $$PendingImportCopiesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get gzip => $composableBuilder(
+    column: $table.gzip,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMillis => $composableBuilder(
+    column: $table.createdAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PendingImportCopiesTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $PendingImportCopiesTable> {
+  $$PendingImportCopiesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get gzip => $composableBuilder(
+    column: $table.gzip,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMillis => $composableBuilder(
+    column: $table.createdAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PendingImportCopiesTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $PendingImportCopiesTable> {
+  $$PendingImportCopiesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get gzip =>
+      $composableBuilder(column: $table.gzip, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtMillis => $composableBuilder(
+    column: $table.createdAtMillis,
+    builder: (column) => column,
+  );
+}
+
+class $$PendingImportCopiesTableTableManager
+    extends
+        RootTableManager<
+          _$HaLoDatabase,
+          $PendingImportCopiesTable,
+          PendingImportCopyRow,
+          $$PendingImportCopiesTableFilterComposer,
+          $$PendingImportCopiesTableOrderingComposer,
+          $$PendingImportCopiesTableAnnotationComposer,
+          $$PendingImportCopiesTableCreateCompanionBuilder,
+          $$PendingImportCopiesTableUpdateCompanionBuilder,
+          (
+            PendingImportCopyRow,
+            BaseReferences<
+              _$HaLoDatabase,
+              $PendingImportCopiesTable,
+              PendingImportCopyRow
+            >,
+          ),
+          PendingImportCopyRow,
+          PrefetchHooks Function()
+        > {
+  $$PendingImportCopiesTableTableManager(
+    _$HaLoDatabase db,
+    $PendingImportCopiesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PendingImportCopiesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PendingImportCopiesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PendingImportCopiesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> sha256 = const Value.absent(),
+                Value<Uint8List> gzip = const Value.absent(),
+                Value<int> createdAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingImportCopiesCompanion(
+                sha256: sha256,
+                gzip: gzip,
+                createdAtMillis: createdAtMillis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String sha256,
+                required Uint8List gzip,
+                required int createdAtMillis,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingImportCopiesCompanion.insert(
+                sha256: sha256,
+                gzip: gzip,
+                createdAtMillis: createdAtMillis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PendingImportCopiesTable, PendingImportCopyRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $PendingImportCopiesTable,
+                    PendingImportCopyRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PendingImportCopiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$HaLoDatabase,
+      $PendingImportCopiesTable,
+      PendingImportCopyRow,
+      $$PendingImportCopiesTableFilterComposer,
+      $$PendingImportCopiesTableOrderingComposer,
+      $$PendingImportCopiesTableAnnotationComposer,
+      $$PendingImportCopiesTableCreateCompanionBuilder,
+      $$PendingImportCopiesTableUpdateCompanionBuilder,
+      (
+        PendingImportCopyRow,
+        BaseReferences<
+          _$HaLoDatabase,
+          $PendingImportCopiesTable,
+          PendingImportCopyRow
+        >,
+      ),
+      PendingImportCopyRow,
+      PrefetchHooks Function()
+    >;
 typedef $$ExternalIdsTableCreateCompanionBuilder =
     ExternalIdsCompanion Function({
       required String service,
@@ -13293,6 +13760,8 @@ class $HaLoDatabaseManager {
       $$ReviewSetsTableTableManager(_db, _db.reviewSets);
   $$ImportFilesTableTableManager get importFiles =>
       $$ImportFilesTableTableManager(_db, _db.importFiles);
+  $$PendingImportCopiesTableTableManager get pendingImportCopies =>
+      $$PendingImportCopiesTableTableManager(_db, _db.pendingImportCopies);
   $$ExternalIdsTableTableManager get externalIds =>
       $$ExternalIdsTableTableManager(_db, _db.externalIds);
   $$SharedOperationsTableTableManager get sharedOperations =>

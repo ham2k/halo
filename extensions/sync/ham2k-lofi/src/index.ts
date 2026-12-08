@@ -74,6 +74,7 @@ defineExtension({
         setAutoAdmit,
         rotateJoinCode,
         endSharing,
+        importFileCopyRequest,
       },
     })
     registerHook("command", { key: "ham2k-lofi-syncall", hook: { interpret: syncAllCommand, catalog: syncAllCatalog } })
@@ -317,6 +318,24 @@ async function sharedCall(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", p
       return { ...((e.body ?? {}) as Record<string, JSONValue>), error: e.message, error_status: e.status }
     }
     throw e
+  }
+}
+
+// The account's copy of a file it imported (imports.md §2), reached through
+// one of its synced file rows. Only the request: the app sends the file
+// itself, which may be far larger than a sandbox call carries.
+async function importFileCopyRequest({ uuid, renew }: { uuid: string; renew?: boolean }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
+  if (renew) {
+    cachedToken = null
+    await host.kvSet("token", null)
+  } else if (cachedToken == null) {
+    const stored = await host.kvGet("token")
+    if (typeof stored === "string") cachedToken = stored
+  }
+  const token = cachedToken ?? (await registerClient())
+  return {
+    url: `${await serverUrl()}/v1/import_files/${encodeURIComponent(uuid)}/copy`,
+    headers: { Authorization: `Bearer ${token}` },
   }
 }
 

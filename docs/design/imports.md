@@ -1,6 +1,6 @@
 # Imports: keeping what a file said
 
-*Status: built on this device (HALO-841), behind the `vault` experiment; the file rows sync through LoFi (§5), and no file's bytes are kept yet (§2).*
+*Status: built on this device (HALO-841), behind the `vault` experiment; the file rows sync through LoFi (§5), and the account keeps a copy of each file (§2).*
 
 An import turns a log file into contacts, and the mapping is lossy by
 design: `adif_to_qson.dart` maps universal ADIF, the `adifImport` hooks turn
@@ -51,10 +51,37 @@ operator is told.
 
 ## 2. The file's bytes
 
-Not kept yet. Each file is to be kept whole, compressed, once per hash,
-beside the account's other data, with the file row pointing at it. Until
-then the row is what the account knows of the file: its name, its header
-fields, its hash and size, and what the import did with it.
+The account's sync service keeps a copy of each file imported, gzipped,
+once per hash: the same file imported twice, or on two devices, is two file
+rows and one copy, which either row reaches.
+
+- **Kept here until the service holds it.** A confirmed import keeps the
+  file gzipped in `pending_import_copies`, by hash, never synced. After a
+  sync round that leaves nothing to push, each one goes up through a synced
+  live row of its hash: asked about first, since another device may have
+  sent it, and dropped once the service holds it. A row the service does
+  not hold yet leaves it for a later round. One that fails waits longer
+  each time, a minute doubling to a day, and holds up none after it.
+- **Dropped when it never will go up.** A copy the service refuses for
+  good (too large, or not the file its row names) is dropped and reported,
+  since the operator can do nothing about it. So are all of a device's when
+  the service takes none from it: a device linked below MANAGE does not
+  import files to keep. A copy whose file has no live row left (its
+  operation purged, the file deleted elsewhere) is dropped, and replacing
+  the log drops them all.
+- **Sent by the app, not the extension.** The sync transport answers only
+  the request that reaches a copy (`syncTransport`'s
+  `importFileCopyRequest`: the URL and the headers that let it in), held to
+  its declared hosts; the app sends the file itself, abandoning a request
+  that runs past a minute plus a second per 64 KB. A whole log is far more
+  than a call into the extension sandbox carries.
+- **Not for a pull.** A service writes its log anew for every pull, so
+  each would be a copy of its own.
+- **Read back from the summary.** A file imported before offers what that
+  import read, from the copy kept here or the service's, saved the way the
+  platform saves an export.
+- **Only where import history is kept**, behind the import experiment.
+  Copies kept while it is off wait for it.
 
 ## 3. Importing
 

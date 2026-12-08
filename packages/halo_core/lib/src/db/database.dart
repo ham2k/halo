@@ -544,6 +544,19 @@ class ImportFiles extends Table {
   Set<Column> get primaryKey => {uuid};
 }
 
+/// A file an import read, gzipped, kept here until the account's sync
+/// service holds its copy (imports.md §2), then dropped. One per hash, as the
+/// service keeps them; never synced.
+@DataClassName('PendingImportCopyRow')
+class PendingImportCopies extends Table {
+  TextColumn get sha256 => text()();
+  BlobColumn get gzip => blob()();
+  IntColumn get createdAtMillis => integer()();
+
+  @override
+  Set<Column> get primaryKey => {sha256};
+}
+
 /// Every external id a contact's transfer records hold (transfer.md §2):
 /// the service (`qrz`), the id, the contact, and the record holding it
 /// (`qrz:ki2d`). Read to find what a pulled or imported record already is
@@ -610,6 +623,7 @@ final kExternalIdTriggers = [
     Claims,
     ReviewSets,
     ImportFiles,
+    PendingImportCopies,
     ExternalIds,
     SharedOperations,
     SharedMembers,
@@ -624,7 +638,7 @@ class HaLoDatabase extends _$HaLoDatabase {
   RecordMaker? Function()? recordMaker;
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
@@ -776,6 +790,9 @@ class HaLoDatabase extends _$HaLoDatabase {
         }
         if (from < 27) {
           await m.createIndex(qsosOurCallStart);
+        }
+        if (from < 28) {
+          await m.createTable(pendingImportCopies);
         }
       });
     },

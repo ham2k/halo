@@ -3047,6 +3047,17 @@ export interface SyncTransportHook {
   rotateJoinCode?(args: { uuid: string; code: string; at: number }, ctx: HookContext): Promise<Record<string, JSONValue>>
   /// Ends the sharing, for good.
   endSharing?(args: { uuid: string; at: number }, ctx: HookContext): Promise<Record<string, JSONValue>>
+
+  /// The request that reaches the account's copy of a log file it imported,
+  /// through one of its synced `importFiles` rows (extension API 33):
+  /// `{ url, headers }`, the headers being what lets the app in. The app
+  /// sends it itself, never the file through the extension: `HEAD` answers
+  /// 200 when the copy is held and 404 when not, `GET` the gzipped file, and
+  /// `PUT` stores the gzipped file as its body. A row the service does not
+  /// hold yet answers 409, a copy too large 413, bytes that are not the file
+  /// the row names 422. `renew`: the last request's headers were refused (401).
+  /// Optional, as above.
+  importFileCopyRequest?(args: { uuid: string; renew?: boolean }, ctx: HookContext): Promise<Record<string, JSONValue>>
 }
 
 export interface AccountField {
