@@ -653,6 +653,18 @@ InputDecoration poloFieldDecoration(
   );
 }
 
+/// [decoration] filled with [fillColor], under the line Material draws for a
+/// filled field.
+///
+/// A border stated on the decoration is the point. The theme's own resolves by
+/// state, and Material paints one of those as it is: a field that is filled
+/// and inherits it wears the UNFILLED field's line, a different color at rest
+/// and fainter when disabled. So [decoration] keeps the border it has, and
+/// gets a plain underline when it has none. A decoration that is filled
+/// without coming through here states a `border` of its own.
+InputDecoration haloFilledDecoration(InputDecoration decoration, Color fillColor) =>
+    decoration.copyWith(filled: true, fillColor: fillColor, border: decoration.border ?? const UnderlineInputBorder());
+
 /// A text field's vertical content padding: the density's
 /// [LayoutMetrics.fieldPaddingTop] / [LayoutMetrics.fieldPaddingBottom]. Read
 /// through these, never the metrics directly, so a dropdown sitting beside a
@@ -749,8 +761,8 @@ const tightFieldLineHeight = 1.1;
 /// there. A theme-level `focusedBorder` reshapes every field that didn't set
 /// one, so this can only be applied by a decoration that knows its own border
 /// shape. A decoration that builds its own border must therefore pass its own
-/// through [haloFocusedBorder]; one that doesn't keeps Material's `primary`
-/// indicator, which on the dark surface is 2.67:1.
+/// through [haloFocusedBorder]; without that, its focused border is Material's
+/// `primary` indicator, which on the dark surface is 2.67:1.
 ///
 /// Takes a [context], and it has to be one from INSIDE any theme the field's
 /// subtree pins: see [haloFocusedBorder].
@@ -816,11 +828,41 @@ InputDecoration haloInvalidDecoration(BuildContext context, InputDecoration base
   );
   return base.copyWith(
     filled: true,
+    // Filled from here on, so under a filled field's line where the theme's
+    // border is the one that resolves by state ([haloFilledDecoration]).
+    border: base.border ?? (fields.border is WidgetStateProperty<InputBorder> ? const UnderlineInputBorder() : null),
     // Stronger over a dark fill, where the same share of red barely lifts it.
     fillColor: Color.alphaBlend(error.withValues(alpha: theme.brightness == Brightness.dark ? 0.20 : 0.10), fill),
     enabledBorder: underline(idle * 2),
     focusedBorder: underline(focused),
   );
+}
+
+/// An underline whose side follows the field's state. Material resolves a
+/// border that is a [WidgetStateProperty] and paints the result as it is.
+class _FieldUnderline extends UnderlineInputBorder implements WidgetStateProperty<InputBorder> {
+  const _FieldUnderline(this._side, {super.borderRadius});
+
+  final BorderSide Function(Set<WidgetState> states) _side;
+
+  @override
+  InputBorder resolve(Set<WidgetState> states) => UnderlineInputBorder(borderSide: _side(states), borderRadius: borderRadius);
+
+  /// Reshaped, it still resolves: the inherited copy is a plain underline with
+  /// one fixed side, which Material then repaints from its own defaults. Given
+  /// a side, the copy is that side's.
+  @override
+  UnderlineInputBorder copyWith({BorderSide? borderSide, BorderRadius? borderRadius}) => borderSide != null
+      ? UnderlineInputBorder(borderSide: borderSide, borderRadius: borderRadius ?? this.borderRadius)
+      : _FieldUnderline(_side, borderRadius: borderRadius ?? this.borderRadius);
+
+  // By resolver: the inherited equality compares the fixed side alone, which
+  // is the same on every instance, so two themes' lines would read as one.
+  @override
+  bool operator ==(Object other) => identical(this, other) || (other is _FieldUnderline && other._side == _side && other.borderRadius == borderRadius);
+
+  @override
+  int get hashCode => Object.hash(_side, borderRadius);
 }
 
 // One cached instance per brightness. MaterialApp rebuilds on every settings
@@ -1097,15 +1139,38 @@ ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
     dividerTheme: DividerThemeData(color: tokens['divider'], thickness: 0.5, space: 0.5),
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
-      // A plain underline, and never one that resolves by state. Material
-      // takes a state-resolving `border` as it is, which skips the line it
-      // draws for a FILLED field (its active indicator: a different color at
-      // rest, and 38% where an unfilled field's is 12% when disabled), and
-      // every field that inherits this border and is filled, the logging
-      // panel's among them, would wear the unfilled line. So the resting and
-      // disabled lines are Material's, drawn from the scheme: no theme slot
-      // reaches an unfilled field's.
-      border: const UnderlineInputBorder(),
+      // The underline by state. Material draws an unfilled field's line from
+      // its own defaults and consults no theme slot for it, so a border that
+      // resolves by state is the one way a theme reaches the resting and
+      // disabled lines. The states, their order and the error colors restate
+      // `_InputDecoratorDefaultsM3.outlineBorder` (material_ui 1.11.1), and
+      // the hovered line is `text` where Material's is `onSurface`.
+      // `theme_test.dart` holds the built-in theme against what Material
+      // paints, in the states it names: a state a later version adds is not
+      // one of them.
+      //
+      // The colors are this theme's, fixed when it is built: a subtree that
+      // swaps the color scheme around a field keeps these.
+      //
+      // Material takes such a border as it is, ahead of the line it draws for
+      // a FILLED field (a different color at rest, and 38% where this is 12%
+      // when disabled). So a decoration that is filled states a plain `border`
+      // of its own, which puts it back on Material's: [haloFilledDecoration],
+      // and `filled_field_border_test.dart` holds the rule.
+      //
+      // Only a field that inherits its border wears this one, focused line
+      // included: a decoration with a border of its own keeps its shape.
+      border: _FieldUnderline((states) {
+        if (states.contains(WidgetState.disabled)) return BorderSide(color: tokens['field.disabled.border']);
+        if (states.contains(WidgetState.error)) {
+          if (states.contains(WidgetState.focused)) return BorderSide(width: 2.0, color: colorScheme.error);
+          if (states.contains(WidgetState.hovered)) return BorderSide(color: colorScheme.onErrorContainer);
+          return BorderSide(color: colorScheme.error);
+        }
+        if (states.contains(WidgetState.focused)) return BorderSide(width: _focusedBorderWidth, color: tokens['field.focused.border']);
+        if (states.contains(WidgetState.hovered)) return BorderSide(color: tokens['text']);
+        return BorderSide(color: tokens['field.border']);
+      }),
       filled: fieldsFilled,
       fillColor: !fieldsFilled
           ? null
@@ -1114,19 +1179,17 @@ ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
               if (states.contains(WidgetState.focused)) return tokens['field.focused.background'];
               return tokens['field.background'];
             }),
-      // The focused LABEL is corrected here; the focused BORDER deliberately
-      // is not, and must not be. `focusedBorder` replaces a field's border
-      // outright rather than recoloring it (`_InputDecoratorState.build`
-      // selects it INSTEAD of `border` while focused), and it reaches every
-      // decoration that didn't set its own. The hand-built decorations in this
-      // app use `OutlineInputBorder`, so a theme-level underline turns each
-      // rounded box into a bare line the moment it takes focus — and gives the
-      // command bar's deliberately border-less field a permanent one, since
-      // that field is focused for the dialog's whole life. There is no theme
-      // slot that recolors a focused border without also reshaping it, so the
-      // color fix stays in [poloFieldDecoration] and, for a decoration that
-      // builds its own border, in [haloFocusedBorder]. `theme_test.dart` holds
-      // this line.
+      // No `focusedBorder` here, and there must not be one. It replaces a
+      // field's border outright rather than recoloring it
+      // (`_InputDecoratorState.build` selects it INSTEAD of `border` while
+      // focused), and it reaches every decoration that didn't set its own. The
+      // hand-built decorations in this app use `OutlineInputBorder`, so a
+      // theme-level underline turns each rounded box into a bare line the
+      // moment it takes focus — and gives the command bar's deliberately
+      // border-less field a permanent one, since that field is focused for the
+      // dialog's whole life. The focused line above reaches only the fields
+      // that inherit `border`; a decoration that builds its own border passes
+      // it through [haloFocusedBorder]. `theme_test.dart` holds this line.
       //
       // Every state here is respecified, not just the focused one:
       // `WidgetStateTextStyle.resolveWith` cannot return null to defer, so
@@ -1141,7 +1204,7 @@ ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
           return TextStyle(color: states.contains(WidgetState.hovered) ? colorScheme.onErrorContainer : colorScheme.error);
         }
         if (states.contains(WidgetState.focused)) {
-          return TextStyle(color: tokens['accent']);
+          return TextStyle(color: tokens['field.focused.label']);
         }
         return TextStyle(color: tokens['field.label']);
       }),

@@ -16,3 +16,4 @@ export 'halo_harness.dart';
 export 'map_tile_cache.dart';
 export 'no_outline_grid.dart';
 export 'shipped_extensions.dart';
+export 'themed.dart';

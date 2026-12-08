@@ -115,11 +115,17 @@ void main() {
         // the dropdowns drifting away from it, not the helper going wrong.)
         expect(side.color, haloFocusedInputBorder(tester.element(find.byType(DropdownMenu<String>).first)).borderSide.color, reason: '$brightness');
         // The focus indicator above is an UNDERLINE, which matches only while
-        // these declare no shape of their own and Material's default applies.
-        // Declaring an outline here without also reshaping the focused border
-        // makes the field collapse to a bare line on focus — the exact trap
-        // that keeps this out of the app theme (theme.dart).
-        expect(dropdown.inputDecorationTheme?.border, isNull, reason: '$brightness');
+        // the shape these declare is one too. Declaring an outline here
+        // without also reshaping the focused border makes the field collapse
+        // to a bare line on focus — the exact trap that keeps a focused border
+        // out of the app theme (theme.dart).
+        //
+        // And declared, plain: these are filled, and a slot left unset is
+        // filled in from the theme around them, whose border resolves by state
+        // and would draw an unfilled field's line here.
+        final border = dropdown.inputDecorationTheme?.border;
+        expect(border, isA<UnderlineInputBorder>(), reason: '$brightness');
+        expect(border, isNot(isA<WidgetStateProperty<InputBorder>>()), reason: '$brightness');
         expect(dropdown.inputDecorationTheme?.enabledBorder, isNull, reason: '$brightness');
       }
     });

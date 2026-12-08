@@ -76,10 +76,11 @@ void main() {
   /// [child] stands in for the Navigator. It defaults to a Scaffold that opts
   /// out of resizing, like Home and Operation do; pass a plain one to model
   /// every OTHER route, which does not.
-  Future<void> pumpOverlay(WidgetTester tester, {Widget? child}) async {
+  Future<void> pumpOverlay(WidgetTester tester, {Widget? child, ThemeData? theme}) async {
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
+          theme: theme,
           builder: (context, _) => StatusBarOverlay(
             services: services,
             child: child ?? const Scaffold(resizeToAvoidBottomInset: false, body: SizedBox.expand()),
@@ -685,7 +686,11 @@ void main() {
   testWidgets("the keyboard strip is painted in the status bar's colour", (tester) async {
     await on(TargetPlatform.iOS, () async {
       raiseKeyboard(tester);
-      await pumpOverlay(tester);
+      // A colour of the status bar's own. In the built-in theme the bar's is
+      // the header's, which the strip would also match painted from the
+      // header's token, or from `primary`.
+      const bar = Color(0xFF7A1FA2);
+      await pumpOverlay(tester, theme: haloThemeWith({'statusBar.background': bar.toARGB32()}));
       await postProgress(tester);
 
       // Found by the box that reserves the keyboard's height, not by taking
@@ -698,7 +703,7 @@ void main() {
       );
       expect(strip, findsWidgets, reason: 'the strip must actually be painted');
       final painted = tester.widgetList<ColoredBox>(strip).last;
-      expect(painted.color, HaloTokens.of(tester.element(find.byType(StatusBarFooter)))['statusBar.background']);
+      expect(painted.color, bar);
     });
   });
 

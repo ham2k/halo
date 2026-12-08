@@ -9,11 +9,13 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart' show ColorMode, ThemeLiteral, ham2kThemeTokens, resolveTheme;
 import 'package:halo_widgets/halo_widgets.dart';
+import 'package:halo_widgets/src/logging_controls_metrics.dart' show LoggingPanelTheme;
 
 // WCAG 2.1 relative luminance / contrast ratio (spec formula), so the color
 // tests below pin an actual accessibility threshold, not just "some color".
@@ -661,7 +663,7 @@ void main() {
       }
     });
 
-    test('the focused LABEL is corrected, without flattening disabled or error', () {
+    test("a focused field's label keeps the label's color, without flattening disabled or error", () {
       // The label is safe to set at the theme where the border is not — it
       // carries no geometry. But WidgetStateTextStyle.resolveWith cannot
       // return null to defer to Material, so every state it does not name is
@@ -672,7 +674,8 @@ void main() {
         final scheme = theme.colorScheme;
         Color? at(Set<WidgetState> states) => WidgetStateProperty.resolveAs<TextStyle?>(theme.inputDecorationTheme.floatingLabelStyle, states)?.color;
 
-        expect(at({WidgetState.focused}), HaloTokens.fromTheme(theme)['accent'], reason: '$brightness');
+        // Material's own is `primary`, 2.67:1 on the dark surface.
+        expect(at({WidgetState.focused}), scheme.onSurfaceVariant, reason: '$brightness');
         expect(_contrast(at({WidgetState.focused})!, scheme.surface), greaterThanOrEqualTo(4.5), reason: '$brightness');
         expect(at({WidgetState.disabled}), scheme.onSurface.withValues(alpha: 0.38), reason: '$brightness');
         expect(at({WidgetState.error}), scheme.error, reason: '$brightness');
@@ -957,17 +960,199 @@ void main() {
       expect(theme.textSelectionTheme.selectionHandleColor, two);
     });
 
-    // Material takes a `border` that resolves by state as it is and skips
-    // the line it draws for a filled field, so a filled field inheriting such
-    // a border from the theme wears an unfilled field's line: another color at
-    // rest, and all but gone when disabled, as the logging fields are on a
-    // closed log.
-    test("the theme's field border is plain, so a filled field keeps Material's line", () {
+    // The line Material ends up painting under a field, read off its border
+    // container: what the theme says and what reaches the canvas part ways
+    // wherever Material takes a default of its own instead.
+    Future<BorderSide> paintedLine(
+      WidgetTester tester,
+      ThemeData theme, {
+      required String key,
+      InputDecoration decoration = const InputDecoration(labelText: 'Call'),
+      bool enabled = true,
+      bool focused = false,
+      bool hovered = false,
+      Widget Function(Widget field)? around,
+    }) async {
+      final Widget field = SizedBox(
+        width: 200,
+        child: TextField(enabled: enabled, autofocus: focused, decoration: decoration),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(key),
+          theme: theme,
+          home: Scaffold(body: Center(child: around == null ? field : around(field))),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: hovered ? tester.getCenter(find.byType(TextField)) : Offset.zero);
+      await tester.pumpAndSettle();
+      final container = tester.widget(find.byWidgetPredicate((widget) => widget.runtimeType.toString() == '_BorderContainer'));
+      final side = ((container as dynamic).border as InputBorder).borderSide;
+      await mouse.removePointer();
+      return side;
+    }
+
+    testWidgets('a field that inherits its border wears the theme at rest, disabled and focused', (tester) async {
+      final theme = themed({'field.border': 0xFF123456, 'field.disabled.border': 0xFF654321, 'field.focused.border': 0xFFABCDEF});
+      expect(await paintedLine(tester, theme, key: 'resting'), const BorderSide(color: one));
+      expect(await paintedLine(tester, theme, enabled: false, key: 'disabled'), const BorderSide(color: two));
+      // As heavy as the app's own fields' focus line, not Material's 2px.
+      expect(await paintedLine(tester, theme, focused: true, key: 'focused'), const BorderSide(color: three, width: 3));
+      // Disabled outranks the rest, as in Material: a disabled field in error
+      // still reads as disabled.
+      expect(
+        await paintedLine(
+          tester,
+          theme,
+          enabled: false,
+          decoration: const InputDecoration(labelText: 'Call', errorText: 'No'),
+          key: 'disabled, error',
+        ),
+        const BorderSide(color: two),
+      );
+    });
+
+    // Every state but the focused one restates Material's private defaults, so
+    // it is held against what Material paints from them: the same field under
+    // the same theme with a plain underline, which Material fills in itself. A
+    // Material version that changes one of these states parts the two here; a
+    // state it adds is not among them, and goes unseen.
+    testWidgets("the built-in theme's field line is Material's own in every state but the focused one", (tester) async {
       for (final brightness in Brightness.values) {
-        final border = buildHaLoTheme(brightness).inputDecorationTheme.border;
-        expect(border, isA<UnderlineInputBorder>(), reason: '$brightness');
-        expect(border, isNot(isA<WidgetStateProperty<InputBorder>>()), reason: '$brightness');
+        final ours = buildHaLoTheme(brightness);
+        final stock = ours.copyWith(inputDecorationTheme: ours.inputDecorationTheme.copyWith(border: const UnderlineInputBorder()));
+        const plain = InputDecoration(labelText: 'Call');
+        const inError = InputDecoration(labelText: 'Call', errorText: 'No');
+        final states = <String, ({InputDecoration decoration, bool enabled, bool focused, bool hovered})>{
+          'resting': (decoration: plain, enabled: true, focused: false, hovered: false),
+          'hovered': (decoration: plain, enabled: true, focused: false, hovered: true),
+          'disabled': (decoration: plain, enabled: false, focused: false, hovered: false),
+          'error': (decoration: inError, enabled: true, focused: false, hovered: false),
+          'error, hovered': (decoration: inError, enabled: true, focused: false, hovered: true),
+          'error, focused': (decoration: inError, enabled: true, focused: true, hovered: false),
+        };
+        final lines = <BorderSide>{};
+        for (final MapEntry(key: name, value: (:decoration, :enabled, :focused, :hovered)) in states.entries) {
+          final a = await paintedLine(
+            tester,
+            ours,
+            decoration: decoration,
+            enabled: enabled,
+            focused: focused,
+            hovered: hovered,
+            key: '$brightness $name ours',
+          );
+          final b = await paintedLine(
+            tester,
+            stock,
+            decoration: decoration,
+            enabled: enabled,
+            focused: focused,
+            hovered: hovered,
+            key: '$brightness $name stock',
+          );
+          expect(a, b, reason: '$brightness, $name');
+          lines.add(a);
+        }
+        // The states are told apart at all: a probe that read one border for
+        // every state would pass the comparison above with nothing compared.
+        expect(lines, hasLength(states.length), reason: '$brightness');
       }
+    });
+
+    // Material paints a border that resolves by state as it is, ahead of the
+    // line it draws for a filled field. A filled field left on the theme's
+    // border wears the unfilled line: another color at rest, and 12% where its
+    // own is 38% when disabled, as the logging fields are on a closed log.
+    testWidgets("a filled field keeps Material's filled line, under the theme's state-resolving border", (tester) async {
+      // Compared as eight-bit colors: Material rounds its opacities to them.
+      for (final brightness in Brightness.values) {
+        final theme = buildHaLoTheme(brightness);
+        final scheme = theme.colorScheme;
+        final filled = haloFilledDecoration(const InputDecoration(labelText: 'Call'), scheme.surface);
+
+        expect(
+          (await paintedLine(tester, theme, decoration: filled, key: '$brightness filled resting')).color.toARGB32(),
+          scheme.onSurfaceVariant.toARGB32(),
+          reason: '$brightness',
+        );
+        expect(
+          (await paintedLine(tester, theme, decoration: filled, enabled: false, key: '$brightness filled disabled')).color.toARGB32(),
+          scheme.onSurface.withValues(alpha: 0.38).toARGB32(),
+          reason: '$brightness',
+        );
+        // The trap itself: filled, and left on the theme's border.
+        expect(
+          (await paintedLine(
+            tester,
+            theme,
+            decoration: const InputDecoration(labelText: 'Call', filled: true),
+            enabled: false,
+            key: '$brightness inheriting',
+          )).color.toARGB32(),
+          scheme.onSurface.withValues(alpha: 0.12).toARGB32(),
+          reason: '$brightness: a filled field on the theme border wears the unfilled line, which is why none may inherit it',
+        );
+        // The logging panel fills every field under it from its own theme.
+        expect(
+          (await paintedLine(
+            tester,
+            theme,
+            enabled: false,
+            around: (field) => LoggingPanelTheme(accentTheme: theme, child: field),
+            key: '$brightness logging panel',
+          )).color.toARGB32(),
+          scheme.onSurface.withValues(alpha: 0.38).toARGB32(),
+          reason: '$brightness: a closed log\'s fields',
+        );
+        // An invalid value fills the field it marks.
+        late InputDecoration invalid;
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey('$brightness invalid'),
+            theme: theme,
+            home: Builder(
+              builder: (context) {
+                invalid = haloInvalidDecoration(context, const InputDecoration(labelText: 'Call'), invalid: true);
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+        expect(
+          (await paintedLine(tester, theme, decoration: invalid, enabled: false, key: '$brightness invalid, disabled')).color.toARGB32(),
+          scheme.onSurface.withValues(alpha: 0.38).toARGB32(),
+          reason: '$brightness',
+        );
+      }
+    });
+
+    // The exchange row squares the corners of the border it finds, theme's
+    // included. The inherited `copyWith` hands back a plain underline, which
+    // Material repaints from its own defaults, and the inherited equality
+    // calls any two of these the same border.
+    test("the theme's field border keeps resolving when reshaped, and is not another theme's", () {
+      final border = themed({'field.border': 0xFF123456}).inputDecorationTheme.border! as UnderlineInputBorder;
+      final squared = border.copyWith(borderRadius: BorderRadius.zero);
+      expect(
+        WidgetStateProperty.resolveAs<InputBorder>(squared, const {}),
+        const UnderlineInputBorder(
+          borderSide: BorderSide(color: one),
+          borderRadius: BorderRadius.zero,
+        ),
+      );
+      expect(border, isNot(themed({'field.border': 0xFF654321}).inputDecorationTheme.border));
+      expect(
+        border.copyWith(borderSide: const BorderSide(color: three)),
+        isNot(isA<WidgetStateProperty<InputBorder>>()),
+        reason: 'given a side, it is that side',
+      );
+    });
+
+    test("a focused stock field's label is the theme's", () {
+      final style = themed({'field.focused.label': 0xFF123456, 'accent': 0xFF654321}).inputDecorationTheme.floatingLabelStyle;
+      expect(WidgetStateProperty.resolveAs<TextStyle?>(style, {WidgetState.focused})?.color, one);
     });
 
     test('fields are unfilled until a theme gives one of their states a ground', () {

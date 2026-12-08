@@ -944,7 +944,7 @@ class DesignationDropdown extends StatelessWidget {
       isExpanded: true,
       initialValue: known ? selected : null,
       icon: dropdownTrailingIcon,
-      decoration: filled ? decoration.copyWith(filled: true, fillColor: Theme.of(context).colorScheme.surface) : decoration,
+      decoration: filled ? haloFilledDecoration(decoration, Theme.of(context).colorScheme.surface) : decoration,
       menuMaxHeight: dropdownMenuMaxHeight(context),
       items: [
         DropdownMenuItem<String?>(value: null, child: Text(noneLabel)),

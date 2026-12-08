@@ -47,9 +47,23 @@ String _literal(String raw, RegExpMatch match) {
   return text.substring(1, text.length - 1);
 }
 
+/// The names pinned in the widget package's `theme_tokens_test.dart`: the keys
+/// of its `_pinnedTokens` map, read from its source.
+Set<String> _pinnedNames() {
+  final file = File('../packages/halo_widgets/test/theme_tokens_test.dart');
+  if (!file.existsSync()) fail('expected ${file.path} to exist (cwd: ${Directory.current.path})');
+  final source = file.readAsStringSync();
+  final start = source.indexOf('const _pinnedTokens');
+  final end = source.indexOf('\n};', start);
+  if (start < 0 || end < 0) fail('${file.path} no longer declares `const _pinnedTokens = {…};`, which this reads the pins from');
+  return {for (final match in RegExp(r"^\s*'([^']+)'\s*:", multiLine: true).allMatches(source.substring(start, end))) match.group(1)!};
+}
+
 void main() {
-  test('every token name written at a read is a token', () {
+  test('every token name written at a read is a token, and one a widget reads has its color pinned', () {
     final unknown = <String>[];
+    final unpinned = <String>[];
+    final pinned = _pinnedNames();
     var reads = 0;
     for (final file in _uiSources()) {
       final raw = file.readAsStringSync();
@@ -60,6 +74,9 @@ void main() {
         reads++;
         final name = _literal(raw, match);
         if (!ham2kThemeTokens.containsKey(name)) unknown.add("${at(match)}: '$name' is not a token");
+        // theme.dart's reads fill roles and fields, which that test pins
+        // where they come out.
+        if (!file.path.replaceAll(r'\', '/').endsWith('halo_widgets/lib/src/theme.dart') && !pinned.contains(name)) unpinned.add("${at(match)}: '$name'");
       }
       for (final match in _prefix.allMatches(code)) {
         reads++;
@@ -77,6 +94,18 @@ void main() {
           'A token is read by a name in packages/halo_core/lib/src/theme/ham2k_theme.dart.\n'
           'Fix the name, or add the token there and to docs/design/themes.md.\n'
           'Found:\n${unknown.join('\n')}',
+    );
+    // The pin test builds its list of tokens read by name from its own pins,
+    // so a token missing from them is missing from both sides and it passes.
+    // This is the side that knows what is read.
+    expect(pinned, isNotEmpty);
+    expect(
+      unpinned,
+      isEmpty,
+      reason:
+          'A token a widget reads by name has its built-in color pinned, light and dark,\n'
+          'in _pinnedTokens (packages/halo_widgets/test/theme_tokens_test.dart).\n'
+          'Found:\n${unpinned.join('\n')}',
     );
   });
 }

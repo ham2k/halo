@@ -278,7 +278,7 @@ against the glow, so in dark mode the grip rests at black.
 | `textFaint` | `outline` | | |
 | `border` | `outline` | | |
 | `divider` | `outlineVariant` | | |
-| `accent` | `primary` | `primaryBright` | Section titles, text buttons, progress, a stock field's focused label |
+| `accent` | `primary` | `primaryBright` | Section titles, text buttons, progress |
 | `selection` | `accent` at 14% | | The wash under a selected row or command |
 | `button.background` | `primary` | | A filled button |
 | `button.text` | `onPrimary` | | |
@@ -302,20 +302,34 @@ A field is filled only where one of its three grounds is not fully
 transparent: a filled field also takes different padding and paints its hover,
 so the built-in theme, whose fields have no ground, leaves it off.
 
-The field tokens reach two kinds of field differently. One built with the
-app's own decoration takes the labels and the focused line, unless its caller
-names a label color or a theme around it sets the line, as the logging panel
-does for its fields. A stock field takes the three grounds and the cursor; its
-focused label is `accent` and its focused line is Material's, 2px of
-`primary`, which reads 2.67:1 on the dark surface (§12).
+A field that inherits its border wears the theme's line: `field.border` at
+rest, `field.disabled.border` when disabled, `field.focused.border` at 3px
+when focused. Hovered it is `text`, and in error Material's error colors. Its
+label is `field.label`, and `field.focused.label` while focused. A decoration
+with a border of its own, a search box's rounded outline, keeps its shape and
+passes that border through `haloFocusedBorder` for the focused color. A field
+built with the app's own decoration takes `field.disabled.label` too, unless
+its caller names a label color; a stock field's disabled label stays
+Material's, `onSurface` at 38%.
 
-`field.border` and `field.disabled.border` are not built, and neither are
-`button.background` and `button.text`. Material offers no theme slot for an
-unfilled field's line, and a border that resolves by state, the one way to
-reach it, replaces a filled field's line too (§12). A resting line is
-`outline`, which is `border`. `FilledButton.tonal` reads the same theme as a
-plain filled button, so colors set there repaint every tonal button; a filled
-button is `material.primary` and `material.onPrimary`.
+Material offers no theme slot for an unfilled field's line, so the theme's
+border resolves by state, and Material paints such a border as it is: ahead
+of the line it draws for a filled field, which is another color at rest and
+38% where the unfilled one is 12% when disabled. A field that fills itself
+therefore states a plain border of its own, and its line is Material's
+wherever it sets none: `haloFilledDecoration`, at rest and disabled; the
+logging panel's fields, which have a resting line of their own, when
+disabled. A guard test reads the source for a decoration, or a decoration
+theme, that fills itself and states no border.
+
+A field the THEME fills, because a theme gave fields a ground, is not one of
+those: it inherits the border and wears `field.border`, beside a
+self-filled field on Material's line. The built-in theme fills none (§12).
+
+`button.background` and `button.text` are not built. `FilledButton.tonal`
+reads the same theme as a plain filled button, so colors set there repaint
+every tonal button; a filled button is `material.primary` and
+`material.onPrimary`.
 
 ### Lists
 
@@ -589,11 +603,7 @@ move to the tokens once the environment carries them (4).
     of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
     naming a rare multiplier in its verdict, or both; and the neon's value and
     whether it is an ink or a fill in dark mode.
-11. **A stock field's focus** takes `field.focused.label` and
-    `field.focused.border` like the app's own fields, or keeps the accent
-    label and Material's line? Moving it changes how about six labeled fields
-    and the dropdowns look when focused.
-12. **A field's resting and disabled line.** Reaching it takes a border that
-    resolves by state, and Material then draws that line on filled fields too,
-    where its own differs (the logging fields, about eight others). Each
-    filled field restating Material's line, or one line for both kinds?
+11. **The line under a filled field.** A field that fills itself is on
+    Material's filled line, which no token reaches; a field the theme fills
+    wears `field.border`. A theme with a field ground shows both. One line for
+    every field, from the tokens, or a `field.filled.border` pair?

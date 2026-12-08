@@ -135,9 +135,7 @@ class _SetPickerFieldState extends State<SetPickerField> with WidgetsBindingObse
               behavior: HitTestBehavior.opaque,
               onTap: _open,
               child: InputDecorator(
-                decoration: poloFieldDecoration(context, widget.label).copyWith(
-                  filled: true,
-                  fillColor: theme.colorScheme.surface,
+                decoration: haloFilledDecoration(poloFieldDecoration(context, widget.label), theme.colorScheme.surface).copyWith(
                   suffixIconConstraints: const BoxConstraints(minWidth: _iconSize + _iconEndMargin, minHeight: _iconSize),
                   suffixIcon: Padding(
                     padding: const EdgeInsetsDirectional.only(end: _iconEndMargin),

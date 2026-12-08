@@ -367,6 +367,51 @@ void main() {
     await _endOfTest(tester);
   });
 
+  // Each from a token of the rail's own, under a theme that sets the three
+  // apart from every other color it has: in the built-in theme the ground is a
+  // surface band's and the resting icons are the muted text's, which a rail
+  // painted from those roles would match.
+  testWidgets('the rail paints its ground and its destinations from the rail tokens', (tester) async {
+    const ground = Color(0xFF7A1FA2), selected = Color(0xFFE65100), resting = Color(0xFF33691E);
+    final services = await _services(tester);
+    await _pumpHome(
+      tester,
+      services,
+      size: const Size(1200, 800),
+      theme: haloThemeWith({'rail.background': ground.toARGB32(), 'rail.selected': selected.toARGB32(), 'rail.icon': resting.toARGB32()}),
+    );
+
+    final rail = find.byType(HomeNavigationRail);
+    expect(find.descendant(of: rail, matching: find.byWidgetPredicate((w) => w is ColoredBox && w.color == ground)), findsOneWidget);
+    // Operations is where Home opens, so it is the selected destination.
+    expect(tester.widget<Icon>(find.descendant(of: rail, matching: find.byIcon(MdiIcons.notebookMultiple))).color, selected);
+    final others = tester.widgetList<Icon>(find.descendant(of: rail, matching: find.byType(Icon))).where((icon) => icon.icon != MdiIcons.notebookMultiple);
+    expect(others, isNotEmpty);
+    // Whatever its strength: a destination with no outline glyph is two-toned
+    // out of the one color.
+    expect({for (final icon in others) icon.color?.withValues(alpha: 1)}, {resting});
+
+    await _endOfTest(tester);
+  });
+
+  // `button.action` and nothing it happens to equal: in the built-in theme it
+  // is the bright step of the theme's hue.
+  testWidgets("Home's action button is the theme's action color", (tester) async {
+    const action = Color(0xFF7A1FA2);
+    final services = await _services(tester);
+    await _pumpHome(tester, services, size: const Size(1200, 800), theme: haloThemeWith({'button.action': action.toARGB32()}));
+
+    expect(
+      find.descendant(
+        of: find.byType(HomeView),
+        matching: find.byWidgetPredicate((w) => w is Container && (w.decoration is BoxDecoration) && (w.decoration! as BoxDecoration).color == action),
+      ),
+      findsOneWidget,
+    );
+
+    await _endOfTest(tester);
+  });
+
   testWidgets('one stored preference, read differently at each width', (tester) async {
     final services = await _services(tester);
     await services.settings.setHomeNavExpanded(true);

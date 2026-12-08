@@ -103,7 +103,7 @@ Widget cwKeyingOptionsButton(BuildContext context) =>
       isExpanded: true,
       initialValue: shown,
       icon: dropdownTrailingIcon,
-      decoration: filled ? decoration.copyWith(filled: true, fillColor: Theme.of(context).colorScheme.surface) : decoration,
+      decoration: filled ? haloFilledDecoration(decoration, Theme.of(context).colorScheme.surface) : decoration,
       menuMaxHeight: dropdownMenuMaxHeight(context),
       items: [
         if (local) DropdownMenuItem(value: VoiceKeyingSource.none, child: Text(st.phoneKeyingNone)),

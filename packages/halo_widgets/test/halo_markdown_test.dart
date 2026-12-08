@@ -253,7 +253,7 @@ void main() {
     testWidgets('draws selection handles in the house accent', (tester) async {
       await pumpIn(tester, app: Brightness.dark);
       final selection = legacy.TextSelectionTheme.of(tester.element(find.byType(MarkdownBody)));
-      expect(selection.selectionHandleColor, HaloTokens.dark['accent']);
+      expect(selection.selectionHandleColor, const Color(0xFF00B4E6));
     });
 
     for (final brightness in Brightness.values) {

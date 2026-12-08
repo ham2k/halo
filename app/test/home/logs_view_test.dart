@@ -65,12 +65,13 @@ Future<(Operation, Map<String, Qso>)> _seed(HaLoServices services, {String stati
   return (operation, {'K2AA': k2aa, 'W1AW': w1aw, 'N3BB': n3bb});
 }
 
-Future<void> _pumpLogs(WidgetTester tester, HaLoHarness h) async {
+Future<void> _pumpLogs(WidgetTester tester, HaLoHarness h, {ThemeData? theme}) async {
   await pumpHaLo(
     tester,
     (services) => LogsView(services: services),
     harness: h,
     size: const Size(1400, 900),
+    theme: theme,
   );
   await settleFrames(tester);
 }
@@ -629,13 +630,16 @@ void main() {
       await h.settings.setLayoutData(LayoutKeys.logsQsoVisibleColumns, {'qsl': true});
       await h.settings.setLayoutData(LayoutKeys.logsQsoSort, {'column': 'qsl', 'ascending': true});
       await h.settings.setLayoutData(LayoutKeys.logsFilter, {'group': 'none'});
-      await _pumpLogs(tester, h);
+      // An accent of its own: the built-in light one is `primary`, which a
+      // mark painted from the scheme would match too.
+      const accent = Color(0xFF7A1FA2);
+      await _pumpLogs(tester, h, theme: haloThemeWith({'accent': accent.toARGB32()}));
 
       final colors = HaLoColors.of(tester.element(_table));
       // LoTW outranks the eQSL beside it: the mark says how far the contact
       // is confirmed, not by whom first.
       expect(markOf(tester, 'W1AW')?.color, colors.important);
-      expect(markOf(tester, 'K2AA')?.color, HaloTokens.of(tester.element(_table))['accent']);
+      expect(markOf(tester, 'K2AA')?.color, accent);
       expect(markOf(tester, 'N3BB'), isNull);
       expect(_order(tester, ['W1AW', 'K2AA', 'N3BB']), ['W1AW', 'K2AA', 'N3BB']);
       await _unmount(tester);

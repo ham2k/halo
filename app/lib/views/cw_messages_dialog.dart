@@ -372,7 +372,7 @@ class RepeatFields extends StatelessWidget {
             isExpanded: true,
             initialValue: seconds,
             icon: dropdownTrailingIcon,
-            decoration: poloFieldDecoration(context, m.cooldown).copyWith(filled: true, fillColor: Theme.of(context).colorScheme.surface),
+            decoration: haloFilledDecoration(poloFieldDecoration(context, m.cooldown), Theme.of(context).colorScheme.surface),
             menuMaxHeight: dropdownMenuMaxHeight(context),
             items: [
               for (final option in keyerRepeatCooldowns)
@@ -672,7 +672,7 @@ class _KeyerSpeedField extends StatelessWidget {
           isExpanded: true,
           initialValue: inRange ? speed : null,
           icon: dropdownTrailingIcon,
-          decoration: poloFieldDecoration(context, ks.title).copyWith(filled: true, fillColor: theme.colorScheme.surface),
+          decoration: haloFilledDecoration(poloFieldDecoration(context, ks.title), theme.colorScheme.surface),
           menuMaxHeight: dropdownMenuMaxHeight(context),
           items: [
             if (range != null)

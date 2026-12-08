@@ -265,11 +265,11 @@ Future<HaLoServices> _services(WidgetTester tester) async {
 /// Opens the dialog the way ⌘K does — as a route over a host screen — so
 /// that closing it (which the dialog does itself after running a command)
 /// behaves as it does in the app.
-Future<void> _pumpDialog(WidgetTester tester, HaLoServices services, {bool settle = true}) async {
+Future<void> _pumpDialog(WidgetTester tester, HaLoServices services, {bool settle = true, ThemeData? theme}) async {
   await tester.pumpWidget(
     TranslationProvider(
       child: MaterialApp(
-        theme: buildHaLoTheme(Brightness.light),
+        theme: theme ?? buildHaLoTheme(Brightness.light),
         home: Builder(
           builder: (context) => Scaffold(
             body: Center(
@@ -507,6 +507,32 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     await _settle(tester);
     expect(find.byType(CommandDialog), findsNothing);
+
+    await _unmount(tester);
+  });
+
+  // The wash is the only thing marking which result Enter will run. Named
+  // here, under a theme that sets it apart: the built-in one derives it from
+  // the accent, which the icons beside it are painted in at full strength.
+  testWidgets("the row Enter will run, and no other, is washed in the theme's selection color", (tester) async {
+    const wash = Color(0x337A1FA2), accent = Color(0xFFE65100);
+    final services = await _services(tester);
+    await _pumpDialog(tester, services, theme: haloThemeWith({'selection': wash.toARGB32(), 'accent': accent.toARGB32()}));
+
+    await tester.enterText(find.byType(TextField), 'S');
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final washed = find.descendant(of: find.byType(CommandDialog), matching: find.byWidgetPredicate((w) => w is Container && w.color == wash));
+    expect(washed, findsOneWidget);
+    final first = tester.getTopLeft(washed).dy;
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(washed, findsOneWidget);
+    expect(tester.getTopLeft(washed).dy, greaterThan(first), reason: 'the wash follows the selection down');
+
+    final rowIcons = tester.widgetList<Icon>(find.descendant(of: washed, matching: find.byType(Icon)));
+    expect(rowIcons.first.color, accent);
 
     await _unmount(tester);
   });

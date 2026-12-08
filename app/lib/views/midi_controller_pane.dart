@@ -173,7 +173,7 @@ class _MidiControllerPaneState extends State<_MidiControllerPane> {
                 children: [
                   TextField(
                     controller: _name,
-                    decoration: poloFieldDecoration(context, m.name).copyWith(filled: true, fillColor: theme.colorScheme.surface),
+                    decoration: haloFilledDecoration(poloFieldDecoration(context, m.name), theme.colorScheme.surface),
                     onSubmitted: (_) => _saveName(),
                   ),
                   const SizedBox(height: Space.md),

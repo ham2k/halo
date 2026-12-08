@@ -4,7 +4,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show ColorMode, ThemeLiteral, ham2kThemeTokens, resolveTheme;
 import 'package:halo_widgets/halo_widgets.dart';
+
+// The field error set to a color the theme has nowhere else, so a tint these
+// tests find is known to come from that token: read back through the token,
+// the expected color matches whatever the field reads.
+const _error = Color(0xFF7A1FA2);
+final _theme = ThemeData(
+  extensions: [
+    HaloTokens(resolveTheme(key: 'test', mode: ColorMode.light, tokens: {...ham2kThemeTokens, 'field.error': ThemeLiteral(_error.toARGB32())})),
+  ],
+);
 
 void main() {
   const potaPattern = r'[A-Z0-9]+-(?:[0-9]{4,5}|TEST)';
@@ -15,6 +26,7 @@ void main() {
     List<Map<String, dynamic>> refs = const [],
     RefDecorator? decorate,
   }) => MaterialApp(
+    theme: _theme,
     home: Scaffold(
       body: RefTextInput(
         refType: 'pota',
@@ -199,11 +211,7 @@ void main() {
 
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'DL/BW-123');
     expect(emitted?.single['ref'], 'DL/BW-123');
-    expect(
-      underlineColor(tester),
-      isNot(HaloTokens.of(tester.element(find.byType(TextField)))['field.error']),
-      reason: 'a well-formed GMA reference must not read as invalid',
-    );
+    expect(underlineColor(tester), isNot(_error), reason: 'a well-formed GMA reference must not read as invalid');
   });
 
   testWidgets('a reference handed over after the field was built is handed back as the same map', (tester) async {
@@ -285,15 +293,14 @@ void main() {
 
     testWidgets('tints the field, and the tint clears once the code is well formed', (tester) async {
       await tester.pumpWidget(build());
-      final error = HaloTokens.of(tester.element(find.byType(TextField)))['field.error'];
 
       await tester.enterText(find.byType(TextField), 'NOPE');
       await tester.pump();
-      expect(underlineColor(tester), error);
+      expect(underlineColor(tester), _error);
 
       await tester.enterText(find.byType(TextField), 'US-1234');
       await tester.pump();
-      expect(underlineColor(tester), isNot(error));
+      expect(underlineColor(tester), isNot(_error));
     });
 
     testWidgets('a reference that arrives already invalid is tinted before a key is pressed', (tester) async {
@@ -309,8 +316,7 @@ void main() {
       );
       await tester.pump();
 
-      final error = HaloTokens.of(tester.element(find.byType(TextField)))['field.error'];
-      expect(underlineColor(tester), error);
+      expect(underlineColor(tester), _error);
     });
 
     testWidgets('is not sent for decoration — there is nothing to look up', (tester) async {

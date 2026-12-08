@@ -7,9 +7,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show ColorMode, ThemeLiteral, ham2kThemeTokens, resolveTheme;
 import 'package:halo_widgets/halo_widgets.dart';
 
 import 'support/logging_controls_harness.dart';
+
+// The field error set to a color the theme has nowhere else, so a tint these
+// tests find is known to come from that token: read back through the token,
+// the expected color matches whatever the field reads.
+const _error = Color(0xFF7A1FA2);
+final _theme = ThemeData(
+  extensions: [
+    HaloTokens(resolveTheme(key: 'test', mode: ColorMode.light, tokens: {...ham2kThemeTokens, 'field.error': ThemeLiteral(_error.toARGB32())})),
+  ],
+);
 
 void main() {
   installLoggingHarness();
@@ -36,6 +47,7 @@ void main() {
     ];
 
     Widget hostWithExtra({Map<String, dynamic> extra = const {}}) => MaterialApp(
+      theme: _theme,
       home: Scaffold(
         body: LoggingControls(
           log: LogHooks(operation: running(['qp']), qsosRepository: qsos),
@@ -139,20 +151,19 @@ void main() {
       await tester.pump();
 
       InputDecoration decoration() => tester.widget<TextField>(find.widgetWithText(TextField, 'County')).decoration!;
-      final errorColor = HaloTokens.of(tester.element(find.widgetWithText(TextField, 'County')))['field.error'];
 
       // The field's own underline carries the tint. NOT `errorText`: a decorator
       // with an error reserves its error slot even when the text is empty and
       // styled to zero height, which made the field taller and pushed every
       // primary control down as the operator typed — see the layout test below.
       expect(decoration().errorText, isNull, reason: 'no error slot, so no resize');
-      expect((decoration().enabledBorder as UnderlineInputBorder).borderSide.color, errorColor);
-      expect((decoration().focusedBorder as UnderlineInputBorder).borderSide.color, errorColor);
+      expect((decoration().enabledBorder as UnderlineInputBorder).borderSide.color, _error);
+      expect((decoration().focusedBorder as UnderlineInputBorder).borderSide.color, _error);
 
       await tester.enterText(find.widgetWithText(TextField, 'County'), 'WAS');
       await tester.pump();
       expect(decoration().enabledBorder, isNull, reason: 'a recognized value gets the ordinary border back');
-      expect((decoration().focusedBorder as UnderlineInputBorder).borderSide.color, isNot(errorColor));
+      expect((decoration().focusedBorder as UnderlineInputBorder).borderSide.color, isNot(_error));
     });
 
     testWidgets('allowFreeform accepts a value the set does not know', (tester) async {
@@ -592,8 +603,7 @@ void main() {
         // and it costs a multiplier just as surely.
         await tester.enterText(find.widgetWithText(TextField, 'County'), 'ZZ/WAS');
         await tester.pump();
-        final errorColor = HaloTokens.of(tester.element(find.widgetWithText(TextField, 'County')))['field.error'];
-        expect((decoration().enabledBorder as UnderlineInputBorder).borderSide.color, errorColor);
+        expect((decoration().enabledBorder as UnderlineInputBorder).borderSide.color, _error);
       });
 
       testWidgets('the suggestion line answers for the value being typed', (tester) async {

@@ -275,7 +275,7 @@ class _VoiceWordsPaneState extends State<_VoiceWordsPane> with SingleTickerProvi
                                 controller: _call,
                                 readOnly: recording != null,
                                 textCapitalization: TextCapitalization.characters,
-                                decoration: poloFieldDecoration(context, m.callField).copyWith(filled: true, fillColor: theme.colorScheme.surface),
+                                decoration: haloFilledDecoration(poloFieldDecoration(context, m.callField), theme.colorScheme.surface),
                               ),
                             ),
                             const SizedBox(width: Space.md),
@@ -341,7 +341,7 @@ class _VoiceWordsPaneState extends State<_VoiceWordsPane> with SingleTickerProvi
                                   controller: _try,
                                   textCapitalization: TextCapitalization.characters,
                                   style: const TextStyle(fontFamily: 'RobotoMono'),
-                                  decoration: poloFieldDecoration(context, m.tryField).copyWith(filled: true, fillColor: theme.colorScheme.surface),
+                                  decoration: haloFilledDecoration(poloFieldDecoration(context, m.tryField), theme.colorScheme.surface),
                                   onChanged: (_) {
                                     if (_tryProblem != null) setState(() => _tryProblem = null);
                                   },

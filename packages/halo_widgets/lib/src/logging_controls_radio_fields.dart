@@ -131,11 +131,12 @@ class RadioControlFields extends StatelessWidget {
       // (53px); the whole field is tappable, so the shrunken icon target
       // costs nothing.
       suffixIconConstraints: const BoxConstraints(maxHeight: 38, maxWidth: 24),
-      // This theme replaces the app's rather than extending it, so the
-      // focus indicator has to be restated too — otherwise this field
-      // focuses `primary` while the Frequency field beside it focuses
-      // white. Underline is already the shape here (no `border` is set), so
-      // this recolors without reshaping.
+      // A slot left unset here is filled from the theme around the dropdown,
+      // not from Material: its field applies the ambient decoration theme
+      // under this one. So the line is stated, plain, as every filled field's
+      // is ([haloFilledDecoration]), and the focus indicator with it, in the
+      // color the Frequency field beside it focuses in.
+      border: const UnderlineInputBorder(),
       focusedBorder: haloFocusedInputBorder(context),
     );
   }

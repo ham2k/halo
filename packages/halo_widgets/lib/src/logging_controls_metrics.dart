@@ -357,6 +357,10 @@ class LoggingPanelTheme extends StatelessWidget {
         // (tertiary-tinted) background.
         filled: true,
         fillColor: colors.surface,
+        // Plain, in place of the app theme's, which resolves by state and
+        // would draw an unfilled field's line under these filled ones: fainter
+        // on a closed log's disabled fields (see [haloFilledDecoration]).
+        border: const UnderlineInputBorder(),
         labelStyle: TextStyle(color: colors.onTertiaryContainer.withValues(alpha: 0.85)),
         floatingLabelStyle: TextStyle(color: colors.onTertiaryContainer),
         enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.onTertiaryContainer.withValues(alpha: 0.4))),
