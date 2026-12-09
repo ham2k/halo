@@ -343,7 +343,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Used to record the voice messages the app plays into your radio, from the microphone or sound device you choose.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Used to suggest nearby activities (parks, summits), set the operation's grid square, and — when peer device sync is on — share your position with your own paired devices.</string>
+	<string>Used to suggest nearby activities (parks, summits), set the operation's grid square, and, when peer device sync is on, share your position with your own paired devices.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

@@ -388,7 +388,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Used to suggest nearby activities (parks, summits), set the operation's grid square, and, when peer device sync is on, share your position with your own paired devices. This app reads your location only while it is open.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Used to suggest nearby activities (parks, summits), set the operation's grid square, and — when peer device sync is on — share your position with your own paired devices.</string>
+	<string>Used to suggest nearby activities (parks, summits), set the operation's grid square, and, when peer device sync is on, share your position with your own paired devices.</string>
 	<!-- The postcard's Save adds to Photos (operation_postcard.dart), and so
 	     does the share sheet's Save Image. Add-only: the app never reads the
 	     photo library. -->
