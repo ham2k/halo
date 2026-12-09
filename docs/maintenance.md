@@ -154,6 +154,11 @@ updates while new builds still work, so nothing looks broken from here.
 `mise.toml` pins Flutter (and Node/Bun) with per-platform URLs. CI and local
 dev share the pin, which is what keeps them honest.
 
+Xcode and Java are pinned for CI only, in `codemagic.yaml`. Local Android
+builds run on Android Studio's bundled Java, so an Android Gradle Plugin bump
+that needs a newer Java than the CI pin builds locally and fails only on
+Codemagic: check the pin with every such bump.
+
 **Check:** `mise outdated`, plus whether the pinned Flutter is still a
 supported stable. Bumping Flutter is a real change — it moves the Dart SDK,
 the engine, and plugin compatibility together, so treat it as its own piece of
