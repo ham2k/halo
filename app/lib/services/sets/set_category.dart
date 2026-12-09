@@ -151,6 +151,10 @@ abstract class SetCategory {
   bool canRename(String id);
   bool canDelete(String id);
 
+  /// What is wrong in set [id] that did not stop it from being read, in
+  /// English as its author wrote it: the manager lists them under the set.
+  List<String> problemsOf(String id) => const [];
+
   /// A copy of set [id] named [name], beside it in the same folder. Returns
   /// the copy's id; null where nothing could be copied.
   Future<String?> duplicate(String id, String name);

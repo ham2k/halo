@@ -1,13 +1,15 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// SET, SHOW and HIDE — finding and changing a setting without leaving the
-// call field.
+// SET, SHOW, HIDE and THEME — finding and changing a setting without leaving
+// the call field.
 //
 //   SET ZEROBEAT        → "Zero Beat: On"        (Enter opens it)
 //   SET ZEROBEAT N      → "Change Zero Beat to Off?"
 //   SHOW GRID           → turns showGridField on
 //   HIDE NUMBERS        → turns showNumbersRow off
+//   THEME               → "Theme: Ham2K"         (Enter opens it)
+//   THEME NIGHT         → "Change Theme to Night Ops?"
 //
 // This hook owns the grammar and the sentences; it owns no list of settings.
 // Everything about WHICH settings exist, what they currently hold, what values
@@ -193,6 +195,48 @@ function visibilityCommand(kind: "show" | "hide", pattern: RegExp, describeKey: 
   }
 }
 
+/// THEME is SET for one setting, named for what the operator is after: the
+/// theme the app is painted with, picked by the closest name. Bare, it opens
+/// that setting and the way to its manager.
+///
+/// `SET THEME` is another setting, Theme Mode, which answers to that name.
+const THEME_MATCH = /^THEME(?:\s+(.*))?$/i
+const THEME_SETTING = "colorTheme"
+const THEME_MANAGER = "manageThemes"
+const THEMES_EXPERIMENT = "themes"
+
+const ThemeCommand = {
+  async interpret({ input }: { input: string }, ctx: HookContext): Promise<CommandInterpretation | null> {
+    const match = THEME_MATCH.exec(input.trim())
+    if (!match || !ctx.enabledExperiments?.includes(THEMES_EXPERIMENT)) return null
+    const t = tFor(ctx)
+    const name = match[1]?.trim()
+    if (name) return interpretSettingCommand(t, { args: `${THEME_SETTING} ${name}`, kind: "set" })
+
+    const current = await host.searchSettings({ args: THEME_SETTING, kind: "set" })
+    if (current.key !== THEME_SETTING) return null
+    return {
+      mixedCase: true,
+      describe: describeCurrent(t, current),
+      commands: [{ openSettings: { keys: [THEME_SETTING, THEME_MANAGER], title: current.label ?? "" } }],
+    }
+  },
+
+  async catalog(ctx: HookContext): Promise<CommandCatalogEntry[]> {
+    if (!ctx.enabledExperiments?.includes(THEMES_EXPERIMENT)) return []
+    const t = tFor(ctx)
+    return [
+      {
+        command: "THEME",
+        keywords: ["THEMES", "COLORS", "APPEARANCE"],
+        params: t("catalogThemeParams"),
+        describe: t("catalogTheme"),
+        category: t("catalogCategory"),
+      },
+    ]
+  },
+}
+
 const ShowCommand = visibilityCommand("show", SHOW_MATCH, "catalogShow", "catalogShowParams", ["SETTINGS", "ENABLE", "TURN ON"])
 const HideCommand = visibilityCommand("hide", HIDE_MATCH, "catalogHide", "catalogHideParams", ["SETTINGS", "DISABLE", "TURN OFF"])
 
@@ -202,5 +246,6 @@ defineExtension({
     registerHook("command", { key: "settings-commands-set", hook: SetCommand, priority: 100 })
     registerHook("command", { key: "settings-commands-show", hook: ShowCommand, priority: 100 })
     registerHook("command", { key: "settings-commands-hide", hook: HideCommand, priority: 100 })
+    registerHook("command", { key: "settings-commands-theme", hook: ThemeCommand, priority: 100 })
   },
 })

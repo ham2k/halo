@@ -20,6 +20,7 @@ import '../app_shell/home_rail_state.dart';
 import '../extension_install_flow.dart';
 import '../qson_import_flow.dart';
 import '../sets/set_manager_pane.dart' show importSetFile;
+import '../sets/theme_sets.dart';
 import '../settings/keyboard_shortcuts_panel.dart' show keyboardShortcutSets;
 import 'file_kind.dart';
 import 'file_router.dart';
@@ -97,6 +98,14 @@ List<FileDestination> _globals(HaLoServices services) => [
     asksFirst: true,
     open: (context, file) => importSetFile(context, VoiceMessageSetCategory(services.settings, services.cat), file),
   ),
+  if (services.themes.enabled)
+    FileDestination(
+      id: 'sets:themes',
+      label: () => t.fileOpen.importTheme,
+      kind: HaloFileKind.theme,
+      asksFirst: true,
+      open: (context, file) => importSetFile(context, themeSets(context, services), file),
+    ),
   FileDestination(id: logsAdifDestinationId, label: () => t.fileOpen.importIntoLogs, kind: HaloFileKind.adif, open: (context, file) => _logsAdif(file)),
   qsonFileDestination(services),
 ];

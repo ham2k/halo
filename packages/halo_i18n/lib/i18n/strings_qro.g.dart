@@ -62,6 +62,7 @@ class TranslationsQro extends Translations with BaseTranslations<AppLocale, Tran
 	@override late final _Translations$commands$qro commands = _Translations$commands$qro._(_root);
 	@override late final _Translations$commandDialog$qro commandDialog = _Translations$commandDialog$qro._(_root);
 	@override late final _Translations$sets$qro sets = _Translations$sets$qro._(_root);
+	@override late final _Translations$themes$qro themes = _Translations$themes$qro._(_root);
 	@override late final _Translations$keyboardShortcuts$qro keyboardShortcuts = _Translations$keyboardShortcuts$qro._(_root);
 	@override late final _Translations$expiredBuild$qro expiredBuild = _Translations$expiredBuild$qro._(_root);
 	@override late final _Translations$staleness$qro staleness = _Translations$staleness$qro._(_root);
@@ -1067,6 +1068,40 @@ class _Translations$sets$qro extends Translations$sets$en {
 	@override String get problemMalformed => 'PARTS OF IT ARE DAMAGED';
 	@override String get extensionsFolder => 'EXTENSIONS';
 	@override String offeredLocked({required Object name, required Object extension, required Object manage}) => '${name} COMES FROM THE ${extension} EXTENSION.\nTO MAKE CHANGES, DUPLICATE IT IN ${manage} AND USE THE COPY.';
+	@override String importedWithProblems({required num count, required Object name, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'IMPORTED ${name}, WITH ${n} PROBLEM',
+		other: 'IMPORTED ${name}, WITH ${n} PROBLEMS',
+	);
+	@override String get problems => 'PROBLEMS…';
+	@override String problemsTitle({required Object name}) => 'PROBLEMS IN ${name}';
+	@override String problemCount({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${n} PROBLEM',
+		other: '${n} PROBLEMS',
+	);
+}
+
+// Path: themes
+class _Translations$themes$qro extends Translations$themes$en {
+	_Translations$themes$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get label => 'COLOR THEME';
+	@override String get title => 'THEMES';
+	@override String get manage => 'MANAGE THEMES…';
+	@override String get builtIn => 'HAM2K';
+	@override String get nightOps => 'NIGHT OPS';
+	@override String get highContrast => 'HIGH CONTRAST';
+	@override String get starterName => 'MY THEME';
+	@override String get fileLabel => 'HAM2K THEME';
+	@override String get fileStem => 'THEME';
+	@override String get missing => 'THIS THEME IS NOT ON THIS DEVICE';
+	@override late final _Translations$themes$modeFixed$qro modeFixed = _Translations$themes$modeFixed$qro._(_root);
+	@override String get replaceTitle => 'REPLACE THEME';
+	@override String replaceText({required Object name}) => 'YOU ALREADY HAVE ${name}. REPLACE IT WITH THIS FILE, OR KEEP BOTH?';
+	@override String get replace => 'REPLACE';
+	@override String get keepBoth => 'KEEP BOTH';
 }
 
 // Path: keyboardShortcuts
@@ -1669,6 +1704,7 @@ class _Translations$fileOpen$qro extends Translations$fileOpen$en {
 	@override String get importKeyboardShortcuts => 'IMPORT AS A KEYBOARD SHORTCUT SET';
 	@override String get importCwMessages => 'IMPORT AS A CW MESSAGE SET';
 	@override String get importVoiceMessages => 'IMPORT AS A VOICE MESSAGE SET';
+	@override String get importTheme => 'IMPORT AS A THEME';
 	@override String get importIntoLogs => 'IMPORT INTO LOGS';
 	@override String importInto({required Object name}) => 'IMPORT INTO ${name}';
 	@override String get importAsOperation => 'IMPORT AS A NEW OPERATION';
@@ -4026,6 +4062,17 @@ class _Translations$settings$systemLists$qro extends Translations$settings$syste
 	@override String radioForPosition({required Object position}) => 'RADIO FOR POSITION ${position}';
 	@override String get currentRadioPhrase => 'THE MAIN CONFIGURED RADIO';
 	@override String radioForPositionPhrase({required Object position}) => 'THE RADIO SELECTED FOR POSITION ${position}';
+}
+
+// Path: themes.modeFixed
+class _Translations$themes$modeFixed$qro extends Translations$themes$modeFixed$en {
+	_Translations$themes$modeFixed$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get light => 'THIS THEME IS ALWAYS IN LIGHT MODE';
+	@override String get dark => 'THIS THEME IS ALWAYS IN DARK MODE';
 }
 
 // Path: keyboardShortcuts.sets
@@ -8963,6 +9010,26 @@ extension on TranslationsQro {
 			'sets.problemMalformed' => 'PARTS OF IT ARE DAMAGED',
 			'sets.extensionsFolder' => 'EXTENSIONS',
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} COMES FROM THE ${extension} EXTENSION.\nTO MAKE CHANGES, DUPLICATE IT IN ${manage} AND USE THE COPY.',
+			'sets.importedWithProblems' => ({required num count, required Object name, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'IMPORTED ${name}, WITH ${n} PROBLEM', other: 'IMPORTED ${name}, WITH ${n} PROBLEMS', ), 
+			'sets.problems' => 'PROBLEMS…',
+			'sets.problemsTitle' => ({required Object name}) => 'PROBLEMS IN ${name}',
+			'sets.problemCount' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${n} PROBLEM', other: '${n} PROBLEMS', ), 
+			'themes.label' => 'COLOR THEME',
+			'themes.title' => 'THEMES',
+			'themes.manage' => 'MANAGE THEMES…',
+			'themes.builtIn' => 'HAM2K',
+			'themes.nightOps' => 'NIGHT OPS',
+			'themes.highContrast' => 'HIGH CONTRAST',
+			'themes.starterName' => 'MY THEME',
+			'themes.fileLabel' => 'HAM2K THEME',
+			'themes.fileStem' => 'THEME',
+			'themes.missing' => 'THIS THEME IS NOT ON THIS DEVICE',
+			'themes.modeFixed.light' => 'THIS THEME IS ALWAYS IN LIGHT MODE',
+			'themes.modeFixed.dark' => 'THIS THEME IS ALWAYS IN DARK MODE',
+			'themes.replaceTitle' => 'REPLACE THEME',
+			'themes.replaceText' => ({required Object name}) => 'YOU ALREADY HAVE ${name}. REPLACE IT WITH THIS FILE, OR KEEP BOTH?',
+			'themes.replace' => 'REPLACE',
+			'themes.keepBoth' => 'KEEP BOTH',
 			'keyboardShortcuts.title' => 'KEYBOARD SHORTCUTS',
 			'keyboardShortcuts.description' => 'CUSTOMIZE KEY MAPPINGS',
 			'keyboardShortcuts.search' => 'SEARCH COMMANDS AND KEYS',
@@ -9397,6 +9464,7 @@ extension on TranslationsQro {
 			'fileOpen.importKeyboardShortcuts' => 'IMPORT AS A KEYBOARD SHORTCUT SET',
 			'fileOpen.importCwMessages' => 'IMPORT AS A CW MESSAGE SET',
 			'fileOpen.importVoiceMessages' => 'IMPORT AS A VOICE MESSAGE SET',
+			'fileOpen.importTheme' => 'IMPORT AS A THEME',
 			'fileOpen.importIntoLogs' => 'IMPORT INTO LOGS',
 			'fileOpen.importInto' => ({required Object name}) => 'IMPORT INTO ${name}',
 			'fileOpen.importAsOperation' => 'IMPORT AS A NEW OPERATION',

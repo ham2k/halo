@@ -181,6 +181,13 @@ final class ThemeProblem {
 final class ResolvedTheme {
   ResolvedTheme._(this.key, this.mode, Map<String, int> colors) : colors = Map.unmodifiable(colors);
 
+  /// The theme [key] from [colors] kept earlier (themes.md §9's startup
+  /// cache), in [base]'s mode and with exactly [base]'s tokens: one the kept
+  /// colors lack, added to the table since, takes [base]'s color, and a name
+  /// [base] does not have is dropped.
+  factory ResolvedTheme.kept(ResolvedTheme base, {required String key, required Map<String, Object?> colors}) =>
+      ResolvedTheme._(key, base.mode, {for (final token in base.colors.entries) token.key: colors[token.key] is int ? colors[token.key]! as int : token.value});
+
   /// The theme these colors came from.
   final String key;
 

@@ -642,6 +642,52 @@ void main() {
       expect(parseSettingValue(entry, '---'), isA<UnparsedSettingValue>());
     });
 
+    // Exact and prefix come first: a term that IS an option must not lose to
+    // one it merely fits inside.
+    test('a select takes the option whose words the typed ones begin, when they begin no option', () {
+      final entry = _entry(
+        'colorTheme',
+        fieldType: 'select',
+        value: 'ham2k',
+        options: [
+          {'label': 'Ham2K', 'value': 'ham2k'},
+          {'label': 'Night Ops', 'value': 'night-ops'},
+          {'label': 'High Contrast', 'value': 'high-contrast'},
+          {'label': 'Contrast', 'value': 'contrast'},
+        ],
+      );
+      String? taken(String term) => switch (parseSettingValue(entry, term)) {
+        ParsedSettingValue(:final value) => value as String?,
+        _ => null,
+      };
+      expect(taken('ops'), 'night-ops');
+      expect(taken('con high'), 'high-contrast');
+      expect(taken('contrast'), 'contrast', reason: 'the option of that name, not the one that contains it');
+      expect(taken('con'), 'contrast', reason: 'the option it starts, before the one it fits inside');
+      expect(taken('zzz'), isNull);
+      expect(taken('-'), isNull, reason: 'no words begin every option');
+    });
+
+    // A subsequence is how a setting's NAME is found, and is far too easy to
+    // satisfy for a value that is written on Enter: an operator asking for a
+    // language that is not offered would be handed another.
+    test('a select refuses letters that are only scattered through an option', () {
+      final entry = _entry(
+        'locale',
+        fieldType: 'select',
+        value: 'en',
+        options: [
+          {'label': 'English', 'value': 'en'},
+          {'label': 'Français', 'value': 'fr'},
+          {'label': 'Português (Brasil)', 'value': 'pt-BR'},
+        ],
+      );
+      for (final typed in ['fi', 'pl', 'el', 'hc']) {
+        expect(parseSettingValue(entry, typed), isA<UnparsedSettingValue>(), reason: typed);
+      }
+      expect(parseSettingValue(entry, 'brasil'), isA<ParsedSettingValue>());
+    });
+
     test('a select rejects an unknown option and names the real ones', () {
       final entry = _entry(
         'themeMode',

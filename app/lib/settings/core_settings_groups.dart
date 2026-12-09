@@ -22,6 +22,7 @@ import '../services/extensions/extension_service.dart';
 import '../services/logging_scope.dart';
 import '../services/settings/default_reports.dart';
 import '../services/settings_service.dart';
+import '../services/theme_service.dart';
 import '../tools/sync_account_identity.dart';
 import 'cat_server_dialog.dart';
 import 'settings_registry.dart';
@@ -49,6 +50,7 @@ Map<String, dynamic> _select({
   String? environment,
   String? target,
   bool devMode = false,
+  bool disabled = false,
 }) => {
   'type': 'field',
   'fieldType': 'select',
@@ -65,6 +67,7 @@ Map<String, dynamic> _select({
   'environment': ?environment,
   'target': ?target,
   if (devMode) 'devMode': true,
+  if (disabled) 'disabled': true,
 };
 
 Map<String, dynamic> _text({
@@ -123,7 +126,14 @@ class GeneralSettingsGroup extends SettingsGroup {
   /// this one.
   final LoggingScope scope;
 
-  GeneralSettingsGroup(this.settings, this.extensions, {this.scope = LoggingScope.operation});
+  /// The themes to pick from, and what opens their manager. Without them the
+  /// section has Theme Mode alone.
+  final ThemeService? themes;
+  final Future<void> Function(BuildContext context)? openThemes;
+
+  static const _manageThemesAction = 'manageThemes';
+
+  GeneralSettingsGroup(this.settings, this.extensions, {this.scope = LoggingScope.operation, this.themes, this.openThemes});
 
   @override
   String get key => 'general';
@@ -137,16 +147,27 @@ class GeneralSettingsGroup extends SettingsGroup {
   @override
   Listenable? get listenable => settings;
 
+  /// A theme made for one mode draws in it, so the mode is not a choice.
+  ColorMode? get _fixedMode => switch (themes) {
+    final themes? when themes.enabled && themes.modes.length == 1 => themes.modes.single,
+    _ => null,
+  };
+
   @override
   Future<List<Map<String, dynamic>>> buildElements() async {
-    final themeMode = settings.themeMode.name;
+    final themes = this.themes?.enabled == true ? this.themes : null;
+    final selected = themes?.all.where((theme) => theme.key == themes.selected).firstOrNull;
+    final fixedMode = _fixedMode;
+    final themeMode = fixedMode?.name ?? settings.themeMode.name;
     return [
       _select(
         key: 'themeMode',
         aliases: const ['theme'],
         label: t.settings.theme.title,
         icon: _themeIcons[themeMode] ?? _themeIcons['system']!,
-        description: (t['settings.themeDescription.$themeMode'] as String?) ?? t.settings.themeDescription.system,
+        description: fixedMode != null
+            ? t['themes.modeFixed.$themeMode'] as String
+            : (t['settings.themeDescription.$themeMode'] as String?) ?? t.settings.themeDescription.system,
         value: themeMode,
         options: [
           (label: t.settings.theme.system, value: 'system'),
@@ -154,7 +175,27 @@ class GeneralSettingsGroup extends SettingsGroup {
           (label: t.settings.theme.dark, value: 'dark'),
         ],
         common: true,
+        disabled: fixedMode != null,
       ),
+      if (themes != null) ...[
+        _select(
+          key: ThemeService.selectedField,
+          aliases: const ['themes', 'colors'],
+          label: t.themes.label,
+          icon: 'palette-outline',
+          description: themes.selectedIsMissing ? t.themes.missing : selected?.name,
+          value: themes.selected,
+          options: [
+            for (final theme in themes.all) (label: theme.name, value: theme.key),
+            // One with no document here is still the one in use.
+            if (selected == null) (label: themes.selected, value: themes.selected),
+          ],
+          common: true,
+        ),
+        // Common with the picker it belongs under, or Common Preferences
+        // offers the themes and not the way to add one.
+        {'type': 'action', 'style': 'row', 'key': _manageThemesAction, 'label': t.themes.manage, 'icon': 'palette-swatch-outline', 'common': true},
+      ],
       _select(
         key: 'locale',
         aliases: const ['language', 'lang'],
@@ -290,6 +331,11 @@ class GeneralSettingsGroup extends SettingsGroup {
   }
 
   @override
+  Future<void> openAction(BuildContext context, String actionKey) async {
+    if (actionKey == _manageThemesAction) await openThemes?.call(context);
+  }
+
+  @override
   Future<void> commit(String fieldKey, dynamic value) async {
     if (fieldKey == 'keepDeviceAwake') {
       if (value is bool) await settings.setKeepDeviceAwake(value);
@@ -302,8 +348,17 @@ class GeneralSettingsGroup extends SettingsGroup {
     if (value is! String) return;
     switch (fieldKey) {
       case 'themeMode':
+        // Not stored while the theme decides: the row shows the theme's mode,
+        // so a write would be reported as one that did not take.
+        if (_fixedMode != null) return;
         final mode = _enumByNameOrNull(ThemeMode.values, value);
         if (mode != null) await settings.setThemeMode(mode);
+      case ThemeService.selectedField:
+        // A key no theme has is not stored: it would draw as the built-in
+        // theme under a name the picker cannot show.
+        final themes = this.themes;
+        if (themes == null || !themes.enabled || !themes.all.any((theme) => theme.key == value)) return;
+        await themes.select(value);
       case 'locale':
         // LANG writes whatever was typed; a code with no strings is dropped
         // here, and the settings command reports it as not stored.

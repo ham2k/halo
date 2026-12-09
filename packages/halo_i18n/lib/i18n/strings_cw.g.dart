@@ -62,6 +62,7 @@ class TranslationsCw extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$commands$cw commands = _Translations$commands$cw._(_root);
 	@override late final _Translations$commandDialog$cw commandDialog = _Translations$commandDialog$cw._(_root);
 	@override late final _Translations$sets$cw sets = _Translations$sets$cw._(_root);
+	@override late final _Translations$themes$cw themes = _Translations$themes$cw._(_root);
 	@override late final _Translations$keyboardShortcuts$cw keyboardShortcuts = _Translations$keyboardShortcuts$cw._(_root);
 	@override late final _Translations$expiredBuild$cw expiredBuild = _Translations$expiredBuild$cw._(_root);
 	@override late final _Translations$staleness$cw staleness = _Translations$staleness$cw._(_root);
@@ -1067,6 +1068,40 @@ class _Translations$sets$cw extends Translations$sets$en {
 	@override String get problemMalformed => '·——· ·— ·—· — ··· / ——— ··—· / ·· — / ·— ·—· · / —·· ·— —— ·— ——· · —··';
 	@override String get extensionsFolder => '· —··— — · —· ··· ·· ——— —· ···';
 	@override String offeredLocked({required Object name, required Object extension, required Object manage}) => '${name} / —·—· ——— —— · ··· / ··—· ·—· ——— —— / — ···· · / ${extension} / · —··— — · —· ··· ·· ——— —· ·—·—·—\n— ——— / —— ·— —·— · / —·—· ···· ·— —· ——· · ··· ——··—— / —·· ··— ·——· ·—·· ·· —·—· ·— — · / ·· — / ·· —· / ${manage} / ·— —· —·· / ··— ··· · / — ···· · / —·—· ——— ·——· —·—— ·—·—·—';
+	@override String importedWithProblems({required num count, required Object name, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·· —— ·——· ——— ·—· — · —·· / ${name} ——··—— / ·—— ·· — ···· / ${n} / ·——· ·—· ——— —··· ·—·· · ——',
+		other: '·· —— ·——· ——— ·—· — · —·· / ${name} ——··—— / ·—— ·· — ···· / ${n} / ·——· ·—· ——— —··· ·—·· · —— ···',
+	);
+	@override String get problems => '·——· ·—· ——— —··· ·—·· · —— ··· …';
+	@override String problemsTitle({required Object name}) => '·——· ·—· ——— —··· ·—·· · —— ··· / ·· —· / ${name}';
+	@override String problemCount({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${n} / ·——· ·—· ——— —··· ·—·· · ——',
+		other: '${n} / ·——· ·—· ——— —··· ·—·· · —— ···',
+	);
+}
+
+// Path: themes
+class _Translations$themes$cw extends Translations$themes$en {
+	_Translations$themes$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get label => '—·—· ——— ·—·· ——— ·—· / — ···· · —— ·';
+	@override String get title => '— ···· · —— · ···';
+	@override String get manage => '—— ·— —· ·— ——· · / — ···· · —— · ··· …';
+	@override String get builtIn => '···· ·— —— ··——— —·—';
+	@override String get nightOps => '—· ·· ——· ···· — / ——— ·——· ···';
+	@override String get highContrast => '···· ·· ——· ···· / —·—· ——— —· — ·—· ·— ··· —';
+	@override String get starterName => '—— —·—— / — ···· · —— ·';
+	@override String get fileLabel => '···· ·— —— ··——— —·— / — ···· · —— ·';
+	@override String get fileStem => '— ···· · —— ·';
+	@override String get missing => '— ···· ·· ··· / — ···· · —— · / ·· ··· / —· ——— — / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· ·';
+	@override late final _Translations$themes$modeFixed$cw modeFixed = _Translations$themes$modeFixed$cw._(_root);
+	@override String get replaceTitle => '·—· · ·——· ·—·· ·— —·—· · / — ···· · —— ·';
+	@override String replaceText({required Object name}) => '—·—— ——— ··— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ···— · / ${name} ·—·—·— / ·—· · ·——· ·—·· ·— —·—· · / ·· — / ·—— ·· — ···· / — ···· ·· ··· / ··—· ·· ·—·· · ——··—— / ——— ·—· / —·— · · ·——· / —··· ——— — ···· ··——··';
+	@override String get replace => '·—· · ·——· ·—·· ·— —·—· ·';
+	@override String get keepBoth => '—·— · · ·——· / —··· ——— — ····';
 }
 
 // Path: keyboardShortcuts
@@ -1669,6 +1704,7 @@ class _Translations$fileOpen$cw extends Translations$fileOpen$en {
 	@override String get importKeyboardShortcuts => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — / ··· · —';
 	@override String get importCwMessages => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —·—· ·—— / —— · ··· ··· ·— ——· · / ··· · —';
 	@override String get importVoiceMessages => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · / ··· · —';
+	@override String get importTheme => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / — ···· · —— ·';
 	@override String get importIntoLogs => '·· —— ·——· ——— ·—· — / ·· —· — ——— / ·—·· ——— ——· ···';
 	@override String importInto({required Object name}) => '·· —— ·——· ——— ·—· — / ·· —· — ——— / ${name}';
 	@override String get importAsOperation => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —· · ·—— / ——— ·——· · ·—· ·— — ·· ——— —·';
@@ -4026,6 +4062,17 @@ class _Translations$settings$systemLists$cw extends Translations$settings$system
 	@override String radioForPosition({required Object position}) => '·—· ·— —·· ·· ——— / ··—· ——— ·—· / ·——· ——— ··· ·· — ·· ——— —· / ${position}';
 	@override String get currentRadioPhrase => '— ···· · / —— ·— ·· —· / —·—· ——— —· ··—· ·· ——· ··— ·—· · —·· / ·—· ·— —·· ·· ———';
 	@override String radioForPositionPhrase({required Object position}) => '— ···· · / ·—· ·— —·· ·· ——— / ··· · ·—·· · —·—· — · —·· / ··—· ——— ·—· / ·——· ——— ··· ·· — ·· ——— —· / ${position}';
+}
+
+// Path: themes.modeFixed
+class _Translations$themes$modeFixed$cw extends Translations$themes$modeFixed$en {
+	_Translations$themes$modeFixed$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get light => '— ···· ·· ··· / — ···· · —— · / ·· ··· / ·— ·—·· ·—— ·— —·—— ··· / ·· —· / ·—·· ·· ——· ···· — / —— ——— —·· ·';
+	@override String get dark => '— ···· ·· ··· / — ···· · —— · / ·· ··· / ·— ·—·· ·—— ·— —·—— ··· / ·· —· / —·· ·— ·—· —·— / —— ——— —·· ·';
 }
 
 // Path: keyboardShortcuts.sets
@@ -8963,6 +9010,26 @@ extension on TranslationsCw {
 			'sets.problemMalformed' => '·——· ·— ·—· — ··· / ——— ··—· / ·· — / ·— ·—· · / —·· ·— —— ·— ——· · —··',
 			'sets.extensionsFolder' => '· —··— — · —· ··· ·· ——— —· ···',
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} / —·—· ——— —— · ··· / ··—· ·—· ——— —— / — ···· · / ${extension} / · —··— — · —· ··· ·· ——— —· ·—·—·—\n— ——— / —— ·— —·— · / —·—· ···· ·— —· ——· · ··· ——··—— / —·· ··— ·——· ·—·· ·· —·—· ·— — · / ·· — / ·· —· / ${manage} / ·— —· —·· / ··— ··· · / — ···· · / —·—· ——— ·——· —·—— ·—·—·—',
+			'sets.importedWithProblems' => ({required num count, required Object name, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·· —— ·——· ——— ·—· — · —·· / ${name} ——··—— / ·—— ·· — ···· / ${n} / ·——· ·—· ——— —··· ·—·· · ——', other: '·· —— ·——· ——— ·—· — · —·· / ${name} ——··—— / ·—— ·· — ···· / ${n} / ·——· ·—· ——— —··· ·—·· · —— ···', ), 
+			'sets.problems' => '·——· ·—· ——— —··· ·—·· · —— ··· …',
+			'sets.problemsTitle' => ({required Object name}) => '·——· ·—· ——— —··· ·—·· · —— ··· / ·· —· / ${name}',
+			'sets.problemCount' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${n} / ·——· ·—· ——— —··· ·—·· · ——', other: '${n} / ·——· ·—· ——— —··· ·—·· · —— ···', ), 
+			'themes.label' => '—·—· ——— ·—·· ——— ·—· / — ···· · —— ·',
+			'themes.title' => '— ···· · —— · ···',
+			'themes.manage' => '—— ·— —· ·— ——· · / — ···· · —— · ··· …',
+			'themes.builtIn' => '···· ·— —— ··——— —·—',
+			'themes.nightOps' => '—· ·· ——· ···· — / ——— ·——· ···',
+			'themes.highContrast' => '···· ·· ——· ···· / —·—· ——— —· — ·—· ·— ··· —',
+			'themes.starterName' => '—— —·—— / — ···· · —— ·',
+			'themes.fileLabel' => '···· ·— —— ··——— —·— / — ···· · —— ·',
+			'themes.fileStem' => '— ···· · —— ·',
+			'themes.missing' => '— ···· ·· ··· / — ···· · —— · / ·· ··· / —· ——— — / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· ·',
+			'themes.modeFixed.light' => '— ···· ·· ··· / — ···· · —— · / ·· ··· / ·— ·—·· ·—— ·— —·—— ··· / ·· —· / ·—·· ·· ——· ···· — / —— ——— —·· ·',
+			'themes.modeFixed.dark' => '— ···· ·· ··· / — ···· · —— · / ·· ··· / ·— ·—·· ·—— ·— —·—— ··· / ·· —· / —·· ·— ·—· —·— / —— ——— —·· ·',
+			'themes.replaceTitle' => '·—· · ·——· ·—·· ·— —·—· · / — ···· · —— ·',
+			'themes.replaceText' => ({required Object name}) => '—·—— ——— ··— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ···— · / ${name} ·—·—·— / ·—· · ·——· ·—·· ·— —·—· · / ·· — / ·—— ·· — ···· / — ···· ·· ··· / ··—· ·· ·—·· · ——··—— / ——— ·—· / —·— · · ·——· / —··· ——— — ···· ··——··',
+			'themes.replace' => '·—· · ·——· ·—·· ·— —·—· ·',
+			'themes.keepBoth' => '—·— · · ·——· / —··· ——— — ····',
 			'keyboardShortcuts.title' => '—·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — ···',
 			'keyboardShortcuts.description' => '—·—· ··— ··· — ——— —— ·· ——·· · / —·— · —·—— / —— ·— ·——· ·——· ·· —· ——· ···',
 			'keyboardShortcuts.search' => '··· · ·— ·—· —·—· ···· / —·—· ——— —— —— ·— —· —·· ··· / ·— —· —·· / —·— · —·—— ···',
@@ -9397,6 +9464,7 @@ extension on TranslationsCw {
 			'fileOpen.importKeyboardShortcuts' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — / ··· · —',
 			'fileOpen.importCwMessages' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —·—· ·—— / —— · ··· ··· ·— ——· · / ··· · —',
 			'fileOpen.importVoiceMessages' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · / ··· · —',
+			'fileOpen.importTheme' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / — ···· · —— ·',
 			'fileOpen.importIntoLogs' => '·· —— ·——· ——— ·—· — / ·· —· — ——— / ·—·· ——— ——· ···',
 			'fileOpen.importInto' => ({required Object name}) => '·· —— ·——· ——— ·—· — / ·· —· — ——— / ${name}',
 			'fileOpen.importAsOperation' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —· · ·—— / ——— ·——· · ·—· ·— — ·· ——— —·',

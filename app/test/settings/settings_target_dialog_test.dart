@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
+import 'package:ham2k_logger/config/experiments.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/settings/settings_target_dialog.dart';
@@ -477,6 +478,20 @@ void main() {
 
       expect(find.text(t.operation.menu.showGridField), findsOneWidget);
       expect(find.text(t.operation.menu.showStateField), findsOneWidget);
+    });
+
+    testWidgets('an action row named by key comes along, and opens what it opens', (tester) async {
+      // THEME names the picker and the manager's row together. A dialog that
+      // kept only fields shows the themes and no way to add one.
+      final services = await _services(const {});
+      await services.settings.setExperimentEnabled(kThemesExperiment, true);
+      await openByKeys(tester, services, ['colorTheme', 'manageThemes']);
+
+      expect(find.text(t.themes.label), findsOneWidget);
+      expect(find.text(t.themes.nightOps), findsNothing);
+      await tester.tap(find.text(t.themes.manage));
+      await tester.pumpAndSettle();
+      expect(find.text(t.themes.nightOps), findsWidgets, reason: 'the manager lists the themes');
     });
 
     testWidgets('rows follow the order the keys were given, not the settings screen order', (tester) async {

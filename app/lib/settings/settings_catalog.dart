@@ -404,6 +404,12 @@ final class UnparsedSettingValue extends SettingValueParse {
   const UnparsedSettingValue(this.expected);
 }
 
+/// The words of [text], each as [normalizeSettingTerm] reads it.
+List<String> _wordsOf(String text) => [
+  for (final word in text.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)))
+    if (normalizeSettingTerm(word).isNotEmpty) normalizeSettingTerm(word),
+];
+
 /// "one of: …", listing a select's options by the names the operator sees.
 String _optionsExpected(SettingsCatalogEntry entry) =>
     t.commands.settingExpectsOneOf(choices: entry.options.map((o) => o['label'] ?? o['value']).whereType<String>().join(', '));
@@ -433,7 +439,9 @@ const _falseWords = {
 /// Booleans take the full spoken vocabulary (Y/YES/ON/TRUE/1 and their
 /// opposites) — app-polo's SET accepted those and its users type them.
 /// Selects match an option by value or by label, exactly then by prefix, so
-/// `SET THEME DARK` works without typing the option's internal value.
+/// `SET THEME DARK` works without typing the option's internal value, and
+/// then the option the term fits best, as the settings search fits a name:
+/// `THEME CONTRAST` finds High Contrast.
 SettingValueParse parseSettingValue(SettingsCatalogEntry entry, String raw) {
   final trimmed = raw.trim();
   switch (entry.fieldType) {
@@ -457,6 +465,20 @@ SettingValueParse parseSettingValue(SettingsCatalogEntry entry, String raw) {
           final optionLabel = option['label'];
           final hit = (optionValue is String && matcher(optionValue)) || (optionLabel is String && matcher(optionLabel));
           if (hit) return ParsedSettingValue(optionValue, settingValueLabel(entry, optionValue));
+        }
+      }
+      // Failing both, each word typed begins a word of the option: `ops` is
+      // Night Ops. Not a subsequence, as a setting's NAME is matched: `FI`
+      // would be Français and `PL` Português (Brasil), for an operator asking
+      // for a language that is not offered. No words at all fit every option.
+      final words = _wordsOf(trimmed);
+      for (final option in words.isEmpty ? const <Map<String, dynamic>>[] : entry.options) {
+        for (final text in [option['label'], option['value']]) {
+          if (text is! String) continue;
+          final optionWords = _wordsOf(text);
+          if (words.every((word) => optionWords.any((optionWord) => optionWord.startsWith(word)))) {
+            return ParsedSettingValue(option['value'], settingValueLabel(entry, option['value']));
+          }
         }
       }
       return UnparsedSettingValue(_optionsExpected(entry));

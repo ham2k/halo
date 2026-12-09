@@ -64,6 +64,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$commands$en commands = Translations$commands$en.internal(_root);
 	late final Translations$commandDialog$en commandDialog = Translations$commandDialog$en.internal(_root);
 	late final Translations$sets$en sets = Translations$sets$en.internal(_root);
+	late final Translations$themes$en themes = Translations$themes$en.internal(_root);
 	late final Translations$keyboardShortcuts$en keyboardShortcuts = Translations$keyboardShortcuts$en.internal(_root);
 	late final Translations$expiredBuild$en expiredBuild = Translations$expiredBuild$en.internal(_root);
 	late final Translations$staleness$en staleness = Translations$staleness$en.internal(_root);
@@ -2446,6 +2447,77 @@ class Translations$sets$en {
 
 	/// en: '$name comes from the $extension extension. To make changes, duplicate it in $manage and use the copy.'
 	String offeredLocked({required Object name, required Object extension, required Object manage}) => '${name} comes from the ${extension} extension.\nTo make changes, duplicate it in ${manage} and use the copy.';
+
+	/// en: '(one) {Imported $name, with ${n} problem} (other) {Imported $name, with ${n} problems}'
+	String importedWithProblems({required num count, required Object name, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'Imported ${name}, with ${n} problem',
+		other: 'Imported ${name}, with ${n} problems',
+	);
+
+	/// en: 'Problems…'
+	String get problems => 'Problems…';
+
+	/// en: 'Problems in $name'
+	String problemsTitle({required Object name}) => 'Problems in ${name}';
+
+	/// en: '(one) {${n} problem} (other) {${n} problems}'
+	String problemCount({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${n} problem',
+		other: '${n} problems',
+	);
+}
+
+// Path: themes
+class Translations$themes$en {
+	Translations$themes$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Color Theme'
+	String get label => 'Color Theme';
+
+	/// en: 'Themes'
+	String get title => 'Themes';
+
+	/// en: 'Manage Themes…'
+	String get manage => 'Manage Themes…';
+
+	/// en: 'Ham2K'
+	String get builtIn => 'Ham2K';
+
+	/// en: 'Night Ops'
+	String get nightOps => 'Night Ops';
+
+	/// en: 'High Contrast'
+	String get highContrast => 'High Contrast';
+
+	/// en: 'My Theme'
+	String get starterName => 'My Theme';
+
+	/// en: 'Ham2K theme'
+	String get fileLabel => 'Ham2K theme';
+
+	/// en: 'Theme'
+	String get fileStem => 'Theme';
+
+	/// en: 'This theme is not on this device'
+	String get missing => 'This theme is not on this device';
+
+	late final Translations$themes$modeFixed$en modeFixed = Translations$themes$modeFixed$en.internal(_root);
+
+	/// en: 'Replace Theme'
+	String get replaceTitle => 'Replace Theme';
+
+	/// en: 'You already have $name. Replace it with this file, or keep both?'
+	String replaceText({required Object name}) => 'You already have ${name}. Replace it with this file, or keep both?';
+
+	/// en: 'Replace'
+	String get replace => 'Replace';
+
+	/// en: 'Keep Both'
+	String get keepBoth => 'Keep Both';
 }
 
 // Path: keyboardShortcuts
@@ -3748,6 +3820,9 @@ class Translations$fileOpen$en {
 
 	/// en: 'Import as a voice message set'
 	String get importVoiceMessages => 'Import as a voice message set';
+
+	/// en: 'Import as a theme'
+	String get importTheme => 'Import as a theme';
 
 	/// en: 'Import into Logs'
 	String get importIntoLogs => 'Import into Logs';
@@ -9207,6 +9282,21 @@ class Translations$settings$systemLists$en {
 
 	/// en: 'the radio selected for position $position'
 	String radioForPositionPhrase({required Object position}) => 'the radio selected for position ${position}';
+}
+
+// Path: themes.modeFixed
+class Translations$themes$modeFixed$en {
+	Translations$themes$modeFixed$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'This theme is always in Light Mode'
+	String get light => 'This theme is always in Light Mode';
+
+	/// en: 'This theme is always in Dark Mode'
+	String get dark => 'This theme is always in Dark Mode';
 }
 
 // Path: keyboardShortcuts.sets
@@ -16136,6 +16226,26 @@ extension on Translations {
 			'sets.problemMalformed' => 'parts of it are damaged',
 			'sets.extensionsFolder' => 'Extensions',
 			'sets.offeredLocked' => ({required Object name, required Object extension, required Object manage}) => '${name} comes from the ${extension} extension.\nTo make changes, duplicate it in ${manage} and use the copy.',
+			'sets.importedWithProblems' => ({required num count, required Object name, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Imported ${name}, with ${n} problem', other: 'Imported ${name}, with ${n} problems', ), 
+			'sets.problems' => 'Problems…',
+			'sets.problemsTitle' => ({required Object name}) => 'Problems in ${name}',
+			'sets.problemCount' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${n} problem', other: '${n} problems', ), 
+			'themes.label' => 'Color Theme',
+			'themes.title' => 'Themes',
+			'themes.manage' => 'Manage Themes…',
+			'themes.builtIn' => 'Ham2K',
+			'themes.nightOps' => 'Night Ops',
+			'themes.highContrast' => 'High Contrast',
+			'themes.starterName' => 'My Theme',
+			'themes.fileLabel' => 'Ham2K theme',
+			'themes.fileStem' => 'Theme',
+			'themes.missing' => 'This theme is not on this device',
+			'themes.modeFixed.light' => 'This theme is always in Light Mode',
+			'themes.modeFixed.dark' => 'This theme is always in Dark Mode',
+			'themes.replaceTitle' => 'Replace Theme',
+			'themes.replaceText' => ({required Object name}) => 'You already have ${name}. Replace it with this file, or keep both?',
+			'themes.replace' => 'Replace',
+			'themes.keepBoth' => 'Keep Both',
 			'keyboardShortcuts.title' => 'Keyboard Shortcuts',
 			'keyboardShortcuts.description' => 'Customize key mappings',
 			'keyboardShortcuts.search' => 'Search commands and keys',
@@ -16570,6 +16680,7 @@ extension on Translations {
 			'fileOpen.importKeyboardShortcuts' => 'Import as a keyboard shortcut set',
 			'fileOpen.importCwMessages' => 'Import as a CW message set',
 			'fileOpen.importVoiceMessages' => 'Import as a voice message set',
+			'fileOpen.importTheme' => 'Import as a theme',
 			'fileOpen.importIntoLogs' => 'Import into Logs',
 			'fileOpen.importInto' => ({required Object name}) => 'Import into ${name}',
 			'fileOpen.importAsOperation' => 'Import as a new operation',

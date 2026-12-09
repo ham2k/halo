@@ -3,10 +3,11 @@
 **Status:** draft. The token vocabulary (§2–§5) is settled; the questions in
 §12 are open. Built so far: the token table, holding the tokens something
 reads and every step of every hue, with this page's values; the resolver, with
-every form of value in §7; theme documents and what they extend (§8, up to
-overrides); and the guards (§1). Nothing selects a theme yet. Everything else
-on this page is design: overrides and scopes in §8, and in §9 all but the
-table, `HaloTokens`, the resolver and the theme built from them.
+every form of value in §7; theme documents and what they extend, the
+operator's own themes, the picker and theme files (§8, up to overrides); the
+kept colors (§9); and the guards (§1). Picking a theme is behind an
+experiment. Everything else on this page is design: overrides and scopes in
+§8, `ThemeScope` in §9, and §10.
 
 A theme names every color the app paints with. The operator picks one, an
 extension can offer more, and any view, layout or panel can swap the theme or
@@ -684,6 +685,34 @@ misspelled `colour` would otherwise be a theme that changes nothing. What is
 reported about a theme is the same in either mode: what is wrong in its dark
 half is reported while it draws in light.
 
+The app ships two **sample** themes beside the built-in one, Night Ops and
+High Contrast, as documents (`sampleThemeDocuments`): one made for a single
+mode, one that gives each mode its own neutrals. They are examples as much as
+themes. Neither they nor the built-in theme can be renamed, changed or
+deleted: the operator duplicates one and changes the copy. A copy of the
+built-in theme, which has no document, is a theme that changes nothing yet.
+
+The operator's own themes are the list `general.themes`, each document as its
+file decodes, so they follow the account as a CW message set does. They are a
+set of that kind (`ThemeSetCategory`), with the same manager: folders, rename,
+duplicate, export, delete, import. A stored document this version cannot read
+is skipped and stays stored, for the version that can; one under a key
+already taken is skipped.
+
+There is no theme editor. A theme is changed by exporting it, editing the
+file and importing it again, so a file whose key one of the operator's themes
+has asks whether to replace that theme or keep both; kept beside it, or keyed
+as a sample, it lands under a numbered key. Exporting the built-in theme
+writes a theme that extends it and sets nothing, to start one from. An
+import is not put in use.
+
+A theme file is `.h2kthm`: YAML, which takes a JSON file as it is, read like
+`.h2klyt` and `.h2kkey`, and registered with each OS so that opening one
+offers the import. What is not a theme, or is one of a later version, is
+refused. A theme with something wrong inside it is imported and draws: the
+import says how many problems it has, and its row in the manager lists them,
+in the resolver's own English, since they name the file's keys and tokens.
+
 An **override** is a partial theme attached to a scope. It can name a
 different `theme`, force a `mode`, set tokens under `colors`, or `adjust`
 tokens in bulk by name or by prefix (`"band.*"`, `"*"`).
@@ -715,8 +744,14 @@ icons.
 }
 ```
 
-The selected theme is the setting `general.theme`, beside `general.themeMode`;
-the overrides document is `general.themeOverrides`. A pane's own Theme Mode
+The selected theme is the setting `general.colorTheme`, beside
+`general.themeMode` and each device's own as that is. Not `general.theme`:
+`theme` is a name Theme Mode answers to in a typed command and in an
+extension's `updateSetting`, and its row is labelled Color Theme so that
+`SET THEME DARK` still names one setting. A key no theme on the device has
+is not selectable. The command `THEME` opens the picker, and `THEME <name>`
+selects a theme by its name, by how that begins, or by words that each begin
+a word of it (`THEME OPS`). The overrides document is `general.themeOverrides`. A pane's own Theme Mode
 option ([layouts.md](layouts.md)) is the innermost `mode` of its placement.
 
 ## 9. In the widget tree
@@ -738,12 +773,20 @@ option ([layouts.md](layouts.md)) is the innermost `mode` of its placement.
 - `buildHaLoThemeFrom(HaloTokens)` builds the app's theme from a resolved
   one, in the mode it was resolved for; `buildHaLoTheme(Brightness)` is the
   built-in theme, one cached instance per mode.
+- **`ThemeService`** holds the themes and the one selected, and hands the app
+  root and a pane's Theme Mode the theme built from it: the identical
+  `ThemeData` for as long as its colors are the same, and Theme Mode as the
+  theme decides it.
 - A **`ThemeScope`** widget names a scope, extends the ambient chain and wraps
   its child in the resolved `Theme`: at the app root, around each view with its
   header, and around each pane's body.
-- The selected theme's resolved values are cached in settings, so the first
-  frame is right before the extension runtime starts. A theme whose extension
-  is gone keeps drawing from that cache and says so.
+- The selected theme's resolved colors are kept in the device's preferences
+  (`themeCache`: its key, and the colors of each mode it is made for),
+  rewritten when they change, so the first frame is right before the
+  extension runtime starts. A theme whose document is not on the device (not
+  synced yet, deleted on another device, its extension gone) keeps drawing
+  from them, and the picker says so; with none kept it draws as the built-in
+  theme. A token the kept colors lack takes the built-in theme's.
 - The map script takes resolved colors instead of a dark flag, and HTML panels
   get the tokens as CSS variables with the app's `color-scheme`.
 
@@ -770,7 +813,7 @@ New surface, in the open API level:
 | # | Lands | The operator sees |
 |---|---|---|
 | 1 | The token table, the literals moved onto it in slices, the guard | Nothing, apart from near-duplicates merged |
-| 2 | Theme documents, the resolver, `general.theme`, a picker, theme files, the startup cache | A theme picker, behind an experiment |
+| 2 | Theme documents, the resolver, `general.colorTheme`, a picker, theme files, the startup cache | A theme picker, behind an experiment |
 | 3 | The overrides document and `ThemeScope` at every scope; pane Theme Mode folded in | Overrides, behind the same experiment |
 | 4 | The `themes` hook, the full environment, CSS variables, `host.themes` | Extension themes, assistant control |
 | 5 | Fonts, borders, spacing, backgrounds as more token groups | |
@@ -783,27 +826,24 @@ move to the tokens once the environment carries them (4).
 
 ## 12. Open questions
 
-1. **Theme files.** `.h2kthm`, read as YAML like `.h2klyt` and `.h2kkey`, which
-   takes a JSON file as it is?
-2. **Editing the overrides document.** Import and export, plus a text editor
+1. **Editing the overrides document.** Import and export, plus a text editor
    in Settings that applies as it is typed?
-3. **A dialog opened from a themed pane** takes the pane's theme, or the app's
+2. **A dialog opened from a themed pane** takes the pane's theme, or the app's
    as today?
-4. **A pane's tab header** follows the layout's theme, since a tab strip is
+3. **A pane's tab header** follows the layout's theme, since a tab strip is
    shared by several panes, or the pane's?
-5. **A layout is selected** by its name, which the operator sees and can
+4. **A layout is selected** by its name, which the operator sees and can
    change, or by its id?
-6. **The experiment's name.**
-7. **`secondary` for extensions.** `environment.colors` hands a panel
+5. **`secondary` for extensions.** `environment.colors` hands a panel
    `ColorScheme` roles, and `secondary` there is the lighter step in dark
    mode (`material.secondary`), where the token `secondary` is the base in
    both. Before the environment is fed from tokens (§10), the name has to
    mean one color.
-8. **What makes a spot `veryImportant`.** A chasing program declaring which
+6. **What makes a spot `veryImportant`.** A chasing program declaring which
     of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
     naming a rare multiplier in its verdict, or both; and the neon's value and
     whether it is an ink or a fill in dark mode.
-9. **The line under a filled field.** A field that fills itself is on
+7. **The line under a filled field.** A field that fills itself is on
     Material's filled line, which no token reaches; a field the theme fills
     wears `field.border`. A theme with a field ground shows both. One line for
     every field, from the tokens, or a `field.filled.border` pair?

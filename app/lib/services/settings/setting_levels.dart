@@ -45,7 +45,7 @@ class SettingDeclaration {
 /// account, defaulting to profile.
 SettingDeclaration declarationFor(String group, String key) => switch ((group, key)) {
   ('general', 'homeNavExpanded') => SettingDeclaration.pinnedLocal,
-  ('general', 'fontScale' || 'layoutDensity' || 'keepDeviceAwake' || 'themeMode' || 'locale') => SettingDeclaration.deviceFirst,
+  ('general', 'fontScale' || 'layoutDensity' || 'keepDeviceAwake' || 'themeMode' || 'colorTheme' || 'locale') => SettingDeclaration.deviceFirst,
   // Audio levels and the CAT server name this device's sound cards and ports.
   ('radio', 'microphone' || 'output' || 'volume' || 'levels' || 'muted' || 'volumeMuted') => SettingDeclaration.deviceOnly,
   ('radio', _) when key.startsWith('catServer') => SettingDeclaration.deviceOnly,

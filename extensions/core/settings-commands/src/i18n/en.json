@@ -6,6 +6,8 @@
   "catalogShowParams": "<setting>",
   "catalogHide": "Turn a setting off",
   "catalogHideParams": "<setting>",
+  "catalogTheme": "Change the color theme",
+  "catalogThemeParams": "[name]",
   "noMatch": "No setting matches “{{query}}”",
   "current": "{{label}}: {{value}}",
   "currentIn": "{{label}} ({{section}}): {{value}}",

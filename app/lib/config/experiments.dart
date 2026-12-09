@@ -39,6 +39,10 @@ const kSettingsExperiment = 'settings';
 /// answers only with it on.
 const kSharedOperationsExperiment = 'shared';
 
+/// Themes (docs/design/themes.md): the theme picker, the samples and theme
+/// files. Off, the app draws the built-in theme whatever is selected.
+const kThemesExperiment = 'themes';
+
 class ExperimentDefinition {
   final String key;
   final String name;

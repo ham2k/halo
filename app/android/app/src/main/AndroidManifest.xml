@@ -107,6 +107,7 @@
                 <data android:pathPattern=".*\\.h2kkey"/>
                 <data android:pathPattern=".*\\.h2klyt"/>
                 <data android:pathPattern=".*\\.h2kset"/>
+                <data android:pathPattern=".*\\.h2kthm"/>
                 <data android:pathPattern=".*\\.h2kvoice"/>
                 <data android:pathPattern=".*\\.qson"/>
                 <data android:pathPattern=".*\\.adi"/>

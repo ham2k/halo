@@ -3643,7 +3643,37 @@
     "problemNewerVersion": "it was written by a newer version of the app",
     "problemMalformed": "parts of it are damaged",
     "extensionsFolder": "extensions",
-    "offeredLocked": "$name comes from the $extension extension.\nto make changes, duplicate it in $manage and use the copy."
+    "offeredLocked": "$name comes from the $extension extension.\nto make changes, duplicate it in $manage and use the copy.",
+    "importedWithProblems": {
+      "one": "imported $name, with ${n} problem",
+      "other": "imported $name, with ${n} problems"
+    },
+    "problems": "problems…",
+    "problemsTitle": "problems in $name",
+    "problemCount": {
+      "one": "${n} problem",
+      "other": "${n} problems"
+    }
+  },
+  "themes": {
+    "label": "color theme",
+    "title": "themes",
+    "manage": "manage themes…",
+    "builtIn": "ham2k",
+    "nightOps": "night ops",
+    "highContrast": "high contrast",
+    "starterName": "my theme",
+    "fileLabel": "ham2k theme",
+    "fileStem": "theme",
+    "missing": "this theme is not on this device",
+    "modeFixed": {
+      "light": "this theme is always in light mode",
+      "dark": "this theme is always in dark mode"
+    },
+    "replaceTitle": "replace theme",
+    "replaceText": "you already have $name. replace it with this file, or keep both?",
+    "replace": "replace",
+    "keepBoth": "keep both"
   },
   "keyboardShortcuts": {
     "title": "keyboard shortcuts",
@@ -4191,6 +4221,7 @@
     "importKeyboardShortcuts": "import as a keyboard shortcut set",
     "importCwMessages": "import as a cw message set",
     "importVoiceMessages": "import as a voice message set",
+    "importTheme": "import as a theme",
     "importIntoLogs": "import into logs",
     "importInto": "import into ${name}",
     "importAsOperation": "import as a new operation",

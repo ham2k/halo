@@ -33,6 +33,8 @@ import '../views/operation_dialogs.dart';
 import '../views/settings_view.dart';
 import '../views/settings/accounts_panel.dart' show showAccountDialogByKey;
 import '../views/cw_messages_dialog.dart';
+import '../views/sets/set_manager_pane.dart' show showSetManagerPane;
+import '../views/sets/theme_sets.dart';
 import '../views/voice_messages_dialog.dart';
 import '../views/settings/keyboard_shortcuts_panel.dart' show editKeyCommand, keyCommandTitle;
 import '../views/extension_install_flow.dart' show updateAllFromCatalog;
@@ -111,6 +113,7 @@ import 'spots_board_store.dart';
 import 'spots_service.dart';
 import 'spotted_watch.dart';
 import 'spotting_settings.dart';
+import 'theme_service.dart';
 import 'fyi_service.dart';
 import 'status_bar_service.dart';
 import 'web_popup.dart';
@@ -572,6 +575,10 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// moving, when the operator has asked for it (see WakeLockService).
   late final WakeLockService wakeLock = WakeLockService(settings);
 
+  /// The themes there are and the one the app is painted with
+  /// (docs/design/themes.md §8).
+  late final ThemeService themes = ThemeService(settings);
+
   /// Where a focused field publishes the mobile numbers row, so
   /// `StatusBarOverlay` can draw it below the status footer and directly on
   /// the keyboard — an order no single route can produce for itself.
@@ -798,7 +805,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// [ExtensionService.getSettingsPanels] at build time (the runtime boots
   /// asynchronously).
   late final SettingsRegistry settingsRegistry = SettingsRegistry()
-    ..register(GeneralSettingsGroup(settings, extensions))
+    ..register(GeneralSettingsGroup(settings, extensions, themes: themes, openThemes: (context) => showSetManagerPane(context, this, themeSets(context, this))))
     ..register(LoggingSettingsGroup(settings))
     ..register(SpottingSettingsGroup(settings))
     ..register(

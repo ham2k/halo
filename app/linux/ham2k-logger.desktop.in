@@ -11,5 +11,5 @@ Exec=@BINARY_NAME@ %f
 Icon=@APPLICATION_ID@
 Terminal=false
 Categories=Utility;
-MimeType=application/vnd.ham2k.extension;application/vnd.ham2k.key-bindings;application/vnd.ham2k.layout;application/vnd.ham2k.cw-messages;application/vnd.ham2k.voice-messages;application/vnd.ham2k.qson;application/x-adif;
+MimeType=application/vnd.ham2k.extension;application/vnd.ham2k.key-bindings;application/vnd.ham2k.layout;application/vnd.ham2k.cw-messages;application/vnd.ham2k.theme;application/vnd.ham2k.voice-messages;application/vnd.ham2k.qson;application/x-adif;
 StartupWMClass=@APPLICATION_ID@

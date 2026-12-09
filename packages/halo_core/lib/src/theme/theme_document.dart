@@ -86,7 +86,7 @@ final class ThemeDocument {
     final key = document['key'];
     if (key is! String || key.isEmpty) throw const ThemeDocumentException(ThemeDocumentProblem.malformed, 'no "key"');
     // A key is in the text of every problem the theme has.
-    if (key.length > _maxKeyLength) throw const ThemeDocumentException(ThemeDocumentProblem.malformed, 'a "key" longer than $_maxKeyLength characters');
+    if (key.length > themeKeyMaxLength) throw const ThemeDocumentException(ThemeDocumentProblem.malformed, 'a "key" longer than $themeKeyMaxLength characters');
     // Two themes under one key are one theme to whatever keys a cache by it,
     // and nothing could extend this one: the chain stops at that key.
     if (key == ham2kThemeKey) throw const ThemeDocumentException(ThemeDocumentProblem.malformed, '"$ham2kThemeKey" is the built-in theme\'s key');
@@ -252,7 +252,8 @@ Map<String, ThemeValue> _laidOver(Map<String, ThemeValue> under, ThemeDocument t
   }
 }
 
-const _maxKeyLength = 64;
+/// The longest a theme's `key` may be.
+const themeKeyMaxLength = 64;
 
 /// What a theme document has at its top (themes.md §8).
 const _fields = [themeDocumentMarker, 'key', 'name', 'extends', 'modes', 'colors', 'light', 'dark'];

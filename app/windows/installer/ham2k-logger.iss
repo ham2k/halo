@@ -193,6 +193,7 @@ Root: HKA; Subkey: "Software\Classes\.h2kext\OpenWithProgids"; ValueType: string
 Root: HKA; Subkey: "Software\Classes\.h2kkey\OpenWithProgids"; ValueType: string; ValueName: "{#DocProgId}"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.h2klyt\OpenWithProgids"; ValueType: string; ValueName: "{#DocProgId}"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.h2kset\OpenWithProgids"; ValueType: string; ValueName: "{#DocProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.h2kthm\OpenWithProgids"; ValueType: string; ValueName: "{#DocProgId}"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.h2kvoice\OpenWithProgids"; ValueType: string; ValueName: "{#DocProgId}"; ValueData: ""; Flags: uninsdeletevalue
 #else
 Root: HKA; Subkey: "Software\Classes\.h2kext"; ValueType: string; ValueName: ""; ValueData: "{#ProgId}"; Flags: uninsdeletevalue
@@ -200,6 +201,7 @@ Root: HKA; Subkey: "Software\Classes\.h2kext"; ValueType: string; ValueName: "Co
 Root: HKA; Subkey: "Software\Classes\.h2kkey"; ValueType: string; ValueName: ""; ValueData: "{#DocProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.h2klyt"; ValueType: string; ValueName: ""; ValueData: "{#DocProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.h2kset"; ValueType: string; ValueName: ""; ValueData: "{#DocProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.h2kthm"; ValueType: string; ValueName: ""; ValueData: "{#DocProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.h2kvoice"; ValueType: string; ValueName: ""; ValueData: "{#DocProgId}"; Flags: uninsdeletevalue
 #endif
 

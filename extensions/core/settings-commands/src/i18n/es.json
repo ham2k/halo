@@ -6,6 +6,8 @@
   "catalogShowParams": "<configuración>",
   "catalogHide": "Desactivar una configuración",
   "catalogHideParams": "<configuración>",
+  "catalogTheme": "Cambiar el tema de colores",
+  "catalogThemeParams": "[nombre]",
   "noMatch": "Ninguna configuración coincide con «{{query}}»",
   "current": "{{label}}: {{value}}",
   "currentIn": "{{label}} ({{section}}): {{value}}",

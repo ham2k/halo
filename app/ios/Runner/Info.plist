@@ -115,6 +115,28 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
+			<string>com.ham2k.theme</string>
+			<key>UTTypeDescription</key>
+			<string>Ham2K Theme</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.yaml</string>
+				<string>public.text</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>h2kthm</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/vnd.ham2k.theme</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
 			<string>com.ham2k.voice-message-set</string>
 			<key>UTTypeDescription</key>
 			<string>Ham2K Voice Messages</string>
@@ -227,6 +249,18 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>com.ham2k.cw-message-set</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>$(HALO_DOC_RANK)</string>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Ham2K Theme</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.ham2k.theme</string>
 			</array>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>

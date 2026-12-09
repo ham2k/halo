@@ -15,9 +15,10 @@ import '../dock_layouts/layout_menu.dart' show layoutFileExtension;
 import '../operation/adif_import_flow.dart' show bytesLookLikeAdif, looksLikeAdif, readAdifHead;
 import '../../services/key_bindings_file.dart' show keyBindingsFileExtension;
 import '../../services/sets/cw_message_set_category.dart' show CwMessageSetCategory;
+import '../../services/sets/theme_set_category.dart' show ThemeSetCategory;
 import '../../services/sets/voice_message_set_category.dart' show VoiceMessageSetCategory;
 
-enum HaloFileKind { extension, keyBindings, layout, cwMessages, voiceMessages, adif, qson }
+enum HaloFileKind { extension, keyBindings, layout, cwMessages, voiceMessages, theme, adif, qson }
 
 /// The kind [filename]'s extension names, or null for one no kind owns.
 ///
@@ -34,6 +35,7 @@ HaloFileKind? fileKindOfName(String filename) {
     layoutFileExtension => HaloFileKind.layout,
     CwMessageSetCategory.fileExtension => HaloFileKind.cwMessages,
     VoiceMessageSetCategory.fileExtension => HaloFileKind.voiceMessages,
+    ThemeSetCategory.fileExtension => HaloFileKind.theme,
     'qson' => HaloFileKind.qson,
     _ => looksLikeAdif(lower) ? HaloFileKind.adif : null,
   };

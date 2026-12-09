@@ -248,3 +248,9 @@ experiments:
     name: Shared Operations
     description: Join an operation another operator shares, and log into it from this device.
     private: true
+  # Themes (docs/design/themes.md): a theme picked in Settings, the samples
+  # that ship with the app, and theme files. Gated while the overrides a
+  # view, a layout and a pane take are still to come.
+  - key: themes
+    name: Themes
+    description: Pick a color theme in Settings, and import or export one as a file.

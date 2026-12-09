@@ -251,6 +251,7 @@ void main() {
       expect(fileKindOfName('x.h2klyt'), HaloFileKind.layout);
       expect(fileKindOfName('x.h2kset'), HaloFileKind.cwMessages);
       expect(fileKindOfName('x.h2kvoice'), HaloFileKind.voiceMessages);
+      expect(fileKindOfName('x.h2kthm'), HaloFileKind.theme);
       expect(fileKindOfName('x.qson'), HaloFileKind.qson);
       expect(fileKindOfName('x.adi'), HaloFileKind.adif);
       expect(fileKindOfName('x.adif'), HaloFileKind.adif);

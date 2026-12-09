@@ -3643,7 +3643,37 @@
     "problemNewerVersion": "IT WAS WRITTEN BY A NEWER VERSION OF THE APP",
     "problemMalformed": "PARTS OF IT ARE DAMAGED",
     "extensionsFolder": "EXTENSIONS",
-    "offeredLocked": "$name COMES FROM THE $extension EXTENSION.\nTO MAKE CHANGES, DUPLICATE IT IN $manage AND USE THE COPY."
+    "offeredLocked": "$name COMES FROM THE $extension EXTENSION.\nTO MAKE CHANGES, DUPLICATE IT IN $manage AND USE THE COPY.",
+    "importedWithProblems": {
+      "one": "IMPORTED $name, WITH ${n} PROBLEM",
+      "other": "IMPORTED $name, WITH ${n} PROBLEMS"
+    },
+    "problems": "PROBLEMS…",
+    "problemsTitle": "PROBLEMS IN $name",
+    "problemCount": {
+      "one": "${n} PROBLEM",
+      "other": "${n} PROBLEMS"
+    }
+  },
+  "themes": {
+    "label": "COLOR THEME",
+    "title": "THEMES",
+    "manage": "MANAGE THEMES…",
+    "builtIn": "HAM2K",
+    "nightOps": "NIGHT OPS",
+    "highContrast": "HIGH CONTRAST",
+    "starterName": "MY THEME",
+    "fileLabel": "HAM2K THEME",
+    "fileStem": "THEME",
+    "missing": "THIS THEME IS NOT ON THIS DEVICE",
+    "modeFixed": {
+      "light": "THIS THEME IS ALWAYS IN LIGHT MODE",
+      "dark": "THIS THEME IS ALWAYS IN DARK MODE"
+    },
+    "replaceTitle": "REPLACE THEME",
+    "replaceText": "YOU ALREADY HAVE $name. REPLACE IT WITH THIS FILE, OR KEEP BOTH?",
+    "replace": "REPLACE",
+    "keepBoth": "KEEP BOTH"
   },
   "keyboardShortcuts": {
     "title": "KEYBOARD SHORTCUTS",
@@ -4191,6 +4221,7 @@
     "importKeyboardShortcuts": "IMPORT AS A KEYBOARD SHORTCUT SET",
     "importCwMessages": "IMPORT AS A CW MESSAGE SET",
     "importVoiceMessages": "IMPORT AS A VOICE MESSAGE SET",
+    "importTheme": "IMPORT AS A THEME",
     "importIntoLogs": "IMPORT INTO LOGS",
     "importInto": "IMPORT INTO ${name}",
     "importAsOperation": "IMPORT AS A NEW OPERATION",

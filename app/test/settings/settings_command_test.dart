@@ -17,6 +17,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ham2k_logger/config/experiments.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
@@ -244,6 +245,61 @@ void main() {
       await settings.setDeveloperMode(true);
       final after = await interpret('SET SNAPDEBOUNCE');
       expect(after?['expectsParams'], isNot(isTrue), reason: 'the same query must resolve once developer mode makes the setting real');
+    });
+  });
+
+  group('THEME', () {
+    Future<void> enable() async {
+      await settings.setExperimentEnabled(kThemesExperiment, true);
+      // The kernel keeps the hook context for a few seconds.
+      services.extensions.invalidateHookContext();
+    }
+
+    test('is no command while themes are off', () async {
+      expect(await interpret('THEME'), isNull);
+      expect(await interpret('THEME NIGHT'), isNull);
+    });
+
+    test('alone opens the theme picker and the way to the manager', () async {
+      await enable();
+      final result = await interpret('THEME');
+      expect(result!['describe'], contains('Ham2K'));
+      expect(actionOf(result, 'openSettings')?['keys'], ['colorTheme', 'manageThemes']);
+    });
+
+    // The name is whatever the operator remembers of it: its start, or a
+    // word inside it.
+    test('with a name picks the theme it fits best', () async {
+      await enable();
+      for (final (typed, theme) in [
+        ('NIGHT', 'night-ops'),
+        ('night ops', 'night-ops'),
+        ('ops', 'night-ops'),
+        ('contrast', 'high-contrast'),
+        ('ham', 'ham2k'),
+      ]) {
+        final result = await interpret('THEME $typed');
+        if (theme == 'ham2k') {
+          expect(result?['commands'], isNull, reason: 'already the theme in use');
+          expect(result?['confirm'], isA<String>());
+        } else {
+          expect(actionOf(result, 'updateSetting'), {'key': 'colorTheme', 'value': theme}, reason: typed);
+        }
+      }
+    });
+
+    test('with a name no theme fits says which there are', () async {
+      await enable();
+      final result = await interpret('THEME zzz');
+      expect(result!['error'], contains('Night Ops'));
+      expect(result['commands'], isNull);
+    });
+
+    // `theme` is Theme Mode's name in SET, and stays so with a theme picker
+    // beside it: an extension's `updateSetting` writes by that name too.
+    test('leaves SET THEME to Theme Mode', () async {
+      await enable();
+      expect(actionOf(await interpret('SET THEME DARK'), 'updateSetting'), {'key': 'themeMode', 'value': 'dark'});
     });
   });
 }

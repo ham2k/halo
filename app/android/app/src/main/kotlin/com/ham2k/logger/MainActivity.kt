@@ -15,7 +15,7 @@ import io.flutter.plugin.common.MethodChannel
 
 /// The extensions the manifest's VIEW filters claim — the same list
 /// views/file_open/file_kind.dart reads a kind from.
-private val openedExtensions = listOf("h2kext", "h2kkey", "h2klyt", "h2kset", "h2kvoice", "qson", "adi", "adif")
+private val openedExtensions = listOf("h2kext", "h2kkey", "h2klyt", "h2kset", "h2kthm", "h2kvoice", "qson", "adi", "adif")
 
 class MainActivity : FlutterActivity() {
   // Physical-keyboard presence for the logging fields' focus rules

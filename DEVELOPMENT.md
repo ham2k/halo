@@ -424,7 +424,9 @@ Other core extensions add their own call-field commands:
   matches almost anything. Ranking rewards consecutive characters, word
   boundaries (camelCase humps included) and short names. The All Settings
   search box uses the same matcher, so both answer a given word with the same
-  set. A bare name, a value that can't be
+  set. A select's value is an option's name or its beginning, and failing
+  both, the first option in which every word typed begins a word (`SET LANG
+  BRASIL`). A bare name, a value that can't be
   typed on one line (multiselect, account, secret), or a query naming several
   settings opens a dialog listing **every** match, best first, rather than
   guessing at the top one. The searchable set is derived from the

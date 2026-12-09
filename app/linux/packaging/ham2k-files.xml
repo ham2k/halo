@@ -37,6 +37,11 @@
     <sub-class-of type="application/yaml"/>
     <glob pattern="*.h2kset"/>
   </mime-type>
+  <mime-type type="application/vnd.ham2k.theme">
+    <comment>Ham2K Theme</comment>
+    <sub-class-of type="application/yaml"/>
+    <glob pattern="*.h2kthm"/>
+  </mime-type>
   <mime-type type="application/vnd.ham2k.voice-messages">
     <comment>Ham2K Voice Messages</comment>
     <sub-class-of type="application/zip"/>

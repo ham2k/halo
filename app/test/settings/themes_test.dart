@@ -1,0 +1,428 @@
+// Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
+// SPDX-License-Identifier: MPL-2.0
+//
+// The themes an operator picks from, the app's theme built from the one
+// selected, and a theme written to a file and read back (themes.md §8, §9).
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart';
+import 'package:halo_i18n/halo_i18n.dart';
+import 'package:halo_widgets/halo_widgets.dart';
+import 'package:ham2k_logger/config/experiments.dart';
+import 'package:ham2k_logger/services/extensions/extension_service.dart';
+import 'package:ham2k_logger/services/sets/set_category.dart';
+import 'package:ham2k_logger/services/sets/theme_set_category.dart';
+import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/theme_service.dart';
+import 'package:ham2k_logger/settings/core_settings_groups.dart';
+import 'package:ham2k_logger/views/sets/set_manager_pane.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/halo_test_support.dart';
+
+class _NoExtensions extends ExtensionService {
+  @override
+  Future<void> start() async {}
+}
+
+Uint8List _file(String text) => Uint8List.fromList(utf8.encode(text));
+
+const _amber = '''
+ham2k-theme: 1
+key: amber
+name: Amber
+colors:
+  surface: "#201400"
+''';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late SharedPreferences prefs;
+  late SettingsService settings;
+  late ThemeService themes;
+
+  Future<void> start({bool enabled = true}) async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+    settings = SettingsService(prefs);
+    if (enabled) await settings.setExperimentEnabled(kThemesExperiment, true);
+    themes = ThemeService(settings);
+  }
+
+  int surfaceOf(ThemeData theme) => theme.colorScheme.surface.toARGB32();
+
+  group('the theme in use', () {
+    // The whole of this stage is behind the experiment: with it off, a theme
+    // selected while it was on must not paint the app.
+    test('is the built-in one while themes are off, whatever is stored', () async {
+      await start(enabled: false);
+      await themes.select('night-ops');
+      expect(themes.selected, ThemeService.builtInKey);
+      expect(themes.themeFor(Brightness.dark), same(buildHaLoTheme(Brightness.dark)));
+      expect(themes.themeMode, settings.themeMode);
+    });
+
+    test('paints the app with its colors', () async {
+      await start();
+      expect(themes.themeFor(Brightness.dark), same(buildHaLoTheme(Brightness.dark)), reason: 'nothing selected is the built-in theme');
+      await themes.select('high-contrast');
+      expect(surfaceOf(themes.themeFor(Brightness.dark)), 0xFF000000);
+      expect(surfaceOf(themes.themeFor(Brightness.light)), 0xFFFFFFFF);
+    });
+
+    // MaterialApp animates from one ThemeData to another that is not the
+    // same instance, and the root rebuilds on every settings write: a theme
+    // built per call would cross-fade the whole app each time.
+    test('is the same instance on every read until its colors change', () async {
+      await start();
+      await themes.select('high-contrast');
+      final first = themes.themeFor(Brightness.dark);
+      await settings.setKeepDeviceAwake(!settings.keepDeviceAwake);
+      expect(themes.themeFor(Brightness.dark), same(first));
+      await themes.select('night-ops');
+      expect(themes.themeFor(Brightness.dark), isNot(same(first)));
+    });
+
+    test('made for one mode draws in it, whatever Theme Mode says', () async {
+      await start();
+      await settings.setThemeMode(ThemeMode.light);
+      await themes.select('night-ops');
+      expect(themes.themeMode, ThemeMode.dark);
+      expect(themes.themeFor(Brightness.light).brightness, Brightness.dark, reason: 'a pane set to Light under a dark theme');
+      expect(surfaceOf(themes.themeFor(Brightness.light)), 0xFF0A0000);
+      await themes.select('high-contrast');
+      expect(themes.themeMode, ThemeMode.light, reason: 'the setting is kept, and back in force under a theme with both modes');
+    });
+
+    // The selected key is each device's while the documents follow the
+    // account: a device can hold a key whose document has not arrived, or
+    // was deleted elsewhere (themes.md §9).
+    test('whose document is gone still draws, from the colors kept the last time it was resolved', () async {
+      await start();
+      final category = ThemeSetCategory(themes);
+      await themes.select((await category.import(_file(_amber), 'amber.h2kthm'))!);
+      expect(surfaceOf(themes.themeFor(Brightness.light)), 0xFF201400);
+      await pumpEventQueue();
+
+      await themes.setStored(const []);
+      expect(themes.selectedIsMissing, isTrue);
+      expect(surfaceOf(themes.themeFor(Brightness.light)), 0xFF201400);
+      expect(themes.modes, ColorMode.values.toSet());
+
+      // And on the next launch, with nothing in memory.
+      final relaunched = ThemeService(SettingsService(prefs));
+      expect(surfaceOf(relaunched.themeFor(Brightness.light)), 0xFF201400);
+    });
+
+    test('that this device never had a document for draws as the built-in theme', () async {
+      await start();
+      await themes.select('from-another-device');
+      expect(themes.selectedIsMissing, isTrue);
+      expect(themes.themeFor(Brightness.light), same(buildHaLoTheme(Brightness.light)));
+    });
+
+    // What a newer version of the app stored and synced here must not take
+    // the operator's other themes down with it.
+    test('list skips a stored theme this version cannot read, and keeps the rest', () async {
+      await start();
+      await themes.setStored([
+        {'ham2k-theme': 99, 'key': 'future', 'name': 'Future'},
+        {'ham2k-theme': 1, 'key': 'amber', 'name': 'Amber'},
+        {'ham2k-theme': 1, 'key': 'amber', 'name': 'Amber again'},
+        {'ham2k-theme': 1, 'key': 'night-ops', 'name': 'Not the sample'},
+      ]);
+      expect([for (final theme in themes.all) theme.name], ['Ham2K', 'Night Ops', 'High Contrast', 'Amber']);
+    });
+
+    // The list follows the account: a write from this device that left out
+    // what it cannot read deletes it on the device that can.
+    test('a change to the themes keeps a stored one this version cannot read', () async {
+      await start();
+      const future = {'ham2k-theme': 99, 'key': 'future', 'name': 'Future'};
+      await themes.setStored([
+        future,
+        {'ham2k-theme': 1, 'key': 'amber', 'name': 'Amber'},
+      ]);
+      final category = ThemeSetCategory(themes);
+      await category.rename('amber', 'Ochre');
+      await category.duplicate('amber', 'Ochre Copy');
+      final stored = settings.settingValue(SettingsService.generalGroup, ThemeService.storedField) as List;
+      expect(stored.where((entry) => (entry as Map)['key'] == 'future'), [future], reason: 'kept, and once');
+      expect(stored, hasLength(3));
+    });
+  });
+
+  group('themes as a set', () {
+    late ThemeSetCategory category;
+    var answer = ThemeImportChoice.replace as ThemeImportChoice?;
+    final asked = <String>[];
+
+    setUp(() async {
+      await start();
+      asked.clear();
+      answer = ThemeImportChoice.replace;
+      category = ThemeSetCategory(
+        themes,
+        askReplace: (name) async {
+          asked.add(name);
+          return answer;
+        },
+      );
+    });
+
+    test('the built-in theme and the samples are not the operator\'s to change', () {
+      for (final id in [ThemeService.builtInKey, 'night-ops', 'high-contrast']) {
+        expect(category.canRename(id), isFalse, reason: id);
+        expect(category.canDelete(id), isFalse, reason: id);
+      }
+    });
+
+    test('a copy of a sample is the operator\'s own, with the sample\'s colors under a key of its own', () async {
+      final id = (await category.duplicate('night-ops', 'Night Ops Copy'))!;
+      expect(id, isNot('night-ops'));
+      expect(category.canRename(id) && category.canDelete(id), isTrue);
+      expect(category.nameOf(id), 'Night Ops Copy');
+      await themes.select(id);
+      expect(surfaceOf(themes.themeFor(Brightness.dark)), 0xFF0A0000);
+      expect(themes.themeMode, ThemeMode.dark, reason: 'made for the mode the sample is');
+    });
+
+    // A theme is changed by exporting it, editing the file and importing it
+    // again: the file must read back as the theme it was written from.
+    test('a theme written to a file reads back as the same theme', () async {
+      final id = (await category.import(_file(_amber), 'amber.h2kthm'))!;
+      expect(asked, isEmpty, reason: 'nothing to replace yet');
+      expect(themes.selected, ThemeService.builtInKey, reason: 'an import is not put in use');
+      final file = await category.export(id);
+      expect(file.filename, endsWith('.h2kthm'));
+      final read = ThemeSetCategory.parse(file.content as String);
+      expect(read.document.key, 'amber');
+      expect(read.document.name, 'Amber');
+      expect(read.raw['colors'], {'surface': '#201400'});
+    });
+
+    test('a file whose theme the operator has replaces it when they say so', () async {
+      await category.import(_file(_amber), 'amber.h2kthm');
+      await themes.select('amber');
+      final id = await category.import(_file(_amber.replaceAll('#201400', '#002014')), 'amber.h2kthm');
+      expect(asked, ['Amber']);
+      expect(id, 'amber');
+      expect([for (final set in category.sets) set.id].where((id) => id.startsWith('amber')), ['amber']);
+      expect(surfaceOf(themes.themeFor(Brightness.light)), 0xFF002014, reason: 'the theme in use is redrawn from the file');
+    });
+
+    test('or lands beside it under a key and a name of its own', () async {
+      await category.import(_file(_amber), 'amber.h2kthm');
+      answer = ThemeImportChoice.keepBoth;
+      final id = await category.import(_file(_amber), 'amber.h2kthm');
+      expect(id, 'amber-2');
+      expect(category.nameOf(id!), 'Amber 2');
+      expect(themes.isOwn('amber'), isTrue);
+    });
+
+    test('or is not imported at all', () async {
+      await category.import(_file(_amber), 'amber.h2kthm');
+      final before = jsonEncode(themes.storedDocuments);
+      answer = null;
+      expect(await category.import(_file(_amber.replaceAll('#201400', '#002014')), 'amber.h2kthm'), isNull);
+      expect(jsonEncode(themes.storedDocuments), before);
+    });
+
+    // A key with a number after it must still be one a theme may have: a
+    // longer one is stored, refused on the next read, and the import that
+    // said it worked has no theme to show.
+    test('a copy kept beside a theme whose key is as long as one may be is still a theme', () async {
+      final long = 'k' * themeKeyMaxLength;
+      await category.import(_file(_amber.replaceAll('key: amber', 'key: $long')), 'x.h2kthm');
+      answer = ThemeImportChoice.keepBoth;
+      final id = (await category.import(_file(_amber.replaceAll('key: amber', 'key: $long')), 'x.h2kthm'))!;
+      expect(id, isNot(long));
+      expect(themes.isOwn(id), isTrue);
+    });
+
+    // The question waits on the operator, and the themes follow the account:
+    // one that arrives meanwhile is in the list by the time of the write.
+    test('a theme that arrives while the question is open is not written over', () async {
+      await category.import(_file(_amber), 'amber.h2kthm');
+      category = ThemeSetCategory(
+        themes,
+        askReplace: (name) async {
+          await themes.setStored([
+            ...themes.storedDocuments,
+            {'ham2k-theme': 1, 'key': 'arrived', 'name': 'Arrived'},
+          ]);
+          return ThemeImportChoice.replace;
+        },
+      );
+      await category.import(_file(_amber.replaceAll('#201400', '#002014')), 'amber.h2kthm');
+      expect(themes.isOwn('arrived'), isTrue);
+      expect(themes.isOwn('amber'), isTrue);
+    });
+
+    // A sample's key stays the sample's: a file that names it must not
+    // become a theme the list then hides.
+    test('a file keyed as a sample is imported under a key of its own', () async {
+      final id = (await category.import(_file(_amber.replaceAll('key: amber', 'key: night-ops')), 'x.h2kthm'))!;
+      expect(id, 'night-ops-2');
+      expect(themes.isOwn(id), isTrue);
+    });
+
+    // The built-in theme has no document, and an operator starting a theme
+    // exports it to have a file to edit.
+    test('the built-in theme exports as a theme that extends it, changes nothing and imports clean', () async {
+      final file = await category.export(ThemeService.builtInKey);
+      final id = (await category.import(_file(file.content as String), file.filename))!;
+      expect(category.problemsOf(id), isEmpty);
+      await themes.select(id);
+      for (final brightness in Brightness.values) {
+        expect(surfaceOf(themes.themeFor(brightness)), surfaceOf(buildHaLoTheme(brightness)));
+      }
+    });
+
+    test('deleting the theme in use hands over to the one beside it', () async {
+      final id = (await category.import(_file(_amber), 'amber.h2kthm'))!;
+      await themes.select(id);
+      await category.delete(id);
+      expect(themes.isOwn(id), isFalse);
+      expect([for (final set in category.sets) set.id], contains(themes.selected));
+      expect(themes.selectedIsMissing, isFalse);
+    });
+
+    // themes.md §8: what is wrong inside a theme is reported, and the rest
+    // of it draws. Only what is not a theme at all is refused.
+    test('a theme with something wrong inside is imported, and says what', () async {
+      final id = (await category.import(_file('$_amber  notAToken: "#FFFFFF"\n'), 'amber.h2kthm'))!;
+      expect(category.problemsOf(id), hasLength(1));
+      expect(category.problemsOf(id).single, contains('notAToken'));
+      await themes.select(id);
+      expect(surfaceOf(themes.themeFor(Brightness.light)), 0xFF201400);
+    });
+
+    test('what is not a theme this version reads is refused, by what it is', () async {
+      Future<SetFileProblem?> problemOf(String text) async {
+        try {
+          await category.import(_file(text), 'x.h2kthm');
+          return null;
+        } on SetFileException catch (e) {
+          return e.problem;
+        }
+      }
+
+      expect(await problemOf('ham2k-set: 1\nkind: cw\n'), SetFileProblem.wrongKind);
+      expect(await problemOf('ham2k-theme: 99\nkey: x\n'), SetFileProblem.newerVersion);
+      expect(await problemOf('just some words'), SetFileProblem.unreadable);
+      expect(await problemOf('key: [unclosed'), SetFileProblem.unreadable);
+      expect(themes.storedDocuments, isEmpty);
+    });
+  });
+
+  group('in Settings', () {
+    GeneralSettingsGroup group() => GeneralSettingsGroup(settings, _NoExtensions()..settings = settings, themes: themes);
+
+    Future<Map<String, dynamic>?> row(String key) async => (await group().buildElements()).where((el) => el['key'] == key).firstOrNull;
+
+    test('there is no theme to pick while themes are off', () async {
+      await start(enabled: false);
+      expect(await row(ThemeService.selectedField), isNull);
+      expect((await group().buildElements()).where((el) => el['type'] == 'action'), isEmpty);
+      await group().commit(ThemeService.selectedField, 'night-ops');
+      expect(settings.settingValue(SettingsService.generalGroup, ThemeService.selectedField), isNull);
+    });
+
+    // `theme` is the name Theme Mode answers to in a typed command and in an
+    // extension's updateSetting: the theme picker taking it would turn
+    // "theme dark" into a theme called dark.
+    test('the theme picker lists every theme, under a key Theme Mode does not answer to', () async {
+      await start();
+      await ThemeSetCategory(themes).import(_file(_amber), 'amber.h2kthm');
+      final picker = (await row(ThemeService.selectedField))!;
+      expect([for (final option in picker['options'] as List) (option as Map)['value']], ['ham2k', 'night-ops', 'high-contrast', 'amber']);
+      expect(picker['value'], 'ham2k');
+      expect((await row('themeMode'))!['aliases'], contains('theme'));
+      expect([picker['key'], ...picker['aliases'] as List], isNot(contains('theme')));
+    });
+
+    test('picking one puts it in use, and a key no theme has is not stored', () async {
+      await start();
+      await group().commit(ThemeService.selectedField, 'high-contrast');
+      expect(themes.selected, 'high-contrast');
+      await group().commit(ThemeService.selectedField, 'dark');
+      expect(themes.selected, 'high-contrast');
+    });
+
+    test('Theme Mode is not a choice under a theme made for one mode, and says why', () async {
+      await start();
+      expect((await row('themeMode'))!['disabled'], isNull);
+      await themes.select('night-ops');
+      final mode = (await row('themeMode'))!;
+      expect(mode['disabled'], isTrue);
+      expect(mode['value'], 'dark');
+      expect(mode['description'], t.themes.modeFixed.dark);
+    });
+
+    // The row shows the theme's mode, so a typed `SET THEME LIGHT` that
+    // stored one would be told it did not take, having changed what the next
+    // two-mode theme draws in.
+    test('Theme Mode is not written while the theme decides it', () async {
+      await start();
+      await group().commit('themeMode', 'light');
+      expect(settings.themeMode, ThemeMode.light);
+      await themes.select('night-ops');
+      await group().commit('themeMode', 'system');
+      expect(settings.themeMode, ThemeMode.light);
+    });
+
+    test('a theme in use that is not on this device is still the one shown, and says so', () async {
+      await start();
+      await themes.select('from-another-device');
+      final picker = (await row(ThemeService.selectedField))!;
+      expect(picker['value'], 'from-another-device');
+      expect([for (final option in picker['options'] as List) (option as Map)['value']], contains('from-another-device'));
+      expect(picker['description'], t.themes.missing);
+    });
+  });
+
+  group('the manager', () {
+    testWidgets('says how many problems a theme has, and lists them as written', (tester) async {
+      final services = (await makeHaLoServices()).services;
+      await services.settings.setExperimentEnabled(kThemesExperiment, true);
+      final category = ThemeSetCategory(services.themes);
+      await category.import(_file('$_amber  notAToken: "#FFFFFF"\n'), 'amber.h2kthm');
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(onPressed: () => showSetManagerPane(context, services, category), child: const Text('open')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 problem'), findsOneWidget);
+      expect(find.text('In use'), findsOneWidget, reason: 'the built-in theme, and only it');
+
+      await tester.tap(find.bySemanticsLabel('Actions for Amber'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Problems…'));
+      await tester.pumpAndSettle();
+      expect(find.text('Problems in Amber'), findsOneWidget);
+      expect(find.textContaining('notAToken'), findsOneWidget);
+
+      await tester.tap(find.text('Done').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Actions for Night Ops'));
+      await tester.pumpAndSettle();
+      expect(find.text('Duplicate'), findsOneWidget);
+      expect(find.text('Problems…'), findsNothing, reason: 'nothing to list for a theme with nothing wrong');
+    });
+  });
+}

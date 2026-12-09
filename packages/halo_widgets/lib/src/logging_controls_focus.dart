@@ -193,7 +193,7 @@ class DefaultFocusBackstop {
   static bool _isKeyboardSurface(FocusNode node) {
     if (node.onKeyEvent != null) return true;
     final ctx = node.context;
-    if (ctx == null) return false;
+    if (ctx == null || !_isInTheTree(ctx)) return false;
     if (ctx.findAncestorStateOfType<EditableTextState>() != null) return true;
     var dropdown = false;
     ctx.visitAncestorElements((element) {
@@ -201,5 +201,19 @@ class DefaultFocusBackstop {
       return !dropdown;
     });
     return dropdown;
+  }
+
+  /// A node keeps the context it was last attached with, and a click can
+  /// leave focus on one whose widget the same turn takes away. An element
+  /// out of the tree has no ancestors: a release build finds none, and a
+  /// debug build throws for the asking.
+  static bool _isInTheTree(BuildContext context) {
+    if (!context.mounted) return false;
+    var active = true;
+    assert(() {
+      active = context is! Element || context.debugIsActive;
+      return true;
+    }());
+    return active;
   }
 }

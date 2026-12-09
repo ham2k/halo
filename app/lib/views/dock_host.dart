@@ -1140,7 +1140,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
     }
     if (options.themeBrightness case final brightness?) {
       final inner = wrapped;
-      wrapped = Theme(data: buildHaLoTheme(brightness), child: inner);
+      wrapped = Theme(data: dockServices.themes.themeFor(brightness), child: inner);
     }
     return wrapped;
   }

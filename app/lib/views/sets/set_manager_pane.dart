@@ -72,7 +72,12 @@ Future<void> importSetFile(BuildContext context, SetCategory category, XFile fil
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
     final id = await category.import(await file.readAsBytes(), file.name);
-    if (id != null) messenger?.showSnackBar(haloSnackBar(m.imported(name: category.nameOf(id))));
+    if (id == null) return;
+    final name = category.nameOf(id);
+    final problems = category.problemsOf(id).length;
+    messenger?.showSnackBar(
+      haloSnackBar(problems == 0 ? m.imported(name: name) : m.importedWithProblems(count: problems, name: name, n: formatNumber(problems))),
+    );
   } on SetFileException catch (e, stack) {
     ErrorReportingService.report(e, stack, context: 'sets:import', told: messenger != null);
     final problem = switch (e.problem) {
@@ -238,10 +243,36 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
     }
   }
 
+  /// What is wrong inside a set that was read all the same, as its author
+  /// wrote it and in the words the reader found for it: never translated,
+  /// since they name the file's own keys.
+  Future<void> _showProblems(String name, List<String> problems) => showHaloDialog<void>(
+    context: context,
+    builder: (context) => HaloDialog(
+      title: Text(context.t.sets.problemsTitle(name: name)),
+      content: SelectionArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final problem in problems)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                child: Text(problem),
+              ),
+          ],
+        ),
+      ),
+      cancel: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t.common.done)),
+    ),
+  );
+
   List<_Action> _setActions(String id) {
     final m = context.t.sets;
     final name = category.nameOf(id);
+    final problems = category.problemsOf(id);
     return [
+      if (problems.isNotEmpty) (icon: MdiIcons.alertCircleOutline, label: m.problems, destructive: false, onPressed: () => _showProblems(name, problems)),
       (icon: MdiIcons.pencilOutline, label: m.rename, destructive: false, onPressed: category.canRename(id) ? () => setState(() => _renaming = id) : null),
       (
         icon: MdiIcons.contentCopy,
@@ -274,6 +305,13 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
             : null,
       ),
     ];
+  }
+
+  Widget? _setNotes(String id, {required bool inUse, TextStyle? style}) {
+    final m = context.t.sets;
+    final problems = category.problemsOf(id).length;
+    final notes = [if (inUse) m.inUse, if (problems > 0) m.problemCount(count: problems, n: formatNumber(problems))];
+    return notes.isEmpty ? null : Text(notes.join(' · '), style: style);
   }
 
   /// None of them for an extensions' folder, which holds what the
@@ -469,7 +507,7 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
                               id == active ? MdiIcons.checkCircle : MdiIcons.fileDocumentOutline,
                               color: id == active ? theme.colorScheme.primary : null,
                             ),
-                            subtitle: id == active ? Text(m.inUse, style: theme.textTheme.bodySmall) : null,
+                            subtitle: _setNotes(id, inUse: id == active, style: theme.textTheme.bodySmall),
                             actions: _setActions(id),
                           ),
                         },
