@@ -1180,7 +1180,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         // batch shouldn't force-refresh a QSO that (somehow) already carries real online lookup data.
         enqueueAllLookups: (qsos) => widget.services.lookupQueue.enqueueAll(qsos, force: false),
         operationStatsLines: operationStatsLinesFor(context, lifecycle),
-        callLocationLine: (guess) => _callLocationLine(context, guess),
+        callLocationLine: (guess) => withAwayTag(context, _callLocationLine(context, guess), guess),
         // Wrapped rather than torn off, to inject the activities this
         // operation has hunted — an operation that activates nothing names
         // no activity on its own refs, so without this the pills fall back

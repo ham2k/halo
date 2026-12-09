@@ -18,6 +18,7 @@ import '../../services/extensions/extension_requests.dart' show LookupPhoto;
 import '../../services/halo_services.dart';
 import '../../services/link_opener.dart';
 import '../../services/settings_service.dart';
+import '../../tools/call_location_line.dart';
 import '../../tools/distance_format.dart';
 import '../../tools/scoring_labels.dart';
 
@@ -273,7 +274,7 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
     final flag = _s('flag');
     final image = _s('image');
     final notes = _allNotes;
-    final distance = _distanceLine(context);
+    final distance = withAwayTag(context, _distanceLine(context), widget.guess);
 
     final history = _history ?? const <Qso>[];
     final thisOp = [

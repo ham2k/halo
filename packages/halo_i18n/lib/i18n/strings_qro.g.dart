@@ -838,6 +838,12 @@ class _Translations$callInfo$qro extends Translations$callInfo$en {
 	@override String distanceAway({required Object distance}) => '${distance} AWAY';
 	@override String distanceBearingAway({required Object distance, required Object bearing}) => '${distance} (${bearing}°) AWAY';
 	@override String distanceBearingsAway({required Object distance, required Object bearing, required Object reverse}) => '${distance} (${bearing}° / ${reverse}°) AWAY';
+	@override String get awayPortable => 'PORTABLE';
+	@override String get awayMobile => 'MOBILE';
+	@override String get awayMaritimeMobile => 'MARITIME MOBILE';
+	@override String get awayAeronauticalMobile => 'AERONAUTICAL MOBILE';
+	@override String get awayParachuteMobile => 'PARACHUTE MOBILE';
+	@override String withAway({required Object place, required Object away}) => '${place} (${away})';
 	@override String get thisOpCountOne => '1 QSO IN THIS OPERATION';
 	@override String thisOpCountOther({required Object count}) => '${count} QSOS IN THIS OPERATION';
 	@override String get otherOpsCountOne => '1 QSO IN OTHER OPERATIONS';
@@ -7294,6 +7300,12 @@ extension on TranslationsQro {
 			'callInfo.distanceAway' => ({required Object distance}) => '${distance} AWAY',
 			'callInfo.distanceBearingAway' => ({required Object distance, required Object bearing}) => '${distance} (${bearing}°) AWAY',
 			'callInfo.distanceBearingsAway' => ({required Object distance, required Object bearing, required Object reverse}) => '${distance} (${bearing}° / ${reverse}°) AWAY',
+			'callInfo.awayPortable' => 'PORTABLE',
+			'callInfo.awayMobile' => 'MOBILE',
+			'callInfo.awayMaritimeMobile' => 'MARITIME MOBILE',
+			'callInfo.awayAeronauticalMobile' => 'AERONAUTICAL MOBILE',
+			'callInfo.awayParachuteMobile' => 'PARACHUTE MOBILE',
+			'callInfo.withAway' => ({required Object place, required Object away}) => '${place} (${away})',
 			'callInfo.thisOpCountOne' => '1 QSO IN THIS OPERATION',
 			'callInfo.thisOpCountOther' => ({required Object count}) => '${count} QSOS IN THIS OPERATION',
 			'callInfo.otherOpsCountOne' => '1 QSO IN OTHER OPERATIONS',
@@ -7460,14 +7472,14 @@ extension on TranslationsQro {
 			'settings.cluster.errors.loginFailed' => 'THE NODE DID NOT ACCEPT THE LOGIN',
 			'settings.cluster.errors.disconnected' => 'THE NODE CLOSED THE CONNECTION',
 			'settings.cluster.errors.timeout' => 'THE NODE DID NOT ANSWER',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.errors.off' => 'CONNECT TO CLUSTER IS OFF',
 			'settings.spotting.title' => 'SPOTTING',
 			'settings.spotting.respotInterval' => 'AUTO RE-SPOT EVERY',
 			'settings.spotting.minutes' => ({required Object minutes}) => '${minutes} MIN',
 			'settings.spotting.autoRespotByDefault' => 'AUTO RE-SPOT BY DEFAULT',
 			'settings.spotting.autoRespotByDefaultOn' => 'ENABLE AUTO RE-SPOT AFTER ANY SPOT IS POSTED',
-			_ => null,
-		} ?? switch (path) {
 			'settings.spotting.autoRespotByDefaultOff' => 'REQUIRE USER ACTION TO ENABLE AUTO RE-SPOTTING',
 			'settings.spotting.pulseBeforeRespot' => 'PULSE BEFORE EACH AUTO RE-SPOT',
 			'settings.spotting.pulseBeforeRespotOn' => ({required Object seconds}) => 'THE SPOTTING CHIP PULSES BLUE FOR THE ${seconds} SECONDS BEFORE EACH RE-SPOT',
@@ -7974,14 +7986,14 @@ extension on TranslationsQro {
 			'settings.station.port' => 'PORT',
 			'settings.station.hostRequired' => 'AN ADDRESS IS REQUIRED',
 			'settings.station.portInvalid' => 'PORT MUST BE BETWEEN 1 AND 65535',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.listenPort' => 'LISTEN ON PORT',
 			'settings.station.listenPortDescription' => 'THE PORT THE APP SHARING THE GPS IS SET TO SEND TO.',
 			'settings.station.listeningOn' => ({required Object port}) => 'LISTENING ON PORT ${port}',
 			'settings.station.connect' => 'CONNECT',
 			'settings.station.disconnect' => 'DISCONNECT',
 			'settings.station.remove' => 'REMOVE',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.removeTitle' => ({required Object name}) => 'REMOVE ${name}?',
 			'settings.station.removeMessage' => 'THIS ONLY REMOVES IT FROM THE APP. THE EQUIPMENT\'S SETTINGS STAY AS THEY ARE.',
 			'settings.station.unknownType' => ({required Object typeKey}) => 'UNRECOGNIZED EQUIPMENT TYPE "${typeKey}"',
@@ -8488,14 +8500,14 @@ extension on TranslationsQro {
 			'settings.station.midi.shortcut' => ({required Object command}) => 'SHORTCUT ${command}',
 			'settings.station.midi.sectionRadioA' => 'RADIO A',
 			'settings.station.midi.sectionRadioB' => 'RADIO B',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.radioBNeedsSo2r' => 'RADIO B’S CONTROLS ACT ONLY WHILE SO2R IS ON.',
 			'settings.station.midi.sectionKeying' => 'MESSAGES',
 			'settings.station.midi.learn' => 'LEARN',
 			'settings.station.midi.learning' => 'MOVE A CONTROL…',
 			'settings.station.midi.clear' => 'CLEAR',
 			'settings.station.midi.unmapped' => '—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.needsButton' => 'NEEDS A BUTTON OR PAD — TRY ANOTHER',
 			'settings.station.midi.needsEncoder' => 'NEEDS A KNOB SENDING CC — TRY ANOTHER',
 			'settings.station.midi.needsFader' => 'NEEDS A KNOB OR SLIDER — TRY ANOTHER',
@@ -9002,14 +9014,14 @@ extension on TranslationsQro {
 			'sets.rename' => 'RENAME',
 			'sets.duplicate' => 'DUPLICATE',
 			'sets.duplicateName' => ({required Object name}) => '${name} COPY',
+			_ => null,
+		} ?? switch (path) {
 			'sets.duplicateFailed' => ({required Object name, required Object error}) => 'COULD NOT DUPLICATE ${name}: ${error}',
 			'sets.moveTo' => 'MOVE TO…',
 			'sets.moveTitle' => ({required Object name}) => 'MOVE ${name} TO',
 			'sets.topLevel' => 'TOP LEVEL',
 			'sets.export' => 'EXPORT…',
 			'sets.import' => 'IMPORT…',
-			_ => null,
-		} ?? switch (path) {
 			'sets.delete' => 'DELETE…',
 			'sets.deleteSet' => 'DELETE SET',
 			'sets.deleteConfirm' => ({required Object name}) => 'DELETE ${name}? THIS CANNOT BE UNDONE.',
@@ -9516,14 +9528,14 @@ extension on TranslationsQro {
 			'sharedOperations.refused.notAdmitted' => 'THIS DEVICE IS NOT TAKING PART IN THIS SHARED OPERATION RIGHT NOW, SO IT CANNOT CHANGE IT',
 			'sharedOperations.refused.noMaker' => 'SYNC MUST BE ON AND CONNECTED TO YOUR ACCOUNT TO LOG INTO THIS SHARED OPERATION',
 			'sharedOperations.refused.viewOnly' => 'YOU CAN VIEW THIS SHARED OPERATION, BUT NOT LOG INTO IT',
+			_ => null,
+		} ?? switch (path) {
 			'sharedOperations.refused.notOwnContact' => 'IN THIS SHARED OPERATION, YOU CAN CHANGE ONLY THE CONTACTS THIS DEVICE LOGGED',
 			'sharedOperations.refused.needsManage' => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN CHANGE THAT',
 			'sharedOperations.refused.needsOwner' => 'ONLY THE OWNER OF THIS SHARED OPERATION CAN CHANGE THAT',
 			'diagInfo.title' => 'DIAGNOSTIC INFORMATION',
 			'diagInfo.gathering' => 'GATHERING DIAGNOSTIC INFORMATION…',
 			'diagInfo.copy' => 'COPY',
-			_ => null,
-		} ?? switch (path) {
 			'diagInfo.copied' => 'COPIED DIAGNOSTIC INFORMATION TO THE CLIPBOARD',
 			'diagInfo.send' => 'SEND TO SERVER',
 			'diagInfo.sent' => 'SENT. THANK YOU!',

@@ -75,4 +75,16 @@ void main() {
     expect(find.text('$distStr away'), findsOneWidget);
     expect(find.textContaining(' to '), findsNothing);
   });
+
+  // A portable station's way of operating is a tag after the place, never the
+  // place: "to Portable" would name nowhere and push the country off.
+  testWidgets('tags a station away from home after the place it points to', (tester) async {
+    final services = await buildServices();
+    final km = distanceOnEarthKm(gridToLocation('EM12ax')!, gridToLocation('FN31pr')!);
+    final distStr = fmtDistance(km, miles: true);
+
+    await pumpPanel(tester, services, {'grid': 'EM12ax', 'entityName': 'Germany', 'awayIndicator': 'P'});
+
+    expect(find.text('$distStr to Germany (Portable)'), findsOneWidget);
+  });
 }

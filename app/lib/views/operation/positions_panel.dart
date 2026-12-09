@@ -172,6 +172,13 @@ class PositionBlockView extends StatelessWidget {
       showReverseBearing: showReverseBearing,
       ourEntityPrefix: ourEntityPrefix,
     );
+    final hasPlace = place != null && place.isNotEmpty;
+    final away = awayDescription(context, guess);
+    // How a station away from home is operating tags the place ("Joe in 350 km
+    // to England (Portable)"), or the name alone where there is no place
+    // ("Joe (Portable)") — never "Joe in Portable".
+    final placeText = hasPlace ? withAwayTag(context, place, guess)! : (name == null ? away : null);
+    final nameTag = !hasPlace && name != null && away != null ? context.t.callInfo.withAway(place: '', away: away) : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,13 +190,14 @@ class PositionBlockView extends StatelessWidget {
         const SizedBox(height: Space.xxs),
         Text(_vfoLine(draft.qso), style: theme.textTheme.bodyMedium),
         if (fields.isNotEmpty) Text.rich(TextSpan(children: _spaced(fields)), maxLines: 1, overflow: TextOverflow.ellipsis),
-        if (name != null || (place != null && place.isNotEmpty))
+        if (name != null || placeText != null)
           Text.rich(
             TextSpan(
               children: [
                 ?name,
-                if (name != null && place != null && place.isNotEmpty) TextSpan(text: t.nameIn, style: suggested),
-                if (place != null && place.isNotEmpty) TextSpan(text: place, style: suggested),
+                if (nameTag != null) TextSpan(text: nameTag, style: suggested),
+                if (name != null && hasPlace) TextSpan(text: t.nameIn, style: suggested),
+                if (placeText != null) TextSpan(text: placeText, style: suggested),
               ],
             ),
             maxLines: 2,

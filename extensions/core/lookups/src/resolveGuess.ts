@@ -35,7 +35,7 @@ export const STORED_GUESS_SOURCE = "stored-guess"
 /// registered, which is where the station is only when nothing says it is
 /// elsewhere. Its location is dropped, its name and the rest kept, when:
 ///
-///  - the call says the station is away — `/P`, `/M`, `/AM`, `/MM`, or a
+///  - the call says the station is away — `/P`, `/M`, `/MM`, `/AM`, `/PM`, or a
 ///    call-area digit (`locationScope: 'portable'` from the annotation);
 ///  - the call is prefixed (`EA3/KI2D`) and the source answered for the base
 ///    call: a profile filed under the full prefixed call is about that

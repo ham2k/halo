@@ -5,6 +5,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 
 import { annotateCallsign } from "./annotate.ts"
+import { resolveGuess } from "./resolveGuess.ts"
 
 test("annotateCallsign resolves a DXCC entity flag for a plain callsign", () => {
   // W1AW -> United States.
@@ -48,4 +49,45 @@ test("annotateCallsign reads a call-area digit as away from home, like /P", () =
   }
   assert.equal(annotateCallsign("KI2D").locationScope, "qth")
   assert.equal(annotateCallsign("EA3/KI2D").locationScope, "prefixed")
+})
+
+// lib-callsigns lists no PM among its known indicators, so a check of
+// `indicators` alone would read a parachute-mobile station as at home.
+test("annotateCallsign reads /PM as away from home, though lib-callsigns does not know it", () => {
+  assert.equal(annotateCallsign("KI2D/PM").locationScope, "portable")
+})
+
+// The call-info lines tag the station with how it is operating ("Portable",
+// "🚢 Maritime Mobile") from the settled guess, so the indicator has to
+// survive resolveGuess's merge — not just appear on the annotation entry.
+test("the settled guess names the indicator that puts the station away, in app-polo's precedence", () => {
+  const cases: Record<string, string> = {
+    "KI2D/P": "P",
+    "KI2D/M": "M",
+    "KI2D/MM": "MM",
+    "KI2D/AM": "AM",
+    "KI2D/PM": "PM",
+    "EA3/KI2D/P": "P",
+    "KI2D/QRP/P": "P",
+    "KI2D/MM/P": "P",
+  }
+  for (const [call, indicator] of Object.entries(cases)) {
+    const guess = resolveGuess(call, [annotateCallsign(call)], {}) as { awayIndicator?: string }
+    assert.equal(guess.awayIndicator, indicator, call)
+  }
+})
+
+// A park the station is in places it, but it is still portable there.
+test("a reference that places the station leaves its away indicator standing", () => {
+  const qso = { refs: [{ type: "pota", ref: "US-1234", grid: "FN31pr" }] }
+  const guess = resolveGuess("KI2D/P", [annotateCallsign("KI2D/P")], qso) as { awayIndicator?: string; grid?: string }
+  assert.equal(guess.grid, "FN31pr")
+  assert.equal(guess.awayIndicator, "P")
+})
+
+test("a station at home, or merely out of its call area, has no away indicator", () => {
+  for (const call of ["KI2D", "KI2D/4", "EA3/KI2D", "KI2D/QRP"]) {
+    const guess = resolveGuess(call, [annotateCallsign(call)], {}) as { awayIndicator?: string }
+    assert.equal(guess.awayIndicator, undefined, call)
+  }
 })

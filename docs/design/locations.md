@@ -42,13 +42,18 @@ still describe the station:
 - A source that answers about the **callsign** (`scope: 'general'`: QRZ,
   the Ham2K lookup, call history) knows where the license is registered.
   Its location is dropped, and its name kept, when the call is portable or
-  mobile (`/P`, `/M`, `/AM`, `/MM`) or carries a call-area digit (`/4`);
+  mobile (`/P`, `/M`, `/MM`, `/AM`, `/PM`) or carries a call-area digit (`/4`);
   when the call is prefixed (`EA3/KI2D`) and the source answered for the
   base call rather than the full one; and when one of the contact's
   references has a location — a point, or just the state it lies in
   (`Ref.state`) — whether the QSO ref carries it or a `scope: 'qso'` source
   (POTA, SOTA) answered with it. That reference then places the station,
-  state included.
+  state included. The guess names the indicator that put a portable or
+  mobile station away (`awayIndicator`: `P`, `M`, `MM`, `AM`, `PM`), and the
+  call-info lines say how it is operating AFTER the place, as app-polo tags
+  its call info — "~350 km to England (Portable)", or "🚢 Maritime Mobile"
+  alone where no place is known. Never in place of one: "350 km to Portable"
+  names nowhere.
 - A reference that covers more ground than one point can stand for — a
   trail, a park across several states — still drops the callsign's address,
   but places nothing: not its own point, and not its program's answer for

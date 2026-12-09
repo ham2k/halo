@@ -1923,6 +1923,24 @@ class Translations$callInfo$en {
 	/// en: '${distance} (${bearing}° / ${reverse}°) away'
 	String distanceBearingsAway({required Object distance, required Object bearing, required Object reverse}) => '${distance} (${bearing}° / ${reverse}°) away';
 
+	/// en: 'Portable'
+	String get awayPortable => 'Portable';
+
+	/// en: 'Mobile'
+	String get awayMobile => 'Mobile';
+
+	/// en: 'Maritime Mobile'
+	String get awayMaritimeMobile => 'Maritime Mobile';
+
+	/// en: 'Aeronautical Mobile'
+	String get awayAeronauticalMobile => 'Aeronautical Mobile';
+
+	/// en: 'Parachute Mobile'
+	String get awayParachuteMobile => 'Parachute Mobile';
+
+	/// en: '${place} (${away})'
+	String withAway({required Object place, required Object away}) => '${place} (${away})';
+
 	/// en: '1 QSO in this operation'
 	String get thisOpCountOne => '1 QSO in this operation';
 
@@ -14530,6 +14548,12 @@ extension on Translations {
 			'callInfo.distanceAway' => ({required Object distance}) => '${distance} away',
 			'callInfo.distanceBearingAway' => ({required Object distance, required Object bearing}) => '${distance} (${bearing}°) away',
 			'callInfo.distanceBearingsAway' => ({required Object distance, required Object bearing, required Object reverse}) => '${distance} (${bearing}° / ${reverse}°) away',
+			'callInfo.awayPortable' => 'Portable',
+			'callInfo.awayMobile' => 'Mobile',
+			'callInfo.awayMaritimeMobile' => 'Maritime Mobile',
+			'callInfo.awayAeronauticalMobile' => 'Aeronautical Mobile',
+			'callInfo.awayParachuteMobile' => 'Parachute Mobile',
+			'callInfo.withAway' => ({required Object place, required Object away}) => '${place} (${away})',
 			'callInfo.thisOpCountOne' => '1 QSO in this operation',
 			'callInfo.thisOpCountOther' => ({required Object count}) => '${count} QSOs in this operation',
 			'callInfo.otherOpsCountOne' => '1 QSO in other operations',
@@ -14696,14 +14720,14 @@ extension on Translations {
 			'settings.cluster.errors.loginFailed' => 'the node did not accept the login',
 			'settings.cluster.errors.disconnected' => 'the node closed the connection',
 			'settings.cluster.errors.timeout' => 'the node did not answer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.errors.off' => 'Connect to cluster is off',
 			'settings.spotting.title' => 'Spotting',
 			'settings.spotting.respotInterval' => 'Auto re-spot every',
 			'settings.spotting.minutes' => ({required Object minutes}) => '${minutes} min',
 			'settings.spotting.autoRespotByDefault' => 'Auto re-spot by default',
 			'settings.spotting.autoRespotByDefaultOn' => 'Enable auto re-spot after any spot is posted',
-			_ => null,
-		} ?? switch (path) {
 			'settings.spotting.autoRespotByDefaultOff' => 'Require user action to enable auto re-spotting',
 			'settings.spotting.pulseBeforeRespot' => 'Pulse before each auto re-spot',
 			'settings.spotting.pulseBeforeRespotOn' => ({required Object seconds}) => 'The Spotting chip pulses blue for the ${seconds} seconds before each re-spot',
@@ -15210,14 +15234,14 @@ extension on Translations {
 			'settings.station.port' => 'Port',
 			'settings.station.hostRequired' => 'An address is required',
 			'settings.station.portInvalid' => 'Port must be between 1 and 65535',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.listenPort' => 'Listen on Port',
 			'settings.station.listenPortDescription' => 'The port the app sharing the GPS is set to send to.',
 			'settings.station.listeningOn' => ({required Object port}) => 'Listening on port ${port}',
 			'settings.station.connect' => 'Connect',
 			'settings.station.disconnect' => 'Disconnect',
 			'settings.station.remove' => 'Remove',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.removeTitle' => ({required Object name}) => 'Remove ${name}?',
 			'settings.station.removeMessage' => 'This only removes it from the app. The equipment\'s settings stay as they are.',
 			'settings.station.unknownType' => ({required Object typeKey}) => 'Unrecognized equipment type "${typeKey}"',
@@ -15724,14 +15748,14 @@ extension on Translations {
 			'settings.station.midi.shortcut' => ({required Object command}) => 'shortcut ${command}',
 			'settings.station.midi.sectionRadioA' => 'Radio A',
 			'settings.station.midi.sectionRadioB' => 'Radio B',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.midi.radioBNeedsSo2r' => 'Radio B’s controls act only while SO2R is on.',
 			'settings.station.midi.sectionKeying' => 'Messages',
 			'settings.station.midi.learn' => 'Learn',
 			'settings.station.midi.learning' => 'Move a control…',
 			'settings.station.midi.clear' => 'Clear',
 			'settings.station.midi.unmapped' => '—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.needsButton' => 'Needs a button or pad — try another',
 			'settings.station.midi.needsEncoder' => 'Needs a knob sending CC — try another',
 			'settings.station.midi.needsFader' => 'Needs a knob or slider — try another',
@@ -16238,14 +16262,14 @@ extension on Translations {
 			'sets.rename' => 'Rename',
 			'sets.duplicate' => 'Duplicate',
 			'sets.duplicateName' => ({required Object name}) => '${name} copy',
+			_ => null,
+		} ?? switch (path) {
 			'sets.duplicateFailed' => ({required Object name, required Object error}) => 'Could not duplicate ${name}: ${error}',
 			'sets.moveTo' => 'Move to…',
 			'sets.moveTitle' => ({required Object name}) => 'Move ${name} to',
 			'sets.topLevel' => 'Top level',
 			'sets.export' => 'Export…',
 			'sets.import' => 'Import…',
-			_ => null,
-		} ?? switch (path) {
 			'sets.delete' => 'Delete…',
 			'sets.deleteSet' => 'Delete Set',
 			'sets.deleteConfirm' => ({required Object name}) => 'Delete ${name}? This cannot be undone.',
@@ -16752,14 +16776,14 @@ extension on Translations {
 			'sharedOperations.refused.notAdmitted' => 'This device is not taking part in this shared operation right now, so it cannot change it',
 			'sharedOperations.refused.noMaker' => 'Sync must be on and connected to your account to log into this shared operation',
 			'sharedOperations.refused.viewOnly' => 'You can view this shared operation, but not log into it',
+			_ => null,
+		} ?? switch (path) {
 			'sharedOperations.refused.notOwnContact' => 'In this shared operation, you can change only the contacts this device logged',
 			'sharedOperations.refused.needsManage' => 'Only the owner or a manager of this shared operation can change that',
 			'sharedOperations.refused.needsOwner' => 'Only the owner of this shared operation can change that',
 			'diagInfo.title' => 'Diagnostic Information',
 			'diagInfo.gathering' => 'Gathering diagnostic information…',
 			'diagInfo.copy' => 'Copy',
-			_ => null,
-		} ?? switch (path) {
 			'diagInfo.copied' => 'Copied diagnostic information to the clipboard',
 			'diagInfo.send' => 'Send to server',
 			'diagInfo.sent' => 'Sent. Thank you!',

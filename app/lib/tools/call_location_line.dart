@@ -18,10 +18,40 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'distance_format.dart';
 
+/// How [guess]'s station is operating away from home — "Portable",
+/// "🚢 Maritime Mobile" — from the lookup's `awayIndicator`, with app-polo's
+/// call-info emoji for the three that have one. Null for a station at home.
+String? awayDescription(BuildContext context, Map<String, dynamic>? guess) {
+  final t = context.t.callInfo;
+  return switch (asQsonString(guess?['awayIndicator'])) {
+    'P' => t.awayPortable,
+    'M' => t.awayMobile,
+    'MM' => '🚢 ${t.awayMaritimeMobile}',
+    'AM' => '✈️ ${t.awayAeronauticalMobile}',
+    'PM' => '🪂 ${t.awayParachuteMobile}',
+    _ => null,
+  };
+}
+
+/// [line] tagged with how the station is operating — "~350 km to England
+/// (Portable)" — or the description alone where [line] says nothing. A tag
+/// after the place, never the place itself: "350 km to Portable" names
+/// nowhere.
+String? withAwayTag(BuildContext context, String? line, Map<String, dynamic>? guess) {
+  final away = awayDescription(context, guess);
+  if (away == null) return line;
+  if (line == null || line.isEmpty) return away;
+  return context.t.callInfo.withAway(place: line, away: away);
+}
+
 /// The location string for [guess] — distance (and bearing, if the setting is
-/// on) to the contact, then a location label. Country is shown only for DX
-/// contacts, never our own entity. A distance from a centroid (not a real
-/// grid) is shown approximate ("~") and rounded. Null when nothing is known.
+/// on) to the contact, then a location label. The label is the location, or
+/// the state where no location was given; country is shown only for DX
+/// contacts, never our own entity. Untagged: a caller adds [withAwayTag]
+/// where it shows the line on its own, and words it differently where the
+/// line follows a name ("Joe in …", which must never end up "Joe in
+/// Portable"). A distance from a centroid (not a real grid) is shown
+/// approximate ("~") and rounded. Null when nothing is known.
 String? callLocationLine(
   BuildContext context,
   Map<String, dynamic> guess, {
@@ -60,7 +90,7 @@ String? callLocationLine(
     }
   }
 
-  final location = asQsonString(guess['location'])?.trim();
+  final location = [guess['location'], guess['state']].map((v) => asQsonString(v)?.trim()).nonNulls.where((s) => s.isNotEmpty).firstOrNull;
   final country = asQsonString(guess['country'])?.trim();
   // Location + country (country for DX only, never our own entity), joined
   // with an en dash rather than a bullet.

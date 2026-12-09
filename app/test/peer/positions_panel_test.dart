@@ -194,5 +194,32 @@ void main() {
       );
       expect(colorOf(tester, 'Wurstboro, NY'), isNotNull);
     });
+
+    // A US /P with no park has no place: no distance (a large entity's
+    // centroid is skipped) and no country (our own). Joining the tag with
+    // " in " would read "John in Portable".
+    testWidgets('a station away from home with no place is tagged, not placed', (tester) async {
+      await pump(
+        tester,
+        blockOf(
+          their: const {
+            'guess': {'name': 'John', 'awayIndicator': 'P', 'entityPrefix': 'K'},
+          },
+        ),
+      );
+      expect(runs(tester).map((run) => run.$1).join(), 'John (Portable)');
+    });
+
+    testWidgets('a station away from home with a place has it tagged after the place', (tester) async {
+      await pump(
+        tester,
+        blockOf(
+          their: const {
+            'guess': {'name': 'John', 'location': 'Harriman State Park', 'awayIndicator': 'P'},
+          },
+        ),
+      );
+      expect(colorOf(tester, 'Harriman State Park (Portable)'), isNotNull);
+    });
   });
 }

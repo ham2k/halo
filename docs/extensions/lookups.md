@@ -125,11 +125,14 @@ sees of your answer.
 **Where the station is.** A result about the callsign (`scope` other than
 `qso`) keeps its name and the rest, but its **location is dropped when the
 station is away from its registered address**: a portable or mobile call
-(`/P`, `/M`, `/AM`, `/MM`) or a call-area digit (`/4`); a prefixed call
+(`/P`, `/M`, `/MM`, `/AM`, `/PM`) or a call-area digit (`/4`); a prefixed call
 (`EA3/KI2D`) when the result answers for the base call rather than the full
 one; or a reference on the QSO that has a location. A `scope: 'qso'` result
 that carries a location places the station and sets the callsign results'
 locations aside; one whose reference is no longer on the QSO takes no part.
+The app says how a station away from home is operating ("Portable",
+"🚢 Maritime Mobile") beside whatever place your result gives, so a result's
+`location` names a place, never a way of operating.
 A reference inside exactly one state names it (`Ref.state`) and places the
 station there; a `largeArea` reference places nothing. Only entries that name
 a reference count; a contest exchange carried on `refs` does not. What the

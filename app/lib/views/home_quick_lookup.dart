@@ -12,6 +12,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import '../services/command_actions.dart';
 import '../services/halo_services.dart';
 import '../services/link_opener.dart';
+import '../tools/call_location_line.dart';
 import '../tools/worked_before_label.dart';
 import 'command_engine.dart';
 import 'operation/call_info_panel.dart';
@@ -311,7 +312,7 @@ class _HomeQuickLookupState extends State<HomeQuickLookup> with WidgetsBindingOb
                         onTap: () => _openCallInfo(callInfo),
                         child: CallInfoSummary(
                           data: callInfo!,
-                          locationLine: _engine.lookupLocationLine,
+                          locationLine: withAwayTag(context, _engine.lookupLocationLine, callInfo.guess),
                           workedBeforeLabel: (times) => workedBeforeLabel(context, times),
                           foregroundColor: HaloTokens.fromTheme(theme)['header.text'],
                           iconColor: HaloTokens.fromTheme(theme)['header.text'],

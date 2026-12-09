@@ -16,11 +16,11 @@
 import { annotateCallAgainstCountryFile, flagForDxccCode, regionAndCountryForDxccCode } from "../../../sdk/src/dxcc.ts"
 import type { CallInfo, CallInfoLookup } from "@ham2k/extension-sdk"
 
-// Well-known postindicators that denote a temporary/traveling location —
-// exact vocabulary confirmed from lib-callsigns' `KNOWN_INDICATORS` list
-// (parseCallsign.ts): 'P' (portable), 'M' (mobile), 'AM' (maritime mobile
-// alternate), 'MM' (maritime mobile).
-const PORTABLE_INDICATORS = new Set(["P", "M", "AM", "MM"])
+// Postindicators that put the station away from home, in app-polo's order of
+// precedence for its call-info tags. Read from `postindicators`, not
+// `indicators`: lib-callsigns' `KNOWN_INDICATORS` has no `PM`, so a `/PM` call
+// reaches `postindicators` only.
+const AWAY_INDICATORS = ["P", "M", "MM", "AM", "PM"]
 
 // A bare call-area digit (`KI2D/4`) moves the station out of the call area
 // its registered address is in — away from home exactly as `/P` is. The
@@ -39,13 +39,19 @@ const CALL_AREA_INDICATOR = /^\d$/
 // lib-dxcc-data's entity table into Dart. Widening only these fields,
 // rather than casting the whole return value to `CallInfoLookup`, keeps
 // every other field still checked against its real declared type.
-type CallInfoLookupWithFlag = CallInfoLookup & { flag?: string; ituRegion?: number; countryCode?: string }
+//
+// `awayIndicator` is the postindicator that puts the station away from home
+// ("P", "MM"…), for the call-info lines to say how it is operating — a code,
+// not wording, so a guess synced to a device in another language reads in
+// that device's language.
+type CallInfoLookupWithFlag = CallInfoLookup & { flag?: string; ituRegion?: number; countryCode?: string; awayIndicator?: string }
 
 export function annotateCallsign(call: string): CallInfoLookupWithFlag {
   const annotated = annotateCallAgainstCountryFile(call) as CallInfo
 
   let locationScope: CallInfo["locationScope"] = "qth"
-  if (annotated.indicators?.some((i) => PORTABLE_INDICATORS.has(i)) || annotated.postindicators?.some((i) => CALL_AREA_INDICATOR.test(i))) {
+  const awayIndicator = AWAY_INDICATORS.find((indicator) => annotated.postindicators?.includes(indicator))
+  if (awayIndicator !== undefined || annotated.postindicators?.some((i) => CALL_AREA_INDICATOR.test(i))) {
     locationScope = "portable"
   } else if (annotated.preindicator || annotated.prefixOverride) {
     locationScope = "prefixed"
@@ -57,6 +63,7 @@ export function annotateCallsign(call: string): CallInfoLookupWithFlag {
     scope: "general",
     call,
     locationScope,
+    awayIndicator,
     flag: flagForDxccCode(annotated.dxccCode),
     ...regionAndCountryForDxccCode(annotated.dxccCode),
     // The country-file entity's centroid isn't real QTH data — suppressing
