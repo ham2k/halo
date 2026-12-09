@@ -30,18 +30,24 @@ another platform, or a directory holding several installs for this one.
 
 ## The engine
 
-The C library HaLo builds carries one patch to mln-rs: a `globe-shading`
-root property, outside the style spec, for a light fixed to the screen over
-the globe, a highlight, a shadow and a glow, drawn under the symbol layers
-(Metal only). The native map sends it with every style, so it needs an
-engine with the patch: one without it rejects the property.
+The C library HaLo builds carries two patches to mln-rs:
+
+- A `globe-shading` root property, outside the style spec, for a light fixed
+  to the screen over the globe, a highlight, a shadow and a glow, drawn under
+  the symbol layers (Metal only). The native map sends it with every style,
+  so it needs an engine with the patch: one without it rejects the property.
+- Number formatting on Apple platforms with ICU4X rather than the system
+  ICU. App Store Connect refuses an iOS app whose binary imports
+  `libicucore`'s functions (ITMS-90338), which upstream's `number-format`
+  expression calls there.
 
 The fork's `halo` branch is upstream at the commit this binding comes from,
-plus the patch as `patches/mln-rs/0002-globe-shading.patch`, which upstream's
-`mise deps` applies with its own. Its *Ham2K engine release* workflow, run by
-hand with a new `halo-*` tag, builds macos-arm64, macos-x64, ios-arm64,
-ios-simulator-arm64, android-arm64, android-x64, linux-gnu-x64 and
-windows-x64 and publishes them with their index,
+plus the patches as `patches/mln-rs/0002-globe-shading.patch` and
+`0003-apple-number-format-icu4x.patch`, which upstream's `mise deps` applies
+with its own. Its *Ham2K engine release* workflow, run by hand with a new
+`halo-*` tag, builds macos-arm64, macos-x64, ios-arm64, ios-simulator-arm64,
+android-arm64, android-x64, linux-gnu-x64 and windows-x64, refuses an Apple
+build whose dylibs link `libicucore`, and publishes the builds with their index,
 `maplibre-native-c-artifacts.json`. That index is `hook/native_release.json`
 here, as downloaded: to move to a new engine, run the workflow, then replace
 the file with the new release's index. The app keeps the webview map on a
