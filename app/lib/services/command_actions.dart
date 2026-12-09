@@ -3,7 +3,7 @@
 //
 // Runs one command action and makes sure its answer reaches someone: the bar
 // that asked, or failing that the status bar. The actions that need the UI —
-// two that confirm in a dialog, DEVLATENCY's dialog, GO's navigation, and UPDATE's app and
+// two that confirm in a dialog, DEVLATENCY's and DIAGINFO's dialogs, GO's navigation, and UPDATE's app and
 // extension checks, which open a store page or a dialog — are intercepted here,
 // with UPDATE's data files kept beside those two;
 // the rest go through HaLoServices.handleCommandAction.
@@ -18,6 +18,7 @@ import '../config/experiments.dart';
 import '../config/navigation.dart';
 import '../settings/cluster_console.dart';
 import '../views/app_shell/home_rail_state.dart';
+import '../views/diag_info_dialog.dart' show showDiagInfoDialog;
 import '../views/loop_latency_dialog.dart' show showLoopLatencyDialog;
 import '../views/operation_dialogs.dart';
 import '../views/review_set_request.dart';
@@ -57,10 +58,10 @@ import 'halo_services.dart';
 ///
 /// [context] is only needed for the actions that open a dialog, which
 /// [HaLoServices.handleCommandAction] runs without: `devLatency`
-/// (DEVLATENCY), and `purgeTests` (PURGETESTS) and `syncAll` (SYNCALL),
-/// which ask for confirmation before doing anything irreversible. Every real
-/// call site (home, ⌘K, the logging panel) has a BuildContext to pass;
-/// omitting it only degrades those three commands.
+/// (DEVLATENCY) and `diagInfo` (DIAGINFO), and `purgeTests` (PURGETESTS) and
+/// `syncAll` (SYNCALL), which ask for confirmation before doing anything
+/// irreversible. Every real call site (home, ⌘K, the logging panel) has a
+/// BuildContext to pass; omitting it only degrades those four commands.
 Future<bool> runCommandAction(HaLoServices services, String action, [Map<String, dynamic>? params, BuildContext? context]) async {
   // A statement switch rather than an expression: only one arm runs, but the
   // analyzer reads an expression's arms in sequence and sees the second
@@ -88,6 +89,8 @@ Future<bool> runCommandAction(HaLoServices services, String action, [Map<String,
       outcome = null;
     case 'devLatency':
       outcome = _runDevLatency(services, context);
+    case 'diagInfo':
+      outcome = _runDiagInfo(services, context);
     case 'devReview':
       outcome = await _runDevReview(services, asQsonNum(params?['count'])?.toInt() ?? 5);
     default:
@@ -117,6 +120,14 @@ CommandActionOutcome? _runDevLatency(HaLoServices services, BuildContext? contex
   if (!services.settings.developerMode) return (text: 'DEVLATENCY needs developer mode', failed: true);
   if (context == null || !context.mounted) return (text: 'DEVLATENCY needs the app open', failed: true);
   unawaited(showLoopLatencyDialog(context, cat: services.cat, settings: services.settings));
+  return null;
+}
+
+/// DIAGINFO: opens the diagnostic report, to copy or send to Ham2K.
+CommandActionOutcome? _runDiagInfo(HaLoServices services, BuildContext? context) {
+  services.track('command_executed', {'command': 'diagInfo'});
+  if (context == null || !context.mounted) return (text: 'DIAGINFO needs the app open', failed: true);
+  unawaited(showDiagInfoDialog(context, services));
   return null;
 }
 

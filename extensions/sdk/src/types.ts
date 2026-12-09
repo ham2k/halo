@@ -2636,6 +2636,10 @@ export interface CommandAction {
   /// a radio and times how long it takes to come back over the air on the
   /// radios heard in HaLo. Developer mode is re-checked app-side.
   devLatency?: Record<string, never>
+  /// Opens the diagnostic report (DIAGINFO): what is running, on what, with
+  /// which extensions, for the operator to copy or send to Ham2K. The app
+  /// builds the report.
+  diagInfo?: Record<string, never>
   /// Shows or hides the maps' zoom and viewport-size box (DEVMAPINFO). The
   /// app owns the setting and reports which way it went.
   devMapInfo?: Record<string, never>

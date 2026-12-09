@@ -1,0 +1,7 @@
+{
+  "key": "diag-commands",
+  "name": "Diagnostics Commands",
+  "version": "0.0.1",
+  "description": "DIAGINFO — shows what is running, on what, with which extensions, to copy or send to Ham2K",
+  "hooks": ["command"]
+}

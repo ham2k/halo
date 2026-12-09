@@ -17,9 +17,9 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
 
   /// The actions that write a setting, which need `requiresSettingsWrite`;
   /// the ones that drive the radio, which need `requiresRadioWrite`; and the
-  /// developer's, the app's own upkeep (UPDATE) and JOIN, which sends the
-  /// operator's call to whoever holds a code, which run only for the app's
-  /// own extensions. An action not listed here is one any command may
+  /// developer's, the app's own upkeep (UPDATE), DIAGINFO's report, and
+  /// JOIN, which sends the operator's call to whoever holds a code, which run
+  /// only for the app's own extensions. An action not listed here is one any command may
   /// carry; list it here when it writes a setting, drives the radio, or
   /// belongs to the developer or the app.
   static const _settingsActions = {'updateSetting', 'updateSettings', 'toggleExperiment', 'setEnterSends', 'setOpStyle', 'setKeyerSpeed', 'showKeyer'};
@@ -48,6 +48,7 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
     'devMapInfo',
     'devIdle',
     'devReview',
+    'diagInfo',
   };
 
   /// [interpretation] as the app runs it: stamped with the extension the

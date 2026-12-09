@@ -87,6 +87,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$templateEditor$en templateEditor = Translations$templateEditor$en.internal(_root);
 	late final Translations$fileOpen$en fileOpen = Translations$fileOpen$en.internal(_root);
 	late final Translations$sharedOperations$en sharedOperations = Translations$sharedOperations$en.internal(_root);
+	late final Translations$diagInfo$en diagInfo = Translations$diagInfo$en.internal(_root);
 }
 
 // Path: common
@@ -3915,6 +3916,45 @@ class Translations$sharedOperations$en {
 	String get noAnswer => 'The device nearby with that join code didn\'t respond. Try again';
 
 	late final Translations$sharedOperations$refused$en refused = Translations$sharedOperations$refused$en.internal(_root);
+}
+
+// Path: diagInfo
+class Translations$diagInfo$en {
+	Translations$diagInfo$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Diagnostic Information'
+	String get title => 'Diagnostic Information';
+
+	/// en: 'Gathering diagnostic information…'
+	String get gathering => 'Gathering diagnostic information…';
+
+	/// en: 'Copy'
+	String get copy => 'Copy';
+
+	/// en: 'Copied diagnostic information to the clipboard'
+	String get copied => 'Copied diagnostic information to the clipboard';
+
+	/// en: 'Send to server'
+	String get send => 'Send to server';
+
+	/// en: 'Sent. Thank you!'
+	String get sent => 'Sent. Thank you!';
+
+	/// en: 'This build can’t send reports. Copy the text and send it to us instead'
+	String get notSent => 'This build can’t send reports. Copy the text and send it to us instead';
+
+	/// en: 'Couldn’t send it. Copy the text and send it to us instead'
+	String get sendFailed => 'Couldn’t send it. Copy the text and send it to us instead';
+
+	/// en: 'You’re offline. Copy the text and send it to us instead'
+	String get offline => 'You’re offline. Copy the text and send it to us instead';
+
+	/// en: 'Couldn’t copy. Select the text and copy it instead'
+	String get copyFailed => 'Couldn’t copy. Select the text and copy it instead';
 }
 
 // Path: common.list
@@ -16715,6 +16755,18 @@ extension on Translations {
 			'sharedOperations.refused.notOwnContact' => 'In this shared operation, you can change only the contacts this device logged',
 			'sharedOperations.refused.needsManage' => 'Only the owner or a manager of this shared operation can change that',
 			'sharedOperations.refused.needsOwner' => 'Only the owner of this shared operation can change that',
+			'diagInfo.title' => 'Diagnostic Information',
+			'diagInfo.gathering' => 'Gathering diagnostic information…',
+			'diagInfo.copy' => 'Copy',
+			_ => null,
+		} ?? switch (path) {
+			'diagInfo.copied' => 'Copied diagnostic information to the clipboard',
+			'diagInfo.send' => 'Send to server',
+			'diagInfo.sent' => 'Sent. Thank you!',
+			'diagInfo.notSent' => 'This build can’t send reports. Copy the text and send it to us instead',
+			'diagInfo.sendFailed' => 'Couldn’t send it. Copy the text and send it to us instead',
+			'diagInfo.offline' => 'You’re offline. Copy the text and send it to us instead',
+			'diagInfo.copyFailed' => 'Couldn’t copy. Select the text and copy it instead',
 			_ => null,
 		};
 	}

@@ -897,6 +897,8 @@ Future<void> dispatchCommandActions(
       await runAction('devLogCat', null);
     } else if (map['devLatency'] is Map) {
       await runAction('devLatency', null);
+    } else if (map['diagInfo'] is Map) {
+      await runAction('diagInfo', null);
     } else if (map['devMapInfo'] is Map) {
       await runAction('devMapInfo', null);
     } else if (map['devIdle'] is Map) {

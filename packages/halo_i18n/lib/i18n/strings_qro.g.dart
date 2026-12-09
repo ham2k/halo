@@ -85,6 +85,7 @@ class TranslationsQro extends Translations with BaseTranslations<AppLocale, Tran
 	@override late final _Translations$templateEditor$qro templateEditor = _Translations$templateEditor$qro._(_root);
 	@override late final _Translations$fileOpen$qro fileOpen = _Translations$fileOpen$qro._(_root);
 	@override late final _Translations$sharedOperations$qro sharedOperations = _Translations$sharedOperations$qro._(_root);
+	@override late final _Translations$diagInfo$qro diagInfo = _Translations$diagInfo$qro._(_root);
 }
 
 // Path: common
@@ -1744,6 +1745,25 @@ class _Translations$sharedOperations$qro extends Translations$sharedOperations$e
 	@override String get declined => 'YOUR REQUEST TO JOIN A SHARED OPERATION WAS DECLINED';
 	@override String get noAnswer => 'THE DEVICE NEARBY WITH THAT JOIN CODE DIDN\'T RESPOND. TRY AGAIN';
 	@override late final _Translations$sharedOperations$refused$qro refused = _Translations$sharedOperations$refused$qro._(_root);
+}
+
+// Path: diagInfo
+class _Translations$diagInfo$qro extends Translations$diagInfo$en {
+	_Translations$diagInfo$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'DIAGNOSTIC INFORMATION';
+	@override String get gathering => 'GATHERING DIAGNOSTIC INFORMATION…';
+	@override String get copy => 'COPY';
+	@override String get copied => 'COPIED DIAGNOSTIC INFORMATION TO THE CLIPBOARD';
+	@override String get send => 'SEND TO SERVER';
+	@override String get sent => 'SENT. THANK YOU!';
+	@override String get notSent => 'THIS BUILD CAN’T SEND REPORTS. COPY THE TEXT AND SEND IT TO US INSTEAD';
+	@override String get sendFailed => 'COULDN’T SEND IT. COPY THE TEXT AND SEND IT TO US INSTEAD';
+	@override String get offline => 'YOU’RE OFFLINE. COPY THE TEXT AND SEND IT TO US INSTEAD';
+	@override String get copyFailed => 'COULDN’T COPY. SELECT THE TEXT AND COPY IT INSTEAD';
 }
 
 // Path: common.list
@@ -9499,6 +9519,18 @@ extension on TranslationsQro {
 			'sharedOperations.refused.notOwnContact' => 'IN THIS SHARED OPERATION, YOU CAN CHANGE ONLY THE CONTACTS THIS DEVICE LOGGED',
 			'sharedOperations.refused.needsManage' => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN CHANGE THAT',
 			'sharedOperations.refused.needsOwner' => 'ONLY THE OWNER OF THIS SHARED OPERATION CAN CHANGE THAT',
+			'diagInfo.title' => 'DIAGNOSTIC INFORMATION',
+			'diagInfo.gathering' => 'GATHERING DIAGNOSTIC INFORMATION…',
+			'diagInfo.copy' => 'COPY',
+			_ => null,
+		} ?? switch (path) {
+			'diagInfo.copied' => 'COPIED DIAGNOSTIC INFORMATION TO THE CLIPBOARD',
+			'diagInfo.send' => 'SEND TO SERVER',
+			'diagInfo.sent' => 'SENT. THANK YOU!',
+			'diagInfo.notSent' => 'THIS BUILD CAN’T SEND REPORTS. COPY THE TEXT AND SEND IT TO US INSTEAD',
+			'diagInfo.sendFailed' => 'COULDN’T SEND IT. COPY THE TEXT AND SEND IT TO US INSTEAD',
+			'diagInfo.offline' => 'YOU’RE OFFLINE. COPY THE TEXT AND SEND IT TO US INSTEAD',
+			'diagInfo.copyFailed' => 'COULDN’T COPY. SELECT THE TEXT AND COPY IT INSTEAD',
 			_ => null,
 		};
 	}

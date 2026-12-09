@@ -4263,5 +4263,17 @@
       "needsManage": "Only the owner or a manager of this shared operation can change that",
       "needsOwner": "Only the owner of this shared operation can change that"
     }
+  },
+  "diagInfo": {
+    "title": "Diagnostic Information",
+    "gathering": "Gathering diagnostic information…",
+    "copy": "Copy",
+    "copied": "Copied diagnostic information to the clipboard",
+    "send": "Send to server",
+    "sent": "Sent. Thank you!",
+    "notSent": "This build can’t send reports. Copy the text and send it to us instead",
+    "sendFailed": "Couldn’t send it. Copy the text and send it to us instead",
+    "offline": "You’re offline. Copy the text and send it to us instead",
+    "copyFailed": "Couldn’t copy. Select the text and copy it instead"
   }
 }

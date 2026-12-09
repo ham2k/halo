@@ -85,6 +85,7 @@ class TranslationsQrp extends Translations with BaseTranslations<AppLocale, Tran
 	@override late final _Translations$templateEditor$qrp templateEditor = _Translations$templateEditor$qrp._(_root);
 	@override late final _Translations$fileOpen$qrp fileOpen = _Translations$fileOpen$qrp._(_root);
 	@override late final _Translations$sharedOperations$qrp sharedOperations = _Translations$sharedOperations$qrp._(_root);
+	@override late final _Translations$diagInfo$qrp diagInfo = _Translations$diagInfo$qrp._(_root);
 }
 
 // Path: common
@@ -1744,6 +1745,25 @@ class _Translations$sharedOperations$qrp extends Translations$sharedOperations$e
 	@override String get declined => 'your request to join a shared operation was declined';
 	@override String get noAnswer => 'the device nearby with that join code didn\'t respond. try again';
 	@override late final _Translations$sharedOperations$refused$qrp refused = _Translations$sharedOperations$refused$qrp._(_root);
+}
+
+// Path: diagInfo
+class _Translations$diagInfo$qrp extends Translations$diagInfo$en {
+	_Translations$diagInfo$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'diagnostic information';
+	@override String get gathering => 'gathering diagnostic information…';
+	@override String get copy => 'copy';
+	@override String get copied => 'copied diagnostic information to the clipboard';
+	@override String get send => 'send to server';
+	@override String get sent => 'sent. thank you!';
+	@override String get notSent => 'this build can’t send reports. copy the text and send it to us instead';
+	@override String get sendFailed => 'couldn’t send it. copy the text and send it to us instead';
+	@override String get offline => 'you’re offline. copy the text and send it to us instead';
+	@override String get copyFailed => 'couldn’t copy. select the text and copy it instead';
 }
 
 // Path: common.list
@@ -9499,6 +9519,18 @@ extension on TranslationsQrp {
 			'sharedOperations.refused.notOwnContact' => 'in this shared operation, you can change only the contacts this device logged',
 			'sharedOperations.refused.needsManage' => 'only the owner or a manager of this shared operation can change that',
 			'sharedOperations.refused.needsOwner' => 'only the owner of this shared operation can change that',
+			'diagInfo.title' => 'diagnostic information',
+			'diagInfo.gathering' => 'gathering diagnostic information…',
+			'diagInfo.copy' => 'copy',
+			_ => null,
+		} ?? switch (path) {
+			'diagInfo.copied' => 'copied diagnostic information to the clipboard',
+			'diagInfo.send' => 'send to server',
+			'diagInfo.sent' => 'sent. thank you!',
+			'diagInfo.notSent' => 'this build can’t send reports. copy the text and send it to us instead',
+			'diagInfo.sendFailed' => 'couldn’t send it. copy the text and send it to us instead',
+			'diagInfo.offline' => 'you’re offline. copy the text and send it to us instead',
+			'diagInfo.copyFailed' => 'couldn’t copy. select the text and copy it instead',
 			_ => null,
 		};
 	}

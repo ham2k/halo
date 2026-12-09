@@ -85,6 +85,7 @@ class TranslationsCw extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$templateEditor$cw templateEditor = _Translations$templateEditor$cw._(_root);
 	@override late final _Translations$fileOpen$cw fileOpen = _Translations$fileOpen$cw._(_root);
 	@override late final _Translations$sharedOperations$cw sharedOperations = _Translations$sharedOperations$cw._(_root);
+	@override late final _Translations$diagInfo$cw diagInfo = _Translations$diagInfo$cw._(_root);
 }
 
 // Path: common
@@ -1744,6 +1745,25 @@ class _Translations$sharedOperations$cw extends Translations$sharedOperations$en
 	@override String get declined => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··';
 	@override String get noAnswer => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·';
 	@override late final _Translations$sharedOperations$refused$cw refused = _Translations$sharedOperations$refused$cw._(_root);
+}
+
+// Path: diagInfo
+class _Translations$diagInfo$cw extends Translations$diagInfo$en {
+	_Translations$diagInfo$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '—·· ·· ·— ——· —· ——— ··· — ·· —·—· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —·';
+	@override String get gathering => '——· ·— — ···· · ·—· ·· —· ——· / —·· ·· ·— ——· —· ——— ··· — ·· —·—· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —· …';
+	@override String get copy => '—·—· ——— ·——· —·——';
+	@override String get copied => '—·—· ——— ·——· ·· · —·· / —·· ·· ·— ——· —· ——— ··· — ·· —·—· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —· / — ——— / — ···· · / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —··';
+	@override String get send => '··· · —· —·· / — ——— / ··· · ·—· ···— · ·—·';
+	@override String get sent => '··· · —· — ·—·—·— / — ···· ·— —· —·— / —·—— ——— ··— —·—·——';
+	@override String get notSent => '— ···· ·· ··· / —··· ··— ·· ·—·· —·· / —·—· ·— —· ’ — / ··· · —· —·· / ·—· · ·——· ——— ·—· — ··· ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··';
+	@override String get sendFailed => '—·—· ——— ··— ·—·· —·· —· ’ — / ··· · —· —·· / ·· — ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··';
+	@override String get offline => '—·—— ——— ··— ’ ·—· · / ——— ··—· ··—· ·—·· ·· —· · ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··';
+	@override String get copyFailed => '—·—· ——— ··— ·—·· —·· —· ’ — / —·—· ——— ·——· —·—— ·—·—·— / ··· · ·—·· · —·—· — / — ···· · / — · —··— — / ·— —· —·· / —·—· ——— ·——· —·—— / ·· — / ·· —· ··· — · ·— —··';
 }
 
 // Path: common.list
@@ -9499,6 +9519,18 @@ extension on TranslationsCw {
 			'sharedOperations.refused.notOwnContact' => '·· —· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ——··—— / —·—— ——— ··— / —·—· ·— —· / —·—· ···· ·— —· ——· · / ——— —· ·—·· —·—— / — ···· · / —·—· ——— —· — ·— —·—· — ··· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ·—·· ——— ——· ——· · —··',
 			'sharedOperations.refused.needsManage' => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / —·—· ···· ·— —· ——· · / — ···· ·— —',
 			'sharedOperations.refused.needsOwner' => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / —·—· ···· ·— —· ——· · / — ···· ·— —',
+			'diagInfo.title' => '—·· ·· ·— ——· —· ——— ··· — ·· —·—· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —·',
+			'diagInfo.gathering' => '——· ·— — ···· · ·—· ·· —· ——· / —·· ·· ·— ——· —· ——— ··· — ·· —·—· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —· …',
+			'diagInfo.copy' => '—·—· ——— ·——· —·——',
+			_ => null,
+		} ?? switch (path) {
+			'diagInfo.copied' => '—·—· ——— ·——· ·· · —·· / —·· ·· ·— ——· —· ——— ··· — ·· —·—· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —· / — ——— / — ···· · / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —··',
+			'diagInfo.send' => '··· · —· —·· / — ——— / ··· · ·—· ···— · ·—·',
+			'diagInfo.sent' => '··· · —· — ·—·—·— / — ···· ·— —· —·— / —·—— ——— ··— —·—·——',
+			'diagInfo.notSent' => '— ···· ·· ··· / —··· ··— ·· ·—·· —·· / —·—· ·— —· ’ — / ··· · —· —·· / ·—· · ·——· ——— ·—· — ··· ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··',
+			'diagInfo.sendFailed' => '—·—· ——— ··— ·—·· —·· —· ’ — / ··· · —· —·· / ·· — ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··',
+			'diagInfo.offline' => '—·—— ——— ··— ’ ·—· · / ——— ··—· ··—· ·—·· ·· —· · ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··',
+			'diagInfo.copyFailed' => '—·—· ——— ··— ·—·· —·· —· ’ — / —·—· ——— ·——· —·—— ·—·—·— / ··· · ·—·· · —·—· — / — ···· · / — · —··— — / ·— —· —·· / —·—· ——— ·——· —·—— / ·· — / ·· —· ··· — · ·— —··',
 			_ => null,
 		};
 	}
