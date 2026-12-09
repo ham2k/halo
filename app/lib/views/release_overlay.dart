@@ -108,7 +108,7 @@ Widget overlayCreditsText(String text, TextStyle style) {
 /// About photo modal, and the onboarding overlay — one source of truth so
 /// the brand header reads at the same scale on all three.
 TextStyle? overlayVersionLabelStyle(ThemeData theme) => theme.textTheme.titleMedium?.copyWith(
-  fontSize: (theme.textTheme.titleMedium?.fontSize ?? 16) * 2,
+  fontSize: (theme.textTheme.titleMedium?.fontSize ?? 15) * 2,
   fontWeight: FontWeight.bold,
   color: Colors.white,
   shadows: _creditsAndVersionShadows,
@@ -175,7 +175,7 @@ Widget overlayVersionHeader(BuildContext context, {required double logoWidth, bo
 }
 
 TextStyle overlayCreditsStyle(ThemeData theme) =>
-    TextStyle(fontSize: (overlayVersionLabelStyle(theme)?.fontSize ?? 32) * 0.75 * 0.85, color: Colors.white, shadows: _creditsAndVersionShadows);
+    TextStyle(fontSize: (overlayVersionLabelStyle(theme)?.fontSize ?? 30) * 0.75 * 0.85, color: Colors.white, shadows: _creditsAndVersionShadows);
 
 class ReleaseOverlayView extends StatefulWidget {
   final ReleaseNotesEntry release;
@@ -224,8 +224,9 @@ class _ReleaseOverlayContent extends StatelessWidget {
   Widget build(BuildContext context) {
     // Theme.of below the pin, never a bare `buildHaLoTheme()` read — a
     // standalone ThemeData isn't fully resolved the way a Theme threaded
-    // through the widget tree is (its textTheme font sizes come back null,
-    // tripping flutter_markdown's assertion).
+    // through the widget tree is (its textTheme carries the sizes but none of
+    // the typography's geometry — line height, letter spacing — which only
+    // Theme.of merges in).
     final theme = Theme.of(context);
     final creditsStyle = overlayCreditsStyle(theme);
     // flutter_markdown's `fromTheme` bases `p`/`listBullet` on bodyMedium.
@@ -233,7 +234,7 @@ class _ReleaseOverlayContent extends StatelessWidget {
     // color isn't set, so without this they'd inherit whatever color
     // Flutter's default TextTheme picks for the (fixed, but still
     // technically light) `theme` above.
-    final notesFontSize = (theme.textTheme.bodyMedium?.fontSize ?? 14) * 1.2;
+    final notesFontSize = (theme.textTheme.bodyMedium?.fontSize ?? 13) * 1.2;
     final notesStyle = theme.textTheme.bodyMedium?.copyWith(fontSize: notesFontSize, color: Colors.black);
     MarkdownStyleSheet notesStyleSheet(MarkdownStyleSheet base) => base.copyWith(
       p: notesStyle,

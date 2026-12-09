@@ -179,7 +179,7 @@ mixin _ChoiceFields on State<FormRenderer> {
           if (errorText != null)
             Padding(
               padding: const EdgeInsets.only(top: Space.xs, left: Space.xs),
-              child: Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12)),
+              child: Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11)),
             ),
         ],
       ),
@@ -209,7 +209,7 @@ mixin _ChoiceFields on State<FormRenderer> {
 
     Widget? subtitle;
     if (errorText != null) {
-      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12));
+      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11));
     } else if (summary.isNotEmpty) {
       subtitle = Text(summary, style: TextStyle(color: devModeColor));
     } else if (description != null && description.isNotEmpty) {

@@ -78,6 +78,38 @@ void main() {
 
       expect(style.fontSize, 14.0);
     });
+
+    testWidgets('a field label and hint grow with the OS text scale once, like the value they sit by', (tester) async {
+      // InputDecorator paints both through a Text, which applies the scaler
+      // itself: a size pre-multiplied by it here grows with its square, and at
+      // 1.3 the label stands larger than the value it names.
+      Future<(double, double)> heightsAt(double scale) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildHaLoTheme(Brightness.light),
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: Material(
+                child: Center(
+                  child: SizedBox(
+                    width: 200,
+                    child: Builder(
+                      builder: (context) => TextField(decoration: poloFieldDecoration(context, 'Call', hintText: 'W1AW')),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        return (tester.getSize(find.text('Call')).height, tester.getSize(find.text('W1AW')).height);
+      }
+
+      final (label, hint) = await heightsAt(1.0);
+      final (scaledLabel, scaledHint) = await heightsAt(1.3);
+      expect(scaledLabel / label, moreOrLessEquals(1.3, epsilon: 0.1), reason: 'the label');
+      expect(scaledHint / hint, moreOrLessEquals(1.3, epsilon: 0.1), reason: 'the hint');
+    });
   });
 
   group('buildHaLoTheme', () {

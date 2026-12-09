@@ -94,7 +94,7 @@ class RadioControlFields extends StatelessWidget {
       filled: true,
       fillColor: LoggingColors.fromTheme(theme).fieldBackground,
       floatingLabelBehavior: FloatingLabelBehavior.always,
-      floatingLabelStyle: TextStyle(fontSize: 14, color: LoggingColors.fromTheme(theme).text),
+      floatingLabelStyle: TextStyle(fontSize: 13, color: LoggingColors.fromTheme(theme).text),
       contentPadding: EdgeInsets.fromLTRB(
         Space.xs,
         fieldPaddingTopOf(context) * dropdownTextScale,
@@ -126,7 +126,7 @@ class RadioControlFields extends StatelessWidget {
     final config = model.config();
     final editing = config.editingQso != null;
     final decorationTheme = _dropdownDecorationTheme(context);
-    final textStyle = haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500);
+    final textStyle = haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500);
     // DropdownMenu treats an explicit focusNode's canRequestFocus as
     // overriding its per-platform requestFocusOnTap default, so restore
     // that default here: type-to-filter is a keyboard (desktop) affordance;
@@ -345,7 +345,7 @@ class RadioControlFields extends StatelessWidget {
                           // a keyboard blending the panel changes it in the
                           // same frame as the dropdowns beside it.
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 10,
                             height: tightFieldsOf(context) ? 1.2 : null,
                             color: LoggingColors.fromTheme(theme).onAccent.withValues(alpha: editing ? 0.38 : 1),
                           ),
@@ -420,7 +420,7 @@ class PowerControlFields extends StatelessWidget {
             controller: model.powerController,
             focusNode: model.powerFocus,
             selectAllOnFocus: false,
-            style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
+            style: haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500),
             decoration: poloFieldDecoration(context, t.loggingControls.power, labelColor: labelColor),
             keyboardType: keyboardType,
             autocorrect: false,

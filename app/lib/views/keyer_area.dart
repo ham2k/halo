@@ -795,7 +795,7 @@ class _MessageButton extends StatelessWidget {
                   const SizedBox(width: Space.xs),
                   Text(
                     label,
-                    style: TextStyle(fontFamily: 'RobotoCondensed', fontSize: 12, fontWeight: FontWeight.w500, color: textColor),
+                    style: TextStyle(fontFamily: 'RobotoCondensed', fontSize: 11, fontWeight: FontWeight.w500, color: textColor),
                   ),
                 ],
                 // The submit button's icon: this Enter logs too.
@@ -897,7 +897,7 @@ class _NotSupported extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     overflow: TextOverflow.ellipsis,
-    style: TextStyle(fontFamily: 'RobotoCondensed', fontSize: 12, color: LoggingColors.of(context).accent.withValues(alpha: 0.5)),
+    style: TextStyle(fontFamily: 'RobotoCondensed', fontSize: 11, color: LoggingColors.of(context).accent.withValues(alpha: 0.5)),
   );
 }
 
@@ -1020,7 +1020,7 @@ class _EnterSendsPill extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.xs),
                 child: Text(
                   label,
-                  style: TextStyle(fontFamily: 'RobotoCondensed', fontSize: 12, fontWeight: FontWeight.w500, color: foreground),
+                  style: TextStyle(fontFamily: 'RobotoCondensed', fontSize: 11, fontWeight: FontWeight.w500, color: foreground),
                 ),
               ),
             ),

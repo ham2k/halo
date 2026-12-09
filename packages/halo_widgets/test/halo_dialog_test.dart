@@ -212,7 +212,7 @@ void main() {
   });
 
   group('a title that does not fit shrinks before it wraps', () {
-    // A dialog title is 18pt RobotoSlab at its heaviest weight in a band of
+    // A dialog title is 16.5pt RobotoSlab at its heaviest weight in a band of
     // about 350 logical pixels — titles that do not fit are the normal case,
     // not the exception. Wrapping every one of them would make a two-line
     // band the usual sight, so the shrink comes first and the band grows only
@@ -244,7 +244,7 @@ void main() {
       // The case the shrink exists for, and the reason it comes first: this
       // title costs a few percent of size and stays one line, where wrapping
       // would have spent a whole second one on it.
-      const title = 'Summits on the Air x';
+      const title = 'Summits on the Air xyz';
       final height = await pumpTitle(tester, title);
       final theme = Theme.of(tester.element(find.text(title)));
       final base = theme.appBarTheme.titleTextStyle!.fontSize!;
@@ -260,7 +260,7 @@ void main() {
       // own minimum happens to hold two shrunken lines, which is why the
       // floor is a tenth and not a quarter — at a quarter both lines fit with
       // room to spare and the result reads as a mistake.
-      const title = 'Parks on the Air (POTA)';
+      const title = 'Summits on the Air (SOTA)';
       final height = await pumpTitle(tester, title);
       final theme = Theme.of(tester.element(find.text(title)));
       final base = theme.appBarTheme.titleTextStyle!.fontSize!;

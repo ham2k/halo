@@ -1309,7 +1309,7 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
                 inset(
                   Padding(
                     padding: const EdgeInsets.only(top: Space.xs),
-                    child: Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12)),
+                    child: Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11)),
                   ),
                 ),
             ],
@@ -1344,7 +1344,7 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
                 if (errorText != null)
                   Padding(
                     padding: const EdgeInsets.only(top: Space.xs),
-                    child: Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12)),
+                    child: Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11)),
                   ),
               ],
             ),
@@ -1375,7 +1375,7 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
             contentPadding: _rowContentPadding,
             controlAffinity: ListTileControlAffinity.leading,
             dense: true,
-            subtitle: errorText != null ? Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12)) : null,
+            subtitle: errorText != null ? Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11)) : null,
           ),
         );
       default:

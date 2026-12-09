@@ -393,14 +393,14 @@ void main() {
               child: SizedBox(
                 width: width,
                 child: Builder(
-                  builder: (ctx) => TextField(decoration: mainFieldDecoration(ctx, 'QP Location', horizontalPadding: padding)),
+                  builder: (ctx) => TextField(decoration: mainFieldDecoration(ctx, 'QSO Party Location', horizontalPadding: padding)),
                 ),
               ),
             ),
           ),
         ),
       );
-      final painted = tester.getSize(find.text('QP Location')).width;
+      final painted = tester.getSize(find.text('QSO Party Location')).width;
       expect(
         mainFieldLabelWidth(width: width, horizontalPadding: padding),
         moreOrLessEquals(painted, epsilon: 0.01),

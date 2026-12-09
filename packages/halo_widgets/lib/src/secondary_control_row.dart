@@ -1078,7 +1078,7 @@ class _ControlChip extends StatelessWidget {
       showCheckmark: false,
       visualDensity: LayoutDensity.chipVisualDensityOf(context),
       // On the dense rungs, half Material's 8 above and below: the label's own
-      // 20pt line already leaves the glyphs room, and the density's squeeze
+      // 18.5pt line already leaves the glyphs room, and the density's squeeze
       // bottoms out at `densest` with the pill still standing well above the
       // fields' text.
       padding: switch (LayoutDensity.denseOf(context)) {

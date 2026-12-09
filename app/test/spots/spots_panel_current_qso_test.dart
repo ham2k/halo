@@ -229,9 +229,9 @@ void main() {
     });
 
     test('normal is the pre-density row height', () {
-      // 50 is what every row was before the tile joined the ladder; changing
-      // it is a change to what existing operators see, not a density tweak.
-      expect(spotRowHeightFor(metrics: LayoutDensity.normal.metrics, hasLabel: false, hasEmoji: false), 50);
+      // The normal rung's row is the one every operator not on a dense rung
+      // sees; changing it is a change to what they see, not a density tweak.
+      expect(spotRowHeightFor(metrics: LayoutDensity.normal.metrics, hasLabel: false, hasEmoji: false), 48);
     });
   });
 

@@ -81,7 +81,7 @@ class LogFindBar extends StatelessWidget {
               enableSuggestions: false,
               textCapitalization: TextCapitalization.characters,
               inputFormatters: const [UpperCaseTextFormatter()],
-              style: haloMonoStyle(context, fontSize: 14),
+              style: haloMonoStyle(context, fontSize: 13),
               decoration: InputDecoration(
                 isDense: true,
                 filled: true,

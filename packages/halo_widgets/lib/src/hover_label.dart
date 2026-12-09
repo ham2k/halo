@@ -93,7 +93,7 @@ class _HoverLabelState extends State<HoverLabel> {
                 decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: BorderRadius.circular(Space.xs)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: Space.xxs),
-                  child: Text(widget.label, style: TextStyle(color: scheme.onInverseSurface, fontSize: 12)),
+                  child: Text(widget.label, style: TextStyle(color: scheme.onInverseSurface, fontSize: 11)),
                 ),
               ),
             ),

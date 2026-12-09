@@ -10,9 +10,9 @@ part of 'spots_panel.dart';
 /// widest microwave frequency would need, while every row's right-aligned
 /// frequency still lines up. Shared across tiles, recomputed per rebuild.
 double _spotLeftColumnWidth(BuildContext context, List<Map<String, dynamic>> spots, int hzDigits) {
-  final mono = haloMonoStyle(context, fontSize: 14);
-  final boldMono = haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w700);
-  final hzMono = haloMonoStyle(context, fontSize: 14 * 0.8);
+  final mono = haloMonoStyle(context, fontSize: 13);
+  final boldMono = haloMonoStyle(context, fontSize: 13, fontWeight: FontWeight.w700);
+  final hzMono = haloMonoStyle(context, fontSize: 13 * 0.8);
   final modeStyle = Theme.of(context).textTheme.bodySmall ?? const TextStyle();
 
   var maxMhzLen = 0;
@@ -170,7 +170,7 @@ class _SpotTile extends StatelessWidget {
     final baseColor = faded(isSelf ? HaloTokens.fromTheme(theme)['self'] : theme.colorScheme.onSurface);
     final decoration = logged ? TextDecoration.lineThrough : null;
 
-    final mono = haloMonoStyle(context, fontSize: 14, color: baseColor).copyWith(decoration: decoration, decorationColor: baseColor);
+    final mono = haloMonoStyle(context, fontSize: 13, color: baseColor).copyWith(decoration: decoration, decorationColor: baseColor);
     // Band/mode and the reference label are names, not structured data —
     // proportional, like everywhere else names/labels appear (e.g. the DX
     // flag/state field in qso_list.dart), unlike the monospace fields
@@ -227,7 +227,7 @@ class _SpotTile extends StatelessWidget {
             Text(int.parse(parts.khz).toString(), style: freqStyle.copyWith(fontWeight: FontWeight.w700)),
           if (parts.hz != null) ...[
             Text(frequencyMark, style: freqStyle),
-            Text(parts.hz!, style: freqStyle.copyWith(fontSize: (freqStyle.fontSize ?? 14) * 0.8)),
+            Text(parts.hz!, style: freqStyle.copyWith(fontSize: (freqStyle.fontSize ?? 13) * 0.8)),
           ],
         ],
       );

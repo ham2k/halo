@@ -177,28 +177,28 @@ void main() {
     test('renders an ATX heading as bold text with a per-level size delta, marker stripped', () {
       // inlineMarkdownSpans carries no base style of its own (InlineMarkdownText
       // supplies one via Text.rich's outer style) — the delta lands on
-      // flagGlyphDefaultFontSize (16) here, same fallback _headingFontSizeDelta
+      // flagGlyphDefaultFontSize (15) here, same fallback _headingFontSizeDelta
       // itself uses when a caller's style has no fontSize.
       TextStyle? styleOf(String input) => _styleIn(inlineMarkdownSpans(input), 'Heading');
 
       expect(_plainTextOf('# Heading'), 'Heading');
       expect(styleOf('# Heading')?.fontWeight, FontWeight.w700);
-      expect(styleOf('# Heading')?.fontSize, 20); // 16 + 4
+      expect(styleOf('# Heading')?.fontSize, 19); // 15 + 4
 
       expect(_plainTextOf('## Heading'), 'Heading');
-      expect(styleOf('## Heading')?.fontSize, 18); // 16 + 2
+      expect(styleOf('## Heading')?.fontSize, 17); // 15 + 2
 
       expect(_plainTextOf('### Heading'), 'Heading');
-      expect(styleOf('### Heading')?.fontSize, 16); // 16 + 0
+      expect(styleOf('### Heading')?.fontSize, 15); // 15 + 0
 
       expect(_plainTextOf('#### Heading'), 'Heading');
-      expect(styleOf('#### Heading')?.fontSize, 14); // 16 - 2
+      expect(styleOf('#### Heading')?.fontSize, 13); // 15 - 2
 
       expect(_plainTextOf('##### Heading'), 'Heading');
-      expect(styleOf('##### Heading')?.fontSize, 12); // 16 - 4
+      expect(styleOf('##### Heading')?.fontSize, 11); // 15 - 4
 
       expect(_plainTextOf('###### Heading'), 'Heading');
-      expect(styleOf('###### Heading')?.fontSize, 10); // 16 - 6
+      expect(styleOf('###### Heading')?.fontSize, 9); // 15 - 6
     });
 
     test('a heading without a space after the marker stays literal, as CommonMark requires', () {
@@ -343,7 +343,7 @@ void main() {
     testWidgets('a heading size delta is relative to the widget\'s own style, not a hardcoded default', (tester) async {
       // Regression: baseFontSize must reach _appendNode from widget.style —
       // without it, a heading in a small control (here 10px) would jump to
-      // flagGlyphDefaultFontSize+4 (20px) instead of 10+4=14px.
+      // flagGlyphDefaultFontSize+4 (19px) instead of 10+4=14px.
       await tester.pumpWidget(_host(const InlineMarkdownText('# Small heading', style: TextStyle(fontSize: 10))));
 
       final richText = tester.widget<RichText>(find.byType(RichText));
@@ -356,7 +356,7 @@ void main() {
         return null;
       }
 
-      expect(styleOf(richText.text)?.fontSize, 14); // 10 + 4, not 16 + 4
+      expect(styleOf(richText.text)?.fontSize, 14); // 10 + 4, not 15 + 4
     });
 
     testWidgets('opens a tapped link through onOpenLink', (tester) async {

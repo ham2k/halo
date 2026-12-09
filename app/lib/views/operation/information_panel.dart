@@ -797,8 +797,8 @@ Widget summaryTallyDetail(
   bool highlightPending = false,
 }) {
   final theme = Theme.of(context);
-  final bodyStyle = theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14);
-  final grid = bodyStyle.copyWith(fontFamily: 'RobotoMono', fontSize: 12);
+  final bodyStyle = theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 13);
+  final grid = bodyStyle.copyWith(fontFamily: 'RobotoMono', fontSize: 11);
   // One of the two at full strength and bold, the other dimmer than
   // onSurfaceVariant alone, so it all but recedes: the grid reads at a
   // glance as done versus still needed rather than everything competing at

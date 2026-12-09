@@ -1035,7 +1035,7 @@ class _IconCountPill extends StatelessWidget {
           if (icon != null) ...[Icon(resolveIconName(icon), size: 11, color: color), const SizedBox(width: Space.xs)],
           Text(
             formatNumber(count),
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
           ),
         ],
       ),

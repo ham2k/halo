@@ -85,7 +85,7 @@ mixin _RowFields on State<FormRenderer> {
 
     Widget? subtitle;
     if (errorText != null) {
-      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12));
+      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11));
     } else if (description != null && description.isNotEmpty) {
       subtitle = Text(description, style: TextStyle(color: devModeColor));
     }
@@ -132,7 +132,7 @@ mixin _RowFields on State<FormRenderer> {
     // value is not repeated as a separate line.
     Widget? subtitle;
     if (errorText != null) {
-      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12));
+      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11));
     } else if (desc.isNotEmpty) {
       subtitle = Text(desc, style: TextStyle(color: devModeColor ?? _toneColor(el, theme)));
     } else {

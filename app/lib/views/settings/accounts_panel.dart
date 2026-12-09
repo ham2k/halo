@@ -735,7 +735,7 @@ class _AccountPaneState extends State<AccountPane> {
         children: [
           Text(
             name == null ? context.t.settings.accounts.noFileChosen : (name.isEmpty ? context.t.settings.accounts.fileChosen : name),
-            style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15),
+            style: theme.textTheme.bodyLarge?.copyWith(fontSize: 14),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -773,7 +773,7 @@ class _AccountPaneState extends State<AccountPane> {
         const SizedBox(height: Space.md),
         SecretTextField(
           controller: password,
-          style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15),
+          style: theme.textTheme.bodyLarge?.copyWith(fontSize: 14),
           decoration: poloFieldDecoration(context, context.t.settings.accounts.certificatePassword),
           onChanged: (_) => setState(() => _fileErrors.remove(key)),
         ),
@@ -1174,7 +1174,7 @@ class _AccountPaneState extends State<AccountPane> {
                   else if (field['type'] == 'secret')
                     SecretTextField(
                       controller: controller!,
-                      style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15),
+                      style: theme.textTheme.bodyLarge?.copyWith(fontSize: 14),
                       decoration: poloFieldDecoration(context, field['label'] as String).copyWith(errorText: _fieldError(key, controller.text)),
                       onChanged: (_) => setState(() {}),
                     )
@@ -1182,7 +1182,7 @@ class _AccountPaneState extends State<AccountPane> {
                     TextField(
                       selectAllOnFocus: false,
                       controller: controller!,
-                      style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15),
+                      style: theme.textTheme.bodyLarge?.copyWith(fontSize: 14),
                       keyboardType: field['type'] == 'email' ? TextInputType.emailAddress : TextInputType.text,
                       decoration: poloFieldDecoration(context, field['label'] as String).copyWith(errorText: _fieldError(key, controller.text)),
                       onChanged: (_) => setState(() {}),

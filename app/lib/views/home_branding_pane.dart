@@ -87,7 +87,7 @@ class BrandingPane extends StatelessWidget {
               style: (theme.textTheme.headlineSmall ?? const TextStyle()).copyWith(
                 fontFamily: 'RobotoSlab',
                 fontWeight: FontWeight.w800,
-                fontSize: (theme.textTheme.headlineSmall?.fontSize ?? 24) * 1.56,
+                fontSize: (theme.textTheme.headlineSmall?.fontSize ?? 22.5) * 1.56,
               ),
               color: HaloTokens.fromTheme(theme)['home.branding.name'],
             ),
@@ -115,7 +115,7 @@ class BrandingPane extends StatelessWidget {
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontFamily: 'RobotoSlab',
                     fontWeight: FontWeight.w700,
-                    fontSize: (theme.textTheme.bodyMedium?.fontSize ?? 14) * 1.2,
+                    fontSize: (theme.textTheme.bodyMedium?.fontSize ?? 13) * 1.2,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
@@ -130,7 +130,7 @@ class BrandingPane extends StatelessWidget {
               nameAndBuild: true,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w700,
-                fontSize: (theme.textTheme.bodyMedium?.fontSize ?? 14) * 1.2,
+                fontSize: (theme.textTheme.bodyMedium?.fontSize ?? 13) * 1.2,
                 color: theme.colorScheme.onSurface,
               ),
               detailStyle: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant),

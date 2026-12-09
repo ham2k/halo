@@ -79,7 +79,7 @@ const _otherQsosGapRows = 2;
 /// UI there, which suits the logging controls, but the list's packed columns
 /// read better a step under the rest. A plain logical size, not a scaled one
 /// (docs/design/ui-scaling.md rule 1).
-double get _rowMonoFontSize => isHandheldPlatform ? 13.5 : 14.0;
+double get _rowMonoFontSize => isHandheldPlatform ? 12.5 : 13.0;
 
 /// The vertical padding of a QSO or annotation row — NOT the day header, whose
 /// own extent is [LayoutMetrics.sectionHeaderHeight].
@@ -425,8 +425,8 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
     // row's `haloMonoStyle` sets none) cancels out of this ratio — scaling
     // is a function of font SIZE, not of what multiplies it afterward. What
     // actually varies across the row kinds sharing one slot is size, and
-    // every row kind now sets 14px (the plain row's mono, and the
-    // `bodyMedium` `AnnotationRow` and `EventRow` share). The worst case is
+    // every row kind sets 13px (the plain row's mono — 12.5 on a handheld —
+    // and the `bodyMedium` `AnnotationRow` and `EventRow` share). The worst case is
     // what the ONE shared slot has to fit, and what the pinned header
     // (closer to the row's own convention, but not proven identical under
     // every curve) gets sized against too, rather than risk being the one
@@ -1030,7 +1030,7 @@ class _QsoListState extends State<QsoList> with QsoListDayWindow<QsoList> {
               ),
             if (parts.hz != null) ...[
               Text(frequencyMark, style: freqStyle),
-              Text(parts.hz!, style: freqStyle.copyWith(fontSize: (freqStyle.fontSize ?? 14) * 0.8)),
+              Text(parts.hz!, style: freqStyle.copyWith(fontSize: (freqStyle.fontSize ?? 13) * 0.8)),
             ],
           ],
         );

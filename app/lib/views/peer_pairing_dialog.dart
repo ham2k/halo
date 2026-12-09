@@ -51,7 +51,7 @@ Future<bool?> showPeerPairingDialog(BuildContext context, {required String devic
             // group of the id only — the same form the device lists use, so
             // what the operator reads here matches what the other device
             // shows for this one.
-            SelectableText(shortPeerDeviceId(deviceId), style: haloMonoStyle(dialogContext, fontSize: 12)),
+            SelectableText(shortPeerDeviceId(deviceId), style: haloMonoStyle(dialogContext, fontSize: 11)),
             const SizedBox(height: Space.xl),
             Text(viaBluetooth ? t.pairWarningBle : t.pairWarning, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ],

@@ -619,7 +619,7 @@ _LogMetrics _finishLogMetrics({
   // that repeat: over-reserving costs the exchange column a few pixels,
   // under-reserving costs a row that overflows.
   final largestRefCount = tally.refCount.most;
-  final refCountWidth = largestRefCount > 1 ? textWidth(context, '×$largestRefCount', mono.copyWith(fontSize: 11)) : 0.0;
+  final refCountWidth = largestRefCount > 1 ? textWidth(context, '×$largestRefCount', mono.copyWith(fontSize: 10)) : 0.0;
   // The "×N" is reserved per REF icon on the row with the most of those,
   // which need not be the row with the most badges: the sum bounds both.
   final mostBadges = tally.badges.most;

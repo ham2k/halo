@@ -101,7 +101,7 @@ class NumberKeys extends StatelessWidget {
                         child: Text(
                           key,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: foregroundColor),
+                          style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.bold, color: foregroundColor),
                         ),
                       ),
                     ),

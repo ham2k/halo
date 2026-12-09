@@ -20,12 +20,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart' show emojiStyle;
 
-/// [flagGlyph]'s default size — matches emojiStyle()'s own default of 16.
+/// [flagGlyph]'s default size — matches emojiStyle()'s own default of 15.
 /// qso_list.dart's DX/state column reserves width for exactly this (its
 /// flagGlyph call doesn't pass fontSize explicitly), so this constant, not a
-/// bare `16` repeated at each call site, is what keeps that precompute from
+/// bare `15` repeated at each call site, is what keeps that precompute from
 /// silently drifting out of sync with the glyph it's sizing for.
-const double flagGlyphDefaultFontSize = 16;
+const double flagGlyphDefaultFontSize = 15;
 
 /// Renders [flag] at a size matching [fontSize]-emoji text, in the bundled
 /// color-emoji font. [shadows] glows the glyph against a tinted fill (e.g.

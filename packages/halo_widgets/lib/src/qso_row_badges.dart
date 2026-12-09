@@ -123,7 +123,7 @@ class QsoRowBadges extends StatelessWidget {
             activityRefIcon(activityControls, entry.key, code: entry.value.code, iconSize: 10, avatarRadius: qsoRefIconWidth / 2)
           else
             Icon(resolveIconName(iconForRefType(activityControls, entry.key, code: entry.value.code)), size: 14, color: dimStyle.color),
-          if (entry.value.count > 1) Text('×${entry.value.count}', style: dimStyle.copyWith(fontSize: 11)),
+          if (entry.value.count > 1) Text('×${entry.value.count}', style: dimStyle.copyWith(fontSize: 10)),
           const SizedBox(width: qsoRefIconGap),
         ],
         // Last, so it sits against the signal reports and the exchange

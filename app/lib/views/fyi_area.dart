@@ -723,7 +723,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
                   alignment: PlaceholderAlignment.middle,
                   child: Container(
                     width: _leftOutBar,
-                    height: (style.fontSize ?? 14) * 0.9,
+                    height: (style.fontSize ?? 13) * 0.9,
                     margin: const EdgeInsets.symmetric(horizontal: _leftOutMargin),
                     color: error,
                   ),
@@ -832,7 +832,7 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
   static int _suggestionsThatFit(BuildContext context, DraftSuggestionList list, TextStyle style, double room) {
     if (room.isInfinite) return list.drafts.length;
     final bold = style.copyWith(fontWeight: FontWeight.w700);
-    final fontSize = style.fontSize ?? 14;
+    final fontSize = style.fontSize ?? 13;
     final scale = MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
     final bar = (_leftOutBar + 2 * _leftOutMargin) * scale;
     var used = 0.0;

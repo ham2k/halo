@@ -70,7 +70,7 @@ mixin _ListFields on State<FormRenderer> {
 
     Widget? subtitle;
     if (errorText != null) {
-      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12));
+      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11));
     } else if (summary.isNotEmpty) {
       subtitle = Text(summary, style: TextStyle(color: devModeColor));
     } else if (description != null && description.isNotEmpty) {
@@ -130,7 +130,7 @@ mixin _ListFields on State<FormRenderer> {
         if (errorText != null)
           Padding(
             padding: _rowContentPadding,
-            child: Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12)),
+            child: Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11)),
           ),
         if (orderable)
           ReorderableListView(

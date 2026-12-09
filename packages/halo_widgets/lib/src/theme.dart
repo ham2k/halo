@@ -181,6 +181,31 @@ class HaLoColors extends ThemeExtension<HaLoColors> {
   static HaLoColors fromTheme(ThemeData theme) => theme.extension<HaLoColors>() ?? (theme.brightness == Brightness.dark ? dark : light);
 }
 
+/// Material 3's type scale set one point smaller at body size: each style at
+/// 13/14 of Material's, rounded to the half point, so `bodyMedium` is 13 and
+/// `bodyLarge` 15. Each style keeps Material's line-height ratio.
+///
+/// A size written by hand anywhere in the app sits on the same ramp — a
+/// Material 16 is 15 here, a 12 is 11, an 18 is 16.5 — so a hand-set size
+/// keeps its place against the theme's.
+TextTheme _haloTypeScale(TextTheme m3) => m3.copyWith(
+  displayLarge: m3.displayLarge?.copyWith(fontSize: 53),
+  displayMedium: m3.displayMedium?.copyWith(fontSize: 42),
+  displaySmall: m3.displaySmall?.copyWith(fontSize: 33.5),
+  headlineLarge: m3.headlineLarge?.copyWith(fontSize: 29.5),
+  headlineMedium: m3.headlineMedium?.copyWith(fontSize: 26),
+  headlineSmall: m3.headlineSmall?.copyWith(fontSize: 22.5),
+  titleLarge: m3.titleLarge?.copyWith(fontSize: 20.5),
+  titleMedium: m3.titleMedium?.copyWith(fontSize: 15),
+  titleSmall: m3.titleSmall?.copyWith(fontSize: 13),
+  bodyLarge: m3.bodyLarge?.copyWith(fontSize: 15),
+  bodyMedium: m3.bodyMedium?.copyWith(fontSize: 13),
+  bodySmall: m3.bodySmall?.copyWith(fontSize: 11),
+  labelLarge: m3.labelLarge?.copyWith(fontSize: 13),
+  labelMedium: m3.labelMedium?.copyWith(fontSize: 11),
+  labelSmall: m3.labelSmall?.copyWith(fontSize: 10),
+);
+
 /// [context] is unused but kept so every call site doesn't need editing
 /// if a context-dependent tweak (e.g. platform-specific tracking) is needed
 /// later.
@@ -205,7 +230,7 @@ TextStyle haloMonoStyle(BuildContext context, {double? fontSize, FontWeight? fon
     // with the ambient one and this is redundant; as a span it is the only
     // thing standing between a flag in a note and a blank.
     fontFamilyFallback: const [emojiFontFamily],
-    fontSize: fontSize ?? 14.0,
+    fontSize: fontSize ?? 13,
     fontWeight: fontWeight,
     color: color,
     fontFeatures: _tabularFigures,
@@ -302,7 +327,7 @@ const String emojiFontAssetPath = 'assets/fonts/NotoColorEmoji.ttf';
 
 /// A `TextStyle` for rendering a single emoji glyph (e.g. a DXCC entity's
 /// flag) at [fontSize] — proportional, not `haloMonoStyle`'s monospace.
-TextStyle emojiStyle({double fontSize = 16}) => TextStyle(fontSize: fontSize, fontFamily: emojiFontFamily);
+TextStyle emojiStyle({double fontSize = 15}) => TextStyle(fontSize: fontSize, fontFamily: emojiFontFamily);
 
 /// Height cap for dropdown overlays — [DropdownMenu.menuHeight] /
 /// [DropdownButton.menuMaxHeight]. Two limits, whichever is smaller: the
@@ -485,9 +510,7 @@ class HaloDialogFrame extends StatelessWidget {
 /// it.
 TextStyle poloFieldLabelStyle(BuildContext context, {Color? labelColor}) {
   final theme = Theme.of(context);
-  return (theme.textTheme.bodyLarge ?? const TextStyle()).merge(
-    TextStyle(fontSize: 14 * MediaQuery.textScalerOf(context).scale(1.0), color: labelColor ?? HaloTokens.fromTheme(theme)['field.label']),
-  );
+  return (theme.textTheme.bodyLarge ?? const TextStyle()).merge(TextStyle(fontSize: 13, color: labelColor ?? HaloTokens.fromTheme(theme)['field.label']));
 }
 
 /// Ham2K's compact text-field decoration, used for every text field in the
@@ -538,7 +561,7 @@ InputDecoration poloFieldDecoration(
     // Much lighter than the label/value — a hint (e.g. a POTA "US-...")
     // must read as a faint format cue, not as if it were an actual value
     // already sitting in the field.
-    hintStyle: TextStyle(fontSize: 14 * scale, color: color.withValues(alpha: 0.38)),
+    hintStyle: TextStyle(fontSize: 13, color: color.withValues(alpha: 0.38)),
     errorText: errorText,
     isDense: true,
     floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -584,7 +607,7 @@ InputDecoration haloFilledDecoration(InputDecoration decoration, Color fillColor
 /// text field keeps its height.
 ///
 /// Inside a [tightFieldsOf] theme the value line is [tightFieldLineHeight]
-/// rather than `bodyLarge`'s 1.5, and the label gap is sized for the 14pt
+/// rather than `bodyLarge`'s 1.5, and the label gap is sized for the 13pt
 /// label that paints; the room that gives back goes here, more of it below
 /// the value, so the label clears the top edge and the caret clears the
 /// focused underline while the field keeps its height on the ladder.
@@ -592,9 +615,19 @@ InputDecoration haloFilledDecoration(InputDecoration decoration, Color fillColor
 /// Elsewhere, iOS (a mobile browser on an iPhone included) takes a point off
 /// each end, tuned there by eye for its own standard-density fields, 8pt
 /// taller than a desktop's.
-double fieldPaddingTopOf(BuildContext context) => math.max(0, LayoutDensity.metricsOf(context).fieldPaddingTop + _fieldPaddingAdjustment(context, tight: 3));
+///
+/// Every field also carries [_fieldTypeRoomTop] and [_fieldTypeRoomBottom]:
+/// the ladder's field heights (38 at densest to 57 at sparsest) are whole
+/// pixels, and the 13pt label and 14–15pt value of the type ramp
+/// ([_haloTypeScale]) fill 2.75pt less of them than the metrics' paddings
+/// leave. A change to a field's type sizes changes that remainder, and with
+/// it the height of every field and of the logging panel the fields set.
+double fieldPaddingTopOf(BuildContext context) =>
+    math.max(0, LayoutDensity.metricsOf(context).fieldPaddingTop + _fieldTypeRoomTop + _fieldPaddingAdjustment(context, tight: 3));
 double fieldPaddingBottomOf(BuildContext context) =>
-    math.max(0, LayoutDensity.metricsOf(context).fieldPaddingBottom + _fieldPaddingAdjustment(context, tight: 4.5));
+    math.max(0, LayoutDensity.metricsOf(context).fieldPaddingBottom + _fieldTypeRoomBottom + _fieldPaddingAdjustment(context, tight: 4.5));
+const _fieldTypeRoomTop = 1.25;
+const _fieldTypeRoomBottom = 1.5;
 double _fieldPaddingAdjustment(BuildContext context, {required double tight}) {
   final standard = Theme.of(context).platform == TargetPlatform.iOS ? -1.0 : 0.0;
   return standard + (tight - standard) * fieldTightnessOf(context);
@@ -605,7 +638,7 @@ double _fieldPaddingAdjustment(BuildContext context, {required double tight}) {
 /// ([LayoutDensity.denseOf]). A theme opts in through a [FieldTightness]
 /// extension, as the logging panel's does (`LoggingPanelTheme`), along with
 /// a compact input `visualDensity`, a `bodyLarge` at [tightFieldLineHeight]
-/// and a 14pt resting `labelStyle`, each blended by the same amount: the
+/// and a 13pt resting `labelStyle`, each blended by the same amount: the
 /// four together are what the padding in [fieldPaddingTopOf] is balanced
 /// against.
 double fieldTightnessOf(BuildContext context) => Theme.of(context).extension<FieldTightness>()?.amount ?? 0;
@@ -875,7 +908,7 @@ ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
   // stylesheet from `theme.textTheme` and inherits this, but a call site that
   // overrides a block style with a hand-built TextStyle replaces it outright,
   // so HaloMarkdown adds the fallback back after the call site's style.
-  final textTheme = ThemeData(brightness: brightness).textTheme.apply(
+  final textTheme = _haloTypeScale(ThemeData(brightness: brightness).textTheme).apply(
     fontFamily: 'Roboto',
     // Replacing rather than appending would silently drop a fallback added
     // later — a CJK face, say — from every style at once.
@@ -948,7 +981,7 @@ ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
         // fallback above does not reach this.
         fontFamilyFallback: const [emojiFontFamily],
         fontFamily: 'RobotoSlab',
-        fontSize: 18,
+        fontSize: 16.5,
         fontWeight: FontWeight.w900, // "Roboto Slab Black" in app-polo's globalStyles.js
         color: tokens['header.text'],
       ),

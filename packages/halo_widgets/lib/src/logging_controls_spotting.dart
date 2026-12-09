@@ -1226,7 +1226,7 @@ class SpottingControlFields extends StatelessWidget {
               key: ValueKey(('respotComment', model.respotComment)),
               initialValue: model.respotComment ?? '',
               enabled: false,
-              style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
+              style: haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500),
               decoration: poloFieldDecoration(context, t.loggingControls.spotComment, labelColor: LoggingColors.fromTheme(theme).text),
             ),
           ),
@@ -1238,7 +1238,7 @@ class SpottingControlFields extends StatelessWidget {
             child: TextField(
               controller: model.commentController,
               enabled: false,
-              style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
+              style: haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500),
               decoration: poloFieldDecoration(context, t.loggingControls.spotComment, labelColor: LoggingColors.fromTheme(theme).text),
             ),
           ),
@@ -1250,7 +1250,7 @@ class SpottingControlFields extends StatelessWidget {
               focusNode: model.commentFocus,
               // Explicitly mixed-case, like Name/Notes: a spot comment is
               // free prose for other operators, not logging data.
-              style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
+              style: haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500),
               decoration: poloFieldDecoration(context, t.loggingControls.spotComment, labelColor: LoggingColors.fromTheme(theme).text),
             ),
           ),

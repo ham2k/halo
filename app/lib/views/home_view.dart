@@ -857,7 +857,7 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver, RouteA
   /// The dev label's own style — shared by the label and by the measurement
   /// that decides whether the header still fits on one line.
   TextStyle _headerDevLabelStyle(ThemeData theme) =>
-      TextStyle(fontSize: 13, height: 1, fontStyle: FontStyle.italic, color: HaloTokens.fromTheme(theme)['header.text'].withValues(alpha: 0.8));
+      TextStyle(fontSize: 12, height: 1, fontStyle: FontStyle.italic, color: HaloTokens.fromTheme(theme)['header.text'].withValues(alpha: 0.8));
 
   /// What sits beside (or under) the product name, or null when there is
   /// nothing: a free-form dev label (DEV_LABEL) marking which dev

@@ -41,7 +41,7 @@ mixin _TextFields on State<FormRenderer> {
 
     Widget? subtitle;
     if (errorText != null) {
-      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 12));
+      subtitle = Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11));
     } else {
       final value = _displayValue(el, fieldType);
       // `valueFormat` says the value in words — `${value} degrees` — where the bare number would not.

@@ -290,7 +290,7 @@ typedef MainFieldLayout = ({List<double> widths, double gapScale, double fieldPa
 /// Shared look for the main logging row (Their call/Sent/Rcvd and the rest) —
 /// same font size across all of them, built on the app-wide field styling
 /// (theme.dart), tinted to read against the area's ground.
-TextStyle mainFieldStyle(BuildContext context, {required FontWeight fontWeight}) => haloMonoStyle(context, fontSize: 15, fontWeight: fontWeight);
+TextStyle mainFieldStyle(BuildContext context, {required FontWeight fontWeight}) => haloMonoStyle(context, fontSize: 14, fontWeight: fontWeight);
 
 /// The main fields' caret height on iOS and macOS. `RenderEditable` draws an
 /// Apple caret 2pt taller than the `cursorHeight` it is given (default: the
@@ -336,7 +336,7 @@ final _cursorHeights = <(TextStyle?, TextScaler, double), double>{};
 /// the keyboard moves the panel across that boundary: a compact input
 /// `visualDensity` (desktop's own default, and on a phone what holds each
 /// field to its rung instead of 8pt taller), the [tightFieldLineHeight] `bodyLarge` a field's
-/// value, hint and label build on, and a 14pt resting `labelStyle`. That style
+/// value, hint and label build on, and a 13pt resting `labelStyle`. That style
 /// never paints where labels always float, but its size sets the gap Material
 /// leaves between label and value: at the floating size the gap fits the label
 /// that actually paints. A dialog opened from the panel gets the theme from
@@ -384,7 +384,7 @@ class LoggingPanelTheme extends StatelessWidget {
       textTheme: base.textTheme.copyWith(bodyLarge: bodyLarge?.copyWith(height: blend(bodyLarge.height ?? tightFieldLineHeight, tightFieldLineHeight))),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         visualDensity: VisualDensity.lerp(base.inputDecorationTheme.visualDensity ?? base.visualDensity, VisualDensity.compact, tightness),
-        labelStyle: base.inputDecorationTheme.labelStyle?.copyWith(fontSize: blend(bodyLarge?.fontSize ?? 14, 14)),
+        labelStyle: base.inputDecorationTheme.labelStyle?.copyWith(fontSize: blend(bodyLarge?.fontSize ?? 13, 13)),
       ),
       extensions: [...base.extensions.values, FieldTightness(tightness)],
     );

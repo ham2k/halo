@@ -83,7 +83,7 @@ class _SpotsFilterPill extends StatelessWidget {
                   // reads clearly under the pills.
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: HaloTokens.fromTheme(theme)['spots.filter.text'],
-                    fontSize: (theme.textTheme.bodySmall?.fontSize ?? 12) + 2,
+                    fontSize: (theme.textTheme.bodySmall?.fontSize ?? 11) + 2,
                   ),
                 ),
               ],

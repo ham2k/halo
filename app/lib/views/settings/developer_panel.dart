@@ -365,7 +365,7 @@ class _DataFolderValueState extends State<_DataFolderValue> {
     return FutureBuilder(
       future: _directory,
       builder: (context, snapshot) =>
-          SelectableText(snapshot.data?.path ?? context.t.settings.developer.loading, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+          SelectableText(snapshot.data?.path ?? context.t.settings.developer.loading, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
     );
   }
 }

@@ -468,7 +468,7 @@ class _KeyCap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = haloMonoStyle(context, fontSize: (theme.textTheme.labelMedium?.fontSize ?? 12) + 1);
+    final style = haloMonoStyle(context, fontSize: (theme.textTheme.labelMedium?.fontSize ?? 11) + 1);
     final parts = chord?.labelParts() ?? [(text: text!, icon: null)];
     // Apple's chords run their symbols together; everyone else's join words
     // with a plus.

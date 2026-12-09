@@ -444,7 +444,7 @@ class _DeviceRow extends StatelessWidget {
           // Right-aligned on the name's own line rather than under it: it is
           // an identifier to check at a glance, not a second label, and a
           // column of ids reads as a column.
-          Text(shortPeerDeviceId(deviceId), style: haloMonoStyle(context, fontSize: 11).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(shortPeerDeviceId(deviceId), style: haloMonoStyle(context, fontSize: 10).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
       ),
       subtitle: Text(_statusLabel(context, runtime)),

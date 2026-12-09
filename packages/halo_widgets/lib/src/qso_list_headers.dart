@@ -189,7 +189,7 @@ class DayHeaderRow extends StatelessWidget {
 /// prose) back down to the font's natural metric — same as the row's own
 /// `haloMonoStyle`, which never sets an explicit `height` either — so the
 /// header doesn't come out visibly taller than an ordinary QSO row despite
-/// using the same 14px font size.
+/// using the same 13px font size.
 TextStyle? _headerRowStyle(ThemeData theme) => theme.textTheme.bodyMedium?.copyWith(color: HaloTokens.fromTheme(theme)['list.header.text'], height: 1.0);
 
 /// The band every [QsoList] header is drawn in — [DayHeaderRow]'s, and

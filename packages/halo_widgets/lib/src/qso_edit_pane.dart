@@ -428,7 +428,7 @@ SecondaryControlSpec notesControlSpec(
         controller: controller,
         focusNode: focusNode,
         selectAllOnFocus: false,
-        style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
+        style: haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500),
         decoration: poloFieldDecoration(context, label, labelColor: LoggingColors.fromTheme(theme).text),
         // `textCapitalization` is only a hint to an on-screen keyboard — it
         // does nothing on a desktop or in a browser — so the formatter is what

@@ -448,7 +448,7 @@ class _OperatorControls extends StatelessWidget {
         child: TextField(
           controller: model.operatorController,
           focusNode: model.focusNode,
-          style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500),
+          style: haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500),
           decoration: poloFieldDecoration(context, t.loggingControls.operatorField, labelColor: onStrip),
           textCapitalization: TextCapitalization.characters,
           inputFormatters: const [UpperCaseTextFormatter()],
@@ -529,7 +529,7 @@ class _CallCheckbox extends StatelessWidget {
           ),
           Text(
             call,
-            style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500).copyWith(color: color),
+            style: haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500).copyWith(color: color),
           ),
           const SizedBox(width: Space.xs),
         ],
@@ -598,7 +598,7 @@ class _StationCallsDialogState extends State<_StationCallsDialog> {
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                title: Text(call, style: haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500)),
+                title: Text(call, style: haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500)),
                 trailing: IconButton(
                   icon: Icon(MdiIcons.close, semanticLabel: l.stationCallsRemove(call: call)),
                   // The last call stays: an operation is always run under one.

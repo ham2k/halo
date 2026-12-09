@@ -1673,9 +1673,9 @@ void main() {
     // of the font size — roughly 1.7x the real face's advance, so the panel
     // runs out of room sooner here than on screen. At 1000 every field is at
     // its max; at 800 past its ideal; at 700 the callsign has its ideal and
-    // the fields are on their way to theirs; at 670 there is room for any one
-    // field to take its ideal with the padding whole; at 620 the fields are at
-    // their mins and the callsign on its way to its ideal; below about 590 even
+    // the fields are on their way to theirs; at 625 there is room for any one
+    // field to take its ideal with the padding whole; at 580 the fields are at
+    // their mins and the callsign on its way to its ideal; below about 550 even
     // the mins don't fit; at 400 the gaps and padding are gone, and below that
     // the fields go under their mins.
 
@@ -1701,7 +1701,7 @@ void main() {
     });
 
     testWidgets('the callsign reaches its ideal before any field leaves its min', (tester) async {
-      await pumpAt(tester, 620, at: crowded());
+      await pumpAt(tester, 580, at: crowded());
       for (final label in trailing) {
         expect(widthOf(tester, label), moreOrLessEquals(px(tester, chars[label]!.min), epsilon: 0.01), reason: '$label waits at its min');
       }
@@ -1739,7 +1739,7 @@ void main() {
     });
 
     testWidgets('the focused field takes its ideal, and the others pay', (tester) async {
-      await pumpAt(tester, 670, at: crowded());
+      await pumpAt(tester, 625, at: crowded());
       final call = widthOf(tester, 'Their call');
 
       await tester.tap(find.widgetWithText(TextField, 'Exch'));
@@ -1759,7 +1759,7 @@ void main() {
     });
 
     testWidgets('a field animates to a new width rather than jumping there', (tester) async {
-      await pumpAt(tester, 670, at: crowded());
+      await pumpAt(tester, 625, at: crowded());
       final before = widthOf(tester, 'Exch');
 
       await tester.tap(find.widgetWithText(TextField, 'Exch'));
@@ -1798,7 +1798,7 @@ void main() {
     });
 
     testWidgets("short of the mins, the gaps and the fields' own padding go next", (tester) async {
-      await pumpAt(tester, 620, at: crowded());
+      await pumpAt(tester, 580, at: crowded());
       final roomyGap = gapBetween(tester, 'Sent', 'Rcvd');
       final roomyPadding = innerPadding(tester, 'Sent');
       expect(roomyGap, greaterThan(0));

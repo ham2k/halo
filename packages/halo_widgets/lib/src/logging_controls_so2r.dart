@@ -187,9 +187,9 @@ List<(String, TextStyle)> _pillLines(So2rSet so2r, ThemeData theme, String? band
   final color = so2r.link.active == so2r.radio || so2r.transmitting ? radio.onFill : radio.ink;
   final strings = t.settings.radio.enterSends;
   return [
-    (so2r.radio, TextStyle(fontSize: 20, height: 1.1, fontWeight: FontWeight.w800, color: color)),
-    (band ?? '—', TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700, color: color)),
-    (so2r.running ? strings.run : strings.sp, TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w500, color: color)),
+    (so2r.radio, TextStyle(fontSize: 18.5, height: 1.1, fontWeight: FontWeight.w800, color: color)),
+    (band ?? '—', TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w700, color: color)),
+    (so2r.running ? strings.run : strings.sp, TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w500, color: color)),
   ];
 }
 

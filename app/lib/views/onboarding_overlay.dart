@@ -640,7 +640,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   Widget _buildStep(ThemeData theme) {
     final s = context.t.onboarding;
     final titleStyle = theme.textTheme.titleLarge?.copyWith(fontFamily: 'RobotoSlab', fontWeight: FontWeight.bold, color: Colors.black);
-    final bodyStyle = theme.textTheme.bodyMedium?.copyWith(fontSize: (theme.textTheme.bodyMedium?.fontSize ?? 14) * 1.2, color: Colors.black);
+    final bodyStyle = theme.textTheme.bodyMedium?.copyWith(fontSize: (theme.textTheme.bodyMedium?.fontSize ?? 13) * 1.2, color: Colors.black);
 
     switch (_step) {
       case _OnboardingStep.welcome:
@@ -785,7 +785,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
                 onChanged: (v) => setState(() => _wwff = v),
               ),
               const SizedBox(height: Space.md),
-              Text(s.activitiesFooter, style: bodyStyle?.copyWith(fontSize: (bodyStyle.fontSize ?? 16) * 0.8)),
+              Text(s.activitiesFooter, style: bodyStyle?.copyWith(fontSize: (bodyStyle.fontSize ?? 15) * 0.8)),
             ],
           ),
           secondaryLabel: s.back,

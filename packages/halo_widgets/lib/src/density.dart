@@ -290,7 +290,9 @@ class LayoutMetrics {
 
   /// The minimum content height of an open secondary control's panel. On
   /// the [LayoutDensity.isDense] rungs, one text field's height, so a panel
-  /// holding a row of fields gets no slack above or below them.
+  /// holding a row of fields gets no slack above or below them — measured off
+  /// a rendered field, so it moves with the field's type sizes and padding
+  /// (`logging_panel_theme_test.dart` pins the two together).
   final double controlPanelMinHeight;
 
   /// The vertical content padding every text field gets

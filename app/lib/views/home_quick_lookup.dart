@@ -341,7 +341,7 @@ class _HomeQuickLookupState extends State<HomeQuickLookup> with WidgetsBindingOb
                     selectAllOnFocus: false,
                     controller: _controller,
                     focusNode: _focusNode,
-                    style: haloMonoStyle(context, fontSize: 15),
+                    style: haloMonoStyle(context, fontSize: 14),
                     // The formatters own casing, not the keyboard: a soft keyboard's
                     // capitalization is fixed when the input connection opens and is not
                     // re-sent on rebuild, so a mode chosen here could never follow the

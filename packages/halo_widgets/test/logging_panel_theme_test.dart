@@ -38,6 +38,43 @@ Widget _panel(LayoutDensity density, void Function(String where, BuildContext co
 );
 
 void main() {
+  for (final density in LayoutDensity.values.where((d) => d.isDense)) {
+    testWidgets('an open panel on the $density rung is exactly one main field tall', (tester) async {
+      // The panel minimum is declared, the field's height is not: a change to
+      // the field type sizes, the label gap or the tight padding moves the
+      // field and leaves slack above and below every row of fields on the
+      // rungs that can least spare it.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildHaLoTheme(Brightness.light),
+          home: LayoutDensityScope(
+            density: density,
+            child: Builder(
+              builder: (context) => LoggingPanelTheme(
+                accentTheme: Theme.of(context),
+                child: Material(
+                  child: Center(
+                    child: SizedBox(
+                      width: 120,
+                      child: Builder(
+                        builder: (context) => TextField(
+                          style: mainFieldStyle(context, fontWeight: FontWeight.w500),
+                          decoration: mainFieldDecoration(context, 'Call', horizontalPadding: 8),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final field = find.byType(TextField);
+      expect(tester.getSize(field).height, LayoutDensity.metricsOf(tester.element(field)).controlPanelMinHeight);
+    });
+  }
+
   for (final density in LayoutDensity.values) {
     testWidgets('a dialog opened from the $density panel never inherits its tight fields', (tester) async {
       final tight = <String, bool>{};

@@ -170,7 +170,7 @@ class VersionLabel extends StatelessWidget {
   final bool nameAndBuild;
 
   /// The second line's style in [nameAndBuild] mode. Required there: the two
-  /// callers sit at sizes an order apart (a 32pt name over a photo, a 14pt one
+  /// callers sit at sizes an order apart (a 30pt name over a photo, a 13pt one
   /// in the home pane), and no single ratio off [style] reads well at both.
   final TextStyle? detailStyle;
 

@@ -298,7 +298,7 @@ class TimeControlFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = haloMonoStyle(context, fontSize: 15, fontWeight: FontWeight.w500);
+    final style = haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500);
     final labelColor = LoggingColors.of(context).text;
     return Row(
       mainAxisSize: MainAxisSize.min,

@@ -994,7 +994,7 @@ class _SolarReadoutState extends State<_SolarReadout> {
   static TextStyle _chartLabelStyle(BuildContext context) {
     final theme = Theme.of(context);
     return (theme.textTheme.labelSmall ?? const TextStyle()).copyWith(
-      fontSize: MediaQuery.textScalerOf(context).scale(theme.textTheme.labelSmall?.fontSize ?? 11),
+      fontSize: MediaQuery.textScalerOf(context).scale(theme.textTheme.labelSmall?.fontSize ?? 10),
       color: theme.colorScheme.onSurfaceVariant,
       fontFeatures: const [FontFeature.tabularFigures()],
     );

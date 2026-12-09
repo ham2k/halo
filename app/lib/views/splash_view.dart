@@ -85,13 +85,13 @@ class BootErrorScreen extends StatelessWidget {
               const SizedBox(height: Space.xl),
               const Text(
                 'Ham2K Power Logger failed to start',
-                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: Space.md),
               Text(
                 '$error',
-                style: const TextStyle(color: Colors.white70, fontSize: 13),
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
             ],

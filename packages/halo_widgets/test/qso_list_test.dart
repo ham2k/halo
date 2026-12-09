@@ -1460,12 +1460,12 @@ void main() {
       // budget never counted. The width is found, not chosen — a literal
       // would hold only for today's test font and column samples.
       double? narrowest;
-      for (var width = 300.0; width <= 800 && narrowest == null; width += 2) {
+      for (var width = 240.0; width <= 800 && narrowest == null; width += 2) {
         await pumpRow(tester, noted('Met at Dayton'), width: width);
         if (find.byIcon(MdiIcons.noteOutline).evaluate().isNotEmpty) narrowest = width;
       }
       expect(narrowest, isNotNull);
-      expect(narrowest, greaterThan(300), reason: 'the search must start below the threshold');
+      expect(narrowest, greaterThan(240), reason: 'the search must start below the threshold');
 
       await pumpRow(tester, noted('Met at Dayton'), width: narrowest! - 2);
       expect(find.byIcon(MdiIcons.noteOutline), findsNothing);
@@ -3052,7 +3052,7 @@ void main() {
       // Narrow enough that the optional columns can't all fit, wide enough to
       // still hold time + freq + callsign — the regime a real split pane
       // lives in.
-      await tester.pumpWidget(hostAtWidth(list, 320));
+      await tester.pumpWidget(hostAtWidth(list, 296));
       await tester.pumpAndSettle();
 
       // Nothing overflowed: no RenderFlex warning was raised at all. This is

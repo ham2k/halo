@@ -1023,7 +1023,7 @@ class _CommandDialogState extends State<CommandDialog> {
       selectAllOnFocus: false,
       controller: _controller,
       focusNode: _focusNode,
-      style: haloMonoStyle(context, fontSize: 17),
+      style: haloMonoStyle(context, fontSize: 16),
       // The formatters own casing, not the keyboard: a soft keyboard's
       // capitalization is fixed when the input connection opens and is not
       // re-sent on rebuild, so a mode chosen here could never follow the text
@@ -1041,7 +1041,7 @@ class _CommandDialogState extends State<CommandDialog> {
         // the user types is a callsign or a command, which is monospaced
         // (the field's own `style`). Without this the hint would inherit
         // that mono style and read as if it were already input.
-        hintStyle: theme.textTheme.bodyLarge?.copyWith(fontSize: 17, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
+        hintStyle: theme.textTheme.bodyLarge?.copyWith(fontSize: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
       ),
       // A tap on a result row is a tap OUTSIDE this field, and Flutter's
       // default for that is to unfocus — which tears the field's focus down
@@ -1179,7 +1179,7 @@ class _CommandDialogState extends State<CommandDialog> {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: (result is _CatalogResult || result is _TypedResult ? haloMonoStyle(context, fontSize: 15) : theme.textTheme.bodyLarge)?.copyWith(
+                  style: (result is _CatalogResult || result is _TypedResult ? haloMonoStyle(context, fontSize: 14) : theme.textTheme.bodyLarge)?.copyWith(
                     color: foreground,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1191,7 +1191,7 @@ class _CommandDialogState extends State<CommandDialog> {
                     // widget builds no recognizer at all, which is what keeps
                     // the tap reaching the row (see its own test) — a link in
                     // `describe` text just reads as one.
-                    InlineMarkdownText(subtitle, codeStyle: haloMonoStyle(context, fontSize: 12), maxLines: 1, style: _subtitleStyle(theme, foreground))
+                    InlineMarkdownText(subtitle, codeStyle: haloMonoStyle(context, fontSize: 11), maxLines: 1, style: _subtitleStyle(theme, foreground))
                   else
                     Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: _subtitleStyle(theme, foreground)),
               ],
@@ -1259,7 +1259,7 @@ class _CommandDialogState extends State<CommandDialog> {
                   // The field's own size, in plain logical pixels — UiScale
                   // scales the whole tree (docs/design/ui-scaling.md); never
                   // multiply by the font scale here.
-                  fontSize: response ? 17 : null,
+                  fontSize: response ? 16 : null,
                   color: isError ? theme.colorScheme.onErrorContainer : theme.colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),

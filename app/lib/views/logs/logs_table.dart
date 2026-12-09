@@ -1092,7 +1092,7 @@ const double _logsSortArrowSize = 14;
 
 /// The Country cell's flag, at the row's text size rather than the flag
 /// glyph's own default, which would stand taller than the row's text.
-const double _logsFlagSize = 14;
+const double _logsFlagSize = 13;
 
 /// Their references, as the Refs cell shows them.
 String _refsText(Qso qso) => [

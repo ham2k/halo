@@ -262,7 +262,7 @@ class CallInfoSummary extends StatelessWidget {
     // height whether or not a location resolved.
     final firstLine = <Widget>[
       if (flag != null && flag.isNotEmpty) ...[
-        flagGlyph(flag, fontSize: theme.textTheme.bodyMedium?.fontSize ?? 14, shadows: glyphGlow(theme)),
+        flagGlyph(flag, fontSize: theme.textTheme.bodyMedium?.fontSize ?? 13, shadows: glyphGlow(theme)),
         const SizedBox(width: Space.sm),
       ],
       Expanded(
@@ -451,7 +451,7 @@ class CallInfoSummary extends StatelessWidget {
         // Any pictographic emoji, flag or not, needs emojiFontFamily rather
         // than textStyle's Roboto, or it renders as nothing at all — same as
         // call_info_panel.dart's flag Text.
-        flagGlyph(parts.lead!, fontSize: textStyle?.fontSize ?? 14, shadows: glyphGlow(theme)),
+        flagGlyph(parts.lead!, fontSize: textStyle?.fontSize ?? 13, shadows: glyphGlow(theme)),
         if (markdown != null) ...[const SizedBox(width: Space.xs), Flexible(child: markdown)],
       ],
     );

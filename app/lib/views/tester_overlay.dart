@@ -235,10 +235,11 @@ class _TesterPanel extends StatelessWidget {
     final release = this.release;
     // Theme.of below the pin, never a bare `buildHaLoTheme()` read — a
     // standalone ThemeData isn't fully resolved the way a Theme threaded
-    // through the widget tree is (its textTheme font sizes come back null,
-    // tripping flutter_markdown's assertion).
+    // through the widget tree is (its textTheme carries the sizes but none of
+    // the typography's geometry — line height, letter spacing — which only
+    // Theme.of merges in).
     final theme = Theme.of(context);
-    final notesFontSize = (theme.textTheme.bodyMedium?.fontSize ?? 14) * 1.2;
+    final notesFontSize = (theme.textTheme.bodyMedium?.fontSize ?? 13) * 1.2;
     final notesStyle = theme.textTheme.bodyMedium?.copyWith(fontSize: notesFontSize, color: Colors.black);
     MarkdownStyleSheet notesStyleSheet(MarkdownStyleSheet base) => base.copyWith(
       p: notesStyle,

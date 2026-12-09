@@ -104,7 +104,7 @@ class SectionHeader extends StatelessWidget {
     return base?.copyWith(
           fontFamily: 'RobotoSlab',
           fontWeight: FontWeight.w900,
-          fontSize: (base.fontSize ?? 14) + 2,
+          fontSize: (base.fontSize ?? 13) + 2,
           // Text on the surface, not a fill — the `accent` token,
           // not colorScheme.primary directly.
           color: color ?? HaloTokens.of(context)['accent'],

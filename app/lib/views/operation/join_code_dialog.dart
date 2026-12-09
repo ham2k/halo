@@ -148,12 +148,12 @@ class _JoinCodeDialogState extends State<JoinCodeDialog> {
                           children: code.length == 6
                               ? [
                                   TextSpan(text: code.substring(0, 3)),
-                                  const TextSpan(text: ' ', style: TextStyle(fontSize: 18)),
+                                  const TextSpan(text: ' ', style: TextStyle(fontSize: 16.5)),
                                   TextSpan(text: code.substring(3)),
                                 ]
                               : [TextSpan(text: code)],
                         ),
-                        style: haloMonoStyle(context, fontSize: 36),
+                        style: haloMonoStyle(context, fontSize: 33.5),
                       ),
                     ),
                     IconButton(

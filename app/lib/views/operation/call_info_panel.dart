@@ -321,7 +321,7 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
                           : Text.rich(
                               TextSpan(
                                 children: [
-                                  flagSpan(flag, style: theme.textTheme.bodyLarge ?? const TextStyle(fontSize: 16), shadows: glyphGlow(theme)),
+                                  flagSpan(flag, style: theme.textTheme.bodyLarge ?? const TextStyle(fontSize: 15), shadows: glyphGlow(theme)),
                                   TextSpan(text: ' $country', style: theme.textTheme.bodyLarge),
                                 ],
                               ),
@@ -544,7 +544,7 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
     final body = InlineMarkdownText(
       parts.rest,
       style: style,
-      codeStyle: haloMonoStyle(context, fontSize: (style?.fontSize ?? flagGlyphDefaultFontSize) * 0.85),
+      codeStyle: haloMonoStyle(context, fontSize: (style?.fontSize ?? 13) * 0.85),
       onOpenLink: openExternalUrl,
       overflow: TextOverflow.clip,
     );
@@ -556,7 +556,7 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
           : Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                flagGlyph(parts.marker!, fontSize: theme.textTheme.bodyMedium?.fontSize ?? flagGlyphDefaultFontSize, shadows: glyphGlow(theme)),
+                flagGlyph(parts.marker!, fontSize: theme.textTheme.bodyMedium?.fontSize ?? 13, shadows: glyphGlow(theme)),
                 const SizedBox(width: Space.xs),
                 Expanded(child: body),
               ],

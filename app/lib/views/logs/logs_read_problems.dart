@@ -211,7 +211,7 @@ class _UnreadableQsoEntry extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(Space.md),
             color: theme.colorScheme.surfaceContainerHighest,
-            child: SelectableText(row.data, style: haloMonoStyle(context, fontSize: 12)),
+            child: SelectableText(row.data, style: haloMonoStyle(context, fontSize: 11)),
           ),
         ],
       ),

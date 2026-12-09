@@ -17,8 +17,8 @@ Map<String, dynamic> panelEnvironment(BuildContext context, Size size) {
   final safe = PaneSafeArea.paddingOf(context);
   String rgb(Color c) => '#${(c.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0')}';
   Map<String, dynamic> type(TextStyle? style) {
-    final s = style ?? const TextStyle(fontSize: 14);
-    final fontSize = s.fontSize ?? 14;
+    final s = style ?? const TextStyle(fontSize: 13);
+    final fontSize = s.fontSize ?? 13;
     return {
       'fontFamily': s.fontFamily,
       'fontFamilyFallback': s.fontFamilyFallback ?? <String>[],

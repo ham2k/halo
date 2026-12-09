@@ -176,7 +176,7 @@ class _OfflineDetailDialogState extends State<_OfflineDetailDialog> {
                 // through [emojiStyle]: body text is Roboto, which resolves no
                 // emoji at all under CanvasKit — the glyph would simply be
                 // absent, with nothing in the log to say why.
-                service.isFailing ? Icon(MdiIcons.alertCircleOutline, size: 16, color: theme.colorScheme.error) : Text('✅', style: emojiStyle(fontSize: 14)),
+                service.isFailing ? Icon(MdiIcons.alertCircleOutline, size: 16, color: theme.colorScheme.error) : Text('✅', style: emojiStyle(fontSize: 13)),
                 const SizedBox(width: Space.sm),
                 Expanded(
                   child: Column(

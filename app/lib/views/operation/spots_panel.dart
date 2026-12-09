@@ -264,18 +264,18 @@ Color currentQsoHighlight(HaloTokens tokens, {required bool editing}) => editing
 /// A BASELINE, not the final answer. The OS accessibility text-scale
 /// preference composes on top of the app's own Font Scale
 /// (docs/design/ui-scaling.md rule 3), and the text lines stretch with it while
-/// the spacing around them does not — the `normal` rung's 50pt row becomes 61
+/// the spacing around them does not — the `normal` rung's 48pt row becomes 58
 /// at a text scale of 1.3. [SpotRevealState.rowHeightScale] measures that
 /// stretch off a real row and applies it to every value here.
-const _spotRowContentHeight = 36.0;
+const _spotRowContentHeight = 34.0;
 
 /// A reference label draws its line at the callsign's size rather than the
 /// mode's, and a note emoji is taller than the callsign beside it. Both
-/// measured; the emoji is worth barely a pixel because it stretches a line
-/// that is already there, where the label adds one. Neither answers to
-/// density — they are text, not spacing.
-const _spotRowLabelHeight = 3.0;
-const _spotRowEmojiHeight = 1.0;
+/// measured; the emoji is worth under a tenth of a pixel at the tile's sizes
+/// because it stretches a line that is already there, where the label adds
+/// one. Neither answers to density — they are text, not spacing.
+const _spotRowLabelHeight = 2.0;
+const _spotRowEmojiHeight = 0.07;
 
 /// The height [_SpotTile] paints for a row with these features, at [metrics].
 /// Public for `spots_panel_current_qso_test.dart`.

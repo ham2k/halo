@@ -42,7 +42,7 @@ class HaLoErrorTile extends StatelessWidget {
             // An MDI glyph, not a warning-sign character: the app bundles no
             // font with a monochrome one, so the character resolves through
             // the colour-emoji fallback and paints a colour triangle at emoji
-            // metrics beside 12pt text.
+            // metrics beside 11pt text.
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -51,7 +51,7 @@ class HaLoErrorTile extends StatelessWidget {
                 Flexible(
                   child: Text(
                     'Something went wrong here',
-                    style: TextStyle(color: ink, fontSize: 12, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: ink, fontSize: 11, fontWeight: FontWeight.w600),
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -66,7 +66,7 @@ class HaLoErrorTile extends StatelessWidget {
                 padding: const EdgeInsets.only(top: Space.xs),
                 child: Text(
                   details.exceptionAsString(),
-                  style: TextStyle(color: ink, fontSize: 10),
+                  style: TextStyle(color: ink, fontSize: 9.5),
                   textAlign: TextAlign.center,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,

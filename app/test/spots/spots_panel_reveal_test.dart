@@ -1478,7 +1478,7 @@ void main() {
       // sits: without this every row lands whole inside the viewport and no
       // reveal would move the list even with the suppression taken out.
       final controller = tester.widget<CustomScrollView>(spotsList).controller!;
-      controller.jumpTo(25);
+      controller.jumpTo(10);
       await tester.pump();
 
       final call = callCutByTheFold(tester, 20);
@@ -1493,14 +1493,14 @@ void main() {
       // straight back down as the current QSO. The finger is still on the row.
       await setCall(_entering(call));
 
-      expect(offsetOf(tester), 25, reason: 'the row may not be scrolled out from under the finger');
+      expect(offsetOf(tester), 10, reason: 'the row may not be scrolled out from under the finger');
 
       await gesture.up();
       for (var frame = 0; frame < 20; frame++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
 
-      expect(offsetOf(tester), 25, reason: 'nor once the row comes to rest open with the call still in the fields');
+      expect(offsetOf(tester), 10, reason: 'nor once the row comes to rest open with the call still in the fields');
 
       // Dragged back shut, with the call left in the fields — what a peek the
       // operator typed over leaves behind, since the withdrawal declines to
@@ -1526,7 +1526,7 @@ void main() {
       // pushes down on every one of its own rebuilds.
       await setCall(_entering(call));
 
-      expect(offsetOf(tester), 25, reason: 'and not once the row has closed either');
+      expect(offsetOf(tester), 10, reason: 'and not once the row has closed either');
     });
 
     testWidgets('a call the open row did not put there is still revealed', (tester) async {
