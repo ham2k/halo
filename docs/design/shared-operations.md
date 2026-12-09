@@ -647,9 +647,16 @@ device and an owner's or manager's device share a peer link, LAN or BLE.
    Otherwise the request shows in the Sharing panel (§7.2) of every owner's
    and manager's device in the room, and any of them decides. A removed
    device is refused; one that was declined or left may ask again.
-4. **The receiving device answers**, whichever device decided: the row
-   reaches it with the others (§6.6), and it sends `joined {op, sharing,
-   row}` over the link, or the next time the two meet. A refusal before any
+4. **The receiving device answers** at once with `joined {op, sharing,
+   row}`, the row as it stands, waiting or let in. A request still waiting
+   is the joining device's own change, which it keeps to carry up to LoFi
+   too: until LoFi has it, LoFi's word on the row, a decline of an earlier
+   request perhaps, does not replace it there (§6.6). A decision made later,
+   on whichever device, reaches the joining device in the room's member
+   rows (§6.6) the next time it meets one of the owner's devices or a
+   manager's holding it, as long as that device has the operation open;
+   a removal too, which counts on its own, since a removed row takes no
+   request after it. A refusal before any
    decision (code no longer current, own operation, removed) says so
    instead, and so does a failure on the receiving device (`unexpected`):
    a joining device that hears nothing waits out its time and asks LoFi,
@@ -1213,6 +1220,11 @@ through LoFi if not (§5.3). The command answers in the status bar:
 - admitted as a viewer: the operation arrives, over the peer link or by
   operation sync, and opens;
 - a request filed: "Asked to join <title>. Waiting for <owner call>.";
+  once it is decided, in the room or by LoFi, a notice says so: "You joined
+  <title>", with **Open**, once the log has arrived, or that the request
+  was declined, which takes down the waiting notice. A decision this device
+  already knew when the app started, and a removal, ring nothing, and a
+  removal or a new request takes down the notice of a decision;
 - refused: no live sharing has that code; the code is no longer the current
   one; too many tries, with when to try again; this device was removed from
   it; or it is this account's own operation;
@@ -1318,6 +1330,10 @@ calls `copy`; **No thanks** lets the purge go ahead.
   contacts: its edits carry its old level and count on every peer, and reach
   LoFi through the owner's devices even where LoFi refused them from the
   editor's own.
+- **A decision on a join waits for the operation to be open.** Until the
+  ring carries every shared operation a device holds (peer-network.md §5),
+  a joining device hears a decision in the room only from a device that
+  has the operation open, or from LoFi.
 - **Changes made apart meet late.** Until two devices have exchanged rows,
   directly or through LoFi, they can show a device differently. After that,
   last write wins field by field, except that a removal sticks (§4.3), and

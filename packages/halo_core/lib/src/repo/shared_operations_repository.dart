@@ -116,12 +116,15 @@ class SharedOperationsRepository {
       any = true;
       // This device's own row is also what it is to the operation, which the
       // write gate and peer admission read: a removal heard in the room
-      // takes effect here with no internet (§6.6).
-      if (deviceTag == db.recordMaker?.call()?.deviceTag && offer.row['status'] is String) {
+      // takes effect here with no internet (§6.6). A removal counts alone: a
+      // device that has not heard its own row yet holds none, and a removed
+      // row takes no request after it, so the row may come with no status.
+      final status = offer.row['status'];
+      if (deviceTag == db.recordMaker?.call()?.deviceTag && (status is String || offer.row['removed'] == true)) {
         await (db.update(db.sharedOperations)..where((s) => s.uuid.equals(operationUuid) & s.role.equals('member'))).write(
           SharedOperationsCompanion(
-            level: Value(memberLevelOf(offer.row)),
-            status: Value(offer.row['status'] as String),
+            level: status is String ? Value(memberLevelOf(offer.row)) : const Value.absent(),
+            status: status is String ? Value(status) : const Value.absent(),
             removed: Value(offer.row['removed'] == true),
           ),
         );

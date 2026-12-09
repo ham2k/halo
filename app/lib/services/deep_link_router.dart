@@ -97,7 +97,7 @@ void listenForDeepLinks(HaLoServices services) {
       // Asked before the question: with no account of this device's own,
       // there is nobody to ask LoFi as.
       if (!services.settings.syncEnabled) {
-        _showNeedsSync(services, key: 'shared-operations:join', text: t.sharedOperations.noAccount);
+        _showNeedsSync(services, key: joinOutcomeNoticeKey, text: t.sharedOperations.noAccount);
         return;
       }
       unawaited(
@@ -145,11 +145,11 @@ void _showNeedsSync(HaLoServices services, {required String key, String? title, 
 /// says more; a link has only this.
 void _reportJoin(HaLoServices services, JoinOutcome outcome) {
   if (outcome.state == JoinState.refused && outcome.code == 'no_account') {
-    _showNeedsSync(services, key: 'shared-operations:join', text: t.sharedOperations.noAccount);
+    _showNeedsSync(services, key: joinOutcomeNoticeKey, text: t.sharedOperations.noAccount);
     return;
   }
   final text = joinOutcomeText(outcome);
-  services.statusBar.showNotice(key: 'shared-operations:join', icon: 'account-group', text: text);
+  services.statusBar.showNotice(key: joinOutcomeNoticeKey, icon: 'account-group', text: text);
 }
 
 /// How recent an operation has to be for an `/operation` link to reuse it

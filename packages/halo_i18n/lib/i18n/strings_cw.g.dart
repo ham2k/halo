@@ -1703,6 +1703,9 @@ class _Translations$sharedOperations$cw extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} / ·— ··· —·— ··· / — ——— / ·——— ——— ·· —·';
 	@override String requestTo({required Object call, required Object title}) => '${call} / ·— ··· —·— ··· / — ——— / ·——— ——— ·· —· / ${title}';
 	@override String get requestOpen => '——— ·——· · —·';
+	@override String joinedTo({required Object title}) => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ${title}';
+	@override String declinedFor({required Object owner}) => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ${owner} ’ ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··';
+	@override String get declined => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··';
 	@override String get noAnswer => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·';
 	@override late final _Translations$sharedOperations$refused$cw refused = _Translations$sharedOperations$refused$cw._(_root);
 }
@@ -9416,6 +9419,9 @@ extension on TranslationsCw {
 			'sharedOperations.request' => ({required Object call}) => '${call} / ·— ··· —·— ··· / — ——— / ·——— ——— ·· —·',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} / ·— ··· —·— ··· / — ——— / ·——— ——— ·· —· / ${title}',
 			'sharedOperations.requestOpen' => '——— ·——· · —·',
+			'sharedOperations.joinedTo' => ({required Object title}) => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ${title}',
+			'sharedOperations.declinedFor' => ({required Object owner}) => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ${owner} ’ ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··',
+			'sharedOperations.declined' => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··',
 			'sharedOperations.noAnswer' => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·',
 			'sharedOperations.refused.title' => '—·—· ···· ·— —· ——· · / —· ——— — / ··· ·— ···— · —··',
 			'sharedOperations.refused.sharingEnded' => '— ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / · —· —·· · —·· ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ··· — ·· ·—·· ·—·· / ·—· · ·— —·· / ·· — ——··—— / —··· ··— — / —· ——— — / —·—· ···· ·— —· ——· · / ·· —',

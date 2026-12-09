@@ -565,6 +565,128 @@ void main() {
       expect(session.state, isNot(PeerSessionState.needsPairing));
     });
 
+    // §5.3 step 4: a request decided while the joining device is away
+    // reaches it from the room's member rows the next time it meets a device
+    // that decides, whichever one decided. The trap is a removal: a waiting
+    // device holds no row of its own, and a removed row takes no request
+    // after it, so the row arrives with no status; read only by its status,
+    // it leaves the device waiting.
+    group('decided after the link drops', () {
+      final byOwner = <String, String>{'dev': _ownerDevice, 'level': 'owner', 'acct': _ownerAccount};
+
+      /// Asks [by], which puts the code on the air, to join, and drops the
+      /// link while the request waits.
+      Future<void> askAndLeave(_Device by) async {
+        by.outbox.activeOperationUuid = op;
+        await by.outbox.scanNow();
+        final links = MemoryLinkPair();
+        await by.session(links.a, op, share: share).start();
+        final session = joiner.session(links.b, null);
+        await session.start();
+        await settle();
+        final answer = await session.join(code: 'K7Q2XM', deviceName: 'Phone');
+        expect(((answer!.fields['shared_operation'] as Map)['member'] as Map)['status'], 'pending');
+        await session.close();
+        await settle();
+        expect((await joiner.shared.get(op))!.status, 'pending');
+      }
+
+      /// The joiner meeting [by] again, with no code on the air.
+      Future<PeerSession> meet(_Device by) async {
+        by.outbox.activeOperationUuid = op;
+        await by.outbox.scanNow();
+        final links = MemoryLinkPair();
+        await by.session(links.a, op).start();
+        final session = joiner.session(links.b, null);
+        await session.start();
+        await settle();
+        return session;
+      }
+
+      test("an approval reaches it when the two meet again, with the log, and no pairing asked", () async {
+        await askAndLeave(owner);
+        await owner.shared.decideMember(op, _otherDevice, {'status': 'active', 'level': 'log'}, writer: byOwner);
+        final session = await meet(owner);
+        final held = (await joiner.shared.get(op))!;
+        expect((held.status, held.level), ('active', 'log'));
+        expect(await joiner.operations.get(op), isNotNull);
+        expect(session.state, isNot(PeerSessionState.needsPairing));
+      });
+
+      test('a decline reaches it', () async {
+        await askAndLeave(owner);
+        await owner.shared.decideMember(op, _otherDevice, {'status': 'declined'}, writer: byOwner);
+        await meet(owner);
+        expect((await joiner.shared.get(op))!.status, 'declined');
+      });
+
+      test('a removal of a request still waiting reaches it', () async {
+        await askAndLeave(owner);
+        await owner.shared.decideMember(op, _otherDevice, {'removed': true}, writer: byOwner);
+        await meet(owner);
+        final held = (await joiner.shared.get(op))!;
+        expect((held.removed, held.status), (true, 'pending'), reason: 'removed overrides the status it waits under (§4.3)');
+        expect(await joiner.operations.get(op), isNull);
+      });
+
+      test("asking again after a decline LoFi lists, the request stands over LoFi's word until LoFi has it", () async {
+        // The trap: LoFi still lists the earlier decline, and its listing
+        // would put it back over the request, which only the owner's device
+        // offline holds, so the device reads as declined while it waits.
+        await owner.shared.decideMember(op, _otherDevice, {'status': 'pending'}, writer: {'dev': _otherDevice});
+        await owner.shared.decideMember(op, _otherDevice, {'status': 'declined'}, writer: byOwner);
+        await joiner.shared.put(
+          SharedOperationsCompanion.insert(
+            uuid: op,
+            role: 'member',
+            state: 'shared',
+            learnedFrom: 'lofi',
+            status: const Value('declined'),
+            ownerTag: const Value(_ownerAccount),
+          ),
+        );
+        await joiner.shared.takeMembers(op, [(await owner.shared.member(op, _otherDevice))!]);
+
+        await askAndLeave(owner);
+        final lofi = SharedOperationSync(
+          db: joiner.db,
+          operations: joiner.operations,
+          qsos: joiner.qsos,
+          settings: _SyncSettings(),
+          transport: (hook, args) async => {
+            'shared_operations': [
+              {
+                'operation': {
+                  'uuid': op,
+                  'sharing': {'state': 'shared', 'ownerTag': _ownerAccount},
+                },
+                'permission': {'level': null, 'status': 'declined', 'removed': false},
+              },
+            ],
+          },
+        );
+        addTearDown(lofi.dispose);
+        await lofi.refreshMemberships();
+        expect((await joiner.shared.get(op))!.status, 'pending');
+        expect((await joiner.shared.unsyncedMembers(op)).single['status'], 'pending', reason: 'the request goes up to LoFi from this device too');
+      });
+
+      test("the owner's other device, which heard the decision, carries it as well as the device asked", () async {
+        final tablet = _Device('owner-tablet', deviceTag: 'e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0', accountTag: _ownerAccount);
+        addTearDown(tablet.dispose);
+        await askAndLeave(owner);
+        await owner.shared.decideMember(op, _otherDevice, {'status': 'active', 'level': 'watch'}, writer: byOwner);
+        await tablet.operations.mergeFromSync([
+          {...(await owner.operations.get(op))!.data, 'uuid': op},
+        ]);
+        await tablet.holds(op, role: 'owner');
+        await tablet.shared.mergeMembers(op, await owner.shared.members(op));
+        await meet(tablet);
+        expect((await joiner.shared.get(op))!.status, 'active');
+        expect(await joiner.operations.get(op), isNotNull);
+      });
+    });
+
     // Filed and admitted apart, the request reaches the room as pending
     // first, and the devices that decide ring for a request already let in.
     test('with auto-admit on, the request is never seen waiting', () async {
@@ -894,4 +1016,15 @@ void main() {
     expect((await contact(owner, 'q'))?.theirCall, 'K1HIGH');
     expect((await contact(member, 'q'))?.theirCall, 'K1HIGH');
   });
+}
+
+class _SyncSettings extends SyncSettings {
+  @override
+  bool get enabled => true;
+
+  @override
+  Map<String, dynamic> state = {};
+
+  @override
+  Future<void> setState(Map<String, dynamic> next) async => state = next;
 }

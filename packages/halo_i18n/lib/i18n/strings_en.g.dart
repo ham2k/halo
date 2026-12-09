@@ -3827,6 +3827,15 @@ class Translations$sharedOperations$en {
 	/// en: 'Open'
 	String get requestOpen => 'Open';
 
+	/// en: 'You joined ${title}'
+	String joinedTo({required Object title}) => 'You joined ${title}';
+
+	/// en: 'Your request to join ${owner}’s shared operation was declined'
+	String declinedFor({required Object owner}) => 'Your request to join ${owner}’s shared operation was declined';
+
+	/// en: 'Your request to join a shared operation was declined'
+	String get declined => 'Your request to join a shared operation was declined';
+
 	/// en: 'The device nearby with that join code didn't respond. Try again'
 	String get noAnswer => 'The device nearby with that join code didn\'t respond. Try again';
 
@@ -16583,6 +16592,9 @@ extension on Translations {
 			'sharedOperations.request' => ({required Object call}) => '${call} asks to join',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} asks to join ${title}',
 			'sharedOperations.requestOpen' => 'Open',
+			'sharedOperations.joinedTo' => ({required Object title}) => 'You joined ${title}',
+			'sharedOperations.declinedFor' => ({required Object owner}) => 'Your request to join ${owner}’s shared operation was declined',
+			'sharedOperations.declined' => 'Your request to join a shared operation was declined',
 			'sharedOperations.noAnswer' => 'The device nearby with that join code didn\'t respond. Try again',
 			'sharedOperations.refused.title' => 'Change not saved',
 			'sharedOperations.refused.sharingEnded' => 'This shared operation has ended. You can still read it, but not change it',

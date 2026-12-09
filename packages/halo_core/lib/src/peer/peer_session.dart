@@ -659,6 +659,15 @@ class PeerSession {
       await shared.put(
         held == null ? membership : membership.copyWith(learnedFrom: Value(held.learnedFrom), unknownToLofiSinceMillis: Value(held.unknownToLofiSinceMillis)),
       );
+      // The request this device filed is its own change, kept to carry up:
+      // until LoFi has it, it stands over LoFi's older word on the row
+      // (§6.6), or a decline LoFi still lists from an earlier request is put
+      // back over it at the next refresh.
+      final own = entry['member'];
+      final deviceTag = admission.db.recordMaker?.call()?.deviceTag;
+      if (own is Map && own['status'] == 'pending' && deviceTag != null && own['deviceTag'] == deviceTag) {
+        await shared.mergeMembers(operationUuid, [own.cast<String, dynamic>()]);
+      }
       // The answering device's own row, taken as the membership is, on its
       // word: judged by its writer, a manager's row LoFi has served fails,
       // since LoFi keeps no `acct` for the owner who made it manager.

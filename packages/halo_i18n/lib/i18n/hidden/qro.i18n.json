@@ -4218,6 +4218,9 @@
     "request": "${call} ASKS TO JOIN",
     "requestTo": "${call} ASKS TO JOIN ${title}",
     "requestOpen": "OPEN",
+    "joinedTo": "YOU JOINED ${title}",
+    "declinedFor": "YOUR REQUEST TO JOIN ${owner}’S SHARED OPERATION WAS DECLINED",
+    "declined": "YOUR REQUEST TO JOIN A SHARED OPERATION WAS DECLINED",
     "noAnswer": "THE DEVICE NEARBY WITH THAT JOIN CODE DIDN'T RESPOND. TRY AGAIN",
     "refused": {
       "title": "CHANGE NOT SAVED",

@@ -1703,6 +1703,9 @@ class _Translations$sharedOperations$qrp extends Translations$sharedOperations$e
 	@override String request({required Object call}) => '${call} asks to join';
 	@override String requestTo({required Object call, required Object title}) => '${call} asks to join ${title}';
 	@override String get requestOpen => 'open';
+	@override String joinedTo({required Object title}) => 'you joined ${title}';
+	@override String declinedFor({required Object owner}) => 'your request to join ${owner}’s shared operation was declined';
+	@override String get declined => 'your request to join a shared operation was declined';
 	@override String get noAnswer => 'the device nearby with that join code didn\'t respond. try again';
 	@override late final _Translations$sharedOperations$refused$qrp refused = _Translations$sharedOperations$refused$qrp._(_root);
 }
@@ -9416,6 +9419,9 @@ extension on TranslationsQrp {
 			'sharedOperations.request' => ({required Object call}) => '${call} asks to join',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} asks to join ${title}',
 			'sharedOperations.requestOpen' => 'open',
+			'sharedOperations.joinedTo' => ({required Object title}) => 'you joined ${title}',
+			'sharedOperations.declinedFor' => ({required Object owner}) => 'your request to join ${owner}’s shared operation was declined',
+			'sharedOperations.declined' => 'your request to join a shared operation was declined',
 			'sharedOperations.noAnswer' => 'the device nearby with that join code didn\'t respond. try again',
 			'sharedOperations.refused.title' => 'change not saved',
 			'sharedOperations.refused.sharingEnded' => 'this shared operation has ended. you can still read it, but not change it',

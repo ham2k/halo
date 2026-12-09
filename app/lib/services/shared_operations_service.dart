@@ -170,6 +170,10 @@ class SharedOperationsService {
   return (outcome: _outcome(state, title: title is String && title.isNotEmpty ? title : null, ownerCall: membership.ownerCall.value), membership: membership);
 }
 
+/// The status-bar notice a join from a link answers with. A request that
+/// waits leaves it saying so, and the notice of the decision takes it down.
+const joinOutcomeNoticeKey = 'shared-operations:join';
+
 /// What [outcome] tells the operator, from the join link or JOIN (§7.3).
 String joinOutcomeText(JoinOutcome outcome) {
   final strings = t.sharedOperations;

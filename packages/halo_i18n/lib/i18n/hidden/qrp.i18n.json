@@ -4218,6 +4218,9 @@
     "request": "${call} asks to join",
     "requestTo": "${call} asks to join ${title}",
     "requestOpen": "open",
+    "joinedTo": "you joined ${title}",
+    "declinedFor": "your request to join ${owner}’s shared operation was declined",
+    "declined": "your request to join a shared operation was declined",
     "noAnswer": "the device nearby with that join code didn't respond. try again",
     "refused": {
       "title": "change not saved",
