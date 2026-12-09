@@ -232,11 +232,12 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
 
     // Point "to" the guess's location (city/state, or the more specific
     // portable location — e.g. a hunted POTA park — when there is one; see
-    // the compact call-info line in logging_panel.dart), falling back to the
-    // country/entity name (same precedence as the header above) when there's
-    // no location — e.g. a DXCC-prefix-only guess with no callbook hit. Falls
-    // back to "away" only when neither is known.
-    final label = _s('location') ?? _s('entityName') ?? _s('country');
+    // the compact call-info line in logging_panel.dart), then the state alone
+    // where no location was given — e.g. a park a reference placed in one, as
+    // the compact line does — then the country/entity name (same precedence as
+    // the header above) — e.g. a DXCC-prefix-only guess with no callbook hit.
+    // Falls back to "away" only when none is known.
+    final label = _s('location') ?? _s('state') ?? _s('entityName') ?? _s('country');
     if (label != null) {
       final phrase = bearing == null
           ? t.distanceTo(distance: distStr)

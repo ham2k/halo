@@ -65,6 +65,18 @@ void main() {
     expect(find.text('$distStr to Germany'), findsOneWidget);
   });
 
+  // Matches the compact call-info line: a state a reference placed the
+  // station in says more than the country it lies in.
+  testWidgets('falls back to the state before the country when there is no location', (tester) async {
+    final services = await buildServices();
+    final km = distanceOnEarthKm(gridToLocation('EM12ax')!, gridToLocation('FN31pr')!);
+    final distStr = fmtDistance(km, miles: true);
+
+    await pumpPanel(tester, services, {'grid': 'EM12ax', 'state': 'TX', 'entityName': 'United States', 'awayIndicator': 'P'});
+
+    expect(find.text('$distStr to TX (Portable)'), findsOneWidget);
+  });
+
   testWidgets('falls back to "away" when there is no location to point to', (tester) async {
     final services = await buildServices();
     final km = distanceOnEarthKm(gridToLocation('EM12ax')!, gridToLocation('FN31pr')!);
