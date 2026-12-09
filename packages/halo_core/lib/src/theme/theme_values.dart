@@ -158,6 +158,9 @@ enum ThemeProblemKind {
   /// A theme that extends one that is not there, or that extends itself
   /// through others.
   unknownParent,
+
+  /// An override that names a theme that is not there.
+  unknownTheme,
 }
 
 /// Something wrong in a theme that it draws without: the token keeps the
@@ -224,7 +227,7 @@ final class ResolvedTheme {
 /// mistake to fix; a theme somebody else wrote goes through
 /// `resolveThemeDocument`.
 ResolvedTheme resolveTheme({required String key, required ColorMode mode, required Map<String, ThemeValue> tokens}) {
-  final resolver = _Resolver(key, mode, tokens);
+  final resolver = _Resolver('theme "$key"', mode, tokens);
   try {
     tokens.keys.forEach(resolver.token);
   } on _Unresolvable catch (failure) {
@@ -239,8 +242,16 @@ typedef ThemeFault = ({List<String> tokens, ThemeProblem problem});
 /// [tokens] resolved for [mode], or every fault that stops them: what
 /// [resolveTheme] throws on, all of them and not the first. A caller that can
 /// do without the tokens at fault takes them out and asks again.
-({ResolvedTheme? theme, List<ThemeFault> faults}) tryResolveTheme({required String key, required ColorMode mode, required Map<String, ThemeValue> tokens}) {
-  final resolver = _Resolver(key, mode, tokens);
+///
+/// [label] is what a problem's text calls the tokens' author, where that is
+/// not the theme [key].
+({ResolvedTheme? theme, List<ThemeFault> faults}) tryResolveTheme({
+  required String key,
+  required ColorMode mode,
+  required Map<String, ThemeValue> tokens,
+  String? label,
+}) {
+  final resolver = _Resolver(label ?? 'theme "$key"', mode, tokens);
   final faults = <ThemeFault>[];
   for (final name in tokens.keys) {
     // Each fault settles at least one token, so this ends.
@@ -271,9 +282,10 @@ class _Unresolvable implements Exception {
 }
 
 class _Resolver {
-  _Resolver(this.key, this.mode, this.tokens);
+  _Resolver(this.label, this.mode, this.tokens);
 
-  final String key;
+  /// What a problem's text calls the tokens' author: `theme "amber"`.
+  final String label;
   final ColorMode mode;
   final Map<String, ThemeValue> tokens;
   final colors = <String, int>{};
@@ -292,7 +304,7 @@ class _Resolver {
     if (value == null) {
       throw _Unresolvable([
         _path.last,
-      ], ThemeProblem(ThemeProblemKind.undefinedReference, 'theme "$key": token "${_path.last}" refers to "$name", which is not defined', token: _path.last));
+      ], ThemeProblem(ThemeProblemKind.undefinedReference, '$label: token "${_path.last}" refers to "$name", which is not defined', token: _path.last));
     }
     if (_path.contains(name)) {
       final cycle = [..._path.skipWhile((seen) => seen != name)];
@@ -300,7 +312,7 @@ class _Resolver {
       // by: it is told from the same token every time.
       final first = cycle.reduce((a, b) => a.compareTo(b) <= 0 ? a : b);
       final told = [...cycle.skipWhile((seen) => seen != first), ...cycle.takeWhile((seen) => seen != first), first];
-      throw _Unresolvable(cycle, ThemeProblem(ThemeProblemKind.referenceCycle, 'theme "$key": reference cycle ${told.join(' → ')}', token: first));
+      throw _Unresolvable(cycle, ThemeProblem(ThemeProblemKind.referenceCycle, '$label: reference cycle ${told.join(' → ')}', token: first));
     }
     _path.add(name);
     final argb = _value(value);
@@ -371,14 +383,9 @@ class _Resolver {
   /// in a release build too. Written so that NaN is refused with the rest.
   void _checkRange(double amount, int low, int high, String what) {
     if (!(amount >= low && amount <= high)) {
-      throw _Unresolvable(
-        [_path.last],
-        ThemeProblem(
-          ThemeProblemKind.badValue,
-          'theme "$key": token "${_path.last}" has $what of $amount, which is not between $low and $high',
-          token: _path.last,
-        ),
-      );
+      throw _Unresolvable([
+        _path.last,
+      ], ThemeProblem(ThemeProblemKind.badValue, '$label: token "${_path.last}" has $what of $amount, which is not between $low and $high', token: _path.last));
     }
   }
 }

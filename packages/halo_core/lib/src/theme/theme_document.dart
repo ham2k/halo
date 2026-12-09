@@ -8,6 +8,8 @@
 import 'ham2k_theme.dart';
 import 'theme_values.dart';
 
+part 'theme_overrides.dart';
+
 /// The top-level key that marks a theme document, and the format version it
 /// carries. A reader refuses a version it does not know rather than guessing
 /// at a shape that was never written for it.
@@ -90,7 +92,7 @@ final class ThemeDocument {
     // Two themes under one key are one theme to whatever keys a cache by it,
     // and nothing could extend this one: the chain stops at that key.
     if (key == ham2kThemeKey) throw const ThemeDocumentException(ThemeDocumentProblem.malformed, '"$ham2kThemeKey" is the built-in theme\'s key');
-    final reader = _Reader(key);
+    final reader = _Reader('theme "$key"');
     // A key nobody reads is a misspelled one, and `colour:` would be a theme
     // that changes nothing and says nothing.
     for (final field in document.keys) {
@@ -109,7 +111,7 @@ final class ThemeDocument {
     }
     return ThemeDocument._(
       key: key,
-      name: reader.name(document['name']),
+      name: reader.name(document['name'], key),
       parent: reader.parent(document['extends']),
       modes: reader.modes(document['modes']),
       light: Map.unmodifiable(reader.light),
@@ -144,6 +146,19 @@ Set<ColorMode> themeModesOf(ThemeDocument document, {ThemeLookup? parentOf}) {
 /// one drawn: this document's own first, then those of the themes it extends,
 /// nearest first.
 ThemeResolution resolveThemeDocument(ThemeDocument document, ColorMode mode, {ThemeLookup? parentOf}) {
+  final laid = _laidOut(document, mode, parentOf);
+  // Strictly: every layer left a table that resolves.
+  return (theme: resolveTheme(key: document.key, mode: laid.drawn, tokens: laid.tables[laid.drawn]!), problems: laid.problems);
+}
+
+/// [document]'s tokens over those of the themes it extends, as definitions
+/// and not yet colors: a table for each mode it is made for, and which of
+/// them it draws in when asked for [mode].
+({Map<ColorMode, Map<String, ThemeValue>> tables, ColorMode drawn, List<ThemeProblem> problems}) _laidOut(
+  ThemeDocument document,
+  ColorMode mode,
+  ThemeLookup? parentOf,
+) {
   final chain = _chainOf(document, parentOf);
   final modes = themeModesOf(document, parentOf: parentOf);
   final drawn = modes.contains(mode) ? mode : modes.first;
@@ -154,22 +169,18 @@ ThemeResolution resolveThemeDocument(ThemeDocument document, ColorMode mode, {Th
   final found = [
     for (final theme in chain.themes.reversed) [...theme.problems],
   ];
-  Map<String, ThemeValue>? drawnTokens;
+  final tables = <ColorMode, Map<String, ThemeValue>>{};
   for (final each in ColorMode.values.where(modes.contains)) {
     var tokens = ham2kThemeTokens;
     for (final (index, theme) in chain.themes.reversed.indexed) {
       final problems = <ThemeProblem>[];
-      tokens = _laidOver(tokens, theme, each, problems);
+      tokens = _laidOver(tokens, each == ColorMode.light ? theme.light : theme.dark, each, problems, key: theme.key);
       final known = {for (final problem in found[index]) problem.detail};
       found[index].addAll(problems.where((problem) => known.add(problem.detail)));
     }
-    if (each == drawn) drawnTokens = tokens;
+    tables[each] = tokens;
   }
-  return (
-    // Strictly: every layer left a table that resolves.
-    theme: resolveTheme(key: document.key, mode: drawn, tokens: drawnTokens!),
-    problems: [...found.last, ?chain.broken, for (final problems in found.reversed.skip(1)) ...problems],
-  );
+  return (tables: tables, drawn: drawn, problems: [...found.last, ?chain.broken, for (final problems in found.reversed.skip(1)) ...problems]);
 }
 
 /// [document] and the themes it extends, nearest first, as far as they can be
@@ -194,12 +205,20 @@ ThemeResolution resolveThemeDocument(ThemeDocument document, ColorMode mode, {Th
   return (themes: themes, broken: null);
 }
 
-/// [under], which resolves, with what [theme] sets for [mode] laid over it:
-/// a table that resolves too. A token of the theme's that cannot be resolved
-/// there is taken back out, so it stays as [under] has it, and what was wrong
-/// with it joins [problems].
-Map<String, ThemeValue> _laidOver(Map<String, ThemeValue> under, ThemeDocument theme, ColorMode mode, List<ThemeProblem> problems) {
-  final set = {...(mode == ColorMode.light ? theme.light : theme.dark)};
+/// [under], which resolves, with what a theme or an override sets for [mode]
+/// ([layer]) laid over it: a table that resolves too. A token of the layer's
+/// that cannot be resolved there is taken back out, so it stays as [under]
+/// has it, and what was wrong with it joins [problems], told of the theme
+/// [key] or of [label].
+Map<String, ThemeValue> _laidOver(
+  Map<String, ThemeValue> under,
+  Map<String, ThemeValue> layer,
+  ColorMode mode,
+  List<ThemeProblem> problems, {
+  required String key,
+  String? label,
+}) {
+  final set = {...layer};
   while (true) {
     final tokens = {...under};
     // A hue whose base the theme sets gets the steps it does not set derived
@@ -231,12 +250,12 @@ Map<String, ThemeValue> _laidOver(Map<String, ThemeValue> under, ThemeDocument t
       kept.addAll(madeFrom.where((name) => derived.contains(name) && themeReferences(tokens[name]!, mode, tokens).contains(hue)));
     }
     if (kept.isNotEmpty) {
-      final was = resolveTheme(key: theme.key, mode: mode, tokens: under);
+      final was = resolveTheme(key: key, mode: mode, tokens: under);
       for (final name in kept) {
         tokens[name] = ThemeLiteral(was[name]);
       }
     }
-    final faults = tryResolveTheme(key: theme.key, mode: mode, tokens: tokens).faults;
+    final faults = tryResolveTheme(key: key, mode: mode, tokens: tokens, label: label).faults;
     if (faults.isEmpty) return tokens;
 
     // Taking a failed base out also takes its derived steps back to what was
@@ -281,9 +300,15 @@ class _BadValue implements Exception {
 }
 
 class _Reader {
-  _Reader(this.key);
+  _Reader(this.label, {this.inherited});
 
-  final String key;
+  /// What a problem's text calls the document: `theme "amber"`.
+  final String label;
+
+  /// What a manipulation with no `from` is one of: in an override, the color
+  /// the token has under it (themes.md §7). Null in a theme, which names its
+  /// `from`.
+  final ThemeValue? inherited;
   final light = <String, ThemeValue>{};
   final dark = <String, ThemeValue>{};
   final problems = <ThemeProblem>[];
@@ -291,15 +316,16 @@ class _Reader {
   /// A value nested deeper than this is no theme anybody wrote.
   static const _maxDepth = 8;
 
-  String name(Object? raw) {
+  /// [raw] as a theme's name, or [key] where it is none.
+  String name(Object? raw, String key) {
     if (raw is String && raw.isNotEmpty) return raw;
-    if (raw != null) problems.add(ThemeProblem(ThemeProblemKind.badValue, 'theme "$key": "name" is ${_shown(raw)}, which is not a name'));
+    if (raw != null) problems.add(ThemeProblem(ThemeProblemKind.badValue, '$label: "name" is ${_shown(raw)}, which is not a name'));
     return key;
   }
 
   String parent(Object? raw) {
     if (raw is String && raw.isNotEmpty) return raw;
-    if (raw != null) problems.add(ThemeProblem(ThemeProblemKind.badValue, 'theme "$key": "extends" is ${_shown(raw)}, which is not a theme\'s key'));
+    if (raw != null) problems.add(ThemeProblem(ThemeProblemKind.badValue, '$label: "extends" is ${_shown(raw)}, which is not a theme\'s key'));
     return ham2kThemeKey;
   }
 
@@ -311,9 +337,9 @@ class _Reader {
           if (raw.contains(mode.name)) mode,
     };
     if (raw is! List) {
-      problems.add(ThemeProblem(ThemeProblemKind.badValue, 'theme "$key": "modes" is ${_shown(raw)}, which is not a list of "light" and "dark"'));
+      problems.add(ThemeProblem(ThemeProblemKind.badValue, '$label: "modes" is ${_shown(raw)}, which is not a list of "light" and "dark"'));
     } else if (modes.isEmpty || raw.length != modes.length) {
-      problems.add(ThemeProblem(ThemeProblemKind.badValue, 'theme "$key": "modes" lists something other than "light" and "dark", once each'));
+      problems.add(ThemeProblem(ThemeProblemKind.badValue, '$label: "modes" lists something other than "light" and "dark", once each'));
     }
     return modes.isEmpty ? null : Set.unmodifiable(modes);
   }
@@ -322,9 +348,7 @@ class _Reader {
   /// names only one mode sets only that one.
   void token(String block, Object? name, Object? raw) {
     if (name is! String || !ham2kThemeTokens.containsKey(name)) {
-      problems.add(
-        ThemeProblem(ThemeProblemKind.unknownToken, 'theme "$key": ${_shown(name)} in "$block" is not a token', token: name is String ? name : null),
-      );
+      problems.add(ThemeProblem(ThemeProblemKind.unknownToken, '$label: ${_shown(name)} in "$block" is not a token', token: name is String ? name : null));
       return;
     }
     try {
@@ -343,7 +367,7 @@ class _Reader {
       if (block != 'dark') light[name] = value;
       if (block != 'light') dark[name] = value;
     } on _BadValue catch (bad) {
-      problems.add(ThemeProblem(bad.kind, 'theme "$key": "$name" in "$block" ${bad.why}', token: name));
+      problems.add(ThemeProblem(bad.kind, '$label: "$name" in "$block" ${bad.why}', token: name));
     }
   }
 
@@ -370,8 +394,13 @@ class _Reader {
       return ThemeByMode(light: _value(raw['light'], depth + 1, byMode: false), dark: _value(raw['dark'], depth + 1, byMode: false));
     }
     _only(raw, const ['from', ..._operations]);
-    if (!raw.containsKey('from')) throw _BadValue('has no "from"');
-    var value = _value(raw['from'], depth + 1, byMode: byMode);
+    if (!raw.containsKey('from')) {
+      if (inherited == null) throw _BadValue('has no "from"');
+      // Nothing done to the color that was there is no value: read as one,
+      // it would hold the token at that color and say nothing of it.
+      if (raw.isEmpty) throw _BadValue('names no "from" and no operation');
+    }
+    var value = raw.containsKey('from') ? _value(raw['from'], depth + 1, byMode: byMode) : inherited!;
     for (final operation in _operations) {
       if (!raw.containsKey(operation)) continue;
       final argument = raw[operation];

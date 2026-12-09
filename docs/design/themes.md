@@ -5,9 +5,10 @@
 reads and every step of every hue, with this page's values; the resolver, with
 every form of value in §7; theme documents and what they extend, the
 operator's own themes, the picker and theme files (§8, up to overrides); the
-kept colors (§9); and the guards (§1). Picking a theme is behind an
-experiment. Everything else on this page is design: overrides and scopes in
-§8, `ThemeScope` in §9, and §10.
+kept colors (§9); the overrides document and what it makes of a scope's
+colors (§8), which nothing in the app reads yet; and the guards (§1). Picking
+a theme is behind an experiment. Everything else on this page is design:
+where the overrides are kept and edited in §8, `ThemeScope` in §9, and §10.
 
 A theme names every color the app paints with. The operator picks one, an
 extension can offer more, and any view, layout or panel can swap the theme or
@@ -724,7 +725,50 @@ placement of a panel. Resolving a scope:
 2. The innermost one naming a `theme` picks the theme and restarts the chain
    there: a whole new theme replaces what was above it.
 3. The innermost one naming a `mode` picks the mode; without one, the app's.
-4. Start from that theme and mode and apply each remaining override in order.
+   A theme made for one mode draws in it all the same.
+4. Start from that theme and mode and lay each remaining override over the
+   colors under it, in order, the one that named the theme first.
+
+Within one override:
+
+- **`colors`** sets tokens as a theme does, and what is defined from a token
+  follows it: a hue's base set here gets its steps from it (§2). A
+  manipulation with no `from` is made from the color the token has under
+  this override (§7), which is neither the theme's nor the built-in one's
+  once an override above has set it.
+- **`adjust`** puts every token a pattern names through a manipulation that
+  names no `from`. A pattern is a token's name, or the start of several
+  followed by `*`. Patterns apply broadest first, each over the last, a name
+  after every prefix: `"*"` and then `"band.*"` are both for a band, in
+  whatever order the document has them.
+- An adjustment is of a token's color, over whatever made it: its own
+  opacity, and what the overrides above did to it. A token made from one
+  the same pattern adjusts is the exception. It keeps how it is made and
+  follows that token: under `"*"` the header, defined as `primary`, is
+  darkened once, as `primary`, and not once more as itself; the selection is
+  still the accent at its own opacity; and an override further in that sets
+  `primary` still moves the header.
+- A hue's steps are colors of their own to an adjustment. Under `"*"` or
+  `"tertiary*"` each is adjusted as the color it was, set by hand or
+  derived; `"tertiary"` alone moves the base, and with it only the steps the
+  theme left to be derived.
+- A token an adjustment mixes toward (`mix: [surface, 0.3]`) is the color
+  that token had.
+- A token in both is what `colors` says. The color set is the one meant, not
+  that color adjusted, and `{ "darken": 0.1 }` there is of the color the
+  override found. A hue's base set in `colors` gets its steps from it there
+  too, and those are not adjusted.
+
+**Nothing in an override stops a scope from drawing**, as nothing in a theme
+does (§7). A field or a value that cannot be read costs that field or token,
+and the rest of the override applies; what cannot be resolved once the
+override is laid over a theme, a cycle among the tokens it sets, leaves those
+tokens as they were under it. A `theme` nobody has (deleted, or not synced to
+this device yet) leaves the scope in the theme it had, with the rest of that
+override applied. Each is reported, under the override's place in the
+document (`override "panels.spots"`), and a scope reports the same problems
+in either mode. A document that is not an overrides document, or is one of a
+later version, is refused.
 
 The result depends on nothing but the theme, the mode and the chain, and is
 cached by them: a scope gets the identical `ThemeData` on every rebuild.
@@ -734,7 +778,7 @@ icons.
 ```json
 {
   "ham2k-theme-overrides": 1,
-  "app": { "colors": { "veryImportant": "#00C853" } },
+  "app": { "colors": { "band.20m": "#00C853" } },
   "views": { "logs": { "theme": "ham2k", "mode": "light" } },
   "layouts": { "operation/Contest": { "adjust": { "*": { "darken": 0.1 } } } },
   "panels": {
@@ -751,8 +795,20 @@ extension's `updateSetting`, and its row is labelled Color Theme so that
 `SET THEME DARK` still names one setting. A key no theme on the device has
 is not selectable. The command `THEME` opens the picker, and `THEME <name>`
 selects a theme by its name, by how that begins, or by words that each begin
-a word of it (`THEME OPS`). The overrides document is `general.themeOverrides`. A pane's own Theme Mode
-option ([layouts.md](layouts.md)) is the innermost `mode` of its placement.
+a word of it (`THEME OPS`).
+
+`views` is by view (`operation`, `logs`). `layouts` is by view and the
+layout's name, `operation/Contest`, and a view's first layout, which has no
+name, is `operation/default`. An override follows the name the operator sees:
+a layout renamed leaves its override behind, and two layouts of one name in
+a view share one, a layout named `default` with the unnamed one. `panels` is
+by kind of panel, and `clock#2` is one placement of that kind.
+
+The overrides document is `general.themeOverrides`. There is no editor for
+it yet (§11): Settings exports it to a file and imports one, and lists what
+is wrong in it as a theme's row does. A pane's own Theme Mode option
+([layouts.md](layouts.md)) is the innermost `mode` of its placement. A
+dialog opened from a pane draws in the app's theme, not the pane's.
 
 ## 9. In the widget tree
 
@@ -826,24 +882,18 @@ move to the tokens once the environment carries them (4).
 
 ## 12. Open questions
 
-1. **Editing the overrides document.** Import and export, plus a text editor
-   in Settings that applies as it is typed?
-2. **A dialog opened from a themed pane** takes the pane's theme, or the app's
-   as today?
-3. **A pane's tab header** follows the layout's theme, since a tab strip is
+1. **A pane's tab header** follows the layout's theme, since a tab strip is
    shared by several panes, or the pane's?
-4. **A layout is selected** by its name, which the operator sees and can
-   change, or by its id?
-5. **`secondary` for extensions.** `environment.colors` hands a panel
+2. **`secondary` for extensions.** `environment.colors` hands a panel
    `ColorScheme` roles, and `secondary` there is the lighter step in dark
    mode (`material.secondary`), where the token `secondary` is the base in
    both. Before the environment is fed from tokens (§10), the name has to
    mean one color.
-6. **What makes a spot `veryImportant`.** A chasing program declaring which
+3. **What makes a spot `veryImportant`.** A chasing program declaring which
     of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
     naming a rare multiplier in its verdict, or both; and the neon's value and
     whether it is an ink or a fill in dark mode.
-7. **The line under a filled field.** A field that fills itself is on
+4. **The line under a filled field.** A field that fills itself is on
     Material's filled line, which no token reaches; a field the theme fills
     wears `field.border`. A theme with a field ground shows both. One line for
     every field, from the tokens, or a `field.filled.border` pair?
