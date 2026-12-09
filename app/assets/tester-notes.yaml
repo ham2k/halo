@@ -4,7 +4,7 @@
 #
 # How to write one, and what never goes in: docs/releases.md §2.7.
 
-upcoming:
+"199":
   changes:
     - "Improved speed with very large logs"
     - "New `KI2D:SPOT` and `KI2D:?` commands spot or find the station you typed"
