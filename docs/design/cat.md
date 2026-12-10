@@ -2058,8 +2058,9 @@ FTDX10's memory path have keyed on hardware; Icom's `0x17` and the WinKeyer have
   command, and `KY0;` empties its buffer — from hamlib's account of the TS-590, no Kenwood document
   of ours; the Elecraft line (K3, KX2, KX3, K4, and reportedly a QMX) takes `KY text;` as is, up to
   24 characters, and `KY @;` terminates a message, the `@` the programmer's reference reserves for
-  it. `KS` is the speed on both (4-60 and 8-50). `KY;` only ever says whether the buffer is full,
-  never when it empties, so the queue paces chunks by arithmetic like the CI-V session's. The KX2
+  it. The Elecraft keyer also takes `(` as KN, and the K4 `|` to end an FSK/PSK transmission at
+  once; the driver hands the queue that wider alphabet, so neither is stripped. `KS` is the speed
+  on both (4-60 and 8-50). `KY;` only ever says whether the buffer is full, never when it empties, so the queue paces chunks by arithmetic like the CI-V session's. The KX2
   and KX3 entries pin the Elecraft dialect, the TS-590SG and TS-480 the Kenwood one; the QMX and
   QCX pin none. The K4 entry keys Elecraft-style at its own 8-100 WPM; see [k4-cat.md](k4-cat.md).
 - **Yaesu CAT has no "key this text" command at all.** What it has is five text memories the

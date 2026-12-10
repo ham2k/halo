@@ -22,6 +22,37 @@ void main() {
     });
   });
 
+  group('a driver alphabet', () {
+    const extended = {...morseElements, '(': '-.--.', '|': ''};
+
+    test('the shared alphabet still drops KN and EOT', () {
+      expect(sanitizeCwText('e(|'), 'E');
+      expect(sanitizeCwText('e(|', alphabet: extended), 'E(|');
+    });
+
+    test('KN is timed as one prosign, and a control character adds no time or gap', () {
+      expect(cwDuration('E(', 20, alphabet: extended), const Duration(milliseconds: 1560));
+      expect(cwDuration('E(|', 20, alphabet: extended), const Duration(milliseconds: 1560));
+      expect(cwDuration('E|E', 20, alphabet: extended), cwDuration('EE', 20));
+      expect(cwCharacterEnds('E(|E', 20, alphabet: extended), const [
+        Duration(milliseconds: 60),
+        Duration(milliseconds: 1140),
+        Duration(milliseconds: 1140),
+        Duration(milliseconds: 1380),
+      ]);
+    });
+  });
+
+  // Enter Sends Messages asks this before queueing, with the text it renders.
+  // The queue keeps what its keyer adds (an Elecraft's KN), so a comparison
+  // of raw strings never matches and the same message is queued twice.
+  test('a message is held whatever its keyer kept of it', () {
+    const progress = CwSendProgress(id: 1, text: 'CQ N0DEV (', characterEnds: [], pending: ['TU (']);
+    expect(progress.holds('cq  n0dev ('), isTrue);
+    expect(progress.holds('tu ('), isTrue);
+    expect(progress.holds('CQ K1ABC'), isFalse);
+  });
+
   group('splitCwText', () {
     test('cuts on word boundaries, never mid-word while a word fits', () {
       expect(splitCwText('CQ CQ CQ DE N0DEV N0DEV N0DEV K', 30), ['CQ CQ CQ DE N0DEV N0DEV N0DEV', 'K']);

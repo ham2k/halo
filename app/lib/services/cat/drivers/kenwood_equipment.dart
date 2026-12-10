@@ -6,6 +6,11 @@
 
 part of 'kenwood_driver.dart';
 
+/// `IF;` out, and the ~38-byte status packet back — much the largest TX
+/// watch of any driver here, because Kenwood is the only line with no
+/// narrow question to ask (its `TX;` keys the radio).
+const kenwoodTxWatchBytes = 41;
+
 class KenwoodDriver extends EquipmentDriver {
   const KenwoodDriver() : isK4 = false, lanSpectrum = false, remote = false;
   const KenwoodDriver.k4({this.lanSpectrum = false, this.remote = false}) : isK4 = true;

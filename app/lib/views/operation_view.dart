@@ -23,7 +23,6 @@ import '../services/shared_operations_service.dart';
 import '../services/cat/cat_service.dart' show RadioKeyer;
 import '../services/cat/computer_voice_keyer.dart' show ComputerVoiceProblem, VoicedMessageRefused;
 import '../services/cat/voiced_words.dart' show VoiceTemplateRender;
-import '../services/cat/drivers/cw_send_queue.dart' show sanitizeCwText;
 import '../services/cat/vfo_keys.dart';
 import '../services/cat/zero_beat.dart';
 import '../services/extensions/extension_service.dart' show TemplateError;

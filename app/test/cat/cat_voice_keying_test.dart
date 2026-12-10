@@ -33,6 +33,7 @@ import '../support/fake_serial_ports.dart';
 class _Sink implements EquipmentSink {
   final sent = <List<int>>[];
   final activities = <VoiceActivity?>[];
+  final cwProgress = <CwSendProgress?>[];
 
   List<String> get sentAscii => [for (final b in sent) ascii.decode(b)];
 
@@ -66,7 +67,7 @@ class _Sink implements EquipmentSink {
   @override
   void reportKeyerSpeed(int wpm) {}
   @override
-  void reportCwProgress(CwSendProgress? progress) {}
+  void reportCwProgress(CwSendProgress? progress) => cwProgress.add(progress);
   @override
   void reportDiagnostic(String? note) {}
   @override
@@ -791,6 +792,74 @@ void main() {
         expect(sink.sentAscii.last, 'KY @;');
         session.setKeyerSpeed(5);
         expect(sink.sentAscii.sublist(sink.sentAscii.length - 2), ['KS008;', 'KS;']);
+      });
+    });
+
+    // Elecraft documents KN as `(` and the K4's data EOT as `|`. Dropping
+    // them changes the message the operator wrote, and a missing EOT leaves
+    // an FSK/PSK transmission sending diddles until the radio times out.
+    group('Elecraft keyer characters', () {
+      List<String> keyed(_Sink sink) => [
+        for (final c in sink.sentAscii)
+          if (c.startsWith('KY ')) c,
+      ];
+
+      test('KN and the K4 EOT reach the radio instead of being stripped', () {
+        fakeAsync((async) {
+          final sink = _Sink();
+          KenwoodSession(sink, cwDialect: KenwoodCwDialect.elecraft, isK4: true).sendCw('cq n0call (|');
+          expect(keyed(sink), ['KY CQ N0CALL (|;']);
+          final progress = sink.cwProgress.firstWhere((p) => p != null)!;
+          expect(progress.text, 'CQ N0CALL (|');
+          expect(progress.characterEnds.length, progress.text.length, reason: 'every character sent needs a progress position, EOT included');
+          expect(progress.characterEnds.last, progress.characterEnds[progress.text.length - 2], reason: 'EOT keys no Morse elements');
+          async.flushTimers();
+          expect(sink.cwProgress.last, isNull);
+        });
+      });
+
+      test('a lone EOT is still sent, though it takes no keying time', () {
+        fakeAsync((async) {
+          final sink = _Sink();
+          KenwoodSession(sink, cwDialect: KenwoodCwDialect.elecraft, isK4: true).sendCw('|');
+          expect(keyed(sink), ['KY |;']);
+          expect(sink.cwProgress.firstWhere((p) => p != null)!.characterEnds, [Duration.zero]);
+          async.flushTimers();
+          expect(sink.cwProgress.last, isNull);
+        });
+      });
+
+      test('pacing holds the next chunk until the whole KN prosign has been keyed', () {
+        fakeAsync((async) {
+          final sink = _Sink();
+          final prefix = List.filled(23, 'E').join();
+          KenwoodSession(sink, cwDialect: KenwoodCwDialect.elecraft, isK4: true).sendCw('$prefix(|');
+          expect(keyed(sink), ['KY $prefix(;']);
+          // 23 Es, 23 character gaps, KN's 15 dits and the closing word gap:
+          // (23 + 69 + 15 + 7) dits at 60 ms, the default 20 WPM.
+          async.elapse(const Duration(milliseconds: 6839));
+          expect(keyed(sink).length, 1, reason: 'timing that skips KN sends the next chunk while the radio is still keying');
+          async.elapse(const Duration(milliseconds: 1));
+          expect(keyed(sink), ['KY $prefix(;', 'KY |;']);
+          async.flushTimers();
+        });
+      });
+
+      test('only Elecraft gains them, and CAT delimiters stay filtered', () {
+        fakeAsync((async) {
+          final elecraft = _Sink();
+          KenwoodSession(elecraft, cwDialect: KenwoodCwDialect.elecraft, isK4: true).sendCw('e(*|<>%;RX;');
+          expect(keyed(elecraft), ['KY E(|RX;'], reason: 'a `;` in the text would end the CAT command early');
+          // The K3/KX line documents no `|`, and what one does with it on
+          // the air is unknown; KN it does document.
+          final k3 = _Sink();
+          KenwoodSession(k3, cwDialect: KenwoodCwDialect.elecraft).sendCw('e(|');
+          expect(keyed(k3), ['KY E(;']);
+          final kenwood = _Sink();
+          KenwoodSession(kenwood, cwDialect: KenwoodCwDialect.kenwood).sendCw('e(|');
+          expect(keyed(kenwood), ['KY ${'E'.padRight(24)};']);
+          async.flushTimers();
+        });
       });
     });
 

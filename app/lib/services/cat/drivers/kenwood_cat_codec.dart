@@ -18,6 +18,7 @@
 // ports or timers.
 
 import 'cat_ascii_codec.dart';
+import 'cw_send_queue.dart';
 
 /// `MD` code, per the CAT references for the TS-480/570/590/890/990 line.
 /// Stable across the family — it is the `IF` packet's LAYOUT that moved
@@ -535,6 +536,23 @@ enum KenwoodCwDialect {
   /// programmer's reference reserves for exactly that. 8-50 WPM.
   elecraft,
 }
+
+/// What the Elecraft `KY` command accepts beyond the shared alphabet: `(`
+/// is KN, keyed as one joined prosign. From the `KY` entries of the K4 and
+/// K3/KX3/KX2 programmer's references.
+const elecraftCwElements = {...morseElements, '(': '-.--.'};
+
+/// The K4's `KY` adds `|`, which ends an FSK/PSK transmission at once
+/// instead of leaving the radio to its timeout — a control character, sent
+/// but never keyed. K4-only: the KX2/KX3 reference names ASCII 04 for EOT
+/// rather than `|`, and nothing here translates it.
+const k4CwElements = {...elecraftCwElements, '|': ''};
+
+/// The alphabet a radio keying in [dialect] accepts.
+Map<String, String> kenwoodCwAlphabet(KenwoodCwDialect? dialect, {required bool isK4}) => switch (dialect) {
+  KenwoodCwDialect.elecraft => isK4 ? k4CwElements : elecraftCwElements,
+  _ => morseElements,
+};
 
 /// What one `KY` command may carry on either dialect — the K3 family's
 /// limit, and the block a Kenwood pads to. The K4 takes 60, which is not

@@ -425,8 +425,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
       return;
     }
     final progress = once && keyer.cwSending ? keyer.cwProgress.value : null;
-    final sanitized = sanitizeCwText(text);
-    final queued = progress != null && (progress.text == sanitized || progress.pending.contains(sanitized));
+    final queued = progress != null && progress.holds(text);
     if (!queued) {
       final sent = keyer.sendCw(text, hasMessageOne: messages.any((m) => m.n == 1), repeat: repeat);
       // Radio B gone between the key and the send: the key keyed nothing,

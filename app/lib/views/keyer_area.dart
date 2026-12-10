@@ -1049,9 +1049,8 @@ class _CwProgressViewState extends State<_CwProgressView> with SingleTickerProvi
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      // A message with nothing timed (empty) would give the controller a
-      // zero duration, which it refuses; the queue never reports one, but
-      // the widget must not be the thing that throws if it did.
+      // A message of control characters alone (a K4's lone EOT) is timed
+      // at zero, which the controller refuses.
       duration: widget.progress.total > Duration.zero ? widget.progress.total : const Duration(milliseconds: 1),
     );
     // A keyer that reports what it keyed needs no estimate running.

@@ -226,7 +226,9 @@ class _K4ReceiverSession
 
   @override
   void sendCw(String text) {
-    if (!_usable || sanitizeCwText(text).isEmpty) return;
+    // The K4's own alphabet, as the queue it reaches sanitizes with: the
+    // shared one would turn a lone EOT into nothing and never send it.
+    if (!_usable || sanitizeCwText(text, alphabet: k4CwElements).isEmpty) return;
     owner._preemptTalk();
     owner._cwOwner = this;
     owner._radio.sendCw(text);

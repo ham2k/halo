@@ -62,11 +62,6 @@ part 'kenwood_lab599.dart';
 part 'kenwood_meters.dart';
 part 'kenwood_split.dart';
 
-/// `IF;` out, and the ~38-byte status packet back — much the largest TX
-/// watch of any driver here, because Kenwood is the only line with no
-/// narrow question to ask (its `TX;` keys the radio).
-const kenwoodTxWatchBytes = 41;
-
 /// How many state polls go by between reads of the tuner: at the default
 /// idle poll, one every fifteen seconds. The tuner moves when someone presses
 /// a button, and a read on every poll would spend the link's time on an
@@ -226,6 +221,7 @@ class KenwoodSession
   /// the Icom and Yaesu sessions do (cw_send_queue.dart).
   late final CwSendQueue _cwQueue = CwSendQueue(
     maxChunkLength: kenwoodKeyerMaxChars,
+    alphabet: kenwoodCwAlphabet(cwDialect, isK4: isK4),
     // Only [sendCw] fills the queue, and only with a dialect.
     send: (chunk) => _send(buildKenwoodSendCwCommand(cwDialect!, chunk)),
     speedWpm: () => _keyerSpeed,

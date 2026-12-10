@@ -959,6 +959,22 @@ void main() {
     expect(f.subSink.readings.last.freqKHz, 7047);
   });
 
+  // The receiver checks a message before handing it on; checked against the
+  // shared alphabet, a lone EOT is nothing and never reaches the radio, which
+  // then sends diddles until its timeout.
+  test('a lone EOT through a receiver reaches the radio', () {
+    fakeAsync((async) {
+      final f = _Fixture(config: const {'cwDialect': 'elecraft'})
+        ..start()
+        ..ready();
+      f.sent.clear();
+      (f.sub as CwKeyerSession).sendCw('|');
+      expect(f.sent, contains('KY |;'));
+      async.flushTimers();
+      f.close();
+    });
+  });
+
   test('CW and voice stop with their initiating receiver, not an unrelated sibling', () {
     fakeAsync((async) {
       final cw = _Fixture(config: const {'cwDialect': 'elecraft'})

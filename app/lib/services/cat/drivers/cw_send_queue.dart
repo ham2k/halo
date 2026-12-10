@@ -37,10 +37,12 @@ const cwBreakInGrace = Duration(seconds: 2);
 /// every change needs no count ([CwSendQueue.reportsEveryChange]).
 const cwBreakInReports = 8;
 
-/// What both keyers accept, in the elements a duration is computed from.
+/// What every keyer accepts, in the elements a duration is computed from.
 /// Not the whole Morse alphabet: a character missing here is DROPPED before
 /// it reaches the radio, because what an IC-7300 or an FTDX10 does with a
-/// character its keyer has no code for is not documented anywhere.
+/// character its keyer has no code for is not documented anywhere. A driver
+/// whose keyer documents more passes its own [CwSendQueue.alphabet]; an
+/// empty element string there is a control character, sent but never keyed.
 const morseElements = <String, String>{
   'A': '.-',
   'B': '-...',
@@ -91,7 +93,7 @@ const morseElements = <String, String>{
 /// [text] uppercased, with every character the keyers cannot send removed
 /// and runs of whitespace collapsed to one space. Empty when nothing
 /// sendable remains.
-String sanitizeCwText(String text) {
+String sanitizeCwText(String text, {Map<String, String> alphabet = morseElements}) {
   final buffer = StringBuffer();
   var pendingSpace = false;
   for (final char in text.toUpperCase().split('')) {
@@ -99,7 +101,7 @@ String sanitizeCwText(String text) {
       pendingSpace = buffer.isNotEmpty;
       continue;
     }
-    if (!morseElements.containsKey(char)) continue;
+    if (!alphabet.containsKey(char)) continue;
     if (pendingSpace) buffer.write(' ');
     pendingSpace = false;
     buffer.write(char);
@@ -144,7 +146,7 @@ List<String> splitCwText(String text, int maxLength) {
 /// between characters, seven between words — and seven more at the end, so
 /// the next chunk follows this one by exactly the word gap the split put
 /// there.
-Duration cwDuration(String text, int wpm) {
+Duration cwDuration(String text, int wpm, {Map<String, String> alphabet = morseElements}) {
   final ditMs = 1200 / wpm;
   var dits = 0;
   var first = true;
@@ -155,8 +157,8 @@ Duration cwDuration(String text, int wpm) {
       dits += 4;
       continue;
     }
-    final elements = morseElements[char];
-    if (elements == null) continue;
+    final elements = alphabet[char];
+    if (elements == null || elements.isEmpty) continue;
     if (!first) dits += 3;
     first = false;
     for (var i = 0; i < elements.length; i++) {
@@ -208,6 +210,16 @@ class CwSendProgress {
     this.sentCount,
   });
 
+  /// Whether [text] is this message, or one waiting behind it.
+  ///
+  /// Both sides go through the shared alphabet: the queue keeps what its own
+  /// keyer adds (an Elecraft's KN), which a caller holding only the text
+  /// cannot know, and a message that never matched would be queued again.
+  bool holds(String text) {
+    final sanitized = sanitizeCwText(text);
+    return sanitizeCwText(this.text) == sanitized || pending.any((p) => sanitizeCwText(p) == sanitized);
+  }
+
   /// When the last character finishes — the whole message's length.
   Duration get total => characterEnds.isEmpty ? Duration.zero : characterEnds.last;
 
@@ -226,7 +238,7 @@ class CwSendProgress {
 /// gap that follows a character is charged to the NEXT one, so a character
 /// reads as sent the moment its last element ends — a space is the seven-dit
 /// word gap, charged to itself.
-List<Duration> cwCharacterEnds(String text, int wpm) {
+List<Duration> cwCharacterEnds(String text, int wpm, {Map<String, String> alphabet = morseElements}) {
   final ditMs = 1200 / wpm;
   final ends = <Duration>[];
   var dits = 0;
@@ -239,8 +251,14 @@ List<Duration> cwCharacterEnds(String text, int wpm) {
       ends.add(Duration(milliseconds: (dits * ditMs).round()));
       continue;
     }
-    final elements = morseElements[char];
+    final elements = alphabet[char];
     if (elements == null) continue;
+    // A control character holds a place in the progress but keys nothing,
+    // so it adds neither elements nor a character gap.
+    if (elements.isEmpty) {
+      ends.add(Duration(milliseconds: (dits * ditMs).round()));
+      continue;
+    }
     dits += pendingGap;
     for (var i = 0; i < elements.length; i++) {
       if (i > 0) dits += 1;
@@ -265,6 +283,10 @@ class _Message {
 class CwSendQueue {
   /// The most characters one CAT command may carry.
   final int maxChunkLength;
+
+  /// The characters this keyer accepts, and their elements — see
+  /// [morseElements].
+  final Map<String, String> alphabet;
 
   /// Puts one chunk on the wire.
   final void Function(String chunk) send;
@@ -327,6 +349,7 @@ class CwSendQueue {
     this.onBrokenIn,
     this.reportsEveryChange = false,
     this.onStart,
+    this.alphabet = morseElements,
   });
 
   /// A chunk is estimated to still be keying, whether or not more wait
@@ -342,7 +365,7 @@ class CwSendQueue {
   /// Queues [text] after whatever is already going out, and answers its id.
   /// Nothing sendable in it, nothing happens, and null.
   int? enqueue(String text) {
-    final sanitized = sanitizeCwText(text);
+    final sanitized = sanitizeCwText(text, alphabet: alphabet);
     final chunks = splitCwText(sanitized, maxChunkLength);
     if (chunks.isEmpty) return null;
     final id = _nextId++;
@@ -389,7 +412,7 @@ class CwSendQueue {
       }
       _current = _pending.removeAt(0);
       _currentChunkIndex = 0;
-      _currentEnds = cwCharacterEnds(_current!.text, speedWpm() ?? defaultCwSpeedWpm);
+      _currentEnds = cwCharacterEnds(_current!.text, speedWpm() ?? defaultCwSpeedWpm, alphabet: alphabet);
       // Reported once its first chunk is keying: a listener the report
       // wakes reads [sending], which is false until that chunk's timer is
       // set — and a message starting is the only report a short one makes.
@@ -403,7 +426,7 @@ class CwSendQueue {
     // A spell judged across a chunk boundary would charge the gap the
     // queue itself leaves before a chunk to the next one.
     _endUnkeyedSpell();
-    _timer = Timer(cwDuration(chunk, _chunkWpm ?? defaultCwSpeedWpm), _sendNext);
+    _timer = Timer(cwDuration(chunk, _chunkWpm ?? defaultCwSpeedWpm, alphabet: alphabet), _sendNext);
   }
 
   /// Drops the waiting message with [id] (from [CwSendProgress.pendingIds])
