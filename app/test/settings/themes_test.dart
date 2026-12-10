@@ -14,6 +14,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/config/experiments.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/sets/set_category.dart';
+import 'package:ham2k_logger/services/sets/set_tree.dart';
 import 'package:ham2k_logger/services/sets/theme_set_category.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/services/theme_service.dart';
@@ -150,7 +151,7 @@ void main() {
       ]);
       final category = ThemeSetCategory(themes);
       await category.rename('amber', 'Ochre');
-      await category.duplicate('amber', 'Ochre Copy');
+      await category.import(_file(_amber.replaceAll('key: amber', 'key: jade')), 'jade.h2kthm');
       final stored = settings.settingValue(SettingsService.generalGroup, ThemeService.storedField) as List;
       expect(stored.where((entry) => (entry as Map)['key'] == 'future'), [future], reason: 'kept, and once');
       expect(stored, hasLength(3));
@@ -182,14 +183,24 @@ void main() {
       }
     });
 
-    test('a copy of a sample is the operator\'s own, with the sample\'s colors under a key of its own', () async {
-      final id = (await category.duplicate('night-ops', 'Night Ops Copy'))!;
-      expect(id, isNot('night-ops'));
-      expect(category.canRename(id) && category.canDelete(id), isTrue);
-      expect(category.nameOf(id), 'Night Ops Copy');
-      await themes.select(id);
-      expect(surfaceOf(themes.themeFor(Brightness.dark)), 0xFF0A0000);
-      expect(themes.themeMode, ThemeMode.dark, reason: 'made for the mode the sample is');
+    // A theme is started from a file, so the list has no copies to make and
+    // no folders to file them in: a tree left stored would indent the picker
+    // under folders the manager does not show.
+    test('are one list, with no folders and no copies', () async {
+      await settings.updateSettingsGroup(SettingsService.generalGroup, {
+        category.treeKey: {
+          'folders': [
+            {'id': 'f1', 'name': 'Mine'},
+          ],
+          'placement': {'night-ops': 'f1'},
+        },
+      });
+      expect(category.flat, isTrue);
+      expect(category.rows, [
+        for (final theme in themes.all) isA<SetTreeSetRow>().having((row) => row.id, 'id', theme.key).having((row) => row.depth, 'depth', 0),
+      ]);
+      expect(await category.duplicate('night-ops', 'Night Ops Copy'), isNull);
+      expect(themes.storedDocuments, isEmpty);
     });
 
     // A theme is changed by exporting it, editing the file and importing it
@@ -321,6 +332,102 @@ void main() {
     });
   });
 
+  group('the theme of a place', () {
+    Map<String, dynamic> colors(Map<String, dynamic> colors) => {'colors': colors};
+
+    // Every docked view and every pane is wrapped in a scope: one that built
+    // a theme of its own would hand each a different instance of the same
+    // colors, and everything under them a rebuild on each settings write.
+    test('is the app\'s own instance where no override reaches it', () async {
+      await start();
+      await themes.select('high-contrast');
+      final app = themes.themeFor(Brightness.dark);
+      expect(themes.themeAt(ThemePlace.app, Brightness.dark), same(app));
+      expect(themes.themeAt(ThemePlace(), Brightness.dark), same(app));
+      expect(surfaceOf(themes.themeAt(ThemePlace(view: colors({'surface': '#102030'})), Brightness.dark)), 0xFF102030);
+      expect(surfaceOf(app), 0xFF000000, reason: 'a view\'s override stays in the view');
+    });
+
+    test('is one instance for every place the same colors reach, and across a settings write', () async {
+      await start();
+      final spots = themes.themeAt(ThemePlace(pane: colors({'surface': '#102030'})), Brightness.light);
+      expect(themes.themeAt(ThemePlace(pane: colors({'surface': '#102030'})), Brightness.light), same(spots));
+      expect(themes.themeAt(ThemePlace(layout: colors({'surface': '#102030'})), Brightness.light), same(spots), reason: 'the colors, wherever they were set');
+      await settings.setKeepDeviceAwake(!settings.keepDeviceAwake);
+      expect(themes.themeAt(ThemePlace(pane: colors({'surface': '#102030'})), Brightness.light), same(spots));
+    });
+
+    test('takes the view\'s override, then the layout\'s, then the pane\'s', () async {
+      await start();
+      final view = colors({'surface': '#111111', 'primary': '#AA0000'});
+      final layout = colors({'surface': '#222222'});
+      final pane = colors({'surface': '#333333'});
+      expect(surfaceOf(themes.themeAt(ThemePlace(view: view), Brightness.light)), 0xFF111111);
+      expect(surfaceOf(themes.themeAt(ThemePlace(view: view, layout: layout), Brightness.light)), 0xFF222222);
+      final inner = themes.themeAt(ThemePlace(view: view, layout: layout, pane: pane), Brightness.light);
+      expect(surfaceOf(inner), 0xFF333333);
+      expect(inner.colorScheme.primary.toARGB32(), 0xFFAA0000, reason: 'what an inner override leaves alone is the outer one\'s');
+    });
+
+    // "Light" and "Dark" in a layout's options are a mode with no theme, and a
+    // theme picked there has no mode: each must leave the other as the scope
+    // outside it has it.
+    test('takes a mode and a theme apart, the innermost of each', () async {
+      await start();
+      final view = {'mode': 'light'};
+      expect(themes.themeAt(ThemePlace(view: view), Brightness.dark), same(buildHaLoTheme(Brightness.light)));
+      expect(themes.themeAt(ThemePlace(view: view, pane: {'mode': 'dark'}), Brightness.light), same(buildHaLoTheme(Brightness.dark)));
+      final contrast = themes.themeAt(ThemePlace(view: view, pane: {'theme': 'high-contrast'}), Brightness.dark);
+      expect(contrast.brightness, Brightness.light, reason: 'the view\'s mode, under the pane\'s theme');
+      await themes.select('high-contrast');
+      expect(contrast, same(themes.themeFor(Brightness.light)));
+      expect(themes.themeAt(ThemePlace(layout: {'theme': ThemeService.builtInKey}), Brightness.light), same(buildHaLoTheme(Brightness.light)));
+    });
+
+    // The options are kept with the layout whatever the experiment says, so
+    // that a layout made with themes on is still that layout with them off.
+    test('is the built-in theme while themes are off, whatever the layout keeps', () async {
+      await start(enabled: false);
+      final place = ThemePlace(view: colors({'surface': '#111111'}), pane: {'theme': 'night-ops'});
+      expect(themes.themeAt(place, Brightness.light), same(buildHaLoTheme(Brightness.light)));
+    });
+
+    // themes.md §9: a theme in use whose document is not here draws from the
+    // colors kept. An override over it must start from those too, or the one
+    // view it reaches falls back to the built-in theme while the rest of the
+    // app is still the operator's.
+    test('starts from the colors kept where the theme in use has no document here', () async {
+      await start();
+      final category = ThemeSetCategory(themes);
+      await themes.select((await category.import(_file('$_amber  primary: "#B36B00"\n'), 'amber.h2kthm'))!);
+      themes.themeFor(Brightness.light);
+      await pumpEventQueue();
+      await themes.setStored(const []);
+      final override = colors({'surface': '#010203'});
+      final view = themes.themeAt(ThemePlace(view: override), Brightness.light);
+      expect(surfaceOf(view), 0xFF010203);
+      expect(view.colorScheme.primary.toARGB32(), 0xFFB36B00, reason: 'the kept theme\'s, which the override leaves alone');
+      expect(themes.overrideProblems(override), isEmpty, reason: 'the theme not being here is the picker\'s to say');
+    });
+
+    // The Override dialog lists these under the text as it is typed: named by
+    // what is wrong and not by a scope the operator never wrote.
+    test('says what is wrong in an override, each thing once, and draws the rest', () async {
+      await start();
+      final override = {
+        'theme': 'nowhere',
+        'colors': {'surface': '#111111', 'notAToken': '#000000'},
+        'elsewhere': 1,
+      };
+      final problems = themes.overrideProblems(override);
+      expect(problems, hasLength(3));
+      expect(problems.join('\n'), allOf(contains('notAToken'), contains('nowhere'), contains('elsewhere')));
+      expect(problems.join('\n'), isNot(contains('override "')));
+      expect(surfaceOf(themes.themeAt(ThemePlace(pane: override), Brightness.light)), 0xFF111111);
+      expect(themes.overrideProblems(colors({'surface': '#111111'})), isEmpty);
+    });
+  });
+
   group('in Settings', () {
     GeneralSettingsGroup group() => GeneralSettingsGroup(settings, _NoExtensions()..settings = settings, themes: themes);
 
@@ -421,8 +528,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Actions for Night Ops'));
       await tester.pumpAndSettle();
-      expect(find.text('Duplicate'), findsOneWidget);
       expect(find.text('Problems…'), findsNothing, reason: 'nothing to list for a theme with nothing wrong');
+      // One list: a theme is started from a file, and filed nowhere.
+      expect(find.text('Export…'), findsOneWidget);
+      expect(find.text('Duplicate'), findsNothing);
+      expect(find.text('Move to…'), findsNothing);
+      expect(find.text('New Folder'), findsNothing);
     });
   });
 }

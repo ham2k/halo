@@ -22,6 +22,7 @@ import 'halo_dialog.dart';
 import 'density.dart';
 import 'layout.dart';
 import 'mdi_icons.g.dart';
+import 'modal_theme.dart';
 import 'platform_chrome.dart';
 import 'platform_view_shield.dart';
 import 'spacing.dart';
@@ -33,9 +34,12 @@ import 'theme_tokens.dart';
 /// every dialog is held to the same box as a Modal Pane rather than each
 /// growing to fit its own content.
 ///
-/// A dialog opened from inside tight fields ([TightFieldsScope]) gets the
-/// theme from before they were tightened.
+/// A dialog draws in its view's theme ([ModalTheme]), not in that of the pane
+/// it was opened from. Where no view says, one opened from inside tight
+/// fields ([TightFieldsScope]) gets the theme from before they were
+/// tightened.
 Future<T?> showHaloDialog<T>({required BuildContext context, required WidgetBuilder builder, bool barrierDismissible = true}) {
+  final viewTheme = ModalTheme.sourceOf(context);
   final untightened = TightFieldsScope.untightenedOf(context);
   return showDialog<T>(
     context: context,
@@ -59,7 +63,9 @@ Future<T?> showHaloDialog<T>({required BuildContext context, required WidgetBuil
                   ? EdgeInsets.zero
                   : EdgeInsets.symmetric(horizontal: ShirtSize.of(context).isTwoPane ? dialogSideInset : dialogSideInset / 2),
             ),
-            child: untightened == null
+            child: viewTheme != null
+                ? viewTheme.wrap(Builder(builder: builder))
+                : untightened == null
                 ? Builder(builder: builder)
                 : Theme(
                     data: untightened,
@@ -79,19 +85,26 @@ Future<T?> showHaloDialog<T>({required BuildContext context, required WidgetBuil
 /// range picker's calendar sets none at all and fills the window, over the
 /// header and the window controls in it. Rounded like every other card, now
 /// that it no longer meets the window's edges.
+///
+/// In its view's theme, as [showHaloDialog]'s are.
 Widget haloPickerFrame(BuildContext context, Widget? child) {
-  final theme = Theme.of(context);
-  return HaloDialogFrame(
-    child: ConstrainedBox(
-      constraints: haloDialogConstraints(context),
-      child: Theme(
-        data: theme.copyWith(
-          datePickerTheme: theme.datePickerTheme.copyWith(rangePickerShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+  final frame = Builder(
+    builder: (context) {
+      final theme = Theme.of(context);
+      return HaloDialogFrame(
+        child: ConstrainedBox(
+          constraints: haloDialogConstraints(context),
+          child: Theme(
+            data: theme.copyWith(
+              datePickerTheme: theme.datePickerTheme.copyWith(rangePickerShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+            ),
+            child: child!,
+          ),
         ),
-        child: child!,
-      ),
-    ),
+      );
+    },
   );
+  return ModalTheme.sourceOf(context)?.wrap(frame) ?? frame;
 }
 
 /// Shows [builder]'s content as a Modal Pane and completes with the value
@@ -154,6 +167,7 @@ Future<T?> showModalPane<T>(
   double? maxWidth,
 }) => Navigator.of(context).push(
   ModalPaneRoute<T>(
+    viewTheme: ModalTheme.sourceOf(context),
     nestedIn: switch (ModalRoute.of(context)) {
       final ModalPaneRoute<dynamic> parent => parent,
       _ => null,
@@ -269,7 +283,12 @@ class ModalPaneRoute<T> extends PopupRoute<T> implements TapDismissibleRoute {
     this.fillHeight = false,
     this.maxWidth,
     this.nestedIn,
+    this.viewTheme,
   }) : _tapOutsideDismissible = barrierDismissible;
+
+  /// The theme of the view this pane is open over, where it has one of its
+  /// own: a route inherits nothing from what opened it.
+  final ModalThemeSource? viewTheme;
 
   @override
   Color? get barrierColor => navigator != null ? haloBarrierColor(navigator!.context) : HaloTokens.light['dialog.barrier'];
@@ -312,8 +331,9 @@ class ModalPaneRoute<T> extends PopupRoute<T> implements TapDismissibleRoute {
   Duration get transitionDuration => const Duration(milliseconds: 250);
 
   @override
-  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
-      HoldSizeWhileCovered(child: _ModalPaneScaffold(route: this));
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) => HoldSizeWhileCovered(
+    child: viewTheme?.wrap(_ModalPaneScaffold(route: this)) ?? _ModalPaneScaffold(route: this),
+  );
 
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
@@ -559,6 +579,7 @@ Future<T?> showTopModalPane<T>(
 }) {
   assert(leftInset == null || rightInset == null, 'a top pane aligns to one edge or the other, not both');
   final route = TopModalPaneRoute<T>(
+    viewTheme: ModalTheme.sourceOf(context),
     maxWidth: maxWidth,
     headerTrailing: headerTrailing,
     headerLeading: headerLeading,
@@ -697,7 +718,11 @@ class TopModalPaneRoute<T> extends PopupRoute<T> implements TapDismissibleRoute 
     this.headerLeading,
     this.showHeader = true,
     this.keepHeaderVisible = false,
+    this.viewTheme,
   }) : _tapOutsideDismissible = barrierDismissible;
+
+  /// See [ModalPaneRoute.viewTheme].
+  final ModalThemeSource? viewTheme;
 
   /// Every one installed on a navigator and not yet disposed.
   static final Set<TopModalPaneRoute<dynamic>> _installed = {};
@@ -745,8 +770,9 @@ class TopModalPaneRoute<T> extends PopupRoute<T> implements TapDismissibleRoute 
   Duration get transitionDuration => const Duration(milliseconds: 600);
 
   @override
-  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
-      HoldSizeWhileCovered(child: _TopModalPaneScaffold(route: this));
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) => HoldSizeWhileCovered(
+    child: viewTheme?.wrap(_TopModalPaneScaffold(route: this)) ?? _TopModalPaneScaffold(route: this),
+  );
 
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {

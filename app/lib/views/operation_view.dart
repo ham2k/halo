@@ -964,7 +964,9 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
   Future<void> _handleCommandAction(String action, [Map<String, dynamic>? params]) => runCommandAction(widget.services, action, params, context);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => withViewTheme(_buildView);
+
+  Widget _buildView(BuildContext context) {
     final current = _draftOperation ?? _operation;
     if (current == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));

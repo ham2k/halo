@@ -274,24 +274,26 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
     return [
       if (problems.isNotEmpty) (icon: MdiIcons.alertCircleOutline, label: m.problems, destructive: false, onPressed: () => _showProblems(name, problems)),
       (icon: MdiIcons.pencilOutline, label: m.rename, destructive: false, onPressed: category.canRename(id) ? () => setState(() => _renaming = id) : null),
-      (
-        icon: MdiIcons.contentCopy,
-        label: m.duplicate,
-        destructive: false,
-        onPressed: () =>
-            _attempt('duplicate', (error) => m.duplicateFailed(name: name, error: error), () => category.duplicate(id, m.duplicateName(name: name))),
-      ),
-      (
-        icon: MdiIcons.folderMoveOutline,
-        label: m.moveTo,
-        destructive: false,
-        onPressed: category.isOffered(id)
-            ? null
-            : () async {
-                final to = await _askFolder(name: name, current: category.tree.folderOf(id));
-                if (to != null) await category.setTree(category.tree.moveSet(id, to.isEmpty ? null : to));
-              },
-      ),
+      if (!category.flat) ...[
+        (
+          icon: MdiIcons.contentCopy,
+          label: m.duplicate,
+          destructive: false,
+          onPressed: () =>
+              _attempt('duplicate', (error) => m.duplicateFailed(name: name, error: error), () => category.duplicate(id, m.duplicateName(name: name))),
+        ),
+        (
+          icon: MdiIcons.folderMoveOutline,
+          label: m.moveTo,
+          destructive: false,
+          onPressed: category.isOffered(id)
+              ? null
+              : () async {
+                  final to = await _askFolder(name: name, current: category.tree.folderOf(id));
+                  if (to != null) await category.setTree(category.tree.moveSet(id, to.isEmpty ? null : to));
+                },
+        ),
+      ],
       if (category.fileType != null) (icon: MdiIcons.fileExportOutline, label: m.export, destructive: false, onPressed: () => _export(id)),
       (
         icon: MdiIcons.trashCanOutline,
@@ -390,8 +392,9 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
       ),
     );
     // Neither dragged nor dropped on: an extension's set or folder stays
-    // where the extensions put it, and holds nothing the operator files.
-    if (category.isOffered(id)) return menu;
+    // where the extensions put it, and holds nothing the operator files; a
+    // flat kind has nowhere to drop one.
+    if (category.flat || category.isOffered(id)) return menu;
     return _dragAndDrop(dragged: (id: id, folder: folder), name: name, leading: leading, dropFolder: folder ? id : category.tree.folderOf(id), child: menu);
   }
 
@@ -520,10 +523,12 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
               context,
               // The tools slot is Expanded: unaligned, a lone button sits in
               // the middle of it.
-              tools: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(icon: const Icon(MdiIcons.folderPlusOutline), label: Text(m.newFolder), onPressed: _newFolder),
-              ),
+              tools: category.flat
+                  ? null
+                  : Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(icon: const Icon(MdiIcons.folderPlusOutline), label: Text(m.newFolder), onPressed: _newFolder),
+                    ),
               cancel: TextButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(context.t.common.done)),
             ),
           ],

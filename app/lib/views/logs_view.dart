@@ -1088,7 +1088,9 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => withViewTheme(_buildView);
+
+  Widget _buildView(BuildContext context) {
     final stream = _qsosStream;
     if (stream == null) return _buildScaffold(context, null, failed: false);
     // One StreamBuilder for the whole view, not one per pane:

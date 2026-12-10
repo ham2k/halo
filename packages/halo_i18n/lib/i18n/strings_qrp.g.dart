@@ -1112,6 +1112,13 @@ class _Translations$themes$qrp extends Translations$themes$en {
 	@override String replaceText({required Object name}) => 'you already have ${name}. replace it with this file, or keep both?';
 	@override String get replace => 'replace';
 	@override String get keepBoth => 'keep both';
+	@override String get allLayouts => 'color theme for all layouts';
+	@override String get overrideOption => 'override…';
+	@override String get overrideEdit => 'edit override…';
+	@override String overrideTitle({required Object name}) => '${name} theme override';
+	@override String get overrideColors => 'colors';
+	@override String get overrideColorsHelp => 'set colors and adjust them as a theme file does, over the theme and mode chosen above.';
+	@override String get overrideUnreadable => 'this text is not something an override can be read from.';
 }
 
 // Path: keyboardShortcuts
@@ -9120,6 +9127,13 @@ extension on TranslationsQrp {
 			'themes.replaceText' => ({required Object name}) => 'you already have ${name}. replace it with this file, or keep both?',
 			'themes.replace' => 'replace',
 			'themes.keepBoth' => 'keep both',
+			'themes.allLayouts' => 'color theme for all layouts',
+			'themes.overrideOption' => 'override…',
+			'themes.overrideEdit' => 'edit override…',
+			'themes.overrideTitle' => ({required Object name}) => '${name} theme override',
+			'themes.overrideColors' => 'colors',
+			'themes.overrideColorsHelp' => 'set colors and adjust them as a theme file does, over the theme and mode chosen above.',
+			'themes.overrideUnreadable' => 'this text is not something an override can be read from.',
 			'keyboardShortcuts.title' => 'keyboard shortcuts',
 			'keyboardShortcuts.description' => 'customize key mappings',
 			'keyboardShortcuts.search' => 'search commands and keys',
@@ -9556,6 +9570,8 @@ extension on TranslationsQrp {
 			'fileOpen.importCwMessages' => 'import as a cw message set',
 			'fileOpen.importVoiceMessages' => 'import as a voice message set',
 			'fileOpen.importTheme' => 'import as a theme',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.importIntoLogs' => 'import into logs',
 			'fileOpen.importInto' => ({required Object name}) => 'import into ${name}',
 			'fileOpen.importAsOperation' => 'import as a new operation',
@@ -9563,8 +9579,6 @@ extension on TranslationsQrp {
 			'fileOpen.importChaseClaims' => 'import into chasing',
 			'sharedOperations.joined' => 'you joined a shared operation',
 			'sharedOperations.joinedFor' => ({required Object owner}) => 'you joined a shared operation for ${owner}',
-			_ => null,
-		} ?? switch (path) {
 			'sharedOperations.asked' => 'you asked to join. the owner or a manager will decide',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'you asked to join ${title}. ${owner} or a manager will decide',
 			'sharedOperations.unknownCode' => 'no shared operation has that join code',

@@ -630,7 +630,9 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
   Future<void> _handleCommandAction(String action, [Map<String, dynamic>? params]) => runCommandAction(widget.services, action, params, context);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => withViewTheme(_buildView);
+
+  Widget _buildView(BuildContext context) {
     return StreamBuilder<List<Qso>>(
       stream: _qsos(),
       builder: (context, snapshot) {

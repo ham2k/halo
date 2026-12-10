@@ -3705,7 +3705,14 @@
     "replaceTitle": "Replace Theme",
     "replaceText": "You already have $name. Replace it with this file, or keep both?",
     "replace": "Replace",
-    "keepBoth": "Keep Both"
+    "keepBoth": "Keep Both",
+    "allLayouts": "Color Theme for All Layouts",
+    "overrideOption": "Override…",
+    "overrideEdit": "Edit Override…",
+    "overrideTitle": "$name Theme Override",
+    "overrideColors": "Colors",
+    "overrideColorsHelp": "Set colors and adjust them as a theme file does, over the theme and mode chosen above.",
+    "overrideUnreadable": "This text is not something an override can be read from."
   },
   "keyboardShortcuts": {
     "title": "Keyboard Shortcuts",

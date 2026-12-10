@@ -6,6 +6,8 @@
 // contain and what it must survive: these are written by one build and read
 // by the next, and a layout that will not parse is a view that will not open.
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
@@ -43,6 +45,51 @@ void main() {
     expect(options.themeBrightness, isNull, reason: 'only light/dark are real overrides — system is inherit');
     expect(options.isEmpty, isFalse, reason: 'unreadable is not absent — it round-trips back out untouched');
     expect(options.toJson()['fontScale'], 'gigantic');
+  });
+
+  // A layout carries its theme in two fields so that a build with themes off
+  // still draws the mode: together they are the one override the scope reads.
+  test('a theme override round-trips, and is one layer with the mode over the one it names', () {
+    const override = {
+      'theme': 'night-ops',
+      'mode': 'light',
+      'colors': {'surface': '#102030'},
+    };
+    final revived = PaneLayoutOptions.fromJson(const PaneLayoutOptions(themeMode: 'dark', themeOverride: override).toJson());
+    expect(revived.themeOverride, override);
+    expect(revived.themeLayer, {...override, 'mode': 'dark'});
+    expect(const PaneLayoutOptions(themeOverride: override).isEmpty, isFalse);
+    expect(const PaneLayoutOptions(themeMode: 'dark').themeLayer, {'mode': 'dark'});
+    expect(PaneLayoutOptions.none.themeLayer, isNull);
+    expect(const PaneLayoutOptions(themeMode: 'system').themeLayer, isNull, reason: 'system is inherit');
+    expect(revived.copyWith(themeOverride: null).themeOverride, isNull);
+  });
+
+  // Read from a `late` field inside `build`: an override of the wrong type
+  // has to say nothing, as an unknown name does.
+  test('an override that is not a map of text keys is read as far as it can be', () {
+    expect(PaneLayoutOptions.fromJson({'themeOverride': 'night-ops'}).themeOverride, isNull);
+    expect(PaneLayoutOptions.fromJson({'themeOverride': <String, dynamic>{}}).isEmpty, isTrue);
+    expect(
+      PaneLayoutOptions.fromJson({
+        'themeOverride': {1: 'x'},
+      }).themeOverride,
+      {'1': 'x'},
+    );
+  });
+
+  // What a layout file holds is YAML, and `.nan` is a number there. Stored
+  // as one it cannot be written with the rest of the layouts.
+  test('an override is read as something the layouts can store', () {
+    final read = PaneLayoutOptions.fromJson({
+      'themeOverride': {
+        'adjust': {
+          '*': {'darken': double.nan, 'lighten': 0.1},
+        },
+      },
+    });
+    expect(jsonEncode(read.toJson()), contains('"darken":"NaN"'));
+    expect(jsonEncode(read.toJson()), contains('"lighten":0.1'));
   });
 
   test('themeMode round-trips to a Brightness', () {

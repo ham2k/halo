@@ -759,6 +759,9 @@ nowhere else — outside edit mode there is no layout to have options about.
   explicitly rather than derived from height. Theme Mode wraps the pane in a
   `Theme` built for the chosen `Brightness`, light or dark; there is no
   per-pane "system" — that would only mean what inheriting already does.
+  With themes on, the third select is **Color Theme** instead, which offers
+  the same Light and Dark and, beside them, every theme and an override of
+  this pane's colors ([themes.md](themes.md) §8).
 - **Panel Settings**, under its own banded header, embeds the panel's own
   configuration in the same dialog instead of a separate one: a plain-form
   extension panel's `formFields` render inline
@@ -798,6 +801,9 @@ inside the view's scope, and the view's own falls back to the app's settings.
 The title is greyed for a built-in view (the Operation view is the app's, so
 its name is too) rather than hidden, so an operator looking for the setting
 is told it does not apply instead of hunting for it.
+With themes on it has two theme selects: the layout's own, and one for every
+layout of the view, kept under its own key outside any layout
+([themes.md](themes.md) §8).
 
 All of it is part of the ARRANGEMENT: edited in the same draft, written by
 the same save, restored by the same discard, and a pane's options are

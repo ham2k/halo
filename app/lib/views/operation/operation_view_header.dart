@@ -513,7 +513,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     bool includeEditLayout = false,
   }) async {
     final t = context.t.activitiesView;
-    final theme = Theme.of(context);
+    final theme = Theme.of(viewContext);
     final services = widget.services;
     final sharing = await services.sharedOperations.get(operation.uuid);
     if (!mounted) return;

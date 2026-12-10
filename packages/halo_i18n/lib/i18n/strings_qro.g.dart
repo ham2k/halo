@@ -1112,6 +1112,13 @@ class _Translations$themes$qro extends Translations$themes$en {
 	@override String replaceText({required Object name}) => 'YOU ALREADY HAVE ${name}. REPLACE IT WITH THIS FILE, OR KEEP BOTH?';
 	@override String get replace => 'REPLACE';
 	@override String get keepBoth => 'KEEP BOTH';
+	@override String get allLayouts => 'COLOR THEME FOR ALL LAYOUTS';
+	@override String get overrideOption => 'OVERRIDE…';
+	@override String get overrideEdit => 'EDIT OVERRIDE…';
+	@override String overrideTitle({required Object name}) => '${name} THEME OVERRIDE';
+	@override String get overrideColors => 'COLORS';
+	@override String get overrideColorsHelp => 'SET COLORS AND ADJUST THEM AS A THEME FILE DOES, OVER THE THEME AND MODE CHOSEN ABOVE.';
+	@override String get overrideUnreadable => 'THIS TEXT IS NOT SOMETHING AN OVERRIDE CAN BE READ FROM.';
 }
 
 // Path: keyboardShortcuts
@@ -9120,6 +9127,13 @@ extension on TranslationsQro {
 			'themes.replaceText' => ({required Object name}) => 'YOU ALREADY HAVE ${name}. REPLACE IT WITH THIS FILE, OR KEEP BOTH?',
 			'themes.replace' => 'REPLACE',
 			'themes.keepBoth' => 'KEEP BOTH',
+			'themes.allLayouts' => 'COLOR THEME FOR ALL LAYOUTS',
+			'themes.overrideOption' => 'OVERRIDE…',
+			'themes.overrideEdit' => 'EDIT OVERRIDE…',
+			'themes.overrideTitle' => ({required Object name}) => '${name} THEME OVERRIDE',
+			'themes.overrideColors' => 'COLORS',
+			'themes.overrideColorsHelp' => 'SET COLORS AND ADJUST THEM AS A THEME FILE DOES, OVER THE THEME AND MODE CHOSEN ABOVE.',
+			'themes.overrideUnreadable' => 'THIS TEXT IS NOT SOMETHING AN OVERRIDE CAN BE READ FROM.',
 			'keyboardShortcuts.title' => 'KEYBOARD SHORTCUTS',
 			'keyboardShortcuts.description' => 'CUSTOMIZE KEY MAPPINGS',
 			'keyboardShortcuts.search' => 'SEARCH COMMANDS AND KEYS',
@@ -9556,6 +9570,8 @@ extension on TranslationsQro {
 			'fileOpen.importCwMessages' => 'IMPORT AS A CW MESSAGE SET',
 			'fileOpen.importVoiceMessages' => 'IMPORT AS A VOICE MESSAGE SET',
 			'fileOpen.importTheme' => 'IMPORT AS A THEME',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.importIntoLogs' => 'IMPORT INTO LOGS',
 			'fileOpen.importInto' => ({required Object name}) => 'IMPORT INTO ${name}',
 			'fileOpen.importAsOperation' => 'IMPORT AS A NEW OPERATION',
@@ -9563,8 +9579,6 @@ extension on TranslationsQro {
 			'fileOpen.importChaseClaims' => 'IMPORT INTO CHASING',
 			'sharedOperations.joined' => 'YOU JOINED A SHARED OPERATION',
 			'sharedOperations.joinedFor' => ({required Object owner}) => 'YOU JOINED A SHARED OPERATION FOR ${owner}',
-			_ => null,
-		} ?? switch (path) {
 			'sharedOperations.asked' => 'YOU ASKED TO JOIN. THE OWNER OR A MANAGER WILL DECIDE',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'YOU ASKED TO JOIN ${title}. ${owner} OR A MANAGER WILL DECIDE',
 			'sharedOperations.unknownCode' => 'NO SHARED OPERATION HAS THAT JOIN CODE',

@@ -40,13 +40,20 @@ DockNode _sample() => DockSplit(
   [2, 1],
 );
 
+const _paneTheme = {
+  'colors': {'surface': '#102030'},
+  'adjust': {
+    'band.*': {'darken': 0.1},
+  },
+};
+
 LayoutFileArrangement _export(DockNode spec, {bool Function(String)? keep}) => LayoutFileArrangement.fromDock(
   spec,
   paneOptions: {
-    '$_text#2': const PaneLayoutOptions(title: 'Skeds'),
+    '$_text#2': const PaneLayoutOptions(title: 'Skeds', themeOverride: _paneTheme),
     'nested#1': const PaneLayoutOptions(title: 'Lower'),
   },
-  viewOptions: const PaneLayoutOptions(density: 'dense'),
+  viewOptions: const PaneLayoutOptions(density: 'dense', themeMode: 'dark', themeOverride: {'theme': 'night-ops'}),
   settingsFor: (id) => id == '$_text#2' ? {'text': 'line one\nline two'} : const {},
   keep: keep,
 )!;
@@ -131,6 +138,14 @@ void main() {
       expect(result.settings['$_text#3'], {'text': 'line one\nline two'});
       expect(result.paneOptions['$_text#3']?.title, 'Skeds');
       expect(result.viewOptions.density, 'dense');
+    });
+
+    // A layout's colors are part of the arrangement: a file that dropped
+    // them would hand over a layout that draws as some other one.
+    test('a pane\'s and the layout\'s theme arrive as they were written', () {
+      final result = roundTrip().materialize(isMultiple: _multiple, isOffered: _offered, takenIds: const []);
+      expect(result.paneOptions.values.where((options) => options.title == 'Skeds').single.themeOverride, _paneTheme);
+      expect(result.viewOptions.themeLayer, {'theme': 'night-ops', 'mode': 'dark'});
     });
 
     test('a panel placed once is skipped when the layout already has it', () {

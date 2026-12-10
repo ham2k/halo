@@ -13,6 +13,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert' show jsonEncode;
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart' show DeepCollectionEquality;
@@ -34,6 +35,7 @@ import '../services/extensions/app_control_host_calls.dart' show LayoutControl, 
 import '../services/panel_service.dart';
 import '../services/settings_service.dart';
 import '../services/status_bar_service.dart';
+import '../services/theme_service.dart';
 import '../settings/settings_registry.dart' show SettingsGroup;
 import '../settings/settings_target_dialog.dart';
 import 'extension_markdown_images.dart';
@@ -57,6 +59,7 @@ import 'dock_layouts/layout_file.dart';
 import 'dock_layouts/layout_menu.dart' show LayoutSwitcherButton, importLayoutFile, layoutViewName, showLayoutsSheet;
 import 'file_open/file_kind.dart';
 import 'file_open/file_router.dart';
+import 'theme_scope.dart';
 import 'dock_layouts/view_layouts.dart';
 
 part 'dock_layouts/add_panel_sheet.dart';
@@ -884,6 +887,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
         klass.paneOptionsSnapshot = PaneLayoutOptions.mapToJson(klass.paneOptions);
         klass.viewOptionsSnapshot = klass.viewOptions.toJson();
       }
+      _viewThemeSnapshot = viewTheme.toJson();
       layoutEditing = true;
     });
     // An open sheet draws its own copy of the header controls, which change
@@ -974,6 +978,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
         klass.viewOptions = PaneLayoutOptions.fromJson(klass.viewOptionsSnapshot);
         klass.clearSnapshots();
       }
+      viewTheme = PaneLayoutOptions.fromJson(_viewThemeSnapshot);
       layoutEditing = false;
     });
     for (final entry in dropped.entries) {
@@ -1020,6 +1025,9 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
       unawaited(_queuePanelSettings(entry.key, entry.value));
     }
     _pendingSettingWrites.clear();
+    final theme = viewTheme.toJson();
+    if (jsonEncode(theme) != jsonEncode(_viewThemeSnapshot)) dockServices.settings.setLayoutData(_viewThemeKey, theme);
+    _viewThemeSnapshot = null;
     _takeOverLayout(viewLayouts.active);
     setState(() {
       layoutEditing = false;
@@ -1104,12 +1112,54 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
   /// simply lives in a coordinate space scaled once more. NOT a bare
   /// [UiScale], which is a root primitive and stretches a pane's two axes by
   /// different factors — see its doc.
-  Widget withPaneOverrides(String id, Widget pane) => _withOverrides(paneOptions[id], pane);
+  Widget withPaneOverrides(String id, Widget pane) => _withOverrides(paneOptions[id], pane, paneId: id);
 
   /// The same wrapping for the VIEW as a whole. Applied around the dock, so a
   /// pane that overrides nothing inherits it and one that does wins — each
   /// level names an ABSOLUTE size, and the innermost that names one decides.
   Widget withViewOverrides(Widget dock) => _withOverrides(viewOptions, dock);
+
+  /// The view [builder] builds, header and dock, in the view's theme
+  /// (docs/design/themes.md §8).
+  ///
+  /// The theme is put BELOW this State, so what reads it reads it through
+  /// the context [builder] is handed, or through [viewContext]: this State's
+  /// own `context` is above it, and has the app's.
+  Widget withViewTheme(WidgetBuilder builder) {
+    // Keyed, so turning themes on or off moves the view under the scope
+    // rather than mounting it again, which listens to its streams anew and
+    // drops whatever in it is not keyed itself.
+    final view = Builder(key: _themedViewKey, builder: builder);
+    final themes = dockServices.themes;
+    if (!themes.enabled) return view;
+    // The class [builder] is about to draw, which it assigns further down
+    // than this: read from the one it was last drawn in, the layout's theme
+    // would be the other arrangement's after a resize across the boundary.
+    final layoutClass = ShirtSize.of(context).isTwoPane ? DockLayoutClass.wide : DockLayoutClass.narrow;
+    return ThemeScope.view(themes: themes, place: _themePlace(_dockClasses[layoutClass]!), child: view);
+  }
+
+  final _themedViewKey = GlobalKey();
+
+  /// A context inside the view's theme, for what this State does outside a
+  /// build: a menu it opens, a color it reads in a callback.
+  BuildContext get viewContext => _themedViewKey.currentContext ?? context;
+
+  /// What this view says about its theme for every layout of it
+  /// (docs/design/themes.md §8): the theme fields of a pane's options, kept
+  /// beside the layouts and in none of them. Part of the draft while editing,
+  /// as a layout's own options are.
+  late PaneLayoutOptions viewTheme = PaneLayoutOptions.fromJson(dockServices.settings.layoutData(_viewThemeKey));
+  Map<String, dynamic>? _viewThemeSnapshot;
+
+  String get _viewThemeKey => '$dockView.viewTheme';
+
+  /// The theme of this view as [klass] arranges it, or of its pane [paneId]:
+  /// the view's own choice, the layout's, the pane's.
+  ThemePlace _themePlace(_DockClassState klass, {String? paneId}) {
+    final view = viewTheme.themeLayer, layout = klass.viewOptions.themeLayer, pane = klass.paneOptions[paneId]?.themeLayer;
+    return view == null && layout == null && pane == null ? ThemePlace.app : ThemePlace(view: view, layout: layout, pane: pane);
+  }
 
   /// Each wrapper closes over `inner`, a FINAL copy, never over the `wrapped`
   /// variable it is about to be assigned to. A builder that reads `wrapped`
@@ -1117,10 +1167,12 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
   /// the builder becomes its own child and the tree mounts forever. It does
   /// not throw where the mistake is; it blows the stack a thousand mounts
   /// later, while Flutter is formatting the error.
-  Widget _withOverrides(PaneLayoutOptions? options, Widget pane) {
-    if (options == null) return pane;
+  ///
+  /// [paneId] names the pane, where it is one and not the dock.
+  Widget _withOverrides(PaneLayoutOptions? options, Widget pane, {String? paneId}) {
+    final themes = dockServices.themes;
     var wrapped = pane;
-    if (options.densityValue case final preference?) {
+    if (options?.densityValue case final preference?) {
       final inner = wrapped;
       wrapped = LayoutBuilder(
         // Resolved against the PANE's own height, not the window's — the
@@ -1131,16 +1183,26 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
         builder: (context, constraints) => LayoutDensityScope(density: preference.resolve(constraints.maxHeight, pane: true), child: inner),
       );
     }
-    if (options.fontScaleValue case final scale?) {
+    if (options?.fontScaleValue case final scale?) {
       final inner = wrapped;
       // On the root's ladder, which a phone starts a step up
       // ([platformBaseUiScale]): without it a pane set to the app's own
       // level renders smaller than everything around it.
       wrapped = SubtreeUiScale(scale: scale.scaleFactor * platformBaseUiScale, child: inner);
     }
-    if (options.themeBrightness case final brightness?) {
+    if (themes.enabled) {
+      // A pane, whatever it says: it paints the ground of the theme it is
+      // in. Not the dock, whose theme is the view's, around it.
+      if (paneId != null) {
+        wrapped = ThemeScope.pane(
+          themes: themes,
+          place: _themePlace(_active, paneId: paneId),
+          child: wrapped,
+        );
+      }
+    } else if (options?.themeBrightness case final brightness?) {
       final inner = wrapped;
-      wrapped = Theme(data: dockServices.themes.themeFor(brightness), child: inner);
+      wrapped = Theme(data: themes.themeFor(brightness), child: inner);
     }
     return wrapped;
   }

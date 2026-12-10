@@ -2546,6 +2546,27 @@ class Translations$themes$en {
 
 	/// en: 'Keep Both'
 	String get keepBoth => 'Keep Both';
+
+	/// en: 'Color Theme for All Layouts'
+	String get allLayouts => 'Color Theme for All Layouts';
+
+	/// en: 'Override…'
+	String get overrideOption => 'Override…';
+
+	/// en: 'Edit Override…'
+	String get overrideEdit => 'Edit Override…';
+
+	/// en: '$name Theme Override'
+	String overrideTitle({required Object name}) => '${name} Theme Override';
+
+	/// en: 'Colors'
+	String get overrideColors => 'Colors';
+
+	/// en: 'Set colors and adjust them as a theme file does, over the theme and mode chosen above.'
+	String get overrideColorsHelp => 'Set colors and adjust them as a theme file does, over the theme and mode chosen above.';
+
+	/// en: 'This text is not something an override can be read from.'
+	String get overrideUnreadable => 'This text is not something an override can be read from.';
 }
 
 // Path: keyboardShortcuts
@@ -16423,6 +16444,13 @@ extension on Translations {
 			'themes.replaceText' => ({required Object name}) => 'You already have ${name}. Replace it with this file, or keep both?',
 			'themes.replace' => 'Replace',
 			'themes.keepBoth' => 'Keep Both',
+			'themes.allLayouts' => 'Color Theme for All Layouts',
+			'themes.overrideOption' => 'Override…',
+			'themes.overrideEdit' => 'Edit Override…',
+			'themes.overrideTitle' => ({required Object name}) => '${name} Theme Override',
+			'themes.overrideColors' => 'Colors',
+			'themes.overrideColorsHelp' => 'Set colors and adjust them as a theme file does, over the theme and mode chosen above.',
+			'themes.overrideUnreadable' => 'This text is not something an override can be read from.',
 			'keyboardShortcuts.title' => 'Keyboard Shortcuts',
 			'keyboardShortcuts.description' => 'Customize key mappings',
 			'keyboardShortcuts.search' => 'Search commands and keys',
@@ -16859,6 +16887,8 @@ extension on Translations {
 			'fileOpen.importCwMessages' => 'Import as a CW message set',
 			'fileOpen.importVoiceMessages' => 'Import as a voice message set',
 			'fileOpen.importTheme' => 'Import as a theme',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.importIntoLogs' => 'Import into Logs',
 			'fileOpen.importInto' => ({required Object name}) => 'Import into ${name}',
 			'fileOpen.importAsOperation' => 'Import as a new operation',
@@ -16866,8 +16896,6 @@ extension on Translations {
 			'fileOpen.importChaseClaims' => 'Import into Chasing',
 			'sharedOperations.joined' => 'You joined a shared operation',
 			'sharedOperations.joinedFor' => ({required Object owner}) => 'You joined a shared operation for ${owner}',
-			_ => null,
-		} ?? switch (path) {
 			'sharedOperations.asked' => 'You asked to join. The owner or a manager will decide',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'You asked to join ${title}. ${owner} or a manager will decide',
 			'sharedOperations.unknownCode' => 'No shared operation has that join code',

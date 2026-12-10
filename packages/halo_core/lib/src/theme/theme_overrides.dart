@@ -8,13 +8,7 @@
 
 part of 'theme_document.dart';
 
-/// The top-level key that marks an overrides document, and its format
-/// version.
-const themeOverridesMarker = 'ham2k-theme-overrides';
-const themeOverridesVersion = 1;
-
-/// What an overrides document has at its top, and what one override has.
-const _overridesFields = [themeOverridesMarker, 'app', 'views', 'layouts', 'panels'];
+/// What an override has.
 const _overrideFields = ['theme', 'mode', 'colors', 'adjust'];
 
 /// In a value read from an override, where the color it finds goes: what a
@@ -26,10 +20,23 @@ bool _isInherited(ThemeRef ref) => ref.token.isEmpty;
 
 /// A partial theme attached to one scope.
 final class ThemeOverride {
-  ThemeOverride._(this.scope, this.theme, this.mode, this._light, this._dark, this._adjust);
+  ThemeOverride._(this.scope, this.theme, this.mode, this._light, this._dark, this._adjust, this.problems);
 
-  /// Where in the document it is: `app`, `panels.spots`.
+  /// Reads the override of [scope] from [raw], a decoded YAML or JSON map
+  /// with any of `theme`, `mode`, `colors` and `adjust`. Never throws:
+  /// anything wrong in it is in [problems], and costs that field or token.
+  /// Nothing of [raw] is kept: what becomes of it afterwards changes nothing
+  /// here.
+  factory ThemeOverride.read(String scope, Object? raw) => _readOverride(scope, raw);
+
+  /// What it is the override of, as a problem's text names it: `view`,
+  /// `pane`.
   final String scope;
+
+  /// What was wrong in what it was read from: each one a field or a token
+  /// left as if it had not been set. What only shows once the override is
+  /// laid over a theme is in [resolveThemeScope]'s problems.
+  final List<ThemeProblem> problems;
 
   /// The key of the theme this scope draws in, where it names one.
   final String? theme;
@@ -80,96 +87,12 @@ final class _Adjust {
 /// `*`, names [token].
 bool _names(String pattern, String token) => pattern.endsWith('*') ? token.startsWith(pattern.substring(0, pattern.length - 1)) : token == pattern;
 
-/// An overrides document, read.
-final class ThemeOverrides {
-  ThemeOverrides._(this.app, this.views, this.layouts, this.panels, this.problems);
-
-  /// The whole app's.
-  final ThemeOverride? app;
-
-  /// By view.
-  final Map<String, ThemeOverride> views;
-
-  /// By `<view>/<layout name>`.
-  final Map<String, ThemeOverride> layouts;
-
-  /// By kind of panel, and by `<kind>#<placement>` for one placement of it.
-  final Map<String, ThemeOverride> panels;
-
-  /// What was wrong in the document itself: each one a token, a field or an
-  /// override left as if the document had not set it. What only shows once
-  /// an override is laid over a theme is in [resolveThemeScope]'s problems.
-  final List<ThemeProblem> problems;
-
-  /// Reads [document], a decoded YAML or JSON map. Throws
-  /// [ThemeDocumentException] for what is not an overrides document of this
-  /// version; anything wrong inside one is in [problems]. Nothing of
-  /// [document] is kept: what becomes of it afterwards changes nothing here.
-  factory ThemeOverrides.read(Object? document) {
-    if (document is! Map) throw const ThemeDocumentException(ThemeDocumentProblem.notATheme, 'the document is not a map');
-    final version = document[themeOverridesMarker];
-    if (version is! int || version < 1) throw const ThemeDocumentException(ThemeDocumentProblem.notATheme, 'no "$themeOverridesMarker" version');
-    if (version > themeOverridesVersion) throw ThemeDocumentException(ThemeDocumentProblem.newerVersion, 'format $version');
-
-    final problems = <ThemeProblem>[];
-    for (final field in document.keys) {
-      if (_overridesFields.contains(field)) continue;
-      problems.add(ThemeProblem(ThemeProblemKind.badValue, 'overrides: ${_shown(field)} is not part of an overrides document'));
-    }
-    Map<String, ThemeOverride> block(String name) {
-      final entries = document[name];
-      if (entries == null) return const {};
-      if (entries is! Map) {
-        problems.add(ThemeProblem(ThemeProblemKind.badValue, 'overrides: "$name" is not a map of overrides'));
-        return const {};
-      }
-      final read = <String, ThemeOverride>{};
-      for (final entry in entries.entries) {
-        final key = entry.key;
-        if (key is! String || key.isEmpty) {
-          problems.add(ThemeProblem(ThemeProblemKind.badValue, 'overrides: ${_shown(key)} in "$name" names nothing'));
-          continue;
-        }
-        if (_readOverride('$name.$key', entry.value, problems) case final override?) read[key] = override;
-      }
-      return Map.unmodifiable(read);
-    }
-
-    return ThemeOverrides._(
-      // In YAML, `app:` with everything under it commented out is a null, as
-      // an emptied `views:` is: neither is there.
-      document['app'] == null ? null : _readOverride('app', document['app'], problems),
-      block('views'),
-      block('layouts'),
-      block('panels'),
-      List.unmodifiable(problems),
-    );
-  }
-
-  /// The overrides that reach a scope, outermost first: the app's, the
-  /// [view]'s, the [layout]'s in that view, the [panel]'s kind, and those of
-  /// one [placement] of it.
-  ///
-  /// A layout is named as the operator names it, so two layouts of one name
-  /// in a view share an override. A kind of panel has no `#` in it: with
-  /// one, it would be read as a placement of another kind.
-  List<ThemeOverride> chainFor({String? view, String? layout, String? panel, String? placement}) {
-    final kind = panel == null || panel.contains('#') ? null : panel;
-    return [
-      ?app,
-      ?views[view],
-      if (view != null && layout != null) ?layouts['$view/$layout'],
-      ?panels[kind],
-      if (kind != null && placement != null) ?panels['$kind#$placement'],
-    ];
-  }
-}
-
-ThemeOverride? _readOverride(String scope, Object? raw, List<ThemeProblem> problems) {
+ThemeOverride _readOverride(String scope, Object? raw) {
   final label = 'override ${_shown(scope)}';
+  final problems = <ThemeProblem>[];
   if (raw is! Map) {
     problems.add(ThemeProblem(ThemeProblemKind.badValue, '$label: is ${_shown(raw)}, which is not an override'));
-    return null;
+    return ThemeOverride._(scope, null, null, const {}, const {}, const [], List.unmodifiable(problems));
   }
   for (final field in raw.keys) {
     if (!_overrideFields.contains(field)) problems.add(ThemeProblem(ThemeProblemKind.badValue, '$label: ${_shown(field)} is not part of an override'));
@@ -186,7 +109,6 @@ ThemeOverride? _readOverride(String scope, Object? raw, List<ThemeProblem> probl
   if (raw['mode'] != null && mode == null) {
     problems.add(ThemeProblem(ThemeProblemKind.badValue, '$label: "mode" is ${_shown(raw['mode'])}, which is not "light" or "dark"'));
   }
-
   final reader = _Reader(label, inherited: _inherited);
   final colors = raw['colors'];
   if (colors is Map) {
@@ -228,12 +150,13 @@ ThemeOverride? _readOverride(String scope, Object? raw, List<ThemeProblem> probl
     Map.unmodifiable(reader.light),
     Map.unmodifiable(reader.dark),
     List.unmodifiable(adjust..sort(_Adjust.broadestFirst)),
+    List.unmodifiable(problems),
   );
 }
 
 /// The colors of one scope: the theme [theme] in [mode], as the app has them,
-/// with [chain] (the overrides that reach the scope, outermost first, from
-/// [ThemeOverrides.chainFor]) laid over it.
+/// with [chain], the overrides that reach the scope, outermost first, laid
+/// over it.
 ///
 /// The innermost override that names a theme picks the theme, and what the
 /// overrides above it set is gone with the theme they set it on. The
@@ -246,18 +169,31 @@ ThemeOverride? _readOverride(String scope, Object? raw, List<ThemeProblem> probl
 /// scope draws in: a theme nobody has, [theme] among them, and what is wrong
 /// once an override is laid over the theme, in any mode it is made for. The
 /// theme returned carries the key of the theme it started from.
-ThemeResolution resolveThemeScope({required String theme, required ColorMode mode, List<ThemeOverride> chain = const [], ThemeLookup? themeOf}) {
+///
+/// [kept] is [theme] as it was last resolved, by mode, where its document is
+/// not here (themes.md §9): the scope starts from those colors, in a mode
+/// they were kept for, and it is no problem.
+ThemeResolution resolveThemeScope({
+  required String theme,
+  required ColorMode mode,
+  List<ThemeOverride> chain = const [],
+  ThemeLookup? themeOf,
+  Map<ColorMode, ResolvedTheme> kept = const {},
+}) {
   final problems = <ThemeProblem>[];
   // The built-in theme has no document.
   bool isHere(String key) => key == ham2kThemeKey || themeOf?.call(key) != null;
 
   var key = theme;
+  var startsFromKept = false;
   if (!isHere(theme)) {
-    // Drawn as the built-in theme, as a theme is over a parent that is not
-    // here. The colors the app keeps for it (themes.md §9) are not a
-    // document, and nothing can be laid over them.
-    problems.add(ThemeProblem(ThemeProblemKind.unknownTheme, 'the theme ${_shown(theme)} is not here'));
-    key = ham2kThemeKey;
+    startsFromKept = kept.isNotEmpty;
+    // With nothing kept either, drawn as the built-in theme, as a theme is
+    // over a parent that is not here.
+    if (!startsFromKept) {
+      problems.add(ThemeProblem(ThemeProblemKind.unknownTheme, 'the theme ${_shown(theme)} is not here'));
+      key = ham2kThemeKey;
+    }
   }
   var from = 0;
   var wanted = mode;
@@ -271,9 +207,25 @@ ThemeResolution resolveThemeScope({required String theme, required ColorMode mod
     }
     key = named;
     from = index;
+    startsFromKept = false;
   }
 
-  final laid = key == ham2kThemeKey ? null : _laidOut(themeOf!(key)!, wanted, themeOf);
+  // Kept colors are colors and no longer definitions: a table of them is
+  // what there is to lay an override over.
+  final laid = startsFromKept
+      ? (
+          tables: {
+            for (final MapEntry(key: each, value: colors) in kept.entries)
+              each: {for (final MapEntry(key: token, value: color) in colors.colors.entries) token: ThemeLiteral(color)},
+          },
+          drawn: kept.containsKey(wanted) ? wanted : kept.keys.first,
+        )
+      : key == ham2kThemeKey
+      ? null
+      : (() {
+          final laid = _laidOut(themeOf!(key)!, wanted, themeOf);
+          return (tables: laid.tables, drawn: laid.drawn);
+        })();
   final drawn = laid?.drawn ?? wanted;
   // What is wrong with an override is the same whichever mode the scope
   // draws in, as with a theme: a cycle in its dark half is reported in light

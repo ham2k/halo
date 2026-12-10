@@ -19,6 +19,7 @@ import '../key_bindings_file.dart' show keyBindingsFileMarker;
 import '../settings_service.dart';
 import '../theme_service.dart';
 import 'set_category.dart';
+import 'set_tree.dart';
 
 /// What to do with an imported theme whose key one of the operator's has.
 enum ThemeImportChoice { replace, keepBoth }
@@ -26,7 +27,7 @@ enum ThemeImportChoice { replace, keepBoth }
 /// Asks which, of the theme called [name]; null calls the import off.
 typedef ThemeImportAsk = Future<ThemeImportChoice?> Function(String name);
 
-class ThemeSetCategory extends SetCategory with SetTreeInSettingsGroup {
+class ThemeSetCategory extends SetCategory {
   ThemeSetCategory(this.themes, {this.askReplace});
 
   final ThemeService themes;
@@ -41,9 +42,6 @@ class ThemeSetCategory extends SetCategory with SetTreeInSettingsGroup {
 
   @override
   SettingsService get settings => themes.settings;
-
-  @override
-  String get settingsGroup => SettingsService.generalGroup;
 
   @override
   String get treeKey => 'themeTree';
@@ -69,24 +67,19 @@ class ThemeSetCategory extends SetCategory with SetTreeInSettingsGroup {
   @override
   List<String> problemsOf(String id) => themes.problemsOf(id);
 
-  /// A copy is the operator's own whatever it is a copy of: the whole
-  /// document of a sample or of one of theirs, and of the built-in theme,
-  /// which has no document, a theme that changes nothing yet.
+  /// One list: a theme is started from a file, the built-in theme's or a
+  /// sample's, so there is nothing to file and nothing to copy.
   @override
-  Future<String?> duplicate(String id, String name) async {
-    final stored = themes.storedDocuments;
-    final index = stored.indexWhere((document) => document['key'] == id);
-    final source = index >= 0 ? stored[index] : ThemeService.sampleDocument(id) ?? (id == ThemeService.builtInKey ? _blank : null);
-    if (source == null) return null;
-    final copyName = uniqueName(name);
-    final copy = {...source, 'key': themes.uniqueKey(_keyFor(copyName)), 'name': copyName};
-    await themes.setStored([...stored]..insert(index >= 0 ? index + 1 : stored.length, copy));
-    final folder = tree.folderOf(id);
-    if (folder != null && !isOffered(folder)) await setTree(tree.moveSet(copy['key'] as String, folder));
-    return copy['key'] as String;
-  }
+  bool get flat => true;
 
-  static const Map<String, dynamic> _blank = {themeDocumentMarker: themeDocumentVersion};
+  @override
+  SetTree get tree => const SetTree();
+
+  @override
+  Future<void> setTree(SetTree tree) async {}
+
+  @override
+  Future<String?> duplicate(String id, String name) async => null;
 
   /// A key made from [name], as a theme file would spell one.
   static String _keyFor(String name) {
@@ -117,7 +110,6 @@ class ThemeSetCategory extends SetCategory with SetTreeInSettingsGroup {
       for (final document in themes.storedDocuments)
         if (document['key'] != id) document,
     ], selected: themes.selected == id ? left[index.clamp(0, left.length - 1)] : null);
-    await setTree(tree.forgetSet(id));
   }
 
   @override

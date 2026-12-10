@@ -20,6 +20,28 @@ import 'settings_service.dart';
 /// A theme as a list shows it.
 typedef ThemeSummary = ({String key, String name});
 
+/// Where in the app a theme is drawn: the overrides that reach it, each as a
+/// layout keeps it (themes.md §8), with its Theme Mode option as its `mode`.
+final class ThemePlace {
+  ThemePlace({this.view, this.layout, this.pane});
+
+  /// What is in no view, and any place no override reaches.
+  static final app = ThemePlace();
+
+  /// The view's, for every layout of it; the one layout's; one pane's.
+  final Map<String, dynamic>? view, layout, pane;
+
+  // A layout file is YAML, which holds what JSON does not (`.nan`): the key
+  // is made in a build, where a throw is a view that does not open.
+  late final String _key = jsonEncode([view, layout, pane], toEncodable: (value) => '$value');
+
+  @override
+  bool operator ==(Object other) => other is ThemePlace && other._key == _key;
+
+  @override
+  int get hashCode => _key.hashCode;
+}
+
 class ThemeService {
   ThemeService(this.settings);
 
@@ -38,12 +60,12 @@ class ThemeService {
   static const cachePrefsKey = 'themeCache';
 
   /// The themes that ship beside the built-in one. Never renamed, changed or
-  /// deleted: the operator duplicates one and changes the copy.
+  /// deleted: the operator exports one and imports what they make of it.
   static final List<ThemeDocument> samples = List.unmodifiable([for (final document in sampleThemeDocuments) ThemeDocument.read(document)]);
 
   static bool isSample(String key) => samples.any((sample) => sample.key == key);
 
-  /// A sample as its file decodes, for a copy or an export of it.
+  /// A sample as its file decodes, for an export of it.
   static Map<String, dynamic>? sampleDocument(String key) {
     for (final document in sampleThemeDocuments) {
       if (document['key'] == key) return (jsonDecode(jsonEncode(document)) as Map).cast<String, dynamic>();
@@ -160,40 +182,89 @@ class ThemeService {
     ];
   }
 
-  /// The app's theme in [brightness], painted with the theme in use: the
+  /// What is wrong in [override], an override as a layout keeps it, in
+  /// English as its author reads it: what cannot be read in it, and what it
+  /// does to the theme in use that the theme cannot take.
+  List<String> overrideProblems(Map<String, dynamic> override) {
+    final themes = _themes;
+    final read = ThemeOverride.read('', override);
+    final kept = _keptThemes(themes);
+    // The theme in use not being here is the picker's to say.
+    final theme = themes.selected == builtInKey || themes.documentOf(themes.selected) != null || kept.isNotEmpty ? themes.selected : builtInKey;
+    const label = 'override "": ';
+    return <String>{
+      for (final problem in [
+        ...read.problems,
+        ...resolveThemeScope(theme: theme, mode: ColorMode.light, chain: [read], themeOf: themes.documentOf, kept: kept).problems,
+      ])
+        problem.detail.startsWith(label) ? problem.detail.substring(label.length) : problem.detail,
+    }.toList();
+  }
+
+  /// The app's mode where [context] is: Theme Mode, or the system's under it.
+  /// Not the brightness of the theme around [context], which a scope further
+  /// out may have set.
+  Brightness brightnessOf(BuildContext context) => switch (themeMode) {
+    ThemeMode.light => Brightness.light,
+    ThemeMode.dark => Brightness.dark,
+    ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+  };
+
+  /// The app's own theme in [brightness].
+  ThemeData themeFor(Brightness brightness) => themeAt(ThemePlace.app, brightness);
+
+  /// The theme [place] draws in while the app is in [brightness]: the theme
+  /// in use, under the overrides that reach the place (themes.md §8). The
   /// identical instance for as long as its colors are the same, since a new
-  /// one on a rebuild starts a theme animation across the whole app.
-  ThemeData themeFor(Brightness brightness) {
-    final resolved = _resolved(ColorMode.values.byName(brightness.name));
-    if (resolved == null) return buildHaLoTheme(brightness);
+  /// one on a rebuild starts a theme animation across everything under it.
+  ThemeData themeAt(ThemePlace place, Brightness brightness) {
+    // With themes off a layout's overrides are kept and not drawn.
+    if (!enabled) place = ThemePlace.app;
+    final themes = _themes;
+    final built = themes.built[(place, brightness)];
+    if (built != null) return built;
+    // A layout being edited is a new place at every change.
+    if (themes.built.length >= _builtLimit) themes.built.clear();
+    return themes.built[(place, brightness)] = _build(_resolveAt(themes, place, ColorMode.values.byName(brightness.name)));
+  }
+
+  ThemeData _build(ResolvedTheme resolved) {
+    // The built-in theme's own instance, which is every build's with themes
+    // off.
+    if (resolved == ham2kTheme(resolved.mode)) return buildHaLoTheme(Brightness.values.byName(resolved.mode.name));
     final built = _built[resolved];
     if (built != null) return built;
-    if (_built.length >= 4) _built.clear();
+    if (_built.length >= _builtLimit) _built.clear();
     return _built[resolved] = buildHaLoThemeFrom(HaloTokens(resolved));
   }
 
+  /// More than a layout's panes each in a theme of their own, in both modes.
+  static const _builtLimit = 48;
   final _built = <ResolvedTheme, ThemeData>{};
 
-  /// The theme in use resolved for [mode], or in the mode it is made for;
-  /// null for the built-in theme.
-  ResolvedTheme? _resolved(ColorMode mode) {
-    final themes = _themes;
-    if (themes.selected == builtInKey) return null;
-    // Null is an answer too: a theme with neither a document nor kept colors.
-    if (!themes.resolved.containsKey(mode)) themes.resolved[mode] = _resolve(themes, mode);
-    return themes.resolved[mode];
-  }
+  ResolvedTheme _resolveAt(_Themes themes, ThemePlace place, ColorMode mode) => resolveThemeScope(
+    theme: themes.selected,
+    mode: mode,
+    chain: [
+      if (place.view case final view?) ThemeOverride.read('view', view),
+      if (place.layout case final layout?) ThemeOverride.read('layout', layout),
+      if (place.pane case final pane?) ThemeOverride.read('pane', pane),
+    ],
+    themeOf: themes.documentOf,
+    kept: _keptThemes(themes),
+  ).theme;
 
-  ResolvedTheme? _resolve(_Themes themes, ColorMode mode) {
-    final document = themes.documentOf(themes.selected);
-    if (document != null) return resolveThemeDocument(document, mode, parentOf: themes.documentOf).theme;
+  /// The theme in use as it was last resolved, where its document is not
+  /// here; none where it is, or where nothing was kept.
+  Map<ColorMode, ResolvedTheme> _keptThemes(_Themes themes) => themes.kept ??= () {
+    if (themes.selected == builtInKey || themes.documentOf(themes.selected) != null) return const <ColorMode, ResolvedTheme>{};
     final kept = _kept(themes.selected);
-    if (kept == null) return null;
-    final drawn = kept.containsKey(mode.name) ? mode : ColorMode.values.firstWhere((other) => kept.containsKey(other.name), orElse: () => mode);
-    final colors = kept[drawn.name];
-    if (colors is! Map) return null;
-    return ResolvedTheme.kept(ham2kTheme(drawn), key: themes.selected, colors: colors.cast<String, Object?>());
-  }
+    return {
+      for (final mode in ColorMode.values)
+        if (kept?[mode.name] case final Map<dynamic, dynamic> colors)
+          mode: ResolvedTheme.kept(ham2kTheme(mode), key: themes.selected, colors: colors.cast<String, Object?>()),
+    };
+  }();
 
   /// The colors kept for theme [key], by mode name; null where none are.
   Map<String, dynamic>? _kept(String key) {
@@ -215,7 +286,7 @@ class ThemeService {
       'key': themes.selected,
       'colors': {
         for (final mode in themeModesOf(document, parentOf: themes.documentOf))
-          mode.name: (themes.resolved[mode] ??= resolveThemeDocument(document, mode, parentOf: themes.documentOf).theme).colors,
+          mode.name: resolveThemeDocument(document, mode, parentOf: themes.documentOf).theme.colors,
       },
     };
     if (jsonEncode(cache) == jsonEncode(settings.jsonMapPref(cachePrefsKey))) return;
@@ -264,8 +335,9 @@ class _Themes {
   final Map<String, ThemeDocument> own;
   final String selected;
 
-  final resolved = <ColorMode, ResolvedTheme?>{};
   final problems = <String, List<String>>{};
+  Map<ColorMode, ResolvedTheme>? kept;
+  final built = <(ThemePlace, Brightness), ThemeData>{};
 
   ThemeDocument? documentOf(String key) {
     for (final sample in ThemeService.samples) {

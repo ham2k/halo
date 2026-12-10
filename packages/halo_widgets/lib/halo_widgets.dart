@@ -42,6 +42,7 @@ export 'src/logging_controls_metrics.dart' show declaresOurExchange, isOptionalL
 export 'src/logging_controls_so2r.dart' show So2rSet, So2rLink;
 export 'src/mdi_icons.g.dart';
 export 'src/modal_pane.dart';
+export 'src/modal_theme.dart';
 export 'src/pane_divider.dart';
 export 'src/keyboard_accessory.dart';
 export 'src/number_keys.dart';

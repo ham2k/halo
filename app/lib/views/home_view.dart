@@ -743,7 +743,12 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver, RouteA
         // nodes that take clicks, so a click on an empty stretch of Logs or
         // Settings would open the operation card beneath it, and a screen
         // reader would read a list nobody can see.
-        child: ExcludeSemantics(excluding: _revealed != HomeDestination.operations, child: _homeScaffold(context, theme, isTwoPane)),
+        // Home's theme is this destination's: Settings, Logs and the rest
+        // are layers of this route and views of their own.
+        child: ExcludeSemantics(
+          excluding: _revealed != HomeDestination.operations,
+          child: withViewTheme((context) => _homeScaffold(context, Theme.of(context), isTwoPane)),
+        ),
       ),
       // Listening to the controller, not just to `setState`: being put away
       // once covered comes with no rebuild of its own, and a Settings left

@@ -1112,6 +1112,13 @@ class _Translations$themes$cw extends Translations$themes$en {
 	@override String replaceText({required Object name}) => '—·—— ——— ··— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ···— · / ${name} ·—·—·— / ·—· · ·——· ·—·· ·— —·—· · / ·· — / ·—— ·· — ···· / — ···· ·· ··· / ··—· ·· ·—·· · ——··—— / ——— ·—· / —·— · · ·——· / —··· ——— — ···· ··——··';
 	@override String get replace => '·—· · ·——· ·—·· ·— —·—· ·';
 	@override String get keepBoth => '—·— · · ·——· / —··· ——— — ····';
+	@override String get allLayouts => '—·—· ——— ·—·· ——— ·—· / — ···· · —— · / ··—· ——— ·—· / ·— ·—·· ·—·· / ·—·· ·— —·—— ——— ··— — ···';
+	@override String get overrideOption => '——— ···— · ·—· ·—· ·· —·· · …';
+	@override String get overrideEdit => '· —·· ·· — / ——— ···— · ·—· ·—· ·· —·· · …';
+	@override String overrideTitle({required Object name}) => '${name} / — ···· · —— · / ——— ···— · ·—· ·—· ·· —·· ·';
+	@override String get overrideColors => '—·—· ——— ·—·· ——— ·—· ···';
+	@override String get overrideColorsHelp => '··· · — / —·—· ——— ·—·· ——— ·—· ··· / ·— —· —·· / ·— —·· ·——— ··— ··· — / — ···· · —— / ·— ··· / ·— / — ···· · —— · / ··—· ·· ·—·· · / —·· ——— · ··· ——··—— / ——— ···— · ·—· / — ···· · / — ···· · —— · / ·— —· —·· / —— ——— —·· · / —·—· ···· ——— ··· · —· / ·— —··· ——— ···— · ·—·—·—';
+	@override String get overrideUnreadable => '— ···· ·· ··· / — · —··— — / ·· ··· / —· ——— — / ··· ——— —— · — ···· ·· —· ——· / ·— —· / ——— ···— · ·—· ·—· ·· —·· · / —·—· ·— —· / —··· · / ·—· · ·— —·· / ··—· ·—· ——— —— ·—·—·—';
 }
 
 // Path: keyboardShortcuts
@@ -9120,6 +9127,13 @@ extension on TranslationsCw {
 			'themes.replaceText' => ({required Object name}) => '—·—— ——— ··— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ···— · / ${name} ·—·—·— / ·—· · ·——· ·—·· ·— —·—· · / ·· — / ·—— ·· — ···· / — ···· ·· ··· / ··—· ·· ·—·· · ——··—— / ——— ·—· / —·— · · ·——· / —··· ——— — ···· ··——··',
 			'themes.replace' => '·—· · ·——· ·—·· ·— —·—· ·',
 			'themes.keepBoth' => '—·— · · ·——· / —··· ——— — ····',
+			'themes.allLayouts' => '—·—· ——— ·—·· ——— ·—· / — ···· · —— · / ··—· ——— ·—· / ·— ·—·· ·—·· / ·—·· ·— —·—— ——— ··— — ···',
+			'themes.overrideOption' => '——— ···— · ·—· ·—· ·· —·· · …',
+			'themes.overrideEdit' => '· —·· ·· — / ——— ···— · ·—· ·—· ·· —·· · …',
+			'themes.overrideTitle' => ({required Object name}) => '${name} / — ···· · —— · / ——— ···— · ·—· ·—· ·· —·· ·',
+			'themes.overrideColors' => '—·—· ——— ·—·· ——— ·—· ···',
+			'themes.overrideColorsHelp' => '··· · — / —·—· ——— ·—·· ——— ·—· ··· / ·— —· —·· / ·— —·· ·——— ··— ··· — / — ···· · —— / ·— ··· / ·— / — ···· · —— · / ··—· ·· ·—·· · / —·· ——— · ··· ——··—— / ——— ···— · ·—· / — ···· · / — ···· · —— · / ·— —· —·· / —— ——— —·· · / —·—· ···· ——— ··· · —· / ·— —··· ——— ···— · ·—·—·—',
+			'themes.overrideUnreadable' => '— ···· ·· ··· / — · —··— — / ·· ··· / —· ——— — / ··· ——— —— · — ···· ·· —· ——· / ·— —· / ——— ···— · ·—· ·—· ·· —·· · / —·—· ·— —· / —··· · / ·—· · ·— —·· / ··—· ·—· ——— —— ·—·—·—',
 			'keyboardShortcuts.title' => '—·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — ···',
 			'keyboardShortcuts.description' => '—·—· ··— ··· — ——— —— ·· ——·· · / —·— · —·—— / —— ·— ·——· ·——· ·· —· ——· ···',
 			'keyboardShortcuts.search' => '··· · ·— ·—· —·—· ···· / —·—· ——— —— —— ·— —· —·· ··· / ·— —· —·· / —·— · —·—— ···',
@@ -9556,6 +9570,8 @@ extension on TranslationsCw {
 			'fileOpen.importCwMessages' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —·—· ·—— / —— · ··· ··· ·— ——· · / ··· · —',
 			'fileOpen.importVoiceMessages' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · / ··· · —',
 			'fileOpen.importTheme' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / — ···· · —— ·',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.importIntoLogs' => '·· —— ·——· ——— ·—· — / ·· —· — ——— / ·—·· ——— ——· ···',
 			'fileOpen.importInto' => ({required Object name}) => '·· —— ·——· ——— ·—· — / ·· —· — ——— / ${name}',
 			'fileOpen.importAsOperation' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —· · ·—— / ——— ·——· · ·—· ·— — ·· ——— —·',
@@ -9563,8 +9579,6 @@ extension on TranslationsCw {
 			'fileOpen.importChaseClaims' => '·· —— ·——· ——— ·—· — / ·· —· — ——— / —·—· ···· ·— ··· ·· —· ——·',
 			'sharedOperations.joined' => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'sharedOperations.joinedFor' => ({required Object owner}) => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ——— ·—· / ${owner}',
-			_ => null,
-		} ?? switch (path) {
 			'sharedOperations.asked' => '—·—— ——— ··— / ·— ··· —·— · —·· / — ——— / ·——— ——— ·· —· ·—·—·— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ·—— ·· ·—·· ·—·· / —·· · —·—· ·· —·· ·',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => '—·—— ——— ··— / ·— ··· —·— · —·· / — ——— / ·——— ——— ·· —· / ${title} ·—·—·— / ${owner} / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ·—— ·· ·—·· ·—·· / —·· · —·—· ·· —·· ·',
 			'sharedOperations.unknownCode' => '—· ——— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· ·',

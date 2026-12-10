@@ -3705,7 +3705,14 @@
     "replaceTitle": "REPLACE THEME",
     "replaceText": "YOU ALREADY HAVE $name. REPLACE IT WITH THIS FILE, OR KEEP BOTH?",
     "replace": "REPLACE",
-    "keepBoth": "KEEP BOTH"
+    "keepBoth": "KEEP BOTH",
+    "allLayouts": "COLOR THEME FOR ALL LAYOUTS",
+    "overrideOption": "OVERRIDE…",
+    "overrideEdit": "EDIT OVERRIDE…",
+    "overrideTitle": "$name THEME OVERRIDE",
+    "overrideColors": "COLORS",
+    "overrideColorsHelp": "SET COLORS AND ADJUST THEM AS A THEME FILE DOES, OVER THE THEME AND MODE CHOSEN ABOVE.",
+    "overrideUnreadable": "THIS TEXT IS NOT SOMETHING AN OVERRIDE CAN BE READ FROM."
   },
   "keyboardShortcuts": {
     "title": "KEYBOARD SHORTCUTS",

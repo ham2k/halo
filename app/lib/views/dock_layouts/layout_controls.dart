@@ -83,6 +83,7 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
             showSizeFields: !isDockContainerId(id),
             headerByDefault: !defaultHeaderlessModules.contains(id),
             developerMode: dockServices.settings.developerMode,
+            themes: dockServices.themes,
             current: options,
             resetTitle: _t.resetPaneConfirm(panel: options.title ?? defaultTitle),
             resetBody: _t.resetPaneConfirmBody,
@@ -294,6 +295,13 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
           showHeaderField: false,
           titleEnabled: false,
           developerMode: dockServices.settings.developerMode,
+          themes: dockServices.themes,
+          viewTheme: (mode: viewTheme.themeBrightness?.name, override: viewTheme.themeOverride),
+          // With one layout there is no telling every layout from this one:
+          // but a theme the view already has needs somewhere to be taken off.
+          onViewThemeChanged: namedLayoutsOffered || !viewTheme.isEmpty
+              ? (choice) => _rebuild(() => viewTheme = PaneLayoutOptions(themeMode: choice.mode, themeOverride: choice.override))
+              : null,
           current: viewOptions,
           onChanged: (next) => _rebuild(() => viewOptions = next),
           resetTitle: _t.resetViewConfirm,

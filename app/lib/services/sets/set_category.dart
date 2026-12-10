@@ -118,6 +118,10 @@ abstract class SetCategory {
   /// the operator's to change.
   bool isOffered(String id) => isOfferedSetId(id);
 
+  /// Whether this kind is one list: no folders to file a set in, and no
+  /// copies made of one. The manager then offers neither.
+  bool get flat => false;
+
   /// The folders, kept beside the sets they file.
   SetTree get tree;
   Future<void> setTree(SetTree tree);

@@ -131,6 +131,7 @@ extension NamedLayouts<T extends StatefulWidget> on DockHost<T> {
     if (!layoutEditing) return false;
     if (_pendingSettingWrites.isNotEmpty) return true;
     const equality = DeepCollectionEquality();
+    if (!equality.equals(viewTheme.toJson(), _viewThemeSnapshot)) return true;
     return _dockClasses.values.any(
       (klass) =>
           !equality.equals(klass.spec?.toJson(), klass.specSnapshot) ||

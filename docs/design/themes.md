@@ -4,14 +4,14 @@
 §12 are open. Built so far: the token table, holding the tokens something
 reads and every step of every hue, with this page's values; the resolver, with
 every form of value in §7; theme documents and what they extend, the
-operator's own themes, the picker and theme files (§8, up to overrides); the
-kept colors (§9); the overrides document and what it makes of a scope's
-colors (§8), which nothing in the app reads yet; and the guards (§1). Picking
-a theme is behind an experiment. Everything else on this page is design:
-where the overrides are kept and edited in §8, `ThemeScope` in §9, and §10.
+operator's own themes, the picker and theme files (§8); the kept colors
+(§9); overrides, kept with the view, the layout and the pane they are of and
+edited in the layout options (§8); `ThemeScope` around each docked view and
+each pane (§9); and the guards (§1). All of it that an operator sees is
+behind an experiment. Everything else on this page is design: §10.
 
 A theme names every color the app paints with. The operator picks one, an
-extension can offer more, and any view, layout or panel can swap the theme or
+extension can offer more, and any view, layout or pane can swap the theme or
 adjust it. Colors come first; fonts, borders, spacing and backgrounds join as
 further groups of the same documents (§11).
 
@@ -690,15 +690,16 @@ The app ships two **sample** themes beside the built-in one, Night Ops and
 High Contrast, as documents (`sampleThemeDocuments`): one made for a single
 mode, one that gives each mode its own neutrals. They are examples as much as
 themes. Neither they nor the built-in theme can be renamed, changed or
-deleted: the operator duplicates one and changes the copy. A copy of the
-built-in theme, which has no document, is a theme that changes nothing yet.
+deleted: the operator exports one, edits the file and imports it as a theme
+of their own.
 
 The operator's own themes are the list `general.themes`, each document as its
 file decodes, so they follow the account as a CW message set does. They are a
-set of that kind (`ThemeSetCategory`), with the same manager: folders, rename,
-duplicate, export, delete, import. A stored document this version cannot read
-is skipped and stays stored, for the version that can; one under a key
-already taken is skipped.
+set of that kind (`ThemeSetCategory`), in the same manager as one list
+(`SetCategory.flat`): rename, export, delete and import, with no folders to
+file a theme in and no copy made of one, since a theme is started from a
+file. A stored document this version cannot read is skipped and stays stored,
+for the version that can; one under a key already taken is skipped.
 
 There is no theme editor. A theme is changed by exporting it, editing the
 file and importing it again, so a file whose key one of the operator's themes
@@ -718,10 +719,38 @@ An **override** is a partial theme attached to a scope. It can name a
 different `theme`, force a `mode`, set tokens under `colors`, or `adjust`
 tokens in bulk by name or by prefix (`"band.*"`, `"*"`).
 
-Scopes, outermost first: the app, a view, a layout, a kind of panel, one
-placement of a panel. Resolving a scope:
+```yaml
+theme: night-ops
+mode: dark
+colors:
+  surface: "#102030"
+adjust:
+  "band.*": { darken: 0.1 }
+```
 
-1. Collect the overrides from the app down to the scope.
+Scopes, outermost first: the app, a view, one layout of it, one pane of that
+layout. The app's is no override: its theme and its mode are the two
+settings. The other three are overrides, each kept with what it is of:
+
+- **A view's**, for every layout of it, is layout data of its own
+  (`operation.viewTheme`), outside any one layout.
+- **A layout's** is in the layout's own options and **a pane's** in that
+  pane's (`PaneLayoutOptions.themeOverride`, [layouts.md](layouts.md)). So
+  they are saved and discarded with the layout, the wide arrangement's are
+  not the narrow one's, a layout duplicated takes them along, and a layout
+  file carries them.
+
+There is no override for the whole app, and none for a kind of panel
+wherever it is placed.
+
+An override's mode is kept beside the rest of it, as the option Theme Mode
+(`themeMode`), so that a build with themes off still draws a pane set to
+Dark. Read, the two are one override (`themeLayer`), the option over a `mode`
+the override itself names.
+
+Resolving a scope:
+
+1. Collect the overrides from the view down to the scope.
 2. The innermost one naming a `theme` picks the theme and restarts the chain
    there: a whole new theme replaces what was above it.
 3. The innermost one naming a `mode` picks the mode; without one, the app's.
@@ -765,28 +794,13 @@ and the rest of the override applies; what cannot be resolved once the
 override is laid over a theme, a cycle among the tokens it sets, leaves those
 tokens as they were under it. A `theme` nobody has (deleted, or not synced to
 this device yet) leaves the scope in the theme it had, with the rest of that
-override applied. Each is reported, under the override's place in the
-document (`override "panels.spots"`), and a scope reports the same problems
-in either mode. A document that is not an overrides document, or is one of a
-later version, is refused.
+override applied. Each is reported, named by its scope (`override "pane"`),
+and a scope reports the same problems in either mode.
 
 The result depends on nothing but the theme, the mode and the chain, and is
 cached by them: a scope gets the identical `ThemeData` on every rebuild.
 Without that, each rebuild starts a theme animation that flickers the header's
 icons.
-
-```json
-{
-  "ham2k-theme-overrides": 1,
-  "app": { "colors": { "band.20m": "#00C853" } },
-  "views": { "logs": { "theme": "ham2k", "mode": "light" } },
-  "layouts": { "operation/Contest": { "adjust": { "*": { "darken": 0.1 } } } },
-  "panels": {
-    "spots": { "mode": "dark", "colors": { "background": { "darken": 0.3 } } },
-    "clock#2": { "colors": { "accent": "#FF3B30" } }
-  }
-}
-```
 
 The selected theme is the setting `general.colorTheme`, beside
 `general.themeMode` and each device's own as that is. Not `general.theme`:
@@ -797,18 +811,57 @@ is not selectable. The command `THEME` opens the picker, and `THEME <name>`
 selects a theme by its name, by how that begins, or by words that each begin
 a word of it (`THEME OPS`).
 
-`views` is by view (`operation`, `logs`). `layouts` is by view and the
-layout's name, `operation/Contest`, and a view's first layout, which has no
-name, is `operation/default`. An override follows the name the operator sees:
-a layout renamed leaves its override behind, and two layouts of one name in
-a view share one, a layout named `default` with the unnamed one. `panels` is
-by kind of panel, and `clock#2` is one placement of that kind.
+**Where an override is edited.** The layout options of a pane and of a view
+([layouts.md](layouts.md)) have a **Color Theme** select where Theme Mode
+was:
 
-The overrides document is `general.themeOverrides`. There is no editor for
-it yet (§11): Settings exports it to a file and imports one, and lists what
-is wrong in it as a theme's row does. A pane's own Theme Mode option
-([layouts.md](layouts.md)) is the innermost `mode` of its placement. A
-dialog opened from a pane draws in the app's theme, not the pane's.
+- **Same as the app**, **Light** and **Dark**, which are what Theme Mode
+  offered and store what it stored.
+- **Each theme**, which stores an override naming it and nothing else.
+- **Override…**, which opens the override in a dialog: its theme and its
+  mode picked from selects, and its `colors` and `adjust` as text, written as
+  a theme file writes them. What is wrong is listed under the text as it is
+  typed, in the resolver's own English, and is kept with the rest, as a
+  theme's is; only text that is no map at all cannot be kept, and where the
+  parser says why, its message and line are shown. A `theme` or a `mode`
+  typed there is reported and dropped: the selects hold them, and a `mode` a
+  layout file wrote inside the override opens in its select. A number a
+  layout cannot store (`.nan`, `.inf`) is kept as its text, which the
+  resolver then reports.
+
+An override that is more than a mode or a theme shows the select at
+Override…, with **Edit Override…** under it, since picking the row already
+picked changes nothing.
+
+The view's options have a second select, **Color Theme for All Layouts**,
+which is the view's override. It is offered where a view can have more than
+one layout, and where the view already has one to take off. Restore Defaults
+there is of the one layout and leaves it alone.
+
+Both are part of the layout being edited: drawn as they change, in the
+options pane too, kept by Save and dropped by Discard, and a change to either
+is a change leaving the layout asks about. With themes off the select is Theme Mode as it was,
+and an override a layout keeps is kept and not drawn.
+
+What each scope paints:
+
+- **The app's** is the app's own theme: everything outside a docked view,
+  Settings and the status bar included.
+- **A view's**, with its layout's over it, is the view with its header and
+  its dock: the dividers, and each pane's header. A pane's header is the
+  layout's and not the pane's, since a strip of tabs is shared by several
+  panes. So a layout set to Dark turns its header too. Home's is its
+  operations list; Logs and Chase, which it shows in place, are views of
+  their own, and Settings and Maps are the app's.
+- **A pane's** is the pane's body, on that theme's ground: a pane paints
+  none of its own, and its text over the view's ground would be dark on dark
+  for a pane set to the other mode.
+- **What opens over a view**, a dialog or a Modal Pane, draws in the view's
+  theme whichever of its panes opened it, and follows it while open. A menu
+  draws in the theme of where it opens.
+
+With themes off, a layout's Theme Mode reaches its dock and not the view's
+header, and a pane's wraps the pane.
 
 ## 9. In the widget tree
 
@@ -829,20 +882,32 @@ dialog opened from a pane draws in the app's theme, not the pane's.
 - `buildHaLoThemeFrom(HaloTokens)` builds the app's theme from a resolved
   one, in the mode it was resolved for; `buildHaLoTheme(Brightness)` is the
   built-in theme, one cached instance per mode.
-- **`ThemeService`** holds the themes and the one selected, and hands the app
-  root and a pane's Theme Mode the theme built from it: the identical
-  `ThemeData` for as long as its colors are the same, and Theme Mode as the
-  theme decides it.
-- A **`ThemeScope`** widget names a scope, extends the ambient chain and wraps
-  its child in the resolved `Theme`: at the app root, around each view with its
-  header, and around each pane's body.
+- **`ThemeService`** holds the themes and the one selected, and hands out
+  the theme of a place (`themeAt`, a `ThemePlace` being the overrides of a
+  view, of its layout and of a pane): the identical `ThemeData` for as long
+  as its colors are the same, whichever places share them, and Theme Mode as
+  the theme decides it. The app root takes the app's (`themeFor`).
+  `overrideProblems` is what the Override dialog lists.
+- A **`ThemeScope`** widget wraps its child in the theme of a place, and
+  follows the settings itself, since a theme imported while a view is open
+  changes no widget above it. `DockHost` puts one around each docked view
+  with its header (`withViewTheme`) and one around each pane's body. The
+  view's sits below the view's State: what that State reads of the theme, it
+  reads through the context its builder is handed, or `viewContext`.
+- **`ModalTheme`** (`halo_widgets`) is how what opens over a view finds the
+  view's theme: a view registers its theme there, and `showHaloDialog`, a
+  Modal Pane and a picker's frame take the one of the view they were opened
+  in, or of the view on screen when opened from above every view.
 - The selected theme's resolved colors are kept in the device's preferences
   (`themeCache`: its key, and the colors of each mode it is made for),
   rewritten when they change, so the first frame is right before the
   extension runtime starts. A theme whose document is not on the device (not
   synced yet, deleted on another device, its extension gone) keeps drawing
   from them, and the picker says so; with none kept it draws as the built-in
-  theme. A token the kept colors lack takes the built-in theme's.
+  theme. A token the kept colors lack takes the built-in theme's. An override
+  is laid over the kept colors as over a theme, but they are colors and no
+  longer definitions: a token set there moves no other, where over the
+  theme's document a hue's base would move its steps and the header.
 - The map script takes resolved colors instead of a dark flag, and HTML panels
   get the tokens as CSS variables with the app's `color-scheme`.
 
@@ -852,8 +917,9 @@ New surface, in the open API level:
 
 - A **`themes`** hook category: `getThemes()` returns theme documents, called
   on activation and cached, as `keyerSets` is. A theme's id is
-  `ext:<hook key>:<theme key>`; it is read-only, and the operator duplicates it
-  to change it.
+  `ext:<hook key>:<theme key>`; it is read-only, and the operator exports it
+  to make one of their own from it. Wherever themes are listed, an
+  extension's has the extension's name in small text under its own.
 - **`environment.colors`** carries every token, with the theme's key. A token
   name is accepted wherever an extension color is, through the one parser
   (`parseExtensionColor`). `host.theme.get()` serves hooks that are not panels.
@@ -870,10 +936,10 @@ New surface, in the open API level:
 |---|---|---|
 | 1 | The token table, the literals moved onto it in slices, the guard | Nothing, apart from near-duplicates merged |
 | 2 | Theme documents, the resolver, `general.colorTheme`, a picker, theme files, the startup cache | A theme picker, behind an experiment |
-| 3 | The overrides document and `ThemeScope` at every scope; pane Theme Mode folded in | Overrides, behind the same experiment |
+| 3 | Overrides in the layout options, carried by layout files, and `ThemeScope` at every scope; pane Theme Mode folded in | Overrides, behind the same experiment |
 | 4 | The `themes` hook, the full environment, CSS variables, `host.themes` | Extension themes, assistant control |
 | 5 | Fonts, borders, spacing, backgrounds as more token groups | |
-| 6 | Overrides edited in the pane and view options, and carried by layout files | |
+| 6 | An editor for an override's colors, in place of its text | |
 
 Slices of 1, in order: attention and bands; chrome and content; lists and
 dialogs; the logging area; status, with what is left. The three catalog panels that
@@ -882,18 +948,16 @@ move to the tokens once the environment carries them (4).
 
 ## 12. Open questions
 
-1. **A pane's tab header** follows the layout's theme, since a tab strip is
-   shared by several panes, or the pane's?
-2. **`secondary` for extensions.** `environment.colors` hands a panel
+1. **`secondary` for extensions.** `environment.colors` hands a panel
    `ColorScheme` roles, and `secondary` there is the lighter step in dark
    mode (`material.secondary`), where the token `secondary` is the base in
    both. Before the environment is fed from tokens (§10), the name has to
    mean one color.
-3. **What makes a spot `veryImportant`.** A chasing program declaring which
+2. **What makes a spot `veryImportant`.** A chasing program declaring which
     of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
     naming a rare multiplier in its verdict, or both; and the neon's value and
     whether it is an ink or a fill in dark mode.
-4. **The line under a filled field.** A field that fills itself is on
+3. **The line under a filled field.** A field that fills itself is on
     Material's filled line, which no token reaches; a field the theme fills
     wears `field.border`. A theme with a field ground shows both. One line for
     every field, from the tokens, or a `field.filled.border` pair?

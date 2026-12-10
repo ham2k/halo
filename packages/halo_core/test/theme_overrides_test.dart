@@ -4,15 +4,15 @@
 import 'package:halo_core/halo_core.dart';
 import 'package:test/test.dart';
 
-ThemeOverrides _read(Map<String, Object?> fields) => ThemeOverrides.read({'ham2k-theme-overrides': 1, ...fields});
+ThemeOverride _read(Map<String, Object?> fields, [String scope = 'pane']) => ThemeOverride.read(scope, fields);
 
 /// The colors of a scope that [overrides] reach, outermost first.
 ThemeResolution _scope(List<Map<String, Object?>> overrides, {String theme = ham2kThemeKey, ColorMode mode = ColorMode.light, ThemeLookup? themeOf}) {
-  final read = _read({
-    'panels': {for (final (index, override) in overrides.indexed) 'scope$index': override},
-  });
-  expect(read.problems, isEmpty);
-  return resolveThemeScope(theme: theme, mode: mode, chain: read.panels.values.toList(), themeOf: themeOf);
+  final chain = [for (final (index, override) in overrides.indexed) _read(override, 'scope$index')];
+  for (final override in chain) {
+    expect(override.problems, isEmpty);
+  }
+  return resolveThemeScope(theme: theme, mode: mode, chain: chain, themeOf: themeOf);
 }
 
 ResolvedTheme _colors(List<Map<String, Object?>> overrides, {ColorMode mode = ColorMode.light}) {
@@ -54,113 +54,70 @@ void main() {
   });
   ThemeDocument? find(String key) => {'amber': amber, 'night': night}[key];
 
-  group('an overrides document', () {
-    // The example in themes.md §8, as its JSON decodes.
-    test('the document the design page shows reads with nothing wrong', () {
-      final overrides = _read({
-        'app': {
-          'colors': {'band.20m': '#00C853'},
+  group('an override', () {
+    // The example in themes.md §8, as its YAML decodes.
+    test('the one the design page shows reads with nothing wrong', () {
+      final override = _read({
+        'theme': 'ham2k',
+        'mode': 'dark',
+        'colors': {
+          'surface': {'darken': 0.3},
+          'accent': '#FF3B30',
         },
-        'views': {
-          'logs': {'theme': 'ham2k', 'mode': 'light'},
-        },
-        'layouts': {
-          'operation/Contest': {
-            'adjust': {
-              '*': {'darken': 0.1},
-            },
-          },
-        },
-        'panels': {
-          'spots': {
-            'mode': 'dark',
-            'colors': {
-              'background': {'darken': 0.3},
-            },
-          },
-          'clock#2': {
-            'colors': {'accent': '#FF3B30'},
-          },
+        'adjust': {
+          'band.*': {'saturate': 0.2},
         },
       });
-      expect(overrides.problems, isEmpty);
-      expect(overrides.app, isNotNull);
-      expect(overrides.views['logs']!.theme, ham2kThemeKey);
-      expect(overrides.views['logs']!.mode, ColorMode.light);
-      expect(overrides.layouts.keys, ['operation/Contest']);
-      expect(overrides.panels['spots']!.mode, ColorMode.dark);
-      expect(overrides.panels['spots']!.theme, isNull);
-      expect(overrides.panels.keys, ['spots', 'clock#2']);
+      expect(override.problems, isEmpty);
+      expect(override.theme, 'ham2k');
+      expect(override.mode, ColorMode.dark);
     });
 
-    test('what is not an overrides document of this version is refused', () {
-      ThemeDocumentProblem? refusal(Object? document) {
-        try {
-          ThemeOverrides.read(document);
-          return null;
-        } on ThemeDocumentException catch (e) {
-          return e.problem;
-        }
+    // A layout's options are a file anyone can write: whatever is kept where
+    // an override goes, the pane still draws.
+    test('read from what is no map sets nothing, and says so', () {
+      for (final raw in ['dark', 7, null, <Object?>[]]) {
+        final override = ThemeOverride.read('pane', raw);
+        expect(_kinds(override.problems), [ThemeProblemKind.badValue], reason: '$raw');
+        expect(resolveThemeScope(theme: ham2kThemeKey, mode: ColorMode.light, chain: [override]).theme, builtIn);
       }
-
-      expect(refusal('app'), ThemeDocumentProblem.notATheme);
-      expect(refusal({'app': <String, Object?>{}}), ThemeDocumentProblem.notATheme);
-      // A theme dropped where the overrides go would otherwise read as
-      // overrides that set nothing, and say nothing.
-      expect(refusal({'ham2k-theme': 1, 'key': 'x'}), ThemeDocumentProblem.notATheme);
-      expect(refusal({'ham2k-theme-overrides': 0}), ThemeDocumentProblem.notATheme);
-      expect(refusal({'ham2k-theme-overrides': '1'}), ThemeDocumentProblem.notATheme);
-      expect(refusal({'ham2k-theme-overrides': 2}), ThemeDocumentProblem.newerVersion);
-      expect(refusal({'ham2k-theme-overrides': 1}), isNull, reason: 'overrides that override nothing');
-      expect(refusal({'ham2k-theme-overrides': 1, 'from-a-later-version': true}), isNull, reason: 'a problem, not a refusal');
+      expect(_read({}).problems, isEmpty, reason: 'an override that overrides nothing');
     });
 
     // Written by hand, as a theme is: read past in silence, `colour:` is an
     // override that changes nothing and says nothing about why.
     test('what is wrong in it is a problem that names where, and the rest of it applies', () {
-      final overrides = _read({
-        'window': <String, Object?>{},
-        'views': 'logs',
-        'layouts': {'operation/Contest': 'dark', '': <String, Object?>{}},
-        'panels': {
-          'spots': {
-            'colour': {'surface': '#111111'},
-            'mode': 'night',
-            'theme': 7,
-            'colors': {
-              'surface': '#111111',
-              'surfase': '#222222',
-              'onSurface': '111111',
-              'outline': {'from': 'surfase', 'darken': 0.1},
-              'border': {'darken': 2},
-            },
-            'adjust': {
-              'band.*': {'darken': 0.1},
-              'bands.*': {'darken': 0.1},
-              'band.20m': {'from': 'surface', 'darken': 0.1},
-              'band.40m': {'darken': 2},
-              'band.80m': 0.1,
-              'band.160m': <String, Object?>{},
-            },
-          },
+      final spots = _read({
+        'colour': {'surface': '#111111'},
+        'mode': 'night',
+        'theme': 7,
+        'colors': {
+          'surface': '#111111',
+          'surfase': '#222222',
+          'onSurface': '111111',
+          'outline': {'from': 'surfase', 'darken': 0.1},
+          'border': {'darken': 2},
         },
-      });
-      final details = [for (final problem in overrides.problems) problem.detail];
-      expect(details, hasLength(16));
-      expect(details.where((detail) => detail.startsWith('overrides: ')), hasLength(3), reason: '"window", "views" and the layout with no name');
-      expect(details, contains(startsWith('override "layouts.operation/Contest": ')));
-      expect(details.where((detail) => detail.startsWith('override "panels.spots": ')), hasLength(12));
-      expect(_kinds(overrides.problems.where((problem) => problem.token == 'surfase')), [ThemeProblemKind.unknownToken]);
-      expect(_kinds(overrides.problems.where((problem) => problem.token == 'outline')), [ThemeProblemKind.undefinedReference]);
-      expect(_kinds(overrides.problems.where((problem) => problem.token == 'bands.*')), [ThemeProblemKind.unknownToken]);
+        'adjust': {
+          'band.*': {'darken': 0.1},
+          'bands.*': {'darken': 0.1},
+          'band.20m': {'from': 'surface', 'darken': 0.1},
+          'band.40m': {'darken': 2},
+          'band.80m': 0.1,
+          'band.160m': <String, Object?>{},
+        },
+      }, 'spots');
+      final details = [for (final problem in spots.problems) problem.detail];
+      expect(details, hasLength(12));
+      expect(details, everyElement(startsWith('override "spots": ')));
+      expect(_kinds(spots.problems.where((problem) => problem.token == 'surfase')), [ThemeProblemKind.unknownToken]);
+      expect(_kinds(spots.problems.where((problem) => problem.token == 'outline')), [ThemeProblemKind.undefinedReference]);
+      expect(_kinds(spots.problems.where((problem) => problem.token == 'bands.*')), [ThemeProblemKind.unknownToken]);
 
-      expect(overrides.views, isEmpty);
-      expect(overrides.layouts, isEmpty);
-      final spots = overrides.panels['spots']!;
       expect(spots.mode, isNull);
       expect(spots.theme, isNull);
       final resolution = resolveThemeScope(theme: ham2kThemeKey, mode: ColorMode.light, chain: [spots]);
-      expect(resolution.problems, isEmpty, reason: 'each was told when the document was read');
+      expect(resolution.problems, isEmpty, reason: 'each was told when the override was read');
       expect(resolution.theme['surface'], 0xFF111111);
       expect(resolution.theme['onSurface'], builtIn['onSurface']);
       expect(resolution.theme['outline'], builtIn['outline']);
@@ -168,47 +125,29 @@ void main() {
       expect(resolution.theme['band.20m'], _made(builtIn['band.20m'], {'darken': 0.1}), reason: 'the pattern that reads still reaches it');
       expect(resolution.theme['band.40m'], _made(builtIn['band.40m'], {'darken': 0.1}));
     });
-  });
-
-  group('what an overrides document is read into', () {
-    // In YAML, a block with everything under it commented out is a null.
-    test('has no override for a block with nothing under it, the app\'s as any other', () {
-      final overrides = _read({'app': null, 'views': null, 'layouts': null, 'panels': null});
-      expect(overrides.problems, isEmpty);
-      expect(overrides.app, isNull);
-      expect(overrides.chainFor(view: 'operation'), isEmpty);
-    });
 
     // Read as "the color that was there, with nothing done to it", `{}` would
     // hold the token at that color: the header would stop following
-    // `primary`, and the document would say nothing of why.
+    // `primary`, and the override would say nothing of why.
     test('refuses a value that names no "from" and no operation', () {
-      final overrides = _read({
-        'app': {
-          'colors': {
-            'header.background': <String, Object?>{},
-            'surface': {
-              'mix': [<String, Object?>{}, 0.5],
-            },
-          },
-          'adjust': {
-            'band.*': {
-              'mix': [<String, Object?>{}, 0.5],
-            },
+      final view = _read({
+        'colors': {
+          'header.background': <String, Object?>{},
+          'surface': {
+            'mix': [<String, Object?>{}, 0.5],
           },
         },
-        'panels': {
-          'spots': {
-            'colors': {'primary': '#112233'},
+        'adjust': {
+          'band.*': {
+            'mix': [<String, Object?>{}, 0.5],
           },
         },
+      }, 'view');
+      final spots = _read({
+        'colors': {'primary': '#112233'},
       });
-      expect(_kinds(overrides.problems), [ThemeProblemKind.badValue, ThemeProblemKind.badValue, ThemeProblemKind.badValue]);
-      final theme = resolveThemeScope(
-        theme: ham2kThemeKey,
-        mode: ColorMode.light,
-        chain: overrides.chainFor(panel: 'spots'),
-      ).theme;
+      expect(_kinds(view.problems), [ThemeProblemKind.badValue, ThemeProblemKind.badValue, ThemeProblemKind.badValue]);
+      final theme = resolveThemeScope(theme: ham2kThemeKey, mode: ColorMode.light, chain: [view, spots]).theme;
       expect(theme['header.background'], 0xFF112233);
       expect(theme['surface'], builtIn['surface']);
       expect(theme['band.20m'], builtIn['band.20m']);
@@ -217,20 +156,16 @@ void main() {
     // The map is the caller's, decoded from a file or a setting. Read again
     // when a scope resolves, a value changed since would be one nothing
     // checked.
-    test('keeps nothing of the document, whatever becomes of it', () {
+    test('keeps nothing of what it was read from, whatever becomes of it', () {
       final darker = <String, Object?>{'darken': 0.1};
       final colors = <String, Object?>{
         'surface': {'darken': 0.1},
       };
-      final document = {
-        'ham2k-theme-overrides': 1,
-        'app': {
-          'colors': colors,
-          'adjust': {'band.*': darker},
-        },
-      };
-      final overrides = ThemeOverrides.read(document);
-      ResolvedTheme resolved() => resolveThemeScope(theme: ham2kThemeKey, mode: ColorMode.light, chain: overrides.chainFor()).theme;
+      final override = _read({
+        'colors': colors,
+        'adjust': {'band.*': darker},
+      });
+      ResolvedTheme resolved() => resolveThemeScope(theme: ham2kThemeKey, mode: ColorMode.light, chain: [override]).theme;
       final before = resolved();
       darker['darken'] = 7;
       colors['surface'] = 'nothing';
@@ -240,59 +175,30 @@ void main() {
     });
 
     // A key in a file can be megabytes, and a problem's text is listed on
-    // screen and kept with the theme.
+    // screen.
     test('never puts the whole of a key in a problem\'s text', () {
-      final overrides = _read({
-        'panels': {
-          'p' * 5000: {
-            'theme': 't' * 5000,
-            'colors': {'surfase': '#111111'},
-          },
-          'q' * 5000: {'theme': 't' * 64},
-        },
-      });
-      expect(overrides.problems, hasLength(2));
-      final resolution = resolveThemeScope(theme: 'a' * 5000, mode: ColorMode.light, chain: overrides.panels.values.toList());
+      final long = _read({
+        'theme': 't' * 5000,
+        'colors': {'surfase': '#111111'},
+      }, 'p' * 5000);
+      final named = _read({'theme': 't' * 64}, 'q' * 5000);
+      expect([...long.problems, ...named.problems], hasLength(2));
+      final resolution = resolveThemeScope(theme: 'a' * 5000, mode: ColorMode.light, chain: [long, named]);
       expect(_kinds(resolution.problems), [ThemeProblemKind.unknownTheme, ThemeProblemKind.unknownTheme]);
-      for (final problem in [...overrides.problems, ...resolution.problems]) {
+      for (final problem in [...long.problems, ...named.problems, ...resolution.problems]) {
         expect(problem.detail.length, lessThan(200));
       }
     });
-  });
 
-  group('the overrides that reach a scope', () {
-    final overrides = _read({
-      'app': <String, Object?>{},
-      'views': {'operation': <String, Object?>{}, 'logs': <String, Object?>{}},
-      'layouts': {'operation/Contest': <String, Object?>{}, 'logs/Contest': <String, Object?>{}, 'operation/default': <String, Object?>{}},
-      'panels': {'spots': <String, Object?>{}, 'spots#2': <String, Object?>{}, 'clock#2': <String, Object?>{}},
-    });
-    List<String> scopes({String? view, String? layout, String? panel, String? placement}) => [
-      for (final override in overrides.chainFor(view: view, layout: layout, panel: panel, placement: placement)) override.scope,
-    ];
-
-    // The order is the result: each override is laid over the ones before it.
-    test('come outermost first: the app, the view, the layout, the kind of panel, the placement', () {
-      expect(scopes(view: 'operation', layout: 'Contest', panel: 'spots', placement: '2'), [
-        'app',
-        'views.operation',
-        'layouts.operation/Contest',
-        'panels.spots',
-        'panels.spots#2',
-      ]);
-    });
-
-    test('a layout is its view\'s, and a placement is its panel\'s', () {
-      expect(scopes(view: 'logs', layout: 'Contest'), ['app', 'views.logs', 'layouts.logs/Contest']);
-      expect(scopes(view: 'chase', layout: 'Contest'), ['app']);
-      expect(scopes(view: 'operation', layout: 'default'), ['app', 'views.operation', 'layouts.operation/default']);
-      expect(scopes(view: 'operation', panel: 'spots', placement: '1'), ['app', 'views.operation', 'panels.spots']);
-      expect(scopes(view: 'operation', panel: 'clock', placement: '2'), ['app', 'views.operation', 'panels.clock#2']);
-      // A kind with a `#` in it would be read as a placement of another kind.
-      expect(scopes(panel: 'clock#2'), ['app']);
-      expect(scopes(panel: 'spots#2', placement: '1'), ['app']);
-      expect(scopes(), ['app']);
-      expect(_read({}).chainFor(view: 'operation', layout: 'Contest', panel: 'spots', placement: '2'), isEmpty);
+    // A layout's and a pane's Light or Dark is an override of nothing else.
+    test('that names a mode alone changes the mode and no color', () {
+      final chain = [
+        _read({'mode': 'dark'}, 'view'),
+        _read({'mode': 'light'}),
+      ];
+      final resolution = resolveThemeScope(theme: ham2kThemeKey, mode: ColorMode.dark, chain: chain);
+      expect(resolution.problems, isEmpty);
+      expect(resolution.theme, builtIn);
     });
   });
 
@@ -360,12 +266,10 @@ void main() {
           themeOf: find,
           chain: [
             _read({
-              'app': {
-                'colors': {
-                  'surface': {'darken': 0.1},
-                },
+              'colors': {
+                'surface': {'darken': 0.1},
               },
-            }).app!,
+            }),
           ],
         ).theme['surface'],
         _made(0xFFAAAAAA, {'darken': 0.1}),
@@ -496,7 +400,7 @@ void main() {
         themeOf: find,
       );
       expect(_kinds(resolution.problems), [ThemeProblemKind.unknownTheme]);
-      expect(resolution.problems.single.detail, 'override "panels.scope1": the theme "gone" is not here');
+      expect(resolution.problems.single.detail, 'override "scope1": the theme "gone" is not here');
       expect(resolution.theme.key, 'amber');
       expect(resolution.theme['surface'], 0xFFAAAAAA);
       expect(resolution.theme['onSurface'], 0xFF222222, reason: 'no theme replaced what was above it');
@@ -519,6 +423,87 @@ void main() {
       expect(_kinds(resolution.problems), [ThemeProblemKind.unknownTheme]);
       expect(resolution.problems.single.detail, 'the theme "gone" is not here');
       expect(resolution.theme, builtInDark);
+    });
+
+    // themes.md §9: a theme whose document is not on this device is drawn in
+    // the colors it last had here. A scope that fell back to the built-in
+    // theme instead would be a pane of another theme inside the app's.
+    group('the colors kept for a theme that is not here', () {
+      final kept = {
+        for (final mode in ColorMode.values) mode: ResolvedTheme.kept(ham2kTheme(mode), key: 'gone', colors: resolveThemeDocument(amber, mode).theme.colors),
+      };
+
+      test('are what the scope starts from, and it is no problem', () {
+        final resolution = resolveThemeScope(theme: 'gone', mode: ColorMode.dark, themeOf: find, kept: kept);
+        expect(resolution.problems, isEmpty);
+        expect(resolution.theme, kept[ColorMode.dark]);
+        expect(resolution.theme.key, 'gone');
+      });
+
+      test('take an override as a theme\'s do', () {
+        final spots = _read({
+          'colors': {
+            'onSurface': '#222222',
+            'surface': {'darken': 0.1},
+          },
+          'adjust': {
+            'primary*': {'alpha': 0.5},
+          },
+        });
+        expect(spots.problems, isEmpty);
+        final resolution = resolveThemeScope(theme: 'gone', mode: ColorMode.light, chain: [spots], themeOf: find, kept: kept);
+        expect(resolution.problems, isEmpty);
+        expect(resolution.theme['onSurface'], 0xFF222222);
+        expect(resolution.theme['surface'], _made(0xFFAAAAAA, {'darken': 0.1}));
+        expect(resolution.theme['primary'], _made(0xFFB36B00, {'alpha': 0.5}));
+        expect(resolution.theme['divider'], kept[ColorMode.light]!['divider']);
+      });
+
+      // Kept for the mode the app was last in, a scope set to the other mode
+      // has only those colors to draw.
+      test('draw in a mode they were kept for', () {
+        final dark = {ColorMode.dark: kept[ColorMode.dark]!};
+        final resolution = resolveThemeScope(
+          theme: 'gone',
+          mode: ColorMode.dark,
+          chain: [
+            _read({'mode': 'light'}),
+          ],
+          themeOf: find,
+          kept: dark,
+        );
+        expect(resolution.problems, isEmpty);
+        expect(resolution.theme, kept[ColorMode.dark]);
+      });
+
+      test('give way to a theme an override names', () {
+        final named = resolveThemeScope(
+          theme: 'gone',
+          mode: ColorMode.light,
+          chain: [
+            _read({'theme': 'amber'}),
+          ],
+          themeOf: find,
+          kept: kept,
+        );
+        expect(named.theme, resolveThemeDocument(amber, ColorMode.light).theme);
+        final missing = resolveThemeScope(
+          theme: 'gone',
+          mode: ColorMode.light,
+          chain: [
+            _read({'theme': 'missing'}),
+          ],
+          themeOf: find,
+          kept: kept,
+        );
+        expect(_kinds(missing.problems), [ThemeProblemKind.unknownTheme]);
+        expect(missing.theme, kept[ColorMode.light], reason: 'the scope keeps the theme it had');
+      });
+
+      test('are not looked at for a theme that is here', () {
+        final stale = {ColorMode.light: ResolvedTheme.kept(builtIn, key: 'amber', colors: builtIn.colors)};
+        expect(resolveThemeScope(theme: 'amber', mode: ColorMode.light, themeOf: find, kept: stale).theme, resolveThemeDocument(amber, ColorMode.light).theme);
+      });
     });
 
     test('brings its own problems to its own page, not to the scope\'s', () {
@@ -923,7 +908,7 @@ void main() {
         },
       ]);
       expect(_kinds(resolution.problems), [ThemeProblemKind.referenceCycle]);
-      expect(resolution.problems.single.detail, startsWith('override "panels.scope1": '));
+      expect(resolution.problems.single.detail, startsWith('override "scope1": '));
       expect(resolution.theme['onSurface'], 0xFF222222);
       expect(resolution.theme['outline'], builtIn['outline']);
       expect(resolution.theme['surface'], 0xFF111111);
