@@ -592,6 +592,7 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
   /// An operation without assistance never fetches, so it is never waiting
   /// for a first fetch either.
   bool get _loading => widget.operation.assistance && !_spots.loaded;
+  @override
   String? get _error => _spots.error?.toString();
 
   /// The filters the operator picked, and the VFO band/mode and band list
@@ -742,6 +743,9 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
     _filterState.dispose();
     widget.services.settings.removeListener(_onSettingsChanged);
     _board.removeListener(_onBoardChanged);
+    // Said by this panel, about the list it shows; with the panel gone it
+    // would stand over nothing until a fetch happened to succeed.
+    if (_postedError != null) widget.services.statusBar.clear(_notRefreshedKey);
     widget.services.extensions.spotMarks.removeListener(_onBoardChanged);
     widget.visible.removeListener(_onVisibilityChanged);
     _boardView.cancel();
@@ -813,14 +817,50 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
 
   @override
   Future<void> _pullRefresh() async {
-    if (widget.operation.assistance) await _spots.refresh();
+    if (!widget.operation.assistance) return;
+    await _spots.refresh();
     if (mounted) _hold.release();
+    _sayIfSkipped();
   }
+
+  /// A refresh the operator asked for that was skipped for being offline has
+  /// to say so. The status-bar offline icon is a passive state indicator
+  /// somewhere else on screen; it is not an answer to a pull or a press.
+  void _sayIfSkipped() {
+    if (_spots.lastRefreshWasSkipped && mounted) {
+      widget.services.statusBar.setMessage(key: _notRefreshedKey, icon: 'cloud-off', text: context.t.spotting.notRefreshedOffline);
+    }
+  }
+
+  static const _notRefreshedKey = 'spots:not-refreshed';
+
+  /// The failure the status bar was last told about, so each failed fetch is
+  /// posted once and the message goes with the first fetch that succeeds.
+  Object? _postedError;
 
   /// The board moved — a fetch settled, verdicts or call info arrived — so
   /// rebuild against it.
+  ///
+  /// A failed fetch is said in the status bar rather than in place of the
+  /// list: the service keeps every source's spots through it, and they are
+  /// what the operator is working from. Watched here rather than after a
+  /// pull or press, because the two-minute timer fails the same way.
   void _onBoardChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final error = _spots.error;
+    if (!identical(error, _postedError)) {
+      if (error != null) {
+        widget.services.statusBar.setMessage(
+          key: _notRefreshedKey,
+          icon: 'cloud-off',
+          text: context.t.operation.spots.error(error: error.toString()),
+        );
+      } else if (_postedError != null) {
+        widget.services.statusBar.clear(_notRefreshedKey);
+      }
+      _postedError = error;
+    }
+    setState(() {});
   }
 
   @override
@@ -950,12 +990,7 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
     try {
       await _spots.refresh();
       if (mounted) _hold.release();
-      // A press that was skipped for being offline has to say so. The
-      // status-bar offline icon is a passive state indicator somewhere else
-      // on screen; it is not an answer to this button.
-      if (_spots.lastRefreshWasSkipped && mounted) {
-        widget.services.statusBar.setMessage(key: 'spots:not-refreshed', icon: 'cloud-off', text: context.t.spotting.notRefreshedOffline);
-      }
+      _sayIfSkipped();
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }
@@ -1042,19 +1077,10 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final theme = Theme.of(context);
     final vfo = widget.services.radio.vfoA;
     _markings.clear();
 
     final assistance = widget.operation.assistance;
-    // An error is a source's, and an operation without assistance asks none.
-    if (_error != null && assistance) {
-      // There is no list while this shows, so nothing is revealed on it.
-      _reveal.forget();
-      return Center(
-        child: Text(t.operation.spots.error(error: _error!), style: theme.textTheme.bodyMedium),
-      );
-    }
 
     final live = _rowsOf(_spotsBySource);
     final (:rows, :sections, :pending) = _shownRows(live, _sectionsOf(_listed(live), live.summary.selfSpots));

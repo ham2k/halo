@@ -188,8 +188,8 @@ void main() {
   testWidgets('pulling the list down asks no spot source', (tester) async {
     putLocal();
     await pumpPanel(tester, await create(const {'assistance': false}));
-    // Shown from its state rather than dragged: a list this short does not
-    // overscroll in a test, and the pull is the indicator's to recognise.
+    // Shown from its state rather than dragged: a drag that missed the pull
+    // would also leave the count at zero, passing without testing anything.
     // Not awaited: the indicator's future waits on frames only pumping brings.
     unawaited(tester.state<RefreshIndicatorState>(find.byType(RefreshIndicator)).show());
     for (var i = 0; i < 10; i++) {

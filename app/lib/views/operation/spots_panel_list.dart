@@ -6,6 +6,7 @@ part of 'spots_panel.dart';
 mixin _SpotsList on State<SpotsPanel> {
   Future<void> _pullRefresh();
   bool get _loading;
+  String? get _error;
   Map<String, SpotCallInfo> get _callNotes;
   bool get _localSpotsOn;
   SpotsFilterState get _filterState;
@@ -88,7 +89,9 @@ mixin _SpotsList on State<SpotsPanel> {
                           // can is the operator spotting, with Local Spots.
                           child: Text(
                             widget.operation.assistance
-                                ? t.operation.spots.empty
+                                // Only with nothing kept to show: a failed
+                                // fetch leaves the spots already in place.
+                                ? (_error != null ? t.operation.spots.error(error: _error!) : t.operation.spots.empty)
                                 : _localSpotsOn
                                 ? t.operation.spots.disabledNoLocal
                                 : t.operation.spots.disabledLocalOff,
@@ -106,6 +109,10 @@ mixin _SpotsList on State<SpotsPanel> {
           // with it.
           : CustomScrollView(
               controller: _scrollController,
+              // A controller turns off the always-scrollable default the
+              // empty-board ListView above gets, and a board short enough to
+              // fit would then ignore the pull a longer one takes.
+              physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 // Each section's header is grouped with its OWN rows, not
                 // listed as a sibling sliver: pinning is coordinated within a
