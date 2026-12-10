@@ -719,8 +719,13 @@ class PeerSession {
       final shared = SharedOperationsRepository(admission.db);
       final held = await shared.get(operationUuid!);
       if (held?.role == 'owner') return;
+      // A membership that ended, by LoFi never hearing of it among other
+      // ways, is a new one when joined again: kept with its old clock, the
+      // 7-day rule (§6.3) would end it again at the next 404.
       await shared.put(
-        held == null ? membership : membership.copyWith(learnedFrom: Value(held.learnedFrom), unknownToLofiSinceMillis: Value(held.unknownToLofiSinceMillis)),
+        held == null || held.state != 'shared'
+            ? membership
+            : membership.copyWith(learnedFrom: Value(held.learnedFrom), unknownToLofiSinceMillis: Value(held.unknownToLofiSinceMillis)),
       );
       // The request this device filed is its own change, kept to carry up:
       // until LoFi has it, it stands over LoFi's older word on the row

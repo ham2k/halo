@@ -813,6 +813,41 @@ void main() {
       expect(await joiner.shared.get('another-operation'), isNull);
     });
 
+    test("a membership that ended is a new one when joined again, and LoFi's 7 days start over", () async {
+      // Kept with its old clock, a membership the 7-day rule ended (§6.3)
+      // would end again at the first 404 after the join, and no join in the
+      // room could bring the log back.
+      final week = const Duration(days: 8).inMilliseconds;
+      Future<int?> clockAfterJoining(String state) async {
+        await joiner.holds(op, role: 'member');
+        await joiner.shared.patch(
+          op,
+          SharedOperationsCompanion(state: Value(state), learnedFrom: const Value('peer'), unknownToLofiSinceMillis: Value(realNowMillis() - week)),
+        );
+        final (session, links) = await handDriven(joiner, deviceTag: _ownerDevice, accountTag: _ownerAccount);
+        links.b.send(PeerMessage.sharing(op, share: share).encode());
+        await settle();
+        unawaited(session.join(code: 'K7Q2XM', deviceName: 'Phone'));
+        await settle();
+        links.b.send(
+          PeerMessage.joinedAs({
+            'operation': {
+              'uuid': op,
+              'sharing': {'state': 'shared', 'ownerTag': _ownerAccount},
+            },
+            'member': {'deviceTag': _otherDevice, 'status': 'active', 'level': 'log'},
+          }).encode(),
+        );
+        await settle();
+        final row = (await joiner.shared.get(op))!;
+        expect(row.state, 'shared');
+        return row.unknownToLofiSinceMillis;
+      }
+
+      expect(await clockAfterJoining('ended'), greaterThan(realNowMillis() - 60000));
+      expect(await clockAfterJoining('shared'), lessThan(realNowMillis() - week + 60000), reason: 'a live membership keeps its clock');
+    });
+
     test('reads a code as LoFi does', () {
       expect(normalizeJoinCode('k7q 2xm'), 'K7Q2XM');
       expect(normalizeJoinCode('K7Q-2XM'), 'K7Q2XM');

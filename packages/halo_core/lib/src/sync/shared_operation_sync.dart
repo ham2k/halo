@@ -75,8 +75,19 @@ class SharedOperationSync {
 
   late final SharedOperationsRepository shared = SharedOperationsRepository(db);
 
-  /// `{operation uuid: {qsoSince, qsoCursor}}` in [SyncSettings.state].
+  /// `{operation uuid: {qsoSince, qsoCursor, unknownToLofi}}` in
+  /// [SyncSettings.state].
   static const stateKey = 'sharedOperationSync';
+
+  /// Set, beside an operation's cursors, while LoFi's last answer to its
+  /// rounds was a 404: it holds no grant of this device's, and may hold
+  /// nothing of the operation at all, the owner's device having been lost
+  /// before syncing it (§6.4). Every round then carries the operation's
+  /// record, `sharing` and all, whatever this device's level: it is how
+  /// LoFi learns whose log the round's contacts and member rows belong to,
+  /// and without it a device with no grant hands over nothing. Kept across
+  /// launches, or each one's first round would go without it.
+  static const unknownToLofiKey = 'unknownToLofi';
 
   /// How often a device holding no shared operation asks LoFi whether it
   /// holds one now. A grant normally arrives as a `shared_operation` push; this
@@ -89,6 +100,11 @@ class SharedOperationSync {
   /// The shortest wait a cooldown buys. `cooldown_until` is LoFi's clock, and
   /// a device whose own runs ahead would otherwise read it as already past.
   static const minimumCooldownWait = Duration(seconds: 1);
+
+  /// How long a membership learned over a peer link stands while LoFi
+  /// answers 404 (§6.3), on the real clock from when it was learned. The app
+  /// need not run every day of it: the next 404 after it ends the membership.
+  static const unconfirmedMembershipLimit = Duration(days: 7);
 
   Timer? _timer;
   DateTime? _timerAt;
@@ -535,8 +551,10 @@ class SharedOperationSync {
   /// logged reaches LoFi however the membership ended (§6.4), and LoFi,
   /// which judges each change by its level, refuses only changes to what it
   /// already holds, answering with its own copy, which this device takes. It
-  /// never carries another device's change (§6.4). Member rows go up at
-  /// every level, and the log is pulled while the membership is live.
+  /// never carries another device's change (§6.4), except the operation's
+  /// record after a 404 ([unknownToLofiKey]), whose refusal leaves the
+  /// version held here alone. Member rows go up at every level, and the log
+  /// is pulled while the membership is live.
   Future<Duration?> syncOperation(SharedOperationRow row) async {
     final uuid = row.uuid;
     final deviceTag = db.recordMaker?.call()?.deviceTag;
@@ -556,14 +574,20 @@ class SharedOperationSync {
       cursors = const {};
       await _saveCursors(uuid, cursors);
     }
-    final pull = live && !(_pullDue[uuid]?.isAfter(now) ?? false);
+    final due = !(_pullDue[uuid]?.isAfter(now) ?? false);
+    final pull = live && due;
+    final carry = cursors[unknownToLofiKey] == true;
     final pendingQsos = await qsos.unsyncedInOperation(uuid, pushBatchSize, changedBy: deviceTag, excluding: _quarantined.keys.toSet());
     final pendingOperations = [
-      for (final o in await operations.byUuids([uuid], onlyUnsynced: true))
-        if (accessLevels.indexOf(level) >= accessLevels.indexOf('manage') && _changedBy(o.data) == deviceTag) o,
+      for (final o in await operations.byUuids([uuid], onlyUnsynced: !carry))
+        if (carry || (accessLevels.indexOf(level) >= accessLevels.indexOf('manage') && _changedBy(o.data) == deviceTag)) o,
     ];
     final pendingMembers = await shared.unsyncedMembers(uuid);
-    if (!pull && pendingQsos.isEmpty && pendingOperations.isEmpty && pendingMembers.isEmpty) return null;
+    // A record carried after a 404 only rides along with a round that goes
+    // anyway: LoFi answers a device with no live grant 404 for good, and a
+    // round of its own would go every check period for nothing.
+    final pushes = pendingQsos.isNotEmpty || pendingMembers.isNotEmpty || (!carry && pendingOperations.isNotEmpty);
+    if (!pull && !pushes) return null;
 
     final sentCursor = cursors['qsoCursor'] as String?;
     final payload = <String, dynamic>{
@@ -597,6 +621,10 @@ class SharedOperationSync {
     if (pendingQsos.isNotEmpty || pendingOperations.isNotEmpty) _lastSent[uuid] = realNowUtc();
 
     if (response['error'] != null) return _refused(row, response, sentQsos: pendingQsos, sentMembers: pendingMembers);
+    if (carry) {
+      cursors = {...cursors}..remove(unknownToLofiKey);
+      await _saveCursors(uuid, cursors);
+    }
 
     // Another device's contact LoFi refuses is one it holds already, or one
     // its maker may no longer change: there is nothing to carry, and LoFi's
@@ -609,9 +637,13 @@ class SharedOperationSync {
         if (_changedBy(q.data) != deviceTag) q.uuid,
     };
     await _settleRefusals(uuid, response, 'qsos', [for (final q in pendingQsos) (uuid: q.uuid, stamp: q.updatedAtMillis)], merged: othersQsos);
+    final othersOperations = {
+      for (final o in pendingOperations)
+        if (_changedBy(o.data) != deviceTag) o.uuid,
+    };
     await _settleRefusals(uuid, response, 'operations', [
       for (final o in pendingOperations) (uuid: o.uuid, stamp: (o.data['updatedAtMillis'] as num?)?.toInt()),
-    ]);
+    ], merged: othersOperations);
     final rejectedQsos = _rejected(response, 'qsos');
     final rejectedOperations = _rejected(response, 'operations');
     await qsos.markSynced([
@@ -620,7 +652,7 @@ class SharedOperationSync {
     ]);
     await operations.markSynced([
       for (final o in pendingOperations)
-        if (!rejectedOperations.contains(o.uuid)) o,
+        if (!rejectedOperations.contains(o.uuid) || othersOperations.contains(o.uuid)) o,
     ]);
     final members = response['members'];
     if (members is List) {
@@ -711,8 +743,9 @@ class SharedOperationSync {
   }
 
   /// A round LoFi answered with a refusal. What it says it took, or keeps as
-  /// proposed, is held there either way (§4.4), and is not carried up again.
-  /// Returns when to try again.
+  /// proposed, is held there either way (§4.4), and is not carried up again,
+  /// except the operation's record after a 404 ([unknownToLofiKey]), which
+  /// places the rest. Returns when to try again.
   Future<Duration?> _refused(
     SharedOperationRow row,
     Map<String, dynamic> response, {
@@ -733,10 +766,30 @@ class SharedOperationSync {
         if (heldMembers.contains(m['deviceTag'])) m,
     ], sent: sentMembers);
     if (status == 410 && code == 'deleted') {
+      // Nothing else it carries is wanted any more (§4.4).
+      final cursors = _cursorsOf(row.uuid);
+      if (cursors.containsKey(unknownToLofiKey)) await _saveCursors(row.uuid, {...cursors}..remove(unknownToLofiKey));
       // Its owner deleted it: the membership ends as for an ended sharing,
       // with no copy (§6.3). Removing it from this device is §6.7's.
       await shared.patch(row.uuid, const SharedOperationsCompanion(state: Value('ended'), copy: Value(null)));
       return null;
+    }
+    if (status == 404) {
+      final since = row.unknownToLofiSinceMillis;
+      if (row.learnedFrom == 'peer' && row.state == 'shared' && since != null && realNowMillis() - since >= unconfirmedMembershipLimit.inMilliseconds) {
+        // LoFi never heard of a membership learned in the room (§6.3): it
+        // ends, as for an ended sharing, and this device still carries up
+        // what LoFi lacks. A listing that names it later brings it back.
+        await shared.patch(row.uuid, const SharedOperationsCompanion(state: Value('ended'), copy: Value(null)));
+      }
+      // The first 404 is answered at once, with the record LoFi needs to
+      // place what the round carries.
+      final cursors = _cursorsOf(row.uuid);
+      if (cursors[unknownToLofiKey] != true) {
+        await _saveCursors(row.uuid, {...cursors, unknownToLofiKey: true});
+        _pullDue[row.uuid] = realNowUtc();
+        return _loopDelay;
+      }
     }
     // LoFi's word on this device's membership may have moved since the
     // listing it was read from.

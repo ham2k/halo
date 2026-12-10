@@ -389,6 +389,170 @@ void main() {
       expect(await pending(operation), isEmpty);
     });
 
+    group('after a 404', () {
+      // The owner's device may have died before syncing (§6.4): LoFi holds
+      // no grant of this device's and maybe nothing of the operation. It
+      // learns whose log a round's contacts belong to only from the record's
+      // `sharing`, so a round without the record hands over nothing.
+      const notFound = {'error': 'Not found', 'error_status': 404};
+      List<Object?> carried(Map<String, dynamic> payload) => [for (final o in (payload['operations'] as List?) ?? const []) (o as Map)['uuid']];
+
+      /// The record as the owner last changed it, taken from LoFi: synced,
+      /// and not this device's change.
+      Future<void> ownersRecord(Operation operation, {String title = 'Field Day'}) async {
+        final at = (operation.updatedAtMillis ?? 0) + 1000;
+        await operations.mergeFromSync([
+          {
+            ...operation.data,
+            'uuid': operation.uuid,
+            'title': title,
+            'updatedAtMillis': at,
+            'changedBy': {'dev': _owner, 'level': 'owner', 'at': at},
+          },
+        ]);
+      }
+
+      test('every round carries the record and its sharing, whatever the level and whoever changed it, until LoFi answers one', () async {
+        final operation = await shared(level: 'watch');
+        await ownersRecord(operation);
+        // Rounds that go for what they send, whenever the next pull is due.
+        Future<void> roundWithARow(String call) async {
+          await SharedOperationsRepository(db).putMember(operation.uuid, {'deviceTag': _me.deviceTag, 'call': call}, synced: false);
+          await sync.syncOperation(await rowOf(operation));
+        }
+
+        // A pull just answered: the next one is a check period away.
+        transport.answer = (method, args) => const {'success': true};
+        await sync.syncOperation(await rowOf(operation));
+        transport.answer = (method, args) => {
+          ...notFound,
+          'taken': {
+            'members': [_me.deviceTag],
+          },
+        };
+        await roundWithARow('KI2D');
+        expect(carried(transport.payloadsOf('syncSharedOperation').last), isEmpty);
+        transport.answer = (method, args) => notFound;
+
+        // At once, not at the next check.
+        await sync.syncOperation(await rowOf(operation));
+        final carrying = transport.payloadsOf('syncSharedOperation').last;
+        expect(carried(carrying), [operation.uuid]);
+        final record = (carrying['operations'] as List).single as Map;
+        expect(record['sharing'], containsPair('ownerTag', _owner));
+        expect(record['changedBy'], containsPair('dev', _owner));
+
+        transport.answer = (method, args) => const {'success': true};
+        await roundWithARow('KI2D');
+        expect(carried(transport.payloadsOf('syncSharedOperation').last), [operation.uuid]);
+        transport.calls.clear();
+        await roundWithARow('N0DEV');
+        expect(carried(transport.payloadsOf('syncSharedOperation').single), isEmpty, reason: 'LoFi knows the grant again');
+      });
+
+      test('the record rides along with a round, and never costs one of its own', () async {
+        final operation = await shared();
+        transport.answer = (method, args) => notFound;
+        await sync.syncOperation(await rowOf(operation));
+        await sync.syncOperation(await rowOf(operation));
+
+        transport.calls.clear();
+        await sync.syncOperation(await rowOf(operation));
+        expect(transport.calls, isEmpty, reason: 'nothing to send, and the next round not due yet');
+
+        final mine = await qsos.add(operation.uuid, {'band': '20m'});
+        await sync.syncOperation(await rowOf(operation));
+        final payload = transport.payloadsOf('syncSharedOperation').single;
+        expect(carried(payload), [operation.uuid]);
+        expect([for (final q in payload['qsos'] as List) q['uuid']], [mine.uuid]);
+      });
+
+      test('a membership that is not live asks nothing of LoFi once what it carries is taken', () async {
+        // LoFi answers a device with no live grant 404 for good: a record
+        // that made rounds of its own would ask every check period, all day.
+        final operation = await shared();
+        final mine = await qsos.add(operation.uuid, {'band': '20m'});
+        await SharedOperationsRepository(db).patch(operation.uuid, const SharedOperationsCompanion(removed: Value(true)));
+        transport.answer = (method, args) => notFound;
+        await sync.syncOperation(await rowOf(operation));
+        transport.answer = (method, args) => {
+          ...notFound,
+          'taken': {
+            'qsos': [mine.uuid],
+          },
+        };
+        await sync.syncOperation(await rowOf(operation));
+        expect(carried(transport.payloadsOf('syncSharedOperation').last), [operation.uuid]);
+
+        // A relaunch, which finds every round due at once, as the next check
+        // period would.
+        transport.calls.clear();
+        final relaunched = SharedOperationSync(db: db, operations: operations, qsos: qsos, transport: transport.call, settings: settings);
+        addTearDown(relaunched.dispose);
+        await sync.syncOperation(await rowOf(operation));
+        await relaunched.syncOperation(await rowOf(operation));
+        expect(transport.calls, isEmpty);
+      });
+
+      test("a refusal of the carried record leaves the version held here, as for another device's contact", () async {
+        // The owner's newer edit, heard in the room, which LoFi has yet to
+        // hear of: LoFi's older copy must not write over it.
+        final operation = await shared();
+        transport.answer = (method, args) => notFound;
+        await sync.syncOperation(await rowOf(operation));
+        await ownersRecord(operation, title: 'Field Day, renamed');
+        transport.answer = (method, args) => {
+          'success': true,
+          'errors': {
+            'operations': {
+              operation.uuid: [
+                {
+                  'error': 'not_allowed',
+                  'current': {...operation.data, 'title': 'Field Day'},
+                },
+              ],
+            },
+          },
+        };
+        await sync.syncOperation(await rowOf(operation));
+        expect(carried(transport.payloadsOf('syncSharedOperation').last), [operation.uuid]);
+        expect((await operations.byUuids([operation.uuid])).single.data['title'], 'Field Day, renamed');
+      });
+
+      test('the next launch carries the record from its first round', () async {
+        // Forgotten at a restart, each launch's first round would go without
+        // it, and LoFi could not place what that round carries.
+        final operation = await shared();
+        transport.answer = (method, args) => notFound;
+        await sync.syncOperation(await rowOf(operation));
+
+        final relaunched = SharedOperationSync(db: db, operations: operations, qsos: qsos, transport: transport.call, settings: settings);
+        addTearDown(relaunched.dispose);
+        await relaunched.syncOperation(await rowOf(operation));
+        expect(carried(transport.payloadsOf('syncSharedOperation').last), [operation.uuid]);
+      });
+
+      test('a membership learned in the room ends once LoFi has not heard of it in 7 days, and not before', () async {
+        // Ended early, a member admitted offline loses the log while the
+        // owner's device is merely slow to sync; never ended, a device
+        // declined in a room it never meets again keeps a log nobody shares.
+        Future<String?> stateAfter404(Duration known, {String learnedFrom = 'peer'}) async {
+          final operation = await shared();
+          await SharedOperationsRepository(db).patch(
+            operation.uuid,
+            SharedOperationsCompanion(learnedFrom: Value(learnedFrom), unknownToLofiSinceMillis: Value(realNowMillis() - known.inMilliseconds)),
+          );
+          transport.answer = (method, args) => notFound;
+          await sync.syncOperation(await rowOf(operation));
+          return (await rowOf(operation)).state;
+        }
+
+        expect(await stateAfter404(const Duration(days: 6, hours: 23)), 'shared');
+        expect(await stateAfter404(const Duration(days: 7, minutes: 1)), 'ended');
+        expect(await stateAfter404(const Duration(days: 30), learnedFrom: 'lofi'), 'shared', reason: 'only a membership LoFi never confirmed');
+      });
+    });
+
     test('a log cleared under its cursor is pulled from the start again', () async {
       // A full resync wipes every log, a member's included, and keeps the
       // sync state: from the old cursor, the log would never fill again.

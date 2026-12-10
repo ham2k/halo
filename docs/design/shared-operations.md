@@ -838,9 +838,10 @@ file meets that refusal rather than going elsewhere unexplained.
 - **A membership learned over a peer link** stands while LoFi has not heard of
   it: LoFi not knowing it usually means only that no device holding the row has
   synced yet. It ends when a row says the device was removed or the sharing
-  ended, or when LoFi has answered 404 on every loop for 7 days, on the real
-  clock, in which this device was online. Even then the device keeps what LoFi
-  lacks (§6.7).
+  ended, or when LoFi answers 404 once 7 days have passed on the real clock
+  since the device learned it, whether or not the app ran every day of them.
+  Ended that way, it comes back if LoFi lists it later. Even then the device
+  keeps what LoFi lacks (§6.7).
 
 ### 6.4 Never losing a contact
 
@@ -878,7 +879,12 @@ LoFi, as long as some device holding it ever gets online.
   copy of the sharing and the member rows, LoFi answers a member's sync with
   404. On a 404, the member's device carries up the operation, its
   `sharing` and its member rows, as records LoFi may never have held
-  (§4.4), and its contacts after them. A manager's device that admitted
+  (§4.4), and its contacts after them. The record rides with every round,
+  across launches, until LoFi answers one, whatever the device's level: a
+  device with no grant is placed by the record's `sharing.ownerTag` alone,
+  and without it LoFi takes nothing from it. It never makes a round of its
+  own, since LoFi answers a device with no live grant 404 for good, and a
+  refusal of it leaves the version this device holds. A manager's device that admitted
   members and died before syncing is covered the same way, by the rows the
   admitted devices hold. And any device the owner
   signs in to that does not hold the operation can take every record it has never held of an operation whose
@@ -1347,8 +1353,8 @@ calls `copy`; **No thanks** lets the purge go ahead.
 - **An offline join takes the joiner's word** for its callsign and name
   (§5.3). The owner approves a person they can see.
 - **A member admitted offline loses the log** if LoFi refuses the row it
-  carries up after a 404 (§6.4), or never hears of the operation within 7
-  days of the member being online (§6.3). It joins again to get it back.
+  carries up after a 404 (§6.4), or never hears of the membership within 7
+  days of the member learning it (§6.3). It joins again to get it back.
   The contacts it logged stay on it, read-only, until LoFi takes them
   (§6.7).
 - **After the owner's device is lost, members wait for the owner.** What a
