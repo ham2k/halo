@@ -266,7 +266,7 @@ takes the microphone: one that leaves its set is silenced at once and keeps
 its connection, and its stream closes at its next connect. **Audio Mixing**,
 in Current Configuration once any radio's audio goes through this computer,
 lists those radios by the letter the logging panel gives each and the
-channel heard (`A: RadioRoom Slice C`), and holds the mix's volume, each
+channel heard (`A: FLEX-6600 Slice C`), and holds the mix's volume, each
 radio's level (a route's gain is the two together, applied as a slider
 moves and stored as its drag ends), a mute beside each slider that keeps
 the level to come back at (dragging a muted slider unmutes it), a balance
@@ -274,7 +274,7 @@ beside it that turns the far ear down (snapping to the centre from 40
 to 60%), and the operator's headphones and microphone. The status
 bar's speaker opens the same sliders, without balances or devices. While a
 radio heard in HaLo is split, the side it transmits on is a row of its own
-under it (`B: RadioRoom Slice D`, its letter the radio's VFO), mixed under
+under it (`B: FLEX-6600 Slice D`, its letter the radio's VFO), mixed under
 `splitMixKey` and in the radio's ear: muted until the operator unmutes it,
 then kept as they leave it, so going split never doubles what they hear. A
 session that hears it says so (`SplitAudioSession`) and asks its sink for

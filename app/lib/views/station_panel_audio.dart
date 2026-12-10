@@ -99,11 +99,11 @@ class AudioMixingRow extends StatelessWidget {
   }
 
   /// A radio's name in the mix: by its set and the radio's own name, as the
-  /// operator tells the radios they work apart ("A: RadioRoom"), the
+  /// operator tells the radios they work apart ("A: FLEX-6600"), the
   /// receiver on it left out. Only the sets' radios are in the mix.
   /// [radio]'s row in the mix, or its split's transmit side's with [splitSide]: the letter the rest
   /// of the app gives it — its logging set's under SO2R, the radio's own VFO while split, else its
-  /// set's — then its name and the receiver it is heard on ("A: RadioRoom Slice C").
+  /// set's — then its name and the receiver it is heard on ("A: FLEX-6600 Slice C").
   static String _mixName(BuildContext context, HaLoServices services, EquipmentNode radio, {bool splitSide = false}) {
     final st = context.t.settings.station;
     final cat = services.cat;

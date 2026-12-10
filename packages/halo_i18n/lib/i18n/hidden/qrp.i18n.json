@@ -2619,7 +2619,7 @@
       "audioOnTheRadio": "on the radio",
       "audioThroughCard(name)": "through ${name}",
       "audioMixRadioInSet(set, name)": "${set}: ${name}",
-      "@audioMixRadioChannel": "a radio in the audio mix with the receiver it is heard on: 'fincaflex slice c', 'k4 sub'.",
+      "@audioMixRadioChannel": "a radio in the audio mix with the receiver it is heard on: 'flex-6600 slice c', 'k4 sub'.",
       "audioMixRadioChannel(name, channel)": "${name} ${channel}",
       "@audioBalanceLeftShort": "the left end of a radio's balance slider in the audio mix: one letter, for the left ear.",
       "audioBalanceLeftShort": "l",

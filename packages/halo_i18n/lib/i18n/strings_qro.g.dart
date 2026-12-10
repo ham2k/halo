@@ -3364,7 +3364,7 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String audioThroughCard({required Object name}) => 'THROUGH ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 
-	/// A RADIO IN THE AUDIO MIX WITH THE RECEIVER IT IS HEARD ON: 'FINCAFLEX SLICE C', 'K4 SUB'.
+	/// A RADIO IN THE AUDIO MIX WITH THE RECEIVER IT IS HEARD ON: 'FLEX-6600 SLICE C', 'K4 SUB'.
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 
 	/// THE LEFT END OF A RADIO'S BALANCE SLIDER IN THE AUDIO MIX: ONE LETTER, FOR THE LEFT EAR.

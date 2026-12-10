@@ -7406,7 +7406,7 @@ class Translations$settings$station$en {
 	/// en: '${set}: ${name}'
 	String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 
-	/// A radio in the audio mix with the receiver it is heard on: 'RadioRoom Slice C', 'K4 Sub'.
+	/// A radio in the audio mix with the receiver it is heard on: 'FLEX-6600 Slice C', 'K4 Sub'.
 	///
 	/// en: '${name} ${channel}'
 	String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
