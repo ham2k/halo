@@ -5085,6 +5085,15 @@ class Translations$operation$export$en {
 	/// en: 'Export failed'
 	String get resultFailedTitle => 'Export failed';
 
+	/// en: 'Export incomplete'
+	String get resultPartialTitle => 'Export incomplete';
+
+	/// en: '(one) {This file could not be created:} (other) {These files could not be created:}'
+	String notGenerated({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'This file could not be created:',
+		other: 'These files could not be created:',
+	);
+
 	/// en: '(one) {Exported ${n} file to ${path}} (other) {Exported ${n} files to ${path}}'
 	String saveSuccess({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
 		one: 'Exported ${n} file to ${path}',
@@ -14190,6 +14199,8 @@ extension on Translations {
 			'operation.export.includePrivateData.note' => 'The Full ADIF Export always includes everything',
 			'operation.export.resultTitle' => 'Export complete',
 			'operation.export.resultFailedTitle' => 'Export failed',
+			'operation.export.resultPartialTitle' => 'Export incomplete',
+			'operation.export.notGenerated' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'This file could not be created:', other: 'These files could not be created:', ), 
 			'operation.export.saveSuccess' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Exported ${n} file to ${path}', other: 'Exported ${n} files to ${path}', ), 
 			'operation.export.saveSuccessNamed' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Exported ${n} file: ${path}', other: 'Exported ${n} files: ${path}', ), 
 			'operation.export.shareSuccess' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Shared ${n} file', other: 'Shared ${n} files', ), 
@@ -14377,10 +14388,10 @@ extension on Translations {
 			'map.postcard.saveToGallery' => 'Save to Gallery',
 			'map.postcard.saveToFiles' => 'Save to Files…',
 			'map.postcard.savedToPhotos' => 'Saved to Photos',
-			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'Saved ${count} images to Photos',
-			'map.postcard.savedToGallery' => 'Saved to the gallery',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'Saved ${count} images to Photos',
+			'map.postcard.savedToGallery' => 'Saved to the gallery',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'Saved ${count} images to the gallery',
 			'map.postcard.photosDenied' => 'Photos access is off for this app — allow Add Photos Only in Settings',
 			'map.postcard.photosRestricted' => 'Adding to Photos is restricted on this device, by Screen Time or a device profile',
@@ -14891,10 +14902,10 @@ extension on Translations {
 			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'Could not connect to ${node}: ${reason}',
 			'settings.cluster.statusUnsupported' => 'Not available in the web version.',
 			'settings.cluster.statusOff' => 'Off. Turn on Connect to cluster to use it.',
-			'settings.cluster.errors.noCall' => 'no operator callsign to log in with',
-			'settings.cluster.errors.connectFailed' => 'the node could not be reached',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.errors.noCall' => 'no operator callsign to log in with',
+			'settings.cluster.errors.connectFailed' => 'the node could not be reached',
 			'settings.cluster.errors.needsPassword' => 'the node asks for a password, and none is stored',
 			'settings.cluster.errors.loginFailed' => 'the node did not accept the login',
 			'settings.cluster.errors.disconnected' => 'the node closed the connection',
@@ -15405,10 +15416,10 @@ extension on Translations {
 			'settings.station.speExpertNotes' => '- **Close SPE\'s Term program first.** The amplifier\'s port takes one program at a time, and its USB and RS-232 ports cannot be used at once.\n- **Power On holds the amplifier on.** It raises the port\'s DTR line and keeps it up, as SPE\'s own program does, and this amplifier remembers it, so every connect raises it again. While it is up, the amplifier\'s own power switch cannot turn it off. Power Off lowers it and switches the amplifier off. Quitting the app or unplugging the cable may switch it off too.\n- **The amplifier picks its own band** from the radio\'s CAT or band data, as it does without the app. Band Down and Band Up only step it by hand.',
 			'settings.station.serialTcpNotes' => 'A network serial bridge (ser2net, a serial device server, socat) hands the equipment\'s serial port to a TCP socket, and the app talks to it through the bridge as through a cable. Enter the bridge\'s address and port, not the equipment\'s.\n\n- **Raw mode only.** A bridge in telnet or RFC 2217 mode adds its own bytes to the stream, which the equipment reads as garbage. In ser2net, make the connection\'s accepter plain `tcp`, with no `telnet`.\n- **The bridge sets the speed**, and it must match the equipment\'s own rate, as with a cable. Set Speed under Advanced Settings to the same, so the app paces itself for that wire. A line the equipment needs held, such as RTS on a Kenwood or DTR on an SPE amplifier, is the bridge\'s to hold too: the app cannot move it.\n- **One client at a time.** Most bridges take one connection per port and hang up on any other at once. The connection then fails with the bridge\'s reason, or, when it gives none, says that something else may have the port, such as a logger, WSJT-X or rigctld at the station.\n- **The app waits half a second after connecting** before it sends anything, while the bridge opens the serial port: a bridge drops what arrives before then.',
 			'settings.station.serialTcpBaudRateDescription' => 'The speed the bridge runs the radio\'s serial port at: the radio\'s CAT rate. The bridge\'s own setting is what sets it; this tells the app how fast that wire is.',
-			'settings.station.moreBand' => 'More',
-			'settings.station.host' => 'Address',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.moreBand' => 'More',
+			'settings.station.host' => 'Address',
 			'settings.station.hostDescription' => 'The radio\'s hostname or IP address on your network.',
 			'settings.station.port' => 'Port',
 			'settings.station.hostRequired' => 'An address is required',
@@ -15919,10 +15930,10 @@ extension on Translations {
 			'settings.station.keyTypes.singlePaddle' => 'Single Paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Dual Paddle',
 			'settings.station.keyTypes.computerDriven' => 'Computer Driven',
-			'settings.station.keyTypes.other' => 'Other',
-			'settings.station.softwareIntermediaries' => 'Software Intermediaries',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.keyTypes.other' => 'Other',
+			'settings.station.softwareIntermediaries' => 'Software Intermediaries',
 			'settings.station.otherBrands' => 'Other Brands',
 			'settings.station.otherEquipment' => 'Other Equipment (Antennas, Keys, etc)',
 			'settings.station.developmentTools' => 'Development Tools',
@@ -16433,10 +16444,10 @@ extension on Translations {
 			'commands.so2rNoRadioB' => 'Nothing sent: pick a Radio B in Station Configuration to key from this set',
 			'commands.swapExperimentOff' => 'SO2R is off — turn it on with EXP SO2R',
 			'commands.swapNeedsOperation' => 'Open an operation to swap radios',
-			'commands.swapNoRadioB' => 'Nothing swapped: pick a Radio B in Station Configuration',
-			'commands.swapEditing' => 'Nothing swapped: finish editing the contact first',
 			_ => null,
 		} ?? switch (path) {
+			'commands.swapNoRadioB' => 'Nothing swapped: pick a Radio B in Station Configuration',
+			'commands.swapEditing' => 'Nothing swapped: finish editing the contact first',
 			'commands.swapOnAir' => ({required Object radio}) => 'Nothing swapped: Radio ${radio} is on the air',
 			'commands.swapKeyerBusy' => ({required Object radio}) => 'Nothing swapped: Radio ${radio} has messages going or waiting',
 			'commands.swapLocked' => 'Nothing swapped: this operation can\'t take changes right now',
@@ -16947,10 +16958,10 @@ extension on Translations {
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'Can’t open ${filename}',
 			'fileOpen.cannotOpenDetail' => 'We don’t recognize the contents of this file',
 			'fileOpen.installExtension' => 'Install the extension',
-			'fileOpen.importKeyboardShortcuts' => 'Import as a keyboard shortcut set',
-			'fileOpen.importCwMessages' => 'Import as a CW message set',
 			_ => null,
 		} ?? switch (path) {
+			'fileOpen.importKeyboardShortcuts' => 'Import as a keyboard shortcut set',
+			'fileOpen.importCwMessages' => 'Import as a CW message set',
 			'fileOpen.importVoiceMessages' => 'Import as a voice message set',
 			'fileOpen.importTheme' => 'Import as a theme',
 			'fileOpen.importIntoLogs' => 'Import into Logs',

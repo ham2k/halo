@@ -719,6 +719,59 @@ void main() {
       expect(await readAndDismissResult(tester), contains('Exported 1 file to /tmp/exports'));
     });
 
+    // A Cabrillo that throws must not cost the operator the ADIF ticked
+    // beside it, and the result has to say which file is missing rather
+    // than read as a complete export.
+    testWidgets('a file that could not be created is named, and the others are still saved', (tester) async {
+      exports.notGenerated = {'2026-07-15 N0CALL Test Op Full.adi': 'the exporter broke'};
+      await pump(tester);
+
+      await tester.tap(find.byType(Checkbox).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save 2 files'));
+      await tester.pumpAndSettle();
+
+      expect(exports.savedFiles.map((f) => f['filename']), ['2026-07-15 N0CALL at US-1234.adi']);
+      final body = await readAndDismissResult(tester);
+      expect(body, contains('Export incomplete'));
+      expect(body, contains('2026-07-15 N0CALL Test Op Full.adi: the exporter broke'));
+    });
+
+    // A log whose contest file was never written is not sent; marked
+    // processed, its entry row locks and it reads as submitted. A push with
+    // a failure leaves it unpromoted the same way.
+    testWidgets('an export missing a file leaves the operation unsent', (tester) async {
+      await OperationsRepository(db).setStatus(operation.uuid, OperationStatus.completed);
+      exports.notGenerated = {'2026-07-15 N0CALL Test Op Full.adi': 'the exporter broke'};
+      await pump(tester);
+
+      await tester.tap(find.byType(Checkbox).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save 2 files'));
+      await tester.pumpAndSettle();
+      await readAndDismissResult(tester);
+      expect((await OperationsRepository(db).get(operation.uuid))?.status, OperationStatus.completed);
+
+      exports.notGenerated = {};
+      await tester.tap(find.text('Save 2 files'));
+      await tester.pumpAndSettle();
+      await readAndDismissResult(tester);
+      expect((await OperationsRepository(db).get(operation.uuid))?.status, OperationStatus.processed, reason: 'a complete export does mark it');
+    });
+
+    testWidgets('when no file could be created, the export failed, naming each', (tester) async {
+      exports.notGenerated = {'2026-07-15 N0CALL at US-1234.adi': 'the exporter broke'};
+      await pump(tester);
+
+      await tester.tap(find.text('Save 1 file'));
+      await tester.pumpAndSettle();
+
+      final body = await readAndDismissResult(tester);
+      expect(body, contains('Export failed'));
+      expect(body, contains('2026-07-15 N0CALL at US-1234.adi: the exporter broke'));
+      expect(exports.savedFiles, isEmpty, reason: 'nothing to save is not a save of nothing');
+    });
+
     // Reporting unconditionally announced a completed share for a sheet the
     // operator dismissed — worse than the silence it replaced, because it
     // asserts an outcome that didn't happen.
@@ -1103,6 +1156,23 @@ void main() {
       expect(find.text('Email Me a Link'), findsOneWidget);
     });
 
+    // A stash on a free account replaces the last one, so a file that was
+    // never created is gone from both unless the dialog names it.
+    testWidgets('a stash names the files that could not be created beside what arrived', (tester) async {
+      await settings.setSyncEnabled(true);
+      exports.notGenerated = {'2026-07-15 N0CALL Test Op Full.adi': 'the exporter broke'};
+      await pump(tester);
+
+      await tester.tap(find.byType(Checkbox).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stash 2 files'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sent to Ham2K’s File Stash'), findsOneWidget);
+      expect(find.textContaining('2026-07-15 N0CALL Test Op Full.adi: the exporter broke'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('the sent dialog emails the link, and says when it could not', (tester) async {
       await settings.setSyncEnabled(true);
       final emailer = _ExtensionsWithStashEmail()..answer = {'error': "No email address given, and this account doesn't have one on file"};
@@ -1394,6 +1464,7 @@ class _MultiCallExportService extends ExportService {
     List<Qso>? contacts,
     Map<String, Operation> operations = const {},
     void Function(int done, int total)? onProgress,
+    List<ExportFailure>? failures,
   }) async {
     generated.add(selectedOptions);
     return [
@@ -1596,6 +1667,7 @@ class _FakeExportService extends ExportService {
     List<Qso>? contacts,
     Map<String, Operation> operations = const {},
     void Function(int done, int total)? onProgress,
+    List<ExportFailure>? failures,
   }) async {
     generated.add(selectedOptions);
     generatedFrom = (contacts: contacts, operations: operations);
@@ -1606,9 +1678,16 @@ class _FakeExportService extends ExportService {
     }
     if (generateTakes case final takes?) await Future<void>.delayed(takes);
     if (generateThrows != null) throw generateThrows!;
-    return [
-      for (final option in selectedOptions) {'filename': option['filename'], 'mimeType': 'text/plain', 'content': 'x'},
-    ];
+    final files = <Map<String, dynamic>>[];
+    for (final option in selectedOptions) {
+      final name = option['filename'] as String;
+      if (notGenerated[name] case final why?) {
+        failures?.add((name: name, why: why, error: StateError(why), stack: StackTrace.current));
+      } else {
+        files.add({'filename': name, 'mimeType': 'text/plain', 'content': 'x'});
+      }
+    }
+    return files;
   }
 
   /// Null stands for the operator cancelling the picker, and [saveCount] for
@@ -1619,6 +1698,10 @@ class _FakeExportService extends ExportService {
 
   /// Thrown by [generateExports], for the failure the panel has to report.
   Object? generateThrows;
+
+  /// Options that produce no file, by filename, with why — as the real
+  /// service reports them through `failures`.
+  Map<String, String> notGenerated = {};
 
   /// True for the Android shape, where `location` is the list of names the
   /// platform gave back rather than a place the files went.

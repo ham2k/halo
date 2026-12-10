@@ -489,6 +489,20 @@ void main() {
       expect(extensions.optionRequests.map((r) => (r['operation'] as Map)['stationCall']), ['N0CALL']);
     });
 
+    // Each call is offered the same option, so two failing are two files: by
+    // name alone the second overwrites the first, and the operator is told
+    // one file is missing when both are.
+    test('a file that fails for each call is named once per call', () async {
+      final service = ExportService(extensions: _ExtensionsWithHost(_FailingHost('cqww')), qsos: qsos, settings: settings);
+      final failures = <ExportFailure>[];
+
+      await service.generateExports(await multiOp(), [
+        for (final call in ['N0CALL', 'W1AW']) {'hookKey': 'cqww', 'exportType': 'cabrillo', 'label': 'Cabrillo', 'stationCall': call},
+      ], failures: failures);
+
+      expect([for (final f in failures) f.name], ['N0CALL: Cabrillo', 'W1AW: Cabrillo']);
+    });
+
     test('generating rebuilds the payload for the call the option was listed under', () async {
       final host = _CapturingHost();
       final service = ExportService(extensions: _ExtensionsWithHost(host), qsos: qsos, settings: settings);
@@ -933,6 +947,38 @@ void main() {
 
       // _CapturingHost answers '<key>.txt' for everything.
       expect(files.single['filename'], '2026-07-15 N0CALL for CQ-WW-CW.log');
+    });
+
+    // A contest offers ADIF and Cabrillo, both ticked by default. A Cabrillo
+    // that throws must not cost the operator the ADIF that generated fine,
+    // and they have to be told which of the two is missing.
+    test('one option that fails leaves the others written, and is named', () async {
+      final service = ExportService(extensions: _ExtensionsWithHost(_FailingHost('cqww')), qsos: QsosRepository(db), settings: settings);
+      final failures = <ExportFailure>[];
+
+      final files = await service.generateExports(operation, [
+        {'hookKey': 'adif', 'exportType': 'adif', 'filename': 'log.adi'},
+        {'hookKey': 'cqww', 'exportType': 'cabrillo', 'filename': 'contest.log'},
+      ], failures: failures);
+
+      expect(files.map((f) => f['filename']), ['log.adi']);
+      expect(
+        [for (final f in failures) (f.name, f.why)],
+        [('contest.log', 'Error: cabrillo exporter broke')],
+        reason: 'the first line of the message only: the exception type and the JavaScript stack stay in the console',
+      );
+    });
+
+    test('without a failures map, the first failure still throws', () async {
+      final service = ExportService(extensions: _ExtensionsWithHost(_FailingHost('cqww')), qsos: QsosRepository(db), settings: settings);
+
+      await expectLater(
+        service.generateExports(operation, [
+          {'hookKey': 'adif', 'exportType': 'adif'},
+          {'hookKey': 'cqww', 'exportType': 'cabrillo'},
+        ]),
+        throwsA(isA<ExtensionHostException>()),
+      );
     });
 
     test('a hook that offers no name still gets the one it generates', () async {
@@ -1970,6 +2016,19 @@ class _CapturingHost implements ExtensionHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Throws for [failing]'s hook, with a stack under its first line, and
+/// answers every other as [_CapturingHost] does.
+class _FailingHost extends _CapturingHost {
+  final String failing;
+  _FailingHost(this.failing);
+
+  @override
+  Future<dynamic> invokeHook(String category, {String? key, required String method, Object? args, Duration timeout = const Duration(seconds: 10)}) async {
+    if (key == failing) throw ExtensionHostException('Error: cabrillo exporter broke\n    at generateExport (cqww.js:12)');
+    return super.invokeHook(category, key: key, method: method, args: args, timeout: timeout);
+  }
 }
 
 /// Offers the core's Full ADIF and a program's hunter log, and records

@@ -23,6 +23,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHost, HookCalls;
 
 import 'android_file_save.dart';
+import 'error_reporting_service.dart';
 import 'export_preferences.dart';
 import 'extensions/extension_service.dart';
 import 'hook_payloads.dart';
@@ -133,6 +134,10 @@ String joinAdifFiles(List<String> files) {
   }
   return '$header<EOH>\n\n$records';
 }
+
+/// A selected file that could not be created: the name the operator knows
+/// it by, the first line of why, and the error itself for reporting.
+typedef ExportFailure = ({String name, String why, Object error, StackTrace stack});
 
 class ExportService {
   final ExtensionService extensions;
@@ -716,12 +721,18 @@ class ExportService {
   /// operation, so a long log moves steadily. Out of the contacts there are,
   /// however many files cover them: three files of 100 contacts count to 100,
   /// not 300.
+  ///
+  /// With [failures], each option stands alone: one that throws is left out
+  /// of the result and added to [failures], while every other file is still
+  /// returned. Reporting those errors is the caller's, which knows whether
+  /// the operator was shown them. Without it, the first failure throws.
   Future<List<Map<String, dynamic>>> generateExports(
     Operation operation,
     List<Map<String, dynamic>> selectedOptions, {
     List<Qso>? contacts,
     Map<String, Operation> operations = const {},
     void Function(int done, int total)? onProgress,
+    List<ExportFailure>? failures,
   }) async {
     final host = extensions.host;
     if (host == null && selectedOptions.any((o) => !isQsonOption(o))) {
@@ -754,74 +765,95 @@ class ExportService {
     // Independent per-option calls (each produces its own file) — no
     // ordering dependency, so run them concurrently rather than paying for
     // N sequential bridge round-trips.
+    Future<Map<String, dynamic>> generate(Map<String, dynamic> option) async {
+      if (isQsonOption(option)) {
+        final dump = {'filename': _qsonOptionFor(operation)['filename'], 'mimeType': 'application/json', 'content': jsonEncode(await _qsonDumpFor(operation))};
+        advance(contactsOf(option));
+        return dump;
+      }
+      if (shares[option] case final groups?) {
+        return _generateAcrossOperations(host!, option, callOf(option), operation, groups, operations, advance);
+      }
+      final scoped = _qsosForOption(option, log.qsos, log.segmented);
+      // Rebuilt for the SAME call the option was listed under, so the file
+      // matches what the panel offered. Falling back to the operation's first
+      // call covers an option that predates the fan-out (or a caller passing
+      // one by hand, as the tests do).
+      final call = option['stationCall'] as String? ?? operation.stationCalls.first;
+      final args = _payloadAs(call, operation, scoped, log.segmented, events: log.events, perCall: perCall);
+      // Same reason `getExportOptions` patches the refs above: a hook offered an
+      // option off a ref that lives only in a segment has to be able to READ
+      // that ref when it writes the file. Without it the two halves of one
+      // contract see different operations — the option is offered, then
+      // generated against a base operation that no longer carries the activity.
+      // For a contest that produced a file with no content and no name; for
+      // `activityExportHook`, which throws when it can't find the reference its
+      // exportKey names, it produces an outright export failure.
+      //
+      // NARROWER than the options call, deliberately. That one has to show every
+      // hook every ref, since it is asking who has anything to offer. Here the
+      // option has already named the type it covers, so only that type's segment
+      // refs are added, on top of the operation's own. Swapping in the whole set
+      // would hand a plain ADIF — no refType at all — every segment's refs, and
+      // `adifFields` would stamp a later segment's park onto every earlier QSO.
+      final optionRefType = option['refType'];
+      if (log.segmented.isSegmented && optionRefType is String && optionRefType.isNotEmpty) {
+        final refs = [...?(args['operation'] as Map<String, dynamic>)['refs'] as List?];
+        final present = {
+          for (final ref in refs)
+            if (ref is Map) '${ref['type']}\u0000${ref['ref']}',
+        };
+        for (final ref in log.segmented.allRefs.where((r) => r['type'] == optionRefType)) {
+          if (present.add('${ref['type']}\u0000${ref['ref']}')) refs.add(ref);
+        }
+        (args['operation'] as Map<String, dynamic>)['refs'] = refs;
+      }
+      final result = await _generate(host!, option, args);
+      final file = result.cast<String, dynamic>();
+
+      // The panel already showed the operator a filename — the one the option
+      // carried — so that is the name the file gets. A hook recomputing it
+      // sees a DIFFERENT input: `generateExport` is handed only the QSOs its
+      // refType (and ref) covers, so a park activated after a break dates its file from
+      // the first contact after the break, while the listing dated it from the
+      // start of the log. Both are defensible; disagreeing in front of the
+      // user is not.
+      final offered = option['filename'];
+      advance(contactsOf(option));
+      if (offered is String && offered.isNotEmpty) {
+        return {...file, 'filename': offered};
+      }
+      return file;
+    }
+
+    if (failures == null) return Future.wait(selectedOptions.map(generate));
+    // Not Future.wait alone: it rejects on the first error, and every file
+    // that did generate beside the one that threw would be dropped with it.
     final results = await Future.wait(
       selectedOptions.map((option) async {
-        if (isQsonOption(option)) {
-          final dump = {
-            'filename': _qsonOptionFor(operation)['filename'],
-            'mimeType': 'application/json',
-            'content': jsonEncode(await _qsonDumpFor(operation)),
-          };
-          advance(contactsOf(option));
-          return dump;
+        try {
+          return await generate(option);
+        } catch (e, stack) {
+          // Named with its call where the operation has several: each call
+          // gets the same option, and two of them failing are two files.
+          final call = option['stationCall'];
+          final name = exportOptionName(option);
+          failures.add((
+            name: operation.stationCalls.length > 1 && call is String ? '$call: $name' : name,
+            why: ErrorReportingService.messageOf(e).split('\n').first.trim(),
+            error: e,
+            stack: stack,
+          ));
+          return null;
         }
-        if (shares[option] case final groups?) {
-          return _generateAcrossOperations(host!, option, callOf(option), operation, groups, operations, advance);
-        }
-        final scoped = _qsosForOption(option, log.qsos, log.segmented);
-        // Rebuilt for the SAME call the option was listed under, so the file
-        // matches what the panel offered. Falling back to the operation's first
-        // call covers an option that predates the fan-out (or a caller passing
-        // one by hand, as the tests do).
-        final call = option['stationCall'] as String? ?? operation.stationCalls.first;
-        final args = _payloadAs(call, operation, scoped, log.segmented, events: log.events, perCall: perCall);
-        // Same reason `getExportOptions` patches the refs above: a hook offered an
-        // option off a ref that lives only in a segment has to be able to READ
-        // that ref when it writes the file. Without it the two halves of one
-        // contract see different operations — the option is offered, then
-        // generated against a base operation that no longer carries the activity.
-        // For a contest that produced a file with no content and no name; for
-        // `activityExportHook`, which throws when it can't find the reference its
-        // exportKey names, it produces an outright export failure.
-        //
-        // NARROWER than the options call, deliberately. That one has to show every
-        // hook every ref, since it is asking who has anything to offer. Here the
-        // option has already named the type it covers, so only that type's segment
-        // refs are added, on top of the operation's own. Swapping in the whole set
-        // would hand a plain ADIF — no refType at all — every segment's refs, and
-        // `adifFields` would stamp a later segment's park onto every earlier QSO.
-        final optionRefType = option['refType'];
-        if (log.segmented.isSegmented && optionRefType is String && optionRefType.isNotEmpty) {
-          final refs = [...?(args['operation'] as Map<String, dynamic>)['refs'] as List?];
-          final present = {
-            for (final ref in refs)
-              if (ref is Map) '${ref['type']}\u0000${ref['ref']}',
-          };
-          for (final ref in log.segmented.allRefs.where((r) => r['type'] == optionRefType)) {
-            if (present.add('${ref['type']}\u0000${ref['ref']}')) refs.add(ref);
-          }
-          (args['operation'] as Map<String, dynamic>)['refs'] = refs;
-        }
-        final result = await _generate(host!, option, args);
-        final file = result.cast<String, dynamic>();
-
-        // The panel already showed the operator a filename — the one the option
-        // carried — so that is the name the file gets. A hook recomputing it
-        // sees a DIFFERENT input: `generateExport` is handed only the QSOs its
-        // refType (and ref) covers, so a park activated after a break dates its file from
-        // the first contact after the break, while the listing dated it from the
-        // start of the log. Both are defensible; disagreeing in front of the
-        // user is not.
-        final offered = option['filename'];
-        advance(contactsOf(option));
-        if (offered is String && offered.isNotEmpty) {
-          return {...file, 'filename': offered};
-        }
-        return file;
       }),
     );
-    return results;
+    return [...results.nonNulls];
   }
+
+  /// What the operator knows [option] by: the file name the panel showed,
+  /// or its label.
+  static String exportOptionName(Map<String, dynamic> option) => option['filename'] as String? ?? option['label'] as String? ?? option['exportType'] as String;
 
   /// One option's file, generated from [args] (the payload [_payloadAs]
   /// builds) with the option's own settings.

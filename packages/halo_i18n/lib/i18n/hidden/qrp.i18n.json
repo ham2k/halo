@@ -1019,6 +1019,11 @@
       },
       "resultTitle": "export complete",
       "resultFailedTitle": "export failed",
+      "resultPartialTitle": "export incomplete",
+      "notGenerated": {
+        "one": "this file could not be created:",
+        "other": "these files could not be created:"
+      },
       "saveSuccess": {
         "one": "exported ${n} file to ${path}",
         "other": "exported ${n} files to ${path}"

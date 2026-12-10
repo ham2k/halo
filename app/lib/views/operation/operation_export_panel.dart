@@ -418,7 +418,7 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
   /// The files for [options], with a dialog counting the contacts written
   /// while they take long enough to wonder about: a log of thousands of
   /// contacts does, and a quick export never flashes one.
-  Future<List<Map<String, dynamic>>> _generateShowingProgress(List<Map<String, dynamic>> options) async {
+  Future<List<Map<String, dynamic>>> _generateShowingProgress(List<Map<String, dynamic>> options, List<ExportFailure> failures) async {
     final progress = ValueNotifier<({int done, int total})?>(null);
     BuildContext? dialogContext;
     var generating = true;
@@ -454,6 +454,7 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
         contacts: widget.contacts,
         operations: widget.operations,
         onProgress: (done, total) => progress.value = (done: done, total: total),
+        failures: failures,
       );
     } finally {
       generating = false;
@@ -498,7 +499,7 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
     ];
   }
 
-  String _filenameOf(Map<String, dynamic> option) => option['filename'] as String? ?? option['label'] as String? ?? option['exportType'] as String;
+  String _filenameOf(Map<String, dynamic> option) => ExportService.exportOptionName(option);
 
   /// The counted verb. [combined] names the batch that spans EVERY callsign,
   /// which only exists when there is more than one — "Download 8 files" beside
@@ -553,6 +554,10 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
     String? outcome;
     String? failure;
     String? failureTitle;
+    // The selected options that produced no file: the rest are still sent,
+    // and every report below names these beside them.
+    final notGenerated = <ExportFailure>[];
+    var nothingCreated = false;
     ({int count, bool? freeAccount, List<String> failures})? stashed;
     // How the stash lists this group: the callsigns the files are for, then
     // the operation's title, or a contacts pane's stash title, which names
@@ -594,7 +599,11 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
           setState(() => _busy = true);
         }
       }
-      final files = await _generateShowingProgress(options);
+      final files = await _generateShowingProgress(options, notGenerated);
+      if (files.isEmpty && notGenerated.isNotEmpty) {
+        nothingCreated = true;
+        throw ExportException(_notGeneratedText(t, notGenerated));
+      }
       widget.services.track('operation_exported', {
         'formats': options.map((o) => o['format'] ?? o['key'] ?? '?').join(','),
         'files': files.length,
@@ -638,7 +647,11 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
             // are waiting at stash.ham2k.net — on a free account in place of
             // the previous stash — and the operator has to be told where,
             // with the ones that didn't make it named beside them.
-            stashed = (count: result.uploaded, freeAccount: preflight?.freeAccount, failures: result.errors);
+            stashed = (
+              count: result.uploaded,
+              freeAccount: preflight?.freeAccount,
+              failures: [...result.errors, for (final f in notGenerated) '${f.name}: ${f.why}'],
+            );
             outcome = t.operation.export.stash.sentStatus(count: result.uploaded, n: formatNumber(result.uploaded));
           }
       }
@@ -668,18 +681,32 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
     // retract a fact that has already happened — the trap `adif_import_flow`
     // documents. A status that did not move is worth nothing next to an
     // export that did.
-    if (outcome != null && _exportsOperation) {
+    //
+    // A file that could not be created leaves the log unsent, as a push with
+    // a failure does.
+    if (outcome != null && notGenerated.isEmpty && _exportsOperation) {
       try {
         await widget.services.operations.markExported(widget.operation.uuid);
       } catch (e, st) {
         ErrorReportingService.report(e, st, context: 'export:markExported');
       }
     }
+    // A later step that failed has its own message; the files that were
+    // never created are named after it, unless they ARE the failure.
+    final notGeneratedNote = notGenerated.isEmpty || nothingCreated ? null : _notGeneratedText(t, notGenerated);
     final report = failure != null
-        ? (title: failureTitle ?? t.operation.export.resultFailedTitle, body: failure)
+        ? (title: failureTitle ?? t.operation.export.resultFailedTitle, body: notGeneratedNote == null ? failure : '$failure\n\n$notGeneratedNote')
         : outcome != null
-        ? (title: t.operation.export.resultTitle, body: outcome)
+        ? (
+            title: notGenerated.isEmpty ? t.operation.export.resultTitle : t.operation.export.resultPartialTitle,
+            body: notGeneratedNote == null ? outcome : '$outcome\n\n$notGeneratedNote',
+          )
         : null;
+    // Reported here, once it is known whether the operator was shown them:
+    // a cancelled picker or dismissed share sheet shows nothing.
+    for (final f in notGenerated) {
+      ErrorReportingService.report(f.error, f.stack, context: 'export:generate', told: report != null);
+    }
     if (report == null) return;
     // The pane can go while an export runs — its Done stays live, and the
     // barrier is dismissible — and the dialog needs a context this State
@@ -693,7 +720,7 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
         // the footer names no doer, and the operator has already left the
         // pane that would have said "export".
         text: '${report.title}: ${report.body}',
-        dismissAfter: failure == null ? StatusBarService.completedDismissDelay : null,
+        dismissAfter: failure == null && notGenerated.isEmpty ? StatusBarService.completedDismissDelay : null,
       );
       return;
     }
@@ -703,6 +730,11 @@ class _OperationExportPanelState extends State<OperationExportPanel> {
     }
     await _showResult(report.title, report.body);
   }
+
+  /// The files that could not be generated, each by name with the first line
+  /// of why.
+  String _notGeneratedText(Translations t, List<ExportFailure> notGenerated) =>
+      [t.operation.export.notGenerated(count: notGenerated.length), for (final f in notGenerated) '• ${f.name}: ${f.why}'].join('\n');
 
   /// The account has no email address to fetch a stash with — see
   /// [StashPreflight.needsEmail]. Nothing is sent: the way forward is Sync
