@@ -9,7 +9,8 @@ everyone and not behind the experiment, at API 31, and the core ADIF
 extension reads confirmations with one; its readers and logger keys build
 on imports.md (HALO-841). Pull (§8) is built on the Logs view's ADIF
 import, at API 31, offered from its Imports pane; the hash skip and logger
-keys come with HALO-841.*
+keys come with HALO-841. What a service refused is kept in a Review Set
+(§7), opened in the Logs view, so only with `EXP LOGS` on too.*
 
 Operators keep copies of their log elsewhere: QRZ.com's logbook, Wavelog,
 a program's own archive (SOTA's activator and chaser logs). Getting contacts
@@ -355,6 +356,20 @@ now is behind, as an edited contact is. A push that finds the ADIF unchanged
 the new hash and revision, so it is not selected again. The operation's own
 `updatedAtMillis` cannot serve: finishing, resuming and the push itself all
 move it.
+
+**What a service refused is kept for review.** Each push reports into one
+Review Set per destination (`transfer:<service>:<destination>`), keyed by
+contact: a contact the service refused joins it with the service's message
+for it, and one a later push sends leaves it. A refused delete leaves it as
+well, since a deleted contact is not in the log to fix. A push of one
+operation leaves another operation's items in the same set as they were. A
+set lives a week after its last push unless the operator pins it, and opens
+in the Logs view, from the sheet or from the push row's Review action, with
+each contact's message in a column of its own. With `EXP LOGS` off there is
+nowhere to open one: no contact joins a set, though those a push sent still
+leave one kept earlier. Sets stay on the device that
+pushed: nothing syncs them yet. Replacing the log with another account's
+deletes them with the contacts they name.
 
 ## 8. Pulling
 

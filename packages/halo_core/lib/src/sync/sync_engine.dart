@@ -29,6 +29,7 @@ import '../repo/claims_repository.dart';
 import '../repo/imports_repository.dart';
 import '../repo/operations_repository.dart';
 import '../repo/qsos_repository.dart';
+import '../repo/review_sets_repository.dart';
 import 'sync_progress.dart';
 import 'sync_types.dart';
 

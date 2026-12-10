@@ -137,8 +137,8 @@ CommandActionOutcome? _runDiagInfo(HaLoServices services, BuildContext? context)
 /// a later push sent would.
 Future<CommandActionOutcome?> _runDevReview(HaLoServices services, int count) async {
   services.track('command_executed', {'command': 'devReview'});
-  if (!services.settings.experimentEnabled(kReviewExperiment) || !services.settings.experimentEnabled('logs')) {
-    return (text: 'DEVREVIEW needs EXP REVIEW and EXP LOGS', failed: true);
+  if (!services.settings.experimentEnabled(kPushExperiment) || !services.settings.experimentEnabled('logs')) {
+    return (text: 'DEVREVIEW needs EXP PUSH and EXP LOGS', failed: true);
   }
   const source = 'dev:review';
   final held = await services.reviewSets.get(reviewSetUuid(source));

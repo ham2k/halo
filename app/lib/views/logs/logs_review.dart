@@ -10,6 +10,11 @@ part of '../logs_view.dart';
 /// width the other columns leave. Never stored with the operator's columns.
 const _reviewColumn = 'review';
 
+/// [set]'s open items whose contact is among [rows], the contacts the log
+/// still holds, once read: an item whose contact was deleted has no row,
+/// and is not counted as one. The sheet and the set's bar both count this.
+int _openReviewItems(ReviewSet set, Set<String>? rows) => set.open.where((item) => rows == null || rows.contains(item.qso)).length;
+
 /// The Review Sets the view lists, and the one it shows.
 mixin _LogsReviewSets on State<LogsView> {
   // Owned by the view's state.
@@ -29,13 +34,20 @@ mixin _LogsReviewSets on State<LogsView> {
   /// Where closing a Review Set goes back to.
   LogFilter _filterBeforeReview = const LogFilter();
 
-  /// Every set the sheet offers, under `EXP REVIEW`.
+  /// Every set the sheet offers, under `EXP PUSH`.
   List<ReviewSet> _reviewSets = const [];
   StreamSubscription<List<ReviewSet>>? _reviewSetsSubscription;
+
+  /// The contacts [_reviewSets]' open items name that the log still holds,
+  /// once read: the sheet counts a set among them, as its bar does.
+  Set<String>? _reviewSetRows;
+  Set<String> _reviewSetRowsAsked = const {};
+  StreamSubscription<QsoLogRead>? _reviewSetRowsSubscription;
 
   void _startReviewSets() {
     _reviewSetsSubscription = widget.services.reviewSets.watchLive().listen((sets) {
       setState(() => _reviewSets = sets);
+      _watchReviewSetRows(sets);
       _sheetRevision.value++;
     }, onError: (Object error, StackTrace stack) => ErrorReportingService.report(error, stack, context: 'logs:review sets'));
     reviewSetRequest.addListener(_takeReviewRequest);
@@ -47,7 +59,26 @@ mixin _LogsReviewSets on State<LogsView> {
   void _stopReviewSets() {
     unawaited(_reviewSetSubscription?.cancel());
     unawaited(_reviewSetsSubscription?.cancel());
+    unawaited(_reviewSetRowsSubscription?.cancel());
     reviewSetRequest.removeListener(_takeReviewRequest);
+  }
+
+  /// Follows which of [sets]' contacts the log holds. A contact deleted
+  /// after a push refused it is never settled by a later push, since it
+  /// owes no delete there, so its item stays in the set until it expires.
+  void _watchReviewSetRows(List<ReviewSet> sets) {
+    final uuids = {
+      for (final set in sets)
+        for (final item in set.open) item.qso,
+    };
+    if (setEquals(uuids, _reviewSetRowsAsked)) return;
+    _reviewSetRowsAsked = uuids;
+    unawaited(_reviewSetRowsSubscription?.cancel());
+    _reviewSetRowsSubscription = widget.services.qsos.watchForUuids(uuids).listen((read) {
+      if (!mounted) return;
+      _reviewSetRows = {for (final qso in read.qsos) qso.uuid};
+      _sheetRevision.value++;
+    }, onError: (Object error, StackTrace stack) => ErrorReportingService.report(error, stack, context: 'logs:review set rows'));
   }
 
   void _takeReviewRequest() {
@@ -104,13 +135,11 @@ mixin _LogsReviewSets on State<LogsView> {
     if (set != null) _writeReview(widget.services.reviewSets.dismiss(set.uuid, qso, dismissed: dismissed), 'dismiss');
   }
 
-  /// [shown] is the set's contacts the log still holds, once read: an item
-  /// whose contact was deleted has no row, and is not counted as one.
+  /// [shown] is the set's contacts the log still holds, once read.
   Widget _reviewSetBar(ReviewSet set, {required List<Qso>? shown}) {
-    final rows = shown == null ? null : {for (final qso in shown) qso.uuid};
     return _ReviewSetBar(
       set: set,
-      open: set.open.where((item) => rows == null || rows.contains(item.qso)).length,
+      open: _openReviewItems(set, shown == null ? null : {for (final qso in shown) qso.uuid}),
       onPinned: (pinned) => _writeReview(widget.services.reviewSets.setPinned(set.uuid, pinned), 'pin'),
       onDismissAll: () => _writeReview(widget.services.reviewSets.dismissAll(set.uuid), 'dismiss all'),
       onClose: () => unawaited(_leaveReview()),

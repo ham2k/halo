@@ -29,7 +29,10 @@ extension _AccountChange on SyncEngine {
     await operations.db.transaction(() async {
       await operations.backupAndClearAll(backupId);
       await qsos.backupAndClearAll(backupId);
-      if (clearImports) await ImportsRepository(operations.db).clearAll();
+      if (clearImports) {
+        await ImportsRepository(operations.db).clearAll();
+        await ReviewSetsRepository(operations.db).clearAll();
+      }
     });
   }
 

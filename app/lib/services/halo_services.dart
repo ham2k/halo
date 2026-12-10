@@ -394,7 +394,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   );
   late final ScoringService scoring = ScoringService(extensions: extensions, qsos: qsos, operations: operations, statusBar: statusBar);
 
-  /// Review Sets: contacts to look at, each with a note (`EXP REVIEW`).
+  /// Review Sets: contacts to look at, each with a note (`EXP PUSH`).
   /// Kept on this device only: nothing syncs them yet, so a write nudges
   /// nothing.
   late final ReviewSetsRepository reviewSets = ReviewSetsRepository(db);

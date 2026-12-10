@@ -1453,11 +1453,16 @@ void main() {
       // The next account's log holds none of the contacts this file brought
       // in: kept, importing it again would read as already imported.
       await ImportsRepository(db).recordFile(_importedFile());
+      // Its notes name contacts the next account's log does not hold, from
+      // services the next account may not even push to.
+      final qso = (await qsos.forOperation(op.uuid)).single;
+      await ReviewSetsRepository(db).report(source: 'transfer:qrz:ki2d', title: 'QRZ · KI2D', failed: {qso.uuid: 'Bad grid'});
       settings.state = {'pendingAccountUUID': 'acct-new'};
 
       transport.responder = (method, args) => const {};
       await engine.resolveAccountChange(SyncAccountChoice.replace);
       expect(await db.select(db.importFiles).get(), isEmpty);
+      expect(await db.select(db.reviewSets).get(), isEmpty);
 
       expect(await operations.byUuids([op.uuid]), isEmpty);
       expect((await qsos.watchForOperation(op.uuid).first), isEmpty);
@@ -2778,13 +2783,17 @@ void main() {
     test('forceFullResync (SYNCALL) backs up and clears data without touching account state', () async {
       settings.state = {'lastSyncAccountUUID': 'acct-1', 'completedFullSync': true};
       final op = await operations.create(stationCall: 'KI2D');
-      await qsos.add(op.uuid, {
+      final qso = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
+      // The same account's contacts come back under the same uuids, so the
+      // services' notes on them still apply: cleared, they are lost.
+      await ReviewSetsRepository(db).report(source: 'transfer:qrz:ki2d', title: 'QRZ · KI2D', failed: {qso.uuid: 'Bad grid'});
 
       transport.responder = (method, args) => const {};
       await engine.forceFullResync();
 
+      expect(await db.select(db.reviewSets).get(), hasLength(1));
       expect(await operations.byUuids([op.uuid]), isEmpty);
       final backedUpOps = await db.select(db.operationsBackup).get();
       expect(backedUpOps.map((r) => r.uuid), [op.uuid]);

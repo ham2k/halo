@@ -171,7 +171,7 @@ class PushServicesModel extends ChangeNotifier {
     final destination = row.destination;
     final settings = services.settings;
     if (destination == null || (failures[row.key]?.outcome.failures.isEmpty ?? true)) return null;
-    if (!settings.experimentEnabled(kReviewExperiment) || !settings.experimentEnabled('logs') /* stored key, see experiments.yaml */ ) return null;
+    if (!settings.experimentEnabled(kPushExperiment) || !settings.experimentEnabled('logs') /* stored key, see experiments.yaml */ ) return null;
     return reviewSetUuid(TransferService.reviewSource(transferKey(row.service, destination.id)));
   }
 

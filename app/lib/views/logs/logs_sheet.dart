@@ -75,8 +75,11 @@ enum LogsPeriod {
 class _LogsSheet extends StatelessWidget {
   final Map<String, int> callsigns;
 
-  /// Listed under the callsigns when there are any (`EXP REVIEW`).
+  /// Listed under the callsigns when there are any (`EXP PUSH`).
   final List<ReviewSet> reviewSets;
+
+  /// The contacts [reviewSets] name that the log still holds, once read.
+  final Set<String>? reviewRows;
   final LogFilter filter;
   final LogsGrouping grouping;
   final LogsPeriod period;
@@ -88,6 +91,7 @@ class _LogsSheet extends StatelessWidget {
   const _LogsSheet({
     required this.callsigns,
     this.reviewSets = const [],
+    this.reviewRows,
     required this.filter,
     required this.grouping,
     required this.period,
@@ -134,7 +138,7 @@ class _LogsSheet extends StatelessWidget {
                         _LogsSheetRow(
                           selected: filter.reviewSet == set.uuid,
                           label: Text(set.title),
-                          count: set.open.length,
+                          count: _openReviewItems(set, reviewRows),
                           onTap: () => onFilter(LogFilter.review(set.uuid)),
                         ),
                     ],

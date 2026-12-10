@@ -591,6 +591,37 @@ void main() {
       await _unmount(tester);
     });
 
+    // A contact deleted after a push refused it is never settled by a later
+    // push, which owes no delete for it, so the set keeps its item until it
+    // expires. Counted, the sheet promises a contact the set does not show.
+    testWidgets('the sheet lists the sets only under EXP PUSH, counting the contacts the log still holds', (tester) async {
+      final h = await _harness();
+      final (_, qsos) = await _seed(h.services);
+      await h.services.reviewSets.report(
+        source: 'transfer:echo:k1abc',
+        title: 'Echo K1ABC',
+        failed: {qsos['K2AA']!.uuid: 'Bad grid', qsos['W1AW']!.uuid: 'No mode', qsos['N3BB']!.uuid: 'No band'},
+      );
+      await h.services.qsos.softDelete(qsos['N3BB']!);
+      await _pumpLogs(tester, h);
+
+      await tester.tap(find.text('Logs for K1ABC'));
+      await settleFrames(tester, frames: 6);
+      expect(find.widgetWithText(ListTile, 'Echo K1ABC'), findsNothing);
+      await tester.tap(find.text('OK'));
+      await settleFrames(tester, frames: 6);
+
+      await h.settings.setExperimentEnabled(kPushExperiment, true);
+      await tester.tap(find.text('Logs for K1ABC'));
+      await settleFrames(tester, frames: 6);
+      final row = find.widgetWithText(ListTile, 'Echo K1ABC');
+      expect(row, findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('2')), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await settleFrames(tester, frames: 6);
+      await _unmount(tester);
+    });
+
     testWidgets('the bar over a set paints from the caution tokens', (tester) async {
       // In the built-in theme the caution pair is also the logging area's
       // composing ground and ink, and Material's tertiary container pair: a

@@ -129,6 +129,11 @@ class ReviewSetsRepository {
     return _copy(set, expiresAtMillis: pinned ? null : realNowMillis() + kReviewSetLifetime.inMilliseconds, clearExpiry: pinned);
   });
 
+  /// Deletes every set outright, for a log replaced by another account's:
+  /// the contacts they name are gone, and the services' notes on them are
+  /// the other account's. No tombstone, as for the contacts themselves.
+  Future<void> clearAll() => db.delete(db.reviewSets).go();
+
   /// Tombstones every set whose expiry has passed, so the deletion is a
   /// write of its own that every device can agree on. Answers how many.
   Future<int> sweepExpired() async {

@@ -19,12 +19,9 @@ const kCatServerExperiment = 'server';
 /// The agent link and its `mcp` endpoint (docs/design/agent-link.md).
 const kAgentLinkExperiment = 'mcp';
 
-/// Data Transfer & Interchange (docs/design/transfer.md).
+/// Data Transfer & Interchange (docs/design/transfer.md), and the Review
+/// Sets holding the contacts a push could not send.
 const kPushExperiment = 'push';
-
-/// Review Sets: contacts a push could not send, with what was wrong with
-/// each, opened in the Logs view.
-const kReviewExperiment = 'review';
 
 /// Imports that keep a row for each file they read, named by the contacts
 /// they add or change; match across the whole account; and keep deleted

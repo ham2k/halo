@@ -288,8 +288,7 @@ class TransferService {
   final ExportService exports;
   final SettingsService settings;
 
-  /// Where a push's refused contacts are kept for the operator to review,
-  /// under `EXP REVIEW` ([kReviewExperiment]).
+  /// Where a push's refused contacts are kept for the operator to review.
   final ReviewSetsRepository? reviewSets;
 
   /// The Review Set a push to [recordKey] reports into.
@@ -819,20 +818,29 @@ class TransferService {
   /// and those that went leave it. A refused delete leaves it too: a deleted
   /// contact is not in the log to review. Never throws: what the push did
   /// is done whether or not the set is written.
+  ///
+  /// With `EXP LOGS` off no contact joins: a set opens only in the Logs
+  /// view, and one written without it is never seen before it expires. Those
+  /// that went still leave a set kept earlier, or turning Logs back on
+  /// shows them as refused.
   Future<void> _reportForReview(String recordKey, String title, PushOutcome outcome) async {
     final reviewSets = this.reviewSets;
-    if (reviewSets == null || !settings.experimentEnabled(kReviewExperiment)) return;
+    if (reviewSets == null) return;
+    final keeping = settings.experimentEnabled('logs') /* stored key, see experiments.yaml */;
     try {
       final failed = <String, String>{};
       final gone = <String>{};
+      final held = {
+        for (final qso in await qsos.getMany([...outcome.failures.keys])) qso.uuid: qso,
+      };
       for (final MapEntry(key: uuid, value: message) in outcome.failures.entries) {
-        if ((await qsos.get(uuid))?.deleted ?? true) {
+        if (held[uuid]?.deleted ?? true) {
           gone.add(uuid);
         } else {
           failed[uuid] = message;
         }
       }
-      await reviewSets.report(source: reviewSource(recordKey), title: title, failed: failed, settled: {...outcome.settled, ...gone});
+      await reviewSets.report(source: reviewSource(recordKey), title: title, failed: keeping ? failed : const {}, settled: {...outcome.settled, ...gone});
     } catch (e, stack) {
       ErrorReportingService.report(e, stack, context: 'transfer review set');
     }

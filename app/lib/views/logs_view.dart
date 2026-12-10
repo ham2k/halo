@@ -1074,7 +1074,8 @@ class _LogsViewState extends State<LogsView> with DockHost<LogsView>, _LogsAdifD
         listenable: _sheetRevision,
         builder: (context, _) => _LogsSheet(
           callsigns: _callsigns,
-          reviewSets: widget.services.settings.experimentEnabled(kReviewExperiment) ? _reviewSets : const [],
+          reviewSets: widget.services.settings.experimentEnabled(kPushExperiment) ? _reviewSets : const [],
+          reviewRows: _reviewSetRows,
           filter: _filter,
           grouping: _grouping,
           period: _period,

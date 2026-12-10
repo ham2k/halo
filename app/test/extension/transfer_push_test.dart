@@ -492,8 +492,9 @@ void main() {
   group('Review Sets', () {
     final setUuid = reviewSetUuid(TransferService.reviewSource('echo:n0dev'));
 
+    setUp(() async => services.settings.setExperimentEnabled('logs', true) /* stored key, see experiments.yaml */);
+
     test('the contacts a push could not send are kept with what the service said, until a push sends them', () async {
-      await services.settings.setExperimentEnabled(kReviewExperiment, true);
       final failing = await log('FAIL1');
       await log('K1ABC');
 
@@ -516,10 +517,38 @@ void main() {
       expect((await services.reviewSets.get(setUuid))!.deleted, isTrue, reason: 'nothing is left to review once the contact went');
     }, timeout: const Timeout(Duration(seconds: 90)));
 
-    test('with EXP REVIEW off, a push keeps no set', () async {
+    // A set opens only in the Logs view: kept without it, the service's
+    // reasons sit where nothing shows them until the set expires.
+    test('with EXP LOGS off, a push keeps no set', () async {
+      await services.settings.setExperimentEnabled('logs', false) /* stored key, see experiments.yaml */;
       await log('FAIL1');
       await push((await suggestion('new'))!);
       expect(await services.reviewSets.get(setUuid), isNull);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+
+    // Skipped whole with Logs off, a push would leave a contact the service
+    // has since taken in the set, to read as refused once Logs is back on.
+    test('with EXP LOGS off, a push still settles the contacts an earlier one kept', () async {
+      final failing = await log('FAIL1');
+      await push((await suggestion('new'))!);
+      expect((await services.reviewSets.get(setUuid))!.items.map((i) => i.qso), [failing.uuid]);
+
+      await services.settings.setExperimentEnabled('logs', false) /* stored key, see experiments.yaml */;
+      final another = await log('FAIL2');
+      await services.qsos.update(
+        Qso(
+          uuid: failing.uuid,
+          operationUuid: operation.uuid,
+          data: {
+            ...failing.data,
+            'their': {'call': 'K2XYZ'},
+          },
+        ),
+      );
+      await push((await suggestion('new'))!);
+      final set = (await services.reviewSets.get(setUuid))!;
+      expect(set.deleted, isTrue, reason: 'the one contact it held went, and the refused one did not join');
+      expect(set.itemFor(another.uuid), isNull);
     }, timeout: const Timeout(Duration(seconds: 90)));
   });
 

@@ -218,19 +218,15 @@ experiments:
     private: true
   # Data Transfer & Interchange (docs/design/transfer.md): pushing contacts to
   # other services through extensions' `transfer` hooks. With this off the
-  # app never asks a `transfer` hook anything. Private while push, pull and
-  # their screens are built out stage by stage.
+  # app never asks a `transfer` hook anything. A push keeps the contacts a
+  # service refused in a Review Set, opened in the Logs view: with `logs` off
+  # none is kept. `review` stays an alias, so `EXP REVIEW` reaches the Review
+  # Sets it names. Private while push, pull and their screens are built out
+  # stage by stage.
   - key: push
     name: Data Transfer
-    description: Push your contacts to services such as QRZ.com through extensions, and keep track of what was sent.
-    aliases: [transfer]
-    private: true
-  # Review Sets (HALO-956): the contacts a push could not send, each with
-  # what the service said, kept for a week and opened in the Logs view.
-  # Needs `logs` too, which is where a set opens.
-  - key: review
-    name: Review Sets
-    description: Keep the contacts a push could not send, with what was wrong with each, to review and fix from Logs.
+    description: Push your contacts to services such as QRZ.com through extensions, keep track of what was sent, and review what a service refused from Logs.
+    aliases: [transfer, review]
     private: true
   # The import vault (docs/design/imports.md): every ADIF import keeps the
   # file it read and a record of each row, and a re-import skips the rows an
