@@ -4324,6 +4324,17 @@
       "notTaken": "COULD NOT ADD THIS OPERATION TO YOUR LOGS",
       "noRecord": "MEMBERS KEPT CONTACTS BUT NOT THE OPERATION ITSELF. TRY AGAIN ONCE THEY HAVE SYNCED"
     },
+    "ended": {
+      "offer": "${title} HAS ENDED. KEEP A COPY IN YOUR LOGS?",
+      "offerAny": "A SHARED OPERATION HAS ENDED. KEEP A COPY IN YOUR LOGS?",
+      "keep": "KEEP A COPY",
+      "noThanks": "NO THANKS",
+      "notKept": "COULD NOT KEEP A COPY OF ${title}. TRY AGAIN?",
+      "untitled": "A SHARED OPERATION",
+      "purgedEnded": "REMOVED ${title} FROM THIS DEVICE: ITS SHARING HAS ENDED",
+      "purgedRemoved": "REMOVED ${title} FROM THIS DEVICE: YOU WERE REMOVED FROM IT",
+      "purgedLeft": "REMOVED ${title} FROM THIS DEVICE: YOU LEFT IT"
+    },
     "noAnswer": "THE DEVICE NEARBY WITH THAT JOIN CODE DIDN'T RESPOND. TRY AGAIN",
     "refused": {
       "title": "CHANGE NOT SAVED",

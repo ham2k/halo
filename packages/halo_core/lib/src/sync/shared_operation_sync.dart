@@ -19,6 +19,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators, Value, Variable;
+import 'package:meta/meta.dart' show visibleForTesting;
 
 import '../app_clock.dart';
 import '../db/database.dart';
@@ -33,6 +34,8 @@ import '../repo/write_policy.dart' show accessLevels;
 import 'sync_engine.dart';
 import 'sync_types.dart';
 
+part 'shared_operation_end.dart';
+
 class SharedOperationSync {
   SharedOperationSync({
     required this.db,
@@ -44,6 +47,10 @@ class SharedOperationSync {
     this.log,
     this.onError,
     this.onChannels,
+    this.isOpen,
+    this.onCopyOffer,
+    this.onPurged,
+    this.endingsEnabled,
     this.refusalQuarantine = SyncEngine.defaultRefusalQuarantine,
   });
 
@@ -62,12 +69,31 @@ class SharedOperationSync {
   final void Function(String message)? log;
 
   /// As `SyncEngine.onError`: reached once a failure has repeated
-  /// [SyncEngine.errorReportThreshold] times in a row, never on each one.
+  /// [SyncEngine.errorReportThreshold] times in a row, never on each one;
+  /// and once for each purge that drops contacts LoFi never took (§6.7),
+  /// which is data lost, however rare.
   final void Function(Object error, StackTrace? stackTrace, {String? context})? onError;
 
   /// The push channel of each shared operation this device holds, by its
   /// uuid, whenever that set changes (§6.5).
   final void Function(Map<String, String> channels)? onChannels;
+
+  /// Whether operation uuid is open in any view: a member's device purges
+  /// none that is (§6.7), and is told [notifyClosed] once it closes.
+  final bool Function(String uuid)? isOpen;
+
+  /// An ended operation whose copy this device may take, once its contacts
+  /// are on LoFi (§6.7), once a launch. The answer is [SharedOperationEnd.takeCopy] or
+  /// [SharedOperationEnd.declineCopy]; the operation waits for it.
+  final void Function(SharedOperationEnding ending)? onCopyOffer;
+
+  /// An operation this device has just purged (§6.7).
+  final void Function(SharedOperationEnding ending)? onPurged;
+
+  /// Whether a membership's end is acted on (§6.7): its copy offered, and
+  /// the operation purged. Where it answers false, the operation stays,
+  /// read-only, and nothing is said.
+  final bool Function()? endingsEnabled;
 
   /// How long a contact LoFi refused with no copy of its own to give back
   /// waits before it is offered again, as account sync's do.
@@ -88,6 +114,10 @@ class SharedOperationSync {
   /// and without it a device with no grant hands over nothing. Kept across
   /// launches, or each one's first round would go without it.
   static const unknownToLofiKey = 'unknownToLofi';
+
+  /// The uuids this device purged, in [SyncSettings.state] until LoFi stops
+  /// listing them (§6.7).
+  static const purgedKey = 'sharedOperationsPurged';
 
   /// How often a device holding no shared operation asks LoFi whether it
   /// holds one now. A grant normally arrives as a `shared_operation` push; this
@@ -125,6 +155,19 @@ class SharedOperationSync {
 
   /// Contacts LoFi refused without a copy to take, until when they wait.
   final _quarantined = <String, DateTime>{};
+
+  /// The operations whose copy was offered this launch.
+  final _offered = <String>{};
+
+  /// The purges LoFi was told of this launch.
+  final _toldPurged = <String>{};
+
+  /// The operations whose purge waits on a view to close.
+  final _waitingOnClose = <String>{};
+
+  /// Contacts LoFi refused as unreadable after a 410 (§6.7): stored
+  /// nowhere, and gone with the purge.
+  final _unreadable = <String>{};
 
   /// When this device last sent records in each operation: the push LoFi
   /// sends for them is this device's own echo, and pulls nothing new.
@@ -166,6 +209,11 @@ class SharedOperationSync {
 
   /// A local write: what it made dirty goes out without waiting for a pull.
   void notifyChanged() => _scheduleIn(SyncEngine.debounceDelay);
+
+  /// A view of operation [uuid] closed: a purge waiting on it may go.
+  void notifyClosed(String uuid) {
+    if (_waitingOnClose.remove(uuid)) notifyChanged();
+  }
 
   /// LoFi said operation [uuid] changed. Returns whether it is one this
   /// syncs, a member operation; any other is account sync's. Ignored, as
@@ -247,6 +295,7 @@ class SharedOperationSync {
               final wait = await syncOperation(row);
               // A manager hands the code out too (§5.2), and only LoFi gives it.
               if (row.state == 'shared' && isActiveManager(row) && (row.code == null || refreshing)) await _readManagersCode(row.uuid);
+              await _settleEnding(row);
               return wait;
             }),
           );
@@ -327,13 +376,27 @@ class SharedOperationSync {
     }
     final entries = response['shared_operations'];
     if (entries is! List) return;
+    final purged = _purged;
+    final listed = <String>{};
     for (final entry in entries.whereType<Map<dynamic, dynamic>>()) {
       final operation = entry['operation'];
       final permission = entry['permission'];
       if (operation is! Map || permission is! Map) continue;
       final uuid = _text(operation['uuid']);
       if (uuid == null || uuid.isEmpty) continue;
+      listed.add(uuid);
       final held = await shared.get(uuid);
+      if (purged.contains(uuid)) {
+        // Purged here, and LoFi not told yet: listed until it is.
+        if (held == null) {
+          await _tellPurged(uuid);
+          continue;
+        }
+        // Joined again since: the listing is of the new membership, which
+        // a late `purged` would end.
+        await _rememberPurged(uuid, purged: false);
+        _toldPurged.remove(uuid);
+      }
       // This account's own operation, shared from one of its devices: never
       // a membership, whatever a listing says.
       if (held?.role == 'owner') continue;
@@ -354,9 +417,15 @@ class SharedOperationSync {
           ownerCall: sharing is Map ? Value(_text(sharing['ownerCall'])) : const Value.absent(),
           learnedFrom: const Value('lofi'),
           unknownToLofiSinceMillis: const Value(null),
-          copy: Value(_copyState(entry['copy'], held?.copy)),
         ),
       );
+      // Read and written in one step: an answer to the offer made while the
+      // listing was on its way must not be written over.
+      await db.transaction(() async {
+        final stored = (await shared.get(uuid))?.copy;
+        final copy = _copyState(entry['copy'], stored);
+        if (copy != stored) await shared.patch(uuid, SharedOperationsCompanion(copy: Value(copy)));
+      });
       final member = entry['member'];
       if (member is Map) await shared.takeMembers(uuid, [member.cast<String, dynamic>()]);
       final channel = _text(operation['pushChannel']);
@@ -365,6 +434,9 @@ class SharedOperationSync {
       } else {
         _listedChannels.remove(uuid);
       }
+    }
+    for (final uuid in purged.difference(listed)) {
+      await _rememberPurged(uuid, purged: false);
     }
     _refreshDue = false;
     _lastRefresh = realNowUtc();
@@ -376,10 +448,11 @@ class SharedOperationSync {
   static String? _text(Object? value) => value is String ? value : null;
 
   /// LoFi's `copy` (§4.6) as `SharedOperations` keeps it. An offer the
-  /// operator declined on this device stays declined.
+  /// operator declined on this device stays declined, and one taken stays
+  /// taken against a listing LoFi made before it heard so.
   static String? _copyState(Object? copy, String? held) {
     if (copy is Map) return 'taken';
-    if (copy == 'eligible') return held == 'declined' ? 'declined' : 'eligible';
+    if (copy == 'eligible') return held == 'declined' || held == 'taken' ? held : 'eligible';
     return null;
   }
 
@@ -586,7 +659,11 @@ class SharedOperationSync {
     // A record carried after a 404 only rides along with a round that goes
     // anyway: LoFi answers a device with no live grant 404 for good, and a
     // round of its own would go every check period for nothing.
-    final pushes = pendingQsos.isNotEmpty || pendingMembers.isNotEmpty || (!carry && pendingOperations.isNotEmpty);
+    // Except for a membership that is over: its purge waits on LoFi placing
+    // the record (§6.7), and the one round that carries it is answered for
+    // good.
+    final ending = SharedOperationEnd.endingOf(row) != null;
+    final pushes = pendingQsos.isNotEmpty || pendingMembers.isNotEmpty || (pendingOperations.isNotEmpty && (!carry || ending));
     if (!pull && !pushes) return null;
 
     final sentCursor = cursors['qsoCursor'] as String?;
@@ -620,7 +697,9 @@ class SharedOperationSync {
     final response = await transport(Hooks.syncTransportSyncSharedOperation, {'uuid': uuid, 'payload': payload});
     if (pendingQsos.isNotEmpty || pendingOperations.isNotEmpty) _lastSent[uuid] = realNowUtc();
 
-    if (response['error'] != null) return _refused(row, response, sentQsos: pendingQsos, sentMembers: pendingMembers);
+    if (response['error'] != null) {
+      return _refused(row, response, sentQsos: pendingQsos, sentMembers: pendingMembers, carried: carry && pendingOperations.isNotEmpty);
+    }
     if (carry) {
       cursors = {...cursors}..remove(unknownToLofiKey);
       await _saveCursors(uuid, cursors);
@@ -751,6 +830,7 @@ class SharedOperationSync {
     Map<String, dynamic> response, {
     required List<Qso> sentQsos,
     required List<Map<String, dynamic>> sentMembers,
+    bool carried = false,
   }) async {
     final status = response['error_status'];
     final code = response['code'];
@@ -766,7 +846,19 @@ class SharedOperationSync {
         if (heldMembers.contains(m['deviceTag'])) m,
     ], sent: sentMembers);
     if (status == 410 && code == 'deleted') {
-      // Nothing else it carries is wanted any more (§4.4).
+      // Nothing else it carries is wanted any more (§4.4): a change to a
+      // contact LoFi held died with the log, and a contact it refuses as
+      // unreadable could never be stored anywhere, and goes with the purge
+      // (§6.7). Neither is carried again.
+      await qsos.markSynced([
+        for (final q in sentQsos)
+          if (q.data['syncedAtMillis'] != null) q,
+      ]);
+      final rejected = _rejected(response, 'qsos');
+      _unreadable.addAll([
+        for (final q in sentQsos)
+          if (rejected.contains(q.uuid) && q.data['syncedAtMillis'] == null) q.uuid,
+      ]);
       final cursors = _cursorsOf(row.uuid);
       if (cursors.containsKey(unknownToLofiKey)) await _saveCursors(row.uuid, {...cursors}..remove(unknownToLofiKey));
       // Its owner deleted it: the membership ends as for an ended sharing,
@@ -782,9 +874,20 @@ class SharedOperationSync {
         // what LoFi lacks. A listing that names it later brings it back.
         await shared.patch(row.uuid, const SharedOperationsCompanion(state: Value('ended'), copy: Value(null)));
       }
+      // A device with no live grant there is answered 404 for good, with
+      // what LoFi did with the round under `proposed` (§4.4): the record it
+      // carried is held there now, as the operation LoFi already had or as
+      // one proposed to its owner, and is not carried again. So is one
+      // carried for a membership that is over, whose rounds would otherwise
+      // go every check period for nothing.
+      final cursors = _cursorsOf(row.uuid);
+      if (carried && (response['proposed'] is Map || SharedOperationEnd.endingOf(row) != null)) {
+        await _saveCursors(row.uuid, {...cursors}..remove(unknownToLofiKey));
+        _pullDue[row.uuid] = realNowUtc().add(_checkPeriod);
+        return _checkPeriod;
+      }
       // The first 404 is answered at once, with the record LoFi needs to
       // place what the round carries.
-      final cursors = _cursorsOf(row.uuid);
       if (cursors[unknownToLofiKey] != true) {
         await _saveCursors(row.uuid, {...cursors, unknownToLofiKey: true});
         _pullDue[row.uuid] = realNowUtc();

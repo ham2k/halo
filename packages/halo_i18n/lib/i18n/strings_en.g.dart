@@ -3982,6 +3982,7 @@ class Translations$sharedOperations$en {
 	String get recoverLater => 'Not now';
 
 	late final Translations$sharedOperations$proposed$en proposed = Translations$sharedOperations$proposed$en.internal(_root);
+	late final Translations$sharedOperations$ended$en ended = Translations$sharedOperations$ended$en.internal(_root);
 
 	/// en: 'The device nearby with that join code didn't respond. Try again'
 	String get noAnswer => 'The device nearby with that join code didn\'t respond. Try again';
@@ -9852,6 +9853,42 @@ class Translations$sharedOperations$proposed$en {
 
 	/// en: 'Members kept contacts but not the operation itself. Try again once they have synced'
 	String get noRecord => 'Members kept contacts but not the operation itself. Try again once they have synced';
+}
+
+// Path: sharedOperations.ended
+class Translations$sharedOperations$ended$en {
+	Translations$sharedOperations$ended$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: '${title} has ended. Keep a copy in your logs?'
+	String offer({required Object title}) => '${title} has ended. Keep a copy in your logs?';
+
+	/// en: 'A shared operation has ended. Keep a copy in your logs?'
+	String get offerAny => 'A shared operation has ended. Keep a copy in your logs?';
+
+	/// en: 'Keep a copy'
+	String get keep => 'Keep a copy';
+
+	/// en: 'No thanks'
+	String get noThanks => 'No thanks';
+
+	/// en: 'Could not keep a copy of ${title}. Try again?'
+	String notKept({required Object title}) => 'Could not keep a copy of ${title}. Try again?';
+
+	/// en: 'a shared operation'
+	String get untitled => 'a shared operation';
+
+	/// en: 'Removed ${title} from this device: its sharing has ended'
+	String purgedEnded({required Object title}) => 'Removed ${title} from this device: its sharing has ended';
+
+	/// en: 'Removed ${title} from this device: you were removed from it'
+	String purgedRemoved({required Object title}) => 'Removed ${title} from this device: you were removed from it';
+
+	/// en: 'Removed ${title} from this device: you left it'
+	String purgedLeft({required Object title}) => 'Removed ${title} from this device: you left it';
 }
 
 // Path: sharedOperations.refused
@@ -17006,6 +17043,15 @@ extension on Translations {
 			'sharedOperations.proposed.gone' => 'Nothing waits for this operation any more',
 			'sharedOperations.proposed.notTaken' => 'Could not add this operation to your logs',
 			'sharedOperations.proposed.noRecord' => 'Members kept contacts but not the operation itself. Try again once they have synced',
+			'sharedOperations.ended.offer' => ({required Object title}) => '${title} has ended. Keep a copy in your logs?',
+			'sharedOperations.ended.offerAny' => 'A shared operation has ended. Keep a copy in your logs?',
+			'sharedOperations.ended.keep' => 'Keep a copy',
+			'sharedOperations.ended.noThanks' => 'No thanks',
+			'sharedOperations.ended.notKept' => ({required Object title}) => 'Could not keep a copy of ${title}. Try again?',
+			'sharedOperations.ended.untitled' => 'a shared operation',
+			'sharedOperations.ended.purgedEnded' => ({required Object title}) => 'Removed ${title} from this device: its sharing has ended',
+			'sharedOperations.ended.purgedRemoved' => ({required Object title}) => 'Removed ${title} from this device: you were removed from it',
+			'sharedOperations.ended.purgedLeft' => ({required Object title}) => 'Removed ${title} from this device: you left it',
 			'sharedOperations.noAnswer' => 'The device nearby with that join code didn\'t respond. Try again',
 			'sharedOperations.refused.title' => 'Change not saved',
 			'sharedOperations.refused.sharingEnded' => 'This shared operation has ended. You can still read it, but not change it',

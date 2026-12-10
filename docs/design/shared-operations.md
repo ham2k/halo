@@ -1144,7 +1144,9 @@ with the purge, reported to `ErrorReportingService`.
 The same follows leaving, and a peer-learned membership LoFi never
 confirmed (§6.3). A device that leaves writes its own row `left`, which
 goes to LoFi and to the peers it meets like any change. A removed device is
-offered no copy. The owner's devices purge nothing: when the sharing ends,
+offered no copy. A device whose request was still pending, or was
+declined, when the sharing ended never held the log: its row goes with
+nothing said. The owner's devices purge nothing: when the sharing ends,
 the operation goes back to being an ordinary one of theirs (§3).
 
 ### 6.8 Transport calls
@@ -1348,9 +1350,13 @@ once its contacts are safely on LoFi. Leaving writes the device's row `left`
 later with a current code.
 
 When a sharing ends and LoFi says this device is eligible for a copy
-(§4.6), the device asks once, the next time the operator is on Home or in
-another operation: "Keep a copy of <title> in your own log?" **Keep a copy**
-calls `copy`; **No thanks** lets the purge go ahead.
+(§4.6), the device asks once a launch, in a status-bar notice, until it is
+answered: "<title> has ended. Keep a copy in your logs?" **Keep a copy**
+calls `copy`; **No thanks** lets the purge go ahead. A copy LoFi refuses,
+or one that cannot be asked for, asks again in the same notice.
+
+Once the operation has left the device, a notice says so, and why: its
+sharing ended, the device was removed, or it left.
 
 ## 8. Accepted limits
 

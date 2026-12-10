@@ -62,6 +62,7 @@ import 'app_exit.dart';
 import 'halo_services.dart';
 import 'join_decision_notices.dart';
 import 'recovery_notices.dart';
+import 'shared_operation_ending_notices.dart';
 import 'join_request_notices.dart';
 import 'peer/peer_pairing_prompt.dart';
 import 'agent_link/agent_link_wiring.dart';
@@ -294,6 +295,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   listenForJoinDecisions(services);
   listenForRecoveryOffers(services);
   listenForProposedOperations(services);
+  listenForSharedOperationEndings(services);
   startAgentLinkWhenWanted(services);
   startExtensionDevLink(services);
   // Reads the flag rather than this branch: a null device key means storage

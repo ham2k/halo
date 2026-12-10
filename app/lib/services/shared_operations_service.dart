@@ -5,6 +5,7 @@
 // the calls a device makes to take part in one, and what it records about
 // each in `shared_operations`.
 
+import 'package:drift/drift.dart' show Value;
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart' show ham2kAppName;
@@ -79,6 +80,18 @@ extension SharedOperationsServices on HaLoServices {
       writer: {'dev': maker.deviceTag, 'level': row.role == 'owner' ? 'owner' : row.level ?? 'watch', 'acct': maker.accountTag},
     );
     sharedSync.notifyChanged();
+    return refused;
+  }
+
+  /// This device steps out of operation [uuid] (§6.7): its own row goes
+  /// `left`, and the operation leaves this device once LoFi holds what this
+  /// device owes it, with no copy offered. Returns the fields refused, as
+  /// [decideMember] does.
+  Future<Map<String, String>> leaveOperation(String uuid) async {
+    final deviceTag = db.recordMaker?.call()?.deviceTag;
+    if (deviceTag == null) return const {'status': 'not_allowed'};
+    final refused = await decideMember(uuid, deviceTag, {'status': 'left'});
+    if (refused.isEmpty) await sharedOperations.patch(uuid, const SharedOperationsCompanion(status: Value('left')));
     return refused;
   }
 

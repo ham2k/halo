@@ -14,6 +14,7 @@ const commandOutcomeShownFor = Duration(seconds: 10);
 mixin _OperationStack {
   StatusBarService get statusBar;
   CatService get cat;
+  SharedOperationSync get sharedSync;
   void updatePeerSharing();
 
   /// One open Operation View's command context, for the ⌘K dialog: the
@@ -120,5 +121,6 @@ mixin _OperationStack {
     _operationStack.remove(entry);
     cat.frontOperation = _operationStack.lastOrNull?.uuid;
     updatePeerSharing();
+    if (!_operationStack.any((open) => open.uuid == entry.uuid)) sharedSync.notifyClosed(entry.uuid);
   }
 }

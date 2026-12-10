@@ -51,6 +51,17 @@ mixin QsoSyncQueries {
     return (await query.get()).map(qsoFromRow).toList();
   }
 
+  /// The live contacts of operation [operationUuid] that LoFi has never
+  /// held: dirty here, and never served (shared-operations.md §6.4). What a
+  /// member's device must hand over before it purges the operation (§6.7).
+  Future<List<String>> neverHeldInOperation(String operationUuid) async {
+    const neverServed = CustomExpression<bool>("(CASE WHEN json_valid(qsos.data) THEN json_extract(qsos.data, '\$.syncedAtMillis') END) IS NULL");
+    final rows = await (db.select(
+      db.qsos,
+    )..where((q) => q.synced.equals(false) & q.deleted.equals(false) & q.operation.equals(operationUuid) & neverServed)).get();
+    return [for (final row in rows) row.uuid];
+  }
+
   /// Which of [uuids] LoFi is known to hold: a row it took from this device
   /// or served to it (`syncedAtMillis`, which only LoFi writes, survives
   /// later local edits). What a peer is told as `held` (shared-operations.md

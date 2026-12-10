@@ -1769,6 +1769,7 @@ class _Translations$sharedOperations$cw extends Translations$sharedOperations$en
 	@override String get recover => '·—· · —·—· ——— ···— · ·—·';
 	@override String get recoverLater => '—· ——— — / —· ——— ·——';
 	@override late final _Translations$sharedOperations$proposed$cw proposed = _Translations$sharedOperations$proposed$cw._(_root);
+	@override late final _Translations$sharedOperations$ended$cw ended = _Translations$sharedOperations$ended$cw._(_root);
 	@override String get noAnswer => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·';
 	@override late final _Translations$sharedOperations$refused$cw refused = _Translations$sharedOperations$refused$cw._(_root);
 }
@@ -4324,6 +4325,24 @@ class _Translations$sharedOperations$proposed$cw extends Translations$sharedOper
 	@override String get gone => '—· ——— — ···· ·· —· ——· / ·—— ·— ·· — ··· / ··—· ——— ·—· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·— —· —·—— / —— ——— ·—· ·';
 	@override String get notTaken => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·— —·· —·· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——· ···';
 	@override String get noRecord => '—— · —— —··· · ·—· ··· / —·— · ·——· — / —·—· ——— —· — ·— —·—· — ··· / —··· ··— — / —· ——— — / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ·· — ··· · ·—·· ··—· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ——— —· —·—· · / — ···· · —·—— / ···· ·— ···— · / ··· —·—— —· —·—· · —··';
+}
+
+// Path: sharedOperations.ended
+class _Translations$sharedOperations$ended$cw extends Translations$sharedOperations$ended$en {
+	_Translations$sharedOperations$ended$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String offer({required Object title}) => '${title} / ···· ·— ··· / · —· —·· · —·· ·—·—·— / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· ··· ··——··';
+	@override String get offerAny => '·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / · —· —·· · —·· ·—·—·— / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· ··· ··——··';
+	@override String get keep => '—·— · · ·——· / ·— / —·—· ——— ·——· —·——';
+	@override String get noThanks => '—· ——— / — ···· ·— —· —·— ···';
+	@override String notKept({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ··——··';
+	@override String get untitled => '·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·';
+	@override String purgedEnded({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / ·· — ··· / ··· ···· ·— ·—· ·· —· ——· / ···· ·— ··· / · —· —·· · —··';
+	@override String purgedRemoved({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / —·—— ——— ··— / ·—— · ·—· · / ·—· · —— ——— ···— · —·· / ··—· ·—· ——— —— / ·· —';
+	@override String purgedLeft({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / —·—— ——— ··— / ·—·· · ··—· — / ·· —';
 }
 
 // Path: sharedOperations.refused
@@ -9654,6 +9673,15 @@ extension on TranslationsCw {
 			'sharedOperations.proposed.gone' => '—· ——— — ···· ·· —· ——· / ·—— ·— ·· — ··· / ··—· ——— ·—· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·— —· —·—— / —— ——— ·—· ·',
 			'sharedOperations.proposed.notTaken' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·— —·· —·· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——· ···',
 			'sharedOperations.proposed.noRecord' => '—— · —— —··· · ·—· ··· / —·— · ·——· — / —·—· ——— —· — ·— —·—· — ··· / —··· ··— — / —· ——— — / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ·· — ··· · ·—·· ··—· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ——— —· —·—· · / — ···· · —·—— / ···· ·— ···— · / ··· —·—— —· —·—· · —··',
+			'sharedOperations.ended.offer' => ({required Object title}) => '${title} / ···· ·— ··· / · —· —·· · —·· ·—·—·— / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· ··· ··——··',
+			'sharedOperations.ended.offerAny' => '·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / · —· —·· · —·· ·—·—·— / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· ··· ··——··',
+			'sharedOperations.ended.keep' => '—·— · · ·——· / ·— / —·—· ——— ·——· —·——',
+			'sharedOperations.ended.noThanks' => '—· ——— / — ···· ·— —· —·— ···',
+			'sharedOperations.ended.notKept' => ({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ··——··',
+			'sharedOperations.ended.untitled' => '·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·',
+			'sharedOperations.ended.purgedEnded' => ({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / ·· — ··· / ··· ···· ·— ·—· ·· —· ——· / ···· ·— ··· / · —· —·· · —··',
+			'sharedOperations.ended.purgedRemoved' => ({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / —·—— ——— ··— / ·—— · ·—· · / ·—· · —— ——— ···— · —·· / ··—· ·—· ——— —— / ·· —',
+			'sharedOperations.ended.purgedLeft' => ({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / —·—— ——— ··— / ·—·· · ··—· — / ·· —',
 			'sharedOperations.noAnswer' => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·',
 			'sharedOperations.refused.title' => '—·—· ···· ·— —· ——· · / —· ——— — / ··· ·— ···— · —··',
 			'sharedOperations.refused.sharingEnded' => '— ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / · —· —·· · —·· ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ··· — ·· ·—·· ·—·· / ·—· · ·— —·· / ·· — ——··—— / —··· ··— — / —· ——— — / —·—· ···· ·— —· ——· · / ·· —',

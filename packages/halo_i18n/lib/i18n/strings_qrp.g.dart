@@ -1769,6 +1769,7 @@ class _Translations$sharedOperations$qrp extends Translations$sharedOperations$e
 	@override String get recover => 'recover';
 	@override String get recoverLater => 'not now';
 	@override late final _Translations$sharedOperations$proposed$qrp proposed = _Translations$sharedOperations$proposed$qrp._(_root);
+	@override late final _Translations$sharedOperations$ended$qrp ended = _Translations$sharedOperations$ended$qrp._(_root);
 	@override String get noAnswer => 'the device nearby with that join code didn\'t respond. try again';
 	@override late final _Translations$sharedOperations$refused$qrp refused = _Translations$sharedOperations$refused$qrp._(_root);
 }
@@ -4324,6 +4325,24 @@ class _Translations$sharedOperations$proposed$qrp extends Translations$sharedOpe
 	@override String get gone => 'nothing waits for this operation any more';
 	@override String get notTaken => 'could not add this operation to your logs';
 	@override String get noRecord => 'members kept contacts but not the operation itself. try again once they have synced';
+}
+
+// Path: sharedOperations.ended
+class _Translations$sharedOperations$ended$qrp extends Translations$sharedOperations$ended$en {
+	_Translations$sharedOperations$ended$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String offer({required Object title}) => '${title} has ended. keep a copy in your logs?';
+	@override String get offerAny => 'a shared operation has ended. keep a copy in your logs?';
+	@override String get keep => 'keep a copy';
+	@override String get noThanks => 'no thanks';
+	@override String notKept({required Object title}) => 'could not keep a copy of ${title}. try again?';
+	@override String get untitled => 'a shared operation';
+	@override String purgedEnded({required Object title}) => 'removed ${title} from this device: its sharing has ended';
+	@override String purgedRemoved({required Object title}) => 'removed ${title} from this device: you were removed from it';
+	@override String purgedLeft({required Object title}) => 'removed ${title} from this device: you left it';
 }
 
 // Path: sharedOperations.refused
@@ -9654,6 +9673,15 @@ extension on TranslationsQrp {
 			'sharedOperations.proposed.gone' => 'nothing waits for this operation any more',
 			'sharedOperations.proposed.notTaken' => 'could not add this operation to your logs',
 			'sharedOperations.proposed.noRecord' => 'members kept contacts but not the operation itself. try again once they have synced',
+			'sharedOperations.ended.offer' => ({required Object title}) => '${title} has ended. keep a copy in your logs?',
+			'sharedOperations.ended.offerAny' => 'a shared operation has ended. keep a copy in your logs?',
+			'sharedOperations.ended.keep' => 'keep a copy',
+			'sharedOperations.ended.noThanks' => 'no thanks',
+			'sharedOperations.ended.notKept' => ({required Object title}) => 'could not keep a copy of ${title}. try again?',
+			'sharedOperations.ended.untitled' => 'a shared operation',
+			'sharedOperations.ended.purgedEnded' => ({required Object title}) => 'removed ${title} from this device: its sharing has ended',
+			'sharedOperations.ended.purgedRemoved' => ({required Object title}) => 'removed ${title} from this device: you were removed from it',
+			'sharedOperations.ended.purgedLeft' => ({required Object title}) => 'removed ${title} from this device: you left it',
 			'sharedOperations.noAnswer' => 'the device nearby with that join code didn\'t respond. try again',
 			'sharedOperations.refused.title' => 'change not saved',
 			'sharedOperations.refused.sharingEnded' => 'this shared operation has ended. you can still read it, but not change it',

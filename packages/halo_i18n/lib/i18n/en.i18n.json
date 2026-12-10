@@ -4324,6 +4324,17 @@
       "notTaken": "Could not add this operation to your logs",
       "noRecord": "Members kept contacts but not the operation itself. Try again once they have synced"
     },
+    "ended": {
+      "offer": "${title} has ended. Keep a copy in your logs?",
+      "offerAny": "A shared operation has ended. Keep a copy in your logs?",
+      "keep": "Keep a copy",
+      "noThanks": "No thanks",
+      "notKept": "Could not keep a copy of ${title}. Try again?",
+      "untitled": "a shared operation",
+      "purgedEnded": "Removed ${title} from this device: its sharing has ended",
+      "purgedRemoved": "Removed ${title} from this device: you were removed from it",
+      "purgedLeft": "Removed ${title} from this device: you left it"
+    },
     "noAnswer": "The device nearby with that join code didn't respond. Try again",
     "refused": {
       "title": "Change not saved",

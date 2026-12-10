@@ -21,7 +21,22 @@ mixin _SharedSync {
     log: debugPrint,
     onError: ErrorReportingService.report,
     onChannels: _followSharedChannels,
+    // A closure: the getter builds a new list on each read.
+    isOpen: (uuid) => _services.openOperationUuids.contains(uuid),
+    endingsEnabled: () => _services.settings.experimentEnabled(kSharedOperationsExperiment),
+    onCopyOffer: _copyOffers.add,
+    onPurged: _purges.add,
   );
+
+  final _copyOffers = StreamController<SharedOperationEnding>.broadcast();
+  final _purges = StreamController<SharedOperationEnding>.broadcast();
+
+  /// Each ended operation whose copy this device may take, for its operator
+  /// to answer (§6.7), once per launch.
+  Stream<SharedOperationEnding> get sharedOperationCopyOffers => _copyOffers.stream;
+
+  /// Each shared operation this device has just purged (§6.7).
+  Stream<SharedOperationEnding> get sharedOperationPurges => _purges.stream;
 
   Map<String, String> _sharedChannels = const {};
   StreamSubscription<PushEvent>? _sharedPushEvents;
