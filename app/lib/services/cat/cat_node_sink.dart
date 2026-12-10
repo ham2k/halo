@@ -14,6 +14,7 @@ class _NodeSink
         TunerSink,
         TuneCarrierSink,
         PassbandSink,
+        CwBreakInSink,
         RadioAntennaSink,
         RotatorSink,
         GpsSink,
@@ -38,6 +39,7 @@ class _NodeSink
   final void Function(RadioMeter, num) onMeter;
   final void Function(int) onKeyerSpeed;
   final void Function(CwSendProgress?) onCwProgress;
+  final void Function() onCwBreakIn;
   final void Function(VoiceActivity?) onVoiceActivity;
   final void Function(List<VoiceMemory>) onVoiceMemories;
   final void Function(String?) onDiagnostic;
@@ -76,6 +78,7 @@ class _NodeSink
     required this.onMeter,
     required this.onKeyerSpeed,
     required this.onCwProgress,
+    required this.onCwBreakIn,
     required this.onVoiceActivity,
     required this.onVoiceMemories,
     required this.onDiagnostic,
@@ -140,6 +143,9 @@ class _NodeSink
 
   @override
   void reportCwProgress(CwSendProgress? progress) => onCwProgress(progress);
+
+  @override
+  void reportCwBreakIn() => onCwBreakIn();
 
   @override
   void reportVoiceActivity(VoiceActivity? activity) => onVoiceActivity(activity);

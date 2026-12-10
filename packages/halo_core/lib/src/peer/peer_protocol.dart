@@ -969,6 +969,17 @@ class PeerKeyStatusPayload {
   final PeerCwProgressPayload? cw;
   final PeerVoiceActivityPayload? voice;
 
+  /// Whether the radio is keyed, as its CAT last said — null for one that
+  /// cannot say. The radio keyed while a controller's repeat waits is the
+  /// operator at it, which ends that chain as it would at the radio.
+  final bool? transmitting;
+
+  /// The paddle at the radio cut off the last message, which ended
+  /// ([cw] null). Only ever set with [cw] null, and standing until the next
+  /// message starts. A peer that never sends it ends no chain this way: its
+  /// message's end starts the wait.
+  final bool cwBrokenIn;
+
   /// What the OFFERER calls its memories, and how long each one runs — the
   /// labels name that radio's actual audio and the durations were measured
   /// against it, so both belong to the device the memories are in rather
@@ -984,6 +995,8 @@ class PeerKeyStatusPayload {
     this.keyerSpeedMax,
     this.cw,
     this.voice,
+    this.transmitting,
+    this.cwBrokenIn = false,
     this.voiceLabels = const [],
     this.voiceDurationsMs = const [],
   });
@@ -995,6 +1008,8 @@ class PeerKeyStatusPayload {
     'wpmMax': ?keyerSpeedMax,
     'cw': ?cw?.toJson(),
     'voice': ?voice?.toJson(),
+    'tx': ?transmitting,
+    if (cwBrokenIn) 'brk': true,
     if (voiceLabels.isNotEmpty) 'labels': voiceLabels,
     if (voiceDurationsMs.isNotEmpty) 'durations': voiceDurationsMs,
   };
@@ -1019,6 +1034,11 @@ class PeerKeyStatusPayload {
       keyerSpeedMax: _speedRangeOrNull(min, max) == null ? null : max,
       cw: PeerCwProgressPayload.from(fields['cw']),
       voice: PeerVoiceActivityPayload.from(fields['voice']),
+      transmitting: switch (fields['tx']) {
+        final bool keyed => keyed,
+        _ => null,
+      },
+      cwBrokenIn: fields['brk'] == true,
       voiceLabels: labels is List ? [for (final entry in labels) entry is String ? entry : ''] : const [],
       voiceDurationsMs: durations is List ? [for (final entry in durations) entry is num ? entry.toInt() : 0] : const [],
     );

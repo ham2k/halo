@@ -771,8 +771,8 @@ void main() {
         final sink = _Sink();
         final session = KenwoodSession(sink, cwDialect: KenwoodCwDialect.kenwood);
         session.sendCw('cq test');
-        expect(sink.sentAscii.single, 'KY CQ TEST                 ;');
-        expect(sink.sent.single.length, 28, reason: 'the radio ignores any other length');
+        expect(sink.sentAscii, ['KS;', 'KY CQ TEST                 ;'], reason: 'the speed asked again as a message starts');
+        expect(sink.sent.last.length, 28, reason: 'the radio ignores any other length');
         session.stopCw();
         expect(sink.sentAscii.last, 'KY0;');
         session.setKeyerSpeed(70);
@@ -786,7 +786,7 @@ void main() {
         final sink = _Sink();
         final session = KenwoodSession(sink, cwDialect: KenwoodCwDialect.elecraft);
         session.sendCw('cq test');
-        expect(sink.sentAscii.single, 'KY CQ TEST;');
+        expect(sink.sentAscii, ['KS;', 'KY CQ TEST;']);
         session.stopCw();
         expect(sink.sentAscii.last, 'KY @;');
         session.setKeyerSpeed(5);
@@ -812,6 +812,15 @@ void main() {
       KenwoodSession(sink).handleData(Uint8List.fromList(ascii.encode('KS022;')));
       expect(speeds, isEmpty);
       KenwoodSession(sink, cwDialect: KenwoodCwDialect.kenwood).handleData(Uint8List.fromList(ascii.encode('KS022;')));
+      expect(speeds, [22]);
+    });
+
+    // A clone answering reads it cannot serve with zeros: paced at zero WPM,
+    // every chunk's duration and the break-in watch divide by it and throw.
+    test('a KS answer of zero is no speed', () {
+      final speeds = <int>[];
+      final session = KenwoodSession(_SpeedSink(speeds), cwDialect: KenwoodCwDialect.kenwood);
+      session.handleData(Uint8List.fromList(ascii.encode('KS022;KS000;')));
       expect(speeds, [22]);
     });
 

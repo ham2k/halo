@@ -1253,6 +1253,7 @@ class CatKeying {
   void noteCwProgress(String uuid, CwSendProgress? progress) {
     if (uuid != _cwKeyerUuid || !_keysOwnMessage) return;
     if (progress == null) _forgetSending(uuid);
+    if (progress != null) _cwBrokenIn = false;
     _cwFromPeer = false;
     cwProgress.value = progress;
     // Nothing left keying is where a CW repeat's wait begins.
@@ -1260,20 +1261,39 @@ class CatKeying {
     onKeyingChanged();
   }
 
-  /// The far side's account of what the picked radio is keying, for the
-  /// halves this operator is watching — the strip is the peer's only while
-  /// the peer is what keys, and an operator who picked a local keyer for that
-  /// radio watches THAT keyer's message go out.
-  void notePeerStatus(PeerKeyStatusPayload status) {
-    peer.status = status;
-    if (keysOverPeer) {
-      _writePeerProgress(peer.progress);
-      if (status.cw == null && chain.memory == null) chain.startWait();
-    }
-    if (playsVoiceOverPeer) {
-      _writePeerActivity(peer.activity);
-      if (status.voice == null && chain.memory != null) chain.startWait();
-    }
+  /// The paddle cut off a message a keyer was sending. Reported ahead of the
+  /// message's end ([noteCwProgress] with null), so what [_operatorTookOver]
+  /// ends is gone before that end would start a wait or feed keyboard mode
+  /// its next piece (stopCwOnBreakIn).
+  void noteCwBreakIn(String uuid) {
+    if (uuid != _cwKeyerUuid || !_keysOwnMessage) return;
+    _cwBrokenIn = true;
+    _operatorTookOver();
+  }
+
+  /// Whether the paddle cut off the last message this keyer sent — what a
+  /// peer following the radio is told with that message's end.
+  bool _cwBrokenIn = false;
+
+  /// The operator took the radio over a CW message: what Escape stops goes,
+  /// short of the session itself, which already stopped — the chain, the CW
+  /// sends waiting for the other radio, and keyboard mode's held words, which
+  /// [cwStops] tells from the key falling free for the next piece.
+  void _operatorTookOver() {
+    cwStops.value++;
+    _dropWaiting((send) => send.text != null);
+    if (chain.memory == null) chain.cancel();
+  }
+
+  /// [uuid] reported its TX state: this keyer's own radio is what a repeat's
+  /// wait listens to (KeyerRepeat.noteRadioTransmitting). Not a radio that
+  /// shares its transmitter with another node — a K4's other receiver keyed
+  /// by the other keyer reports this one keyed too, and that is SO2R's
+  /// turn-taking, not the operator taking over.
+  void noteRadioTransmitting(String uuid, bool transmitting) {
+    if (uuid != station.localKeyingRadio) return;
+    if (station.nodes.any((node) => node.uuid != uuid && _sameTransmitter(node.uuid, uuid))) return;
+    chain.noteRadioTransmitting(transmitting);
   }
 
   /// What this station's own key is doing, for a peer's status — never the

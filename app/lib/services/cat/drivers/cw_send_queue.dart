@@ -12,13 +12,30 @@
 // this does, for both drivers, from the PARIS timing every keyer uses.
 //
 // Pure in its arithmetic: the split and the duration are plain functions a
-// test can pin, and the queue itself only owns the one Timer between
-// chunks.
+// test can pin, and the queue itself owns only its timers — the one between
+// chunks, and the one that watches for a paddle break-in.
 
 import 'dart:async';
 
 /// The speed pacing assumes until the radio has said what its keyer runs at.
 const defaultCwSpeedWpm = 20;
+
+/// How long a radio that keyed this queue's message may sit unkeyed, on top
+/// of two word gaps at its speed, before [CwSendQueue.radioTransmitting]
+/// takes it as the operator's paddle having cut the message off. Long enough
+/// that the gap between two chunks, a slow word space or a pause in the
+/// paddle is not a break-in; short against the 24-character chunk (about
+/// 12 s at 20 WPM) the radio would otherwise start on its own afterwards.
+const cwBreakInGrace = Duration(seconds: 2);
+
+/// How many unkeyed reports in a row a break-in also needs, beyond
+/// [cwBreakInGrace]. Some radios drop their transmit flag between elements
+/// under full break-in, and a status read only now and then can land in a
+/// few of those gaps running; one in a key-down is not a break-in. It never
+/// makes the watch sooner, but a poll too slow to make the count before the
+/// chunk's own timer runs out misses the break-in. A source that reports
+/// every change needs no count ([CwSendQueue.reportsEveryChange]).
+const cwBreakInReports = 8;
 
 /// What both keyers accept, in the elements a duration is computed from.
 /// Not the whole Morse alphabet: a character missing here is DROPPED before
@@ -260,6 +277,23 @@ class CwSendQueue {
   /// cleared or drained.
   final void Function(CwSendProgress? progress)? onProgress;
 
+  /// The radio stopped keying partway through, with more of the queue still
+  /// to write — see [radioTransmitting]. The owner stops the radio's keyer
+  /// and clears the queue, as [CwKeyerSession.stopCw] does.
+  final void Function()? onBrokenIn;
+
+  /// Whether [radioTransmitting] hears every change of the flag as it
+  /// happens, not a poll of it. Then one unkeyed report the radio never
+  /// takes back is the whole spell, and [cwBreakInReports] does not apply.
+  final bool reportsEveryChange;
+
+  /// Told as a message starts on a silent queue, before its first chunk
+  /// goes out — for a session to ask the keyer's speed again, since a radio
+  /// never volunteers a turn of its knob. The answer lands while that chunk
+  /// keys, and a chunk paced at a speed it corrects is not judged for a
+  /// break-in: at a faster knob the radio finishes seconds early.
+  final void Function()? onStart;
+
   int _nextId = 1;
 
   final _pending = <_Message>[];
@@ -270,7 +304,30 @@ class CwSendQueue {
   int _currentChunkIndex = 0;
   Timer? _timer;
 
-  CwSendQueue({required this.maxChunkLength, required this.send, required this.speedWpm, this.onProgress});
+  /// Whether the radio has said it is keyed since the queue last fell
+  /// silent. Until it has, an unkeyed radio proves nothing: break-in may be
+  /// off, keying only the sidetone, or the radio may not say at all.
+  bool _radioKeyed = false;
+
+  /// The unkeyed spell the radio is in: how many reports, whether it has
+  /// lasted [cwBreakInGrace] plus two word gaps, and the timer until then.
+  int _unkeyedReports = 0;
+  bool _unkeyedLong = false;
+  Timer? _breakInTimer;
+
+  /// The speed the chunk now keying was paced at, as the radio stated it —
+  /// null when it had not.
+  int? _chunkWpm;
+
+  CwSendQueue({
+    required this.maxChunkLength,
+    required this.send,
+    required this.speedWpm,
+    this.onProgress,
+    this.onBrokenIn,
+    this.reportsEveryChange = false,
+    this.onStart,
+  });
 
   /// A chunk is estimated to still be keying, whether or not more wait
   /// behind it.
@@ -291,6 +348,7 @@ class CwSendQueue {
     final id = _nextId++;
     _pending.add(_Message(id, sanitized, chunks));
     if (_timer == null) {
+      onStart?.call();
       _sendNext();
     } else {
       // Already keying: the new message shows up behind the current one
@@ -325,6 +383,7 @@ class CwSendQueue {
       if (_pending.isEmpty) {
         _current = null;
         _timer = null;
+        _forgetRadioKeying();
         onProgress?.call(null);
         return;
       }
@@ -340,7 +399,11 @@ class CwSendQueue {
     }
     final chunk = current.chunks[_currentChunkIndex++];
     send(chunk);
-    _timer = Timer(cwDuration(chunk, speedWpm() ?? defaultCwSpeedWpm), _sendNext);
+    _chunkWpm = speedWpm();
+    // A spell judged across a chunk boundary would charge the gap the
+    // queue itself leaves before a chunk to the next one.
+    _endUnkeyedSpell();
+    _timer = Timer(cwDuration(chunk, _chunkWpm ?? defaultCwSpeedWpm), _sendNext);
   }
 
   /// Drops the waiting message with [id] (from [CwSendProgress.pendingIds])
@@ -374,6 +437,60 @@ class CwSendQueue {
     _currentChunkIndex = 0;
     _timer?.cancel();
     _timer = null;
+    _forgetRadioKeying();
     if (wasSending) onProgress?.call(null);
+  }
+
+  /// The radio said it is keyed, or that it is not — how a CAT keyer, which
+  /// reports nothing about its buffer, shows the operator's paddle cutting a
+  /// message off. The paddle empties the radio's buffer, but the chunks this
+  /// queue has not written yet would still go out on its timer, a chunk's
+  /// length later, with the progress line running on through the silence.
+  ///
+  /// So once the radio has keyed this queue's message, an unkeyed spell of
+  /// [cwBreakInGrace] plus two word gaps and [cwBreakInReports] reports,
+  /// within one chunk, while more is still to be written, is a break-in,
+  /// and [onBrokenIn] is told. Only then: with nothing left to write, what
+  /// the paddle cut short is already gone from the radio, and a pacing
+  /// estimate that runs past the radio's real end must not read as one. Not
+  /// judged at a speed the radio has not stated, nor at one other than the
+  /// chunk was paced at: either way the radio can finish a chunk seconds
+  /// before its timer, and stand unkeyed waiting for the next.
+  void radioTransmitting(bool transmitting) {
+    if (transmitting) {
+      _endUnkeyedSpell();
+      if (_timer != null) _radioKeyed = true;
+      return;
+    }
+    final wpm = _chunkWpm;
+    if (!_radioKeyed || wpm == null || wpm <= 0) return;
+    _unkeyedReports++;
+    if (!_unkeyedLong && _breakInTimer == null) {
+      _breakInTimer = Timer(cwBreakInGrace + Duration(milliseconds: (14 * 1200 / wpm).round()), () {
+        _breakInTimer = null;
+        _unkeyedLong = true;
+        _judgeBreakIn();
+      });
+    }
+    _judgeBreakIn();
+  }
+
+  void _judgeBreakIn() {
+    if (!_unkeyedLong || !reportsEveryChange && _unkeyedReports < cwBreakInReports || speedWpm() != _chunkWpm) return;
+    final current = _current;
+    final moreToWrite = current != null && (_currentChunkIndex < current.chunks.length || _pending.isNotEmpty);
+    if (_timer != null && moreToWrite) onBrokenIn?.call();
+  }
+
+  void _endUnkeyedSpell() {
+    _unkeyedReports = 0;
+    _unkeyedLong = false;
+    _breakInTimer?.cancel();
+    _breakInTimer = null;
+  }
+
+  void _forgetRadioKeying() {
+    _radioKeyed = false;
+    _endUnkeyedSpell();
   }
 }

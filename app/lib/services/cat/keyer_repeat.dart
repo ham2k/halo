@@ -50,6 +50,14 @@ const keyerRepeatCwToleranceHz = 50;
 /// hundred hertz is still the same CQ to anyone listening.
 const keyerRepeatVoiceToleranceHz = 300;
 
+/// How long the radio must stand unkeyed before keying again is taken for
+/// the operator rather than the message just sent. Longer than any gap inside
+/// a message — a word space at 5 WPM is 1.7 s — so a radio still finishing a
+/// CQ the pacing estimate ended early, unkeying between words or characters
+/// as break-in does, never reads as one: with no stated speed or a speed
+/// turned down mid-message, that tail can run seconds into the wait.
+const keyerRepeatQuiet = Duration(seconds: 2);
+
 class KeyerRepeat {
   /// The VFO now, or null when there is none to read.
   final Vfo? Function()? vfo;
@@ -78,6 +86,11 @@ class KeyerRepeat {
 
   Timer? _timer;
 
+  /// Whether the radio has stood unkeyed for [keyerRepeatQuiet], and the
+  /// timer running until it has — see [noteRadioTransmitting].
+  bool _quiet = false;
+  Timer? _quieting;
+
   /// Whether message 1 has been handed to [_send] and is on its way to the
   /// radio — rendering, or held for the other radio — until it arms again.
   bool _sending = false;
@@ -103,12 +116,10 @@ class KeyerRepeat {
   int? get deadlineMillis => _until;
 
   /// Every stop is one the operator makes — an entered call, Escape, a tap,
-  /// the setting, or the VFO moving ([noteVfo]), whether in the app or
-  /// on the radio's own knob. The radio keying on its own (a mic or a paddle
-  /// during the wait) does NOT stop the chain, because nothing reports
-  /// transmit state upward: no driver has a TX read wired to a sink, so there
-  /// is no signal to listen to. Adding one is a driver capability, not a
-  /// check here.
+  /// the setting, the VFO moving ([noteVfo]) whether in the app or on the
+  /// radio's own knob, the paddle cutting message 1 off (a break-in, which
+  /// the keyer cancels on), or the radio keying during the wait
+  /// ([noteRadioTransmitting]).
 
   /// Arms message 1 to go again [delay] after the one now keying finishes.
   /// Re-arming inside a chain keeps the deadline the chain started with, so
@@ -205,8 +216,34 @@ class KeyerRepeat {
     if (((to - from) * 1000).abs().round() > tolerance) cancel();
   }
 
+  /// This keyer's radio reported itself keyed, or not. Keyed in a wait after
+  /// standing unkeyed for [keyerRepeatQuiet] is the operator — a paddle, a
+  /// mic, the PTT key — answering someone, since the app keys nothing in a
+  /// wait, and message 1 going out over them is what the chain must never
+  /// do. Outside a wait it is the app's own message, and ends nothing.
+  ///
+  /// The radio's state, not the chain's: it carries across waits and
+  /// chains, so a radio quiet since before the wait began counts as quiet.
+  void noteRadioTransmitting(bool transmitting) {
+    if (!transmitting) {
+      if (!_quiet) {
+        _quieting ??= Timer(keyerRepeatQuiet, () {
+          _quieting = null;
+          _quiet = true;
+        });
+      }
+      return;
+    }
+    final wasQuiet = _quiet;
+    _quiet = false;
+    _quieting?.cancel();
+    _quieting = null;
+    if (wasQuiet && _timer != null && wait.value != null) cancel();
+  }
+
   void dispose() {
     _timer?.cancel();
+    _quieting?.cancel();
     wait.dispose();
     active.dispose();
   }

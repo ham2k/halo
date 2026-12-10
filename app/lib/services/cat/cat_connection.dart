@@ -287,7 +287,11 @@ extension _Connection on CatService {
         }
         _setState(uuid, state.copyWith(telemetry: state.telemetry.withTransmitting(transmitting)));
         _ptt.onTransmitting(runtime.session, transmitting);
-        _keyerForNode(uuid).noteTransmitting(uuid, transmitting);
+        _keyerForNode(uuid)
+          ..noteTransmitting(uuid, transmitting)
+          ..noteRadioTransmitting(uuid, transmitting);
+        // An offered radio's status carries its TX state to the peer.
+        _keying.onKeyingChanged();
         _meterReadings.notify();
       },
       onMeter: (meter, value) {
@@ -326,6 +330,12 @@ extension _Connection on CatService {
         // looking at the strip.
         for (final keyer in _keyers.values) {
           keyer.noteCwProgress(uuid, progress);
+        }
+      },
+      onCwBreakIn: () {
+        if (runtime.connection != connection) return;
+        for (final keyer in _keyers.values) {
+          keyer.noteCwBreakIn(uuid);
         }
       },
       onKeyerSpeed: (wpm) {

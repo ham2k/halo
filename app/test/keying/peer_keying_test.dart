@@ -16,11 +16,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/drivers/placeholder_radio_driver.dart';
+import 'package:ham2k_logger/services/cat/keyer_repeat.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import 'package:ham2k_logger/services/peer/peer_station_radios.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 
+import '../support/fake_clock.dart';
 import '../support/halo_test_support.dart';
 
 void main() {
@@ -200,6 +203,83 @@ void main() {
 
       expect(cat.keyerRepeat.value?.delay, const Duration(seconds: 3));
     });
+
+    // The offerer sends a status for every TX and RX of its radio. One that
+    // lands between the arm here and the far side's first progress report
+    // says nothing ended; a wait started on it sends the CQ a second time.
+    test('the radio over there keying or unkeying before the message starts starts no wait', () async {
+      await followPeerRadio();
+      cat.notePeerKeyStatus(pick.deviceId, const PeerKeyStatusPayload(radioId: 'rig-1', transmitting: false));
+      cat.armKeyerRepeat(delay: const Duration(seconds: 3), text: 'CQ', send: () {});
+
+      cat.notePeerKeyStatus(pick.deviceId, const PeerKeyStatusPayload(radioId: 'rig-1', transmitting: true));
+      expect(cat.keyerRepeat.value, isNull);
+
+      cat.notePeerKeyStatus(
+        pick.deviceId,
+        const PeerKeyStatusPayload(
+          radioId: 'rig-1',
+          transmitting: true,
+          cw: PeerCwProgressPayload(id: 1, text: 'CQ'),
+        ),
+      );
+      cat.notePeerKeyStatus(pick.deviceId, const PeerKeyStatusPayload(radioId: 'rig-1', transmitting: false));
+      expect(cat.keyerRepeat.value?.delay, const Duration(seconds: 3), reason: 'the end of a message still starts it, flag and all');
+      cat.cancelKeyerRepeat();
+    });
+
+    test('the paddle over there cutting message 1 off ends the chain here', () async {
+      await followPeerRadio();
+      cat.notePeerKeyStatus(
+        pick.deviceId,
+        const PeerKeyStatusPayload(
+          radioId: 'rig-1',
+          cw: PeerCwProgressPayload(id: 1, text: 'CQ'),
+        ),
+      );
+      cat.armKeyerRepeat(delay: const Duration(seconds: 3), text: 'CQ', send: () {});
+
+      cat.notePeerKeyStatus(pick.deviceId, const PeerKeyStatusPayload(radioId: 'rig-1', cwBrokenIn: true));
+
+      expect(cat.keyerRepeating, isFalse, reason: 'the operator over there took the radio');
+    });
+
+    // The flag stands on the far side until its next message starts, so a
+    // status restating it — a keyed report, a reconnect — arrives after the
+    // operator here may have armed a fresh CQ, which it must not end.
+    test('a break-in restated after the message ended ends nothing', () async {
+      await followPeerRadio();
+      cat.notePeerKeyStatus(pick.deviceId, const PeerKeyStatusPayload(radioId: 'rig-1', cwBrokenIn: true));
+      cat.armKeyerRepeat(delay: const Duration(seconds: 3), text: 'CQ', send: () {});
+
+      cat.notePeerKeyStatus(pick.deviceId, const PeerKeyStatusPayload(radioId: 'rig-1', transmitting: false, cwBrokenIn: true));
+
+      expect(cat.keyerRepeating, isTrue);
+      cat.cancelKeyerRepeat();
+    });
+
+    test(
+      'the radio over there keyed during the wait ends the chain here',
+      () => runOnFakeClock((_) async {
+        await followPeerRadio();
+        cat.notePeerKeyStatus(
+          pick.deviceId,
+          const PeerKeyStatusPayload(
+            radioId: 'rig-1',
+            transmitting: true,
+            cw: PeerCwProgressPayload(id: 1, text: 'CQ'),
+          ),
+        );
+        cat.armKeyerRepeat(delay: const Duration(seconds: 5), text: 'CQ', send: () {});
+        cat.notePeerKeyStatus(pick.deviceId, const PeerKeyStatusPayload(radioId: 'rig-1', transmitting: false));
+        expect(cat.keyerRepeat.value, isNotNull);
+
+        await Future<void>.delayed(keyerRepeatQuiet);
+        cat.notePeerKeyStatus(pick.deviceId, const PeerKeyStatusPayload(radioId: 'rig-1', transmitting: true));
+
+        expect(cat.keyerRepeating, isFalse);
+      }),
+    );
 
     test('a CQ the link never took marks nothing', () async {
       // A lost request leaves nothing on the air to end the mark, so the next
@@ -623,6 +703,16 @@ void main() {
       final status = cat.keyStatusForOfferedRadio(node.uuid);
       expect(status?.cw?.text, 'CQ');
       expect(status?.cw?.characterEndsMs, isNotEmpty, reason: 'the far strip paces on this station\'s own timing');
+    });
+
+    test('a controller reads whether the radio is keyed, as its CAT says', () async {
+      final node = await connectPlaceholder();
+      final radio = cat.connectedSession(node.uuid)! as PlaceholderRadioSession;
+
+      radio.setPtt(true);
+      expect(cat.keyStatusForOfferedRadio(node.uuid)?.transmitting, isTrue);
+      radio.setPtt(false);
+      expect(cat.keyStatusForOfferedRadio(node.uuid)?.transmitting, isFalse);
     });
 
     test('a request for a radio it does not offer keys nothing', () async {

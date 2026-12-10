@@ -27,11 +27,44 @@ extension PeerKeyBridge on CatKeying {
       keyerSpeedMax: range?.max,
       cw: cwProgressToWire(localCwProgress),
       voice: voiceActivityToWire(voiceActivityFor(radioId)),
+      transmitting: station.stateFor(radioId).telemetry.transmitting,
+      cwBrokenIn: localCwProgress == null && _cwBrokenIn,
       // Only as many as that radio has: a label for a ninth memory is a
       // label for a button nobody will be shown.
       voiceLabels: [for (var n = 1; n <= memories; n++) _shownVoiceLabel(radioId, n)],
       voiceDurationsMs: [for (var n = 1; n <= memories; n++) _localVoiceDuration(radioId, n)],
     );
+  }
+
+  /// The far side's account of what the picked radio is keying, for the
+  /// halves this operator is watching — the strip is the peer's only while
+  /// the peer is what keys, and an operator who picked a local keyer for that
+  /// radio watches THAT keyer's message go out.
+  void notePeerStatus(PeerKeyStatusPayload status) {
+    final previous = peer.status;
+    final wasKeying = previous?.cw != null;
+    // A status the far radio's own TX or RX sent ends no message that was
+    // not going: the wait would start under a request still in flight, and
+    // its end send that message again behind itself.
+    final txFlip = previous != null && status.transmitting != previous.transmitting;
+    peer.status = status;
+    // The far radio keyed in a wait is its operator, as a local radio's is.
+    if ((keysOverPeer || playsVoiceOverPeer) && status.transmitting != null) chain.noteRadioTransmitting(status.transmitting!);
+    if (keysOverPeer) {
+      _writePeerProgress(peer.progress);
+      // The break-in flag stands until the far side's next message starts,
+      // so it is read only on the status that ENDS one: a later restatement
+      // must not end a chain the operator has armed since.
+      if (status.cw == null && wasKeying && status.cwBrokenIn) {
+        _operatorTookOver();
+      } else if (status.cw == null && chain.memory == null && (wasKeying || !txFlip)) {
+        chain.startWait();
+      }
+    }
+    if (playsVoiceOverPeer) {
+      _writePeerActivity(peer.activity);
+      if (status.voice == null && chain.memory != null && (previous?.voice != null || !txFlip)) chain.startWait();
+    }
   }
 
   /// Keys, stops, or sets a speed here for a peer — through the same funnels

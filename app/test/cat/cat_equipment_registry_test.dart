@@ -894,7 +894,7 @@ void main() {
     // dropdown, which is why it lives in defaultConfig and not overrides.
   });
 
-  group('the RGO ONE, written from its CAT manual', () {
+  group('the RGO ONE', () {
     // Same fallback, same cost as the Elecraft entries above: this rides the
     // Kenwood driver and would file itself as a Kenwood without the brand.
     test('states its own brand rather than its protocol family', () {

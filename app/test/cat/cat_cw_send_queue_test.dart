@@ -257,4 +257,202 @@ void main() {
       });
     });
   });
+
+  group('CwSendQueue paddle break-in', () {
+    // Two chunks of 24: the first about 12 s at 20 WPM. Without the watch,
+    // a paddle cutting the first off leaves the radio silent until the
+    // second goes out on the queue's timer — the rest of the CQ, keyed over
+    // the operator who took the radio.
+    const cq = 'CQ CQ CQ DE N0DEV N0DEV N0DEV N0DEV K';
+    // Two word gaps at 20 WPM, on top of the grace.
+    final judged = cwBreakInGrace + const Duration(milliseconds: 840);
+
+    ({List<String> sent, CwSendQueue queue, List<int> brokenIn}) harness({int? Function()? speed, bool reportsEveryChange = false, void Function()? onStart}) {
+      final sent = <String>[];
+      final brokenIn = <int>[];
+      late final CwSendQueue queue;
+      queue = CwSendQueue(
+        maxChunkLength: 24,
+        send: sent.add,
+        speedWpm: speed ?? () => 20,
+        onBrokenIn: () {
+          brokenIn.add(1);
+          queue.clear();
+        },
+        reportsEveryChange: reportsEveryChange,
+        onStart: onStart,
+      );
+      return (sent: sent, queue: queue, brokenIn: brokenIn);
+    }
+
+    // The radio answering a status poll every [every], unkeyed, for [length].
+    void unkeyedFor(FakeAsync async, CwSendQueue queue, Duration length, {Duration every = const Duration(milliseconds: 200)}) {
+      for (var at = Duration.zero; at <= length; at += every) {
+        queue.radioTransmitting(false);
+        async.elapse(every);
+      }
+    }
+
+    test('a radio that keyed and then fell silent mid-message stops the rest going out', () {
+      fakeAsync((async) {
+        final h = harness();
+        h.queue.enqueue(cq);
+        h.queue.radioTransmitting(true);
+        async.elapse(const Duration(seconds: 2));
+        unkeyedFor(async, h.queue, judged);
+
+        expect(h.brokenIn, hasLength(1));
+        expect(h.queue.sending, isFalse, reason: 'the progress line stops with the radio');
+        async.elapse(const Duration(seconds: 30));
+        expect(h.sent, hasLength(1));
+      });
+    });
+
+    test('unkeyed spells shorter than the grace — word gaps, chunk handoffs — are not a break-in', () {
+      fakeAsync((async) {
+        final h = harness();
+        h.queue.enqueue(cq);
+        for (var i = 0; i < 20; i++) {
+          h.queue.radioTransmitting(true);
+          async.elapse(const Duration(milliseconds: 200));
+          unkeyedFor(async, h.queue, judged - const Duration(milliseconds: 400));
+        }
+        async.flushTimers();
+
+        expect(h.brokenIn, isEmpty);
+        expect(h.sent, hasLength(2));
+      });
+    });
+
+    // Full break-in drops some radios' transmit flag between elements, and a
+    // slow status poll can land in a few of those gaps running.
+    test('a few unkeyed reports, however far apart, are not a break-in', () {
+      fakeAsync((async) {
+        final h = harness();
+        h.queue.enqueue(cq);
+        h.queue.radioTransmitting(true);
+        async.elapse(const Duration(seconds: 1));
+        unkeyedFor(async, h.queue, const Duration(seconds: 3), every: const Duration(seconds: 1));
+        expect(h.brokenIn, isEmpty, reason: 'four reports span the time, but four gaps are a key-down\'s worth');
+
+        unkeyedFor(async, h.queue, const Duration(seconds: 3), every: const Duration(seconds: 1));
+        expect(h.brokenIn, hasLength(1), reason: 'eight in a row, still inside the chunk');
+      });
+    });
+
+    // A remote K4 is told each TX and RX once, as it happens, and polls
+    // nothing: held to a count of reports, its paddle would never be seen.
+    test('a source that reports every change needs only the one unkeyed report', () {
+      fakeAsync((async) {
+        final h = harness(reportsEveryChange: true);
+        h.queue.enqueue(cq);
+        h.queue.radioTransmitting(true);
+        async.elapse(const Duration(seconds: 2));
+        h.queue.radioTransmitting(false);
+        async.elapse(judged + const Duration(milliseconds: 100));
+
+        expect(h.brokenIn, hasLength(1));
+        expect(h.sent, hasLength(1));
+      });
+    });
+
+    test('a source that reports every change keying again in the grace is no break-in', () {
+      fakeAsync((async) {
+        final h = harness(reportsEveryChange: true);
+        h.queue.enqueue(cq);
+        h.queue.radioTransmitting(true);
+        async.elapse(const Duration(seconds: 2));
+        h.queue.radioTransmitting(false);
+        async.elapse(judged - const Duration(milliseconds: 500));
+        h.queue.radioTransmitting(true);
+        async.flushTimers();
+
+        expect(h.brokenIn, isEmpty);
+        expect(h.sent, hasLength(2));
+      });
+    });
+
+    // The speed is read at connect, and a knob turned since then is news only
+    // when asked for: the session asks as each message starts, and the
+    // answer is what keeps the watch off a chunk paced at the old speed.
+    test('a message starting on a silent queue asks for the speed, one queued behind it does not', () {
+      fakeAsync((async) {
+        var asked = 0;
+        final h = harness(onStart: () => asked++);
+        h.queue.enqueue(cq);
+        h.queue.enqueue('TU');
+        expect(asked, 1);
+
+        async.flushTimers();
+        h.queue.enqueue('CQ');
+        expect(asked, 2);
+      });
+    });
+
+    // Turned up mid-chunk, the radio finishes the chunk seconds before the
+    // timer set at the old speed, and stands unkeyed waiting for the next.
+    test('a speed changed since the chunk was paced is not judged', () {
+      fakeAsync((async) {
+        var wpm = 20;
+        final h = harness(speed: () => wpm);
+        h.queue.enqueue(cq);
+        h.queue.radioTransmitting(true);
+        async.elapse(const Duration(seconds: 1));
+        wpm = 28;
+        async.elapse(const Duration(seconds: 6));
+        unkeyedFor(async, h.queue, const Duration(seconds: 4));
+        async.flushTimers();
+
+        expect(h.brokenIn, isEmpty);
+        expect(h.sent, hasLength(2), reason: 'the rest of the CQ goes out when its timer says');
+      });
+    });
+
+    // Break-in off keys only the sidetone, and some radios never say: a
+    // radio that never reported keying this message proves nothing by
+    // standing unkeyed.
+    test('a radio never seen keyed is never judged broken in', () {
+      fakeAsync((async) {
+        final h = harness();
+        h.queue.enqueue(cq);
+        unkeyedFor(async, h.queue, const Duration(seconds: 5));
+        async.flushTimers();
+
+        expect(h.brokenIn, isEmpty);
+        expect(h.sent, hasLength(2));
+      });
+    });
+
+    // With nothing left to write the radio's own stop is the whole story,
+    // and a pacing estimate running past the radio's real end must not be
+    // taken for a paddle — the listener's stop would also end a repeat.
+    test('the last chunk ending early is not a break-in', () {
+      fakeAsync((async) {
+        final h = harness();
+        h.queue.enqueue('CQ DE N0DEV K');
+        h.queue.radioTransmitting(true);
+        async.elapse(const Duration(milliseconds: 500));
+        unkeyedFor(async, h.queue, const Duration(seconds: 5));
+        async.flushTimers();
+
+        expect(h.brokenIn, isEmpty);
+      });
+    });
+
+    // At the default speed, a radio set faster finishes each chunk early
+    // and idles until the next — seconds, on a long chunk.
+    test('is not judged while the radio has not stated its speed', () {
+      fakeAsync((async) {
+        final h = harness(speed: () => null);
+        h.queue.enqueue(cq);
+        h.queue.radioTransmitting(true);
+        async.elapse(const Duration(seconds: 2));
+        unkeyedFor(async, h.queue, const Duration(seconds: 5));
+        async.flushTimers();
+
+        expect(h.brokenIn, isEmpty);
+        expect(h.sent, hasLength(2));
+      });
+    });
+  });
 }

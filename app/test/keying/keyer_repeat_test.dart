@@ -16,7 +16,10 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/driver.dart';
+import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/keyer_repeat.dart';
+import 'package:ham2k_logger/services/cat/transports/placeholder_transport.dart';
 import 'package:ham2k_logger/services/cat/drivers/placeholder_radio_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import 'package:ham2k_logger/services/radio_service.dart';
@@ -571,4 +574,131 @@ void main() {
       }),
     );
   });
+
+  // The operator answering someone mid-chain, with the radio's own key: a CQ
+  // keyed into the QSO they just started is what every test here prevents.
+  group('the operator keying the radio', () {
+    Future<PlaceholderRadioSession> keyingPlaceholder(CatService on) async {
+      final node = await on.addNode(typeKey: 'placeholder-radio', name: 'Bench Rig', config: placeholderRadioModel.variants.single.defaultConfig);
+      await on.connect(node.uuid);
+      addTearDown(() => on.disconnect(node.uuid));
+      return on.connectedSession(node.uuid)! as PlaceholderRadioSession;
+    }
+
+    // 'E' keys for 480 ms at 20 WPM; the wait starts as it drains.
+    Future<void> cqThenWait(CatService on, void Function() send) async {
+      on.sendCw('E');
+      on.armKeyerRepeat(delay: const Duration(seconds: 5), text: 'CQ', send: send);
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(on.keyerRepeat.value, isNotNull, reason: 'the message drained, so a wait is running');
+    }
+
+    test(
+      'the radio going on the air during the wait ends the chain',
+      () => runOnFakeClock((_) async {
+        final radio = await keyingPlaceholder(cat);
+        var sends = 0;
+        await cqThenWait(cat, () => sends++);
+        await Future<void>.delayed(keyerRepeatQuiet);
+        radio.setPtt(true);
+        radio.setPtt(false);
+        await pumpEventQueue();
+
+        expect(cat.keyerRepeating, isFalse);
+        await Future<void>.delayed(const Duration(seconds: 10));
+        expect(sends, 0);
+      }),
+    );
+
+    // A radio still finishing a CQ the pacing estimate ended early — no
+    // stated speed, or one turned down mid-message — keys again moments
+    // after unkeying between words: that is the CQ itself, not an answer.
+    test(
+      'keying again soon after unkeying is the message\'s own tail, and the chain goes on',
+      () => runOnFakeClock((_) async {
+        final radio = await keyingPlaceholder(cat);
+        var sends = 0;
+        await cqThenWait(cat, () => sends++);
+        radio.setPtt(true);
+        radio.setPtt(false);
+        await pumpEventQueue();
+
+        expect(cat.keyerRepeating, isTrue);
+        await Future<void>.delayed(const Duration(seconds: 6));
+        expect(sends, 1);
+      }),
+    );
+
+    test(
+      'a paddle break-in ends the chain, where the same stop without one starts the wait',
+      () => runOnFakeClock((_) async {
+        final driver = _SinkKeepingDriver();
+        final registry = EquipmentRegistry(
+          models: [
+            EquipmentModel(
+              key: placeholderRadioModel.key,
+              category: kCategoryTransceiver,
+              name: () => 'Bench Rig',
+              variants: [
+                EquipmentVariant(
+                  key: 'placeholder-radio',
+                  driver: driver,
+                  transport: const PlaceholderTransport(),
+                  defaultConfig: placeholderRadioModel.variants.single.defaultConfig,
+                ),
+              ],
+            ),
+          ],
+        );
+        final keyed = CatService(services.settings, radio: services.radio, registry: registry);
+        addTearDown(keyed.dispose);
+        // Offered to peers only while an operation is open.
+        keyed.operationOnScreen = () => true;
+        final radio = await keyingPlaceholder(keyed);
+        final uuid = keyed.nodes.single.uuid;
+        var sends = 0;
+
+        keyed.sendCw('CQ CQ CQ');
+        keyed.armKeyerRepeat(delay: const Duration(seconds: 3), text: 'CQ', send: () => sends++);
+        await pumpEventQueue();
+        final stops = keyed.cwStops.value;
+        stopCwOnBreakIn(driver.sink!, radio.stopCw);
+        await pumpEventQueue();
+        expect(keyed.keyerRepeating, isFalse);
+        // Keyboard mode reads a stop here; without one, the message's end
+        // frees the key and its held words go out over the operator.
+        expect(keyed.cwStops.value, stops + 1);
+        // A controller following this radio hears it with the message's end.
+        expect(keyed.keyStatusForOfferedRadio(uuid)?.cwBrokenIn, isTrue);
+        await Future<void>.delayed(const Duration(seconds: 5));
+        expect(sends, 0);
+
+        // The control: without the break-in, the keyer's stop is a message
+        // ending, which starts the wait — and the CQ goes out again over the
+        // operator who took the radio.
+        keyed.sendCw('CQ CQ CQ');
+        expect(keyed.keyStatusForOfferedRadio(uuid)?.cwBrokenIn, isFalse, reason: 'it stands only until the next message');
+        keyed.armKeyerRepeat(delay: const Duration(seconds: 3), text: 'CQ', send: () => sends++);
+        await pumpEventQueue();
+        radio.stopCw();
+        await pumpEventQueue();
+        expect(keyed.keyerRepeat.value, isNotNull);
+        expect(keyed.cwStops.value, stops + 1);
+        keyed.cancelKeyerRepeat();
+      }),
+    );
+  });
+}
+
+/// The placeholder radio, holding on to the sink it reports to — a break-in
+/// is the driver's to report, and the placeholder has no paddle.
+class _SinkKeepingDriver extends PlaceholderRadioDriver {
+  EquipmentSink? sink;
+
+  @override
+  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) {
+    this.sink = sink;
+    return super.createSession(sink, config);
+  }
 }

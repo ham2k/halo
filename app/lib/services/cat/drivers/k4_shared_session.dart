@@ -32,7 +32,7 @@ part 'k4_shared_session_receiver.dart';
 /// One CAT command owner for all logical receivers on a physical K4 link.
 /// The connection pool alone owns its lifetime; receiver facades never close
 /// the connection or initialize another AI stream, key queue, or TX owner.
-class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink, TuneCarrierSink {
+class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink, TuneCarrierSink, CwBreakInSink {
   final void Function(List<int>) _sendBytes;
   final Stream<K4RemotePanPacket> _pan;
   final Map<String, dynamic> _config;
@@ -544,6 +544,12 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
     if (progress == null) _cwOwner = null;
     _remember('cw', (sink) => sink.reportCwProgress(progress));
   }
+
+  /// An event, not a state: a receiver joining later has no break-in to hear.
+  @override
+  void reportCwBreakIn() => _broadcast((sink) {
+    if (sink case final CwBreakInSink breakIn) breakIn.reportCwBreakIn();
+  });
 
   @override
   void reportVoiceActivity(VoiceActivity? activity) {

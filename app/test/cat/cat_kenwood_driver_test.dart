@@ -28,7 +28,7 @@ import 'package:ham2k_logger/services/cat/drivers/kenwood_cat_codec.dart';
 import 'package:ham2k_logger/services/cat/drivers/kenwood_driver.dart';
 import 'package:ham2k_logger/services/cat/drivers/meter_calibration.dart';
 
-class _FakeSink implements EquipmentSink {
+class _FakeSink implements EquipmentSink, CwBreakInSink {
   final problems = <String?>[];
   List<EquipmentChannel> channels = const [];
   final sent = <String>[];
@@ -63,8 +63,13 @@ class _FakeSink implements EquipmentSink {
 
   @override
   void reportKeyerSpeed(int wpm) {}
+
+  /// What a CW keyer told the app, in order: `start`, `end`, `break-in`.
+  final cwEvents = <String>[];
   @override
-  void reportCwProgress(CwSendProgress? progress) {}
+  void reportCwProgress(CwSendProgress? progress) => cwEvents.add(progress == null ? 'end' : 'start');
+  @override
+  void reportCwBreakIn() => cwEvents.add('break-in');
   @override
   void reportVoiceActivity(VoiceActivity? activity) {}
 
@@ -1348,6 +1353,76 @@ void main() {
       final type = EquipmentRegistry().typeFor('rgo-one-serial')!;
       (type.driver.createSession(sink, type.driverConfig(const {})) as KenwoodSession).setPower(100);
       expect(sink.sent, ['PC050;']);
+    });
+  });
+
+  test('the paddle cutting off a long message, seen in IF, stops the rest going out', () {
+    // The radio empties its `KY` buffer under the paddle and says nothing;
+    // only its transmit flag shows the message stopped. Without this, the
+    // next 24 characters go out on the queue's timer, seconds after the
+    // operator took over — the rest of a CQ keyed into their QSO.
+    fakeAsync((async) {
+      final sink = _FakeSink();
+      final type = EquipmentRegistry().typeFor('rgo-one-serial')!;
+      final session = type.driver.createSession(sink, type.driverConfig(const {})) as KenwoodSession;
+      void receive(String text) => session.handleData(Uint8List.fromList(ascii.encode(text)));
+      receive('KS020;');
+      for (final freq in ['00014074000', '00014075000']) {
+        receive('MD3;IF$freq${'0000+00000'}3;');
+      }
+      List<String> keyed() => [
+        for (final c in sink.sent)
+          if (c.startsWith('KY ')) c,
+      ];
+
+      session.sendCw('CQ CQ CQ DE N0DEV N0DEV N0DEV N0DEV K');
+      expect(keyed(), hasLength(1));
+      receive('IF00014075000${'0000+00001'}3;');
+      async.elapse(const Duration(seconds: 2));
+      for (var poll = 0; poll < 20; poll++) {
+        receive('IF00014075000${'0000+00000'}3;');
+        async.elapse(const Duration(milliseconds: 200));
+      }
+      async.elapse(const Duration(seconds: 30));
+
+      expect(keyed(), hasLength(1), reason: 'the second chunk never goes out');
+      expect(sink.sent.last, 'KY0;', reason: 'stopped as Escape stops it, in case the radio only paused');
+      expect(session.cwSending, isFalse);
+      // Heard after the end, a CQ repeat's countdown would flash up before
+      // the break-in cancelled it.
+      expect(sink.cwEvents, ['start', 'break-in', 'end']);
+    });
+  });
+
+  test('a message asks the keyer speed again, and a knob turned since connect keeps its first chunk from being judged', () {
+    // Turned up from 20 to 28 after connect, the radio finishes the first
+    // chunk about 3.5 s before the timer paced at 20, and stands unkeyed
+    // waiting for the next — long enough to pass for a paddle, and cut the
+    // CQ off with nobody touching anything.
+    fakeAsync((async) {
+      final sink = _FakeSink();
+      final type = EquipmentRegistry().typeFor('rgo-one-serial')!;
+      final session = type.driver.createSession(sink, type.driverConfig(const {})) as KenwoodSession;
+      void receive(String text) => session.handleData(Uint8List.fromList(ascii.encode(text)));
+      receive('KS020;');
+      for (final freq in ['00014074000', '00014075000']) {
+        receive('MD3;IF$freq${'0000+00000'}3;');
+      }
+      sink.sent.clear();
+
+      session.sendCw('CQ CQ CQ DE N0DEV N0DEV N0DEV N0DEV K');
+      expect(sink.sent.first, 'KS;', reason: 'asked before the first chunk goes out');
+      receive('KS028;');
+      receive('IF00014075000${'0000+00001'}3;');
+      async.elapse(const Duration(seconds: 8));
+      for (var poll = 0; poll < 20; poll++) {
+        receive('IF00014075000${'0000+00000'}3;');
+        async.elapse(const Duration(milliseconds: 200));
+      }
+      async.flushTimers();
+
+      expect(sink.sent.where((c) => c.startsWith('KY ')), hasLength(2), reason: 'the rest of the CQ goes out');
+      expect(sink.cwEvents, isNot(contains('break-in')));
     });
   });
 }

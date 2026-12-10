@@ -633,6 +633,23 @@ abstract class AntennaTunerSession implements EquipmentSession {
   void stopTune();
 }
 
+/// A sink told when the operator's paddle cut off a message a
+/// [CwKeyerSession] was keying for the app — the operator taking over, which
+/// ends a repeat as Escape does. A finished message and a cut-off one both end
+/// in [EquipmentSink.reportCwProgress] with null; this is the only difference.
+abstract class CwBreakInSink {
+  void reportCwBreakIn();
+}
+
+/// Tells [sink] of a break-in, when it listens for one, then [stop]s the
+/// keyer. In that order: the stop reports the message over, and the other
+/// way round a repeat's wait starts — its countdown on screen, and reported
+/// to a peer — before the break-in cancels it.
+void stopCwOnBreakIn(EquipmentSink sink, void Function() stop) {
+  if (sink case final CwBreakInSink breakIn) breakIn.reportCwBreakIn();
+  stop();
+}
+
 /// A session that can key CW from text and set a keyer's speed — a
 /// transceiver whose CAT protocol has it (the IC-7300 family's `0x17`, the
 /// Yaesu keyer-memory playback, FlexRadio's CWX) or a keyer of its own, a

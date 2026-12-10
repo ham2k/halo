@@ -109,6 +109,7 @@ class KenwoodSession
   bool get _transmitting => remote ? _remoteTransmitting == true : _telemetry.transmitting;
 
   bool _noteTransmitting(bool value) {
+    _cwQueue.radioTransmitting(value);
     if (isK4 && !value) _endK4Transmission();
     if (!remote) return _telemetry.noteTransmitting(value);
     final changed = _remoteTransmitting != value;
@@ -225,12 +226,13 @@ class KenwoodSession
   /// the Icom and Yaesu sessions do (cw_send_queue.dart).
   late final CwSendQueue _cwQueue = CwSendQueue(
     maxChunkLength: kenwoodKeyerMaxChars,
-    send: (chunk) {
-      final dialect = cwDialect;
-      if (dialect != null) _send(buildKenwoodSendCwCommand(dialect, chunk));
-    },
+    // Only [sendCw] fills the queue, and only with a dialect.
+    send: (chunk) => _send(buildKenwoodSendCwCommand(cwDialect!, chunk)),
     speedWpm: () => _keyerSpeed,
     onProgress: _sink.reportCwProgress,
+    onBrokenIn: () => stopCwOnBreakIn(_sink, stopCw),
+    reportsEveryChange: remote,
+    onStart: refreshKeyerSpeed,
   );
 
   /// See [KenwoodDriver.voiceDialectKey]. Null with no voice keyer, in which
@@ -786,11 +788,10 @@ class KenwoodSession
       case 'KS':
         if (cwDialect == null) return;
         final wpm = parseKenwoodKeyerSpeedParams(command.params);
-        if (isK4 && wpm != null && (wpm < 8 || wpm > 100)) return;
-        if (wpm != null) {
-          _keyerSpeed = wpm;
-          _sink.reportKeyerSpeed(wpm);
-        }
+        // Zero is no speed: CW pacing divides by it.
+        if (wpm == null || wpm == 0 || isK4 && (wpm < 8 || wpm > 100)) return;
+        _keyerSpeed = wpm;
+        _sink.reportKeyerSpeed(wpm);
 
       // Answers to [_voice]'s polls, each dialect its own: "going" confirms,
       // "not going" ends — a refusal when nothing confirmed first.
@@ -1452,7 +1453,7 @@ class KenwoodSession
     if (!remote) _telemetry.start();
     // Once, not per poll — the same reasoning as the Icom driver's: the
     // speed changes only when someone turns the knob, and the dialog that
-    // shows it re-reads it when it opens.
+    // shows it and each message's start ([_cwQueue]) read it again.
     if (cwDialect != null) _send(buildKenwoodReadKeyerSpeedCommand());
     _lineIn?.settle();
     if (isK4) _startK4Metering();

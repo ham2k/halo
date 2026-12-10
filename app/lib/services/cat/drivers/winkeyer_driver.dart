@@ -326,10 +326,12 @@ class WinkeyerSession implements CwKeyerSession, KeyerPttSession {
       // buffer, so what the app queued is gone too — and must not sit here
       // as "sending" waiting for echoes that will never come.
       if (byte & _statusBreakIn != 0 && _current != null) {
-        _pending.clear();
-        _current = null;
-        _cancelSendWatchdog();
-        _sink.reportCwProgress(null);
+        stopCwOnBreakIn(_sink, () {
+          _pending.clear();
+          _current = null;
+          _cancelSendWatchdog();
+          _sink.reportCwProgress(null);
+        });
         return;
       }
       if (_statusRequested) {

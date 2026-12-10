@@ -559,7 +559,9 @@ List<Map<String, dynamic>> _lab599Notes() => [
 /// radio's own microcontroller presents, which answers at any rate the host
 /// opens it at. Menu 22's speed is the rear TTL CAT port's alone.
 ///
-/// Written from the RGO ONE V6 CAT manual, v1.05 (firmware 1.11), and the
+/// Frequency, mode, transmit, power, the S-meter and CW keying have been run
+/// on a radio, the S-meter against the radio's own display. The rest is
+/// written from the RGO ONE V6 CAT manual, v1.05 (firmware 1.11), and the
 /// V6 operating manual, rev. 1.01A — not from a capture. The radio calls its
 /// CAT "TS-480SAT compatible (modified)", answers `ID006;`, and offers LSB,
 /// USB, CW and CW-R. Its CAT manual still gives the TS-480's `MD` codes for

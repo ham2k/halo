@@ -14,10 +14,15 @@ import 'package:ham2k_logger/services/cat/drivers/placeholder_radio_driver.dart'
 import 'package:ham2k_logger/services/cat/drivers/winkeyer_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 
-class _FakeSink implements EquipmentSink {
+class _FakeSink implements EquipmentSink, CwBreakInSink {
   final sent = <List<int>>[];
   final keyerSpeeds = <int>[];
   final progress = <CwSendProgress?>[];
+
+  /// How many progress reports had arrived as each break-in was reported.
+  final breakIns = <int>[];
+  @override
+  void reportCwBreakIn() => breakIns.add(progress.length);
   final diagnostics = <String?>[];
   final problems = <String?>[];
 
@@ -224,8 +229,12 @@ void main() {
       session.sendCw('CQ CQ');
       session.sendCw('TU');
       feed('C'.codeUnits);
+      final reported = sink.progress.length;
       feed([0xC0 | 0x04 | 0x02]); // busy, break-in
       expect(sink.progress.last, isNull);
+      // Heard after the message's end, a CQ repeat's countdown would flash
+      // up before the break-in cancelled it.
+      expect(sink.breakIns, [reported], reason: 'the break-in comes before the end it causes');
       expect(session.cwSending, isFalse);
       feed([0xC0]);
       expect(sentText(), 'CQ CQ', reason: 'TU was dropped with the rest, not started');

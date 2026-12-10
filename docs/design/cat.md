@@ -2093,7 +2093,22 @@ is there while something is going out — a message, a voice memory, the wait in
 mode's field — and a second after nothing is, and the area slides away with it. The queue reports each message as it starts (`EquipmentSink.reportCwProgress`,
 `CatService.cwProgress`) with a per-character timeline from the same PARIS arithmetic the pacing
 uses — the radio reports nothing about its progress, so the indicator is an estimate that is right
-to the extent the pacing is, and a paddle-stop at the rig is invisible to it.
+to the extent the pacing is. A paddle at the rig empties the radio's buffer but not the queue, whose
+next chunk would go out on its timer, seconds later. So a session that reads the radio's transmit
+flag hands it to the queue (`CwSendQueue.radioTransmitting`): once the radio has keyed the
+message, an unkeyed spell inside one chunk of two seconds past two word gaps AND eight reports in a
+row (`cwBreakInReports`), with more still to write, is a break-in, and the session reports it and
+stops as Escape does — which ends a repeat (below). The count is for radios whose flag drops between
+elements under full break-in, where a slow poll can land in a few gaps running; it never makes the
+watch sooner, and a poll too slow to make it before the chunk's timer misses the break-in. A source
+told every change as it happens (`reportsEveryChange`: a remote K4, whose AI4 pushes each TX and RX
+and which polls nothing) needs no count. Not judged before the radio has stated its speed, at a
+speed other than the chunk was paced at (either way the radio can finish a chunk seconds before its
+timer), nor with nothing left to write. A knob turned since connect is news only when asked for, so
+the session asks again as each message starts on a silent queue (`onStart`): the answer lands while
+the first chunk keys, and that chunk is then not judged. Only the Kenwood line hands its flag over;
+every other session pacing through the queue (Icom, Yaesu, TCI, Thetis, rigctld, TenTec, Flex) does
+not yet.
 
 **Messages come in SETS.** `CwMessageSet` (cw_message_set.dart) is an id, a name, the eight templates
 and their labels; `cwMessageSets` holds them all and `cwMessageSet` holds the id of the one in use
@@ -2150,6 +2165,25 @@ missing on the same band — an emptied Frequency field — is no move. The radi
 transmits are skipped: working split, a rig may report its transmit frequency while keyed, and every
 split CQ would end at its first send. Like a keypress, a QSY leaves a message already keying to play
 out — and a repeat that was mid-render when its chain ended keys nothing.
+
+**A chain also ends when the operator takes the radio**: the paddle cutting message 1 off, or the
+radio going on the air during the wait (`KeyerRepeat.noteRadioTransmitting`). The app keys nothing in
+a wait, so that is a paddle, a mic or the PTT answering someone, and the next CQ would go out over
+the contact they started. A break-in is its own report (`CwBreakInSink`, from the Winkeyer's status
+and the paced queue's watch), made ahead of the message's end by `stopCwOnBreakIn`, since a finished
+message and a cut-off one otherwise end alike; it ends what Escape ends short of the stop itself —
+the chain, the CW sends waiting for the other radio, and keyboard mode's held words (`cwStops`).
+Keying counts only after the radio has stood unkeyed for two seconds (`keyerRepeatQuiet`), longer
+than any gap inside a message: a radio still finishing a CQ the pacing estimate ended early — no
+stated speed, or one turned down mid-message — unkeys between words and keys again, and that is the
+CQ. Only a radio that reports its transmit state can end a chain this way, and only the keyer's own
+radio, and not one sharing its transmitter with another node (a K4's two receivers): there the other
+keyer's message reports this radio keyed too, and the other radio keying is the turn-taking above.
+Over a peer link the far station carries both in its key status (`PeerKeyStatusPayload.transmitting`
+and `cwBrokenIn`), the break-in read only on the status that ends the message, since it stands until
+the next one starts. That status goes out on each TX and RX of the far radio too, and one that only
+flips the flag starts no wait: landing between the arm and the far side's first progress report, it
+would send the message again behind itself.
 
 What stops is decided by what the operator did, the same for CW and voice:
 
