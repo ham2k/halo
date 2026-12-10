@@ -4297,6 +4297,24 @@
     "recoverAnyFrom": "recover your shared operation from ${device}?",
     "recover": "recover",
     "recoverLater": "not now",
+    "proposed": {
+      "kept": "members kept ${title} while your devices were away",
+      "keptAny": "members kept one of your shared operations while your devices were away",
+      "review": "review",
+      "title": "what members kept",
+      "body": "while your devices were away, members' devices kept this shared operation. accept to add it to your logs with everything they kept.",
+      "station": "station: ${call}",
+      "qsos": {
+        "one": "${count} contact",
+        "other": "${count} contacts"
+      },
+      "members": "kept by ${calls}",
+      "accept": "accept",
+      "unreadable": "could not read what members kept. try again later",
+      "gone": "nothing waits for this operation any more",
+      "notTaken": "could not add this operation to your logs",
+      "noRecord": "members kept contacts but not the operation itself. try again once they have synced"
+    },
     "noAnswer": "the device nearby with that join code didn't respond. try again",
     "refused": {
       "title": "change not saved",

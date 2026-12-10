@@ -367,6 +367,11 @@ mixin _ExtensionSyncCalls {
 
   Future<Map<String, dynamic>?> endSharing(String uuid, {required int at}) => _syncTransportCall(Hooks.syncTransportEndSharing, {'uuid': uuid, 'at': at});
 
+  /// What members' devices kept of operation [uuid] while this account's
+  /// devices were away (shared-operations.md §4.4), for its operator to see
+  /// before accepting it.
+  Future<Map<String, dynamic>?> getProposedOperation(String uuid) => _syncTransportCall(Hooks.syncTransportGetProposedOperation, {'uuid': uuid});
+
   /// The request that reaches the account's copy of a file it imported,
   /// through the synced file row [uuid] names (docs/design/imports.md §2):
   /// where it goes and the headers that let it in. The app sends it itself,

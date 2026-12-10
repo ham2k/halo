@@ -2911,6 +2911,12 @@ export interface SyncResponse {
   importFiles?: Record<string, JSONValue>[]
   meta?: Record<string, JSONValue>
   account?: Record<string, JSONValue>
+  /// On the owner's own devices, each operation of this account that
+  /// members' devices kept while the owner's were away, waiting to be
+  /// confirmed by uploading it: `{ uuid, title, stationCall, held, sharing,
+  /// qsos, members }`, `held` saying whether the server holds the operation
+  /// itself and `qsos` and `members` counting what waits. Extension API 34.
+  proposed_operations?: Record<string, JSONValue>[]
   /// A transport that can receive a 2xx it didn't earn (a proxy or error
   /// page in front of the real server) uses this to tell a genuine reply
   /// from garbage before the engine marks the batch synced.
@@ -3058,6 +3064,12 @@ export interface SyncTransportHook {
   rotateJoinCode?(args: { uuid: string; code: string; at: number }, ctx: HookContext): Promise<Record<string, JSONValue>>
   /// Ends the sharing, for good.
   endSharing?(args: { uuid: string; at: number }, ctx: HookContext): Promise<Record<string, JSONValue>>
+  /// What members' devices kept of an operation `proposed_operations`
+  /// lists, for the owner's devices to show before uploading it:
+  /// `{ uuid, operation, sharing, members, qsos }`, the newest copy of the
+  /// operation and of each contact, and every carrier's copy of each member
+  /// row. Extension API 34.
+  getProposedOperation?(args: { uuid: string }, ctx: HookContext): Promise<Record<string, JSONValue>>
 
   /// The request that reaches the account's copy of a log file it imported,
   /// through one of its synced `importFiles` rows (extension API 33):

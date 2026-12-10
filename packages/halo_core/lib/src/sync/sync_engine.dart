@@ -36,6 +36,7 @@ import 'sync_types.dart';
 part 'account_change.dart';
 part 'claims_sync.dart';
 part 'imports_sync.dart';
+part 'sync_engine_progress.dart';
 part 'opt_in_kinds.dart';
 part 'sync_wire.dart';
 
@@ -91,6 +92,11 @@ class SyncEngine {
   /// when the response names none (an operation-scoped grant). The app
   /// subscribes to it and answers its events with [notifyRemoteChanged].
   final void Function(String? channel)? onAccountPushChannel;
+
+  /// Called after every accepted round with the answer's
+  /// `proposed_operations`, which LoFi sends only to the owner's own devices
+  /// (`ProposedOperations.take`); null when it carries none.
+  final void Function(Object? proposed)? onProposedOperations;
 
   /// Called after the engine moved this device, unasked, off the account
   /// named under [replacedAccountKey], so the operator can be told.
@@ -387,6 +393,7 @@ class SyncEngine {
     this.log,
     this.onProgress,
     this.onAccountPushChannel,
+    this.onProposedOperations,
     this.onAccountReplaced,
     this.onPushBacklog,
     this.onError,
@@ -965,6 +972,8 @@ class SyncEngine {
       // After the contacts, so a claim that arrives with the contact holding it finds it here.
       if (generation != _generation) return _abandonRound();
       if (inboundClaims.isNotEmpty) await claims!.mergeFromSync(inboundClaims);
+      // After the merges, so an operation this round brought counts as held.
+      if (_mayRun && !_disposed) onProposedOperations?.call(response['proposed_operations']);
 
       // The QSOs the `hardDeletePurgedForOperation` loop above can no longer
       // reach: their operation row is already gone (an earlier round's
@@ -1354,27 +1363,6 @@ class SyncEngine {
     // call — anything written during the await (e.g. a server-suggested
     // knob, an account flag) must not be clobbered by re-spreading it.
     if (updates.isNotEmpty) await settings.setState({...settings.state, ...updates});
-  }
-
-  /// Emits [onProgress] from a backfill round's response meta. Counts are
-  /// read per side as `records_left`/`total_records` (either spelling) —
-  /// present on real pages and cooldown responses alike. A response with no
-  /// counts at all emits nothing (unless the backfill just completed, so
-  /// the surface always gets its terminal update).
-  void _reportProgress(Map<String, dynamic> meta, {required bool completed}) {
-    if (onProgress == null) return;
-    final (:qsosLeft, :qsosTotal, :operationsLeft, :operationsTotal) = serverCounts(meta);
-    if (!completed && qsosLeft == null && qsosTotal == null && operationsLeft == null && operationsTotal == null) return;
-
-    onProgress!(
-      SyncProgress(
-        backfilling: !completed,
-        qsosTotal: qsosTotal,
-        qsosLeft: completed ? 0 : qsosLeft,
-        operationsTotal: operationsTotal,
-        operationsLeft: completed ? 0 : operationsLeft,
-      ),
-    );
   }
 
   /// A round overtaken by a reconciliation: its response was discarded, but

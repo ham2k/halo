@@ -88,6 +88,11 @@ test("joining, leaving, copying and listing use the device's own routes", async 
 
   await call("copySharedOperation", { uuid })
   assert.deepEqual([calls[0].method, calls[0].path], ["POST", `/v1/shared_operations/${uuid}/copy`])
+
+  // Not under `operations/<uuid>`: the operation is the account's own, but
+  // LoFi may not hold it, and what waits is read for the owner alone.
+  await call("getProposedOperation", { uuid })
+  assert.deepEqual([calls[0].method, calls[0].path, calls[0].search], ["GET", `/v1/proposed_operations/${uuid}`, ""])
 })
 
 test("a refusal is data that keeps what the server said", async () => {

@@ -3975,6 +3975,8 @@ class Translations$sharedOperations$en {
 	/// en: 'Not now'
 	String get recoverLater => 'Not now';
 
+	late final Translations$sharedOperations$proposed$en proposed = Translations$sharedOperations$proposed$en.internal(_root);
+
 	/// en: 'The device nearby with that join code didn't respond. Try again'
 	String get noAnswer => 'The device nearby with that join code didn\'t respond. Try again';
 
@@ -9784,6 +9786,57 @@ class Translations$keyboardShortcuts$platform$en {
 
 	/// en: 'Android'
 	String get android => 'Android';
+}
+
+// Path: sharedOperations.proposed
+class Translations$sharedOperations$proposed$en {
+	Translations$sharedOperations$proposed$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Members kept ${title} while your devices were away'
+	String kept({required Object title}) => 'Members kept ${title} while your devices were away';
+
+	/// en: 'Members kept one of your shared operations while your devices were away'
+	String get keptAny => 'Members kept one of your shared operations while your devices were away';
+
+	/// en: 'Review'
+	String get review => 'Review';
+
+	/// en: 'What members kept'
+	String get title => 'What members kept';
+
+	/// en: 'While your devices were away, members' devices kept this shared operation. Accept to add it to your logs with everything they kept.'
+	String get body => 'While your devices were away, members\' devices kept this shared operation. Accept to add it to your logs with everything they kept.';
+
+	/// en: 'Station: ${call}'
+	String station({required Object call}) => 'Station: ${call}';
+
+	/// en: '(one) {${count} contact} (other) {${count} contacts}'
+	String qsos({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${count} contact',
+		other: '${count} contacts',
+	);
+
+	/// en: 'Kept by ${calls}'
+	String members({required Object calls}) => 'Kept by ${calls}';
+
+	/// en: 'Accept'
+	String get accept => 'Accept';
+
+	/// en: 'Could not read what members kept. Try again later'
+	String get unreadable => 'Could not read what members kept. Try again later';
+
+	/// en: 'Nothing waits for this operation any more'
+	String get gone => 'Nothing waits for this operation any more';
+
+	/// en: 'Could not add this operation to your logs'
+	String get notTaken => 'Could not add this operation to your logs';
+
+	/// en: 'Members kept contacts but not the operation itself. Try again once they have synced'
+	String get noRecord => 'Members kept contacts but not the operation itself. Try again once they have synced';
 }
 
 // Path: sharedOperations.refused
@@ -16922,6 +16975,19 @@ extension on Translations {
 			'sharedOperations.recoverAnyFrom' => ({required Object device}) => 'Recover your shared operation from ${device}?',
 			'sharedOperations.recover' => 'Recover',
 			'sharedOperations.recoverLater' => 'Not now',
+			'sharedOperations.proposed.kept' => ({required Object title}) => 'Members kept ${title} while your devices were away',
+			'sharedOperations.proposed.keptAny' => 'Members kept one of your shared operations while your devices were away',
+			'sharedOperations.proposed.review' => 'Review',
+			'sharedOperations.proposed.title' => 'What members kept',
+			'sharedOperations.proposed.body' => 'While your devices were away, members\' devices kept this shared operation. Accept to add it to your logs with everything they kept.',
+			'sharedOperations.proposed.station' => ({required Object call}) => 'Station: ${call}',
+			'sharedOperations.proposed.qsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} contact', other: '${count} contacts', ), 
+			'sharedOperations.proposed.members' => ({required Object calls}) => 'Kept by ${calls}',
+			'sharedOperations.proposed.accept' => 'Accept',
+			'sharedOperations.proposed.unreadable' => 'Could not read what members kept. Try again later',
+			'sharedOperations.proposed.gone' => 'Nothing waits for this operation any more',
+			'sharedOperations.proposed.notTaken' => 'Could not add this operation to your logs',
+			'sharedOperations.proposed.noRecord' => 'Members kept contacts but not the operation itself. Try again once they have synced',
 			'sharedOperations.noAnswer' => 'The device nearby with that join code didn\'t respond. Try again',
 			'sharedOperations.refused.title' => 'Change not saved',
 			'sharedOperations.refused.sharingEnded' => 'This shared operation has ended. You can still read it, but not change it',

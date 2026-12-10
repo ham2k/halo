@@ -945,6 +945,18 @@ class OperationsRepository {
     });
   }
 
+  /// Sends operation [uuid] up again unchanged, as account sync's next
+  /// round, which is how one of the owner's devices confirms what members
+  /// carried up for it (shared-operations.md §4.4). Not a deleted one: LoFi
+  /// confirms nothing into a deleted log. Whether there was one to send.
+  Future<bool> markForUpload(String uuid) async {
+    final changed = await (db.update(
+      db.operations,
+    )..where((op) => op.uuid.equals(uuid) & op.deleted.equals(false))).write(const OperationsCompanion(synced: Value(false)));
+    if (changed > 0) onChange?.call();
+    return changed > 0;
+  }
+
   /// Total and pending-sync counts, reported in the sync payload's `meta`
   /// (mirrors `getSyncCounts()` in app-polo's `sync.js`).
   ///

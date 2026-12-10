@@ -1764,6 +1764,7 @@ class _Translations$sharedOperations$qro extends Translations$sharedOperations$e
 	@override String recoverAnyFrom({required Object device}) => 'RECOVER YOUR SHARED OPERATION FROM ${device}?';
 	@override String get recover => 'RECOVER';
 	@override String get recoverLater => 'NOT NOW';
+	@override late final _Translations$sharedOperations$proposed$qro proposed = _Translations$sharedOperations$proposed$qro._(_root);
 	@override String get noAnswer => 'THE DEVICE NEARBY WITH THAT JOIN CODE DIDN\'T RESPOND. TRY AGAIN';
 	@override late final _Translations$sharedOperations$refused$qro refused = _Translations$sharedOperations$refused$qro._(_root);
 }
@@ -4289,6 +4290,31 @@ class _Translations$keyboardShortcuts$platform$qro extends Translations$keyboard
 	@override String get windows => 'WINDOWS';
 	@override String get linux => 'LINUX';
 	@override String get android => 'ANDROID';
+}
+
+// Path: sharedOperations.proposed
+class _Translations$sharedOperations$proposed$qro extends Translations$sharedOperations$proposed$en {
+	_Translations$sharedOperations$proposed$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String kept({required Object title}) => 'MEMBERS KEPT ${title} WHILE YOUR DEVICES WERE AWAY';
+	@override String get keptAny => 'MEMBERS KEPT ONE OF YOUR SHARED OPERATIONS WHILE YOUR DEVICES WERE AWAY';
+	@override String get review => 'REVIEW';
+	@override String get title => 'WHAT MEMBERS KEPT';
+	@override String get body => 'WHILE YOUR DEVICES WERE AWAY, MEMBERS\' DEVICES KEPT THIS SHARED OPERATION. ACCEPT TO ADD IT TO YOUR LOGS WITH EVERYTHING THEY KEPT.';
+	@override String station({required Object call}) => 'STATION: ${call}';
+	@override String qsos({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${count} CONTACT',
+		other: '${count} CONTACTS',
+	);
+	@override String members({required Object calls}) => 'KEPT BY ${calls}';
+	@override String get accept => 'ACCEPT';
+	@override String get unreadable => 'COULD NOT READ WHAT MEMBERS KEPT. TRY AGAIN LATER';
+	@override String get gone => 'NOTHING WAITS FOR THIS OPERATION ANY MORE';
+	@override String get notTaken => 'COULD NOT ADD THIS OPERATION TO YOUR LOGS';
+	@override String get noRecord => 'MEMBERS KEPT CONTACTS BUT NOT THE OPERATION ITSELF. TRY AGAIN ONCE THEY HAVE SYNCED';
 }
 
 // Path: sharedOperations.refused
@@ -9603,6 +9629,19 @@ extension on TranslationsQro {
 			'sharedOperations.recoverAnyFrom' => ({required Object device}) => 'RECOVER YOUR SHARED OPERATION FROM ${device}?',
 			'sharedOperations.recover' => 'RECOVER',
 			'sharedOperations.recoverLater' => 'NOT NOW',
+			'sharedOperations.proposed.kept' => ({required Object title}) => 'MEMBERS KEPT ${title} WHILE YOUR DEVICES WERE AWAY',
+			'sharedOperations.proposed.keptAny' => 'MEMBERS KEPT ONE OF YOUR SHARED OPERATIONS WHILE YOUR DEVICES WERE AWAY',
+			'sharedOperations.proposed.review' => 'REVIEW',
+			'sharedOperations.proposed.title' => 'WHAT MEMBERS KEPT',
+			'sharedOperations.proposed.body' => 'WHILE YOUR DEVICES WERE AWAY, MEMBERS\' DEVICES KEPT THIS SHARED OPERATION. ACCEPT TO ADD IT TO YOUR LOGS WITH EVERYTHING THEY KEPT.',
+			'sharedOperations.proposed.station' => ({required Object call}) => 'STATION: ${call}',
+			'sharedOperations.proposed.qsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} CONTACT', other: '${count} CONTACTS', ), 
+			'sharedOperations.proposed.members' => ({required Object calls}) => 'KEPT BY ${calls}',
+			'sharedOperations.proposed.accept' => 'ACCEPT',
+			'sharedOperations.proposed.unreadable' => 'COULD NOT READ WHAT MEMBERS KEPT. TRY AGAIN LATER',
+			'sharedOperations.proposed.gone' => 'NOTHING WAITS FOR THIS OPERATION ANY MORE',
+			'sharedOperations.proposed.notTaken' => 'COULD NOT ADD THIS OPERATION TO YOUR LOGS',
+			'sharedOperations.proposed.noRecord' => 'MEMBERS KEPT CONTACTS BUT NOT THE OPERATION ITSELF. TRY AGAIN ONCE THEY HAVE SYNCED',
 			'sharedOperations.noAnswer' => 'THE DEVICE NEARBY WITH THAT JOIN CODE DIDN\'T RESPOND. TRY AGAIN',
 			'sharedOperations.refused.title' => 'CHANGE NOT SAVED',
 			'sharedOperations.refused.sharingEnded' => 'THIS SHARED OPERATION HAS ENDED. YOU CAN STILL READ IT, BUT NOT CHANGE IT',

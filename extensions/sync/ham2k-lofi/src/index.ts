@@ -74,6 +74,7 @@ defineExtension({
         setAutoAdmit,
         rotateJoinCode,
         endSharing,
+        getProposedOperation,
         importFileCopyRequest,
       },
     })
@@ -448,6 +449,10 @@ async function rotateJoinCode({ uuid, code, at }: { uuid: string; code: string; 
 
 async function endSharing({ uuid, at }: { uuid: string; at: number }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
   return sharedCall("POST", operationPath(uuid, "/sharing/end", "own"), { at })
+}
+
+async function getProposedOperation({ uuid }: { uuid: string }, _ctx: HookContext): Promise<Record<string, JSONValue>> {
+  return sharedCall("GET", `v1/proposed_operations/${encodeURIComponent(uuid)}`)
 }
 
 async function reportCatalog(ctx: HookContext): Promise<CommandCatalogEntry[]> {

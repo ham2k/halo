@@ -976,6 +976,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     log: debugPrint,
     onProgress: _showSyncProgress,
     onAccountPushChannel: setAccountPushChannel,
+    onProposedOperations: _takeProposedOperations,
     onPushBacklog: (draining) {
       wakeLock.onPushBacklog(draining);
       if (draining) return;

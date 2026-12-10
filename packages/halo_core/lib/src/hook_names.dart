@@ -195,6 +195,7 @@ abstract final class Hooks {
   static const syncTransportSetAutoAdmit = HookRef(HookCategories.syncTransport, 'setAutoAdmit');
   static const syncTransportRotateJoinCode = HookRef(HookCategories.syncTransport, 'rotateJoinCode');
   static const syncTransportEndSharing = HookRef(HookCategories.syncTransport, 'endSharing');
+  static const syncTransportGetProposedOperation = HookRef(HookCategories.syncTransport, 'getProposedOperation');
   static const syncTransportImportFileCopyRequest = HookRef(HookCategories.syncTransport, 'importFileCopyRequest');
 
   static const templateRender = HookRef(HookCategories.template, 'render');

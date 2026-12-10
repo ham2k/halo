@@ -891,6 +891,18 @@ LoFi, as long as some device holding it ever gets online.
   `sharing.ownerTag` is its own account's, from any peer that holds it,
   member row or not, once its operator confirms the recovery (§6.6), so a
   replacement device gets the whole log back from the room.
+- **The owner's devices confirm what members kept.** Account sync tells each
+  of the owner's devices which operations wait as proposed (§4.4). One that
+  holds the operation uploads it again, once a launch, which confirms
+  everything waiting; one LoFi holds is confirmed the same way once the pull
+  brings it. One it holds deleted is left alone, since LoFi confirms nothing
+  into a deleted log. Otherwise the operator is asked, once a launch: a
+  notice names the operation, and Review reads what members kept
+  (`GET proposed_operations/:uuid`), showing its title, station, contacts
+  and the members who kept it. Accept takes the operation record, to go up
+  as one from a peer would; its contacts, sharing and member rows come back
+  from LoFi once that upload confirms them. A proposal with no operation
+  record has nothing to accept, and waits for one.
 - **No purge before LoFi holds everything** this device has to carry up
   (§6.7).
 
@@ -1141,7 +1153,7 @@ New `syncTransport` calls, all optional so older transports keep compiling:
 
 | Any device | Owner's devices, and `manage` | Owner's devices only |
 |---|---|---|
-| `listSharedOperations`, `joinSharedOperation`, `leaveSharedOperation`, `copySharedOperation`, `syncSharedOperation(uuid, payload)`, `listMembers`, `putMember` | `getSharing` | `startSharing`, `setAutoAdmit`, `rotateJoinCode`, `endSharing` |
+| `listSharedOperations`, `joinSharedOperation`, `leaveSharedOperation`, `copySharedOperation`, `syncSharedOperation(uuid, payload)`, `listMembers`, `putMember` | `getSharing` | `startSharing`, `setAutoAdmit`, `rotateJoinCode`, `endSharing`, `getProposedOperation` |
 
 The core names an operation, and the transport works out the route and the
 `prefer=` it needs.
@@ -1446,9 +1458,9 @@ LoFi first, since HaLo has nothing to call until it exists.
    `createdBy` on every new contact and `changedBy` on every change, the
    write gate.**
 6. **HaLo — sync routing, push subscriptions, membership refresh, carrying
-   up every contact LoFi lacks, refused changes, the 7-day rule, and the
-   owner's device running the contact-driven lifecycle for contacts it
-   receives.**
+   up every contact LoFi lacks, refused changes, the 7-day rule, the
+   owner's devices confirming what members kept (§6.4), and the owner's
+   device running the contact-driven lifecycle for contacts it receives.**
 7. **HaLo — peers: protocol v4; `dev` and `call` in the `hello`; `share` on
    the beacon, the `hello` and the `sharing` message; `join`/`joined`; member
    rows and `sharing` before confirmation; the session state that admits a

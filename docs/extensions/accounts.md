@@ -206,3 +206,8 @@ method follows:
   answer beside `error` and `error_status`: its `code`, and for a sync round
   what the server took before refusing it. A server error throws, as it does
   for `sync`.
+- **Operations members kept** (API 34): on the owner's own devices, `sync`
+  answers `proposed_operations`, each operation of the account that members'
+  devices kept while the owner's were away, with what waits counted; the app
+  confirms one by uploading it. `getProposedOperation` reads what waits, for
+  the operator to see before accepting.

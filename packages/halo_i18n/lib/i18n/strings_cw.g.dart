@@ -1764,6 +1764,7 @@ class _Translations$sharedOperations$cw extends Translations$sharedOperations$en
 	@override String recoverAnyFrom({required Object device}) => '·—· · —·—· ——— ···— · ·—· / —·—— ——— ··— ·—· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ${device} ··——··';
 	@override String get recover => '·—· · —·—· ——— ···— · ·—·';
 	@override String get recoverLater => '—· ——— — / —· ——— ·——';
+	@override late final _Translations$sharedOperations$proposed$cw proposed = _Translations$sharedOperations$proposed$cw._(_root);
 	@override String get noAnswer => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·';
 	@override late final _Translations$sharedOperations$refused$cw refused = _Translations$sharedOperations$refused$cw._(_root);
 }
@@ -4289,6 +4290,31 @@ class _Translations$keyboardShortcuts$platform$cw extends Translations$keyboardS
 	@override String get windows => '·—— ·· —· —·· ——— ·—— ···';
 	@override String get linux => '·—·· ·· —· ··— —··—';
 	@override String get android => '·— —· —·· ·—· ——— ·· —··';
+}
+
+// Path: sharedOperations.proposed
+class _Translations$sharedOperations$proposed$cw extends Translations$sharedOperations$proposed$en {
+	_Translations$sharedOperations$proposed$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String kept({required Object title}) => '—— · —— —··· · ·—· ··· / —·— · ·——· — / ${title} / ·—— ···· ·· ·—·· · / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· / ·—— · ·—· · / ·— ·—— ·— —·——';
+	@override String get keptAny => '—— · —— —··· · ·—· ··· / —·— · ·——· — / ——— —· · / ——— ··—· / —·—— ——— ··— ·—· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ··· / ·—— ···· ·· ·—·· · / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· / ·—— · ·—· · / ·— ·—— ·— —·——';
+	@override String get review => '·—· · ···— ·· · ·——';
+	@override String get title => '·—— ···· ·— — / —— · —— —··· · ·—· ··· / —·— · ·——· —';
+	@override String get body => '·—— ···· ·· ·—·· · / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· / ·—— · ·—· · / ·— ·—— ·— —·—— ——··—— / —— · —— —··· · ·—· ··· ·————· / —·· · ···— ·· —·—· · ··· / —·— · ·——· — / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ·—·—·— / ·— —·—· —·—· · ·——· — / — ——— / ·— —·· —·· / ·· — / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——· ··· / ·—— ·· — ···· / · ···— · ·—· —·—— — ···· ·· —· ——· / — ···· · —·—— / —·— · ·——· — ·—·—·—';
+	@override String station({required Object call}) => '··· — ·— — ·· ——— —· ———··· / ${call}';
+	@override String qsos({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${count} / —·—· ——— —· — ·— —·—· —',
+		other: '${count} / —·—· ——— —· — ·— —·—· — ···',
+	);
+	@override String members({required Object calls}) => '—·— · ·——· — / —··· —·—— / ${calls}';
+	@override String get accept => '·— —·—· —·—· · ·——· —';
+	@override String get unreadable => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·—· · ·— —·· / ·—— ···· ·— — / —— · —— —··· · ·—· ··· / —·— · ·——· — ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ·—·· ·— — · ·—·';
+	@override String get gone => '—· ——— — ···· ·· —· ——· / ·—— ·— ·· — ··· / ··—· ——— ·—· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·— —· —·—— / —— ——— ·—· ·';
+	@override String get notTaken => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·— —·· —·· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——· ···';
+	@override String get noRecord => '—— · —— —··· · ·—· ··· / —·— · ·——· — / —·—· ——— —· — ·— —·—· — ··· / —··· ··— — / —· ——— — / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ·· — ··· · ·—·· ··—· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ——— —· —·—· · / — ···· · —·—— / ···· ·— ···— · / ··· —·—— —· —·—· · —··';
 }
 
 // Path: sharedOperations.refused
@@ -9603,6 +9629,19 @@ extension on TranslationsCw {
 			'sharedOperations.recoverAnyFrom' => ({required Object device}) => '·—· · —·—· ——— ···— · ·—· / —·—— ——— ··— ·—· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ${device} ··——··',
 			'sharedOperations.recover' => '·—· · —·—· ——— ···— · ·—·',
 			'sharedOperations.recoverLater' => '—· ——— — / —· ——— ·——',
+			'sharedOperations.proposed.kept' => ({required Object title}) => '—— · —— —··· · ·—· ··· / —·— · ·——· — / ${title} / ·—— ···· ·· ·—·· · / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· / ·—— · ·—· · / ·— ·—— ·— —·——',
+			'sharedOperations.proposed.keptAny' => '—— · —— —··· · ·—· ··· / —·— · ·——· — / ——— —· · / ——— ··—· / —·—— ——— ··— ·—· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ··· / ·—— ···· ·· ·—·· · / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· / ·—— · ·—· · / ·— ·—— ·— —·——',
+			'sharedOperations.proposed.review' => '·—· · ···— ·· · ·——',
+			'sharedOperations.proposed.title' => '·—— ···· ·— — / —— · —— —··· · ·—· ··· / —·— · ·——· —',
+			'sharedOperations.proposed.body' => '·—— ···· ·· ·—·· · / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· / ·—— · ·—· · / ·— ·—— ·— —·—— ——··—— / —— · —— —··· · ·—· ··· ·————· / —·· · ···— ·· —·—· · ··· / —·— · ·——· — / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ·—·—·— / ·— —·—· —·—· · ·——· — / — ——— / ·— —·· —·· / ·· — / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——· ··· / ·—— ·· — ···· / · ···— · ·—· —·—— — ···· ·· —· ——· / — ···· · —·—— / —·— · ·——· — ·—·—·—',
+			'sharedOperations.proposed.station' => ({required Object call}) => '··· — ·— — ·· ——— —· ———··· / ${call}',
+			'sharedOperations.proposed.qsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·—· ——— —· — ·— —·—· —', other: '${count} / —·—· ——— —· — ·— —·—· — ···', ), 
+			'sharedOperations.proposed.members' => ({required Object calls}) => '—·— · ·——· — / —··· —·—— / ${calls}',
+			'sharedOperations.proposed.accept' => '·— —·—· —·—· · ·——· —',
+			'sharedOperations.proposed.unreadable' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·—· · ·— —·· / ·—— ···· ·— — / —— · —— —··· · ·—· ··· / —·— · ·——· — ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ·—·· ·— — · ·—·',
+			'sharedOperations.proposed.gone' => '—· ——— — ···· ·· —· ——· / ·—— ·— ·· — ··· / ··—· ——— ·—· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·— —· —·—— / —— ——— ·—· ·',
+			'sharedOperations.proposed.notTaken' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·— —·· —·· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——· ···',
+			'sharedOperations.proposed.noRecord' => '—— · —— —··· · ·—· ··· / —·— · ·——· — / —·—· ——— —· — ·— —·—· — ··· / —··· ··— — / —· ——— — / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ·· — ··· · ·—·· ··—· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ——— —· —·—· · / — ···· · —·—— / ···· ·— ···— · / ··· —·—— —· —·—· · —··',
 			'sharedOperations.noAnswer' => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·',
 			'sharedOperations.refused.title' => '—·—· ···· ·— —· ——· · / —· ——— — / ··· ·— ···— · —··',
 			'sharedOperations.refused.sharingEnded' => '— ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / · —· —·· · —·· ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ··· — ·· ·—·· ·—·· / ·—· · ·— —·· / ·· — ——··—— / —··· ··— — / —· ——— — / —·—· ···· ·— —· ——· · / ·· —',

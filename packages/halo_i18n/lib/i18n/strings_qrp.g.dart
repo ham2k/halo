@@ -1764,6 +1764,7 @@ class _Translations$sharedOperations$qrp extends Translations$sharedOperations$e
 	@override String recoverAnyFrom({required Object device}) => 'recover your shared operation from ${device}?';
 	@override String get recover => 'recover';
 	@override String get recoverLater => 'not now';
+	@override late final _Translations$sharedOperations$proposed$qrp proposed = _Translations$sharedOperations$proposed$qrp._(_root);
 	@override String get noAnswer => 'the device nearby with that join code didn\'t respond. try again';
 	@override late final _Translations$sharedOperations$refused$qrp refused = _Translations$sharedOperations$refused$qrp._(_root);
 }
@@ -4289,6 +4290,31 @@ class _Translations$keyboardShortcuts$platform$qrp extends Translations$keyboard
 	@override String get windows => 'windows';
 	@override String get linux => 'linux';
 	@override String get android => 'android';
+}
+
+// Path: sharedOperations.proposed
+class _Translations$sharedOperations$proposed$qrp extends Translations$sharedOperations$proposed$en {
+	_Translations$sharedOperations$proposed$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String kept({required Object title}) => 'members kept ${title} while your devices were away';
+	@override String get keptAny => 'members kept one of your shared operations while your devices were away';
+	@override String get review => 'review';
+	@override String get title => 'what members kept';
+	@override String get body => 'while your devices were away, members\' devices kept this shared operation. accept to add it to your logs with everything they kept.';
+	@override String station({required Object call}) => 'station: ${call}';
+	@override String qsos({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: '${count} contact',
+		other: '${count} contacts',
+	);
+	@override String members({required Object calls}) => 'kept by ${calls}';
+	@override String get accept => 'accept';
+	@override String get unreadable => 'could not read what members kept. try again later';
+	@override String get gone => 'nothing waits for this operation any more';
+	@override String get notTaken => 'could not add this operation to your logs';
+	@override String get noRecord => 'members kept contacts but not the operation itself. try again once they have synced';
 }
 
 // Path: sharedOperations.refused
@@ -9603,6 +9629,19 @@ extension on TranslationsQrp {
 			'sharedOperations.recoverAnyFrom' => ({required Object device}) => 'recover your shared operation from ${device}?',
 			'sharedOperations.recover' => 'recover',
 			'sharedOperations.recoverLater' => 'not now',
+			'sharedOperations.proposed.kept' => ({required Object title}) => 'members kept ${title} while your devices were away',
+			'sharedOperations.proposed.keptAny' => 'members kept one of your shared operations while your devices were away',
+			'sharedOperations.proposed.review' => 'review',
+			'sharedOperations.proposed.title' => 'what members kept',
+			'sharedOperations.proposed.body' => 'while your devices were away, members\' devices kept this shared operation. accept to add it to your logs with everything they kept.',
+			'sharedOperations.proposed.station' => ({required Object call}) => 'station: ${call}',
+			'sharedOperations.proposed.qsos' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} contact', other: '${count} contacts', ), 
+			'sharedOperations.proposed.members' => ({required Object calls}) => 'kept by ${calls}',
+			'sharedOperations.proposed.accept' => 'accept',
+			'sharedOperations.proposed.unreadable' => 'could not read what members kept. try again later',
+			'sharedOperations.proposed.gone' => 'nothing waits for this operation any more',
+			'sharedOperations.proposed.notTaken' => 'could not add this operation to your logs',
+			'sharedOperations.proposed.noRecord' => 'members kept contacts but not the operation itself. try again once they have synced',
 			'sharedOperations.noAnswer' => 'the device nearby with that join code didn\'t respond. try again',
 			'sharedOperations.refused.title' => 'change not saved',
 			'sharedOperations.refused.sharingEnded' => 'this shared operation has ended. you can still read it, but not change it',

@@ -293,6 +293,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   listenForJoinRequests(services);
   listenForJoinDecisions(services);
   listenForRecoveryOffers(services);
+  listenForProposedOperations(services);
   startAgentLinkWhenWanted(services);
   startExtensionDevLink(services);
   // Reads the flag rather than this branch: a null device key means storage

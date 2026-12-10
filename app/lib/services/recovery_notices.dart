@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // A replacement for the owner's lost device getting a shared log back from
-// the room (docs/design/shared-operations.md §6.4, §6.6). Any peer can name
-// an account, so nothing is taken until the operator says to recover it,
-// once per operation.
+// the room (docs/design/shared-operations.md §6.4, §6.6), or from what
+// members' devices carried up to LoFi (§4.4). Any member can name an
+// account, so nothing is taken until the operator says to recover it.
 
 import 'dart:async';
 
+import 'package:halo_core/halo_core.dart' show ProposedOperation;
 import 'package:halo_i18n/halo_i18n.dart';
 
 import '../config/experiments.dart' show kSharedOperationsExperiment;
+import '../config/navigation.dart' show navigatorKey;
+import '../views/operation/proposed_operation_dialog.dart';
 import 'error_reporting_service.dart';
 import 'halo_services.dart';
 import 'peer/peer_service.dart' show PeerRecoveryOffer;
@@ -55,3 +58,45 @@ void listenForRecoveryOffers(HaLoServices services, [Stream<PeerRecoveryOffer>? 
 }
 
 const _keyPrefix = 'sharing:recover:';
+
+/// Asks the operator to review each operation of this account that
+/// members' devices kept while its devices were away and this one does not
+/// hold, once per launch ([ProposedOperations]). Review shows what they
+/// kept; Accept takes the log, and account sync's upload confirms it.
+void listenForProposedOperations(HaLoServices services, [Stream<ProposedOperation>? asks]) {
+  (asks ?? services.proposedOperationAsks).listen((proposed) {
+    final strings = t.sharedOperations.proposed;
+    final key = '$_proposedKeyPrefix${proposed.uuid}';
+    final title = proposed.title;
+    services.statusBar.showNotice(
+      key: key,
+      icon: 'account-group',
+      // Its Review is the point of it, and the question comes again at the
+      // next launch while LoFi still lists the operation.
+      persist: false,
+      text: title == null || title.isEmpty ? strings.keptAny : strings.kept(title: title),
+      actions: [
+        StatusBarAction(
+          label: strings.review,
+          primary: true,
+          onTap: () {
+            final context = navigatorKey.currentContext;
+            if (context == null) return;
+            services.statusBar.dismissNotice(key);
+            showProposedOperationDialog(
+              context,
+              load: () => services.extensions.getProposedOperation(proposed.uuid),
+              accept: services.proposedOperations.accept,
+              unreadable: () => services.proposedOperations.askAgain(proposed.uuid),
+            ).catchError((Object e, StackTrace st) {
+              ErrorReportingService.report(e, st, context: 'sharing:proposed');
+              return null;
+            });
+          },
+        ),
+      ],
+    );
+  }, onError: (Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'sharing:proposed'));
+}
+
+const _proposedKeyPrefix = 'sharing:proposed:';

@@ -86,4 +86,18 @@ mixin _SharedSync {
       ErrorReportingService.report(e, st, context: 'sync:restate-end-of-log');
     }
   }
+
+  /// What members' devices kept of this account's operations while its
+  /// devices were away, as account sync lists it (§4.4).
+  late final ProposedOperations proposedOperations = ProposedOperations(operations: _services.operations, onAsk: _proposedAsks.add);
+  final _proposedAsks = StreamController<ProposedOperation>.broadcast();
+
+  /// Each proposed operation this device does not hold, for its operator to
+  /// review, once per launch.
+  Stream<ProposedOperation> get proposedOperationAsks => _proposedAsks.stream;
+
+  void _takeProposedOperations(Object? entries) {
+    if (entries == null || !_services.settings.experimentEnabled(kSharedOperationsExperiment)) return;
+    unawaited(proposedOperations.take(entries).catchError((Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'sharing:proposed')));
+  }
 }

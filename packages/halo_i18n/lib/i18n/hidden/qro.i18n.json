@@ -4297,6 +4297,24 @@
     "recoverAnyFrom": "RECOVER YOUR SHARED OPERATION FROM ${device}?",
     "recover": "RECOVER",
     "recoverLater": "NOT NOW",
+    "proposed": {
+      "kept": "MEMBERS KEPT ${title} WHILE YOUR DEVICES WERE AWAY",
+      "keptAny": "MEMBERS KEPT ONE OF YOUR SHARED OPERATIONS WHILE YOUR DEVICES WERE AWAY",
+      "review": "REVIEW",
+      "title": "WHAT MEMBERS KEPT",
+      "body": "WHILE YOUR DEVICES WERE AWAY, MEMBERS' DEVICES KEPT THIS SHARED OPERATION. ACCEPT TO ADD IT TO YOUR LOGS WITH EVERYTHING THEY KEPT.",
+      "station": "STATION: ${call}",
+      "qsos": {
+        "one": "${count} CONTACT",
+        "other": "${count} CONTACTS"
+      },
+      "members": "KEPT BY ${calls}",
+      "accept": "ACCEPT",
+      "unreadable": "COULD NOT READ WHAT MEMBERS KEPT. TRY AGAIN LATER",
+      "gone": "NOTHING WAITS FOR THIS OPERATION ANY MORE",
+      "notTaken": "COULD NOT ADD THIS OPERATION TO YOUR LOGS",
+      "noRecord": "MEMBERS KEPT CONTACTS BUT NOT THE OPERATION ITSELF. TRY AGAIN ONCE THEY HAVE SYNCED"
+    },
     "noAnswer": "THE DEVICE NEARBY WITH THAT JOIN CODE DIDN'T RESPOND. TRY AGAIN",
     "refused": {
       "title": "CHANGE NOT SAVED",
