@@ -1157,7 +1157,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
       // published before is forgotten, so its draft is published afresh when
       // the keyboard comes back: the host holds the other set's by then.
       // A signature no data has, since a set with none publishes null.
-      _lastCallInfoSig = '\u0000';
+      _lastCallInfoSig = const [];
       _lastPublishedQso = null;
       _lastPublishedFields = null;
       _lastPublishedCalls = null;
@@ -1459,8 +1459,8 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
     if (isMobilePlatform && mounted) setState(() {});
   }
 
-  /// What [_notifyCallInfo] last pushed.
-  String? _lastCallInfoSig;
+  /// What [_notifyCallInfo] last pushed, field by field.
+  List<Object?>? _lastCallInfoSig;
 
   /// What [_notifyMissingRadio] last pushed.
   MissingRadioState? _lastMissingRadio;

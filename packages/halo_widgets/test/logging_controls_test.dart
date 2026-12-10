@@ -7,6 +7,8 @@
 // radio, lookup, commands, exchange fields, focus, spotting, the control
 // strip and the event row each have their own.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -575,6 +577,65 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(infos, isNotEmpty);
     expect(infos.last.isEditing, isTrue, reason: 'editing an existing QSO');
+  });
+
+  testWidgets('an online pass that changes only the lookups reaches the host', (tester) async {
+    // The Info tab draws the lookup records the host is told about. Deduped
+    // on the guess alone, an online answer that agrees with the offline one
+    // but brings its own record is dropped, and the tab keeps the offline list.
+    final infos = <CallInfoData?>[];
+    final onlineLanded = Completer<void>();
+    await tester.pumpWidget(
+      host(
+        lookups: LookupHooks(
+          lookup: (call, {required qso, required operation, required online, recentContext = false}) async {
+            if (online) await onlineLanded.future;
+            return {
+              'guess': {'name': 'ARRL HQ'},
+              'lookups': [
+                {'source': online ? 'qrz.com' : 'callsign-annotation', 'name': 'ARRL HQ'},
+              ],
+            };
+          },
+          onCallInfoChanged: infos.add,
+        ),
+      ),
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(infos.last?.lookups.map((l) => l['source']), ['callsign-annotation']);
+
+    onlineLanded.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(infos.last?.guess?['name'], 'ARRL HQ', reason: 'the same guess');
+    expect(infos.last?.lookups.map((l) => l['source']), ['qrz.com']);
+  });
+
+  testWidgets('an event row tells the host there is no call-info', (tester) async {
+    // A NOTE row's `their.call` is the sentinel "NOTE": pushed as call-info,
+    // the Info tab shows it as if it were a callsign.
+    final infos = <CallInfoData?>[];
+    final note = Qso(
+      uuid: 'note-uuid',
+      operationUuid: operation.uuid,
+      data: {
+        'band': 'event',
+        'freq': 0,
+        'mode': 'note',
+        'our': {'call': 'EVENT'},
+        'their': {'call': 'NOTE'},
+        'event': {'event': 'note', 'note': 'check later'},
+      },
+    );
+    await tester.pumpWidget(
+      host(
+        session: LoggingSession(editingQso: note),
+        lookups: LookupHooks(onCallInfoChanged: infos.add),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(infos.whereType<CallInfoData>(), isEmpty);
   });
 
   testWidgets('the published QSO draft carries every field, not just the call', (tester) async {

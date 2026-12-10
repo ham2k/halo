@@ -297,8 +297,9 @@ extension _CallInfo on _LoggingControlsState {
   /// The current call-info payload for the detail panel, or null when the
   /// call-info panel isn't showing.
   CallInfoData? get _currentCallInfoData {
-    // Mirror the compact area's priority: a command message wins over call-info.
-    if (!_callInfoActive || _infoMessage != null) return null;
+    // Mirror the compact area: a command message wins over call-info, and an
+    // event row has none.
+    if (!_callInfoActive || _editingEvent || _infoMessage != null) return null;
     return CallInfoData(
       call: _callAtCursor,
       guess: _currentGuess,
@@ -314,15 +315,18 @@ extension _CallInfo on _LoggingControlsState {
   /// Pushes the current call-info up to the host (deduped) — the Info tab's
   /// detail panel mirrors it. Called post-build so it never setStates a parent
   /// mid-build.
+  ///
+  /// Deduped on every field a host draws, deep-compared: an online pass that
+  /// changes only the lookups must still reach the Info tab. [CallInfoData.workedBefore]
+  /// stays out — the Info tab loads its own history, so a worked-before answer
+  /// landing would only re-render it for nothing.
   void _notifyCallInfo() {
     if (widget.lookups.onCallInfoChanged == null) return;
     final data = _currentCallInfoData;
-    final g = data?.guess;
     final sig = data == null
         ? null
-        : '${data.call}|${_lookup.lookupFor}|${data.isEditing}|${g?['name']}|${g?['grid']}|${g?['image']}|${g?['note']}'
-              '|${data.alertKeys.join(",")}|${data.noticeKeys.join(",")}|${data.scoreSources}';
-    if (sig == _lastCallInfoSig) return;
+        : [data.call, _lookup.lookupFor, data.isEditing, data.guess, data.lookups, data.alertKeys, data.noticeKeys, data.scoreSources];
+    if (const DeepCollectionEquality().equals(sig, _lastCallInfoSig)) return;
     _lastCallInfoSig = sig;
     widget.lookups.onCallInfoChanged!(data);
   }
@@ -331,7 +335,7 @@ extension _CallInfo on _LoggingControlsState {
   /// that need the whole draft rather than the call-info summary above —
   /// extension panels declaring the `qso` trigger.
   ///
-  /// Deep-compared, not signature-compared like call-info: the draft's
+  /// Deep-compared as a whole, not over a chosen signature like call-info: the draft's
   /// interesting parts are nested (`their`, `our`, `refs`) and a flat
   /// signature over them would be the same code as an equality check, only
   /// wrong whenever a field is added. The cost is bounded by the null check

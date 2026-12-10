@@ -1084,11 +1084,9 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
                   // guess map: editing a QSO rebuilds it on every call, which
                   // would make this per-keystroke after all.
                   //
-                  // A LATER source answering the same call is not seen here: the
-                  // callback upstream dedupes on a signature holding the guess's
-                  // display fields, so a second lookup that only adds others
-                  // never reaches this. Widening it would re-render the Info
-                  // pane for the same fields it is already showing.
+                  // A LATER source answering the same call arrives here too, as
+                  // the Info pane needs its records; it is not a new answer, so
+                  // it fires nothing.
                   // A NULL info says the call-info area isn't showing — a command
                   // message has the space — which is not news about lookups.
                   // Forgetting here would fire `lookup` a second time for the

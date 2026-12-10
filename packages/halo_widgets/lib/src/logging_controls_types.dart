@@ -810,6 +810,8 @@ class LookupHooks {
 
   /// Notifies the host of the current call-info (for the detail panel — the
   /// Info tab on wide layouts), null when the call-info panel isn't showing.
+  /// Read-only: the controls keep the maps it carries to compare the next
+  /// push against.
   final CallInfoChanged? onCallInfoChanged;
 
   /// Fires when the user taps the info area while it shows the call-info
