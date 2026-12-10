@@ -1729,6 +1729,9 @@ class Translations$formChrome$en {
 	/// en: 'Transformation error: ${error}'
 	String transformationError({required Object error}) => 'Transformation error: ${error}';
 
+	/// en: 'Not a number'
+	String get notANumber => 'Not a number';
+
 	/// en: 'Error: ${error}'
 	String actionError({required Object error}) => 'Error: ${error}';
 
@@ -14722,6 +14725,7 @@ extension on Translations {
 			'formChrome.multiselectStatus' => ({required Object shown, required Object total, required Object selected}) => 'Showing ${shown} of ${total} (${selected} selected)',
 			'formChrome.validationError' => ({required Object error}) => 'Validation error: ${error}',
 			'formChrome.transformationError' => ({required Object error}) => 'Transformation error: ${error}',
+			'formChrome.notANumber' => 'Not a number',
 			'formChrome.actionError' => ({required Object error}) => 'Error: ${error}',
 			'formChrome.removeItem' => 'Delete',
 			'formChrome.deleteItemTitle' => ({required Object name}) => 'Delete ${name}?',
@@ -14950,9 +14954,9 @@ extension on Translations {
 			'settings.cluster.statusConnecting' => ({required Object node}) => 'Connecting to ${node}…',
 			'settings.cluster.statusConnected' => ({required Object node, required Object call}) => 'Connected to ${node} as ${call}.',
 			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'Could not connect to ${node}: ${reason}',
-			'settings.cluster.statusUnsupported' => 'Not available in the web version.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.statusUnsupported' => 'Not available in the web version.',
 			'settings.cluster.statusOff' => 'Off. Turn on Connect to cluster to use it.',
 			'settings.cluster.errors.noCall' => 'no operator callsign to log in with',
 			'settings.cluster.errors.connectFailed' => 'the node could not be reached',
@@ -15464,9 +15468,9 @@ extension on Translations {
 			'settings.station.edit' => 'Edit equipment',
 			'settings.station.name' => 'Name',
 			'settings.station.nameDescription' => 'What you call it — "Left Radio". Optional.',
-			'settings.station.transport' => 'Connection',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transport' => 'Connection',
 			'settings.station.transportOther' => 'Other…',
 			'settings.station.speExpertNotes' => '- **Close SPE\'s Term program first.** The amplifier\'s port takes one program at a time, and its USB and RS-232 ports cannot be used at once.\n- **Power On holds the amplifier on.** It raises the port\'s DTR line and keeps it up, as SPE\'s own program does, and this amplifier remembers it, so every connect raises it again. While it is up, the amplifier\'s own power switch cannot turn it off. Power Off lowers it and switches the amplifier off. Quitting the app or unplugging the cable may switch it off too.\n- **The amplifier picks its own band** from the radio\'s CAT or band data, as it does without the app. Band Down and Band Up only step it by hand.',
 			'settings.station.serialTcpNotes' => 'A network serial bridge (ser2net, a serial device server, socat) hands the equipment\'s serial port to a TCP socket, and the app talks to it through the bridge as through a cable. Enter the bridge\'s address and port, not the equipment\'s.\n\n- **Raw mode only.** A bridge in telnet or RFC 2217 mode adds its own bytes to the stream, which the equipment reads as garbage. In ser2net, make the connection\'s accepter plain `tcp`, with no `telnet`.\n- **The bridge sets the speed**, and it must match the equipment\'s own rate, as with a cable. Set Speed under Advanced Settings to the same, so the app paces itself for that wire. A line the equipment needs held, such as RTS on a Kenwood or DTR on an SPE amplifier, is the bridge\'s to hold too: the app cannot move it.\n- **One client at a time.** Most bridges take one connection per port and hang up on any other at once. The connection then fails with the bridge\'s reason, or, when it gives none, says that something else may have the port, such as a logger, WSJT-X or rigctld at the station.\n- **The app waits half a second after connecting** before it sends anything, while the bridge opens the serial port: a bridge drops what arrives before then.',
@@ -15978,9 +15982,9 @@ extension on Translations {
 			'settings.station.keyTypeRequired' => 'Choose a key type',
 			'settings.station.keyTypes.straight' => 'Straight Key',
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
-			'settings.station.keyTypes.bug' => 'Bug (mechanical semi-automatic)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.keyTypes.bug' => 'Bug (mechanical semi-automatic)',
 			'settings.station.keyTypes.fullyAutomatic' => 'Fully-automatic keyer',
 			'settings.station.keyTypes.singlePaddle' => 'Single Paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Dual Paddle',
@@ -16492,9 +16496,9 @@ extension on Translations {
 			'commands.voiceMessageNotRendered' => 'the extensions are not ready',
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nothing sent: Radio ${radio} can\'t key that',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Not an operating style: ${opStyle}',
-			'commands.opStyleTrackingOff' => 'Run/S&P tracking is off — turn it on in Settings › Logging',
 			_ => null,
 		} ?? switch (path) {
+			'commands.opStyleTrackingOff' => 'Run/S&P tracking is off — turn it on in Settings › Logging',
 			'commands.opStyleNeedsOperation' => 'Open an operation to set Run or S&P',
 			'commands.so2rNoRadioB' => 'Nothing sent: pick a Radio B in Station Configuration to key from this set',
 			'commands.swapExperimentOff' => 'SO2R is off — turn it on with EXP SO2R',
@@ -17006,9 +17010,9 @@ extension on Translations {
 			'templateEditor.flowControl' => 'Flow Control',
 			'templateEditor.unavailable' => 'Preview is unavailable until extensions are ready.',
 			'templateEditor.empty' => '(empty output)',
-			'fileOpen.dropHint' => 'Drop your file here',
 			_ => null,
 		} ?? switch (path) {
+			'fileOpen.dropHint' => 'Drop your file here',
 			'fileOpen.chooseTitle' => ({required Object filename}) => 'Open ${filename}',
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'Can’t open ${filename}',
 			'fileOpen.cannotOpenDetail' => 'We don’t recognize the contents of this file',

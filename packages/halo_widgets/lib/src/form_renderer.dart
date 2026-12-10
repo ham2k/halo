@@ -32,6 +32,7 @@ import 'text_template_editor.dart';
 import 'halo_snack_bar.dart';
 import 'theme_tokens.dart';
 
+part 'form_field_commit_failed.dart';
 part 'form_renderer_choices.dart';
 part 'form_renderer_elements.dart';
 part 'form_renderer_list.dart';
@@ -620,6 +621,7 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
 
       focusNode.addListener(() {
         if (!focusNode.hasFocus) {
+          if (_unreadableNumber(fieldType, controller.text, _values[key])) return setState(() => _errors[key] = t.formChrome.notANumber);
           _handleFieldBlurOrInteraction(key, _values[key]);
         }
       });
@@ -729,8 +731,17 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
       try {
         final updates = await widget.onChange!(key, value, _values);
         if (updates != null) _applyFieldUpdates(updates);
-      } catch (e) {
-        debugPrint('Error running onChange for $key: $e');
+        if (widget.settingsList && widget.validator == null && mounted && _errors.containsKey(key)) setState(() => _errors.remove(key));
+      } catch (e, stack) {
+        // In a settings list `onChange` is the write, and the field already shows
+        // the new value: a failure left unsaid reads as saved. Elsewhere it only
+        // derives other fields, the form's Save writes, and a throw is a bug.
+        final commit = widget.settingsList;
+        FlutterError.reportError(FlutterErrorDetails(exception: commit ? FormFieldCommitFailed(key, e) : e, stack: stack, library: 'halo_widgets'));
+        if (commit) {
+          if (mounted) setState(() => _errors[key] = t.formChrome.notSaved);
+          return;
+        }
       }
     }
 

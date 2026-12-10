@@ -151,9 +151,7 @@ class _InformationPanelSettingsState extends State<InformationPanelSettings> {
               // Each one's default is stored as none.
               final stored = value == infoAppTheme || value == infoHighlightPending ? null : value as String?;
               setState(() => key == infoThemeKey ? _theme = stored : _checklistStyle = stored);
-              // Not awaited: the form renderer would swallow a failed write
-              // whole, where unawaited it reaches ErrorPolicy.
-              unawaited(_write({key: stored}));
+              await _write({key: stored});
               return null;
             },
             onSubmit: (_) {},

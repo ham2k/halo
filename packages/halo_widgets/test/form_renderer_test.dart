@@ -778,6 +778,176 @@ void main() {
       expect(find.text('Bad name'), findsOneWidget);
     });
 
+    group('a settings list, where onChange is the write', () {
+      // Inside each test body: testWidgets installs its own handler as the
+      // body starts, over anything a setUp put there. Only the form's own
+      // reports are kept: the test's own failure, swallowed, leaves it
+      // hanging until it times out.
+      List<FlutterErrorDetails> captureReports() {
+        final reported = <FlutterErrorDetails>[];
+        final previous = FlutterError.onError;
+        FlutterError.onError = (d) => d.library == 'halo_widgets' ? reported.add(d) : previous?.call(d);
+        addTearDown(() => FlutterError.onError = previous);
+        return reported;
+      }
+
+      Widget settings(
+        List<Map<String, dynamic>> elements,
+        Map<String, dynamic> initialState,
+        FormOnChange onChange, {
+        void Function(Map<String, dynamic>)? onSubmit,
+      }) => MaterialApp(
+        home: Scaffold(
+          body: FormRenderer(
+            formDefinition: {'elements': elements},
+            initialState: initialState,
+            settingsList: true,
+            onChange: onChange,
+            onSubmit: onSubmit ?? (_) {},
+            onCancel: () {},
+          ),
+        ),
+      );
+
+      testWidgets('a write that fails says so under the field, and is reported as that', (tester) async {
+        final reported = captureReports();
+        // The field already shows the new value: a failure left unsaid reads
+        // as saved, and is gone at next launch. Reported by type, since a
+        // report's context describes itself only in a debug build.
+        await tester.pumpWidget(
+          settings(
+            [
+              {'type': 'field', 'fieldType': 'checkbox', 'key': 'beep', 'label': 'Beep'},
+            ],
+            {'beep': false},
+            (key, value, state) async => throw StateError('keychain locked'),
+          ),
+        );
+        await tester.tap(find.text('Beep'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Not saved: this change could not be stored'), findsOneWidget);
+        expect(reported.map((d) => d.exception), [isA<FormFieldCommitFailed>().having((e) => '${e.cause}', 'cause', 'Bad state: keychain locked')]);
+      });
+
+      testWidgets('a switch in a row says so too, under the row', (tester) async {
+        final reported = captureReports();
+        // A row's switch has no line of its own: without one under the row,
+        // its failure would show nowhere while the notice stays away.
+        await tester.pumpWidget(
+          settings(
+            [
+              {
+                'type': 'row',
+                'label': 'Tower beam',
+                'elements': [
+                  {'type': 'field', 'fieldType': 'checkbox', 'key': 'use', 'label': 'use', 'flex': 0},
+                ],
+              },
+            ],
+            {'use': false},
+            (key, value, state) async => throw StateError('store refused'),
+          ),
+        );
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(find.text('Not saved: this change could not be stored'), findsOneWidget);
+        expect(reported.map((d) => d.exception), [isA<FormFieldCommitFailed>()]);
+      });
+
+      testWidgets('a number row holding what nothing reads is refused, not written as nothing', (tester) async {
+        final reported = captureReports();
+        // A settings row commits as its edit dialog closes, past the inline
+        // field's blur: the check has to be there too.
+        final written = <String, dynamic>{};
+        await tester.pumpWidget(
+          settings(
+            [
+              {'type': 'field', 'fieldType': 'number', 'key': 'port', 'label': 'Port'},
+            ],
+            {'port': 7300},
+            (key, value, state) async {
+              written[key] = value;
+              return null;
+            },
+          ),
+        );
+        await tester.tap(find.text('Port'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).last, '1.2.3');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Not a number'), findsOneWidget);
+        expect(written.containsKey('port'), isFalse);
+        expect(reported, isEmpty, reason: 'refused before any write');
+      });
+    });
+
+    testWidgets('outside a settings list, a throwing onChange is a bug, not an unsaved value', (tester) async {
+      // There the form's Save does the write, and onChange only derives
+      // other fields: "Not saved" would be false.
+      final reported = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = (d) => d.library == 'halo_widgets' ? reported.add(d) : previous?.call(d);
+      addTearDown(() => FlutterError.onError = previous);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: FormRenderer(
+                formDefinition: formDefinition,
+                initialState: const {'name': 'John Doe'},
+                onChange: (key, value, state) async => key == 'name' ? throw StateError('derive failed') : null,
+                onSubmit: (_) {},
+                onCancel: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final name = find.widgetWithText(TextField, 'Name Field');
+      await tester.tap(name);
+      await tester.enterText(name, 'Jane Doe');
+      await tester.tap(find.widgetWithText(TextField, 'Power Field'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Not saved'), findsNothing);
+      expect(reported.map((d) => d.exception), [isA<StateError>()]);
+    });
+
+    testWidgets('a number nothing reads is refused on the field, not written as nothing', (tester) async {
+      // The formatter admits `1.2.3`; it parses to null, and null committed
+      // erases the setting.
+      final written = <String, dynamic>{};
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: FormRenderer(
+                formDefinition: formDefinition,
+                initialState: const {'power': 5},
+                onChange: (key, value, state) async {
+                  written[key] = value;
+                  return null;
+                },
+                onSubmit: (_) {},
+                onCancel: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final power = find.widgetWithText(TextField, 'Power Field');
+      await tester.tap(power);
+      await tester.enterText(power, '1.2.3');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Not a number'), findsOneWidget);
+      expect(written.containsKey('power'), isFalse);
+    });
+
     testWidgets('triggers onChange to modify another field', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

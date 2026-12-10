@@ -1605,6 +1605,7 @@
     "multiselectStatus": "Showing ${shown} of ${total} (${selected} selected)",
     "validationError": "Validation error: ${error}",
     "transformationError": "Transformation error: ${error}",
+    "notANumber": "Not a number",
     "actionError": "Error: ${error}",
     "removeItem": "Delete",
     "deleteItemTitle": "Delete ${name}?",

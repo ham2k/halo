@@ -35,6 +35,7 @@ import 'package:halo_core/halo_core.dart'
         SyncRecordsRejected,
         UnreadableQsoRowException,
         WriteRefused;
+import 'package:halo_widgets/halo_widgets.dart' show FormFieldCommitFailed;
 import 'package:http/http.dart' show ClientException;
 
 import 'bottom_chrome_squeezed.dart' show BottomChromeSqueezed;
@@ -814,6 +815,15 @@ class ErrorPolicy {
           'write actually closed the window',
       disposition: ErrorDisposition.report,
       matches: (error, details) => error is PreferencesFileUnreadable,
+    ),
+    ErrorRule(
+      id: 'form-field-commit-failed',
+      reason:
+          'a setting the operator committed could not be written, and the form says so under the '
+          'field, which still holds what they typed. Worth knowing about, since a write should not '
+          'fail; a generic notice on top would only repeat the field',
+      disposition: ErrorDisposition.report,
+      matches: (error, details) => error is FormFieldCommitFailed,
     ),
     ErrorRule(
       id: 'midi-unavailable',

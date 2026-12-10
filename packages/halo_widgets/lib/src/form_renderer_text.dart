@@ -143,6 +143,11 @@ mixin _TextFields on State<FormRenderer> {
     );
   }
 
+  /// Text the number formatter admits but nothing reads (`1.2.3`, `--5`,
+  /// `.`) parses to null, and committed, null erases the setting. A Save
+  /// still hands the null on: its callers tell blank from unparseable.
+  bool _unreadableNumber(String fieldType, String text, dynamic value) => fieldType == 'number' && text.trim().isNotEmpty && value == null;
+
   void _commitTextEdit(Map<String, dynamic> el, String fieldType, String text) {
     final key = el['key'] as String;
     if (!mounted) return;
@@ -154,6 +159,10 @@ mixin _TextFields on State<FormRenderer> {
         _values[key] = fieldType == 'number' ? parseLocalizedNumber(text) : text;
         _errors.remove(key);
       });
+    }
+    if (_unreadableNumber(fieldType, text, _values[key])) {
+      setState(() => _errors[key] = t.formChrome.notANumber);
+      return;
     }
     unawaited(_handleFieldBlurOrInteraction(key, _values[key]));
   }

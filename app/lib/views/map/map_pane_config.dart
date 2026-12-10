@@ -308,9 +308,7 @@ class _MapPaneSettingsState extends State<MapPaneSettings> {
               if (value is! String && value is! bool) return null;
               final stored = value as Object;
               setState(() => _options = MapPaneOptions.fromConfig({...state, key: stored}));
-              // Not awaited: the form renderer would swallow a failed write
-              // whole, where unawaited it reaches ErrorPolicy.
-              unawaited(_write(key, stored));
+              await _write(key, stored);
               return null;
             },
             onSubmit: (_) {},

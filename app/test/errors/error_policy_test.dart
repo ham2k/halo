@@ -53,6 +53,7 @@ import 'package:ham2k_logger/services/website_panel_error.dart' show WebsitePane
 import 'package:ham2k_logger/services/data_file_manager.dart' show DataFileNotADatabase, DataFileRemoveHookFailed, DataFileUnavailable, DataFileWait;
 import 'package:ham2k_logger/services/extensions/extension_requests.dart' show ExtensionUrlRefused;
 import 'package:ham2k_logger/services/extensions/oauth_clients.dart' show OAuthLoginRefused;
+import 'package:halo_widgets/halo_widgets.dart' show FormFieldCommitFailed;
 import 'package:ham2k_logger/services/extensions/extension_catalog_migration.dart' show CatalogNotWired, UpgradeLeftNoRuntime;
 import 'package:ham2k_logger/services/file_pick.dart' show PickedCopyLeftBehind;
 
@@ -392,6 +393,14 @@ void main() {
       expect(decision.disposition, ErrorDisposition.logOnly);
       expect(decision.rule?.id, 'export-refused');
     });
+  });
+
+  test('a settings write that failed uploads without the generic notice', () {
+    // The field says "Not saved" itself. Matched on the wrapper alone, with no
+    // details, as Sentry's beforeSend decides it.
+    final decision = ErrorPolicy.decide(FormFieldCommitFailed('beep', StateError('keychain locked')));
+    expect(decision.disposition, ErrorDisposition.report);
+    expect(decision.rule?.id, 'form-field-commit-failed');
   });
 
   test('a sign-in that ended in an answer is kept to the console', () {

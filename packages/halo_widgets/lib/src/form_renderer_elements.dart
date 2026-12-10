@@ -10,6 +10,7 @@ part of 'form_renderer.dart';
 /// below are the state's own, which every element shares.
 mixin _Elements on State<FormRenderer> {
   Map<String, dynamic> get _values;
+  Map<String, String> get _errors;
   Set<String> get _runningActions;
   Set<String> get _openDisclosures;
   int get _actionGeneration;
@@ -205,27 +206,50 @@ mixin _Elements on State<FormRenderer> {
         data: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: Space.md)).merge(theme.outlinedButtonTheme.style),
         ),
-        child: Row(
-          crossAxisAlignment: el['label'] is String ? CrossAxisAlignment.center : CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            if (el['label'] case final String label) ...[
-              Expanded(
-                flex: el['labelFlex'] as int? ?? 2,
-                child: Text(label, style: theme.textTheme.bodyLarge),
-              ),
-              const SizedBox(width: Space.md),
+        child: _withMemberErrors(
+          members,
+          theme,
+          Row(
+            crossAxisAlignment: el['label'] is String ? CrossAxisAlignment.center : CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              if (el['label'] case final String label) ...[
+                Expanded(
+                  flex: el['labelFlex'] as int? ?? 2,
+                  child: Text(label, style: theme.textTheme.bodyLarge),
+                ),
+                const SizedBox(width: Space.md),
+              ],
+              for (final (index, member) in members.indexed) ...[
+                if (index > 0) const SizedBox(width: Space.md),
+                switch (member['flex'] as int? ?? 1) {
+                  0 => built[index],
+                  final flex => Expanded(flex: flex, child: built[index]),
+                },
+              ],
             ],
-            for (final (index, member) in members.indexed) ...[
-              if (index > 0) const SizedBox(width: Space.md),
-              switch (member['flex'] as int? ?? 1) {
-                0 => built[index],
-                final flex => Expanded(flex: flex, child: built[index]),
-              },
-            ],
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// [row] with its switches' errors under it: a switch in a row has no line
+  /// of its own to say that its value was not saved, where a text member
+  /// shows its own.
+  Widget _withMemberErrors(List<Map<String, dynamic>> members, ThemeData theme, Widget row) {
+    final errors = [
+      for (final member in members)
+        if (member['fieldType'] == 'checkbox') ?_errors[member['key']],
+    ];
+    if (errors.isEmpty) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row,
+        for (final error in errors) Text(error, style: TextStyle(color: theme.colorScheme.error, fontSize: 11)),
+      ],
     );
   }
 
