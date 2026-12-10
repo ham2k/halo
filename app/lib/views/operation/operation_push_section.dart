@@ -165,12 +165,13 @@ class PushServicesModel extends ChangeNotifier {
   bool get _onScreen => !_disposed && (shown?.call() ?? true);
 
   /// The Review Set holding the contacts [row]'s last push could not send,
-  /// when it left some and the set opens anywhere: in Logs, under both
-  /// experiments.
+  /// when it left some, the push wrote them there, and the set opens
+  /// anywhere: in Logs, under both experiments.
   String? reviewSetFor(PushServiceStatus row) {
     final destination = row.destination;
     final settings = services.settings;
-    if (destination == null || (failures[row.key]?.outcome.failures.isEmpty ?? true)) return null;
+    final outcome = failures[row.key]?.outcome;
+    if (destination == null || outcome == null || outcome.failures.isEmpty || outcome.reviewNotWritten) return null;
     if (!settings.experimentEnabled(kPushExperiment) || !settings.experimentEnabled('logs') /* stored key, see experiments.yaml */ ) return null;
     return reviewSetUuid(TransferService.reviewSource(transferKey(row.service, destination.id)));
   }

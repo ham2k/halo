@@ -58,5 +58,8 @@ void main() {
     expect(model.reviewSetFor(row), isNull, reason: 'with EXP LOGS off there is no Logs view to open it in');
     await h.settings.setExperimentEnabled('logs', true) /* stored key, see experiments.yaml */;
     expect(model.reviewSetFor(row), setUuid);
+
+    model.failures[row.key] = (outcome: outcome(failures: {'q1': 'Bad callsign'})..reviewNotWritten = true, error: null);
+    expect(model.reviewSetFor(row), isNull, reason: 'the set holds none of what this push refused');
   });
 }

@@ -13,6 +13,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
+import 'package:halo_i18n/halo_i18n.dart';
 
 import '../config/experiments.dart';
 import 'adif_import_plan.dart';
@@ -21,6 +22,7 @@ import 'export_service.dart';
 import 'extensions/extension_service.dart';
 import 'hook_payloads.dart';
 import 'settings_service.dart';
+import 'status_bar_service.dart';
 
 /// One operation as a push reads it, once: the operation, its live
 /// contacts, their segments, whether it was on the air under several station
@@ -277,10 +279,22 @@ class PushOutcome {
   /// The contacts the destination now holds as they are, or no longer
   /// holds once deleted: sent, deleted, or found unchanged.
   final settled = <String>{};
+
+  /// The push's Review Set could not be written: it does not hold what this
+  /// push refused, so nothing offers to open it.
+  bool reviewNotWritten = false;
 }
 
 class TransferService {
-  TransferService({required this.extensions, required this.qsos, required this.operations, required this.exports, required this.settings, this.reviewSets});
+  TransferService({
+    required this.extensions,
+    required this.qsos,
+    required this.operations,
+    required this.exports,
+    required this.settings,
+    this.reviewSets,
+    this.statusBar,
+  });
 
   final ExtensionService extensions;
   final QsosRepository qsos;
@@ -290,6 +304,9 @@ class TransferService {
 
   /// Where a push's refused contacts are kept for the operator to review.
   final ReviewSetsRepository? reviewSets;
+
+  /// Where a Review Set that could not be written is told.
+  final StatusBarService? statusBar;
 
   /// The Review Set a push to [recordKey] reports into.
   static String reviewSource(String recordKey) => 'transfer:$recordKey';
@@ -841,10 +858,27 @@ class TransferService {
         }
       }
       await reviewSets.report(source: reviewSource(recordKey), title: title, failed: keeping ? failed : const {}, settled: {...outcome.settled, ...gone});
+      // Kept across restarts: left up, it says the list could not be
+      // prepared beside a push row that now offers it.
+      statusBar?.dismissNotice(_reviewNoticeKey(recordKey));
     } catch (e, stack) {
-      ErrorReportingService.report(e, stack, context: 'transfer review set');
+      outcome.reviewNotWritten = true;
+      // Only where it can be followed: with Logs on there is a list to
+      // prepare, and with refusals the push row still offers Push again.
+      // Elsewhere the generic notice speaks for the failure.
+      final statusBar = this.statusBar;
+      ErrorReportingService.report(
+        e,
+        stack,
+        context: 'transfer review set',
+        notice: statusBar != null && keeping && outcome.failures.isNotEmpty
+            ? ErrorNotice(statusBar, key: _reviewNoticeKey(recordKey), title: title, text: t.operation.export.push.reviewNotKept)
+            : null,
+      );
     }
   }
+
+  static String _reviewNoticeKey(String recordKey) => 'transfer:review:$recordKey';
 
   /// Sends [contacts] of [suggestion] to [destination] in chunks of
   /// [chunkSize], one bounded crossing each so an interrupted push keeps what

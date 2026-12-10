@@ -367,7 +367,12 @@ set lives a week after its last push unless the operator pins it, and opens
 in the Logs view, from the sheet or from the push row's Review action, with
 each contact's message in a column of its own. With `EXP LOGS` off there is
 nowhere to open one: no contact joins a set, though those a push sent still
-leave one kept earlier. Sets stay on the device that
+leave one kept earlier. A set that cannot be written does not fail the
+push, and the push row offers no Review action, since the set would not
+hold what was refused. With Logs on and contacts refused, a notice titled
+with the push's service and destination says the review list could not be
+prepared and to push again; a later push that writes the set takes it
+down. Elsewhere the generic error notice speaks for it. Sets stay on the device that
 pushed: nothing syncs them yet. Replacing the log with another account's
 deletes them with the contacts they name.
 

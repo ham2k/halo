@@ -4833,6 +4833,7 @@ class _Translations$operation$export$push$qrp extends Translations$operation$exp
 	@override String get checkFailed => 'couldn\'t check';
 	@override String get review => 'review';
 	@override String reviewFor({required Object name}) => 'review the qsos ${name} did not take';
+	@override String get reviewNotKept => 'for unexpected reasons, the review list of errors and other issues could not be prepared. push again to try once more.';
 }
 
 // Path: operation.spots.continents
@@ -6856,6 +6857,7 @@ extension on TranslationsQrp {
 			'operation.export.push.checkFailed' => 'couldn\'t check',
 			'operation.export.push.review' => 'review',
 			'operation.export.push.reviewFor' => ({required Object name}) => 'review the qsos ${name} did not take',
+			'operation.export.push.reviewNotKept' => 'for unexpected reasons, the review list of errors and other issues could not be prepared. push again to try once more.',
 			'operation.spots.empty' => 'no spots match your filters',
 			'operation.spots.disabledNoLocal' => 'spots disabled for this operation, no manual entries',
 			'operation.spots.disabledLocalOff' => 'spots disabled for this operation, enable local spots in settings › spotting',
@@ -6999,9 +7001,9 @@ extension on TranslationsQrp {
 			'map.postcard.savedToPhotos' => 'saved to photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'saved ${count} images to photos',
 			'map.postcard.savedToGallery' => 'saved to the gallery',
-			'map.postcard.savedManyToGallery' => ({required Object count}) => 'saved ${count} images to the gallery',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.savedManyToGallery' => ({required Object count}) => 'saved ${count} images to the gallery',
 			'map.postcard.photosDenied' => 'photos access is off for this app — allow add photos only in settings',
 			'map.postcard.photosRestricted' => 'adding to photos is restricted on this device, by screen time or a device profile',
 			'map.postcard.downloadedMany' => ({required Object count}) => 'downloading ${count} images — allow them if the browser asks',
@@ -7513,9 +7515,9 @@ extension on TranslationsQrp {
 			'settings.cluster.errors.needsPassword' => 'the node asks for a password, and none is stored',
 			'settings.cluster.errors.loginFailed' => 'the node did not accept the login',
 			'settings.cluster.errors.disconnected' => 'the node closed the connection',
-			'settings.cluster.errors.timeout' => 'the node did not answer',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.errors.timeout' => 'the node did not answer',
 			'settings.cluster.errors.off' => 'connect to cluster is off',
 			'settings.spotting.title' => 'spotting',
 			'settings.spotting.respotInterval' => 'auto re-spot every',
@@ -8027,9 +8029,9 @@ extension on TranslationsQrp {
 			'settings.station.hostDescription' => 'the radio\'s hostname or ip address on your network.',
 			'settings.station.port' => 'port',
 			'settings.station.hostRequired' => 'an address is required',
-			'settings.station.portInvalid' => 'port must be between 1 and 65535',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.portInvalid' => 'port must be between 1 and 65535',
 			'settings.station.listenPort' => 'listen on port',
 			'settings.station.listenPortDescription' => 'the port the app sharing the gps is set to send to.',
 			'settings.station.listeningOn' => ({required Object port}) => 'listening on port ${port}',
@@ -8541,9 +8543,9 @@ extension on TranslationsQrp {
 			'settings.station.otherBrands' => 'other brands',
 			'settings.station.otherEquipment' => 'other equipment (antennas, keys, etc)',
 			'settings.station.developmentTools' => 'development tools',
-			'settings.station.newAntenna' => 'new antenna',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.newAntenna' => 'new antenna',
 			'settings.station.newKey' => 'new key',
 			'settings.station.newKeyer' => 'winkeyer (k1el or compatible)',
 			'settings.station.newMidiController' => 'midi controller',
@@ -9055,9 +9057,9 @@ extension on TranslationsQrp {
 			'commands.swapOnAir' => ({required Object radio}) => 'nothing swapped: radio ${radio} is on the air',
 			'commands.swapKeyerBusy' => ({required Object radio}) => 'nothing swapped: radio ${radio} has messages going or waiting',
 			'commands.swapLocked' => 'nothing swapped: this operation can\'t take changes right now',
-			'commands.swapDone' => 'radios a and b swapped',
 			_ => null,
 		} ?? switch (path) {
+			'commands.swapDone' => 'radios a and b swapped',
 			'commands.swapNotConnected' => ({required Object radio}) => 'swapped, but radio ${radio} is not connected and did not move',
 			'commands.swapNoneConnected' => 'swapped, but neither radio is connected, so neither moved',
 			'commands.swapSplitDone' => 'a and b swapped',
@@ -9569,9 +9571,9 @@ extension on TranslationsQrp {
 			'fileOpen.importKeyboardShortcuts' => 'import as a keyboard shortcut set',
 			'fileOpen.importCwMessages' => 'import as a cw message set',
 			'fileOpen.importVoiceMessages' => 'import as a voice message set',
-			'fileOpen.importTheme' => 'import as a theme',
 			_ => null,
 		} ?? switch (path) {
+			'fileOpen.importTheme' => 'import as a theme',
 			'fileOpen.importIntoLogs' => 'import into logs',
 			'fileOpen.importInto' => ({required Object name}) => 'import into ${name}',
 			'fileOpen.importAsOperation' => 'import as a new operation',

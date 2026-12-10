@@ -13,6 +13,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException;
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/config/experiments.dart';
 import 'package:ham2k_logger/services/adif_import_records.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
@@ -524,6 +525,39 @@ void main() {
       await log('FAIL1');
       await push((await suggestion('new'))!);
       expect(await services.reviewSets.get(setUuid), isNull);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+
+    // A set that could not be written holds none of what this push refused:
+    // a Review action would open "already gone" or an older set without it,
+    // and the generic notice says only that something went wrong.
+    test('a set that cannot be written is told in the push\'s own words, and is not offered to open', () async {
+      await log('FAIL1');
+      await services.db.customStatement('DROP TABLE review_sets');
+      final outcome = await push((await suggestion('new'))!);
+      expect(outcome.failures, hasLength(1), reason: 'the push itself still says what was refused');
+      expect(outcome.reviewNotWritten, isTrue);
+      final notice = services.statusBar.activeNotices.singleWhere((n) => n.key == 'transfer:review:echo:n0dev');
+      expect(notice.text, t.operation.export.push.reviewNotKept);
+
+      // Kept across restarts, a notice left up after the push it asked for
+      // wrote the set would say the list could not be prepared beside a row
+      // that now offers it.
+      await services.db.createMigrator().createTable(services.db.reviewSets);
+      final again = await push((await suggestion('new'))!);
+      expect(again.reviewNotWritten, isFalse);
+      expect(services.statusBar.activeNotices.where((n) => n.key == 'transfer:review:echo:n0dev'), isEmpty);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+
+    // With Logs off there is no list for the operator to have expected, and
+    // pushing again prepares none: the notice would ask for what cannot
+    // happen.
+    test('with EXP LOGS off, a set that cannot be written is not told as a review list', () async {
+      await services.settings.setExperimentEnabled('logs', false) /* stored key, see experiments.yaml */;
+      await log('FAIL1');
+      await services.db.customStatement('DROP TABLE review_sets');
+      final outcome = await push((await suggestion('new'))!);
+      expect(outcome.reviewNotWritten, isTrue);
+      expect(services.statusBar.activeNotices.where((n) => n.key == 'transfer:review:echo:n0dev'), isEmpty);
     }, timeout: const Timeout(Duration(seconds: 90)));
 
     // Skipped whole with Logs off, a push would leave a contact the service

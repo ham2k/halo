@@ -1108,7 +1108,8 @@
         "loadFailed": "couldn't check the services: ${error}",
         "checkFailed": "couldn't check",
         "review": "review",
-        "reviewFor": "review the qsos ${name} did not take"
+        "reviewFor": "review the qsos ${name} did not take",
+        "reviewNotKept": "for unexpected reasons, the review list of errors and other issues could not be prepared. push again to try once more."
       }
     },
     "spots": {

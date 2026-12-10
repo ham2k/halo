@@ -391,6 +391,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     exports: exports,
     settings: settings,
     reviewSets: reviewSets,
+    statusBar: statusBar,
   );
   late final ScoringService scoring = ScoringService(extensions: extensions, qsos: qsos, operations: operations, statusBar: statusBar);
 
