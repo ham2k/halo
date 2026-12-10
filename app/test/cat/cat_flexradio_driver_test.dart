@@ -2386,6 +2386,165 @@ void main() {
         });
       });
 
+      // `xmit`, `cwx send` and a DVK playback go out on whichever slice holds the flag: left on the
+      // slice Radio A is split to, Radio B's message goes out on A's transmit frequency. Taken back
+      // to A's own slice, A's next one goes out where A listens, simplex in the middle of the pileup.
+      test("under SO2R, each set's transmission takes the flag: Radio B to its slice, split Radio A back to its split slice", () {
+        fakeAsync((async) {
+          final sinkB = _FakeSink();
+          final a = onRadio(sink, 0), b = onRadio(sinkB, 1);
+          void say(String line) {
+            for (final rig in [a, b]) {
+              rig.feed('S5AC2F980|$line\n');
+            }
+          }
+
+          say('slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=1');
+          say('slice 1 in_use=1 RF_frequency=7.123000 pan=0x40000001 mode=CW tx=0');
+          a.setSplit(14081);
+          final create = sink.sent.lastWhere((line) => line.contains('slice create'));
+          a.feed('R${create.substring(1, create.indexOf('|'))}|0|2\n');
+          say('slice 0 tx=0');
+          say('slice 2 in_use=1 RF_frequency=14.081000 pan=0x40000000 mode=USB tx=1');
+
+          sink.sent.clear();
+          b.setPtt(true);
+          expect(sink.sent.where((line) => line.contains('tx=1')).single, endsWith('slice set 1 tx=1\n'));
+          b.setPtt(false);
+          say('slice 2 tx=0');
+          say('slice 1 tx=1');
+          expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14081), reason: "Radio B's transmission ends no split of A's");
+          expect(sinkB.readings.where((r) => r.split == true), isEmpty);
+
+          sink.sent.clear();
+          a.setPtt(true);
+          expect(sink.sent.where((line) => line.contains('tx=1')).single, endsWith('slice set 2 tx=1\n'));
+          a.setPtt(false);
+          a.teardown();
+          b.teardown();
+          async.flushTimers();
+        });
+      });
+
+      // The flag on Radio B's slice is B's transmission, maybe one under way: Radio A ending its
+      // split must not take it, only close the slice it opened.
+      test("a split ended while the other set holds the flag leaves the flag there", () {
+        fakeAsync((async) {
+          final sinkB = _FakeSink();
+          final a = onRadio(sink, 0), b = onRadio(sinkB, 1);
+          void say(String line) {
+            for (final rig in [a, b]) {
+              rig.feed('S5AC2F980|$line\n');
+            }
+          }
+
+          say('slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=1');
+          say('slice 1 in_use=1 RF_frequency=7.123000 pan=0x40000001 mode=CW tx=0');
+          a.setSplit(14081);
+          final create = sink.sent.lastWhere((line) => line.contains('slice create'));
+          a.feed('R${create.substring(1, create.indexOf('|'))}|0|2\n');
+          say('slice 0 tx=0');
+          say('slice 2 in_use=1 RF_frequency=14.081000 pan=0x40000000 mode=USB tx=1');
+          say('slice 2 tx=0');
+          say('slice 1 tx=1');
+
+          sink.sent.clear();
+          a.setSplit(null);
+          expect(sink.sent.map((line) => line.split('|').last.trim()), ['slice remove 2']);
+          a.teardown();
+          b.teardown();
+          async.flushTimers();
+        });
+      });
+
+      test("a split opened while the other set holds the flag leaves the flag there, and is split all the same", () {
+        fakeAsync((async) {
+          final sinkB = _FakeSink();
+          final a = onRadio(sink, 0), b = onRadio(sinkB, 1);
+          void say(String line) {
+            for (final rig in [a, b]) {
+              rig.feed('S5AC2F980|$line\n');
+            }
+          }
+
+          say('slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=0');
+          say('slice 1 in_use=1 RF_frequency=7.123000 pan=0x40000001 mode=CW tx=1');
+          a.setSplit(14081);
+          final create = sink.sent.lastWhere((line) => line.contains('slice create'));
+          sink.sent.clear();
+          a.feed('R${create.substring(1, create.indexOf('|'))}|0|2\n');
+          say('slice 2 in_use=1 RF_frequency=14.081000 pan=0x40000000 mode=USB tx=0');
+          expect(sink.sent.where((line) => line.contains('tx=1')), isEmpty);
+          expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14081));
+          a.teardown();
+          b.teardown();
+          async.flushTimers();
+        });
+      });
+
+      // The radio may describe a slice before it answers the `slice create` that made it: told
+      // after, Radio A would hear nothing more of the slice, with the flag on Radio B's, and show
+      // simplex while split.
+      test("a split slice described before its create is answered, with the other set holding the flag, is split all the same", () {
+        fakeAsync((async) {
+          final sinkB = _FakeSink();
+          final a = onRadio(sink, 0), b = onRadio(sinkB, 1);
+          void say(String line) {
+            for (final rig in [a, b]) {
+              rig.feed('S5AC2F980|$line\n');
+            }
+          }
+
+          say('slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=0');
+          say('slice 1 in_use=1 RF_frequency=7.123000 pan=0x40000001 mode=CW tx=1');
+          a.setSplit(14081);
+          final create = sink.sent.lastWhere((line) => line.contains('slice create'));
+          say('slice 2 in_use=1 RF_frequency=14.081000 pan=0x40000000 mode=USB tx=0');
+          a.feed('R${create.substring(1, create.indexOf('|'))}|0|2\n');
+          expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14081));
+          a.teardown();
+          b.teardown();
+          async.flushTimers();
+        });
+      });
+
+      // SmartSDR's SPLIT opens its slice on the panadapter of the slice going split: under SO2R
+      // that says whose split it is, whichever set heard of it first. Taken for Radio A, A's
+      // contacts would log Radio B's transmit frequency and A's messages go out there.
+      test("under SO2R, a split slice SmartSDR opened is the split of the set on its panadapter, through each set's transmissions", () {
+        fakeAsync((async) {
+          final sinkB = _FakeSink();
+          final a = onRadio(sink, 0);
+          // Once each, as the radio says them: twice, the second pass would settle an order the
+          // first got wrong.
+          void say(String line) => a.feed('S5AC2F980|$line\n');
+
+          say('slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=0');
+          say('slice 2 in_use=1 RF_frequency=7.125000 pan=0x40000001 mode=CW tx=1');
+          expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 7125), reason: 'alone on the radio, the split is the one set there is');
+          final b = onRadio(sinkB, 1);
+          say('slice 1 in_use=1 RF_frequency=7.123000 pan=0x40000001 mode=CW tx=0');
+          expect(sink.readings.last.split, isFalse, reason: "Radio B's panadapter, Radio B's split");
+          expect((sinkB.readings.last.split, sinkB.readings.last.txFreqKHz), (true, 7125));
+
+          sink.sent.clear();
+          a.setPtt(true);
+          expect(sink.sent.where((line) => line.contains('tx=1')).single, endsWith('slice set 0 tx=1\n'));
+          a.setPtt(false);
+          say('slice 2 tx=0');
+          say('slice 0 tx=1');
+          expect((sinkB.readings.last.split, sinkB.readings.last.txFreqKHz), (true, 7125), reason: "Radio A's transmission ends no split of B's");
+
+          sink.sent.clear();
+          b.setPtt(true);
+          expect(sink.sent.where((line) => line.contains('tx=1')).single, endsWith('slice set 2 tx=1\n'));
+          b.setPtt(false);
+          a.teardown();
+          b.teardown();
+          async.flushTimers();
+        });
+      });
+
       test('split tunes the slice the radio is split to; off moves the flag back', () {
         session.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 tx=0\n');
         session.feed('S5AC2F980|slice 1 in_use=1 RF_frequency=14.079000 tx=1\n');

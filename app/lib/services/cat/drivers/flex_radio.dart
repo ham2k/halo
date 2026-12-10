@@ -1002,8 +1002,8 @@ class FlexRadio implements SharedConnectionOwner {
     }
   }
 
-  /// Whether the transmit flag is on a slice another of the app's slices on
-  /// this radio reads from.
+  /// Whether the transmit flag is on another of the app's sets on this
+  /// radio: a slice another session reads, or one it is split to.
   ///
   /// Each station has a transmit slice of its own: a flag on another
   /// station's slice is that station's, and not one to move.
@@ -1011,7 +1011,10 @@ class FlexRadio implements SharedConnectionOwner {
     final holder = _slices[session.slice];
     if (holder?.tx == true) return false;
     return _slices.entries.any(
-      (e) => e.value.tx == true && e.value.clientHandle == holder?.clientHandle && _sessions.any((other) => !identical(other, session) && other.slice == e.key),
+      (e) =>
+          e.value.tx == true &&
+          (e.value.clientHandle == holder?.clientHandle || _sessions.any((other) => other._openedSplitSlice == e.key)) &&
+          _anotherSets(e.key, session),
     );
   }
 

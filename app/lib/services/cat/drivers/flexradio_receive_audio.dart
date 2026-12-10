@@ -133,12 +133,15 @@ extension _ReceiveAudio on FlexRadioSession {
   /// does not always send the client that asked, as a tune's does
   /// ([FlexRadioSession._changeSlice]): without it, the next status still
   /// reads the slice off DAX and the stream is taken down as if the
-  /// operator had.
+  /// operator had. Not for a slice removed meanwhile, as a split slice
+  /// closed with its stream is: the echo would describe it again, and every
+  /// slice list would carry a slice the radio no longer has.
   void Function(int code, String body)? _echoingDax(String command, void Function(int code, String body)? onReply) {
     final set = RegExp(r'^slice set (\d+) dax=(\d+)$').firstMatch(command);
     if (set == null) return onReply;
     return (code, body) {
-      if (code == 0) _radio._handleSliceFields(int.parse(set[1]!), {'dax': set[2]!});
+      final index = int.parse(set[1]!);
+      if (code == 0 && _radio._slices.containsKey(index)) _radio._handleSliceFields(index, {'dax': set[2]!});
       onReply?.call(code, body);
     };
   }

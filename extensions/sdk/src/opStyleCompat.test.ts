@@ -23,7 +23,8 @@ const reading = async () => {
         hook: {
           async styles(args: { keyer?: { opStyle?: string }; qso?: { opStyle?: string } }, ctx: HookContext) {
             const log = (await ctx.getQsos!("op"))!
-            return { ctx: ctx.opStyle?.A, keyer: args.keyer?.opStyle, qso: args.qso?.opStyle, logged: log[0].opStyle }
+            const history = await ctx.getHistoryForCall!("K1ABC")
+            return { ctx: ctx.opStyle?.A, keyer: args.keyer?.opStyle, qso: args.qso?.opStyle, logged: log[0].opStyle, history: history[0].opStyle }
           },
         },
       })
@@ -33,16 +34,16 @@ const reading = async () => {
 }
 
 const split = { ...fixtureQso(), opStyle: "split" } as Record<string, JSONValue>
-const ctx = { opStyle: { A: "split" as const }, getQsos: async () => [split] }
+const ctx = { opStyle: { A: "split" as const }, getQsos: async () => [split], getHistoryForCall: async () => [split] }
 const args = { keyer: { opStyle: "split" }, qso: split }
 
 test("an extension below API 34 reads split as normal, wherever it is handed", async () => {
   const extension = await loadExtension(reading, { api: 33, ctx })
-  assert.deepEqual(await extension.runHook("bench", "styles", args), { ctx: "normal", keyer: "normal", qso: "normal", logged: "normal" })
+  assert.deepEqual(await extension.runHook("bench", "styles", args), { ctx: "normal", keyer: "normal", qso: "normal", logged: "normal", history: "normal" })
   assert.equal(split.opStyle, "split", "the contact itself is never rewritten")
 })
 
 test("an extension at API 34 reads split", async () => {
   const extension = await loadExtension(reading, { api: 34, ctx })
-  assert.deepEqual(await extension.runHook("bench", "styles", args), { ctx: "split", keyer: "split", qso: "split", logged: "split" })
+  assert.deepEqual(await extension.runHook("bench", "styles", args), { ctx: "split", keyer: "split", qso: "split", logged: "split", history: "split" })
 })

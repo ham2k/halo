@@ -492,7 +492,7 @@ class FlexRadioSession
   /// the radio has described it.
   (bool, double?)? _splitChanged() {
     if (_radio._slices[slice] == null) return null;
-    final to = _radio._splitSliceOf(this);
+    final to = _splitSlice = _radio._splitSliceOf(this);
     final split = (to != null, to == null ? null : _radio._slices[to]?.freqKHz);
     if (split == _reportedSplit) return null;
     return _reportedSplit = split;
@@ -507,6 +507,10 @@ class FlexRadioSession
   /// SmartSDR opened is the operator's, and stays.
   int? _openedSplitSlice;
 
+  /// The slice this slice was last found split to: where it stays split while the other set holds
+  /// the transmit flag ([FlexRadio._splitSliceOf]).
+  int? _splitSlice;
+
   /// Whether a split slice is being opened: a second ask meanwhile would open a second one.
   bool _openingSplit = false;
 
@@ -517,14 +521,17 @@ class FlexRadioSession
   /// Split is a slice of this station's that no session reads holding the transmit flag: one the
   /// radio already has is tuned. With none, one is opened on this slice's panadapter, in its mode,
   /// and given the flag, as SmartSDR's SPLIT does. Turned off, the flag comes back to this slice,
-  /// and a split slice HaLo opened is closed.
+  /// and a split slice HaLo opened is closed. Under SO2R, a flag the other set holds stays there
+  /// either way: it is that set's transmission, and the next one of this set's takes it
+  /// ([_takeTx]).
   @override
   void setSplit(double? txFreqKHz) {
     if (slice < 0) return;
     _splitWantedKHz = txFreqKHz;
     final to = _radio._splitSliceOf(this);
     if (txFreqKHz == null) {
-      if (to != null) _radio._sendCommand('slice set $slice tx=1');
+      if (to != null && _radio._slices[to]?.tx == true) _radio._sendCommand('slice set $slice tx=1');
+      _splitSlice = null;
       if (_openedSplitSlice case final opened? when opened == to) _radio._sendCommand('slice remove $opened');
       _openedSplitSlice = null;
       return;
@@ -570,21 +577,29 @@ class FlexRadioSession
           _radio._sendCommand('slice remove $index');
           return;
         }
-        _openedSplitSlice = index;
+        _openedSplitSlice = _splitSlice = index;
         final wantedMhz = (wanted / 1000).toStringAsFixed(6);
         if (wantedMhz != mhz) _radio._sendCommand('slice tune $index $wantedMhz');
-        _radio._sendCommand('slice set $index tx=1');
+        // The other set's flag stays. The radio may describe the slice before or after this
+        // answer: reported now if it has, as it describes it otherwise.
+        if (!_radio._txOnAnotherSlice(this)) {
+          _radio._sendCommand('slice set $index tx=1');
+        } else if (_radio._slices.containsKey(index)) {
+          _reportSplit();
+        }
       },
     );
   }
 
-  /// Moves the radio's transmit flag to this slice from another of the app's
-  /// slices. `xmit`, `cwx send` and a DVK playback all go out on whichever
-  /// slice holds it, so without this Radio B's message goes out on Radio A's
-  /// frequency. A flag on a slice no session reads is the operator's split,
-  /// and stays where it is.
+  /// Moves the radio's transmit flag from another of the app's sets to this
+  /// one: to the slice it is split to, or else to this slice. `xmit`, `cwx
+  /// send` and a DVK playback all go out on whichever slice holds it, so
+  /// without this Radio B's message goes out on Radio A's frequency, or on
+  /// the slice Radio A is split to. A flag on a slice no set has is the
+  /// operator's split, and stays where it is.
   void _takeTx() {
-    if (slice >= 0 && _radio._txOnAnotherSlice(this)) _radio._sendCommand('slice set $slice tx=1');
+    if (slice < 0 || !_radio._txOnAnotherSlice(this)) return;
+    _radio._sendCommand('slice set ${_radio._splitSliceOf(this) ?? slice} tx=1');
   }
 
   /// The slice's own audio level (0–100) and mute. Its RF gain is the

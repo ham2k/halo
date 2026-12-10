@@ -97,7 +97,7 @@ class RadioHostCalls {
     }
     const unavailable = {'accepted': false, 'reason': 'disconnected', 'state': null};
     return switch (method) {
-      'listRadios' => radio?.list() ?? [],
+      'listRadios' => [for (final answer in radio?.list() ?? const <Map<String, dynamic>>[]) _forApi(extensionKey, answer)],
       'listEquipment' => equipment?.list() ?? [],
       'setAntenna' => equipment?.setAntenna(params) ?? unavailable,
       'setRotator' => equipment?.setRotator(params) ?? unavailable,

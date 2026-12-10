@@ -98,7 +98,8 @@ class _Sink implements EquipmentSink, ReceiveAudioSink, SplitAudioSink {
   @override
   void reportProblem(String? message) {}
   @override
-  void reportChannels(List<EquipmentChannel> channels) {}
+  void reportChannels(List<EquipmentChannel> channels) => this.channels = channels;
+  List<EquipmentChannel> channels = const [];
   @override
   void reportSwitchState(List<SwitchAntenna> antennas, List<SwitchPort> ports) {}
   @override
@@ -275,6 +276,34 @@ void main() {
     feed('S5AC2F980|slice 0 tx=1\n');
     expect(sink.commands.keys, containsAll(['stream remove 0x04000009', 'slice set 1 dax=0']));
     expect(sink.commands.keys, isNot(contains('stream remove 0x04000008')), reason: "the slice's own stream stays");
+    session.teardown();
+  });
+
+  // A split slice closed as the split ends is gone before its `dax=0` is answered: taken as the
+  // radio's word on it, the answer would describe the slice again, and every slice list would show
+  // one the radio no longer has.
+  test('a split slice removed before its DAX release is answered stays removed', () async {
+    final split = _Link(engine);
+    final sink = _Sink(link, splitAudio: split);
+    final session = FlexRadioSession(sink, meterHost: '127.0.0.1');
+    void feed(String text) => session.radio.handleData(Uint8List.fromList(utf8.encode(text)));
+    feed('V1.4.0.0\nH5AC2F980\n');
+    session.startUpdates();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    feed('S5AC2F980|client 0x1C61D553 connected client_id=GUI-1 program=AetherSDR station=SHACK\n');
+    feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.195000 client_handle=0x1C61D553 index_letter=A mode=USB dax=1 tx=0\n');
+    feed('R${sink.commands['stream create type=dax_rx dax_channel=1']}|0|4000008\n');
+    feed('S5AC2F980|slice 1 in_use=1 RF_frequency=14.200000 client_handle=0x1C61D553 index_letter=B mode=USB dax=0 tx=1\n');
+    feed('R${sink.commands['slice set 1 dax=2']}|0|\n');
+    feed('R${sink.commands['stream create type=dax_rx dax_channel=2']}|0|4000009\n');
+
+    feed('S5AC2F980|slice 1 tx=0\n');
+    feed('S5AC2F980|slice 0 tx=1\n');
+    final release = sink.commands['slice set 1 dax=0'];
+    expect(release, isNotNull, reason: '${sink.commands.keys}');
+    feed('S5AC2F980|slice 1 removed=1\n');
+    feed('R$release|0|\n');
+    expect(sink.channels.where((channel) => channel.key == '1').single.inUse, isFalse);
     session.teardown();
   });
 

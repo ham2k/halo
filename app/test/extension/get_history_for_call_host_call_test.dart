@@ -14,6 +14,8 @@ import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/shipped_extensions.dart';
+
 /// Counts the reads of the qsos table, which is what tells a batch of
 /// requests answered together from a queue of them answered one by one.
 class _QsoReads extends QueryInterceptor {
@@ -257,5 +259,38 @@ void main() {
     // Resolving [] there would hide the bad option until the one host that
     // has a log rejects it.
     await expectLater(ExtensionService().debugHandleHostCall('getHistoryForCall', {'call': 'KI2D', 'fromDate': 'last tuesday'}), throwsFormatException);
+  });
+
+  // `split` is API 34's: an extension built for an older level switches over `run` and `normal`
+  // alone, and a split contact from the history would match neither. Through the REAL kernel, which
+  // is what knows the caller's level.
+  test('an extension built before API 34 reads a split contact in the history as normal', () async {
+    final op = await operations.create(stationCall: 'N0DEV');
+    await qsos.add(op.uuid, {
+      'their': {'call': 'KI2D'},
+      'opStyle': 'split',
+    });
+    String probe(String key) =>
+        '''
+  globalThis.__halo.defineExtension({
+    key: '$key',
+    name: '$key probe',
+    version: '0.0.1',
+    onActivation({ registerHook }) {
+      registerHook('bench', {
+        key: '$key',
+        hook: { style: async (args, ctx) => (await ctx.getHistoryForCall('KI2D'))[0]?.opStyle ?? null },
+      });
+    },
+  });
+''';
+    ({String source, ExtensionInfo info}) bundle(String key, int api) =>
+        (source: probe(key), info: ExtensionInfo(key: key, file: '$key.js', source: ExtensionSource.dev, core: false, api: api, name: key));
+    prepareExtensionServiceForTest(extensions);
+    await extensions.setDevBundles({'history33': bundle('history33', 33), 'history34': bundle('history34', 34)});
+    Future<dynamic> style(String who) => extensions.host!.invokeHook('bench', key: who, method: 'style', args: const {}, timeout: const Duration(seconds: 10));
+
+    expect(await style('history34'), 'split');
+    expect(await style('history33'), 'normal');
   });
 }

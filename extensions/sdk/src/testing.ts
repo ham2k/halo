@@ -370,6 +370,8 @@ export async function loadExtension(importer: () => Promise<unknown>, options: L
         args = hookArgsForApi(args, api)
         const getQsos = ctx.getQsos
         if (getQsos) ctx.getQsos = async (uuid) => (await getQsos(uuid))?.map((qso) => qsoForApi(qso, api)) ?? null
+        const getHistoryForCall = ctx.getHistoryForCall
+        if (getHistoryForCall) ctx.getHistoryForCall = async (call, options) => (await getHistoryForCall(call, options)).map((qso) => qsoForApi(qso, api))
       }
       return await (member as (a: unknown, c: HookContext) => unknown).call(hook, args, ctx)
     },

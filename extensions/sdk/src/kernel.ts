@@ -1194,8 +1194,11 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
       )) as HeldBandAnnotation[] | null) ?? [],
     // Cross-operation log read, backing `call-history` — see
     // HookContext.getHistoryForCall.
-    getHistoryForCall: async (call: string, options?: HistoryForCallOptions) =>
-      ((await dispatchHostCall("getHistoryForCall", { ...options, call }, record.extensionKey)) as Record<string, unknown>[] | null) ?? [],
+    getHistoryForCall: async (call: string, options?: HistoryForCallOptions) => {
+      const history = ((await dispatchHostCall("getHistoryForCall", { ...options, call }, record.extensionKey)) as Record<string, unknown>[] | null) ?? []
+      const api = apiOf(record.extensionKey)
+      return api >= SPLIT_STYLE_API ? history : history.map((qso) => qsoForApi(qso, api))
+    },
     // The log's calls the typed text could be — see HookContext.findCalls.
     findCalls: async (call: string, options?: FindCallsOptions) =>
       ((await dispatchHostCall("findCalls", { ...options, call }, record.extensionKey)) as FoundCall[] | null) ?? [],

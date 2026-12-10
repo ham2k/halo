@@ -39,6 +39,7 @@ class FakeRadio extends Fake implements PanelRadioService {
   @override
   List<Map<String, dynamic>> list() => [
     {'id': 'a'},
+    {'id': 'split', 'opStyle': 'split'},
   ];
   @override
   Map<String, dynamic> read([String? selection]) => {'id': selection ?? 'a'};
@@ -158,9 +159,12 @@ void main() {
   // write.
   // An extension built before API 34 knows `run` and `normal` alone: told `split`, one that lays
   // out a run unless it hears `normal` would put a split contact's exchange the run's way round.
-  test("readRadio tells an extension built before API 34 a split set's style as normal", () async {
+  test("readRadio and listRadios tell an extension built before API 34 a split set's style as normal", () async {
     expect((await call('reader34', 'readRadio', {'id': 'split'}) as Map)['opStyle'], 'split');
     expect((await call('reader33', 'readRadio', {'id': 'split'}) as Map)['opStyle'], 'normal');
+    List<Object?> styles(Object? radios) => [for (final radio in radios! as List) (radio as Map)['opStyle']];
+    expect(styles(await call('reader34', 'listRadios')), [null, 'split']);
+    expect(styles(await call('reader33', 'listRadios')), [null, 'normal']);
   });
 
   test('antenna switches and rotators are read under radio read and moved only under radio write', () async {
@@ -189,7 +193,7 @@ void main() {
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('read does not grant write', () async {
-    expect(await call('reader', 'listRadios'), hasLength(1));
+    expect(await call('reader', 'listRadios'), hasLength(2));
     expect((await call('reader', 'readRadio', {'id': 'b'}) as Map)['id'], 'b');
     // A scope setting moves nothing on the air, but it is still the radio's
     // state another program shares — a reader must not change it, any more
@@ -204,7 +208,7 @@ void main() {
     for (final MapEntry(key: method, value: params) in writes.entries) {
       expect((await call('writer', method, params) as Map)['accepted'], true, reason: method);
     }
-    expect(await call('writer', 'listRadios'), hasLength(1));
+    expect(await call('writer', 'listRadios'), hasLength(2));
     // `tuneRadio` is the API 6 name for `setRadio`, still answered for the
     // bundles built against it.
     expect(commands, ['set', 'set', 'connection', 'spectrum', 'cw', 'voice', 'ptt', 'stop']);
@@ -221,7 +225,7 @@ void main() {
     for (final MapEntry(key: method, value: params) in writes.entries) {
       expect((await call('tinkerer', method, params) as Map)['accepted'], true, reason: method);
     }
-    expect(await call('tinkerer', 'listRadios'), hasLength(1));
+    expect(await call('tinkerer', 'listRadios'), hasLength(2));
     expect(commands, ['raw', 'set', 'set', 'connection', 'spectrum', 'cw', 'voice', 'ptt', 'stop']);
   }, timeout: const Timeout(Duration(seconds: 60)));
 

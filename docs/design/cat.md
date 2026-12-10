@@ -1332,6 +1332,12 @@ Not yet: the FT-817 family says split only while keyed and has no transmit frequ
 without swapping VFOs on the operator; Guohetec's status carries no split flag; Commander, HRD and
 N3FJP are not read.
 
+Under SO2R on one Flex, the transmit flag moves between the two sets with each transmission, and
+the split slice is one of them: a flag on the other set's slice, or on the slice the other set is
+split to, leaves a set split to where it was, and its next transmission takes the flag back to its
+split slice, not its own. A split begun or ended while the other set holds the flag leaves it there.
+A split slice SmartSDR opened belongs to the set on its panadapter.
+
 Behind the `rx2` experiment, a position's **second receiver** (`rx2`) is another of the station's receivers, heard beside it
 and never logged from, and what it follows: nothing (tuned on its own, as dual watch), the receive
 frequency, or the transmit frequency, hearing both sides of a split. The app keeps that link,
