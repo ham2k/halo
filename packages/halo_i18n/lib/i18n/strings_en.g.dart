@@ -3942,6 +3942,18 @@ class Translations$sharedOperations$en {
 	/// en: 'Your request to join a shared operation was declined'
 	String get declined => 'Your request to join a shared operation was declined';
 
+	/// en: 'Recover ${title} from ${device}?'
+	String recoverFrom({required Object title, required Object device}) => 'Recover ${title} from ${device}?';
+
+	/// en: 'Recover your shared operation from ${device}?'
+	String recoverAnyFrom({required Object device}) => 'Recover your shared operation from ${device}?';
+
+	/// en: 'Recover'
+	String get recover => 'Recover';
+
+	/// en: 'Not now'
+	String get recoverLater => 'Not now';
+
 	/// en: 'The device nearby with that join code didn't respond. Try again'
 	String get noAnswer => 'The device nearby with that join code didn\'t respond. Try again';
 
@@ -16874,6 +16886,10 @@ extension on Translations {
 			'sharedOperations.joinedTo' => ({required Object title}) => 'You joined ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'Your request to join ${owner}’s shared operation was declined',
 			'sharedOperations.declined' => 'Your request to join a shared operation was declined',
+			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'Recover ${title} from ${device}?',
+			'sharedOperations.recoverAnyFrom' => ({required Object device}) => 'Recover your shared operation from ${device}?',
+			'sharedOperations.recover' => 'Recover',
+			'sharedOperations.recoverLater' => 'Not now',
 			'sharedOperations.noAnswer' => 'The device nearby with that join code didn\'t respond. Try again',
 			'sharedOperations.refused.title' => 'Change not saved',
 			'sharedOperations.refused.sharingEnded' => 'This shared operation has ended. You can still read it, but not change it',

@@ -415,6 +415,21 @@ class SharedMembers extends Table {
   Set<Column> get primaryKey => {operation, deviceTag};
 }
 
+/// The shared operations of this device's own account that its operator
+/// said to recover from the room (shared-operations.md §6.4, §6.6): a
+/// replacement for a lost owner's device takes them from any peer holding
+/// them, member row or not. [ownerTag] is the account the operator said it
+/// for, so signing in to another account recovers nothing.
+@DataClassName('SharedRecoveryRow')
+class SharedRecoveries extends Table {
+  TextColumn get operation => text()();
+  TextColumn get ownerTag => text()();
+  IntColumn get confirmedAtMillis => integer()();
+
+  @override
+  Set<Column> get primaryKey => {operation};
+}
+
 /// The best claim per checklist slot, per source (docs/design/claims.md §5).
 /// Synced through LoFi and backed up, but never over peer links: a claim is
 /// about the whole log, not one shared operation.
@@ -629,6 +644,7 @@ final kExternalIdTriggers = [
     ExternalIds,
     SharedOperations,
     SharedMembers,
+    SharedRecoveries,
   ],
 )
 class HaLoDatabase extends _$HaLoDatabase {
@@ -640,7 +656,7 @@ class HaLoDatabase extends _$HaLoDatabase {
   RecordMaker? Function()? recordMaker;
 
   @override
-  int get schemaVersion => 28;
+  int get schemaVersion => 29;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
@@ -795,6 +811,9 @@ class HaLoDatabase extends _$HaLoDatabase {
         }
         if (from < 28) {
           await m.createTable(pendingImportCopies);
+        }
+        if (from < 29) {
+          await m.createTable(sharedRecoveries);
         }
       });
     },

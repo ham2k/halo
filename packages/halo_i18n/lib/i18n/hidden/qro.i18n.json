@@ -4285,6 +4285,10 @@
     "joinedTo": "YOU JOINED ${title}",
     "declinedFor": "YOUR REQUEST TO JOIN ${owner}’S SHARED OPERATION WAS DECLINED",
     "declined": "YOUR REQUEST TO JOIN A SHARED OPERATION WAS DECLINED",
+    "recoverFrom": "RECOVER ${title} FROM ${device}?",
+    "recoverAnyFrom": "RECOVER YOUR SHARED OPERATION FROM ${device}?",
+    "recover": "RECOVER",
+    "recoverLater": "NOT NOW",
     "noAnswer": "THE DEVICE NEARBY WITH THAT JOIN CODE DIDN'T RESPOND. TRY AGAIN",
     "refused": {
       "title": "CHANGE NOT SAVED",

@@ -19,7 +19,7 @@ import 'peer_protocol.dart';
 
 /// What a session may do with one operation and one peer.
 class PeerOperationAccess {
-  const PeerOperationAccess({required this.serve, required this.intake});
+  const PeerOperationAccess({required this.serve, required this.intake, this.recovery = false});
 
   static const none = PeerOperationAccess(serve: false, intake: null);
 
@@ -29,6 +29,10 @@ class PeerOperationAccess {
   /// How the peer's records of the operation are taken, or null when none
   /// are.
   final PeerIntake? intake;
+
+  /// The intake comes only from a recovery (§6.6), which takes from no peer
+  /// but the one that has the operation open ([PeerSession]).
+  final bool recovery;
 }
 
 class PeerAdmission {
@@ -50,11 +54,23 @@ class PeerAdmission {
   /// serves what counts, so what LoFi lacks reaches it (§6.7), and takes
   /// nothing. On the owner's devices an ended sharing makes X an unshared
   /// operation again.
+  ///
+  /// On a device signed in to X's owner's account whose operator said to
+  /// recover X, and that holds no row of X yet, any peer is taken from for
+  /// records this device has never held (§6.6): that is how a replacement
+  /// for a lost owner's device gets the log back from the room. It admits
+  /// nobody by itself: the session carries X only from a peer that has X
+  /// open. Once the device holds X, peers count for it by membership alone,
+  /// or every stranger nearby would be let in without pairing.
   Future<PeerOperationAccess> access(PeerHello peer, String operationUuid, {required String? localAccountTag, required bool confirmed}) async {
-    final row = await (db.select(db.sharedOperations)..where((s) => s.uuid.equals(operationUuid))).getSingleOrNull();
+    final shared = SharedOperationsRepository(db);
+    final row = await shared.get(operationUuid);
     final owner = row?.role == 'owner';
+    final recovery = row == null && await shared.recovering(operationUuid, localAccountTag)
+        ? PeerOperationAccess(serve: false, intake: PeerIntake(changes: false, shared: true, ownerTag: localAccountTag), recovery: true)
+        : PeerOperationAccess.none;
     if (row == null || (owner && row.state != 'shared')) {
-      if (!confirmed) return PeerOperationAccess.none;
+      if (!confirmed) return recovery;
       if (peer.sameAccountAs(localAccountTag)) return const PeerOperationAccess(serve: true, intake: PeerIntake.unshared);
       // A device signed in to nothing cannot show it is the same operator's
       // as its peer, nor claim another account, so a pair where either side
@@ -63,10 +79,10 @@ class PeerAdmission {
       if ((localAccountTag == null || peer.accountTag == null) && await _holds(operationUuid)) {
         return const PeerOperationAccess(serve: true, intake: PeerIntake.unshared);
       }
-      return PeerOperationAccess.none;
+      return recovery;
     }
     final takes = owner || (row.status == 'active' && !row.removed && row.state == 'shared');
-    final ownerTag = await SharedOperationsRepository(db).ownerTagOf(operationUuid) ?? (owner ? localAccountTag : null);
+    final ownerTag = await shared.ownerTagOf(operationUuid) ?? (owner ? localAccountTag : null);
     final ownersDevice = owner ? peer.sameAccountAs(localAccountTag) : ownerTag != null && peer.accountTag == ownerTag;
     final memberRow = await _memberRow(operationUuid, peer.deviceTag);
     final activeMember = memberRow != null && memberRow['status'] == 'active' && memberRow['removed'] != true;
@@ -95,7 +111,7 @@ class PeerAdmission {
   /// so the session carries those operations with no pairing prompt: served
   /// where it counts, and taken from where it has any row at all.
   Future<bool> admitsWithoutPairing(PeerHello peer, {required String? localAccountTag}) async {
-    for (final row in await db.select(db.sharedOperations).get()) {
+    for (final row in await SharedOperationsRepository(db).all()) {
       final access = await this.access(peer, row.uuid, localAccountTag: localAccountTag, confirmed: false);
       if (access.serve || access.intake != null) return true;
     }

@@ -155,6 +155,11 @@ class PeerService extends ChangeNotifier {
   /// here can read it.
   String? Function()? localAccountTag;
 
+  /// Whether a device nearby holding one of this account's shared
+  /// operations is offered for recovery ([recoveryOffers]) rather than asked
+  /// to pair: read at each session's construction.
+  bool Function()? offersRecovery;
+
   /// This device's profile callsign, said in each session's hello beside its
   /// device tag, which comes from [db]'s record maker: a shared operation's
   /// member list names a device by that tag (shared-operations.md §6.6).
@@ -344,6 +349,13 @@ class PeerService extends ChangeNotifier {
   Stream<PeerMediaConnection> get mediaConnections => _mediaConnections.stream;
 
   final _mediaConnections = StreamController<PeerMediaConnection>.broadcast();
+
+  /// A device nearby holds one of this account's own shared operations
+  /// that this device does not take from it yet: what its operator is asked
+  /// to recover (shared-operations.md §6.6).
+  Stream<PeerRecoveryOffer> get recoveryOffers => _recoveryOffers.stream;
+
+  final _recoveryOffers = StreamController<PeerRecoveryOffer>.broadcast();
 
   PeerBeaconSocket? _beaconSocket;
   PeerLinkServer? _linkServer;
@@ -1202,6 +1214,14 @@ class PeerService extends ChangeNotifier {
         if (!_announcedConnections.add(peer.deviceId)) return;
         onPeerConnectionChanged?.call(peer.deviceId, peer.deviceName, connected: true);
       },
+      onRecoveryOffered: offersRecovery?.call() != true
+          ? null
+          : (session, operation, title) => _recoveryOffers.add((
+              operation: operation,
+              title: title,
+              deviceName: session.peer?.deviceName ?? session.peer?.deviceId ?? '?',
+              accountTag: session.localAccountTag,
+            )),
       log: (message) => debugPrint('[peer] $message'),
     );
     if (runtime != null) {
@@ -1332,6 +1352,11 @@ class PeerService extends ChangeNotifier {
     _bleTransport = null;
     if (transport != null) unawaited(transport.stop());
     unawaited(_mediaConnections.close());
+    unawaited(_recoveryOffers.close());
     super.dispose();
   }
 }
+
+/// One of account [accountTag]'s shared operations, held by device
+/// [deviceName] nearby, with the [title] it goes by.
+typedef PeerRecoveryOffer = ({String operation, String? title, String deviceName, String? accountTag});

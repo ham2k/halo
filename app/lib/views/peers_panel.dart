@@ -271,8 +271,13 @@ String _statusLabel(BuildContext context, PeerRuntime? runtime) {
           // Answered on this side, still `needsPairing` because the far device's
           // operator has not confirmed — saying it "wants to share" again would
           // read as this operator's own answer having been lost.
+          // A peer asked about a recovery instead (shared-operations.md §6.6)
+          // is not asking to pair, and carries nothing until it has the
+          // operation open: "Connected" would read as the log arriving.
           PeerSessionState.needsPairing =>
-            runtime?.session?.localTrusts == true ? t.waitingForThem : '${runtime?.beacon.deviceName ?? ''} ${t.wantsToPair}'.trim(),
+            runtime?.session?.localTrusts == true || runtime?.session?.asksToPair != true
+                ? t.waitingForThem
+                : '${runtime?.beacon.deviceName ?? ''} ${t.wantsToPair}'.trim(),
           // A Link tapped and still dialling, or retrying a dial that failed:
           // "Not connected" under it would read as the tap having done nothing.
           _ => runtime?.linkRequested == true ? t.connecting : t.notConnected,

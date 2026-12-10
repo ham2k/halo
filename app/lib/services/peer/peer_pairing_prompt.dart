@@ -22,14 +22,32 @@ import '../halo_services.dart';
 /// an operator goes looking for — it arrives while they are logging. Without
 /// this the request is silent everywhere except one settings screen, which
 /// looks exactly like peer sync not working.
+///
+/// It opens [peerPairingPromptGrace] after the request, and only if the
+/// device still asks then: one holding a shared operation of this account's
+/// offers its recovery right after its hello, and is asked about that
+/// instead (shared-operations.md §6.6). A prompt opened first would offer
+/// it the radios, and refusing would drop the link the recovery needs.
 void listenForPeerPairingRequests(HaLoServices services) {
+  Timer? waiting;
+  String? waitingFor;
   services.peerService.addListener(() {
-    final pending = services.peerService.pendingPairing;
-    final peer = pending?.session?.peer;
-    if (peer == null) return;
-    _openPeerPairingPrompt(services, peer.deviceId, peer.deviceName, viaBluetooth: pending?.session?.link is PeerBleLink);
+    final peer = services.peerService.pendingPairing?.session?.peer;
+    if (peer == null || (waiting?.isActive == true && waitingFor == peer.deviceId)) return;
+    waiting?.cancel();
+    waitingFor = peer.deviceId;
+    waiting = Timer(peerPairingPromptGrace, () {
+      final pending = services.peerService.pendingPairing;
+      final still = pending?.session?.peer;
+      if (still == null || still.deviceId != peer.deviceId) return;
+      _openPeerPairingPrompt(services, still.deviceId, still.deviceName, viaBluetooth: pending?.session?.link is PeerBleLink);
+    });
   });
 }
+
+/// How long a device asking to pair waits before its prompt opens: long
+/// enough for a recovery offer to follow its hello over a slow link.
+const peerPairingPromptGrace = Duration(milliseconds: 1500);
 
 /// True while a prompt is on screen, so the service's own notifications —
 /// one per beacon, several a second — cannot stack a second dialog on top of

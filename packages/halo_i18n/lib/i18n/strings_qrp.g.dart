@@ -1753,6 +1753,10 @@ class _Translations$sharedOperations$qrp extends Translations$sharedOperations$e
 	@override String joinedTo({required Object title}) => 'you joined ${title}';
 	@override String declinedFor({required Object owner}) => 'your request to join ${owner}’s shared operation was declined';
 	@override String get declined => 'your request to join a shared operation was declined';
+	@override String recoverFrom({required Object title, required Object device}) => 'recover ${title} from ${device}?';
+	@override String recoverAnyFrom({required Object device}) => 'recover your shared operation from ${device}?';
+	@override String get recover => 'recover';
+	@override String get recoverLater => 'not now';
 	@override String get noAnswer => 'the device nearby with that join code didn\'t respond. try again';
 	@override late final _Translations$sharedOperations$refused$qrp refused = _Translations$sharedOperations$refused$qrp._(_root);
 }
@@ -9579,6 +9583,10 @@ extension on TranslationsQrp {
 			'sharedOperations.joinedTo' => ({required Object title}) => 'you joined ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'your request to join ${owner}’s shared operation was declined',
 			'sharedOperations.declined' => 'your request to join a shared operation was declined',
+			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'recover ${title} from ${device}?',
+			'sharedOperations.recoverAnyFrom' => ({required Object device}) => 'recover your shared operation from ${device}?',
+			'sharedOperations.recover' => 'recover',
+			'sharedOperations.recoverLater' => 'not now',
 			'sharedOperations.noAnswer' => 'the device nearby with that join code didn\'t respond. try again',
 			'sharedOperations.refused.title' => 'change not saved',
 			'sharedOperations.refused.sharingEnded' => 'this shared operation has ended. you can still read it, but not change it',

@@ -1753,6 +1753,10 @@ class _Translations$sharedOperations$cw extends Translations$sharedOperations$en
 	@override String joinedTo({required Object title}) => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ${title}';
 	@override String declinedFor({required Object owner}) => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ${owner} ’ ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··';
 	@override String get declined => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··';
+	@override String recoverFrom({required Object title, required Object device}) => '·—· · —·—· ——— ···— · ·—· / ${title} / ··—· ·—· ——— —— / ${device} ··——··';
+	@override String recoverAnyFrom({required Object device}) => '·—· · —·—· ——— ···— · ·—· / —·—— ——— ··— ·—· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ${device} ··——··';
+	@override String get recover => '·—· · —·—· ——— ···— · ·—·';
+	@override String get recoverLater => '—· ——— — / —· ——— ·——';
 	@override String get noAnswer => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·';
 	@override late final _Translations$sharedOperations$refused$cw refused = _Translations$sharedOperations$refused$cw._(_root);
 }
@@ -9579,6 +9583,10 @@ extension on TranslationsCw {
 			'sharedOperations.joinedTo' => ({required Object title}) => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ${owner} ’ ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··',
 			'sharedOperations.declined' => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··',
+			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => '·—· · —·—· ——— ···— · ·—· / ${title} / ··—· ·—· ——— —— / ${device} ··——··',
+			'sharedOperations.recoverAnyFrom' => ({required Object device}) => '·—· · —·—· ——— ···— · ·—· / —·—— ——— ··— ·—· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ${device} ··——··',
+			'sharedOperations.recover' => '·—· · —·—· ——— ···— · ·—·',
+			'sharedOperations.recoverLater' => '—· ——— — / —· ——— ·——',
 			'sharedOperations.noAnswer' => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·',
 			'sharedOperations.refused.title' => '—·—· ···· ·— —· ——· · / —· ——— — / ··· ·— ···— · —··',
 			'sharedOperations.refused.sharingEnded' => '— ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / · —· —·· · —·· ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ··· — ·· ·—·· ·—·· / ·—· · ·— —·· / ·· — ——··—— / —··· ··— — / —· ——— — / —·—· ···· ·— —· ——· · / ·· —',

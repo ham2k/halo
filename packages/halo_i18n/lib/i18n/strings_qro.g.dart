@@ -1753,6 +1753,10 @@ class _Translations$sharedOperations$qro extends Translations$sharedOperations$e
 	@override String joinedTo({required Object title}) => 'YOU JOINED ${title}';
 	@override String declinedFor({required Object owner}) => 'YOUR REQUEST TO JOIN ${owner}’S SHARED OPERATION WAS DECLINED';
 	@override String get declined => 'YOUR REQUEST TO JOIN A SHARED OPERATION WAS DECLINED';
+	@override String recoverFrom({required Object title, required Object device}) => 'RECOVER ${title} FROM ${device}?';
+	@override String recoverAnyFrom({required Object device}) => 'RECOVER YOUR SHARED OPERATION FROM ${device}?';
+	@override String get recover => 'RECOVER';
+	@override String get recoverLater => 'NOT NOW';
 	@override String get noAnswer => 'THE DEVICE NEARBY WITH THAT JOIN CODE DIDN\'T RESPOND. TRY AGAIN';
 	@override late final _Translations$sharedOperations$refused$qro refused = _Translations$sharedOperations$refused$qro._(_root);
 }
@@ -9579,6 +9583,10 @@ extension on TranslationsQro {
 			'sharedOperations.joinedTo' => ({required Object title}) => 'YOU JOINED ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'YOUR REQUEST TO JOIN ${owner}’S SHARED OPERATION WAS DECLINED',
 			'sharedOperations.declined' => 'YOUR REQUEST TO JOIN A SHARED OPERATION WAS DECLINED',
+			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'RECOVER ${title} FROM ${device}?',
+			'sharedOperations.recoverAnyFrom' => ({required Object device}) => 'RECOVER YOUR SHARED OPERATION FROM ${device}?',
+			'sharedOperations.recover' => 'RECOVER',
+			'sharedOperations.recoverLater' => 'NOT NOW',
 			'sharedOperations.noAnswer' => 'THE DEVICE NEARBY WITH THAT JOIN CODE DIDN\'T RESPOND. TRY AGAIN',
 			'sharedOperations.refused.title' => 'CHANGE NOT SAVED',
 			'sharedOperations.refused.sharingEnded' => 'THIS SHARED OPERATION HAS ENDED. YOU CAN STILL READ IT, BUT NOT CHANGE IT',

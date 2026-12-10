@@ -8176,8 +8176,10 @@ class SharedOperationRow extends DataClass
   final String? code;
 
   /// On the owner's devices, the sharing change made here that LoFi has not
-  /// taken yet, as JSON: `{"call": "start" | "rotate", "at": millis}`, the
-  /// code being [code]. Null once LoFi holds it.
+  /// taken yet, as JSON: `{"call": "start" | "rotate" | "autoAdmit", "at":
+  /// millis, "autoAdmitAt": millis}`, the code being [code]; `autoAdmitAt`
+  /// is when auto-admit was switched beside a start or a rotation, and
+  /// absent otherwise (`pendingSharingOf`). Null once LoFi holds it.
   final String? pendingSharing;
 
   /// `lofi` or `peer`.
@@ -8988,6 +8990,285 @@ class SharedMembersCompanion extends UpdateCompanion<SharedMemberRow> {
   }
 }
 
+class $SharedRecoveriesTable extends SharedRecoveries
+    with TableInfo<$SharedRecoveriesTable, SharedRecoveryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SharedRecoveriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  @override
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerTagMeta = const VerificationMeta(
+    'ownerTag',
+  );
+  @override
+  late final GeneratedColumn<String> ownerTag = GeneratedColumn<String>(
+    'owner_tag',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _confirmedAtMillisMeta = const VerificationMeta(
+    'confirmedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> confirmedAtMillis = GeneratedColumn<int>(
+    'confirmed_at_millis',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    operation,
+    ownerTag,
+    confirmedAtMillis,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shared_recoveries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SharedRecoveryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operationMeta);
+    }
+    if (data.containsKey('owner_tag')) {
+      context.handle(
+        _ownerTagMeta,
+        ownerTag.isAcceptableOrUnknown(data['owner_tag']!, _ownerTagMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerTagMeta);
+    }
+    if (data.containsKey('confirmed_at_millis')) {
+      context.handle(
+        _confirmedAtMillisMeta,
+        confirmedAtMillis.isAcceptableOrUnknown(
+          data['confirmed_at_millis']!,
+          _confirmedAtMillisMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_confirmedAtMillisMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {operation};
+  @override
+  SharedRecoveryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SharedRecoveryRow(
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      ownerTag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_tag'],
+      )!,
+      confirmedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}confirmed_at_millis'],
+      )!,
+    );
+  }
+
+  @override
+  $SharedRecoveriesTable createAlias(String alias) {
+    return $SharedRecoveriesTable(attachedDatabase, alias);
+  }
+}
+
+class SharedRecoveryRow extends DataClass
+    implements Insertable<SharedRecoveryRow> {
+  final String operation;
+  final String ownerTag;
+  final int confirmedAtMillis;
+  const SharedRecoveryRow({
+    required this.operation,
+    required this.ownerTag,
+    required this.confirmedAtMillis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['operation'] = Variable<String>(operation);
+    map['owner_tag'] = Variable<String>(ownerTag);
+    map['confirmed_at_millis'] = Variable<int>(confirmedAtMillis);
+    return map;
+  }
+
+  SharedRecoveriesCompanion toCompanion(bool nullToAbsent) {
+    return SharedRecoveriesCompanion(
+      operation: Value(operation),
+      ownerTag: Value(ownerTag),
+      confirmedAtMillis: Value(confirmedAtMillis),
+    );
+  }
+
+  factory SharedRecoveryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SharedRecoveryRow(
+      operation: serializer.fromJson<String>(json['operation']),
+      ownerTag: serializer.fromJson<String>(json['ownerTag']),
+      confirmedAtMillis: serializer.fromJson<int>(json['confirmedAtMillis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'operation': serializer.toJson<String>(operation),
+      'ownerTag': serializer.toJson<String>(ownerTag),
+      'confirmedAtMillis': serializer.toJson<int>(confirmedAtMillis),
+    };
+  }
+
+  SharedRecoveryRow copyWith({
+    String? operation,
+    String? ownerTag,
+    int? confirmedAtMillis,
+  }) => SharedRecoveryRow(
+    operation: operation ?? this.operation,
+    ownerTag: ownerTag ?? this.ownerTag,
+    confirmedAtMillis: confirmedAtMillis ?? this.confirmedAtMillis,
+  );
+  SharedRecoveryRow copyWithCompanion(SharedRecoveriesCompanion data) {
+    return SharedRecoveryRow(
+      operation: data.operation.present ? data.operation.value : this.operation,
+      ownerTag: data.ownerTag.present ? data.ownerTag.value : this.ownerTag,
+      confirmedAtMillis: data.confirmedAtMillis.present
+          ? data.confirmedAtMillis.value
+          : this.confirmedAtMillis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedRecoveryRow(')
+          ..write('operation: $operation, ')
+          ..write('ownerTag: $ownerTag, ')
+          ..write('confirmedAtMillis: $confirmedAtMillis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(operation, ownerTag, confirmedAtMillis);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SharedRecoveryRow &&
+          other.operation == this.operation &&
+          other.ownerTag == this.ownerTag &&
+          other.confirmedAtMillis == this.confirmedAtMillis);
+}
+
+class SharedRecoveriesCompanion extends UpdateCompanion<SharedRecoveryRow> {
+  final Value<String> operation;
+  final Value<String> ownerTag;
+  final Value<int> confirmedAtMillis;
+  final Value<int> rowid;
+  const SharedRecoveriesCompanion({
+    this.operation = const Value.absent(),
+    this.ownerTag = const Value.absent(),
+    this.confirmedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SharedRecoveriesCompanion.insert({
+    required String operation,
+    required String ownerTag,
+    required int confirmedAtMillis,
+    this.rowid = const Value.absent(),
+  }) : operation = Value(operation),
+       ownerTag = Value(ownerTag),
+       confirmedAtMillis = Value(confirmedAtMillis);
+  static Insertable<SharedRecoveryRow> custom({
+    Expression<String>? operation,
+    Expression<String>? ownerTag,
+    Expression<int>? confirmedAtMillis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (operation != null) 'operation': operation,
+      if (ownerTag != null) 'owner_tag': ownerTag,
+      if (confirmedAtMillis != null) 'confirmed_at_millis': confirmedAtMillis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SharedRecoveriesCompanion copyWith({
+    Value<String>? operation,
+    Value<String>? ownerTag,
+    Value<int>? confirmedAtMillis,
+    Value<int>? rowid,
+  }) {
+    return SharedRecoveriesCompanion(
+      operation: operation ?? this.operation,
+      ownerTag: ownerTag ?? this.ownerTag,
+      confirmedAtMillis: confirmedAtMillis ?? this.confirmedAtMillis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
+    if (ownerTag.present) {
+      map['owner_tag'] = Variable<String>(ownerTag.value);
+    }
+    if (confirmedAtMillis.present) {
+      map['confirmed_at_millis'] = Variable<int>(confirmedAtMillis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedRecoveriesCompanion(')
+          ..write('operation: $operation, ')
+          ..write('ownerTag: $ownerTag, ')
+          ..write('confirmedAtMillis: $confirmedAtMillis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$HaLoDatabase extends GeneratedDatabase {
   _$HaLoDatabase(QueryExecutor e) : super(e);
   $HaLoDatabaseManager get managers => $HaLoDatabaseManager(this);
@@ -9015,6 +9296,9 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     this,
   );
   late final $SharedMembersTable sharedMembers = $SharedMembersTable(this);
+  late final $SharedRecoveriesTable sharedRecoveries = $SharedRecoveriesTable(
+    this,
+  );
   late final Index qsosOperationStart = Index(
     'qsos_operation_start',
     'CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)',
@@ -9085,6 +9369,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     externalIds,
     sharedOperations,
     sharedMembers,
+    sharedRecoveries,
     qsosOperationStart,
     qsosTheirCallStart,
     qsosOperationCounters,
@@ -13731,6 +14016,189 @@ typedef $$SharedMembersTableProcessedTableManager =
       SharedMemberRow,
       PrefetchHooks Function()
     >;
+typedef $$SharedRecoveriesTableCreateCompanionBuilder =
+    SharedRecoveriesCompanion Function({
+      required String operation,
+      required String ownerTag,
+      required int confirmedAtMillis,
+      Value<int> rowid,
+    });
+typedef $$SharedRecoveriesTableUpdateCompanionBuilder =
+    SharedRecoveriesCompanion Function({
+      Value<String> operation,
+      Value<String> ownerTag,
+      Value<int> confirmedAtMillis,
+      Value<int> rowid,
+    });
+
+class $$SharedRecoveriesTableFilterComposer
+    extends Composer<_$HaLoDatabase, $SharedRecoveriesTable> {
+  $$SharedRecoveriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerTag => $composableBuilder(
+    column: $table.ownerTag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get confirmedAtMillis => $composableBuilder(
+    column: $table.confirmedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SharedRecoveriesTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $SharedRecoveriesTable> {
+  $$SharedRecoveriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerTag => $composableBuilder(
+    column: $table.ownerTag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get confirmedAtMillis => $composableBuilder(
+    column: $table.confirmedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SharedRecoveriesTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $SharedRecoveriesTable> {
+  $$SharedRecoveriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerTag =>
+      $composableBuilder(column: $table.ownerTag, builder: (column) => column);
+
+  GeneratedColumn<int> get confirmedAtMillis => $composableBuilder(
+    column: $table.confirmedAtMillis,
+    builder: (column) => column,
+  );
+}
+
+class $$SharedRecoveriesTableTableManager
+    extends
+        RootTableManager<
+          _$HaLoDatabase,
+          $SharedRecoveriesTable,
+          SharedRecoveryRow,
+          $$SharedRecoveriesTableFilterComposer,
+          $$SharedRecoveriesTableOrderingComposer,
+          $$SharedRecoveriesTableAnnotationComposer,
+          $$SharedRecoveriesTableCreateCompanionBuilder,
+          $$SharedRecoveriesTableUpdateCompanionBuilder,
+          (
+            SharedRecoveryRow,
+            BaseReferences<
+              _$HaLoDatabase,
+              $SharedRecoveriesTable,
+              SharedRecoveryRow
+            >,
+          ),
+          SharedRecoveryRow,
+          PrefetchHooks Function()
+        > {
+  $$SharedRecoveriesTableTableManager(
+    _$HaLoDatabase db,
+    $SharedRecoveriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SharedRecoveriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SharedRecoveriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SharedRecoveriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> operation = const Value.absent(),
+                Value<String> ownerTag = const Value.absent(),
+                Value<int> confirmedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SharedRecoveriesCompanion(
+                operation: operation,
+                ownerTag: ownerTag,
+                confirmedAtMillis: confirmedAtMillis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String operation,
+                required String ownerTag,
+                required int confirmedAtMillis,
+                Value<int> rowid = const Value.absent(),
+              }) => SharedRecoveriesCompanion.insert(
+                operation: operation,
+                ownerTag: ownerTag,
+                confirmedAtMillis: confirmedAtMillis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SharedRecoveriesTable, SharedRecoveryRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $SharedRecoveriesTable,
+                    SharedRecoveryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SharedRecoveriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$HaLoDatabase,
+      $SharedRecoveriesTable,
+      SharedRecoveryRow,
+      $$SharedRecoveriesTableFilterComposer,
+      $$SharedRecoveriesTableOrderingComposer,
+      $$SharedRecoveriesTableAnnotationComposer,
+      $$SharedRecoveriesTableCreateCompanionBuilder,
+      $$SharedRecoveriesTableUpdateCompanionBuilder,
+      (
+        SharedRecoveryRow,
+        BaseReferences<
+          _$HaLoDatabase,
+          $SharedRecoveriesTable,
+          SharedRecoveryRow
+        >,
+      ),
+      SharedRecoveryRow,
+      PrefetchHooks Function()
+    >;
 
 class $HaLoDatabaseManager {
   final _$HaLoDatabase _db;
@@ -13768,4 +14236,6 @@ class $HaLoDatabaseManager {
       $$SharedOperationsTableTableManager(_db, _db.sharedOperations);
   $$SharedMembersTableTableManager get sharedMembers =>
       $$SharedMembersTableTableManager(_db, _db.sharedMembers);
+  $$SharedRecoveriesTableTableManager get sharedRecoveries =>
+      $$SharedRecoveriesTableTableManager(_db, _db.sharedRecoveries);
 }

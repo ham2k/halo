@@ -4285,6 +4285,10 @@
     "joinedTo": "You joined ${title}",
     "declinedFor": "Your request to join ${owner}’s shared operation was declined",
     "declined": "Your request to join a shared operation was declined",
+    "recoverFrom": "Recover ${title} from ${device}?",
+    "recoverAnyFrom": "Recover your shared operation from ${device}?",
+    "recover": "Recover",
+    "recoverLater": "Not now",
     "noAnswer": "The device nearby with that join code didn't respond. Try again",
     "refused": {
       "title": "Change not saved",

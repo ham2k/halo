@@ -299,8 +299,12 @@ class PeerMessage {
   static PeerMessage sharing(String? operationUuid, {PeerShare? share}) =>
       PeerMessage(PeerMessageType.sharing, {'operationUuid': ?operationUuid, 'share': ?share?.toJson()});
 
-  static PeerMessage members(String operationUuid, List<Map<String, dynamic>> rows) =>
-      PeerMessage(PeerMessageType.members, {'operationUuid': operationUuid, 'rows': rows});
+  /// The member rows of operation [operationUuid], with the account it is
+  /// shared from and its title: how a replacement for the owner's lost
+  /// device, holding neither, knows the operation is its own to recover
+  /// (shared-operations.md §6.6).
+  static PeerMessage members(String operationUuid, List<Map<String, dynamic>> rows, {String? ownerTag, String? title}) =>
+      PeerMessage(PeerMessageType.members, {'operationUuid': operationUuid, 'rows': rows, 'ownerTag': ?ownerTag, 'title': ?title});
 
   static PeerMessage join({required String code, String? call, required String deviceName, String? note}) =>
       PeerMessage(PeerMessageType.join, {'code': code, 'call': ?call, 'deviceName': deviceName, 'note': ?note});
@@ -322,6 +326,12 @@ class PeerMessage {
     for (final row in (fields['rows'] is List ? fields['rows'] as List : const []))
       if (row is Map) row.cast<String, dynamic>(),
   ];
+
+  /// The account a `members` message says its operation is shared from.
+  String? get membersOwnerTag => fields['ownerTag'] is String && (fields['ownerTag'] as String).isNotEmpty ? fields['ownerTag'] as String : null;
+
+  /// The title a `members` message gives its operation.
+  String? get membersTitle => fields['title'] is String && (fields['title'] as String).isNotEmpty ? fields['title'] as String : null;
 
   /// The [PeerShare] a `hello` or `sharing` message carries, or null.
   PeerShare? get share => PeerShare.fromJson(fields['share']);

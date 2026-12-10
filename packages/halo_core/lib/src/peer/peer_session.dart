@@ -75,6 +75,7 @@ import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery, Value;
 import '../app_clock.dart';
 import '../repo/member_rows.dart';
 import '../repo/operations_repository.dart';
+import '../repo/owner_sharing.dart' show shareTitleOf;
 import '../repo/peer_intake.dart';
 import '../repo/qsos_repository.dart';
 import '../repo/shared_operations_repository.dart';
@@ -173,6 +174,15 @@ class PeerSession {
   /// missed everything broadcast before it arrived.
   final void Function(PeerSession session)? onEstablished;
 
+  /// The peer holds operation [operationUuid] of this device's own account
+  /// and does not otherwise count for it here: a replacement for the
+  /// owner's lost device, perhaps. Nothing of it is taken until this
+  /// device's operator says to recover it (`confirmRecovery`, §6.6); the
+  /// peer's member rows wait for that answer in the session. Asked once a
+  /// meeting while the operator has not said. Without it no recovery is
+  /// offered, and the peer is asked to pair as any other.
+  final void Function(PeerSession session, String operationUuid, String? title)? onRecoveryOffered;
+
   final void Function(String message)? log;
 
   PeerSession({
@@ -196,6 +206,7 @@ class PeerSession {
     this.onChanged,
     this.onEphemeral,
     this.onEstablished,
+    this.onRecoveryOffered,
     this.log,
   }) : _localSharing = sharedOperationUuid,
        _localShare = share,
@@ -331,8 +342,10 @@ class PeerSession {
   /// The question the pairing prompt asks this operator. Always, in
   /// `needsPairing`; on an [admitted] session only once the far side has
   /// declared trust, its operator having tapped Link or Allow, since
-  /// membership alone never prompts (shared-operations.md §6.6).
-  bool get asksToPair => pairable && (_state == PeerSessionState.needsPairing || _peerTrustsUs);
+  /// membership alone never prompts (shared-operations.md §6.6). Nor does a
+  /// peer that offered a recovery: its operator is asked that instead, and
+  /// pairing would hand the peer this station's radios.
+  bool get asksToPair => pairable && (_state == PeerSessionState.needsPairing || _peerTrustsUs) && !(_recoveryOffered.isNotEmpty && !_peerTrustsUs);
 
   /// The operator confirmed the peer shown in [peer]. Records the trust so
   /// this never asks again, then lets the session proceed.
@@ -489,6 +502,8 @@ class PeerSession {
       case PeerMessageType.sharing:
         _peerSharing = message.operationUuid;
         _setPeerShare(message.share);
+        // A peer that opens an operation this device recovers carries it.
+        if (!_admitted && !_established && await _admits()) _admitted = true;
         await _syncStateChanged();
       case PeerMessageType.members:
         await _onMembers(message);
@@ -524,7 +539,7 @@ class PeerSession {
       return _refuse(PeerRefusal.sameDevice);
     }
 
-    _admitted = await admission.admitsWithoutPairing(hello, localAccountTag: localAccountTag);
+    _admitted = await _admits();
     if (await trust.isTrusted(hello.deviceId)) {
       await trust.markSeen(hello.deviceId);
       await _declareTrust();
@@ -538,7 +553,7 @@ class PeerSession {
     if (_closed) return;
     final db = admission.db;
     _membershipChanges = db
-        .tableUpdates(TableUpdateQuery.onAllTables([db.sharedOperations, db.sharedMembers]))
+        .tableUpdates(TableUpdateQuery.onAllTables([db.sharedOperations, db.sharedMembers, db.sharedRecoveries]))
         .listen((_) => unawaited(_enqueue(_membershipChanged)));
   }
 
@@ -550,12 +565,19 @@ class PeerSession {
   Future<void> _membershipChanged() async {
     final peer = _peer;
     if (peer == null || _closed) return;
-    final admitted = await admission.admitsWithoutPairing(peer, localAccountTag: localAccountTag);
+    final admitted = await _admits();
     _admitted = admitted;
     // As at hello: a peer no longer admitted, and not paired, waits on its
     // operator. One admitted again reads as what it carries, below.
     if (!admitted && !_established) _setState(PeerSessionState.needsPairing);
     await _sendMembers();
+    // The rows offered with a recovery, merged once its operator said yes,
+    // and let go only once merged.
+    for (final MapEntry(key: operationUuid, value: offer) in _recoveryOffers.entries.toList()) {
+      if ((await _access(operationUuid, offered: true)).intake == null) continue;
+      await _onMembers(offer, offered: true);
+      _recoveryOffers.remove(operationUuid);
+    }
     final pending = _catchUpOperation;
     if (pending != null && (!_carriesLogs || (await _access(pending)).intake == null)) {
       _catchUpOperation = null;
@@ -584,7 +606,13 @@ class PeerSession {
     final decides = await admission.decidesFor(peer, operationUuid, localAccountTag: localAccountTag);
     final rows = [for (final row in await shared.members(operationUuid)) decides || memberGrants(row) ? row : _withoutSelfReport(row)];
     if (rows.isEmpty) return;
-    final message = PeerMessage.members(operationUuid, rows);
+    final record = await operations.get(operationUuid);
+    final message = PeerMessage.members(
+      operationUuid,
+      rows,
+      ownerTag: await shared.ownerTagOf(operationUuid),
+      title: record == null ? null : shareTitleOf(record),
+    );
     final encoded = jsonEncode(message.fields);
     if (encoded == _membersSent) return;
     _membersSent = encoded;
@@ -604,16 +632,51 @@ class PeerSession {
     };
   }
 
+  /// Whether the session carries logs with no pairing: the peer has a part
+  /// in some shared operation this device holds, or has open one this device
+  /// recovers (§6.6), which admits only the peer holding it.
+  Future<bool> _admits() async {
+    if (await admission.admitsWithoutPairing(_peer!, localAccountTag: localAccountTag)) return true;
+    final open = _peerSharing;
+    return open != null && !_established && (await _access(open)).intake != null;
+  }
+
+  /// The `members` message each recovery was offered with, held until this
+  /// device's operator answers (§6.6), and the operations offered in this
+  /// meeting: each is asked about once per meeting.
+  final _recoveryOffers = <String, PeerMessage>{};
+  final _recoveryOffered = <String>{};
+
   /// Member rows from a peer with a part in the operation, for one this
-  /// device holds a role in: each field judged by the writer it carries.
-  Future<void> _onMembers(PeerMessage message) async {
+  /// device holds a role in, or recovers: each field judged by the writer it
+  /// carries. One of this account's own operations, from a peer that does
+  /// not count for it here, is offered for recovery instead (§6.6).
+  Future<void> _onMembers(PeerMessage message, {bool offered = false}) async {
     final operationUuid = message.operationUuid;
     if (_peer == null || operationUuid == null) return;
     final shared = SharedOperationsRepository(admission.db);
-    if (await shared.get(operationUuid) == null) return;
-    final access = await _access(operationUuid);
-    if (!access.serve && access.intake == null) return;
-    await shared.mergeMembers(operationUuid, message.memberRows);
+    final access = await _access(operationUuid, offered: offered);
+    if (access.serve || access.intake != null) {
+      if (await shared.get(operationUuid) != null || await shared.recovering(operationUuid, localAccountTag)) {
+        await shared.mergeMembers(operationUuid, message.memberRows);
+      }
+      return;
+    }
+    final account = localAccountTag;
+    final ask = onRecoveryOffered;
+    // One of the account's own devices is paired as ever, unshared
+    // operations and all.
+    if (ask == null || account == null || message.membersOwnerTag != account || _peer!.sameAccountAs(account)) return;
+    // Only a device that does not hold the operation is asked: one that does
+    // lost nothing, and takes what it lacks from LoFi. That also keeps any
+    // peer's word on the owner from outranking what this device holds.
+    final db = admission.db;
+    if (await shared.get(operationUuid) != null || await shared.recovering(operationUuid, account)) return;
+    if (await (db.select(db.operations)..where((o) => o.uuid.equals(operationUuid))).getSingleOrNull() != null) return;
+    _recoveryOffers[operationUuid] = message;
+    if (!_recoveryOffered.add(operationUuid)) return;
+    ask(this, operationUuid, message.membersTitle);
+    onChanged?.call(this);
   }
 
   /// A device asking to join the operation this side puts on the air. It
@@ -760,8 +823,14 @@ class PeerSession {
   /// file's header. Asked again on every change of what either side shares,
   /// and on every batch, never cached for longer: a membership changes
   /// under a live session.
-  Future<PeerOperationAccess> _access(String operationUuid) =>
-      admission.access(_peer!, operationUuid, localAccountTag: localAccountTag, confirmed: _established);
+  ///
+  /// A recovery takes only from the peer that has the operation open, or
+  /// the rows it [offered] with the question (§6.6): without this, any
+  /// stranger nearby could write member rows into a recovered operation.
+  Future<PeerOperationAccess> _access(String operationUuid, {bool offered = false}) async {
+    final access = await admission.access(_peer!, operationUuid, localAccountTag: localAccountTag, confirmed: _established);
+    return access.recovery && !offered && _peerSharing != operationUuid ? PeerOperationAccess.none : access;
+  }
 
   /// Both directions in one label. `connected` only when there is nothing to
   /// carry either way; anything in train is `syncing`; quiet with something

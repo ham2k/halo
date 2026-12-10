@@ -881,7 +881,7 @@ LoFi, as long as some device holding it ever gets online.
   (§4.4), and its contacts after them. A manager's device that admitted
   members and died before syncing is covered the same way, by the rows the
   admitted devices hold. And any device the owner
-  signs in to can take every record it has never held of an operation whose
+  signs in to that does not hold the operation can take every record it has never held of an operation whose
   `sharing.ownerTag` is its own account's, from any peer that holds it,
   member row or not, once its operator confirms the recovery (§6.6), so a
   replacement device gets the whole log back from the room.
@@ -961,6 +961,28 @@ never held; changes are still held to their maker's level. That is how a
 replacement for a lost owner's device gets the log back (§6.4). Since any
 peer can name an account tag, the device asks its operator once per
 operation ("Recover <title> from <device>?") before it takes any of it.
+It learns the operation is its account's from the `members` message, which
+names the account the operation is shared from and its title. Only a device
+that does not hold the operation is asked: one that holds it, its record or
+its sharing, lost nothing, and takes what it lacks from LoFi. One of the
+account's own devices is paired as ever instead.
+The question is a status-bar notice, **Recover** or **Not now**, asked once
+a meeting, and the peer that raised it is not asked to pair, since pairing
+would hand it the radios: a pairing prompt waits a moment after a hello
+for that reason. Recover is kept for the operation, so the meeting under
+way brings the log and the member rows, each row judged by its writer, and
+any later peer that has the operation open is taken from with no question,
+for records this device has never held. A recovery takes records and
+member rows from no other peer, since any peer can claim the owner as a
+row's writer. Not now keeps nothing: the next meeting asks again.
+A device that holds no row of the operation cannot tell that its sharing
+has ended, so it recovers an ended operation's log too: the log is the
+owner's own.
+Once the log has arrived, the device holds the operation as its owner, as
+it does any shared operation of the account's that reaches it, and carries
+it up. That ends the recovery: from then on a peer counts for the operation
+by membership alone, or every stranger nearby would be let in without
+pairing.
 
 - **Membership is the confirmation for X** ([peer-network.md](peer-network.md)
   §5.2). A member device approved by the owner or a manager, on LoFi or in
@@ -1344,6 +1366,10 @@ calls `copy`; **No thanks** lets the purge go ahead.
   ring carries every shared operation a device holds (peer-network.md §5),
   a joining device hears a decision in the room only from a device that
   has the operation open, or from LoFi.
+- **A recovery waits for the operation to be open** on the device holding
+  it, for the same reason: until the ring, a replacement for the owner's
+  lost device hears of an operation, and takes it, only from a device that
+  has it open.
 - **Changes made apart meet late.** Until two devices have exchanged rows,
   directly or through LoFi, they can show a device differently. After that,
   last write wins field by field, except that a removal sticks (§4.3), and

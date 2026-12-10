@@ -869,6 +869,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     // and never correct itself.
     peerService.localCapabilities = () => [if (cat.nodes.any((node) => cat.typeFor(node)?.category == kCategoryTransceiver)) 'cat'];
     peerService.localAccountTag = () => peerAccountTag(settings);
+    peerService.offersRecovery = () => settings.experimentEnabled(kSharedOperationsExperiment);
     peerService.localCall = () => settings.activeProfile.operatorCall;
     // A peer link is expected to come and go — a device carried out of
     // range, a park with no WiFi — so both edges are news the operator can

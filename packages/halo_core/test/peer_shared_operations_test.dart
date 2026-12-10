@@ -46,7 +46,13 @@ class _Device {
   final ephemeral = <PeerMessage>[];
   final states = <PeerSessionState>[];
 
-  PeerSession session(PeerLink link, String? sharing, {PeerShare? share, PeerJoinLimit? joinLimit}) => PeerSession(
+  PeerSession session(
+    PeerLink link,
+    String? sharing, {
+    PeerShare? share,
+    PeerJoinLimit? joinLimit,
+    void Function(PeerSession session, String operationUuid, String? title)? onRecoveryOffered,
+  }) => PeerSession(
     link: link,
     localDeviceId: deviceId,
     localDeviceName: deviceId,
@@ -62,6 +68,7 @@ class _Device {
     qsos: qsos,
     onEphemeral: (_, message) => ephemeral.add(message),
     onChanged: (session) => states.add(session.state),
+    onRecoveryOffered: onRecoveryOffered,
   );
 
   /// This device's row for [uuid]: the owner's, or a member's at [level].
@@ -812,6 +819,264 @@ void main() {
       expect(normalizeJoinCode('OIL234'), '011234');
       expect(normalizeJoinCode('K7Q2X'), isNull);
       expect(normalizeJoinCode('K7Q2XU'), isNull, reason: 'U is not in the alphabet');
+    });
+  });
+
+  group("recovering a lost owner's device", () {
+    // §6.4, §6.6: a replacement for the owner's lost device gets the log back
+    // from the room. Any peer can name an account tag, so the traps are a
+    // device that takes an operation before its operator says to, one that
+    // takes an operation it knows is someone else's, and one asked to pair
+    // with a stranger, which would hand it the radios.
+    const replacementDevice = 'f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0';
+    late _Device replacement;
+    final offers = <String>[];
+
+    setUp(() async {
+      replacement = _Device('owner-new-laptop', deviceTag: replacementDevice, accountTag: _ownerAccount);
+      offers.clear();
+      // The member's row as the room holds it: filed by the member, let in
+      // by the owner.
+      await owner.shared.putMember(op, {'deviceTag': _memberDevice}, synced: true);
+      await owner.shared.decideMember(op, _memberDevice, {'status': 'pending'}, writer: {'dev': _memberDevice});
+      await owner.shared.decideMember(
+        op,
+        _memberDevice,
+        {'status': 'active', 'level': 'log'},
+        writer: {'dev': _ownerDevice, 'level': 'owner', 'acct': _ownerAccount},
+      );
+      await member.shared.putMember(op, (await owner.shared.member(op, _memberDevice))!, synced: true);
+      await member.qsos.mergeFromPeer([_contact('logged-here', op, call: 'W1AW', at: 100, createdBy: _memberDevice, dev: _memberDevice)]);
+      member.outbox.activeOperationUuid = op;
+      await member.outbox.scanNow();
+    });
+    tearDown(() => replacement.dispose());
+
+    final meetings = <PeerSession>[];
+    tearDown(() async {
+      for (final session in meetings) {
+        await session.close();
+      }
+      meetings.clear();
+    });
+
+    /// The replacement meets the member's device, which has the operation
+    /// open, the meeting before it over.
+    Future<PeerSession> meet({bool asks = true}) async {
+      for (final session in meetings) {
+        await session.close();
+      }
+      meetings.clear();
+      final links = MemoryLinkPair();
+      final theirs = member.session(links.a, op);
+      await theirs.start();
+      final session = replacement.session(links.b, null, onRecoveryOffered: asks ? (_, uuid, title) => offers.add('$uuid $title') : null);
+      meetings.addAll([theirs, session]);
+      await session.start();
+      await settle();
+      return session;
+    }
+
+    /// The replacement's session with a hand-driven peer, [deviceTag] on
+    /// [accountTag], which has the operation open.
+    Future<(PeerSession, MemoryLinkPair)> stranger({
+      String deviceTag = 'd0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0',
+      String accountTag = _strangerAccount,
+      bool open = true,
+    }) async {
+      final links = MemoryLinkPair();
+      links.b.inbound.listen((_) {});
+      final session = replacement.session(links.a, null, onRecoveryOffered: (_, uuid, title) => offers.add('$uuid $title'));
+      meetings.add(session);
+      await session.start();
+      links.b.send(
+        PeerMessage.hello(deviceId: 'peer', deviceName: 'Peer', operationUuid: open ? op : null, accountTag: accountTag, deviceTag: deviceTag).encode(),
+      );
+      await settle();
+      return (session, links);
+    }
+
+    test('it asks its operator before it takes anything, and not to pair', () async {
+      final session = await meet();
+      expect(offers, ['$op ${shareTitleOf((await member.operations.get(op))!)}']);
+      expect(await replacement.operations.get(op), isNull);
+      expect(await contact(replacement, 'logged-here'), isNull);
+      expect(await replacement.shared.members(op), isEmpty);
+      expect(session.asksToPair, isFalse);
+    });
+
+    test('once its operator says to recover, the same meeting brings the log and the member rows', () async {
+      final session = await meet();
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      await settle();
+      expect(await replacement.operations.get(op), isNotNull);
+      expect((await contact(replacement, 'logged-here'))?.theirCall, 'W1AW');
+      expect((await replacement.shared.member(op, _memberDevice))?['status'], 'active', reason: 'judged by its writer, the owner');
+      expect(session.admitted, isTrue);
+      expect(session.asksToPair, isFalse);
+    });
+
+    test('unanswered, it is asked again the next time they meet; once answered, never', () async {
+      await meet();
+      await meet();
+      expect(offers, hasLength(2));
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      await meet();
+      expect(offers, hasLength(2));
+      expect(await contact(replacement, 'logged-here'), isNotNull);
+    });
+
+    test('a device that already holds the operation is never asked: it lost nothing', () async {
+      // The owner's working laptop meets a member let in while it was away,
+      // and has no row for it. Asking it to recover reads as if it lost the
+      // log; it takes what it lacks from LoFi instead.
+      await replacement.operations.mergeFromSync([
+        {...(await owner.operations.get(op))!.data, 'uuid': op},
+      ]);
+      await replacement.holds(op, role: 'owner');
+      await meet();
+      expect(offers, isEmpty);
+      expect(await contact(replacement, 'logged-here'), isNull);
+    });
+
+    test('nor is one holding only the operation record, as account sync can leave it', () async {
+      await replacement.operations.mergeFromSync([
+        {...(await owner.operations.get(op))!.data, 'uuid': op},
+      ]);
+      await meet();
+      expect(offers, isEmpty);
+    });
+
+    test('asked once a meeting, however often the rows change', () async {
+      final (_, links) = await stranger();
+      for (final at in [1, 2]) {
+        links.b.send(
+          PeerMessage.members(op, [
+            {
+              'deviceTag': _memberDevice,
+              'status': 'active',
+              'at': {'status': at},
+            },
+          ], ownerTag: _ownerAccount).encode(),
+        );
+        await settle();
+      }
+      expect(offers, hasLength(1));
+    });
+
+    test('a recovery admits only a peer that has the operation open, never every stranger nearby', () async {
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      final links = MemoryLinkPair();
+      links.b.inbound.listen((_) {});
+      final session = replacement.session(links.a, null);
+      meetings.add(session);
+      await session.start();
+      links.b.send(PeerMessage.hello(deviceId: 'peer', deviceName: 'Peer', accountTag: _strangerAccount, deviceTag: _otherDevice).encode());
+      await settle();
+      expect(session.admitted, isFalse);
+      expect(session.asksToPair, isTrue);
+    });
+
+    test('once it holds the operation, the recovery is over: a stranger with it open is asked to pair, and gives nothing', () async {
+      // Without this, the kept Recover lets every stranger nearby in with
+      // no pairing prompt, for as long as the device holds the operation.
+      await replacement.operations.mergeFromSync([
+        {...(await owner.operations.get(op))!.data, 'uuid': op},
+      ]);
+      await replacement.holds(op, role: 'owner');
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      final (session, links) = await stranger();
+      expect(session.admitted, isFalse);
+      expect(session.asksToPair, isTrue);
+      await feed(links, [('qso', _contact('new', op, call: 'W1AW', at: 200, createdBy: _otherDevice, dev: _otherDevice))]);
+      expect(await contact(replacement, 'new'), isNull);
+    });
+
+    test('member rows come only from the peer that has the operation open', () async {
+      // Any peer can claim the owner's account as a row's writer: one that
+      // merely names the operation would write itself in as a member.
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      final (_, links) = await stranger(open: false);
+      links.b.send(PeerMessage.members(op, [(await owner.shared.member(op, _memberDevice))!], ownerTag: _ownerAccount).encode());
+      await settle();
+      expect(await replacement.shared.member(op, _memberDevice), isNull);
+      expect(offers, isEmpty, reason: 'a recovery already said is not asked again');
+    });
+
+    test('two operations offered in one meeting each keep their rows until answered', () async {
+      final (_, links) = await stranger();
+      links.b.send(PeerMessage.members(op, [(await owner.shared.member(op, _memberDevice))!], ownerTag: _ownerAccount).encode());
+      await settle();
+      links.b.send(PeerMessage.members('9c1f0e2a-0000-4000-8000-000000000002', const [], ownerTag: _ownerAccount).encode());
+      await settle();
+      expect(offers, hasLength(2));
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      await settle();
+      expect((await replacement.shared.member(op, _memberDevice))?['status'], 'active');
+    });
+
+    test('from a peer with no row it takes only records it has never held', () async {
+      // The owner's own devices take changes only from the owner's devices
+      // and active members: a removed member's edit, laundered up through
+      // the owner's account, is the trap.
+      await replacement.operations.mergeFromSync([
+        {...(await owner.operations.get(op))!.data, 'uuid': op},
+      ]);
+      await replacement.qsos.mergeFromSync([_contact('held', op, call: 'K1ABC', at: 100, createdBy: _otherDevice)]);
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      final (_, links) = await stranger();
+      await feed(links, [
+        ('qso', _contact('new', op, call: 'W1AW', at: 200, createdBy: _otherDevice, dev: _otherDevice)),
+        // Its own contact, which a logger may edit: only the missing row
+        // refuses it.
+        ('qso', _contact('held', op, call: 'K1XYZ', at: 200, createdBy: _otherDevice, dev: _otherDevice)),
+      ]);
+      expect((await contact(replacement, 'new'))?.theirCall, 'W1AW');
+      expect((await contact(replacement, 'held'))?.theirCall, 'K1ABC');
+    });
+
+    test('an ended sharing is not offered, and a recovery said before the end takes nothing after it', () async {
+      await replacement.operations.mergeFromSync([
+        {...(await owner.operations.get(op))!.data, 'uuid': op},
+      ]);
+      await replacement.holds(op, role: 'owner');
+      await replacement.shared.patch(op, const SharedOperationsCompanion(state: Value('ended')));
+      await meet();
+      expect(offers, isEmpty);
+
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      await meet();
+      expect(await contact(replacement, 'logged-here'), isNull);
+    });
+
+    test("one of the account's own devices is asked to pair as ever, and so is any peer while recovery is off", () async {
+      final (sameAccount, links) = await stranger(accountTag: _ownerAccount);
+      links.b.send(PeerMessage.members(op, const [], ownerTag: _ownerAccount).encode());
+      await settle();
+      expect(offers, isEmpty);
+      expect(sameAccount.asksToPair, isTrue);
+
+      final off = await meet(asks: false);
+      expect(off.asksToPair, isTrue);
+    });
+
+    test("an operation it knows is another account's is not offered, whatever the peer says", () async {
+      await replacement.operations.mergeFromSync([
+        {
+          ...(await owner.operations.get(op))!.data,
+          'uuid': op,
+          'sharing': {'state': 'shared', 'ownerTag': _strangerAccount},
+        },
+      ]);
+      await meet();
+      expect(offers, isEmpty);
+    });
+
+    test('a recovery said under another account recovers nothing', () async {
+      await replacement.shared.confirmRecovery(op, _strangerAccount);
+      await meet();
+      expect(await replacement.operations.get(op), isNull);
+      expect(offers, hasLength(1));
     });
   });
 

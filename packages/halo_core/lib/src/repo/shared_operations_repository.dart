@@ -158,8 +158,9 @@ class SharedOperationsRepository {
       });
 
   /// The account tag operation [operationUuid] is shared from: what its row
-  /// records, or failing that its record's `sharing.ownerTag`, or, on the
-  /// owner's own device, this device's account. Peer admission and the
+  /// records, or failing that its record's `sharing.ownerTag`, or, on a
+  /// device recovering it or on the owner's own device, this device's
+  /// account. Peer admission and the
   /// member rows read it alike, or a device admitted as the owner's would
   /// have every decision it sends refused as `not_owner`.
   Future<String?> ownerTagOf(String operationUuid) async {
@@ -176,8 +177,23 @@ class SharedOperationsRepository {
         // An unreadable record names no owner.
       }
     }
+    final account = db.recordMaker?.call()?.accountTag;
+    if (await recovering(operationUuid, account)) return account;
     return row?.role == 'owner' ? db.recordMaker?.call()?.accountTag : null;
   }
+
+  /// Whether this device's operator said to recover operation
+  /// [operationUuid], one of account [accountTag]'s, from the room (§6.6).
+  Future<bool> recovering(String operationUuid, String? accountTag) async =>
+      accountTag != null &&
+      await (db.select(db.sharedRecoveries)..where((r) => r.operation.equals(operationUuid) & r.ownerTag.equals(accountTag))).getSingleOrNull() != null;
+
+  /// The operator's word to recover operation [operationUuid], one of
+  /// account [accountTag]'s, from any peer that holds it (§6.6). Kept: the
+  /// question is asked once per operation.
+  Future<void> confirmRecovery(String operationUuid, String accountTag) => db
+      .into(db.sharedRecoveries)
+      .insertOnConflictUpdate(SharedRecoveriesCompanion.insert(operation: operationUuid, ownerTag: accountTag, confirmedAtMillis: realNowMillis()));
 
   /// Whether this device holds a change to member row [deviceTag] that LoFi
   /// has not taken yet.
