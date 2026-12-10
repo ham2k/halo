@@ -54,6 +54,7 @@ import 'spot_rows_unplaced.dart' show SpotRowsUnplaced;
 import 'extensions/extension_catalog_migration.dart' show BundleWouldNotEvaluate, CatalogNotWired, UpgradeLeftNoRuntime;
 import 'extensions/extension_chasing.dart' show ChasingHookFailure;
 import 'extensions/extension_requests.dart' show ExtensionUrlRefused;
+import 'extensions/oauth_clients.dart' show OAuthLoginRefused;
 import 'extensions/extension_scoring.dart' show ScoringHookFailure;
 import 'extensions/extension_service.dart'
     show
@@ -426,6 +427,15 @@ class ErrorPolicy {
           'sound system gave, which is what tells a device that would not open from a bug of ours',
       disposition: ErrorDisposition.report,
       matches: (error, details) => error is VoiceAudioFailure,
+    ),
+    ErrorRule(
+      id: 'oauth-login-refused',
+      reason:
+          'a sign-in ended in an answer rather than a fault — the operator or the service declined '
+          'it, the relay could not carry it, the code came home from the wrong place — and the '
+          'account pane said so; uploading it would file every declined sign-in as a crash',
+      disposition: ErrorDisposition.logOnly,
+      matches: (error, details) => error is OAuthLoginRefused,
     ),
     ErrorRule(
       id: 'export-refused',

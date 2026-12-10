@@ -240,8 +240,10 @@ Future<void> showAccountDialogByKey(HaLoServices services, String accountKey, {S
 
 String _withoutTrailingSlash(String url) => url.endsWith('/') ? url.substring(0, url.length - 1) : url;
 
-/// Why a sign-in ended, in the operator's words: the status bar shows it as
-/// it is, where an [Exception]'s text would lead with "Exception:".
+/// A sign-in that failed for a reason worth reporting (a provider answering
+/// out of protocol), in the operator's words: the status bar shows it as it
+/// is, where an [Exception]'s text would lead with "Exception:". An answer
+/// rather than a fault is an [OAuthLoginRefused].
 class _LoginFailure implements Exception {
   final String message;
   const _LoginFailure(this.message);
@@ -266,6 +268,10 @@ class _PendingOAuthLogin {
   /// Set alongside the completion when the login ended in a message rather
   /// than a code — read once, by the `_doOAuth` the completion wakes.
   String? error;
+
+  /// Whether [error] is an answer (the operator or the service said no, or
+  /// another service answered, already reported) rather than a fault.
+  bool declined = false;
 
   _PendingOAuthLogin({required this.authUri, required this.issuer, this.expectedState, this.webhookEvents, this.fetchWebhookEvents});
 }
@@ -420,7 +426,7 @@ class _AccountPaneState extends State<AccountPane> {
   /// `complete` where the route pop this replaces was forgiving, and two
   /// results really can race — a deep link the OS delivers while the operator
   /// is already pressing Cancel, or `dispose` after either.
-  void _resolveOAuth(_PendingOAuthLogin? login, String? code, {String? error, String? issuedBy}) {
+  void _resolveOAuth(_PendingOAuthLogin? login, String? code, {String? error, bool declined = false, String? issuedBy}) {
     if (login == null) return;
     if (login.completer.isCompleted) {
       // Dropping it is right — this login is already over — but dropping it
@@ -433,8 +439,10 @@ class _AccountPaneState extends State<AccountPane> {
       // service: the code is that service's, for its client.
       code = null;
       error = _answeredByAnother('a code issued by "$issuedBy" for a sign-in at "${login.issuer}"');
+      declined = true;
     }
     login.error = error;
+    login.declined = declined;
     login.completer.complete(code);
   }
 
@@ -908,7 +916,8 @@ class _AccountPaneState extends State<AccountPane> {
       if (redirectUrl == null) {
         // Only reachable if some future OAuth2 hook doesn't declare
         // webhookRedirectUrl — SOTA always does. Fail with the same relay
-        // message rather than a null-check crash three lines down.
+        // message rather than a null-check crash three lines down. A defect in
+        // the extension, so it uploads.
         throw _LoginFailure(t.settings.accounts.relayLoginUnavailable);
       }
 
@@ -926,7 +935,7 @@ class _AccountPaneState extends State<AccountPane> {
         // message the operator cannot act on.
         registration = await widget.services.connectLofiRealtime(refreshWebhookToken: true);
         if (registration == null) {
-          throw _LoginFailure(t.settings.accounts.relayLoginUnavailable);
+          throw OAuthLoginRefused(t.settings.accounts.relayLoginUnavailable);
         }
       }
 
@@ -1012,7 +1021,12 @@ class _AccountPaneState extends State<AccountPane> {
             // This attempt's state on another redirect: the service sent
             // another client's code home, after an issuer of the extension's
             // own passed the browser on to it.
-            _resolveOAuth(login, null, error: _answeredByAnother('a callback on ${uri.replace(query: '')}, not the redirect "$redirectUrl" this sign-in sent'));
+            _resolveOAuth(
+              login,
+              null,
+              error: _answeredByAnother('a callback on ${uri.replace(query: '')}, not the redirect "$redirectUrl" this sign-in sent'),
+              declined: true,
+            );
             return;
           }
           final callbackCode = uri.queryParameters['code'];
@@ -1026,6 +1040,7 @@ class _AccountPaneState extends State<AccountPane> {
             // rather than returning the operator to Connect with nothing
             // said and nothing to try differently.
             error: callbackError ?? (callbackCode == null ? t.settings.accounts.loginIncompleteResponse : null),
+            declined: oauthErrorIsAnAnswer(uri.queryParameters['error']),
             issuedBy: uri.queryParameters['iss'],
           );
         }, onError: (Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'deep-link:auth-callback'));
@@ -1053,7 +1068,9 @@ class _AccountPaneState extends State<AccountPane> {
       final authError = login.error;
 
       if (code == null) {
-        if (authError != null) throw _LoginFailure(authError);
+        // A provider's other error codes, and an incomplete answer, are
+        // faults: a broken client or scope fails every operator's sign-in.
+        if (authError != null) throw login.declined ? OAuthLoginRefused(authError) : _LoginFailure(authError);
         return;
       }
 
@@ -1082,20 +1099,27 @@ class _AccountPaneState extends State<AccountPane> {
         tokenClient.close();
       }
 
-      if (tokenResponse.statusCode != 200) {
-        // The status leads, and the body is capped: on web this went through
-        // Ham2K's CORS proxy, so a failure body can be an HTML error page,
-        // and a status bar showing `<!DOCTYPE html>…` buries the one fact
-        // that identifies which hop refused.
-        final detail = tokenResponse.body.length > 200 ? '${tokenResponse.body.substring(0, 200)}…' : tokenResponse.body;
-        throw _LoginFailure('Failed to exchange code (HTTP ${tokenResponse.statusCode}): $detail');
+      // Never the body itself, nor a FormatException quoting it: a token
+      // endpoint's answer can echo the code or carry a token, and this
+      // message is shown and uploaded. Only its RFC 6749 §5.2 `error` code,
+      // which tells an expired code from a broken client registration.
+      final status = tokenResponse.statusCode;
+      Map<String, dynamic>? oauthReply;
+      try {
+        oauthReply = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
+      } catch (_) {}
+      final errorCode = oauthReply?['error'];
+      final replyCode = errorCode is String && RegExp(r'^[A-Za-z0-9_.-]{1,64}$').hasMatch(errorCode) ? errorCode : null;
+      if (status != 200 || oauthReply?['access_token'] is! String) {
+        if (replyCode != null) throw _LoginFailure(t.settings.accounts.tokenExchangeFailedCode(status: status, code: replyCode));
+        if (status != 200) throw _LoginFailure(t.settings.accounts.tokenExchangeFailed(status: status));
+        throw _LoginFailure(t.settings.accounts.tokenReplyUnreadable);
       }
-
-      final oauthReply = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
       final credentials = <String, String>{};
-      if (oauthReply['access_token'] != null) credentials['accessToken'] = oauthReply['access_token'] as String;
-      if (oauthReply['refresh_token'] != null) credentials['refreshToken'] = oauthReply['refresh_token'] as String;
-      if (oauthReply['id_token'] != null) credentials['idToken'] = oauthReply['id_token'] as String;
+      final reply = oauthReply!;
+      credentials['accessToken'] = reply['access_token'] as String;
+      if (reply['refresh_token'] != null) credentials['refreshToken'] = reply['refresh_token'] as String;
+      if (reply['id_token'] != null) credentials['idToken'] = reply['id_token'] as String;
 
       // Same reason as above — the pane may have closed during the token
       // exchange itself.
@@ -1107,14 +1131,16 @@ class _AccountPaneState extends State<AccountPane> {
       });
       // Verify the fresh tokens right away, same as opening with stored ones.
       await _test();
-    } catch (e) {
-      if (mounted) {
-        setState(() => _testing = false);
-        widget.services.statusBar.setMessage(
-          key: 'accounts:login',
-          text: t.settings.accounts.loginFailed(error: e),
-        );
-      }
+    } catch (e, stack) {
+      // Said and reported whether or not the pane is still here: the status
+      // bar is the app's, and closed mid-exchange, it is the only record
+      // that the sign-in failed. Untold, it would raise the generic notice.
+      if (mounted) setState(() => _testing = false);
+      widget.services.statusBar.setMessage(
+        key: 'accounts:login',
+        text: t.settings.accounts.loginFailed(error: e),
+      );
+      ErrorReportingService.report(e, stack, context: 'oauth:login', told: true);
     } finally {
       if (mounted) {
         setState(() => _startingOAuth = false);
@@ -1157,7 +1183,7 @@ class _AccountPaneState extends State<AccountPane> {
               webhookEvents: oauthLogin.webhookEvents,
               fetchWebhookEvents: oauthLogin.fetchWebhookEvents,
               onCode: (code, issuedBy) => _resolveOAuth(oauthLogin, code, issuedBy: issuedBy),
-              onError: (error) => _resolveOAuth(oauthLogin, null, error: error),
+              onError: (error, {declined = false}) => _resolveOAuth(oauthLogin, null, error: error, declined: declined),
               onCancel: () => _resolveOAuth(oauthLogin, null),
             ),
           ] else if (_pendingCredentials != null) ...[

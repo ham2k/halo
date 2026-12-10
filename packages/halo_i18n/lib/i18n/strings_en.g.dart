@@ -7046,6 +7046,15 @@ class Translations$settings$accounts$en {
 	/// en: 'That login attempt didn't complete correctly. Please try connecting again.'
 	String get loginIncompleteResponse => 'That login attempt didn\'t complete correctly. Please try connecting again.';
 
+	/// en: 'the sign-in service would not exchange the code (HTTP ${status})'
+	String tokenExchangeFailed({required Object status}) => 'the sign-in service would not exchange the code (HTTP ${status})';
+
+	/// en: 'the sign-in service would not exchange the code (HTTP ${status}: ${code})'
+	String tokenExchangeFailedCode({required Object status, required Object code}) => 'the sign-in service would not exchange the code (HTTP ${status}: ${code})';
+
+	/// en: 'the sign-in service answered without the tokens'
+	String get tokenReplyUnreadable => 'the sign-in service answered without the tokens';
+
 	/// en: 'Account logins can’t be saved'
 	String get noKeyringTitle => 'Account logins can’t be saved';
 
@@ -15437,6 +15446,9 @@ extension on Translations {
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Power Logger could not open your browser automatically. Use the button below to open the login page yourself.',
 			'settings.accounts.relayLoginUnavailable' => 'Couldn\'t reach the sync server needed to complete this login. Check your connection and try again.',
 			'settings.accounts.loginIncompleteResponse' => 'That login attempt didn\'t complete correctly. Please try connecting again.',
+			'settings.accounts.tokenExchangeFailed' => ({required Object status}) => 'the sign-in service would not exchange the code (HTTP ${status})',
+			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (HTTP ${status}: ${code})',
+			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'Account logins can’t be saved',
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.',
 			'settings.accounts.noKeyringInline' => 'Logins can’t be saved: this computer’s keyring can’t be reached. Install and start gnome-keyring, KWallet or KeePassXC, or unlock the one you have.',
@@ -15453,11 +15465,11 @@ extension on Translations {
 			'settings.station.name' => 'Name',
 			'settings.station.nameDescription' => 'What you call it — "Left Radio". Optional.',
 			'settings.station.transport' => 'Connection',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'Other…',
 			'settings.station.speExpertNotes' => '- **Close SPE\'s Term program first.** The amplifier\'s port takes one program at a time, and its USB and RS-232 ports cannot be used at once.\n- **Power On holds the amplifier on.** It raises the port\'s DTR line and keeps it up, as SPE\'s own program does, and this amplifier remembers it, so every connect raises it again. While it is up, the amplifier\'s own power switch cannot turn it off. Power Off lowers it and switches the amplifier off. Quitting the app or unplugging the cable may switch it off too.\n- **The amplifier picks its own band** from the radio\'s CAT or band data, as it does without the app. Band Down and Band Up only step it by hand.',
 			'settings.station.serialTcpNotes' => 'A network serial bridge (ser2net, a serial device server, socat) hands the equipment\'s serial port to a TCP socket, and the app talks to it through the bridge as through a cable. Enter the bridge\'s address and port, not the equipment\'s.\n\n- **Raw mode only.** A bridge in telnet or RFC 2217 mode adds its own bytes to the stream, which the equipment reads as garbage. In ser2net, make the connection\'s accepter plain `tcp`, with no `telnet`.\n- **The bridge sets the speed**, and it must match the equipment\'s own rate, as with a cable. Set Speed under Advanced Settings to the same, so the app paces itself for that wire. A line the equipment needs held, such as RTS on a Kenwood or DTR on an SPE amplifier, is the bridge\'s to hold too: the app cannot move it.\n- **One client at a time.** Most bridges take one connection per port and hang up on any other at once. The connection then fails with the bridge\'s reason, or, when it gives none, says that something else may have the port, such as a logger, WSJT-X or rigctld at the station.\n- **The app waits half a second after connecting** before it sends anything, while the bridge opens the serial port: a bridge drops what arrives before then.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.serialTcpBaudRateDescription' => 'The speed the bridge runs the radio\'s serial port at: the radio\'s CAT rate. The bridge\'s own setting is what sets it; this tells the app how fast that wire is.',
 			'settings.station.moreBand' => 'More',
 			'settings.station.host' => 'Address',
@@ -15967,11 +15979,11 @@ extension on Translations {
 			'settings.station.keyTypes.straight' => 'Straight Key',
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (mechanical semi-automatic)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'Fully-automatic keyer',
 			'settings.station.keyTypes.singlePaddle' => 'Single Paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Dual Paddle',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.keyTypes.computerDriven' => 'Computer Driven',
 			'settings.station.keyTypes.other' => 'Other',
 			'settings.station.softwareIntermediaries' => 'Software Intermediaries',
@@ -16481,11 +16493,11 @@ extension on Translations {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nothing sent: Radio ${radio} can\'t key that',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Not an operating style: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P tracking is off — turn it on in Settings › Logging',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Open an operation to set Run or S&P',
 			'commands.so2rNoRadioB' => 'Nothing sent: pick a Radio B in Station Configuration to key from this set',
 			'commands.swapExperimentOff' => 'SO2R is off — turn it on with EXP SO2R',
-			_ => null,
-		} ?? switch (path) {
 			'commands.swapNeedsOperation' => 'Open an operation to swap radios',
 			'commands.swapNoRadioB' => 'Nothing swapped: pick a Radio B in Station Configuration',
 			'commands.swapEditing' => 'Nothing swapped: finish editing the contact first',
@@ -16995,11 +17007,11 @@ extension on Translations {
 			'templateEditor.unavailable' => 'Preview is unavailable until extensions are ready.',
 			'templateEditor.empty' => '(empty output)',
 			'fileOpen.dropHint' => 'Drop your file here',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.chooseTitle' => ({required Object filename}) => 'Open ${filename}',
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'Can’t open ${filename}',
 			'fileOpen.cannotOpenDetail' => 'We don’t recognize the contents of this file',
-			_ => null,
-		} ?? switch (path) {
 			'fileOpen.installExtension' => 'Install the extension',
 			'fileOpen.importKeyboardShortcuts' => 'Import as a keyboard shortcut set',
 			'fileOpen.importCwMessages' => 'Import as a CW message set',

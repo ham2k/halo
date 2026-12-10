@@ -89,7 +89,7 @@ void main() {
                 webhookEvents: pings ?? const Stream.empty(),
                 fetchWebhookEvents: () async => fetch?.call() ?? const [],
                 onCode: (code, _) => codes.add(code),
-                onError: errors.add,
+                onError: (e, {declined = false}) => errors.add(e),
                 onCancel: () => cancels.add(null),
                 launcher: (uri) async {
                   launched.add(uri);
@@ -273,7 +273,7 @@ void main() {
               body: OAuthBrowserLoginBody(
                 authUri: Uri.parse('https://sso.example.org/auth?state=$_state'),
                 onCode: (code, _) => codes.add(code),
-                onError: (_) {},
+                onError: (_, {declined = false}) {},
                 onCancel: () {},
                 launcher: (uri) async {
                   launched.add(uri);
@@ -331,7 +331,7 @@ void main() {
               body: OAuthBrowserLoginBody(
                 authUri: Uri.parse('https://sso.example.org/auth?state=$_state'),
                 onCode: (_, _) {},
-                onError: (_) {},
+                onError: (_, {declined = false}) {},
                 onCancel: () {},
                 launcher: (uri) async => true,
               ),

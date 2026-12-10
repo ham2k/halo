@@ -52,6 +52,7 @@ import 'package:ham2k_logger/services/map_error_reporter.dart' show MapError;
 import 'package:ham2k_logger/services/website_panel_error.dart' show WebsitePanelError;
 import 'package:ham2k_logger/services/data_file_manager.dart' show DataFileNotADatabase, DataFileRemoveHookFailed, DataFileUnavailable, DataFileWait;
 import 'package:ham2k_logger/services/extensions/extension_requests.dart' show ExtensionUrlRefused;
+import 'package:ham2k_logger/services/extensions/oauth_clients.dart' show OAuthLoginRefused;
 import 'package:ham2k_logger/services/extensions/extension_catalog_migration.dart' show CatalogNotWired, UpgradeLeftNoRuntime;
 import 'package:ham2k_logger/services/file_pick.dart' show PickedCopyLeftBehind;
 
@@ -391,6 +392,14 @@ void main() {
       expect(decision.disposition, ErrorDisposition.logOnly);
       expect(decision.rule?.id, 'export-refused');
     });
+  });
+
+  test('a sign-in that ended in an answer is kept to the console', () {
+    // The account pane already said so; uploaded, every declined sign-in is
+    // filed as a crash.
+    final decision = ErrorPolicy.decide(const OAuthLoginRefused('declined'));
+    expect(decision.disposition, ErrorDisposition.logOnly);
+    expect(decision.rule?.id, 'oauth-login-refused');
   });
 
   test('a file picked for import that is not a set is kept to the console', () {

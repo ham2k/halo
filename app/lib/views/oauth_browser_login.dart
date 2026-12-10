@@ -51,6 +51,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import '../services/error_reporting_service.dart';
+import '../services/extensions/oauth_clients.dart' show oauthErrorIsAnAnswer;
 import '../services/push_service.dart';
 
 /// How long the body keeps saying it is waiting before it says instead that
@@ -123,8 +124,9 @@ class OAuthBrowserLoginBody extends StatefulWidget {
   /// gave it (RFC 9207's `iss`) when it says.
   final void Function(String code, String? issuedBy) onCode;
 
-  /// The login ended in a message rather than a code.
-  final void Function(String error) onError;
+  /// The login ended in a message rather than a code; [declined] when the
+  /// operator or the service answered no, rather than something failing.
+  final void Function(String error, {bool declined}) onError;
 
   /// The operator gave up on it.
   final VoidCallback onCancel;
@@ -274,7 +276,7 @@ class _OAuthBrowserLoginBodyState extends State<OAuthBrowserLoginBody> {
           // login with a message rather than leaving the operator waiting on
           // an event that already arrived and will never look any different
           // on the next poll.
-          widget.onError(error?.toString() ?? t.settings.accounts.loginIncompleteResponse);
+          widget.onError(error?.toString() ?? t.settings.accounts.loginIncompleteResponse, declined: oauthErrorIsAnAnswer(payload['error']));
         }
         return;
       }

@@ -3242,6 +3242,9 @@ class _Translations$settings$accounts$qrp extends Translations$settings$accounts
 	@override String get relayLoginNotOpened => 'ham2k power logger could not open your browser automatically. use the button below to open the login page yourself.';
 	@override String get relayLoginUnavailable => 'couldn\'t reach the sync server needed to complete this login. check your connection and try again.';
 	@override String get loginIncompleteResponse => 'that login attempt didn\'t complete correctly. please try connecting again.';
+	@override String tokenExchangeFailed({required Object status}) => 'the sign-in service would not exchange the code (http ${status})';
+	@override String tokenExchangeFailedCode({required Object status, required Object code}) => 'the sign-in service would not exchange the code (http ${status}: ${code})';
+	@override String get tokenReplyUnreadable => 'the sign-in service answered without the tokens';
 	@override String get noKeyringTitle => 'account logins can’t be saved';
 	@override String get noKeyringText => 'ham2k power logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.';
 	@override String get noKeyringInline => 'logins can’t be saved: this computer’s keyring can’t be reached. install and start gnome-keyring, kwallet or keepassxc, or unlock the one you have.';
@@ -8065,6 +8068,9 @@ extension on TranslationsQrp {
 			'settings.accounts.relayLoginNotOpened' => 'ham2k power logger could not open your browser automatically. use the button below to open the login page yourself.',
 			'settings.accounts.relayLoginUnavailable' => 'couldn\'t reach the sync server needed to complete this login. check your connection and try again.',
 			'settings.accounts.loginIncompleteResponse' => 'that login attempt didn\'t complete correctly. please try connecting again.',
+			'settings.accounts.tokenExchangeFailed' => ({required Object status}) => 'the sign-in service would not exchange the code (http ${status})',
+			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (http ${status}: ${code})',
+			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'account logins can’t be saved',
 			'settings.accounts.noKeyringText' => 'ham2k power logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.',
 			'settings.accounts.noKeyringInline' => 'logins can’t be saved: this computer’s keyring can’t be reached. install and start gnome-keyring, kwallet or keepassxc, or unlock the one you have.',
@@ -8081,11 +8087,11 @@ extension on TranslationsQrp {
 			'settings.station.name' => 'name',
 			'settings.station.nameDescription' => 'what you call it — "left radio". optional.',
 			'settings.station.transport' => 'connection',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'other…',
 			'settings.station.speExpertNotes' => '- **close spe\'s term program first.** the amplifier\'s port takes one program at a time, and its usb and rs-232 ports cannot be used at once.\n- **power on holds the amplifier on.** it raises the port\'s dtr line and keeps it up, as spe\'s own program does, and this amplifier remembers it, so every connect raises it again. while it is up, the amplifier\'s own power switch cannot turn it off. power off lowers it and switches the amplifier off. quitting the app or unplugging the cable may switch it off too.\n- **the amplifier picks its own band** from the radio\'s cat or band data, as it does without the app. band down and band up only step it by hand.',
 			'settings.station.serialTcpNotes' => 'a network serial bridge (ser2net, a serial device server, socat) hands the equipment\'s serial port to a tcp socket, and the app talks to it through the bridge as through a cable. enter the bridge\'s address and port, not the equipment\'s.\n\n- **raw mode only.** a bridge in telnet or rfc 2217 mode adds its own bytes to the stream, which the equipment reads as garbage. in ser2net, make the connection\'s accepter plain `tcp`, with no `telnet`.\n- **the bridge sets the speed**, and it must match the equipment\'s own rate, as with a cable. set speed under advanced settings to the same, so the app paces itself for that wire. a line the equipment needs held, such as rts on a kenwood or dtr on an spe amplifier, is the bridge\'s to hold too: the app cannot move it.\n- **one client at a time.** most bridges take one connection per port and hang up on any other at once. the connection then fails with the bridge\'s reason, or, when it gives none, says that something else may have the port, such as a logger, wsjt-x or rigctld at the station.\n- **the app waits half a second after connecting** before it sends anything, while the bridge opens the serial port: a bridge drops what arrives before then.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.serialTcpBaudRateDescription' => 'the speed the bridge runs the radio\'s serial port at: the radio\'s cat rate. the bridge\'s own setting is what sets it; this tells the app how fast that wire is.',
 			'settings.station.moreBand' => 'more',
 			'settings.station.host' => 'address',
@@ -8595,11 +8601,11 @@ extension on TranslationsQrp {
 			'settings.station.keyTypes.straight' => 'straight key',
 			'settings.station.keyTypes.sideswiper' => 'sideswiper',
 			'settings.station.keyTypes.bug' => 'bug (mechanical semi-automatic)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'fully-automatic keyer',
 			'settings.station.keyTypes.singlePaddle' => 'single paddle',
 			'settings.station.keyTypes.dualPaddle' => 'dual paddle',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.keyTypes.computerDriven' => 'computer driven',
 			'settings.station.keyTypes.other' => 'other',
 			'settings.station.softwareIntermediaries' => 'software intermediaries',
@@ -9109,11 +9115,11 @@ extension on TranslationsQrp {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'nothing sent: radio ${radio} can\'t key that',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'not an operating style: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'run/s&p tracking is off — turn it on in settings › logging',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'open an operation to set run or s&p',
 			'commands.so2rNoRadioB' => 'nothing sent: pick a radio b in station configuration to key from this set',
 			'commands.swapExperimentOff' => 'so2r is off — turn it on with exp so2r',
-			_ => null,
-		} ?? switch (path) {
 			'commands.swapNeedsOperation' => 'open an operation to swap radios',
 			'commands.swapNoRadioB' => 'nothing swapped: pick a radio b in station configuration',
 			'commands.swapEditing' => 'nothing swapped: finish editing the contact first',
@@ -9623,11 +9629,11 @@ extension on TranslationsQrp {
 			'templateEditor.unavailable' => 'preview is unavailable until extensions are ready.',
 			'templateEditor.empty' => '(empty output)',
 			'fileOpen.dropHint' => 'drop your file here',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.chooseTitle' => ({required Object filename}) => 'open ${filename}',
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'can’t open ${filename}',
 			'fileOpen.cannotOpenDetail' => 'we don’t recognize the contents of this file',
-			_ => null,
-		} ?? switch (path) {
 			'fileOpen.installExtension' => 'install the extension',
 			'fileOpen.importKeyboardShortcuts' => 'import as a keyboard shortcut set',
 			'fileOpen.importCwMessages' => 'import as a cw message set',

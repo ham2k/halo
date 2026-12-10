@@ -54,6 +54,12 @@ class _OAuthHttpOverrides extends HttpOverrides {
   /// realm when null.
   String? endpointBase;
 
+  /// What the token endpoint answers instead of tokens, when set.
+  ({int status, String body})? tokenRefusal;
+
+  /// Holds the token endpoint's answer until completed, when set.
+  Completer<void>? tokenHeld;
+
   @override
   HttpClient createHttpClient(SecurityContext? context) => _FakeHttpClient(this);
 }
@@ -77,6 +83,8 @@ class _FakeHttpClient implements HttpClient {
     }
     if (url.path.endsWith('/token')) {
       owner.tokenExchanges++;
+      await owner.tokenHeld?.future;
+      if (owner.tokenRefusal case final refusal?) return _FakeRequest(url, method, refusal.body, status: refusal.status);
       return _FakeRequest(url, method, jsonEncode({'access_token': 'ACCESS', 'refresh_token': 'REFRESH', 'id_token': _idToken}));
     }
     return _FakeRequest(url, method, '{}', status: 404);
@@ -336,6 +344,102 @@ void main() {
       expect(h.extensions.store, isEmpty, reason: 'nothing is stored until Save');
       await h.links.dispose();
     }, createHttpClient: (c) => _FakeHttpClient(overrides));
+  });
+
+  testWidgets('a refused token exchange is reported, and its body is neither shown nor uploaded', (tester) async {
+    // A token endpoint's answer can echo the code or carry a token; the
+    // message built from it is put in the status bar and uploaded.
+    final backend = FakeErrorReportingBackend();
+    final overrides = _OAuthHttpOverrides()..tokenRefusal = (status: 400, body: '{"error":"invalid_grant","code":"THE_CODE"}');
+    await withErrorHooks(backend: backend, () async {
+      await HttpOverrides.runZoned(() async {
+        final h = await _openPane(tester, overrides);
+        await tester.tap(_connect);
+        await _pump(tester);
+        final state = tester.widget<OAuthBrowserLoginBody>(find.byType(OAuthBrowserLoginBody)).authUri.queryParameters['state']!;
+        await _deliver(tester, h.links, '$_redirect?code=THE_CODE&state=${Uri.encodeQueryComponent(state)}');
+
+        final shown = h.services.statusBar.itemForKey('accounts:login')?.text;
+        expect(shown, contains('HTTP 400: invalid_grant'), reason: 'the error code tells an expired code from a broken client');
+        expect(shown, isNot(contains('THE_CODE')));
+        final reported = backend.exceptions.where((e) => e.context == 'oauth:login');
+        expect(reported.map((e) => '${e.error}'), [isNot(contains('THE_CODE'))]);
+        await h.links.dispose();
+      }, createHttpClient: (c) => _FakeHttpClient(overrides));
+    });
+  });
+
+  testWidgets('a token answer that is not JSON is neither shown nor uploaded', (tester) async {
+    // jsonDecode's FormatException quotes the source, and a form-encoded or
+    // slightly broken answer carries the token in it.
+    final backend = FakeErrorReportingBackend();
+    final overrides = _OAuthHttpOverrides()..tokenRefusal = (status: 200, body: 'access_token=SECRET_TOKEN&token_type=bearer');
+    await withErrorHooks(backend: backend, () async {
+      await HttpOverrides.runZoned(() async {
+        final h = await _openPane(tester, overrides);
+        await tester.tap(_connect);
+        await _pump(tester);
+        final state = tester.widget<OAuthBrowserLoginBody>(find.byType(OAuthBrowserLoginBody)).authUri.queryParameters['state']!;
+        await _deliver(tester, h.links, '$_redirect?code=THE_CODE&state=${Uri.encodeQueryComponent(state)}');
+
+        expect(h.services.statusBar.itemForKey('accounts:login')?.text, allOf(isNotNull, isNot(contains('SECRET_TOKEN'))));
+        expect(backend.exceptions.where((e) => e.context == 'oauth:login').map((e) => '${e.error}'), [isNot(contains('SECRET_TOKEN'))]);
+        await h.links.dispose();
+      }, createHttpClient: (c) => _FakeHttpClient(overrides));
+    });
+  });
+
+  testWidgets('a declined sign-in stays home, and a provider error that is a fault uploads', (tester) async {
+    // access_denied is the operator saying no: uploaded, every declined
+    // sign-in files a crash. invalid_scope is the extension asking for what
+    // the provider will not give, and fails every operator's sign-in.
+    for (final (code, uploads) in [('access_denied', false), ('invalid_scope', true)]) {
+      final backend = FakeErrorReportingBackend();
+      final overrides = _OAuthHttpOverrides();
+      await withErrorHooks(backend: backend, () async {
+        await HttpOverrides.runZoned(() async {
+          final h = await _openPane(tester, overrides);
+          await tester.tap(_connect);
+          await _pump(tester);
+          final state = tester.widget<OAuthBrowserLoginBody>(find.byType(OAuthBrowserLoginBody)).authUri.queryParameters['state']!;
+          await _deliver(tester, h.links, '$_redirect?error=$code&state=${Uri.encodeQueryComponent(state)}');
+
+          expect(h.services.statusBar.itemForKey('accounts:login')?.text, contains(code), reason: 'the operator is told either way');
+          expect(backend.exceptions.where((e) => e.context == 'oauth:login'), uploads ? hasLength(1) : isEmpty, reason: code);
+          await h.links.dispose();
+        }, createHttpClient: (c) => _FakeHttpClient(overrides));
+      });
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a sign-in that fails after the pane closed is still reported', (tester) async {
+    // With the pane gone there is no screen to speak to, and the report is
+    // the only record that the sign-in failed.
+    final backend = FakeErrorReportingBackend();
+    final overrides = _OAuthHttpOverrides()
+      ..tokenRefusal = (status: 502, body: '')
+      ..tokenHeld = Completer();
+    await withErrorHooks(backend: backend, () async {
+      await HttpOverrides.runZoned(() async {
+        final h = await _openPane(tester, overrides);
+        await tester.tap(_connect);
+        await _pump(tester);
+        final state = tester.widget<OAuthBrowserLoginBody>(find.byType(OAuthBrowserLoginBody)).authUri.queryParameters['state']!;
+        await _deliver(tester, h.links, '$_redirect?code=THE_CODE&state=${Uri.encodeQueryComponent(state)}');
+        expect(overrides.tokenExchanges, 1, reason: 'the exchange is under way, held');
+
+        await tester.tap(_footerCancel);
+        await tester.pumpAndSettle();
+        expect(find.byType(AccountPane), findsNothing);
+        overrides.tokenHeld!.complete();
+        await _flush(tester);
+
+        expect(backend.exceptions.where((e) => e.context == 'oauth:login').map((e) => '${e.error}'), [contains('HTTP 502')]);
+        expect(h.services.statusBar.itemForKey('accounts:login')?.text, contains('HTTP 502'), reason: 'the status bar is the app\'s, not the pane\'s');
+        await h.links.dispose();
+      }, createHttpClient: (c) => _FakeHttpClient(overrides));
+    });
   });
 
   testWidgets('a second press of Connect cannot start a second login', (tester) async {

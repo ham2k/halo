@@ -20,6 +20,22 @@
 
 import '../deep_link_service.dart';
 
+/// A sign-in that ended in an answer rather than a fault: the operator or
+/// the service declined it, LoFi's relay could not carry it, or the code came
+/// home from the wrong place. Its message is in the operator's words, shown
+/// as it is.
+class OAuthLoginRefused implements Exception {
+  final String message;
+  const OAuthLoginRefused(this.message);
+  @override
+  String toString() => message;
+}
+
+/// Whether an OAuth `error` code (RFC 6749 §4.1.2.1) is the operator or the
+/// service answering, not a fault: `invalid_scope` or `unauthorized_client`
+/// is a broken extension, and must upload.
+bool oauthErrorIsAnAnswer(Object? code) => code == 'access_denied' || code == 'temporarily_unavailable';
+
 /// The registered clients, by sign-in host and client id, to the key of the
 /// extension each belongs to.
 const _registeredClients = <({String host, String clientId}), String>{
