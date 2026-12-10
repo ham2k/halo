@@ -2527,12 +2527,6 @@ class Translations$themes$en {
 	/// en: 'Ham2K'
 	String get builtIn => 'Ham2K';
 
-	/// en: 'Night Ops'
-	String get nightOps => 'Night Ops';
-
-	/// en: 'High Contrast'
-	String get highContrast => 'High Contrast';
-
 	/// en: 'My Theme'
 	String get starterName => 'My Theme';
 
@@ -16504,8 +16498,6 @@ extension on Translations {
 			'themes.title' => 'Themes',
 			'themes.manage' => 'Manage Themes…',
 			'themes.builtIn' => 'Ham2K',
-			'themes.nightOps' => 'Night Ops',
-			'themes.highContrast' => 'High Contrast',
 			'themes.starterName' => 'My Theme',
 			'themes.fileLabel' => 'Ham2K theme',
 			'themes.fileStem' => 'Theme',
@@ -16955,10 +16947,10 @@ extension on Translations {
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'Can’t open ${filename}',
 			'fileOpen.cannotOpenDetail' => 'We don’t recognize the contents of this file',
 			'fileOpen.installExtension' => 'Install the extension',
-			_ => null,
-		} ?? switch (path) {
 			'fileOpen.importKeyboardShortcuts' => 'Import as a keyboard shortcut set',
 			'fileOpen.importCwMessages' => 'Import as a CW message set',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.importVoiceMessages' => 'Import as a voice message set',
 			'fileOpen.importTheme' => 'Import as a theme',
 			'fileOpen.importIntoLogs' => 'Import into Logs',

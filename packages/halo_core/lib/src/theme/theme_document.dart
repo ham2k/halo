@@ -53,7 +53,7 @@ final class ThemeDocument {
   });
 
   /// What another theme's `extends` names this one by. Never the built-in
-  /// theme's key.
+  /// theme's key. The document's own, or the id it was read under.
   final String key;
 
   /// What the operator picks it by.
@@ -80,7 +80,10 @@ final class ThemeDocument {
   /// Reads [document], a decoded YAML or JSON map. Throws
   /// [ThemeDocumentException] for what is not a theme document of this
   /// version; anything wrong inside one is in [problems].
-  factory ThemeDocument.read(Object? document) {
+  ///
+  /// Read under [id], the theme is held by that in place of its own key: an
+  /// extension's theme, whose key is only the end of what it is found by.
+  factory ThemeDocument.read(Object? document, {String? id}) {
     if (document is! Map) throw const ThemeDocumentException(ThemeDocumentProblem.notATheme, 'the document is not a map');
     final version = document[themeDocumentMarker];
     if (version is! int || version < 1) throw const ThemeDocumentException(ThemeDocumentProblem.notATheme, 'no "$themeDocumentMarker" version');
@@ -110,7 +113,7 @@ final class ThemeDocument {
       }
     }
     return ThemeDocument._(
-      key: key,
+      key: id ?? key,
       name: reader.name(document['name'], key),
       parent: reader.parent(document['extends']),
       modes: reader.modes(document['modes']),
@@ -273,6 +276,10 @@ Map<String, ThemeValue> _laidOver(
 
 /// The longest a theme's `key` may be.
 const themeKeyMaxLength = 64;
+
+/// The longest an override's `theme` may be: an extension's theme is named
+/// by an id, which has its key at the end and is longer than one.
+const themeIdMaxLength = 200;
 
 /// What a theme document has at its top (themes.md §8).
 const _fields = [themeDocumentMarker, 'key', 'name', 'extends', 'modes', 'colors', 'light', 'dark'];

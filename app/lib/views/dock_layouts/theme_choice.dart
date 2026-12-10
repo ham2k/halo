@@ -35,6 +35,27 @@ Object? _storable(Object? value) => switch (value) {
   _ => '$value',
 };
 
+/// A theme as a select lists it: an extension's has the extension's name in
+/// small text under its own (themes.md §10).
+Widget _themeRow(BuildContext context, ThemeSummary theme) {
+  final owner = theme.ownerName;
+  if (owner == null) return Text(theme.name);
+  final style = Theme.of(context);
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(theme.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      Text(
+        owner,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style.textTheme.bodySmall?.copyWith(color: style.colorScheme.onSurfaceVariant),
+      ),
+    ],
+  );
+}
+
 /// The theme select of a scope's layout options: Same as the app, Light,
 /// Dark, each theme there is, and Override…, which opens [choice] as text.
 class ThemeChoiceField extends StatefulWidget {
@@ -64,7 +85,10 @@ class _ThemeChoiceFieldState extends State<ThemeChoiceField> {
     final (:mode, :override) = widget.choice;
     if (override == null || override.isEmpty) return mode == null ? _inherit : '$_modePrefix$mode';
     final theme = override['theme'];
-    if (mode == null && override.length == 1 && theme is String && widget.themes.all.any((each) => each.key == theme)) return '$_themePrefix$theme';
+    if (mode == null && override.length == 1 && theme is String) {
+      final key = widget.themes.keyOf(theme);
+      if (widget.themes.all.any((each) => each.key == key)) return '$_themePrefix$key';
+    }
     return _custom;
   }
 
@@ -92,6 +116,7 @@ class _ThemeChoiceFieldState extends State<ThemeChoiceField> {
   Widget build(BuildContext context) {
     final t = context.t;
     final value = _value;
+    final themes = widget.themes.all;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,8 +131,16 @@ class _ThemeChoiceFieldState extends State<ThemeChoiceField> {
             DropdownMenuItem(value: _inherit, child: Text(t.operation.layout.paneInherit)),
             DropdownMenuItem(value: '${_modePrefix}light', child: Text(t.settings.theme.light)),
             DropdownMenuItem(value: '${_modePrefix}dark', child: Text(t.settings.theme.dark)),
-            for (final theme in widget.themes.all) DropdownMenuItem(value: '$_themePrefix${theme.key}', child: Text(theme.name)),
+            for (final theme in themes) DropdownMenuItem(value: '$_themePrefix${theme.key}', child: _themeRow(context, theme)),
             DropdownMenuItem(value: _custom, child: Text(t.themes.overrideOption)),
+          ],
+          // The closed field has one line: the theme's name alone.
+          selectedItemBuilder: (context) => [
+            Text(t.operation.layout.paneInherit),
+            Text(t.settings.theme.light),
+            Text(t.settings.theme.dark),
+            for (final theme in themes) Text(theme.name),
+            Text(t.themes.overrideOption),
           ],
           onChanged: _pick,
         ),
@@ -159,7 +192,7 @@ class _ThemeOverrideDialogState extends State<_ThemeOverrideDialog> {
         _ => null,
       };
   late String? _theme = switch (widget.choice.override?['theme']) {
-    final String theme => theme,
+    final String theme => widget.themes.keyOf(theme),
     _ => null,
   };
   late final _text = TextEditingController(text: _written(widget.choice.override));
@@ -237,8 +270,13 @@ class _ThemeOverrideDialogState extends State<_ThemeOverrideDialog> {
                     decoration: poloFieldDecoration(context, t.themes.label),
                     items: [
                       DropdownMenuItem(value: _noTheme, child: Text(t.operation.layout.paneInherit)),
-                      for (final each in themes) DropdownMenuItem(value: each.key, child: Text(each.name)),
-                      if (missing) DropdownMenuItem(value: _theme, child: Text(_theme!)),
+                      for (final each in themes) DropdownMenuItem(value: each.key, child: _themeRow(context, each)),
+                      if (missing) DropdownMenuItem(value: _theme, child: Text(widget.themes.missingName(_theme!))),
+                    ],
+                    selectedItemBuilder: (context) => [
+                      Text(t.operation.layout.paneInherit),
+                      for (final each in themes) Text(each.name),
+                      if (missing) Text(widget.themes.missingName(_theme!)),
                     ],
                     onChanged: (picked) => setState(() => _theme = picked == _noTheme ? null : picked),
                   ),

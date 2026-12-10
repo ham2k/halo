@@ -434,6 +434,10 @@ const _falseWords = {
   'falso', 'desactivado', 'desactivar', // es
 };
 
+/// What is typed for [option] beside its label: its `term` where it has
+/// one, or else its value.
+Object? _termOf(Map<String, dynamic> option) => option.containsKey('term') ? option['term'] : option['value'];
+
 /// Reads [raw] as a value for [entry].
 ///
 /// Booleans take the full spoken vocabulary (Y/YES/ON/TRUE/1 and their
@@ -441,7 +445,9 @@ const _falseWords = {
 /// Selects match an option by value or by label, exactly then by prefix, so
 /// `SET THEME DARK` works without typing the option's internal value, and
 /// then the option the term fits best, as the settings search fits a name:
-/// `THEME CONTRAST` finds High Contrast.
+/// `THEME CONTRAST` finds High Contrast. An option with a `term` is typed by
+/// that in place of its value (null: by its label alone), for a value that
+/// is an id nobody types and whose text would answer for other options.
 SettingValueParse parseSettingValue(SettingsCatalogEntry entry, String raw) {
   final trimmed = raw.trim();
   switch (entry.fieldType) {
@@ -462,8 +468,9 @@ SettingValueParse parseSettingValue(SettingsCatalogEntry entry, String raw) {
       for (final matcher in [(String s) => normalizeSettingTerm(s) == q, (String s) => normalizeSettingTerm(s).startsWith(q)]) {
         for (final option in entry.options) {
           final optionValue = option['value'];
+          final optionTerm = _termOf(option);
           final optionLabel = option['label'];
-          final hit = (optionValue is String && matcher(optionValue)) || (optionLabel is String && matcher(optionLabel));
+          final hit = (optionTerm is String && matcher(optionTerm)) || (optionLabel is String && matcher(optionLabel));
           if (hit) return ParsedSettingValue(optionValue, settingValueLabel(entry, optionValue));
         }
       }
@@ -473,7 +480,7 @@ SettingValueParse parseSettingValue(SettingsCatalogEntry entry, String raw) {
       // for a language that is not offered. No words at all fit every option.
       final words = _wordsOf(trimmed);
       for (final option in words.isEmpty ? const <Map<String, dynamic>>[] : entry.options) {
-        for (final text in [option['label'], option['value']]) {
+        for (final text in [option['label'], _termOf(option)]) {
           if (text is! String) continue;
           final optionWords = _wordsOf(text);
           if (words.every((word) => optionWords.any((optionWord) => optionWord.startsWith(word)))) {

@@ -17,7 +17,8 @@ const offeredSetIdPrefix = 'ext:';
 bool isOfferedSetId(String id) => id.startsWith(offeredSetIdPrefix);
 
 /// An offered set as the tree files it: by the extension that offers it.
-typedef OfferedSetPlace = ({String id, String owner, String ownerName});
+/// [ownerName] is null where that extension is never named to the operator.
+typedef OfferedSetPlace = ({String id, String owner, String? ownerName});
 
 class SetFolder {
   final String id;
@@ -189,7 +190,8 @@ class SetTree {
       folders: [
         ...folders,
         SetFolder(id: offeredSetIdPrefix, name: rootName),
-        for (final MapEntry(key: owner, value: name) in owners.entries) SetFolder(id: '$offeredSetIdPrefix$owner', name: name, parent: offeredSetIdPrefix),
+        for (final MapEntry(key: owner, value: name) in owners.entries)
+          SetFolder(id: '$offeredSetIdPrefix$owner', name: name ?? owner, parent: offeredSetIdPrefix),
       ],
       placement: {...placement, for (final set in offered) set.id: '$offeredSetIdPrefix${set.owner}'},
     );

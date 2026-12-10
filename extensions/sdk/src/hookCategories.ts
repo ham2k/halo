@@ -46,6 +46,7 @@ export const HOOK_CATEGORIES = [
   "spots",
   "syncTransport",
   "template",
+  "themes",
   "transfer",
 ] as const
 

@@ -188,6 +188,7 @@ const shippedDocs = [
   "settings.md",
   "forms.md",
   "templates.md",
+  "themes.md",
   "packaging.md",
   "publishing.md",
   "guidelines.md",

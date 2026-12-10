@@ -550,6 +550,58 @@ export interface KeyerSetsHook {
   getSets(args: Record<string, never>, ctx: HookContext): Promise<KeyerSet[]>
 }
 
+/// A color in a theme: `"#RRGGBB"` or `"#AARRGGBB"`, the name of another
+/// token, or a change made to one of those. Extension API 34.
+export type ThemeColor = string | ThemeColorChange
+
+/// A color made from another. The operations apply in the order listed
+/// here, whatever order they are written in; every amount is from 0 to 1.
+/// Extension API 34.
+export interface ThemeColorChange {
+  from: ThemeColor
+  /// Blends toward a second color by the amount.
+  mix?: [ThemeColor, number]
+  /// Move the lightness by that much of the range from black to white,
+  /// holding the hue.
+  lighten?: number
+  darken?: number
+  /// Scale how vivid the color is: `saturate: 0.5` is half as much again,
+  /// `desaturate: 1` is the gray of the same lightness.
+  saturate?: number
+  desaturate?: number
+  /// Sets the opacity.
+  alpha?: number
+}
+
+/// A theme: the colors it gives to tokens, over the theme it extends
+/// ([Themes](themes.md)). The shape of a `.h2kthm` file. Extension API 34.
+export interface ThemeDocument {
+  "ham2k-theme": 1
+  /// Yours to pick, without a `:`, 64 characters at most, and kept: it is
+  /// what the operator's pick of this theme is stored as.
+  key: string
+  name: string
+  /// The key of another theme of yours, or `ham2k`, the app's own, which is
+  /// what a theme extends when it does not say.
+  extends?: string
+  /// The modes the theme is made for. Without it, those of the theme it
+  /// extends.
+  modes?: ("light" | "dark")[]
+  /// Tokens set in both modes. A value may give each mode its own color, or
+  /// name one mode and leave the other alone.
+  colors?: Record<string, ThemeColor | { light?: ThemeColor; dark?: ThemeColor }>
+  /// Tokens set in one mode only, over `colors`.
+  light?: Record<string, ThemeColor>
+  dark?: Record<string, ThemeColor>
+}
+
+/// The themes an extension offers. Extension API 34.
+export interface ThemesHook {
+  /// Every theme you offer. Asked once each time the extensions are
+  /// activated, so answer what does not change while they run.
+  getThemes(args: Record<string, never>, ctx: HookContext): Promise<ThemeDocument[]>
+}
+
 /// Options for `HookContext.getSpots`. Every one is optional; a
 /// `string | string[]` option matches any of the values listed.
 export interface GetSpotsOptions {
@@ -3350,6 +3402,7 @@ export type Hook =
   | SpotsHook
   | BandAnnotationsHook
   | KeyerSetsHook
+  | ThemesHook
   | ExportHook
   | ScoringHook
   | ChasingHook

@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The themes there are, the one selected, and the app's theme built from it
-// (docs/design/themes.md §8, §9). The built-in theme and the samples ship
-// with the app; the operator's own are kept in the `general` settings group,
-// so they follow the account, while the one selected is each device's.
+// (docs/design/themes.md §8, §9). The built-in theme ships with the app;
+// extensions offer more, the two that come with the app among them
+// (offered_themes.dart); the operator's own are kept in the `general`
+// settings group, so they follow the account, while the one selected is each
+// device's.
 
 import 'dart:async';
 import 'dart:convert';
@@ -15,10 +17,13 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config/experiments.dart' show kThemesExperiment;
+import 'sets/offered_themes.dart';
+import 'sets/set_tree.dart' show isOfferedSetId;
 import 'settings_service.dart';
 
-/// A theme as a list shows it.
-typedef ThemeSummary = ({String key, String name});
+/// A theme as a list shows it: [ownerName] is the extension that offers it,
+/// null for the built-in theme and the operator's own.
+typedef ThemeSummary = ({String key, String name, String? ownerName});
 
 /// Where in the app a theme is drawn: the overrides that reach it, each as a
 /// layout keeps it (themes.md §8), with its Theme Mode option as its `mode`.
@@ -59,38 +64,36 @@ class ThemeService {
   /// The prefs entry holding the selected theme's resolved colors.
   static const cachePrefsKey = 'themeCache';
 
-  /// The themes that ship beside the built-in one. Never renamed, changed or
-  /// deleted: the operator exports one and imports what they make of it.
-  static final List<ThemeDocument> samples = List.unmodifiable([for (final document in sampleThemeDocuments) ThemeDocument.read(document)]);
+  /// The bare keys a stored selection, override or `extends` may name the
+  /// two themes that come with the app by, with their ids: without this a
+  /// stored `night-ops` is a theme nothing has. One of the operator's own
+  /// under such a key is found first.
+  static const _formerKeys = {'night-ops': 'ext:sample-themes:night-ops', 'high-contrast': 'ext:sample-themes:high-contrast'};
 
-  static bool isSample(String key) => samples.any((sample) => sample.key == key);
-
-  /// A sample as its file decodes, for an export of it.
-  static Map<String, dynamic>? sampleDocument(String key) {
-    for (final document in sampleThemeDocuments) {
-      if (document['key'] == key) return (jsonDecode(jsonEncode(document)) as Map).cast<String, dynamic>();
-    }
-    return null;
-  }
+  /// [key] as the lists have it: the id of the theme a former key names.
+  String keyOf(String key) => _themes.keyOf(key);
 
   bool get enabled => settings.experimentEnabled(kThemesExperiment);
 
-  /// What the `general` group held, and whether themes were on, when [_read]
-  /// was read from it.
+  /// What the `general` group held, the themes offered, and whether themes
+  /// were on, when [_read] was read from them.
   Object? _readFrom;
+  OfferedThemes? _readOffered;
   bool? _readEnabled;
   _Themes? _read;
 
-  /// Read again only when the group is written: every reader below is on the
-  /// path of the app's root rebuild.
+  /// Read again only when the group or the offered themes are written: every
+  /// reader below is on the path of the app's root rebuild.
   _Themes get _themes {
     final stored = settings.storedSettingsGroup(SettingsService.generalGroup);
+    final offered = settings.offeredThemes;
     final enabled = this.enabled;
     final read = _read;
-    if (read != null && stored == _readFrom && enabled == _readEnabled) return read;
+    if (read != null && stored == _readFrom && identical(offered, _readOffered) && enabled == _readEnabled) return read;
     _readFrom = stored;
+    _readOffered = offered;
     _readEnabled = enabled;
-    final themes = _read = _Themes.read(settings.settingsGroup(SettingsService.generalGroup), enabled: enabled);
+    final themes = _read = _Themes.read(settings.settingsGroup(SettingsService.generalGroup), offered, enabled: enabled);
     _keep(themes);
     return themes;
   }
@@ -101,23 +104,24 @@ class ThemeService {
   /// Whether [key] is one of the operator's own, and so theirs to change.
   bool isOwn(String key) => _themes.own.containsKey(key);
 
-  /// The theme [key] names: a sample or one of the operator's. Null for the
-  /// built-in theme, which is no document, and for a key nothing has.
+  /// The themes extensions offer. Never renamed, changed or deleted: the
+  /// operator exports one and imports what they make of it.
+  List<OfferedTheme> get offered => _themes.offered.themes;
+
+  /// The theme [key] names: one of the operator's or an extension's. Null
+  /// for the built-in theme, which is no document, and for a key nothing has.
   ThemeDocument? documentOf(String key) => _themes.documentOf(key);
 
-  /// Every theme, the built-in one first, then the samples, then the
+  /// Every theme, the built-in one first, then the extensions', then the
   /// operator's.
-  List<ThemeSummary> get all => [
-    (key: builtInKey, name: t.themes.builtIn),
-    for (final sample in samples) (key: sample.key, name: _sampleName(sample)),
-    for (final theme in _themes.own.values) (key: theme.key, name: theme.name),
-  ];
-
-  static String _sampleName(ThemeDocument sample) => switch (sample.key) {
-    'night-ops' => t.themes.nightOps,
-    'high-contrast' => t.themes.highContrast,
-    _ => sample.name,
-  };
+  List<ThemeSummary> get all {
+    final themes = _themes;
+    return [
+      (key: builtInKey, name: t.themes.builtIn, ownerName: null),
+      for (final theme in themes.offered.themes) (key: theme.id, name: themes.offered.documents[theme.id]!.name, ownerName: theme.ownerName),
+      for (final theme in themes.own.values) (key: theme.key, name: theme.name, ownerName: null),
+    ];
+  }
 
   /// The key of the theme in use: the built-in one while themes are off.
   String get selected => _themes.selected;
@@ -133,8 +137,11 @@ class ThemeService {
   });
 
   /// [wanted], or [wanted] with a number after it, as no theme's key yet.
+  /// Never a former key: a selection or an override stored under one names
+  /// the theme that comes with the app, and a new theme of the operator's
+  /// under it would be put in use by being imported.
   String uniqueKey(String wanted) {
-    final taken = {builtInKey, for (final sample in samples) sample.key, ..._themes.own.keys};
+    final taken = {builtInKey, ..._formerKeys.keys, ..._themes.own.keys};
     var key = wanted;
     for (var suffix = 2; taken.contains(key); suffix++) {
       // Within what a key may be: a longer one is stored and never read back.
@@ -142,6 +149,15 @@ class ThemeService {
       key = '${wanted.substring(0, wanted.length.clamp(0, themeKeyMaxLength - number.length))}$number';
     }
     return key;
+  }
+
+  /// What a list calls theme [key] where it has no document: the name kept
+  /// with the colors of the theme in use, or else its key — an extension's
+  /// without the id around it, which is nothing an operator reads.
+  String missingName(String key) {
+    final cache = settings.jsonMapPref(cachePrefsKey);
+    if (cache['key'] == keyOf(key) && cache['name'] is String) return cache['name'] as String;
+    return isOfferedSetId(key) ? key.substring(key.lastIndexOf(':') + 1) : key;
   }
 
   /// Whether the theme in use is one this device has no document for: not
@@ -269,7 +285,7 @@ class ThemeService {
   /// The colors kept for theme [key], by mode name; null where none are.
   Map<String, dynamic>? _kept(String key) {
     final cache = settings.jsonMapPref(cachePrefsKey);
-    if (cache['key'] != key) return null;
+    if (cache['key'] != key && _formerKeys[cache['key']] != key) return null;
     final colors = cache['colors'];
     return colors is Map && colors.isNotEmpty ? colors.cast<String, dynamic>() : null;
   }
@@ -284,6 +300,7 @@ class ThemeService {
     if (document == null) return;
     final cache = <String, dynamic>{
       'key': themes.selected,
+      'name': document.name,
       'colors': {
         for (final mode in themeModesOf(document, parentOf: themes.documentOf))
           mode.name: resolveThemeDocument(document, mode, parentOf: themes.documentOf).theme.colors,
@@ -296,9 +313,9 @@ class ThemeService {
 
 /// The themes as one read of the `general` group found them.
 class _Themes {
-  _Themes._(this.raw, this.unread, this.own, this.selected);
+  _Themes._(this.raw, this.unread, this.own, this.offered, this.selected);
 
-  factory _Themes.read(Map<String, dynamic> general, {required bool enabled}) {
+  factory _Themes.read(Map<String, dynamic> general, OfferedThemes offered, {required bool enabled}) {
     final raw = <Map<String, dynamic>>[];
     final unread = <dynamic>[];
     final own = <String, ThemeDocument>{};
@@ -312,9 +329,8 @@ class _Themes {
           unread.add(entry);
           continue;
         }
-        // A sample's key stays the sample's, and two under one key are one
-        // theme to anything that extends it.
-        if (ThemeService.isSample(document.key) || own.containsKey(document.key)) continue;
+        // Two under one key are one theme to anything that extends it.
+        if (own.containsKey(document.key)) continue;
         raw.add((entry as Map).cast<String, dynamic>());
         own[document.key] = document;
       }
@@ -324,25 +340,26 @@ class _Themes {
       List.unmodifiable(raw),
       List.unmodifiable(unread),
       own,
-      enabled && selected is String && selected.isNotEmpty ? selected : ThemeService.builtInKey,
+      offered,
+      enabled && selected is String && selected.isNotEmpty
+          ? (own.containsKey(selected) ? selected : ThemeService._formerKeys[selected] ?? selected)
+          : ThemeService.builtInKey,
     );
   }
+
+  String keyOf(String key) => own.containsKey(key) ? key : ThemeService._formerKeys[key] ?? key;
 
   final List<Map<String, dynamic>> raw;
 
   /// What is stored among the themes and is none this version reads.
   final List<dynamic> unread;
   final Map<String, ThemeDocument> own;
+  final OfferedThemes offered;
   final String selected;
 
   final problems = <String, List<String>>{};
   Map<ColorMode, ResolvedTheme>? kept;
   final built = <(ThemePlace, Brightness), ThemeData>{};
 
-  ThemeDocument? documentOf(String key) {
-    for (final sample in ThemeService.samples) {
-      if (sample.key == key) return sample;
-    }
-    return own[key];
-  }
+  ThemeDocument? documentOf(String key) => own[key] ?? offered.documents[keyOf(key)];
 }

@@ -30,6 +30,7 @@ the catalog reads before deciding where to list it.
 | An integration | an operation's contacts sent on as they are logged: a log service, an online scoreboard, another program | [Integrations](integrations.md) |
 | A radio panel | reading and commanding the operator's transceiver | [Radio control](radio.md) |
 | A command | text the operator types in the call field | [Commands & templates](commands.md) |
+| A theme | the app's colors, for the operator to pick | [Themes](themes.md) |
 | An account, a settings panel | credentials in the keychain, preferences in Settings | [Accounts & sync](accounts.md), [Settings panels](settings.md) |
 
 One extension may be several of these at once. POTA is an activity, a lookup
@@ -157,6 +158,7 @@ anything.
 | [Settings panels](settings.md) | `settingsPanel`, placement, field types, reading and writing settings |
 | [Forms](forms.md) | The form schema shared by dialogs and settings |
 | [Templates](templates.md) | Liquid templates, their vocabulary and filters |
+| [Themes](themes.md) | `themes`: theme documents, color values, tokens |
 | [Guidelines](guidelines.md) | What operators expect of every extension, and of an activity, a contest, an award checklist and a dashboard panel |
 | [Packaging](packaging.md) | The `.h2kext` format, building, keys, the packer, API levels |
 | [Publishing](publishing.md) | The catalog: tokens, channels, review, screenshots, what the app does after |

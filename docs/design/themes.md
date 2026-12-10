@@ -7,8 +7,9 @@ every form of value in §7; theme documents and what they extend, the
 operator's own themes, the picker and theme files (§8); the kept colors
 (§9); overrides, kept with the view, the layout and the pane they are of and
 edited in the layout options (§8); `ThemeScope` around each docked view and
-each pane (§9); and the guards (§1). All of it that an operator sees is
-behind an experiment. Everything else on this page is design: §10.
+each pane (§9); the `themes` hook, by which an extension offers themes
+(§10); and the guards (§1). All of it that an operator sees is behind an
+experiment. Everything else on this page is design: the rest of §10.
 
 A theme names every color the app paints with. The operator picks one, an
 extension can offer more, and any view, layout or pane can swap the theme or
@@ -680,18 +681,28 @@ A chain of themes stops at one that is missing, or that extends a theme
 already in it: the theme draws on the built-in one from there and reports it.
 A document whose `ham2k-theme` is a later version than the app knows is
 refused whole, and so is one that takes the key `ham2k` or a key longer than
-64 characters. In a document the
+64 characters. A key with a `:` in it, which is what an extension theme's id
+is told by (§10), is refused where a theme comes in, in a file being
+imported and in an extension's answer; a theme already stored under one
+still reads, so that it can be picked, exported and deleted. In a document the
 app can read, a key that is not one of these is reported and read past, as a
 misspelled `colour` would otherwise be a theme that changes nothing. What is
 reported about a theme is the same in either mode: what is wrong in its dark
 half is reported while it draws in light.
 
-The app ships two **sample** themes beside the built-in one, Night Ops and
-High Contrast, as documents (`sampleThemeDocuments`): one made for a single
-mode, one that gives each mode its own neutrals. They are examples as much as
-themes. Neither they nor the built-in theme can be renamed, changed or
-deleted: the operator exports one, edits the file and imports it as a theme
-of their own.
+The app comes with two **sample** themes beside the built-in one, Night Ops
+and High Contrast: one made for a single mode, one that gives each mode its
+own neutrals. They are examples as much as themes, and the first of them is
+of how an extension offers one: a core extension (`extensions/core/sample-themes`)
+answers them from the `themes` hook (§10), so they are `ext:sample-themes:night-ops`
+and `ext:sample-themes:high-contrast`. A selection, an override's `theme` or
+an `extends` that names one by its bare key, as they were keyed while they
+shipped inside the app, finds it still, unless the operator has a theme of
+their own under that key. An import never takes such a key (an exported
+Night Ops comes back as `night-ops-2`): a selection stored under the bare
+key would otherwise put the copy in use. Neither an extension's theme nor the built-in one
+can be renamed, changed or deleted: the operator exports one, edits the file
+and imports it as a theme of their own.
 
 The operator's own themes are the list `general.themes`, each document as its
 file decodes, so they follow the account as a CW message set does. They are a
@@ -703,8 +714,8 @@ for the version that can; one under a key already taken is skipped.
 
 There is no theme editor. A theme is changed by exporting it, editing the
 file and importing it again, so a file whose key one of the operator's themes
-has asks whether to replace that theme or keep both; kept beside it, or keyed
-as a sample, it lands under a numbered key. Exporting the built-in theme
+has asks whether to replace that theme or keep both; kept beside it, it
+lands under a numbered key. Exporting the built-in theme
 writes a theme that extends it and sets nothing, to start one from. An
 import is not put in use.
 
@@ -913,13 +924,36 @@ header, and a pane's wraps the pane.
 
 ## 10. Extensions
 
-New surface, in the open API level:
+New surface, in the open API level. The first is built
+([../extensions/themes.md](../extensions/themes.md)); the rest is design.
 
-- A **`themes`** hook category: `getThemes()` returns theme documents, called
-  on activation and cached, as `keyerSets` is. A theme's id is
-  `ext:<hook key>:<theme key>`; it is read-only, and the operator exports it
-  to make one of their own from it. Wherever themes are listed, an
-  extension's has the extension's name in small text under its own.
+- A **`themes`** hook category: `getThemes()` returns theme documents, asked
+  each time the extensions activate and kept in a device pref
+  (`offeredThemes`), as `keyerSets` is, so that a theme in use has its
+  document at launch, before the extensions have said it again. A hook that
+  failed, or has not answered yet, keeps what it offered. A theme's id is
+  `ext:<hook key>:<theme key>`, and its own key holds no `:`, so the last one
+  in an id is where the key starts. An id is 200 characters at most, which is
+  the longest name an override's `theme` reads; a theme whose id would be
+  longer is left out as a document that is no theme is. Its `extends` of a
+  bare key names another
+  theme of the same hook: an extension names its own themes and cannot know
+  what else a device has. It is read-only, and the operator exports it, under
+  its own key, to make one of their own from it. The file keeps an `extends`
+  as the id it was read as: the copy draws over the extension's theme, where
+  a bare key would find a theme of the operator's by that name, or none. A
+  typed `THEME` matches an extension's theme by its name and its own key,
+  never by the words of its id. Wherever themes are listed
+  (the Settings picker, the manager, a scope's select and its override), an
+  extension's has the extension's name in small text under its own. A core
+  extension's has none: it is the app's own, never named to the operator, and
+  its themes list as the built-in one does. A
+  document that is no theme is left out and reported against the hook's key;
+  one with something wrong inside it is offered and says what, as a file's is.
+  While its extension is off, a theme in use is one whose document is not
+  here (§9): it draws from the colors kept for it, and is listed by the name
+  kept with them. The themes are asked for again when the language changes,
+  since each is kept under the name it was given in the language asked in.
 - **`environment.colors`** carries every token, with the theme's key. A token
   name is accepted wherever an extension color is, through the one parser
   (`parseExtensionColor`). `host.theme.get()` serves hooks that are not panels.
@@ -938,6 +972,10 @@ New surface, in the open API level:
 | 2 | Theme documents, the resolver, `general.colorTheme`, a picker, theme files, the startup cache | A theme picker, behind an experiment |
 | 3 | Overrides in the layout options, carried by layout files, and `ThemeScope` at every scope; pane Theme Mode folded in | Overrides, behind the same experiment |
 | 4 | The `themes` hook, the full environment, CSS variables, `host.themes` | Extension themes, assistant control |
+| 4a | The `themes` hook; the samples offered by a core extension | Extension themes in the pickers, with their extension's name |
+| 4b | `environment.colors` with every token, token names as colors, `host.theme.get`, CSS variables | Panels that follow the theme |
+| 4c | `host.themes.override` and `clear`, behind `requiresThemeControl` | An assistant's layers, named on the status bar |
+| 4d | The three catalog panels read the tokens | |
 | 5 | Fonts, borders, spacing, backgrounds as more token groups | |
 | 6 | An editor for an override's colors, in place of its text | |
 
@@ -948,11 +986,11 @@ move to the tokens once the environment carries them (4).
 
 ## 12. Open questions
 
-1. **`secondary` for extensions.** `environment.colors` hands a panel
-   `ColorScheme` roles, and `secondary` there is the lighter step in dark
-   mode (`material.secondary`), where the token `secondary` is the base in
-   both. Before the environment is fed from tokens (§10), the name has to
-   mean one color.
+1. **`secondary` for extensions.** Settled: it is the token's. `environment.colors`
+   hands a panel `ColorScheme` roles, and `secondary` there is the lighter
+   step in dark mode (`material.secondary`), where the token `secondary` is
+   the base in both. Once the environment is fed from tokens (§10, stage 4b),
+   a panel's `secondary` is the theme's base in both modes.
 2. **What makes a spot `veryImportant`.** A chasing program declaring which
     of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
     naming a rare multiplier in its verdict, or both; and the neon's value and

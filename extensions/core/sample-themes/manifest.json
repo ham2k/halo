@@ -1,0 +1,10 @@
+{
+  "key": "sample-themes",
+  "name": "Sample Themes",
+  "version": "0.0.1",
+  "api": 34,
+  "description": "The themes that come with the app beside its own: Night Ops and High Contrast",
+  "keywords": ["theme", "colors", "night", "contrast"],
+  "experiments": ["themes"],
+  "hooks": ["themes"]
+}

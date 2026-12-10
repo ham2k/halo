@@ -288,6 +288,9 @@ class _SelectDialogBodyState extends State<_SelectDialogBody> {
               final opt = visible[i];
               return ListTile(
                 title: Text(opt['label'] as String, style: optionEmphasisStyle(opt, widget.options)),
+                // The line under the name that the inline select's rows have
+                // (SelectRow.subtitle).
+                subtitle: opt['subtitle'] is String ? Text(opt['subtitle'] as String) : null,
                 trailing: opt['value'] == widget.current ? const Icon(MdiIcons.check) : null,
                 onTap: () => Navigator.pop(context, [opt['value']]),
                 mouseCursor: SystemMouseCursors.click,

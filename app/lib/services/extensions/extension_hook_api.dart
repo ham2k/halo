@@ -73,6 +73,19 @@ class MalformedKeyerSetException implements Exception {
   String toString() => 'MalformedKeyerSetException: hook "$hookKey": $problem';
 }
 
+/// A `themes` hook answered a document [OfferedThemes.parse] refuses, left
+/// out by [_ExtensionHookApi.refreshOfferedThemes]. Classified `report` in
+/// [ErrorPolicy], like [MalformedKeyerSetException]: a defect in that one
+/// extension, and its other themes are offered.
+class MalformedThemeException implements Exception {
+  MalformedThemeException(this.hookKey, this.problem);
+  final String hookKey;
+  final String problem;
+
+  @override
+  String toString() => 'MalformedThemeException: hook "$hookKey": $problem';
+}
+
 /// A callsign lookup answered a field of the wrong type, dropped by
 /// [normalizeLookupResult] on the way out of [ExtensionService.lookupCall].
 /// The guess is the lookup pipeline's merged answer, so this names the field
@@ -275,6 +288,9 @@ class TemplateError implements Exception {
 mixin _ExtensionHookApi {
   /// Counts [refreshOfferedKeyerSets] calls, so only the latest one writes.
   int _keyerSetsRefreshes = 0;
+
+  /// The same for [refreshOfferedThemes].
+  int _themesRefreshes = 0;
 
   // Owned by the class or by another part of this library.
   ExtensionHost? get host;
@@ -631,6 +647,69 @@ mixin _ExtensionHookApi {
       }
     }
     await settings.setOfferedKeyerSets(OfferedKeyerSets(cw: cw, voice: voice));
+  }
+
+  /// Asks every `themes` hook for its themes, and keeps what they answer as
+  /// the themes offered (offered_themes.dart), each under the extension that
+  /// registered its hook. What stays offered, and when nothing changes, is as
+  /// for [refreshOfferedKeyerSets]: a theme in use must not fall back to the
+  /// built-in one for a slow start.
+  Future<void> refreshOfferedThemes() async {
+    final settings = this.settings;
+    final host = this.host;
+    if (settings == null || host == null) return;
+    final refresh = ++_themesRefreshes;
+    final incomplete = activationIncomplete;
+    final parts = await _collectHookResults(
+      Hooks.themesGetThemes,
+      args: const <String, dynamic>{},
+      debugLabel: 'getThemes',
+      partialOnTimeout: true,
+      failureThreshold: 1,
+    );
+    if (!parts.ran || refresh != _themesRefreshes || !identical(this.host, host)) return;
+    final answered = parts.succeeded.toSet();
+    final silent = {...parts.failed, ...parts.unreachable};
+    final themes = [
+      for (final offered in settings.offeredThemes.themes)
+        // A hook key may hold a ':', a theme's own key never does.
+        if (offered.id.substring(offeredSetIdPrefix.length, offered.id.lastIndexOf(':')) case final hookKey
+            when silent.contains(hookKey) || (incomplete && !answered.contains(hookKey) && _loadedExtensionKeys.contains(offered.owner)))
+          offered,
+    ];
+    final taken = {for (final offered in themes) offered.id};
+    final grants = CapabilityGrant.among(availableExtensions, (_) => false);
+    for (final item in parts.items) {
+      final hookKey = item['hookKey'] as String? ?? 'unknown';
+      final owner = grants.ownerOf(hookKey) ?? hookKey;
+      final info = availableExtensions.where((info) => info.key == owner).firstOrNull;
+      // A core extension has no name in the build index: it is the app's
+      // own, and its themes list as the built-in one does.
+      final ownerName = info == null
+          ? owner
+          : info.core
+          ? null
+          : info.nameFor(LocaleSettings.currentLocale.languageCode);
+      try {
+        final theme = OfferedThemes.parse(item, hookKey: hookKey, owner: owner, ownerName: ownerName);
+        if (!taken.add(theme.id)) throw FormatException('two themes with the key "${theme.document['key']}"');
+        themes.add(theme);
+      } on FormatException catch (e) {
+        debugPrint('[extensions] getThemes hook "$hookKey": ${e.message}');
+        // Once a session for each thing wrong, so keyed by it and never
+        // cleared: keyed by the hook alone, the first of two themes it
+        // cannot read is the only one reported, and the second is still
+        // unreported once the first is mended.
+        ErrorReportingService.reportIfRepeated(
+          'getThemes:malformed:$hookKey:${e.message}',
+          MalformedThemeException(hookKey, e.message),
+          null,
+          context: 'getThemes:malformed:$hookKey',
+          threshold: 1,
+        );
+      }
+    }
+    await settings.setOfferedThemes(OfferedThemes(themes));
   }
 
   /// `{hookKey: sourceName}` for every `spots` hook, for the Spots Panel's

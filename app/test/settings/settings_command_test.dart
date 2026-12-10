@@ -23,6 +23,7 @@ import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 
 import '../support/halo_test_support.dart';
+import '../support/offered_sample_themes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -251,6 +252,7 @@ void main() {
   group('THEME', () {
     Future<void> enable() async {
       await settings.setExperimentEnabled(kThemesExperiment, true);
+      await offerSampleThemes(settings);
       // The kernel keeps the hook context for a few seconds.
       services.extensions.invalidateHookContext();
     }
@@ -271,13 +273,7 @@ void main() {
     // word inside it.
     test('with a name picks the theme it fits best', () async {
       await enable();
-      for (final (typed, theme) in [
-        ('NIGHT', 'night-ops'),
-        ('night ops', 'night-ops'),
-        ('ops', 'night-ops'),
-        ('contrast', 'high-contrast'),
-        ('ham', 'ham2k'),
-      ]) {
+      for (final (typed, theme) in [('NIGHT', nightOpsId), ('night ops', nightOpsId), ('ops', nightOpsId), ('contrast', highContrastId), ('ham', 'ham2k')]) {
         final result = await interpret('THEME $typed');
         if (theme == 'ham2k') {
           expect(result?['commands'], isNull, reason: 'already the theme in use');
@@ -286,6 +282,22 @@ void main() {
           expect(actionOf(result, 'updateSetting'), {'key': 'colorTheme', 'value': theme}, reason: typed);
         }
       }
+    });
+
+    // An extension's theme is found by an id, `ext:sample-themes:night-ops`,
+    // that nobody types. Matched as the option's value, its letters and
+    // words answer for text that names another theme, or none.
+    test('with a name is not answered by an id\'s own words, and still by a sample\'s bare key', () async {
+      await enable();
+      await services.themes.setStored([
+        {'ham2k-theme': 1, 'key': 'evening', 'name': 'Evening'},
+      ]);
+      services.extensions.invalidateHookContext();
+      expect(actionOf(await interpret('THEME E'), 'updateSetting'), {'key': 'colorTheme', 'value': 'evening'});
+      for (final typed in ['EXT', 'SAMPLE', 'THEMES']) {
+        expect((await interpret('THEME $typed'))?['error'], isA<String>(), reason: typed);
+      }
+      expect(actionOf(await interpret('THEME night-ops'), 'updateSetting'), {'key': 'colorTheme', 'value': nightOpsId});
     });
 
     test('with a name no theme fits says which there are', () async {

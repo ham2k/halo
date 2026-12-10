@@ -20,6 +20,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import '../services/cat_server/cat_server_service.dart';
 import '../services/extensions/extension_service.dart';
 import '../services/logging_scope.dart';
+import '../services/sets/set_tree.dart' show isOfferedSetId;
 import '../services/settings/default_reports.dart';
 import '../services/settings_service.dart';
 import '../services/theme_service.dart';
@@ -178,20 +179,37 @@ class GeneralSettingsGroup extends SettingsGroup {
         disabled: fixedMode != null,
       ),
       if (themes != null) ...[
-        _select(
-          key: ThemeService.selectedField,
-          aliases: const ['themes', 'colors'],
-          label: t.themes.label,
-          icon: 'palette-outline',
-          description: themes.selectedIsMissing ? t.themes.missing : selected?.name,
-          value: themes.selected,
-          options: [
-            for (final theme in themes.all) (label: theme.name, value: theme.key),
+        {
+          ..._select(
+            key: ThemeService.selectedField,
+            aliases: const ['themes', 'colors'],
+            label: t.themes.label,
+            icon: 'palette-outline',
+            description: themes.selectedIsMissing ? t.themes.missing : selected?.name,
+            value: themes.selected,
+            options: const [],
+            common: true,
+          ),
+          'options': [
+            // An extension's theme has the extension's name under its own,
+            // and is typed by its own key: nobody types the id it is found
+            // by, whose words would answer for it (`THEME E`, `THEME SAMPLE`).
+            for (final theme in themes.all)
+              {
+                'label': theme.name,
+                'value': theme.key,
+                'subtitle': ?theme.ownerName,
+                if (isOfferedSetId(theme.key)) 'term': theme.key.substring(theme.key.lastIndexOf(':') + 1),
+              },
             // One with no document here is still the one in use.
-            if (selected == null) (label: themes.selected, value: themes.selected),
+            if (selected == null)
+              {
+                'label': themes.missingName(themes.selected),
+                'value': themes.selected,
+                if (isOfferedSetId(themes.selected)) 'term': themes.selected.substring(themes.selected.lastIndexOf(':') + 1),
+              },
           ],
-          common: true,
-        ),
+        },
         // Common with the picker it belongs under, or Common Preferences
         // offers the themes and not the way to add one.
         {'type': 'action', 'style': 'row', 'key': _manageThemesAction, 'label': t.themes.manage, 'icon': 'palette-swatch-outline', 'common': true},
@@ -357,14 +375,17 @@ class GeneralSettingsGroup extends SettingsGroup {
         // A key no theme has is not stored: it would draw as the built-in
         // theme under a name the picker cannot show.
         final themes = this.themes;
-        if (themes == null || !themes.enabled || !themes.all.any((theme) => theme.key == value)) return;
-        await themes.select(value);
+        if (themes == null || !themes.enabled) return;
+        // A former key names the theme it always did.
+        final key = themes.keyOf(value);
+        if (!themes.all.any((theme) => theme.key == key)) return;
+        await themes.select(key);
       case 'locale':
         // LANG writes whatever was typed; a code with no strings is dropped
         // here, and the settings command reports it as not stored.
         if (value != systemLocaleSetting && !AppLocale.values.any((locale) => locale.languageTag == value)) return;
         await settings.setLocale(value);
-        unawaited(applyLocaleSetting(value));
+        unawaited(applyLocaleSetting(value).then((_) => extensions.refreshOffered()));
       case 'fontScale':
         final scale = _enumByNameOrNull(FontScale.values, value);
         if (scale != null) await settings.setFontScale(scale);

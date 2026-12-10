@@ -236,7 +236,7 @@ class _HaLoAppState extends State<HaLoApp> {
     final settings = widget.services.settings;
     final newLocale = LocaleSettings.currentLocale == AppLocale.es ? 'en' : 'es';
     settings.setLocale(newLocale);
-    applyLocaleSetting(newLocale);
+    applyLocaleSetting(newLocale).then((_) => widget.services.extensions.refreshOffered());
     widget.services.extensions.invalidateHookContext();
   }
 

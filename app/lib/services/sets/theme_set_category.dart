@@ -1,8 +1,8 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The themes as a SetCategory: the built-in theme, the samples that ship
-// beside it, and the operator's own (docs/design/themes.md §8). A theme is
+// The themes as a SetCategory: the built-in theme, the ones extensions
+// offer, and the operator's own (docs/design/themes.md §8). A theme is
 // changed by exporting it, editing the file and importing it again, so its
 // file is the whole of it: YAML, written to be read by hand.
 
@@ -59,6 +59,9 @@ class ThemeSetCategory extends SetCategory {
   String get activeId => themes.selected;
 
   @override
+  List<OfferedSetPlace> get offered => [for (final theme in themes.offered) (id: theme.id, owner: theme.owner, ownerName: theme.ownerName)];
+
+  @override
   bool canRename(String id) => themes.isOwn(id);
 
   @override
@@ -67,8 +70,8 @@ class ThemeSetCategory extends SetCategory {
   @override
   List<String> problemsOf(String id) => themes.problemsOf(id);
 
-  /// One list: a theme is started from a file, the built-in theme's or a
-  /// sample's, so there is nothing to file and nothing to copy.
+  /// One list: a theme is started from a file, the built-in theme's or an
+  /// extension's, so there is nothing to file and nothing to copy.
   @override
   bool get flat => true;
 
@@ -128,7 +131,8 @@ class ThemeSetCategory extends SetCategory {
   @override
   Future<SetFileOut> export(String id) async {
     final name = nameOf(id);
-    final stored = themes.storedDocuments.where((document) => document['key'] == id).firstOrNull ?? ThemeService.sampleDocument(id);
+    final stored =
+        themes.storedDocuments.where((document) => document['key'] == id).firstOrNull ?? themes.offered.where((theme) => theme.id == id).firstOrNull?.document;
     final document =
         stored ??
         {
@@ -203,6 +207,9 @@ class ThemeSetCategory extends SetCategory {
         ThemeDocumentProblem.malformed => SetFileProblem.malformed,
       }, e.detail);
     }
+    // An id holds them, and a theme under such a key would be taken for an
+    // extension's. One already stored is read as it is.
+    if (document.key.contains(':')) throw const SetFileException(SetFileProblem.malformed, 'a "key" with a ":" in it');
     return (raw: (_stored(decoded) as Map).cast<String, dynamic>(), document: document);
   }
 

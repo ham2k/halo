@@ -291,6 +291,14 @@ test("a bundle registering an import hook must declare the api that calls it", (
   assert.equal(validateManifest({ ...reader, api: 31 }).length, 0)
 })
 
+test("a bundle registering a themes hook must declare the api that calls it", () => {
+  // An older app installs it and never asks: an extension that only offers
+  // themes is a bundle that does nothing there, and nothing says why.
+  const themes = { ...validManifest, hooks: ["themes"] }
+  assert.match(validateManifest({ ...themes, api: 33 }).join(), /'themes' needs 'api' 34/)
+  assert.equal(validateManifest({ ...themes, api: 34 }).length, 0)
+})
+
 test("a bundle declaring requiresRadioRaw must declare the api that answers it", () => {
   // An older app knows no such grant: its install screen would show the
   // bundle as asking for nothing it can name, and refuse every raw command.

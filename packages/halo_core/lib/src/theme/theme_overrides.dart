@@ -98,10 +98,10 @@ ThemeOverride _readOverride(String scope, Object? raw) {
     if (!_overrideFields.contains(field)) problems.add(ThemeProblem(ThemeProblemKind.badValue, '$label: ${_shown(field)} is not part of an override'));
   }
 
-  // No theme has a longer key, and the key is in a problem's text when no
-  // theme answers to it.
+  // No theme is named by anything longer, and what names it is in a
+  // problem's text when no theme answers to it.
   final theme = raw['theme'];
-  final named = theme is String && theme.isNotEmpty && theme.length <= themeKeyMaxLength ? theme : null;
+  final named = theme is String && theme.isNotEmpty && theme.length <= themeIdMaxLength ? theme : null;
   if (theme != null && named == null) {
     problems.add(ThemeProblem(ThemeProblemKind.badValue, '$label: "theme" is ${_shown(theme)}, which is not a theme\'s key'));
   }
@@ -202,7 +202,7 @@ ThemeResolution resolveThemeScope({
     final named = override.theme;
     if (named == null) continue;
     if (!isHere(named)) {
-      problems.add(ThemeProblem(ThemeProblemKind.unknownTheme, '${override._label}: the theme "$named" is not here'));
+      problems.add(ThemeProblem(ThemeProblemKind.unknownTheme, '${override._label}: the theme ${_shown(named)} is not here'));
       continue;
     }
     key = named;

@@ -1107,8 +1107,6 @@ class _Translations$themes$qro extends Translations$themes$en {
 	@override String get title => 'THEMES';
 	@override String get manage => 'MANAGE THEMES…';
 	@override String get builtIn => 'HAM2K';
-	@override String get nightOps => 'NIGHT OPS';
-	@override String get highContrast => 'HIGH CONTRAST';
 	@override String get starterName => 'MY THEME';
 	@override String get fileLabel => 'HAM2K THEME';
 	@override String get fileStem => 'THEME';
@@ -9152,8 +9150,6 @@ extension on TranslationsQro {
 			'themes.title' => 'THEMES',
 			'themes.manage' => 'MANAGE THEMES…',
 			'themes.builtIn' => 'HAM2K',
-			'themes.nightOps' => 'NIGHT OPS',
-			'themes.highContrast' => 'HIGH CONTRAST',
 			'themes.starterName' => 'MY THEME',
 			'themes.fileLabel' => 'HAM2K THEME',
 			'themes.fileStem' => 'THEME',
@@ -9603,10 +9599,10 @@ extension on TranslationsQro {
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'CAN’T OPEN ${filename}',
 			'fileOpen.cannotOpenDetail' => 'WE DON’T RECOGNIZE THE CONTENTS OF THIS FILE',
 			'fileOpen.installExtension' => 'INSTALL THE EXTENSION',
-			_ => null,
-		} ?? switch (path) {
 			'fileOpen.importKeyboardShortcuts' => 'IMPORT AS A KEYBOARD SHORTCUT SET',
 			'fileOpen.importCwMessages' => 'IMPORT AS A CW MESSAGE SET',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.importVoiceMessages' => 'IMPORT AS A VOICE MESSAGE SET',
 			'fileOpen.importTheme' => 'IMPORT AS A THEME',
 			'fileOpen.importIntoLogs' => 'IMPORT INTO LOGS',

@@ -25,6 +25,7 @@ import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/settings/settings_target_dialog.dart';
 
 import '../support/halo_test_support.dart';
+import '../support/offered_sample_themes.dart';
 
 Future<HaLoServices> _services(Map<String, dynamic> mockHookResults) =>
     _servicesWithExtensions(ExtensionServiceWithFakeHost(FakeExtensionHost(mockHookResults)));
@@ -485,13 +486,14 @@ void main() {
       // kept only fields shows the themes and no way to add one.
       final services = await _services(const {});
       await services.settings.setExperimentEnabled(kThemesExperiment, true);
+      await offerSampleThemes(services.settings);
       await openByKeys(tester, services, ['colorTheme', 'manageThemes']);
 
       expect(find.text(t.themes.label), findsOneWidget);
-      expect(find.text(t.themes.nightOps), findsNothing);
+      expect(find.text('Night Ops'), findsNothing);
       await tester.tap(find.text(t.themes.manage));
       await tester.pumpAndSettle();
-      expect(find.text(t.themes.nightOps), findsWidgets, reason: 'the manager lists the themes');
+      expect(find.text('Night Ops'), findsWidgets, reason: 'the manager lists the themes');
     });
 
     testWidgets('rows follow the order the keys were given, not the settings screen order', (tester) async {

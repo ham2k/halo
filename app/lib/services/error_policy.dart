@@ -56,7 +56,13 @@ import 'extensions/extension_chasing.dart' show ChasingHookFailure;
 import 'extensions/extension_requests.dart' show ExtensionUrlRefused;
 import 'extensions/extension_scoring.dart' show ScoringHookFailure;
 import 'extensions/extension_service.dart'
-    show ExtensionTimersSuspended, MalformedBandAnnotationException, MalformedKeyerSetException, MalformedLookupDataException, MalformedSpotDataException;
+    show
+        ExtensionTimersSuspended,
+        MalformedBandAnnotationException,
+        MalformedKeyerSetException,
+        MalformedLookupDataException,
+        MalformedSpotDataException,
+        MalformedThemeException;
 import 'update_check_service.dart' show UpdateServerUnreachable;
 import 'windows_webview.dart' show WindowsWebViewUnavailable;
 import 'map_error_reporter.dart' show MapError;
@@ -674,6 +680,15 @@ class ErrorPolicy {
           'and only that set is left out',
       disposition: ErrorDisposition.report,
       matches: (error, details) => error is MalformedKeyerSetException,
+    ),
+    ErrorRule(
+      id: 'malformed-theme',
+      reason:
+          'a themes hook answered a document the app cannot read (extension_hook_api.dart\'s '
+          'refreshOfferedThemes) — a defect in that one extension, not something the operator can act on, '
+          'and only that theme is left out',
+      disposition: ErrorDisposition.report,
+      matches: (error, details) => error is MalformedThemeException,
     ),
     ErrorRule(
       id: 'malformed-lookup-data',

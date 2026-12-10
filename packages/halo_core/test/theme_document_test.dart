@@ -103,6 +103,20 @@ void main() {
       expect(_read({'name': 'Night Ops', 'extends': 'other'}).parent, 'other');
     });
 
+    // An extension's theme is found by `ext:<hook>:<key>`. A ':' in a key is
+    // refused where a theme comes in (a file, an extension's answer), not
+    // here: a theme already stored under one must still read, or it is in
+    // no list and its operator can neither pick nor delete it.
+    test('a theme read under an id is held by it, and a key with a ":" in it still reads', () {
+      expect(_read({'key': 'club:night'}).key, 'club:night');
+      final offered = ThemeDocument.read({'ham2k-theme': 1, 'key': 'amber'}, id: 'ext:themes:amber');
+      expect(offered.key, 'ext:themes:amber');
+      expect(offered.name, 'amber', reason: 'named by its own key, not by the id');
+      expect(resolveThemeDocument(offered, ColorMode.light).theme.key, 'ext:themes:amber');
+      // The id is not the document's to choose: its own key is still checked.
+      expect(() => ThemeDocument.read({'ham2k-theme': 1, 'key': 'ham2k'}, id: 'ext:themes:ham2k'), throwsA(isA<ThemeDocumentException>()));
+    });
+
     // Dropped without a word, the theme draws on the built-in one and its
     // author never learns the parent they named was not read.
     test('an extends that is not a key is a problem', () {

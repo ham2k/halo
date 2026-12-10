@@ -1107,8 +1107,6 @@ class _Translations$themes$cw extends Translations$themes$en {
 	@override String get title => '— ···· · —— · ···';
 	@override String get manage => '—— ·— —· ·— ——· · / — ···· · —— · ··· …';
 	@override String get builtIn => '···· ·— —— ··——— —·—';
-	@override String get nightOps => '—· ·· ——· ···· — / ——— ·——· ···';
-	@override String get highContrast => '···· ·· ——· ···· / —·—· ——— —· — ·—· ·— ··· —';
 	@override String get starterName => '—— —·—— / — ···· · —— ·';
 	@override String get fileLabel => '···· ·— —— ··——— —·— / — ···· · —— ·';
 	@override String get fileStem => '— ···· · —— ·';
@@ -9152,8 +9150,6 @@ extension on TranslationsCw {
 			'themes.title' => '— ···· · —— · ···',
 			'themes.manage' => '—— ·— —· ·— ——· · / — ···· · —— · ··· …',
 			'themes.builtIn' => '···· ·— —— ··——— —·—',
-			'themes.nightOps' => '—· ·· ——· ···· — / ——— ·——· ···',
-			'themes.highContrast' => '···· ·· ——· ···· / —·—· ——— —· — ·—· ·— ··· —',
 			'themes.starterName' => '—— —·—— / — ···· · —— ·',
 			'themes.fileLabel' => '···· ·— —— ··——— —·— / — ···· · —— ·',
 			'themes.fileStem' => '— ···· · —— ·',
@@ -9603,10 +9599,10 @@ extension on TranslationsCw {
 			'fileOpen.cannotOpen' => ({required Object filename}) => '—·—· ·— —· ’ — / ——— ·——· · —· / ${filename}',
 			'fileOpen.cannotOpenDetail' => '·—— · / —·· ——— —· ’ — / ·—· · —·—· ——— ——· —· ·· ——·· · / — ···· · / —·—· ——— —· — · —· — ··· / ——— ··—· / — ···· ·· ··· / ··—· ·· ·—·· ·',
 			'fileOpen.installExtension' => '·· —· ··· — ·— ·—·· ·—·· / — ···· · / · —··— — · —· ··· ·· ——— —·',
-			_ => null,
-		} ?? switch (path) {
 			'fileOpen.importKeyboardShortcuts' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —·— · —·—— —··· ——— ·— ·—· —·· / ··· ···· ——— ·—· — —·—· ··— — / ··· · —',
 			'fileOpen.importCwMessages' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / —·—· ·—— / —— · ··· ··· ·— ——· · / ··· · —',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.importVoiceMessages' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · / ··· · —',
 			'fileOpen.importTheme' => '·· —— ·——· ——— ·—· — / ·— ··· / ·— / — ···· · —— ·',
 			'fileOpen.importIntoLogs' => '·· —— ·——· ——— ·—· — / ·· —· — ——— / ·—·· ——— ——· ···',

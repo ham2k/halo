@@ -138,6 +138,7 @@ log, and a write throws. Copy what you mean to change.
 | `command` | [Commands & templates](commands.md) | Text typed in the call field | every hook, first non-null answer wins |
 | `template` | [Commands & templates](commands.md) | Rendering a template on the app's behalf; the app's core registers it | one hook |
 | `keyerSets` | [Commands & templates](commands.md#keyersets) | CW and voice message sets the operator can pick for the keyer | every hook, as the extensions activate |
+| `themes` | [Themes](themes.md#themes-1) | Themes the operator can pick for the app's colors | every hook, as the extensions activate |
 | `panel` | [Panels](panels.md) | A pane in a view | your registration, per panel |
 | `assistant` | [Assistants](assistants.md) | Watching the operator's activity with nothing on screen | your registration, per assistant and open operation |
 | `integration` | [Integrations](integrations.md) | Sending an operation's contacts to a service or program outside the app, where the operator switched it on | your registration, per integration and open operation it is on in |

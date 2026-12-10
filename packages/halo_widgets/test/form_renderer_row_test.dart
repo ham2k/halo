@@ -305,6 +305,32 @@ void main() {
     expect(submitted, {'use': true, 'name': 'Beam'});
   });
 
+  // The theme picker's case: two options told apart only by whose they are.
+  // The inline select draws an option's `subtitle`; a settings row that
+  // dropped it would list an extension's theme as if it were the operator's.
+  testWidgets('a settings row\'s options carry the line under their name into its dialog', (tester) async {
+    await tester.pumpWidget(
+      form(
+        [
+          {
+            ..._field('theme', fieldType: 'select'),
+            'options': [
+              {'label': 'Ham2K', 'value': 'ham2k'},
+              {'label': 'Night Ops', 'value': 'night', 'subtitle': 'Sample Themes'},
+            ],
+          },
+        ],
+        initialState: const {'theme': 'ham2k'},
+        settingsList: true,
+      ),
+    );
+    expect(find.text('Sample Themes'), findsNothing);
+    await tester.tap(find.text('theme'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.widgetWithText(ListTile, 'Night Ops'), matching: find.text('Sample Themes')), findsOneWidget);
+    expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Ham2K').last).subtitle, isNull);
+  });
+
   testWidgets('a settings row says its value through valueFormat, and the placeholder while it has none', (tester) async {
     Map<String, dynamic> width() => {
       ..._field('width', fieldType: 'number'),

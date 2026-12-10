@@ -101,7 +101,8 @@ import yazl from "yazl"
 /// `sendSpots`' `call` target and `findInLog`'s `focus`, an integration
 /// descriptor's `chasing`, the shared-operation calls on the
 /// `syncTransport` hook, a transfer service's `chunkSize`, and a chasing
-/// program's `settings`.
+/// program's `settings`; 34 `opStyle`'s `split`, and the `themes` hook
+/// category.
 export const H2KEXT_API_VERSION = 34
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
@@ -140,6 +141,10 @@ export const INTEGRATION_API_VERSION = 29
 /// The first API that calls `import` hooks, refused under an older one for
 /// the same reason.
 export const IMPORT_API_VERSION = 31
+
+/// The first API that calls `themes` hooks, refused under an older one for
+/// the same reason.
+export const THEMES_API_VERSION = 34
 
 /// The first API with `host.captures` and its `requiresCapture` grant,
 /// refused under an older one: the app would install it and refuse every
@@ -613,6 +618,10 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
 
   if (Array.isArray(manifest.hooks) && manifest.hooks.includes("import") && Number.isInteger(manifest.api) && manifest.api < IMPORT_API_VERSION) {
     say(`'import' needs 'api' ${IMPORT_API_VERSION} or later — an app older than that would install this and never call it`)
+  }
+
+  if (Array.isArray(manifest.hooks) && manifest.hooks.includes("themes") && Number.isInteger(manifest.api) && manifest.api < THEMES_API_VERSION) {
+    say(`'themes' needs 'api' ${THEMES_API_VERSION} or later — an app older than that would install this and never call it`)
   }
 
   const clusterGrant = ["requiresClusterRead", "requiresClusterSpot", "requiresClusterCommand"].find((grant) => manifest[grant] === true)

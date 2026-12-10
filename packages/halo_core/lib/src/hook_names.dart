@@ -40,6 +40,7 @@ abstract final class HookCategories {
   static const spots = 'spots';
   static const syncTransport = 'syncTransport';
   static const template = 'template';
+  static const themes = 'themes';
   static const transfer = 'transfer';
 }
 
@@ -165,6 +166,8 @@ abstract final class Hooks {
   static const bandAnnotationsAnnotationsFor = HookRef(HookCategories.bandAnnotations, 'annotationsFor');
 
   static const keyerSetsGetSets = HookRef(HookCategories.keyerSets, 'getSets');
+
+  static const themesGetThemes = HookRef(HookCategories.themes, 'getThemes');
 
   static const syncTransportSync = HookRef(HookCategories.syncTransport, 'sync');
   static const syncTransportGetAccountData = HookRef(HookCategories.syncTransport, 'getAccountData');

@@ -174,6 +174,18 @@ void main() {
       expect(before['band.20m'], _made(builtIn['band.20m'], {'darken': 0.1}));
     });
 
+    // An extension's theme is named by `ext:<hook>:<key>`, which is longer
+    // than any key: read as a key is, the override is ignored and the scope
+    // draws as the app while its select shows the theme picked.
+    test('names a theme by an id longer than a key, and by nothing longer than an id', () {
+      final id = 'ext:${'h' * 40}:${'k' * themeKeyMaxLength}';
+      expect(_read({'theme': id}).theme, id);
+      expect(_read({'theme': id}).problems, isEmpty);
+      final tooLong = _read({'theme': 't' * (themeIdMaxLength + 1)});
+      expect(tooLong.theme, isNull);
+      expect(_kinds(tooLong.problems), [ThemeProblemKind.badValue]);
+    });
+
     // A key in a file can be megabytes, and a problem's text is listed on
     // screen.
     test('never puts the whole of a key in a problem\'s text', () {
@@ -181,7 +193,7 @@ void main() {
         'theme': 't' * 5000,
         'colors': {'surfase': '#111111'},
       }, 'p' * 5000);
-      final named = _read({'theme': 't' * 64}, 'q' * 5000);
+      final named = _read({'theme': 't' * themeIdMaxLength}, 'q' * 5000);
       expect([...long.problems, ...named.problems], hasLength(2));
       final resolution = resolveThemeScope(theme: 'a' * 5000, mode: ColorMode.light, chain: [long, named]);
       expect(_kinds(resolution.problems), [ThemeProblemKind.unknownTheme, ThemeProblemKind.unknownTheme]);
@@ -432,6 +444,19 @@ void main() {
       final kept = {
         for (final mode in ColorMode.values) mode: ResolvedTheme.kept(ham2kTheme(mode), key: 'gone', colors: resolveThemeDocument(amber, mode).theme.colors),
       };
+
+      // The kept colors are whatever an older or newer version of the app
+      // wrote: a token it did not know, or one whose value is not a color,
+      // must not leave the theme short of a token a widget reads.
+      test('have every token: the kept color where there is one, the base theme\'s elsewhere', () {
+        final base = ham2kTheme(ColorMode.dark);
+        final kept = ResolvedTheme.kept(base, key: 'mine', colors: {'surface': 0xFF0A0000, 'onSurface': 'red', 'notAToken': 0xFF123456});
+        expect(kept.key, 'mine');
+        expect(kept.mode, ColorMode.dark);
+        expect(kept.colors.keys, unorderedEquals(base.colors.keys));
+        expect(kept['surface'], 0xFF0A0000);
+        expect(kept['onSurface'], base['onSurface']);
+      });
 
       test('are what the scope starts from, and it is no problem', () {
         final resolution = resolveThemeScope(theme: 'gone', mode: ColorMode.dark, themeOf: find, kept: kept);

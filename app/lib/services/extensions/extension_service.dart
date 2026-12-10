@@ -64,6 +64,7 @@ import 'extension_requests.dart';
 import 'spot_command_sources.dart';
 import '../settings_service.dart';
 import '../sets/offered_keyer_sets.dart';
+import '../sets/offered_themes.dart';
 import '../band_annotations_service.dart';
 import '../spot_marks_service.dart';
 import '../spots_service.dart';
@@ -204,8 +205,9 @@ class ExtensionService
     value?.addListener(_pushDeveloperMode);
     _pushDeveloperMode();
     // A runtime that activated before this had nowhere to keep the keyer
-    // sets its extensions offer. One still activating asks once it has.
-    if (value != null && runtimeGeneration.value > 0) unawaited(refreshOfferedKeyerSets());
+    // sets and the themes its extensions offer. One still activating asks
+    // once it has.
+    if (value != null && runtimeGeneration.value > 0) refreshOffered();
     // Hooks that ran meanwhile were refused their keychain values, and are
     // handed them on their next call rather than a few seconds later.
     if (value != null) invalidateHookContext();
@@ -812,11 +814,19 @@ class ExtensionService
 
   /// Bumped after every successful runtime (re)start — panels listen to
   /// re-fetch extension-contributed content (settings panels, listings).
-  /// The keyer sets the extensions offer are asked again on each, a single
-  /// extension's dev reload included: they say what is in the picker until
-  /// the next.
+  /// The keyer sets and the themes the extensions offer are asked again on
+  /// each, a single extension's dev reload included: they say what is in the
+  /// pickers until the next.
   @override
-  late final ValueNotifier<int> runtimeGeneration = ValueNotifier(0)..addListener(() => unawaited(refreshOfferedKeyerSets()));
+  late final ValueNotifier<int> runtimeGeneration = ValueNotifier(0)..addListener(refreshOffered);
+
+  /// Asks again for the keyer sets and the themes the extensions offer.
+  /// Also for whoever changes the language: each is kept under the name its
+  /// extension gave it, in the language it was asked in.
+  void refreshOffered() {
+    unawaited(refreshOfferedKeyerSets());
+    unawaited(refreshOfferedThemes());
+  }
 
   /// Completes once the first boot catch-up has settled — the pre-load and
   /// any shipped extensions put back — so what is still missing after it is

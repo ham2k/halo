@@ -312,7 +312,9 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
   Widget? _setNotes(String id, {required bool inUse, TextStyle? style}) {
     final m = context.t.sets;
     final problems = category.problemsOf(id).length;
-    final notes = [if (inUse) m.inUse, if (problems > 0) m.problemCount(count: problems, n: formatNumber(problems))];
+    // One list has no extensions' folders to say whose a set is.
+    final owner = category.flat ? category.offered.where((set) => set.id == id).firstOrNull?.ownerName : null;
+    final notes = [?owner, if (inUse) m.inUse, if (problems > 0) m.problemCount(count: problems, n: formatNumber(problems))];
     return notes.isEmpty ? null : Text(notes.join(' · '), style: style);
   }
 

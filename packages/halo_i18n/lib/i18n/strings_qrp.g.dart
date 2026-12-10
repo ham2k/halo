@@ -1107,8 +1107,6 @@ class _Translations$themes$qrp extends Translations$themes$en {
 	@override String get title => 'themes';
 	@override String get manage => 'manage themes…';
 	@override String get builtIn => 'ham2k';
-	@override String get nightOps => 'night ops';
-	@override String get highContrast => 'high contrast';
 	@override String get starterName => 'my theme';
 	@override String get fileLabel => 'ham2k theme';
 	@override String get fileStem => 'theme';
@@ -9152,8 +9150,6 @@ extension on TranslationsQrp {
 			'themes.title' => 'themes',
 			'themes.manage' => 'manage themes…',
 			'themes.builtIn' => 'ham2k',
-			'themes.nightOps' => 'night ops',
-			'themes.highContrast' => 'high contrast',
 			'themes.starterName' => 'my theme',
 			'themes.fileLabel' => 'ham2k theme',
 			'themes.fileStem' => 'theme',
@@ -9603,10 +9599,10 @@ extension on TranslationsQrp {
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'can’t open ${filename}',
 			'fileOpen.cannotOpenDetail' => 'we don’t recognize the contents of this file',
 			'fileOpen.installExtension' => 'install the extension',
-			_ => null,
-		} ?? switch (path) {
 			'fileOpen.importKeyboardShortcuts' => 'import as a keyboard shortcut set',
 			'fileOpen.importCwMessages' => 'import as a cw message set',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.importVoiceMessages' => 'import as a voice message set',
 			'fileOpen.importTheme' => 'import as a theme',
 			'fileOpen.importIntoLogs' => 'import into logs',

@@ -28,6 +28,7 @@ import 'package:ham2k_logger/views/theme_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/halo_test_support.dart';
+import '../support/offered_sample_themes.dart';
 
 const _clock = '$clockPanelId#1';
 
@@ -57,6 +58,7 @@ void main() {
     await settings.recordOnboardingShown(OnboardingFlows.operationSheet);
     await settings.setExperimentEnabled('layouts', true);
     await settings.setExperimentEnabled(kThemesExperiment, themes);
+    await offerSampleThemes(settings, also: [clubTheme()]);
     await settings.setLayoutData(
       LayoutKeys.operationDock,
       DockSplit(
@@ -263,9 +265,13 @@ void main() {
       ]) {
         expect(find.text(option), findsWidgets, reason: option);
       }
-      await tester.tap(find.text('Night Ops').last);
+      expect(find.text('Club Themes'), findsOneWidget, reason: 'the extension\'s name under its theme');
+      await tester.tap(find.text('Club Colors').last);
       await tester.pumpAndSettle();
-      expect(host.viewOptions.themeOverride, {'theme': 'night-ops'});
+      expect(find.text('Club Themes'), findsNothing, reason: 'the closed select has one line: the theme\'s name');
+      expect(host.viewOptions.themeOverride, {'theme': clubThemeId});
+      await pick(tester, t.themes.label, 'Night Ops');
+      expect(host.viewOptions.themeOverride, {'theme': nightOpsId});
       expect(host.viewOptions.themeMode, isNull);
       expect(themeAt(tester, header).brightness, Brightness.dark, reason: 'a theme made for dark, in the header too');
 
@@ -332,11 +338,11 @@ void main() {
       final services = await servicesWith();
       final host = await openViewOptions(tester, services);
       await pick(tester, t.themes.allLayouts, 'High Contrast');
-      expect(host.viewTheme.themeOverride, {'theme': 'high-contrast'});
+      expect(host.viewTheme.themeOverride, {'theme': highContrastId});
       expect(host.viewOptions.themeLayer, isNull, reason: 'the layout\'s own choice is the other select\'s');
       final drawn = themeAt(tester, header).colorScheme;
       expect(drawn, isNot(services.themes.themeFor(Brightness.light).colorScheme), reason: 'drawn, and not the app\'s');
-      await services.themes.select('high-contrast');
+      await services.themes.select(highContrastId);
       expect(drawn, services.themes.themeFor(Brightness.light).colorScheme);
       await close(tester);
       await unmount(tester);
