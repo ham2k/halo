@@ -11,6 +11,7 @@
 import { exportQso } from "@ham2k/extension-sdk"
 import { fmtADIFDate, fmtADIFTime, fmtISODateTime } from "@ham2k/lib-format-tools"
 import { locationToGrid6, locationToGrid8 } from "@ham2k/lib-geo-tools"
+import { DXCC_BY_CODE } from "@ham2k/lib-dxcc-data"
 import { adifModeAndSubmodeForMode } from "@ham2k/lib-operation-data"
 
 import {
@@ -426,7 +427,15 @@ function baseFieldsFor(
   // place — and the entity fields below say no more than COUNTRY already
   // does, in the numeric and zone forms the award programs actually read.
   add("STATE", theirState)
-  add("COUNTRY", their.country ?? theirGuess.country)
+  // Named from the entity DXCC below writes, not the lookup's `country`: that
+  // can be the mailing address's, and a KP4 station with a US address written
+  // as United States beside DXCC 202 is refused by QRZ.com Logbook and
+  // confirms nowhere. lib-dxcc-data's names, not the country file's
+  // abbreviations ("Fed. Rep. of Germany"). What the record itself holds, an
+  // import's COUNTRY, still wins. A deliberate divergence from app-polo, which
+  // still writes the lookup's `country`.
+  const theirDxcc = their.dxccCode ?? theirGuess.dxccCode
+  add("COUNTRY", their.country ?? their.entityName ?? (typeof theirDxcc === "number" ? DXCC_BY_CODE[theirDxcc]?.name : undefined) ?? theirGuess.country)
   // The county is on this side of the line rather than with the town above,
   // a deliberate divergence from app-polo, which gates it. In a QSO party the
   // county IS the exchange — the other station said it on the air, and a file
@@ -440,7 +449,7 @@ function baseFieldsFor(
   // the contact, so a county whose own state has been overruled is not
   // exported at all.
   add("CNTY", countyFor(their.county != null ? their : theirGuess, theirState))
-  add("DXCC", their.dxccCode ?? theirGuess.dxccCode)
+  add("DXCC", theirDxcc)
   // Whatever the log HOLDS, never a zone worked out here: an export states
   // what the app knows about a contact, and resolving a callsign is the lookup
   // layer's job, done once when the contact is logged. A guess made at export
