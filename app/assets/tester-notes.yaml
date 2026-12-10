@@ -10,6 +10,7 @@
     - "New split operation: A and B Radio controls, Split in Radio Controls"
     - "New audio mix on the status bar, with a balance for each radio"
     - "Improved CQ repeat: taking over with your paddle or mic stops it"
+    - "New state picker for POTA parks that span several states"
 
 "199":
   changes:

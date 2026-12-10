@@ -44,9 +44,9 @@
     },
     {
       "key": "ham2k-pota",
-      "version": "0.2.21",
-      "file": "ham2k-pota-0.2.21.h2kext",
-      "sha256": "ae3bea57eff94459133917b9ba2ad8516b4efdad5009370f544f08678d32b558"
+      "version": "0.2.22",
+      "file": "ham2k-pota-0.2.22.h2kext",
+      "sha256": "1fda3e4c488d26c54712f2cc8cd6f10c28e103e5a5c1fcbb60ab303b79a3829b"
     },
     {
       "key": "ham2k-qrz",
