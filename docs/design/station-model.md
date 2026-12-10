@@ -274,9 +274,10 @@ position's scope" and plays "the position's audio" without knowing three devices
 All five have **one logging set**: the second receiver is there to be listened to. A second
 receiver that logs is SO2V, which is a second set (§ 6), not a sixth row.
 
-The position's VFO carries the transmit frequency, the receive frequency when `tx.frequency` is
-`own`, and the mode. A contact logs the transmit frequency as its own and the receive frequency
-as the other station's, which the log format already has a place for.
+The position's VFO carries the receive frequency, the transmit frequency when `tx.frequency` is
+`own`, and the mode: the receive one is the dial, which a scope, a band map and a spot read. A
+contact logs the transmit frequency as its own and the receive frequency as the other station's,
+which the log format already has a place for.
 
 ### 5.3 Who keeps a link in step
 
@@ -590,7 +591,12 @@ Each is a full task. Nothing is visible to the operator before phase 3.
    ride a connection each, bound to its station, since a key, the power and a DAX channel are
    each the bound station's own (cat.md, "A Flex with several stations").*
 5. **Split, a second receiver, diversity** (§ 5.2). New in the app's VFO, the drivers and the
-   logging fields; nothing reads or sets split today.
+   logging fields.
+   *Status: split is built: the app's VFO carries a transmit frequency, typed into the frequency
+   field or read from the radio, read and set by every driver whose protocol has one (cat.md,
+   "Split, and a second receiver"), and logged. Behind the `rx2` experiment, a position's `rx2` picks another receiver and
+   follows nothing, `rx` or `tx`, the app keeping the link. A radio keeping it itself
+   (diversity) is not.*
 6. **Owned receivers and scopes.** The Flex as its own GUI client (HALO-766).
    *Status: HaLo registers as a station of its own on a Flex for the slices it opens ("New Slice"
    in the radio pickers), on a connection beside the one bound to another station, and owns them;

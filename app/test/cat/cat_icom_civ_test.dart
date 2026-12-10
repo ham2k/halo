@@ -834,7 +834,7 @@ void main() {
     test('polls for frequency and mode, and stops when told', () {
       fakeAsync((async) {
         session.startUpdates();
-        expect(sink.sent, hasLength(7), reason: 'asks once immediately, the keyer speed and the tuner included');
+        expect(sink.sent, hasLength(8), reason: 'asks once immediately, the keyer speed, the tuner and the split included');
         sink.sent.clear();
 
         // Counted apart from the TX watch, which runs on its own much
@@ -842,7 +842,7 @@ void main() {
         // any count of the state poll.
         async.elapse(const Duration(seconds: 5));
         final state = sink.sent.where((f) => !_isTxWatch(f)).toList();
-        expect(state, hasLength(6), reason: 'the keyer speed is not polled; the tuner is');
+        expect(state, hasLength(7), reason: 'the keyer speed is not polled; the tuner and the split are');
 
         sink.sent.clear();
         session.stopUpdates();
@@ -924,6 +924,63 @@ void main() {
         );
         session.teardown();
       });
+    });
+  });
+
+  group('split', () {
+    const readSplit = [0xFE, 0xFE, ic705, us, 0x0F, 0xFD];
+    const readOtherVfo = [0xFE, 0xFE, ic705, us, 0x25, 0x01, 0xFD];
+
+    test('0x0F says split, and the other VFO is read for where it transmits', () {
+      feed(_fromRadio([0x0F, 0x01]));
+      expect(sink.readings.last, const VfoReading(split: true));
+      expect(sink.sent.last, readOtherVfo);
+      feed(_fromRadio([0x25, 0x01, ...encodeBcdFrequency(14205000)]));
+      expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14205));
+    });
+
+    // A VHF radio answers 0x0F with its repeater shift: read as split off, it would turn off a
+    // split nobody set; read as on, the shift would be logged as the other station's frequency.
+    test('simplex is split off, and a duplex code says nothing', () {
+      feed(_fromRadio([0x0F, 0x00]));
+      feed(_fromRadio([0x0F, 0x11]));
+      expect(sink.readings, [const VfoReading(split: false)]);
+    });
+
+    test("the other VFO is no transmit frequency while simplex", () {
+      feed(_fromRadio([0x0F, 0x00]));
+      feed(_fromRadio([0x25, 0x01, ...encodeBcdFrequency(14205000)]));
+      expect(sink.readings.where((r) => r.txFreqKHz != null), isEmpty);
+    });
+
+    test('split goes out as the other VFO, then split on, read back; off as split off', () {
+      session.setSplit(14205);
+      expect(sink.sent, [
+        [0xFE, 0xFE, ic705, us, 0x25, 0x01, ...encodeBcdFrequency(14205000), 0xFD],
+        [0xFE, 0xFE, ic705, us, 0x0F, 0x01, 0xFD],
+        readSplit,
+      ]);
+      sink.sent.clear();
+      session.setSplit(null);
+      expect(sink.sent, [
+        [0xFE, 0xFE, ic705, us, 0x0F, 0x00, 0xFD],
+        readSplit,
+      ]);
+    });
+
+    // The split flag's read-back answers before the other VFO is read again: reported with the
+    // transmit frequency the split had, it would move the app's transmit side back for a poll.
+    test('a split moved by the app reads back where it was moved to', () {
+      feed(_fromRadio([0x0F, 0x01]));
+      feed(_fromRadio([0x25, 0x01, ...encodeBcdFrequency(14205000)]));
+      session.setSplit(14210);
+      feed(_fromRadio([0x0F, 0x01]));
+      expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14210));
+    });
+
+    test("the other VFO's mode is 0x26 0x01, DATA as its own byte", () {
+      session.setSplitMode('DATA-USB');
+      expect(sink.sent.single, [0xFE, 0xFE, ic705, us, 0x26, 0x01, 0x01, 0x01, 0x01, 0xFD]);
     });
   });
 

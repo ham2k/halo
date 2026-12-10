@@ -23,6 +23,17 @@ const kSlotReceiveAudio = 'rxAudio';
 /// transmitter takes it on. None, the default, keys the radio's own mic.
 const kSlotTransmitAudio = 'txAudio';
 
+/// A position's second receiver (station-model.md § 5.2): another radio's
+/// node, heard beside the position's own and never logged from.
+const kSlotSecondReceiver = 'rx2';
+
+/// What [kSlotSecondReceiver] stays tuned to: [kFollowsNone] (where the
+/// operator puts it, as dual watch), [kFollowsRx] (the position's receive
+/// frequency, two antennas in two ears) or [kFollowsTx] (where it transmits,
+/// hearing both sides of a split). A word, not a pick.
+const kSlotSecondReceiverFollows = 'rx2Follows';
+const kFollowsNone = 'none', kFollowsRx = 'rx', kFollowsTx = 'tx';
+
 /// The operator's microphone and headphones (station-model.md § 6.1): one
 /// of each however many positions they work, so picked beside them.
 const kOperatorMicrophone = 'microphone';
@@ -179,7 +190,11 @@ class StationPositions {
         final slots = value['slots'];
         if (slots is Map) {
           for (final MapEntry(key: kind, value: picked) in slots.entries) {
-            if (picked == null || (picked is String && _onStation(picked, hasNode))) position.slots['$kind'] = picked as String?;
+            if (kind == kSlotSecondReceiverFollows) {
+              if (const {kFollowsNone, kFollowsRx, kFollowsTx}.contains(picked)) position.slots[kSlotSecondReceiverFollows] = picked as String;
+            } else if (picked == null || (picked is String && _onStation(picked, hasNode))) {
+              position.slots['$kind'] = picked as String?;
+            }
           }
         }
         loaded._byId[position.id] = position;

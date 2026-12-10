@@ -42,12 +42,16 @@ mixin _LoggingPanelStyles on State<LoggingPanel> {
   }
 
   /// Whether [radio]'s set shows their fields before ours: always, or by style while it
-  /// searches and pounces. An untracked style is a run's layout, ours first. The row
+  /// searches and pounces — split included, the pouncing side of a pileup. An untracked style is a
+  /// run's layout, ours first. The row
   /// itself moves the fields (`LoggingPreferences.switchSentRcvd`).
   bool _theirsFirst(String radio) => switch (widget.fieldOrder) {
     LoggingFieldOrder.oursFirst => false,
     LoggingFieldOrder.theirsFirst => true,
-    LoggingFieldOrder.byStyle => widget.services.cat.trackedStyleOf(radio) == OperatingStyle.normal,
+    LoggingFieldOrder.byStyle => switch (widget.services.cat.trackedStyleOf(radio)) {
+      OperatingStyle.normal || OperatingStyle.split => true,
+      _ => false,
+    },
   };
 
   /// The operation's controls changed under the panel: each set's were asked for against the old.

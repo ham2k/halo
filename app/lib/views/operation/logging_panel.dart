@@ -1141,33 +1141,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         onBandTag: (text, at) => putBandTag(widget.services.spots, text, at, enabled: SpottingSettings.localSpots(widget.services.settings)),
         onClearLocalSpots: (at) => clearLocalSpotsAt(widget.services.spots, at),
       ),
-      radio: radio == 'B'
-          ? _radioBHookup(context)
-          : RadioHookup(
-              enabledBands: _enabledBands,
-              enabledModes: _enabledModes,
-              radioService: widget.services.radio,
-              // Same object, as a Listenable — so the Radio control follows a connected rig (CAT)
-              // instead of only reading the VFO when it seeds; under SO2R, its vfoA alone. See RadioHookup.radioUpdates.
-              radioUpdates: so2r == null ? widget.services.radio : _vfoUpdates['A'],
-              hasConfiguredRadio: _hasConfiguredRadio,
-              radioConnected: _radioConnected,
-              radioTransmitting: so2r == null ? _radioTransmitting : _so2rTransmitting.value.a,
-              readStatus: () => (
-                connected: widget.services.radio1IsLive,
-                transmitting: so2r == null
-                    ? widget.services.cat.radio1IsTransmitting || widget.services.cat.pttKeys.held.value
-                    : widget.services.cat.isTransmitting('A'),
-              ),
-              // Offered with no radio configured too: the dialog is where
-              // one gets configured.
-              onOpenStationConfig: () => _openStationConfigDialog(context),
-              onConnectRadio: _hasConfiguredRadio ? radio1ConnectAction(widget.services.cat, connected: _radioConnected) : null,
-              radioName: _radioName,
-              ourItuRegion: widget.ourItuRegion,
-              ourCountryCode: widget.ourCountryCode,
-              trackingPower: _trackingPower,
-            ),
+      radio: radio == 'B' ? _radioBHookup(context) : _radioAHookup(context, so2r: so2r),
       lookups: LookupHooks(
         // Call notes carry socials and URLs, styled as links; this makes
         // them open.

@@ -31,5 +31,6 @@
   "catalogRun": "Running: calling CQ on a frequency of your own",
   "catalogSp": "Search & pounce: answering other stations",
   "swapDescribe": "Swap **Radio A** and **Radio B**?",
+  "swapSplitDescribe": "Swap **A** and **B**?",
   "catalogSwap": "Swap Radio A and Radio B: frequency, mode, antenna and entry"
 }

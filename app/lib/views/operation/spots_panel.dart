@@ -141,13 +141,22 @@ List<({String key, List<Map<String, dynamic>> spots})> sectionSpots(
 /// doesn't recognize into the eventually-logged QSO, so a raw spot map
 /// would leak spot bookkeeping into a real QSO record. Public for
 /// `spots_panel_merge_test.dart`.
-Map<String, dynamic> suggestedQsoFromSpot(Map<String, dynamic> spot) => {
-  'their': {'call': _callOf(spot) ?? ''},
-  if (_freqOf(spot) != null) 'freq': _freqOf(spot),
-  if (_bandOf(spot) != null) 'band': _bandOf(spot),
-  if (_modeOf(spot) != null) 'mode': _modeOf(spot),
-  'refs': _refsOf(spot),
-};
+///
+/// A spot whose comment says the station listens up ([splitUpFromSpotComment])
+/// is a split contact: heard on the spot's frequency, which the logging panel's
+/// receive side takes, and worked that far up, its transmit side (docs/design/logging-fields.md
+/// § Split). Any other spot is worked where it is, and ends a split.
+Map<String, dynamic> suggestedQsoFromSpot(Map<String, dynamic> spot) {
+  final freq = _freqOf(spot);
+  final up = freq == null ? null : splitUpFromSpotComment(_labelOf(spot), mode: _modeOf(spot));
+  return {
+    'their': {'call': _callOf(spot) ?? '', if (up != null) 'freq': freq},
+    if (freq != null) 'freq': up == null ? freq : ((freq + up) * 1000).round() / 1000,
+    if (_bandOf(spot) != null) 'band': _bandOf(spot),
+    if (_modeOf(spot) != null) 'mode': _modeOf(spot),
+    'refs': _refsOf(spot),
+  };
+}
 
 /// The bands the filter dropdown offers, in the canonical [bands] order and
 /// without the leading `auto`/`any` entries.

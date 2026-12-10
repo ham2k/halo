@@ -26,6 +26,18 @@ extension _RadioAudioLinks on CatService {
     );
   }
 
+  /// The engine's link for [node]'s split transmit side ([SplitAudioSink]): while [node] itself
+  /// is heard, mixed under [splitMixKey].
+  RadioAudioLink? _splitAudioLink(EquipmentNode node, EquipmentDriver driver) {
+    bool selected() => _inASet(node.uuid) && hearsInHalo(node.uuid) && radioAudioAvailable(_settings);
+    if (!selected()) return null;
+    return _engineAudio.link(
+      radio: splitMixKey(node.uuid),
+      delayMs: receiveAudioDelayFor(node.config[receiveAudioDelayConfigKey], shortest: driver.shortestReceiveAudioDelay),
+      selectedForListening: selected,
+    );
+  }
+
   /// The engine's link for the operator's microphone to [node], while they
   /// talk through HaLo on it — the same conditions as [_receiveAudioLink]'s.
   TalkAudioLink? _talkAudioLink(EquipmentNode node) {
@@ -49,6 +61,7 @@ extension _RadioAudioLinks on CatService {
     output: () => operatorHeadphones,
     volume: () => _settings.stationVolumeMuted ? 0 : (_mixVolume ?? _settings.stationVolume),
     level: (radio) => _settings.radioMuted(radio) ? 0 : (_mixLevels[radio] ?? _settings.radioLevel(radio)),
+    balance: mixBalance,
     ear: earInMix,
     onOutputGone: () => unawaited(_routeHeardAgain()),
   );
@@ -333,6 +346,21 @@ extension CatRadioAudioChoices on CatService {
   bool get mixVolumeMuted => _settings.stationVolumeMuted;
   bool mixMuted(String radio) => _settings.radioMuted(radio);
 
+  /// The receiver [uuid]'s split side is heard on, as its radio names it ([SplitAudioSession]).
+  String? splitSideChannel(String uuid) => switch (connectedSession(uuid)) {
+    final SplitAudioSession session => session.splitSideChannel,
+    _ => null,
+  };
+
+  /// Whether [uuid]'s split transmit side is in the mix, under [splitMixKey]: while its VFO is
+  /// split and its session hears that side ([SplitAudioSession]).
+  bool splitSideInMix(String uuid) =>
+      _radio?.vfo(vfoKeyFor(uuid)).txFreq != null &&
+      switch (connectedSession(uuid)) {
+        final SplitAudioSession session => session.carriesSplitSide,
+        _ => false,
+      };
+
   Future<void> setMixVolumeMuted(bool muted) async {
     await _settings.setStationVolumeMuted(muted);
     _radioAudio?.applyGains();
@@ -343,6 +371,19 @@ extension CatRadioAudioChoices on CatService {
     await _settings.setRadioMuted(radio, muted);
     _radioAudio?.applyGains();
     _changed();
+  }
+
+  /// Where [radio] sits between the ears, -1 (left) to 1 (right), 0 centred.
+  double mixBalance(String radio) => _mixBalances[radio] ?? _settings.radioBalance(radio);
+
+  /// Sets where [radio] sits between the ears, as [setMixLevel] sets its level.
+  Future<void> setMixBalance(String radio, double balance, {bool store = false}) async {
+    _mixBalances[radio] = balance;
+    _radioAudio?.applyGains();
+    _changed();
+    if (!store) return;
+    await _settings.setRadioBalance(radio, balance);
+    _mixBalances.remove(radio);
   }
 
   /// Sets what [radio] is mixed at, as [setMixVolume] sets the volume.
@@ -416,7 +457,11 @@ extension CatRadioAudioChoices on CatService {
   /// [uuid]'s ears in the mix: muted for a radio the mixer does not list, so
   /// only what it lists is heard, whatever stream is still open; otherwise
   /// as the computer's SO2R switcher puts it, null for both.
-  So2rEar? earInMix(String uuid) => heardThroughComputer(uuid) ? so2rComputerEar(uuid) : So2rEar.muted;
+  So2rEar? earInMix(String uuid) {
+    // A split's transmit side is in its radio's ear.
+    final radio = radioOfSplitMixKey(uuid) ?? uuid;
+    return heardThroughComputer(radio) ? so2rComputerEar(radio) : So2rEar.muted;
+  }
 
   /// The sound cards this computer offers [input] (that HaLo hears from) or
   /// not (that it plays into), as a picker lists them.

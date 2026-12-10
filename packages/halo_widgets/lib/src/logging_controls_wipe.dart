@@ -144,6 +144,7 @@ extension _WipeAndUndo on _LoggingControlsState {
     _suggestedCall = null;
     _suggestionWasTentative = false;
     _esmAnsweredCall = null;
+    _onTransmitControl((m) => m.settlePendingFreqEdit());
     _radio.settlePendingFreqEdit();
     _callController.clear();
     _clearRSTs();
@@ -196,6 +197,7 @@ extension _WipeAndUndo on _LoggingControlsState {
     // Dropped, not flushed: a frequency still being typed belongs to the
     // entry being wiped, and flushing it would tune the radio back off where
     // it was just taken.
+    _onTransmitControl((m) => m.cancelPendingPush());
     _radio.cancelPendingPush();
     // This stash replaces any earlier wipe's without expiring it, and undo
     // would otherwise resume that wipe's manual time on this entry.
@@ -289,6 +291,7 @@ extension _WipeAndUndo on _LoggingControlsState {
     if (widget.session.editingQso != null || _fieldsLocked) return null;
     // Dropped, not flushed: a frequency still being typed is in the record,
     // and the set it goes to tunes its own radio there.
+    _onTransmitControl((m) => m.cancelPendingPush());
     _radio.cancelPendingPush();
     final call = _callText.templateCalls.call;
     final entry = LoggingEntry(

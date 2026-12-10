@@ -66,11 +66,81 @@ extension _K4SharedLiveAudio on K4SharedSession {
     }
     _audioSubscription ??= stream.listen(_hearAudio, onDone: _receiveStreamEnded);
     _configureRawAudio();
+    // The sub heard as a receiver of its own takes over from Main's split side, and Main heard
+    // may now hear its own.
+    for (final other in _facades.toList()) {
+      _hearSplitSide(other);
+    }
+  }
+
+  /// A split hears VFO B on the sub receiver: turned on as the split [began], if it is off, and
+  /// off again as the split ends, if this turned it on. Only as it begins: a sub the operator turns
+  /// off during the split stays off. Main's split side follows ([_hearSplitSide]).
+  void _splitWantsSub({required bool began}) {
+    if (_closing || _disposed) return;
+    if (began && _subOn == false) {
+      _subOnForSplit = true;
+      _send('SB1;');
+    } else if (_split == false && _subOnForSplit) {
+      _subOnForSplit = false;
+      _send('SB0;');
+    }
+    _hearSplitSides();
+  }
+
+  void _hearSplitSides() {
+    for (final facade in _facades.toList()) {
+      _hearSplitSide(facade);
+    }
+  }
+
+  /// [facade]'s split side, while it is Main, heard in HaLo and split, and the sub receiver is
+  /// not heard as a receiver of its own already.
+  void _hearSplitSide(_K4ReceiverSession facade) {
+    final link = switch (facade.sink) {
+      final SplitAudioSink sink
+          when facade.receiver == K4Receiver.main &&
+              facade._receiveAudio != null &&
+              _split == true &&
+              !_facades.any((other) => other.receiver == K4Receiver.sub && other._receiveAudio != null) =>
+        sink.splitAudio,
+      _ => null,
+    };
+    if (link == null) return _stopSplitSide(facade);
+    if (facade._splitAudio != null) return;
+    try {
+      final side = _K4ReceiveAudio(link.engine.addPushed(channels: 2), K4Receiver.sub, link);
+      if (link.hear(side.source, why: reportDiagnostic) == null) {
+        side.source.close();
+        return;
+      }
+      facade._splitAudio = side;
+    } on HaloAudioException catch (e) {
+      reportDiagnostic('the engine would not open the K4 split side: ${e.message}');
+    } on StateError {
+      reportDiagnostic('the audio engine closed before the K4 split side opened');
+    }
+  }
+
+  void _stopSplitSide(_K4ReceiverSession facade) {
+    facade._splitAudio?.source.close();
+    facade._splitAudio = null;
   }
 
   void _hearAudio(K4RemoteAudioPacket packet) {
     if (!_rawAudioReady) return;
     for (final facade in _facades.toList()) {
+      if (facade._splitAudio case final side?) {
+        if (!side.link.selectedForListening || _subOn != true) {
+          side.reset();
+        } else {
+          try {
+            side.push(packet);
+          } on StateError {
+            _stopSplitSide(facade);
+          }
+        }
+      }
       final receive = facade._receiveAudio;
       if (receive == null) continue;
       if (!receive.link.selectedForListening || (facade.receiver == K4Receiver.sub && _subOn != true)) {
@@ -96,6 +166,7 @@ extension _K4SharedLiveAudio on K4SharedSession {
   }
 
   void _stopHearing(_K4ReceiverSession facade, {String? problem}) {
+    _stopSplitSide(facade);
     facade._receiveAudio?.source.close();
     facade._receiveAudio = null;
     facade._receiveProblem = problem;
@@ -105,6 +176,10 @@ extension _K4SharedLiveAudio on K4SharedSession {
       _audioSubscription = null;
       if (subscription != null) unawaited(subscription.cancel());
       _restoreAudioEncoding();
+    }
+    // The sub no longer heard on its own: Main's split side may hear it again.
+    for (final other in _facades.toList()) {
+      if (other != facade) _hearSplitSide(other);
     }
   }
 

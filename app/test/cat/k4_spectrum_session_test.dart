@@ -292,7 +292,7 @@ void main() {
     session.startUpdates();
     expect(sink.sent.join(), contains('K40;K31;'));
     session.handleData(_info);
-    expect(sink.readings.last, const VfoReading(freqKHz: 14074, mode: 'USB'));
+    expect(sink.readings.last, const VfoReading(freqKHz: 14074, mode: 'USB', split: false));
     session.setFrequency(14250);
     expect(sink.sent, contains('FA00014250000;'));
     expect(connection.sent, isEmpty, reason: 'tuning belongs to CAT, never the spectrum socket');

@@ -73,7 +73,7 @@ class ThetisDriver extends EquipmentDriver {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => ThetisSession(sink, config: config);
 }
 
-class ThetisSession implements ReadBackSession, PttSession, CwKeyerSession, RawCommandSession {
+class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeyerSession, RawCommandSession {
   final EquipmentSink _sink;
   final Map<String, dynamic> _config;
 
@@ -150,6 +150,23 @@ class ThetisSession implements ReadBackSession, PttSession, CwKeyerSession, RawC
         // A code with no app mode (DSB, SPEC, DRM) is reported as nothing,
         // so the mode last shown is not overwritten with a wrong one.
         if (mode != null) _report(VfoReading(mode: mode));
+      // Split, and VFO B, where Thetis transmits while it is (docs/design/station-model.md § 5.2).
+      case 'ZZSP':
+        final split = switch (params) {
+          '0' => false,
+          '1' => true,
+          _ => null,
+        };
+        if (split == null) return;
+        final went = split && _split != true;
+        _split = split;
+        if (went) _send('ZZFB;');
+        _report(VfoReading(split: split, txFreqKHz: split ? _vfoBKHz : null));
+      case 'ZZFB':
+        final freqHz = parseThetisFrequencyParams(params);
+        if (freqHz == null) return;
+        _vfoBKHz = freqHz / 1000;
+        if (_split == true) _report(VfoReading(split: true, txFreqKHz: _vfoBKHz));
       case 'ZZPC':
         final level = parseThetisDriveParams(params);
         if (level != null) _sink.reportPower(wattsForDriveShare(level, ratedWatts: _ratedWatts));
@@ -186,6 +203,25 @@ class ThetisSession implements ReadBackSession, PttSession, CwKeyerSession, RawC
     _send(buildThetisReadFrequencyCommand());
     _send(buildThetisReadModeCommand());
     _send(buildThetisReadDriveCommand());
+    _send('ZZSP;');
+    if (_split == true) _send('ZZFB;');
+  }
+
+  bool? _split;
+  double? _vfoBKHz;
+
+  /// VFO B to [txFreqKHz], then split on; off, split alone. Read back behind.
+  @override
+  void setSplit(double? txFreqKHz) {
+    if (txFreqKHz != null) {
+      // Taken as where the other VFO is: the split flag's read-back, answered before the other VFO
+      // is read again, would report the old one and move the app's transmit side back.
+      _vfoBKHz = txFreqKHz;
+      final digits = (txFreqKHz * 1000).round().toString().padLeft(thetisFrequencyDigits, '0');
+      _send('ZZFB${digits.substring(digits.length - thetisFrequencyDigits)};');
+    }
+    _send('ZZSP${txFreqKHz == null ? 0 : 1};');
+    _send('ZZSP;');
   }
 
   // ------------------------------------------------------------ commands
@@ -195,6 +231,10 @@ class ThetisSession implements ReadBackSession, PttSession, CwKeyerSession, RawC
 
   @override
   void setFrequency(double freqKHz) => _send(buildThetisSetFrequencyCommand((freqKHz * 1000).round()));
+
+  /// Not over CAT: Thetis's VFO B takes the mode of the receiver it is on.
+  @override
+  void setSplitMode(String mode) {}
 
   @override
   void setMode(String mode) {

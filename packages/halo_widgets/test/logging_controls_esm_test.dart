@@ -582,5 +582,15 @@ class _TunedVfoStore extends ChangeNotifier implements VfoStore {
   Vfo get vfoA => const Vfo(freq: 14025, band: '20m', mode: 'CW');
 
   @override
-  void setVfo(String key, {double? freq, String? band, String? mode, num? power, bool clearFreq = false, bool clearPower = false}) {}
+  void setVfo(
+    String key, {
+    double? freq,
+    String? band,
+    String? mode,
+    num? power,
+    double? txFreq,
+    bool clearFreq = false,
+    bool clearPower = false,
+    bool clearTxFreq = false,
+  }) {}
 }

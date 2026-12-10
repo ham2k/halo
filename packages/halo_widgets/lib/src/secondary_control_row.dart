@@ -27,7 +27,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
-import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase, Ticker;
 
 import 'package:halo_i18n/halo_i18n.dart';
 
@@ -931,7 +931,17 @@ class _AnimatedChipState extends State<_AnimatedChip> with SingleTickerProviderS
     // stale-callback risk equivalent to a fixed-delay Timer: if `exiting`
     // flips back to false first, forward() takes over and dismissed is
     // never reached for this reverse.
-    if (status == AnimationStatus.dismissed && widget.exiting) widget.onExited();
+    if (status != AnimationStatus.dismissed || !widget.exiting) return;
+    // A chip leaving before it finished arriving is dismissed at once, inside
+    // the rebuild that told it to go: the row taking it out there would
+    // rebuild itself mid-build. After the frame instead.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.exiting) widget.onExited();
+      });
+    } else {
+      widget.onExited();
+    }
   }
 
   @override

@@ -201,6 +201,25 @@ void main() {
     });
   });
 
+  test('the transmitter on the VFO the main receiver is not on is a split, to where that VFO is', () {
+    fakeAsync((async) {
+      final bench = _Bench(TenTecDialect.orion)
+        ..radio.kv = 'AAB'
+        ..radio.b = 14079000;
+      bench.session.startUpdates();
+      bench.run(async, const Duration(seconds: 4));
+      expect(bench.sink.readings.where((r) => r.split != null).last, const VfoReading(split: true, txFreqKHz: 14079));
+      bench.session.setSplit(14085);
+      bench.run(async);
+      expect((bench.radio.b, bench.radio.kv), (14085000, 'AAB'));
+      bench.session.setSplit(null);
+      bench.run(async);
+      expect(bench.radio.kv, 'AAA');
+      expect(bench.sink.readings.where((r) => r.split != null).last.split, isFalse);
+      bench.session.teardown();
+    });
+  });
+
   test("an Eagle's VFO B is never taken for the main receiver", () {
     fakeAsync((async) {
       // An Eagle answering `@KVBAA` would be off its guide; it still receives on A.

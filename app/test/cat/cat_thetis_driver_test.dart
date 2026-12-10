@@ -125,6 +125,27 @@ void main() {
     });
   });
 
+  group('split', () {
+    test('ZZSP says split, and VFO B is asked where it transmits — never the dial', () {
+      session.feed('ZZSP1;');
+      expect(sink.readings.last, const VfoReading(split: true));
+      expect(sink.sent.last, 'ZZFB;');
+      session.feed('ZZFB00014205000;');
+      expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14205));
+      session.feed('ZZSP0;');
+      expect(sink.readings.last, const VfoReading(split: false));
+      expect(sink.readings.where((r) => r.freqKHz != null), isEmpty);
+    });
+
+    test('split goes out as VFO B, then split on, read back', () {
+      session.setSplit(14205);
+      expect(sink.sent, ['ZZFB00014205000;', 'ZZSP1;', 'ZZSP;']);
+      sink.sent.clear();
+      session.setSplit(null);
+      expect(sink.sent, ['ZZSP0;', 'ZZSP;']);
+    });
+  });
+
   group('power is a share of the rated output', () {
     test('drive reads back as watts of the configured rating', () {
       session = ThetisSession(sink, config: {ratedWattsConfigKey: 200});
@@ -223,7 +244,7 @@ void main() {
 
   test('connecting asks for the version, the state and the keyer speed', () {
     session.startUpdates();
-    expect(sink.sent, ['ZZVN;', 'ZZFA;', 'ZZMD;', 'ZZPC;', 'ZZKS;']);
+    expect(sink.sent, ['ZZVN;', 'ZZFA;', 'ZZMD;', 'ZZPC;', 'ZZSP;', 'ZZKS;']);
     session.feed('ZZVN2.10.3.9;');
     session.feed('ZZVN2.10.3.9;');
     expect(sink.diagnostics, ['Thetis 2.10.3.9'], reason: 'said once a connection');

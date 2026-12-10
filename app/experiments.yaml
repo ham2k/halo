@@ -155,6 +155,14 @@ experiments:
     name: SO2R
     description: Control a second radio, with a set of logging fields for each.
     private: true
+  # A position's second receiver (docs/design/cat.md § Split, and a second
+  # receiver): another radio heard beside the set's, following its receive
+  # or transmit frequency. Split itself is not gated. Private while the
+  # second receiver is tried out on hardware.
+  - key: rx2
+    name: Second Receiver
+    description: Pick a second radio to hear beside each logging set's, following its receive or transmit frequency.
+    private: true
   # MIDI controllers (docs/design/cat.md § MIDI controllers): a knob box, DJ
   # controller or footswitch added in Station Configuration drives Radio A,
   # and Radio B under SO2R, through the same paths the logging panel uses.

@@ -141,7 +141,7 @@ void main() {
     for (final entry in expected.entries) {
       final wire = _info(mode: entry.key.$1, data: entry.key.$2, tx: true);
       final reading = parseK4Info(wire.substring(2, wire.length - 1));
-      expect(reading, (freqHz: 14074000, mode: entry.value, transmitting: true));
+      expect(reading, (freqHz: 14074000, mode: entry.value, transmitting: true, split: false));
     }
     expect(parseK4Info('00014074000'), isNull);
     expect(parseK4Info(_info().substring(2)), isNull, reason: 'framer must remove the terminator');
@@ -226,7 +226,7 @@ void main() {
         _receive(session, snapshot.substring(0, 14));
         expect(sink.readings, isEmpty);
         _receive(session, '${snapshot.substring(14)}PC053L;KS080;');
-        expect(sink.readings.last, const VfoReading(freqKHz: 14074, mode: 'DATA-USB'));
+        expect(sink.readings.last, const VfoReading(freqKHz: 14074, mode: 'DATA-USB', split: false));
         expect(sink.powers.last, 5.3);
         expect(sink.speeds.last, 80);
         final count = sink.readings.length;
@@ -466,12 +466,14 @@ void main() {
     }
 
     for (var attempt = 0; attempt < 2; attempt++) {
-      final ready = until(() => cat.stateFor(node.uuid).vfo == const VfoReading(freqKHz: 14074, mode: 'RTTY') && cat.stateFor(node.uuid).power == 50);
+      final ready = until(
+        () => cat.stateFor(node.uuid).vfo == const VfoReading(freqKHz: 14074, mode: 'RTTY', split: false) && cat.stateFor(node.uuid).power == 50,
+      );
       await cat.connect(node.uuid);
       await ready;
       expect(cat.stateFor(node.uuid).status, EquipmentStatus.connected);
       expect(cat.localRadio1, node.uuid);
-      final tuned = until(() => cat.stateFor(node.uuid).vfo == const VfoReading(freqKHz: 7100, mode: 'DATA-LSB'));
+      final tuned = until(() => cat.stateFor(node.uuid).vfo == const VfoReading(freqKHz: 7100, mode: 'DATA-LSB', split: false));
       cat.tuneNode(node.uuid, const VfoReading(freqKHz: 7100, mode: 'DATA-LSB'));
       await tuned;
       final powered = until(() => cat.stateFor(node.uuid).power == 5.3);

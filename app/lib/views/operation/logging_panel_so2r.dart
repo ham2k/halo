@@ -213,6 +213,16 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
   /// moved, and the rig did not.
   void _swapRadios() {
     final services = widget.services, cat = services.cat;
+    // Split, SWAP trades M and S: where the entry transmits and where it listens
+    // (docs/design/logging-fields.md § Split). One set, so the entry stays.
+    final vfo = services.radio.vfoA;
+    if ((vfo.freq, vfo.txFreq) case (final rx?, final tx?) when !_so2r || cat.radio2 == null) {
+      final keyer = cat.keyer('A');
+      if (keyer.transmitting) return services.reportCommandOutcome((text: t.commands.swapSplitOnAir, failed: true));
+      services.radio.setVfo('vfoA', freq: tx, txFreq: rx);
+      return services.reportCommandOutcome((text: t.commands.swapSplitDone, failed: false));
+    }
+    if (!_so2r) return services.reportCommandOutcome((text: t.commands.swapNothing, failed: true));
     final refusal = _swapRefusal();
     if (refusal != null) return services.reportCommandOutcome((text: refusal, failed: true));
     final a = _loggingController.takeEntry();
@@ -274,6 +284,7 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
       enabledBands: _enabledBands,
       enabledModes: _enabledModes,
       radioService: RadioVfoView(widget.services.radio, 'vfoB'),
+      splitRunning: widget.services.radio.splitRunning,
       radioUpdates: _vfoUpdates['B'],
       hasConfiguredRadio: radioB.configured,
       radioConnected: radioB.connected,
@@ -402,4 +413,32 @@ class _So2rTransmitting extends ValueNotifier<({bool a, bool b})> {
     _sources.removeListener(_update);
     super.dispose();
   }
+}
+
+extension _RadioAHookup on _LoggingPanelState {
+  /// Set A's rig, or the only one: radio1, through `vfoA`.
+  RadioHookup _radioAHookup(BuildContext context, {So2rSet? so2r}) => RadioHookup(
+    enabledBands: _enabledBands,
+    enabledModes: _enabledModes,
+    radioService: widget.services.radio,
+    splitRunning: widget.services.radio.splitRunning,
+    // Same object, as a Listenable — so the Radio control follows a connected rig (CAT)
+    // instead of only reading the VFO when it seeds; under SO2R, its vfoA alone. See RadioHookup.radioUpdates.
+    radioUpdates: so2r == null ? widget.services.radio : _vfoUpdates['A'],
+    hasConfiguredRadio: _hasConfiguredRadio,
+    radioConnected: _radioConnected,
+    radioTransmitting: so2r == null ? _radioTransmitting : _so2rTransmitting.value.a,
+    readStatus: () => (
+      connected: widget.services.radio1IsLive,
+      transmitting: so2r == null ? widget.services.cat.radio1IsTransmitting || widget.services.cat.pttKeys.held.value : widget.services.cat.isTransmitting('A'),
+    ),
+    // Offered with no radio configured too: the dialog is where
+    // one gets configured.
+    onOpenStationConfig: () => _openStationConfigDialog(context),
+    onConnectRadio: _hasConfiguredRadio ? radio1ConnectAction(widget.services.cat, connected: _radioConnected) : null,
+    radioName: _radioName,
+    ourItuRegion: widget.ourItuRegion,
+    ourCountryCode: widget.ourCountryCode,
+    trackingPower: _trackingPower,
+  );
 }

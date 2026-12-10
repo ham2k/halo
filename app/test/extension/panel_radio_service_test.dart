@@ -113,6 +113,8 @@ class TestCat extends Fake implements CatService {
   @override
   OperatingStyle styleOf(String radio) => styles[radio]!;
   @override
+  List<String> get styledRadios => radioB == null ? const ['A'] : const ['A', 'B'];
+  @override
   bool tracksStyle = true;
   @override
   String operatorRadio = 'A';
@@ -299,9 +301,13 @@ class TestRadio extends Fake implements RadioService {
     String? band,
     String? mode,
     num? power,
+    double? txFreq,
     bool clearFreq = false,
     bool clearPower = false,
+    bool clearTxFreq = false,
     VfoOrigin origin = VfoOrigin.user,
+    bool? listensOnB,
+    bool simplexOnly = false,
   }) {
     calls.add((key: key, freq: freq, mode: mode, power: power, time: realNowMillis()));
   }

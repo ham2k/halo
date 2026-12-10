@@ -173,6 +173,7 @@ extension _Readings on CatService {
     // back per field, so a deliberately cleared frequency (a band pick)
     // still reads through to the radio's value rather than resurrecting one.
     final sent = runtime.lastSent;
+    final split = reading.split ?? sent?.split ?? runtime.state.vfo.split;
     final merged = VfoReading(
       freqKHz: reading.freqKHz ?? sent?.freqKHz ?? runtime.state.vfo.freqKHz,
       // CW-R is reverse-sideband CW, not a mode of its own to the rest of the
@@ -180,7 +181,13 @@ extension _Readings on CatService {
       // told to flip sideband), but nothing past this point should learn a
       // mode ADIF and the log don't have.
       mode: (reading.mode == 'CW-R' ? 'CW' : reading.mode) ?? sent?.mode ?? runtime.state.vfo.mode,
+      split: split,
+      // Only while split: a transmit frequency kept past the split's end would come back, stale
+      // and maybe on another band, the next time the radio says it is split without saying where.
+      txFreqKHz: reading.txFreqKHz ?? (split == false ? null : sent?.txFreqKHz ?? runtime.state.vfo.txFreqKHz),
+      listensOnB: reading.listensOnB ?? runtime.state.vfo.listensOnB,
     );
+    final splits = splitsNow(runtime.session);
     // A radio echoing back what it already reported shouldn't churn this
     // service's own listeners — but it must still reach RadioService.
     //
@@ -207,7 +214,18 @@ extension _Readings on CatService {
     final vfoKey = _vfoKeyOf(uuid);
     final report = _asReport(vfoKeyFor(uuid), reading, merged);
     if (vfoKey == null) {
-      _radio?.setVfo(uuid, freq: report.freqKHz, mode: report.mode, origin: VfoOrigin.radio);
+      _radio?.setVfo(
+        uuid,
+        freq: report.freqKHz,
+        mode: report.mode,
+        txFreq: splits && report.split == true ? report.txFreqKHz : null,
+        clearTxFreq: report.split == false,
+        simplexOnly: !splits,
+        origin: VfoOrigin.radio,
+        // A radio that does not say where it listens listens on A: a value kept from another radio
+        // would name this one's VFOs backwards.
+        listensOnB: report.listensOnB ?? false,
+      );
       _keepUnconfirmedSent(runtime, uuid, sent, merged);
       return;
     }
@@ -217,7 +235,7 @@ extension _Readings on CatService {
       if (bandForFrequency(freqKHz) case final band?) runtime.lastFreqByBand[bandMemoryKey(band, merged.mode)] = freqKHz;
     }
     if (_heldByBandPick(runtime, reading)) return;
-    _followRadio(vfoKey, report);
+    _followRadio(vfoKey, report, splits: splits);
     _keepUnconfirmedSent(runtime, vfoKey, sent, merged);
     // Smart VFO Snap is radio1's, and measures the knob by [merged]: the radio's frequency, where
     // [report] may leave it out.
@@ -225,9 +243,18 @@ extension _Readings on CatService {
     if (reading.freqKHz case final freqKHz?) _followEverywareFrequency(freqKHz, radioB: vfoKey == 'vfoB');
   }
 
-  void _followRadio(String vfoKey, VfoReading report) {
+  void _followRadio(String vfoKey, VfoReading report, {required bool splits}) {
     final mode = appModeForRadioReport(current: _radio?.vfo(vfoKey).mode, reported: report.mode, freqKHz: report.freqKHz ?? _radio?.vfo(vfoKey).freq);
-    _radio?.setVfo(vfoKey, freq: report.freqKHz, mode: mode, origin: VfoOrigin.radio);
+    _radio?.setVfo(
+      vfoKey,
+      freq: report.freqKHz,
+      mode: mode,
+      txFreq: splits && report.split == true ? report.txFreqKHz : null,
+      clearTxFreq: report.split == false,
+      simplexOnly: !splits,
+      origin: VfoOrigin.radio,
+      listensOnB: report.listensOnB ?? false,
+    );
   }
 
   /// [merged] as RadioService takes it, the radio's report: a field the radio left out of
@@ -237,7 +264,13 @@ extension _Readings on CatService {
   VfoReading _asReport(String key, VfoReading reading, VfoReading merged) {
     final open = _radio?.unconfirmed(key);
     if (open == null) return merged;
-    return VfoReading(freqKHz: open.freq && reading.freqKHz == null ? null : merged.freqKHz, mode: open.mode && reading.mode == null ? null : merged.mode);
+    return VfoReading(
+      freqKHz: open.freq && reading.freqKHz == null ? null : merged.freqKHz,
+      mode: open.mode && reading.mode == null ? null : merged.mode,
+      split: merged.split,
+      txFreqKHz: merged.txFreqKHz,
+      listensOnB: merged.listensOnB,
+    );
   }
 
   /// A report RadioService keeps from the VFO, its tune unconfirmed, is no sign the radio was told
@@ -247,6 +280,12 @@ extension _Readings on CatService {
   void _keepUnconfirmedSent(_NodeRuntime runtime, String key, VfoReading? sent, VfoReading merged) {
     final open = _radio?.unconfirmed(key);
     if (sent == null || open == null || !(open.freq || open.mode)) return;
-    runtime.lastSent = VfoReading(freqKHz: open.freq ? sent.freqKHz : merged.freqKHz, mode: open.mode ? sent.mode : merged.mode);
+    runtime.lastSent = VfoReading(
+      freqKHz: open.freq ? sent.freqKHz : merged.freqKHz,
+      mode: open.mode ? sent.mode : merged.mode,
+      split: merged.split,
+      txFreqKHz: merged.txFreqKHz,
+      listensOnB: merged.listensOnB,
+    );
   }
 }

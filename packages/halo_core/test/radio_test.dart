@@ -6,6 +6,42 @@ import 'package:halo_core/src/ham/band_plan_segments.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('splitUpFromSpotComment', () {
+    test('UP and a number is that many kHz up', () {
+      for (final comment in ['UP 5', 'up5', 'QRZ? UP 5 pse', 'Up 5']) {
+        expect(splitUpFromSpotComment(comment, mode: 'SSB'), 5.0, reason: comment);
+      }
+      expect(splitUpFromSpotComment('UP 2.5', mode: 'CW'), 2.5);
+    });
+
+    // A CW pileup sits a kHz or two up; one read as 5 kHz would call where nobody is listened to.
+    test('a bare UP is 1 kHz in CW and 5 elsewhere', () {
+      expect(splitUpFromSpotComment('UP', mode: 'CW'), 1.0);
+      expect(splitUpFromSpotComment('UP 1', mode: 'CW'), 1.0);
+      expect(splitUpFromSpotComment('UP', mode: 'USB'), 5.0);
+    });
+
+    test('a word that only starts with UP, or no UP at all, is no split', () {
+      for (final comment in ['UPDATE', 'UP2U', 'CQ DX', '', 'TNX UPLOAD']) {
+        expect(splitUpFromSpotComment(comment, mode: 'CW'), isNull, reason: comment);
+      }
+      expect(splitUpFromSpotComment(null), isNull);
+    });
+
+    // An activator listening on their own frequency, called 5 kHz up, never hears the caller.
+    test('UP as a word of a sentence, or with a unit, is no split', () {
+      for (final comment in ['Setting up on 14.285', 'warmed up', 'SETTING UP ON 14.285', 'UP 10W', 'up 5 min ago', 'QRV UP 10 W']) {
+        expect(splitUpFromSpotComment(comment, mode: 'SSB'), isNull, reason: comment);
+      }
+    });
+
+    test('a bare UP after a calling word, or alone, is a split', () {
+      for (final comment in ['UP', 'QRZ? UP', 'LSN UP', 'CQ UP pse', '599 TNX, UP']) {
+        expect(splitUpFromSpotComment(comment, mode: 'SSB'), 5.0, reason: comment);
+      }
+    });
+  });
+
   group('bandForFrequency', () {
     test('maps HF frequencies', () {
       expect(bandForFrequency(14074), '20m');

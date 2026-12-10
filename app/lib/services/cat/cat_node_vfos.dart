@@ -68,6 +68,6 @@ mixin _NodeVfos on ChangeNotifier {
   void _onNodeVfoChanged(RadioService radio, String uuid) {
     if (radio.lastVfoOrigin == VfoOrigin.radio || !_runtimes.containsKey(uuid)) return;
     final vfo = radio.vfo(uuid);
-    tuneNode(uuid, VfoReading(freqKHz: vfo.freq, mode: vfo.mode));
+    tuneNode(uuid, _readingOf(vfo));
   }
 }

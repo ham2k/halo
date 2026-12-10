@@ -993,12 +993,12 @@ void main() {
   group('status parsing', () {
     test('reports slice 0 frequency and mode from a real status line, in kHz', () {
       session.feed('$_radioStatusLine\n$_sliceStatusLine\n');
-      expect(sink.readings, [const VfoReading(freqKHz: 14074, mode: 'DATA-USB')]);
+      expect(sink.readings, [const VfoReading(freqKHz: 14074, mode: 'DATA-USB', split: false)]);
     });
 
     test('keeps decimals rather than rounding to whole kHz', () {
       session.feed('$_sliceStatusLineWithDecimals\n');
-      expect(sink.readings, [const VfoReading(freqKHz: 14071.82, mode: 'CW')]);
+      expect(sink.readings, [const VfoReading(freqKHz: 14071.82, mode: 'CW', split: false)]);
     });
 
     test('ignores status for slices other than the tracked one', () {
@@ -1008,7 +1008,7 @@ void main() {
 
     test('ignores a status line with neither frequency nor mode', () {
       session.feed('S5AC2F980|slice 0 in_use=1 wide=0\n');
-      expect(sink.readings, isEmpty, reason: 'nothing to report is not a reading');
+      expect(sink.readings.where((r) => r.freqKHz != null || r.mode != null), isEmpty, reason: 'nothing to report is not a reading');
     });
 
     // This is the bug in the app-polo original: it split each chunk on '\n'
@@ -1022,7 +1022,7 @@ void main() {
       expect(sink.readings, isEmpty, reason: 'a half-received line is not yet a line');
 
       session.feed(wholeLine.substring(splitAt));
-      expect(sink.readings, [const VfoReading(freqKHz: 14074, mode: 'DATA-USB')]);
+      expect(sink.readings, [const VfoReading(freqKHz: 14074, mode: 'DATA-USB', split: false)]);
     });
 
     test('reassembles a handshake split across chunks', () {
@@ -1041,7 +1041,7 @@ void main() {
 
     test('handles CRLF line endings and several frames in one chunk', () {
       session.feed('$_otherSliceStatusLine\r\n$_sliceStatusLine\r\n');
-      expect(sink.readings, [const VfoReading(freqKHz: 14074, mode: 'DATA-USB')]);
+      expect(sink.readings, [const VfoReading(freqKHz: 14074, mode: 'DATA-USB', split: false)]);
     });
 
     test('reports rfpower from a transmit status line', () {
@@ -1855,7 +1855,7 @@ void main() {
 
     test('reads the configured slice, and ignores the others', () {
       sliceB.feed('$_sliceStatusLine\n$_sliceBStatusLine\n');
-      expect(sink.readings, [const VfoReading(freqKHz: 7123, mode: 'LSB')], reason: 'slice 0 is another slice now, not the tracked one');
+      expect(sink.readings, [const VfoReading(freqKHz: 7123, mode: 'LSB', split: false)], reason: 'slice 0 is another slice now, not the tracked one');
     });
 
     // Read and write must name the SAME slice: a node watching B while
@@ -2329,6 +2329,155 @@ void main() {
         expect(sink.txReports, [true]);
         a.teardown();
         async.flushTimers();
+      });
+    });
+
+    group('split', () {
+      // SmartSDR's SPLIT opens a slice and puts the flag on it: where the slice transmits is that
+      // one's frequency, and a contact logged on the dial would be logged where nobody heard us.
+      test("the flag on a slice no session reads is this slice's split, at that slice's frequency", () {
+        session.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 tx=0\n');
+        session.feed('S5AC2F980|slice 1 in_use=1 RF_frequency=14.079000 tx=1\n');
+        expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14079));
+        session.feed('S5AC2F980|slice 1 RF_frequency=14.080000\n');
+        expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14080));
+        session.feed('S5AC2F980|slice 0 tx=1\n');
+        expect(sink.readings.last.split, isFalse);
+        expect(sink.readings.where((r) => r.freqKHz != null).map((r) => r.freqKHz).toSet(), {14074}, reason: 'the split slice is never the dial');
+      });
+
+      test("the flag on another set's slice is SO2R, never a split", () {
+        fakeAsync((async) {
+          final sinkB = _FakeSink();
+          final a = onRadio(sink, 0), b = onRadio(sinkB, 1);
+          for (final rig in [a, b]) {
+            rig.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 tx=0\n');
+            rig.feed('S5AC2F980|slice 1 in_use=1 RF_frequency=7.123000 tx=1\n');
+          }
+          expect(sink.readings.where((r) => r.split == true), isEmpty);
+          a.teardown();
+          b.teardown();
+          async.flushTimers();
+        });
+      });
+
+      // Both sets' slices are the one GUI client's, so a split slice opened for Radio A has Radio B's
+      // station too: read as B's split, B would log where A transmits.
+      test("a split slice opened for one set is never the other set's split", () {
+        fakeAsync((async) {
+          final sinkB = _FakeSink();
+          final a = onRadio(sink, 0), b = onRadio(sinkB, 1);
+          for (final rig in [a, b]) {
+            rig.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=1\n');
+            rig.feed('S5AC2F980|slice 1 in_use=1 RF_frequency=7.123000 pan=0x40000001 mode=CW tx=0\n');
+          }
+          a.setSplit(14081);
+          final create = sink.sent.lastWhere((line) => line.contains('slice create'));
+          a.feed('R${create.substring(1, create.indexOf('|'))}|0|2\n');
+          for (final rig in [a, b]) {
+            rig.feed('S5AC2F980|slice 0 tx=0\n');
+            rig.feed('S5AC2F980|slice 2 in_use=1 RF_frequency=14.081000 pan=0x40000000 mode=USB tx=1\n');
+          }
+          expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14081));
+          expect(sinkB.readings.where((r) => r.split == true), isEmpty);
+          a.teardown();
+          b.teardown();
+          async.flushTimers();
+        });
+      });
+
+      test('split tunes the slice the radio is split to; off moves the flag back', () {
+        session.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 tx=0\n');
+        session.feed('S5AC2F980|slice 1 in_use=1 RF_frequency=14.079000 tx=1\n');
+        sink.sent.clear();
+        session.setSplit(14081);
+        expect(sink.sent.single, endsWith('slice tune 1 14.081000\n'));
+        sink.sent.clear();
+        session.setSplit(null);
+        expect(sink.sent.single, endsWith('slice set 0 tx=1\n'));
+      });
+
+      // As SmartSDR's SPLIT: a slice on the same panadapter, in the same mode, given the transmit
+      // flag — and closed again when the split ends, being HaLo's to close.
+      test('split with no slice to go to opens one, gives it the flag, and closes it when split ends', () {
+        session.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=1\n');
+        sink.sent.clear();
+        session.setSplit(14081);
+        session.setSplit(14082);
+        final create = sink.sent.single;
+        expect(create, endsWith('slice create pan=0x40000000 freq=14.081000 mode=USB\n'), reason: 'opened once, however often it is asked meanwhile');
+        session.feed('R${create.substring(1, create.indexOf('|'))}|0|2\n');
+        expect(sink.sent.last, endsWith('slice set 2 tx=1\n'));
+        session.feed('S5AC2F980|slice 0 tx=0\n');
+        session.feed('S5AC2F980|slice 2 in_use=1 RF_frequency=14.081000 pan=0x40000000 mode=USB tx=1 client_handle=0x7777\n');
+        expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14081), reason: 'its own, whatever station the radio gave it to');
+        sink.sent.clear();
+        session.setSplit(null);
+        expect(sink.sent.map((line) => line.substring(line.indexOf('|') + 1).trim()), ['slice set 0 tx=1', 'slice remove 2']);
+      });
+
+      // The operator's last word wins over a create still in flight: an UP spot and then a plain
+      // one, or Split on and straight off, must not leave the radio split.
+      test('split ended while its slice opens closes the slice instead of giving it the flag', () {
+        session.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=1\n');
+        sink.sent.clear();
+        session.setSplit(14081);
+        final create = sink.sent.single;
+        session.setSplit(null);
+        session.feed('R${create.substring(1, create.indexOf('|'))}|0|2\n');
+        final commands = [for (final line in sink.sent.skip(1)) line.substring(line.indexOf('|') + 1).trim()];
+        expect(commands, ['slice remove 2']);
+      });
+
+      test('a split moved while its slice opens is tuned there once open', () {
+        session.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=1\n');
+        sink.sent.clear();
+        session.setSplit(14081);
+        final create = sink.sent.single;
+        session.setSplit(14085);
+        session.feed('R${create.substring(1, create.indexOf('|'))}|0|2\n');
+        final commands = [for (final line in sink.sent.skip(1)) line.substring(line.indexOf('|') + 1).trim()];
+        expect(commands, ['slice tune 2 14.085000', 'slice set 2 tx=1']);
+      });
+
+      // Kept by index past its closing, the slice HaLo opened would be whatever slice another
+      // station opens there next: taken for this split, and removed when it ends.
+      test('a split slice closed from SmartSDR is forgotten', () {
+        session.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 pan=0x40000000 mode=USB tx=1\n');
+        session.setSplit(14081);
+        final create = sink.sent.last;
+        session.feed('R${create.substring(1, create.indexOf('|'))}|0|2\n');
+        session.feed('S5AC2F980|slice 0 tx=0\n');
+        session.feed('S5AC2F980|slice 2 in_use=1 RF_frequency=14.081000 pan=0x40000000 mode=USB tx=1 client_handle=0x7777\n');
+        session.feed('S5AC2F980|slice 2 in_use=0 tx=0\n');
+        session.feed('S5AC2F980|slice 0 tx=1\n');
+        sink.readings.clear();
+        session.feed('S5AC2F980|slice 0 tx=0\n');
+        session.feed('S5AC2F980|slice 2 in_use=1 RF_frequency=7.150000 pan=0x40000001 mode=LSB tx=1 client_handle=0x7777\n');
+        expect(sink.readings.where((r) => r.split == true), isEmpty, reason: "another station's slice D");
+        sink.sent.clear();
+        session.setSplit(null);
+        expect(sink.sent.where((line) => line.contains('slice remove')), isEmpty);
+      });
+
+      test('a split slice the radio refuses to open says simplex', () {
+        session.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 mode=USB tx=1\n');
+        sink.sent.clear();
+        sink.readings.clear();
+        session.setSplit(14081);
+        final create = sink.sent.single;
+        session.feed('R${create.substring(1, create.indexOf('|'))}|50000003|\n');
+        expect(sink.readings, [const VfoReading(split: false)]);
+      });
+
+      // A split slice SmartSDR opened is the operator's: HaLo turning split off moves the flag back
+      // and leaves it open.
+      test("ending a split onto SmartSDR's slice leaves the slice open", () {
+        session.feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.074000 tx=0\n');
+        session.feed('S5AC2F980|slice 1 in_use=1 RF_frequency=14.079000 tx=1\n');
+        sink.sent.clear();
+        session.setSplit(null);
+        expect(sink.sent.single, endsWith('slice set 0 tx=1\n'));
       });
     });
 

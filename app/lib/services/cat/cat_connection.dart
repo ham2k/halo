@@ -235,6 +235,7 @@ extension _Connection on CatService {
     final sink = _NodeSink(
       connection: connection,
       receiveAudioLink: () => _receiveAudioLink(node, type.driver),
+      splitAudioLink: () => _splitAudioLink(node, type.driver),
       talkAudioLink: () => _talkAudioLink(node),
       linkedVfo: () => _linkedVfoHz(uuid),
       onDropConnection: (why) {

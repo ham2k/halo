@@ -119,7 +119,8 @@ lookup resolves, so a label or a suggested value can follow who is being
 worked.
 
 Each logging set asks with the operating style it works in, `qso.opStyle`,
-`run` or `normal` (search and pounce), while the operator tracks styles, and
+`run` or `normal` (search and pounce), while the operator tracks styles, or
+`split` while it works split (extension API 34), and
 asks again when the style changes, before any call is typed: `qso` is then
 the style alone (extension API 31). Fields can follow it by their `order`.
 With no `opStyle`, lay them out as for a run.
@@ -343,7 +344,8 @@ second and later contacts of a call list.
 `operation` is the operation as it stood at the contact's own time, on a log
 whose refs change partway through. From extension API 19 it carries the
 operation's `uuid`, to read the rest of the log with `ctx.getQsos`. A new
-contact arrives with its `opStyle`, `run` or `normal`, already set.
+contact arrives with its `opStyle`, `run` or `normal`, already set, or from
+extension API 34 `split`, for a contact worked split.
 
 ## `ref:<type>`
 

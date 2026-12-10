@@ -210,7 +210,13 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
 
   // ---- What the panel reads ----
 
+  /// The receive frequency, which is the dial's: where the operator listens.
   double? get freq => parseFreq(freqController.text);
+
+  /// Where the entry transmits when that is not [freq] (split,
+  /// docs/design/station-model.md § 5.2), in kHz; null is simplex. Composing,
+  /// the VFO's; editing a contact, the contact's.
+  double? txFreq;
   String? get band => freq != null ? bandForFrequency(freq!) : manualBand;
 
   /// See [_freqTouched].
@@ -309,6 +315,7 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
     final unexpected = !outOfBand && band != null && isUnexpectedSideband(mode, freqKHz: freq, band: band);
     return [
       (text: head, color: null),
+      if (txFreq case final tx? when !splitShownApart) (text: ' ⇄ ${fmtFreq(tx)}', color: null),
       (text: ' • ', color: null),
       (text: outOfBand ? outOfBandMode : (displayMode(mode, freqKHz: freq, band: band) ?? mode), color: unexpected ? errorColor : null),
     ];
@@ -483,6 +490,9 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
       manualBand = freq == null ? vfo.band : null;
       _freqTouched = false;
     }
+    // Apart from the field: a push while the operator types states it, and stale it would end
+    // a split the radio went into meanwhile.
+    txFreq = vfo.txFreq;
     if (vfo.mode != null && vfo.mode != mode) {
       mode = vfo.mode!;
     }
@@ -593,7 +603,16 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
   /// typed into the call field — which [qsyFromStart] then measures like any
   /// other move.
   void pushVfo({bool adopt = true}) {
-    void push(VfoStore store) => store.setVfo('vfoA', freq: freq, band: band, mode: mode);
+    // With the split stated, on or off: this field is where the operator listens, and a frequency
+    // written without one while split is taken for where to transmit (RadioService.setVfo). A
+    // contact put in the fields with no split — a spot with no UP in its comment — ends one, and
+    // so does a frequency on another band: the transmit side stays on the band the operator left.
+    final heard = band ?? (freq == null ? null : bandForFrequency(freq!));
+    final tx = switch (txFreq) {
+      final tx? when heard == null || bandForFrequency(tx) == heard => tx,
+      _ => null,
+    };
+    void push(VfoStore store) => store.setVfo('vfoA', freq: freq, band: band, mode: mode, txFreq: tx, clearTxFreq: tx == null);
     if (adopt) {
       _writeVfo(push);
     } else if (config().radio.radioService case final store?) {
@@ -656,11 +675,18 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
     if (status.connected && !radio.radioConnected) settle();
     if (vfo == null || status.transmitting) return null;
     final start = _startVfo;
-    if (!composing || _writingVfo || _settling != null || start == null || (_fmChannel(start) && _fmChannel(vfo))) {
+    if (!composing || _writingVfo || _settling != null || start == null || (_fmChannel(start) && _fmChannel(vfo)) || _swapped(start, vfo)) {
       _startVfo = vfo;
       return null;
     }
     return vfo.movedOffOf(start) ? start : null;
+  }
+
+  /// Whether [vfo] is [start] with its split's two sides traded (a split SWAP, Swap A/B): the same
+  /// two frequencies, so the same contact, though the dial moved by the whole split.
+  static bool _swapped(Vfo start, Vfo vfo) {
+    final (rx, tx) = (start.freq, start.txFreq);
+    return rx != null && tx != null && vfo.freq == tx && vfo.txFreq == rx;
   }
 
   /// Whether [vfo] is on an FM channel above 6 m, where a contact starts on a
@@ -815,6 +841,22 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
     // holds the text that named it, and clearing that is half of the point.
     if (band != null) applyBandPick(band);
   }
+
+  /// Puts the entry's transmitter on [tx], or back on [freq] when null (split,
+  /// docs/design/station-model.md § 5.2); where the operator listens stays.
+  /// Composing, the VFO is told, and through it the radio; editing a contact,
+  /// only the contact changes.
+  void setTransmitFrequency(double? tx) {
+    txFreq = tx;
+    if (config().editingQso == null) {
+      _writeVfo((store) => tx == null ? store.setVfo('vfoA', clearTxFreq: true) : store.setVfo('vfoA', txFreq: tx));
+    }
+    notify();
+  }
+
+  /// Whether the strip shows the split as M and S controls of their own, so
+  /// this one's summary leaves it out.
+  bool splitShownApart = false;
 
   // ---- The Band and Mode dropdowns ----
 

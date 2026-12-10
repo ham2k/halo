@@ -111,7 +111,7 @@ class TenTecDriver extends EquipmentDriver {
 /// What the outstanding message will answer, or [set] for one it will not.
 enum _Ask { assignment, frequency, mode, power, filter, shift, signal, keyer, keyerSpeed, version, set }
 
-class TenTecSession implements ReadBackSession, PttSession, PassbandSession, CwKeyerSession, RawCommandSession {
+class TenTecSession implements ReadBackSession, SplitSession, PttSession, PassbandSession, CwKeyerSession, RawCommandSession {
   final EquipmentSink _sink;
   final Map<String, dynamic> _config;
   final TenTecDialect dialect;
@@ -147,10 +147,22 @@ class TenTecSession implements ReadBackSession, PttSession, PassbandSession, CwK
   /// queued before the answer still asks the right one.
   String _mainRxVfo = 'A';
 
-  /// Which VFO transmits, and where VFO B is — read only to keep an Eagle
-  /// out of the cross-band split its guide warns about (see [setFrequency]).
-  String? _txVfo;
-  int? _vfoBHz;
+  /// Which VFO transmits, and where each VFO is: a split when the transmitter is on another VFO
+  /// than the main receiver (docs/design/station-model.md § 5.2), and what keeps an Eagle out of
+  /// the cross-band split its guide warns about (see [setFrequency]).
+  String? _txVfo, _subRxVfo;
+  int? _vfoAHz, _vfoBHz;
+
+  int? _hzOf(String? vfo) => vfo == 'A' ? _vfoAHz : (vfo == 'B' ? _vfoBHz : null);
+
+  /// Whether the transmitter is elsewhere than the main receiver, and where, once `@KV` has said.
+  void _reportSplit() {
+    final tx = _txVfo;
+    if (tx == null) return;
+    final split = tx != _mainRxVfo;
+    final hz = split ? _hzOf(tx) : null;
+    _report(VfoReading(split: split, txFreqKHz: hz == null ? null : hz / 1000));
+  }
 
   String? _mode;
   int? _filterHz;
@@ -226,8 +238,9 @@ class TenTecSession implements ReadBackSession, PttSession, PassbandSession, CwK
   void _requestState() {
     _ask(_Ask.assignment, () => tenTecQuery('KV'));
     _ask(_Ask.frequency, () => tenTecQuery('${_mainRxVfo}F'));
-    // VFO B only for what [setFrequency] needs it for.
-    _ask(_Ask.frequency, () => dialect == TenTecDialect.eagle && _txVfo == 'B' ? tenTecQuery('BF') : null);
+    // The transmitting VFO while split: where it transmits, and on an Eagle what [setFrequency]
+    // needs to keep it out of a cross-band split.
+    _ask(_Ask.frequency, () => _txVfo != null && _txVfo != _mainRxVfo ? tenTecQuery('${_txVfo}F') : null);
     _ask(_Ask.mode, () => tenTecQuery('RMM'));
     _ask(_Ask.power, () => tenTecQuery('TP'));
     _ask(_Ask.filter, () => _filterRead.available && _hasPassband(_mode) ? tenTecQuery('RMF') : null);
@@ -356,12 +369,16 @@ class TenTecSession implements ReadBackSession, PttSession, PassbandSession, CwK
 
   void _apply(TenTecReply reply) {
     switch (reply) {
-      case TenTecVfoAssignment(:final mainRx, :final tx):
+      case TenTecVfoAssignment(:final mainRx, :final subRx, :final tx):
         if (dialect.mainReceiverFollowsAssignment) _mainRxVfo = mainRx;
         _txVfo = tx;
+        _subRxVfo = subRx;
+        _reportSplit();
       case TenTecFrequency(:final vfo, :final hz):
+        if (vfo == 'A') _vfoAHz = hz;
         if (vfo == 'B') _vfoBHz = hz;
         if (vfo == _mainRxVfo) _report(VfoReading(freqKHz: hz / 1000));
+        if (vfo == _txVfo && vfo != _mainRxVfo) _reportSplit();
       case TenTecMode(:final code):
         final mode = dialect.modeFor(code);
         if (mode == null) {
@@ -493,6 +510,26 @@ class TenTecSession implements ReadBackSession, PttSession, PassbandSession, CwK
     _tell(() => tenTecSetFrequency(_mainRxVfo, hz));
     _ask(_Ask.frequency, () => tenTecQuery('${_mainRxVfo}F'));
   }
+
+  /// The other VFO to [txFreqKHz], then the transmitter onto it; off, onto the main receiver's.
+  @override
+  void setSplit(double? txFreqKHz) {
+    final other = _mainRxVfo == 'A' ? 'B' : 'A';
+    if (txFreqKHz != null) {
+      final hz = (txFreqKHz * 1000).round();
+      if (tenTecSetFrequency(other, hz) == null) return;
+      _tell(() => tenTecSetFrequency(other, hz));
+      _ask(_Ask.frequency, () => tenTecQuery('${other}F'));
+    }
+    final tx = txFreqKHz == null ? _mainRxVfo : other;
+    _txVfo = tx;
+    _tell(() => tenTecSetVfoAssignment(mainRx: _mainRxVfo, subRx: _subRxVfo ?? _mainRxVfo, tx: tx));
+    _ask(_Ask.assignment, () => tenTecQuery('KV'));
+  }
+
+  /// Not over this protocol: the mode is the main receiver's, whichever VFO transmits.
+  @override
+  void setSplitMode(String mode) {}
 
   /// A data mode is put in its base mode — neither radio has a DATA
   /// submode — rather than leaving the radio wherever a band recall put it

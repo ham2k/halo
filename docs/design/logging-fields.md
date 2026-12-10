@@ -1165,7 +1165,8 @@ depends on where the contact stands**, decided by `esmStep`:
 
 **Each set works its radio in a style: Run, calling CQ on a frequency of
 its own, or the normal style, labeled S&P — searching and pouncing on
-other stations', or anything else that is not a run.** Normal is the
+other stations', or anything else that is not a run — or Split, while its VFO
+is split (§ Split).** Normal is the
 default, Radio A's as Radio B's. It is the side of the pileup ESM plays,
 kept whether or not ESM is on — one Run/S&P per set, Radio A's and under
 SO2R Radio B's (`CatService.styleOf`), remembered across launches in the
@@ -2141,6 +2142,45 @@ the control reads the operator's set's, on that radio's Run or S&P.
 Each set's call field stops only its own radio's message as a call is typed
 over it, and the pill and rule of the radio on the air are red, whichever set
 has the keyboard.
+
+## Split
+
+A split entry transmits on one frequency and listens on another
+([station-model.md § 5.2](station-model.md); [cat.md](cat.md) § Split, and a
+second receiver). While it is split, the strip shows its Radio control as two,
+named after the radio's own VFOs and always in that order: **A**, its first
+(Main), then **B**, its second. A radio normally listens on A and transmits on
+B, as the bullets below say; one whose driver reports it listening on B
+(`Vfo.listensOnB`, a split set up the other way round at its front panel) has
+the transmit side on A, and the strip and the band scope's tags follow it. The
+Kenwood line and the K3 say so in `IF`, a Hamlib daemon in `get_split_vfo`'s
+`TX VFO`; a radio that does not say reads as listening on A. One set of main
+fields serves both, unlike SO2R's sets A and B.
+
+- **B is the transmit side**, and what the contact logs as its own frequency
+  (`freq`); A is logged as the other station's (`their.freq`). B is a second
+  `RadioControlModel` over the panel's own (`logging_controls_split.dart`),
+  reading and writing its transmit frequency; A is the panel's own Radio
+  control, the VFO's dial. A frequency typed in A moves the dial and leaves B.
+- **A frequency command moves B**, in the radio's Normal split mode. Typed into
+  the call field, a spot, the VFO keys, another app over the CAT server: while
+  split, a frequency within the band is where to transmit, and A stays on the
+  station being worked. In Running (Radio Controls' Mode, the `splitRunning`
+  setting) it moves A and leaves B. On another band the dial goes there and
+  the split ends. A band scope's own click or drag always moves A.
+- **One mode for both**, which a radio whose split VFO keeps a mode of its own
+  is told too.
+- **SWAP** trades A and B. Under SO2R with a Radio B it trades the radios, as
+  below.
+- **A spot picked goes split or ends it.** One whose comment says UP (`UP 5`; a
+  bare `UP`, or `UP 1`, is 1 kHz in CW and 5 elsewhere) is heard on its
+  frequency, A, and worked that far up, B; any other spot is worked where it
+  is, and the split ends.
+- **Split is an operating style** (§ Operating style): the set's style while
+  its VFO is split, recorded on the contact as `opStyle: split` whether or not
+  Run and S&P are tracked, and never picked. A
+  DX station running split, transmitting where it stays and listening up, is
+  a style still to come.
 
 ## Related conventions
 

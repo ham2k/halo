@@ -137,6 +137,7 @@ import 'dev_overlay_trigger.dart';
 import 'status_bar_hammer.dart';
 import 'wake_lock_service.dart';
 import 'sibling_apps_service.dart';
+import 'split_settings.dart';
 
 export 'operation_command_context.dart';
 
@@ -447,7 +448,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// where it is rather than deleted — nothing writes it any more, and it is
   /// the only record of the value for an operator who hasn't set one since.
   RadioService _buildRadioService() {
-    final service = RadioService(settings.prefs);
+    final service = RadioService(settings.prefs)..splitRunning = () => settings.splitRunning;
     final legacy = settings.currentPower;
     if (service.vfoA.power == null && legacy != null) service.setVfo('vfoA', power: legacy);
     return service;
@@ -1734,7 +1735,8 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
         // so a value it does not know fails aloud, or that confirm would
         // stand over a style left as it was.
         final value = params?['opStyle'];
-        final style = OperatingStyle.values.where((s) => s.value == value).firstOrNull;
+        // Split is the VFO's, never picked.
+        final style = OperatingStyle.values.where((s) => s != OperatingStyle.split && s.value == value).firstOrNull;
         if (style == null) return (text: t.commands.opStyleUnknown(opStyle: '$value'), failed: true);
         if (!cat.setStyle(cat.operatorRadio, style)) {
           final off = settings.opStyleTracking == OpStyleTracking.never;

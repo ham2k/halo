@@ -1075,6 +1075,28 @@ double? _parseGroupedFreq(List<String> groups) {
   return withDecimal;
 }
 
+/// How far up a spot's [comment] says the station listens, in kHz: "UP 5",
+/// "UP5", "up 2.5", but not "UP 10W", a number with a unit. A bare "UP" is 1 kHz
+/// in CW, where a pileup sits that close, and 5 elsewhere — written as DX
+/// write it, in capitals, alone or after a calling word ("QRZ? UP", "LSN UP"),
+/// never as a word of a sentence ("setting up on 14.285", "SETTING UP"). Null
+/// where the comment says nothing of the kind — "UPDATE" and "UP2U" included —
+/// which a spot without one is: worked where it is. A split read where there is
+/// none calls the station where it does not listen; one missed, only a pileup
+/// worked on its frequency.
+double? splitUpFromSpotComment(String? comment, {String? mode}) {
+  if (comment == null) return null;
+  if (_upBy.firstMatch(comment) case final match?) {
+    final kHz = double.tryParse(match.group(1)!.replaceAll(',', '.'));
+    return kHz != null && kHz > 0 && kHz <= 100 ? kHz : null;
+  }
+  if (!_bareUp.hasMatch(comment)) return null;
+  return superModeForMode(mode) == 'CW' ? 1 : 5;
+}
+
+final _upBy = RegExp(r'\bUP\s*(\d+(?:[.,]\d+)?)(?![\w.,])(?!\s*(?:W|WATTS?|MINS?|MINUTES?|HRS?|HOURS?|DB|KM|MI)\b)', caseSensitive: false);
+final _bareUp = RegExp(r'(?:^\s*|[^\w\s]\s*|\b(?:QRZ|CQ|LSN|LISTENING|QSX|PSE|PLS|CALL)\s+)UP\b(?!\s*[\d.,])');
+
 /// Reads user input naming a band — "20m", "20 M", "70cm", or the bare
 /// number "20" — as a name from [bands], or null for anything else.
 ///
@@ -1291,36 +1313,70 @@ String baseCallOf(String call) {
 /// surface that shows or logs it (Station Configuration's Power field, the
 /// Power logging control, the power stamped on a QSO) has to agree on one
 /// value.
+///
+/// `freq` is the frequency the operator listens on, which is the dial: what a
+/// scope centres on, a band map marks and a spot is matched against.
+/// `txFreq` is where the transmitter goes when that is somewhere else
+/// (split, docs/design/station-model.md § 5.2), in kHz; null is simplex.
+/// `listensOnB` is the radio's own say of which of its VFOs is which: its
+/// first (A, Main) holds `freq` unless it listens on its second (B), as an
+/// operator can set a split up from the front panel. What A and B are called
+/// follows the radio, never the role.
 class Vfo {
   final double? freq;
   final String? band;
   final String? mode;
   final num? power;
+  final double? txFreq;
+  final bool listensOnB;
 
-  const Vfo({this.freq, this.band, this.mode, this.power});
+  const Vfo({this.freq, this.band, this.mode, this.power, this.txFreq, this.listensOnB = false});
 
-  factory Vfo.fromJson(Map<String, dynamic> json) =>
-      Vfo(freq: (json['freq'] as num?)?.toDouble(), band: json['band'] as String?, mode: json['mode'] as String?, power: json['power'] as num?);
+  factory Vfo.fromJson(Map<String, dynamic> json) => Vfo(
+    freq: (json['freq'] as num?)?.toDouble(),
+    band: json['band'] as String?,
+    mode: json['mode'] as String?,
+    power: json['power'] as num?,
+    txFreq: (json['txFreq'] as num?)?.toDouble(),
+    listensOnB: json['listensOnB'] == true,
+  );
 
   Map<String, dynamic> toJson() => {
     if (freq != null) 'freq': freq,
     if (band != null) 'band': band,
     if (mode != null) 'mode': mode,
     if (power != null) 'power': power,
+    if (txFreq != null) 'txFreq': txFreq,
+    if (listensOnB) 'listensOnB': true,
   };
+
+  /// Whether the transmitter goes elsewhere than [freq].
+  bool get isSplit => txFreq != null;
+
+  /// Where a contact made now is logged: the transmit frequency, which is the
+  /// receive one but for split.
+  double? get loggedFreq => txFreq ?? freq;
 
   /// Value equality so a store can tell a real change from a restatement.
   /// A CAT-connected radio re-reports its state constantly — every status
   /// push, every periodic resync — and without this each one looks like a
   /// change worth notifying every listener and rewriting the prefs for.
   @override
-  bool operator ==(Object other) => other is Vfo && other.freq == freq && other.band == band && other.mode == mode && other.power == power;
+  bool operator ==(Object other) =>
+      other is Vfo &&
+      other.freq == freq &&
+      other.band == band &&
+      other.mode == mode &&
+      other.power == power &&
+      other.txFreq == txFreq &&
+      other.listensOnB == listensOnB;
 
   @override
-  int get hashCode => Object.hash(freq, band, mode, power);
+  int get hashCode => Object.hash(freq, band, mode, power, txFreq, listensOnB);
 
   @override
-  String toString() => 'Vfo(freq: $freq, band: $band, mode: $mode, power: $power)';
+  String toString() =>
+      'Vfo(freq: $freq, band: $band, mode: $mode, power: $power${txFreq == null ? '' : ', txFreq: $txFreq'}${listensOnB ? ', listensOnB' : ''})';
 
   /// Whether this VFO is on another station than [from]: another mode,
   /// another band, or a frequency more than 1 kHz away in a phone mode and
@@ -1354,5 +1410,17 @@ abstract class VfoStore {
   /// is a no-op for it rather than a clear. `clearPower` is the same
   /// distinction for [Vfo.power]: an operator who empties the Power field is
   /// saying they don't know it, which is not the same as not mentioning it.
-  void setVfo(String key, {double? freq, String? band, String? mode, num? power, bool clearFreq = false, bool clearPower = false});
+  /// `txFreq` puts the transmitter there (split), and `clearTxFreq` back on
+  /// `freq`; neither leaves the split as it was.
+  void setVfo(
+    String key, {
+    double? freq,
+    String? band,
+    String? mode,
+    num? power,
+    double? txFreq,
+    bool clearFreq = false,
+    bool clearPower = false,
+    bool clearTxFreq = false,
+  });
 }

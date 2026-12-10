@@ -102,7 +102,7 @@ import yazl from "yazl"
 /// descriptor's `chasing`, the shared-operation calls on the
 /// `syncTransport` hook, a transfer service's `chunkSize`, and a chasing
 /// program's `settings`.
-export const H2KEXT_API_VERSION = 33
+export const H2KEXT_API_VERSION = 34
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
 /// under an older one is refused: an older app would install it and fail only
@@ -331,6 +331,7 @@ SHARED_MODULES_BY_API[30] = SHARED_MODULES_BY_API[29]
 SHARED_MODULES_BY_API[31] = SHARED_MODULES_BY_API[30]
 SHARED_MODULES_BY_API[32] = SHARED_MODULES_BY_API[31]
 SHARED_MODULES_BY_API[33] = SHARED_MODULES_BY_API[32]
+SHARED_MODULES_BY_API[34] = SHARED_MODULES_BY_API[33]
 
 /// What a scaffolded extension declares on day one: the eight modules the SDK
 /// barrel itself reaches, so a project that has written no code yet still

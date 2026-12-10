@@ -1013,6 +1013,9 @@ class _Translations$commands$cw extends Translations$commands$en {
 	@override String get swapDone => '·—· ·— —·· ·· ——— ··· / ·— / ·— —· —·· / —··· / ··· ·—— ·— ·——· ·——· · —··';
 	@override String swapNotConnected({required Object radio}) => '··· ·—— ·— ·——· ·——· · —·· ——··—— / —··· ··— — / ·—· ·— —·· ·· ——— / ${radio} / ·· ··· / —· ——— — / —·—· ——— —· —· · —·—· — · —·· / ·— —· —·· / —·· ·· —·· / —· ——— — / —— ——— ···— ·';
 	@override String get swapNoneConnected => '··· ·—— ·— ·——· ·——· · —·· ——··—— / —··· ··— — / —· · ·· — ···· · ·—· / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· ——··—— / ··· ——— / —· · ·· — ···· · ·—· / —— ——— ···— · —··';
+	@override String get swapSplitDone => '·— / ·— —· —·· / —··· / ··· ·—— ·— ·——· ·——· · —··';
+	@override String get swapSplitOnAir => '—· ——— — ···· ·· —· ——· / ··· ·—— ·— ·——· ·——· · —·· ———··· / — ···· · / ·—· ·— —·· ·· ——— / ·· ··· / ——— —· / — ···· · / ·— ·· ·—·';
+	@override String get swapNothing => '—· ——— — ···· ·· —· ——· / — ——— / ··· ·—— ·— ·——· ———··· / ··· ·——· ·—·· ·· — / ·· ··· / ——— ··—· ··—·';
 	@override String settingNotStored({required Object label}) => '“ ${label} ” / —·· ·· —·· / —· ——— — / ·— —·—· —·—· · ·——· — / — ···· ·— — / ···— ·— ·—·· ··— ·';
 }
 
@@ -3360,6 +3363,20 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get audioOnTheRadio => '——— —· / — ···· · / ·—· ·— —·· ·· ———';
 	@override String audioThroughCard({required Object name}) => '— ···· ·—· ——— ··— ——· ···· / ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set} ———··· / ${name}';
+
+	/// ·— / ·—· ·— —·· ·· ——— / ·· —· / — ···· · / ·— ··— —·· ·· ——— / —— ·· —··— / ·—— ·· — ···· / — ···· · / ·—· · —·—· · ·· ···— · ·—· / ·· — / ·· ··· / ···· · ·— ·—· —·· / ——— —· ———··· / ·————· ··—· ·· —· —·—· ·— ··—· ·—·· · —··— / ··· ·—·· ·· —·—· · / —·—· ·————· ——··—— / ·————· —·— ····— / ··· ··— —··· ·————· ·—·—·—
+	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} / ${channel}';
+
+	/// — ···· · / ·—·· · ··—· — / · —· —·· / ——— ··—· / ·— / ·—· ·— —·· ·· ——— ·————· ··· / —··· ·— ·—·· ·— —· —·—· · / ··· ·—·· ·· —·· · ·—· / ·· —· / — ···· · / ·— ··— —·· ·· ——— / —— ·· —··— ———··· / ——— —· · / ·—·· · — — · ·—· ——··—— / ··—· ——— ·—· / — ···· · / ·—·· · ··—· — / · ·— ·—· ·—·—·—
+	@override String get audioBalanceLeftShort => '·—··';
+
+	/// — ···· · / ·—· ·· ——· ···· — / · —· —·· / ——— ··—· / ·— / ·—· ·— —·· ·· ——— ·————· ··· / —··· ·— ·—·· ·— —· —·—· · / ··· ·—·· ·· —·· · ·—· / ·· —· / — ···· · / ·— ··— —·· ·· ——— / —— ·· —··— ———··· / ——— —· · / ·—·· · — — · ·—· ——··—— / ··—· ——— ·—· / — ···· · / ·—· ·· ——· ···· — / · ·— ·—· ·—·—·—
+	@override String get audioBalanceRightShort => '·—·';
+
+	@override String audioBalanceOf({required Object name}) => '—··· ·— ·—·· ·— —· —·—· · / ——— ··—· / ${name}';
+	@override String get audioBalanceCentered => '—·—· · —· — · ·—· · —··';
+	@override String audioBalanceLeft({required Object percent}) => '${percent} % / ·—·· · ··—· —';
+	@override String audioBalanceRight({required Object percent}) => '${percent} % / ·—· ·· ——· ···· —';
 	@override String audioMute({required Object name}) => '—— ··— — · / ${name}';
 	@override String audioUnmute({required Object name}) => '··— —· —— ··— — · / ${name}';
 	@override String get audioMixAllMuted => '—— ··— — · —··';
@@ -3561,7 +3578,7 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 		other: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···',
 	);
 	@override String get equipmentInventory => '· ——·— ··— ·· ·——· —— · —· — / ·· —· ···— · —· — ——— ·—· —·——';
-	@override String get equipmentInUse => '— ·—· ·— —· ··· —·—· · ·· ···— · ·—· / —·—· ——— —· — ·—· ——— ·—·· ···';
+	@override String get equipmentInUse => '·—· ·— —·· ·· ——— / —·—· ——— —· — ·—· ——— ·—·· ···';
 	@override String get noTransceiver => '—· ——— —· ·';
 	@override String get peerRadioNotAvailable => '—· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·';
 	@override String peerRadioOnDevice({required Object device}) => '——— —· / ${device}';
@@ -3574,6 +3591,19 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override late final _Translations$settings$station$systemLocation$cw systemLocation = _Translations$settings$station$systemLocation$cw._(_root);
 	@override String get scopeInUse => '··· ·——· · —·—· — ·—· ··— —— / ··—· ·—· ——— ——';
 	@override String get scopeRadiosOwn => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— ·—— —· / ··· —·—· ——— ·——· ·';
+	@override String get split => '··· ·——· ·—·· ·· —';
+	@override String get splitSwap => '··· ·—— ·— ·——· / ·— —··—· —···';
+	@override String get splitCopy => '—·—· ——— ·——· —·—— / ·— / — ——— / —···';
+	@override String get splitMode => '—— ——— —·· ·';
+	@override String get splitNormal => '—· ——— ·—· —— ·— ·—··';
+	@override String get splitNormalDetail => '—· ——— ·—· —— ·— ·—·· / —·——· ·—· —··— / ——— —· / ·— ——··—— / — —··— / ·— —· —·· / — ··— —· ·· —· ——· / ——— —· / —··· —·——·—';
+	@override String get splitRunning => '·—· ··— —· —· ·· —· ——·';
+	@override String get splitRunningDetail => '·—· ··— —· —· ·· —· ——· / —·——· ·—· —··— / ·— —· —·· / — ··— —· ·· —· ——· / ——— —· / ·— ——··—— / — —··— / ——— —· / —··· —·——·—';
+	@override String get secondReceiver => '··· · —·—· ——— —· —·· / ·—· · —·—· · ·· ···— · ·—·';
+	@override String get secondReceiverFollows => '··· · —·—· ——— —· —·· / ·—· · —·—· · ·· ···— · ·—· / ··—· ——— ·—·· ·—·· ——— ·—— ···';
+	@override String get secondReceiverFollowsNothing => '—· ——— — ···· ·· —· ——· ——··—— / — ··— —· · —·· / ——— —· / ·· — ··· / ——— ·—— —·';
+	@override String get secondReceiverFollowsReceive => '— ···· · / ·—· · —·—· · ·· ···— · / ··—· ·—· · ——·— ··— · —· —·—· —·——';
+	@override String get secondReceiverFollowsTransmit => '— ···· · / — ·—· ·— —· ··· —— ·· — / ··—· ·—· · ——·— ··— · —· —·—· —·——';
 	@override String get keyInUse => '—·—· ·—— / —·— · —·—— ·· —· ——·';
 	@override String get phoneKeying => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——·';
 	@override String get phoneKeyingNone => '—· ——— —· ·';
@@ -8098,6 +8128,13 @@ extension on TranslationsCw {
 			'settings.station.audioOnTheRadio' => '——— —· / — ···· · / ·—· ·— —·· ·· ———',
 			'settings.station.audioThroughCard' => ({required Object name}) => '— ···· ·—· ——— ··— ——· ···· / ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set} ———··· / ${name}',
+			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} / ${channel}',
+			'settings.station.audioBalanceLeftShort' => '·—··',
+			'settings.station.audioBalanceRightShort' => '·—·',
+			'settings.station.audioBalanceOf' => ({required Object name}) => '—··· ·— ·—·· ·— —· —·—· · / ——— ··—· / ${name}',
+			'settings.station.audioBalanceCentered' => '—·—· · —· — · ·—· · —··',
+			'settings.station.audioBalanceLeft' => ({required Object percent}) => '${percent} % / ·—·· · ··—· —',
+			'settings.station.audioBalanceRight' => ({required Object percent}) => '${percent} % / ·—· ·· ——· ···· —',
 			'settings.station.audioMute' => ({required Object name}) => '—— ··— — · / ${name}',
 			'settings.station.audioUnmute' => ({required Object name}) => '··— —· —— ··— — · / ${name}',
 			'settings.station.audioMixAllMuted' => '—— ··— — · —··',
@@ -8396,7 +8433,7 @@ extension on TranslationsCw {
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— —· — · —· —· ·—', other: '${count} / ·— —· — · —· —· ·— ···', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·', other: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···', ), 
 			'settings.station.equipmentInventory' => '· ——·— ··— ·· ·——· —— · —· — / ·· —· ···— · —· — ——— ·—· —·——',
-			'settings.station.equipmentInUse' => '— ·—· ·— —· ··· —·—· · ·· ···— · ·—· / —·—· ——— —· — ·—· ——— ·—·· ···',
+			'settings.station.equipmentInUse' => '·—· ·— —·· ·· ——— / —·—· ——— —· — ·—· ——— ·—·· ···',
 			'settings.station.noTransceiver' => '—· ——— —· ·',
 			'settings.station.peerRadioNotAvailable' => '—· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => '——— —· / ${device}',
@@ -8413,6 +8450,19 @@ extension on TranslationsCw {
 			'settings.station.systemLocation.device' => '—·· · ···— ·· —·—· · / ·—·· ——— —·—· ·— — ·· ——— —·',
 			'settings.station.scopeInUse' => '··· ·——· · —·—· — ·—· ··— —— / ··—· ·—· ——— ——',
 			'settings.station.scopeRadiosOwn' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— ·—— —· / ··· —·—· ——— ·——· ·',
+			'settings.station.split' => '··· ·——· ·—·· ·· —',
+			'settings.station.splitSwap' => '··· ·—— ·— ·——· / ·— —··—· —···',
+			'settings.station.splitCopy' => '—·—· ——— ·——· —·—— / ·— / — ——— / —···',
+			'settings.station.splitMode' => '—— ——— —·· ·',
+			'settings.station.splitNormal' => '—· ——— ·—· —— ·— ·—··',
+			'settings.station.splitNormalDetail' => '—· ——— ·—· —— ·— ·—·· / —·——· ·—· —··— / ——— —· / ·— ——··—— / — —··— / ·— —· —·· / — ··— —· ·· —· ——· / ——— —· / —··· —·——·—',
+			'settings.station.splitRunning' => '·—· ··— —· —· ·· —· ——·',
+			'settings.station.splitRunningDetail' => '·—· ··— —· —· ·· —· ——· / —·——· ·—· —··— / ·— —· —·· / — ··— —· ·· —· ——· / ——— —· / ·— ——··—— / — —··— / ——— —· / —··· —·——·—',
+			'settings.station.secondReceiver' => '··· · —·—· ——— —· —·· / ·—· · —·—· · ·· ···— · ·—·',
+			'settings.station.secondReceiverFollows' => '··· · —·—· ——— —· —·· / ·—· · —·—· · ·· ···— · ·—· / ··—· ——— ·—·· ·—·· ——— ·—— ···',
+			'settings.station.secondReceiverFollowsNothing' => '—· ——— — ···· ·· —· ——· ——··—— / — ··— —· · —·· / ——— —· / ·· — ··· / ——— ·—— —·',
+			'settings.station.secondReceiverFollowsReceive' => '— ···· · / ·—· · —·—· · ·· ···— · / ··—· ·—· · ——·— ··— · —· —·—· —·——',
+			'settings.station.secondReceiverFollowsTransmit' => '— ···· · / — ·—· ·— —· ··· —— ·· — / ··—· ·—· · ——·— ··— · —· —·—· —·——',
 			'settings.station.keyInUse' => '—·—· ·—— / —·— · —·—— ·· —· ——·',
 			'settings.station.phoneKeying' => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——·',
 			'settings.station.phoneKeyingNone' => '—· ——— —· ·',
@@ -8480,6 +8530,8 @@ extension on TranslationsCw {
 			'settings.station.otherEquipment' => '——— — ···· · ·—· / · ——·— ··— ·· ·——· —— · —· — / —·——· ·— —· — · —· —· ·— ··· ——··—— / —·— · —·—— ··· ——··—— / · — —·—· —·——·—',
 			'settings.station.developmentTools' => '—·· · ···— · ·—·· ——— ·——· —— · —· — / — ——— ——— ·—·· ···',
 			'settings.station.newAntenna' => '—· · ·—— / ·— —· — · —· —· ·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.newKey' => '—· · ·—— / —·— · —·——',
 			'settings.station.newKeyer' => '·—— ·· —· —·— · —·—— · ·—· / —·——· —·— ·———— · ·—·· / ——— ·—· / —·—· ——— —— ·——· ·— — ·· —··· ·—·· · —·——·—',
 			'settings.station.newMidiController' => '—— ·· —·· ·· / —·—· ——— —· — ·—· ——— ·—·· ·—·· · ·—·',
@@ -8500,8 +8552,6 @@ extension on TranslationsCw {
 			'settings.station.midi.shortcut' => ({required Object command}) => '··· ···· ——— ·—· — —·—· ··— — / ${command}',
 			'settings.station.midi.sectionRadioA' => '·—· ·— —·· ·· ——— / ·—',
 			'settings.station.midi.sectionRadioB' => '·—· ·— —·· ·· ——— / —···',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.radioBNeedsSo2r' => '·—· ·— —·· ·· ——— / —··· ’ ··· / —·—· ——— —· — ·—· ——— ·—·· ··· / ·— —·—· — / ——— —· ·—·· —·—— / ·—— ···· ·· ·—·· · / ··· ——— ··——— ·—· / ·· ··· / ——— —· ·—·—·—',
 			'settings.station.midi.sectionKeying' => '—— · ··· ··· ·— ——· · ···',
 			'settings.station.midi.learn' => '·—·· · ·— ·—· —·',
@@ -8994,8 +9044,13 @@ extension on TranslationsCw {
 			'commands.swapKeyerBusy' => ({required Object radio}) => '—· ——— — ···· ·· —· ——· / ··· ·—— ·— ·——· ·——· · —·· ———··· / ·—· ·— —·· ·· ——— / ${radio} / ···· ·— ··· / —— · ··· ··· ·— ——· · ··· / ——· ——— ·· —· ——· / ——— ·—· / ·—— ·— ·· — ·· —· ——·',
 			'commands.swapLocked' => '—· ——— — ···· ·· —· ——· / ··· ·—— ·— ·——· ·——· · —·· ———··· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· ·————· — / — ·— —·— · / —·—· ···· ·— —· ——· · ··· / ·—· ·· ——· ···· — / —· ——— ·——',
 			'commands.swapDone' => '·—· ·— —·· ·· ——— ··· / ·— / ·— —· —·· / —··· / ··· ·—— ·— ·——· ·——· · —··',
+			_ => null,
+		} ?? switch (path) {
 			'commands.swapNotConnected' => ({required Object radio}) => '··· ·—— ·— ·——· ·——· · —·· ——··—— / —··· ··— — / ·—· ·— —·· ·· ——— / ${radio} / ·· ··· / —· ——— — / —·—· ——— —· —· · —·—· — · —·· / ·— —· —·· / —·· ·· —·· / —· ——— — / —— ——— ···— ·',
 			'commands.swapNoneConnected' => '··· ·—— ·— ·——· ·——· · —·· ——··—— / —··· ··— — / —· · ·· — ···· · ·—· / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· ——··—— / ··· ——— / —· · ·· — ···· · ·—· / —— ——— ···— · —··',
+			'commands.swapSplitDone' => '·— / ·— —· —·· / —··· / ··· ·—— ·— ·——· ·——· · —··',
+			'commands.swapSplitOnAir' => '—· ——— — ···· ·· —· ——· / ··· ·—— ·— ·——· ·——· · —·· ———··· / — ···· · / ·—· ·— —·· ·· ——— / ·· ··· / ——— —· / — ···· · / ·— ·· ·—·',
+			'commands.swapNothing' => '—· ——— — ···· ·· —· ——· / — ——— / ··· ·—— ·— ·——· ———··· / ··· ·——· ·—·· ·· — / ·· ··· / ——— ··—· ··—·',
 			'commands.settingNotStored' => ({required Object label}) => '“ ${label} ” / —·· ·· —·· / —· ——— — / ·— —·—· —·—· · ·——· — / — ···· ·— — / ···— ·— ·—·· ··— ·',
 			'commandDialog.hint' => '··· · ·— ·—· —·—· ···· / —·—· ·— ·—·· ·—·· ··· ·· ——· —· ··· / ——— ·—· / — —·—— ·——· · / ·— / —·—· ——— —— —— ·— —· —··',
 			'commandDialog.noResults' => ({required Object text}) => '—· ——— — ···· ·· —· ——· / —— ·— — —·—· ···· · ··· / “ ${text} ”',
@@ -9014,8 +9069,6 @@ extension on TranslationsCw {
 			'sets.rename' => '·—· · —· ·— —— ·',
 			'sets.duplicate' => '—·· ··— ·——· ·—·· ·· —·—· ·— — ·',
 			'sets.duplicateName' => ({required Object name}) => '${name} / —·—· ——— ·——· —·——',
-			_ => null,
-		} ?? switch (path) {
 			'sets.duplicateFailed' => ({required Object name, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·· ··— ·——· ·—·· ·· —·—· ·— — · / ${name} ———··· / ${error}',
 			'sets.moveTo' => '—— ——— ···— · / — ——— …',
 			'sets.moveTitle' => ({required Object name}) => '—— ——— ···— · / ${name} / — ———',
@@ -9505,6 +9558,8 @@ extension on TranslationsCw {
 			'sharedOperations.joined' => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'sharedOperations.joinedFor' => ({required Object owner}) => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ——— ·—· / ${owner}',
 			'sharedOperations.asked' => '—·—— ——— ··— / ·— ··· —·— · —·· / — ——— / ·——— ——— ·· —· ·—·—·— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ·—— ·· ·—·· ·—·· / —·· · —·—· ·· —·· ·',
+			_ => null,
+		} ?? switch (path) {
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => '—·—— ——— ··— / ·— ··· —·— · —·· / — ——— / ·——— ——— ·· —· / ${title} ·—·—·— / ${owner} / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ·—— ·· ·—·· ·—·· / —·· · —·—· ·· —·· ·',
 			'sharedOperations.unknownCode' => '—· ——— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· ·',
 			'sharedOperations.removed' => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·—— ·— ··· / ·—· · —— ——— ···— · —·· / ··—· ·—· ——— —— / — ···· ·— — / ——— ·——· · ·—· ·— — ·· ——— —·',
@@ -9528,8 +9583,6 @@ extension on TranslationsCw {
 			'sharedOperations.refused.notAdmitted' => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·· ··· / —· ——— — / — ·— —·— ·· —· ——· / ·——· ·— ·—· — / ·· —· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—· ·· ——· ···· — / —· ——— ·—— ——··—— / ··· ——— / ·· — / —·—· ·— —· —· ——— — / —·—· ···· ·— —· ——· · / ·· —',
 			'sharedOperations.refused.noMaker' => '··· —·—— —· —·—· / —— ··— ··· — / —··· · / ——— —· / ·— —· —·· / —·—· ——— —· —· · —·—· — · —·· / — ——— / —·—— ——— ··— ·—· / ·— —·—· —·—· ——— ··— —· — / — ——— / ·—·· ——— ——· / ·· —· — ——— / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'sharedOperations.refused.viewOnly' => '—·—— ——— ··— / —·—· ·— —· / ···— ·· · ·—— / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ——··—— / —··· ··— — / —· ——— — / ·—·· ——— ——· / ·· —· — ——— / ·· —',
-			_ => null,
-		} ?? switch (path) {
 			'sharedOperations.refused.notOwnContact' => '·· —· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ——··—— / —·—— ——— ··— / —·—· ·— —· / —·—· ···· ·— —· ——· · / ——— —· ·—·· —·—— / — ···· · / —·—· ——— —· — ·— —·—· — ··· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ·—·· ——— ——· ——· · —··',
 			'sharedOperations.refused.needsManage' => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / —·—· ···· ·— —· ——· · / — ···· ·— —',
 			'sharedOperations.refused.needsOwner' => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / —·—· ···· ·— —· ——· · / — ···· ·— —',

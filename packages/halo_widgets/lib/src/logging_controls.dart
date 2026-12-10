@@ -85,6 +85,7 @@ import 'theme_tokens.dart';
 part 'logging_controls_call_info.dart';
 part 'logging_controls_dispatch.dart';
 part 'logging_controls_draft_spot.dart';
+part 'logging_controls_split.dart';
 part 'logging_controls_fields.dart';
 part 'logging_controls_keys.dart';
 part 'logging_controls_strip.dart';
@@ -971,6 +972,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
     _gridFocus.dispose();
     _stateFocus.dispose();
     _time.dispose();
+    _disposeTransmitControl();
     _radio.dispose();
     super.dispose();
   }

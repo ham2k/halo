@@ -64,7 +64,7 @@ class TciDriver extends EquipmentDriver with AlwaysOffersScope {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => TciSession(sink, config: config);
 }
 
-class TciSession implements TransceiverSession, PttSession, CwKeyerSession, RawCommandSession, MultiScopeSession {
+class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommandSession, MultiScopeSession {
   final EquipmentSink _sink;
 
   /// What `DRIVE`'s 0–100 is a share of.
@@ -152,6 +152,16 @@ class TciSession implements TransceiverSession, PttSession, CwKeyerSession, RawC
           _vfoHz = hz;
           _sink.report(VfoReading(freqKHz: hz / 1000));
         }
+      // Split, and VFO B where it transmits (docs/design/station-model.md § 5.2): pushed with the
+      // rest of the state on connect, and as either changes.
+      case 'split_enable' when ours(1):
+        final split = _split = tciBool(args[1]);
+        _sink.report(VfoReading(split: split, txFreqKHz: split ? _splitVfoKHz : null));
+      case 'vfo' when ours(2) && int.tryParse(args[1]) == tciSplitChannel:
+        if (int.tryParse(args[2]) case final hz? when hz > 0) {
+          _splitVfoKHz = hz / 1000;
+          if (_split == true) _sink.report(VfoReading(split: true, txFreqKHz: _splitVfoKHz));
+        }
       case 'modulation' when ours(1):
         // A mode with no app name (DSB, DRM) is reported as nothing, so the
         // mode last shown is not overwritten with a wrong one.
@@ -209,6 +219,19 @@ class TciSession implements TransceiverSession, PttSession, CwKeyerSession, RawC
 
   @override
   void setFrequency(double freqKHz) => _send(buildTciSetVfoCommand((freqKHz * 1000).round()));
+
+  bool? _split;
+  double? _splitVfoKHz;
+
+  @override
+  void setSplit(double? txFreqKHz) {
+    if (txFreqKHz != null) _send(buildTciSetSplitVfoCommand((txFreqKHz * 1000).round()));
+    _send(buildTciSetSplitCommand(txFreqKHz != null));
+  }
+
+  /// A TCI receiver has one modulation for both its channels.
+  @override
+  void setSplitMode(String mode) {}
 
   @override
   void setMode(String mode) {

@@ -198,7 +198,12 @@ mixin _So2r on _KeyingSurface {
   /// [radio]'s operating style (`A` or `B`) — the same Run or S&P Enter
   /// Sends Messages plays, kept whether or not ESM is on
   /// (docs/design/logging-fields.md § Operating style).
-  OperatingStyle styleOf(String radio) => isRunning(radio) ? OperatingStyle.run : OperatingStyle.normal;
+  /// Split while the set's VFO is split, whatever Run or S&P says.
+  OperatingStyle styleOf(String radio) => (_radio?.vfo(radio == 'B' ? 'vfoB' : 'vfoA').isSplit ?? false)
+      ? OperatingStyle.split
+      : isRunning(radio)
+      ? OperatingStyle.run
+      : OperatingStyle.normal;
 
   /// The operator picking [radio]'s style by hand: RUN / SNP, ⌥U, the FYI
   /// area's pill. False, with nothing changed, while the styles are never
@@ -214,8 +219,9 @@ mixin _So2r on _KeyingSurface {
     return true;
   }
 
-  /// Run ↔ S&P: ⌥U, and a tap on the FYI area's pill. As [setStyle].
-  bool toggleStyle(String radio) => setStyle(radio, styleOf(radio) == OperatingStyle.run ? OperatingStyle.normal : OperatingStyle.run);
+  /// Run ↔ S&P: ⌥U, and a tap on the FYI area's pill. As [setStyle]. From [isRunning], the side
+  /// kept beneath a split: [styleOf] says split then, and every toggle would pick Run.
+  bool toggleStyle(String radio) => setStyle(radio, isRunning(radio) ? OperatingStyle.normal : OperatingStyle.run);
 
   /// The side of the pileup picked by hand — the ESM pill, SO2R's Run / S&P
   /// line — which starts the tracking under [OpStyleTracking.keyer].
@@ -228,8 +234,12 @@ mixin _So2r on _KeyingSurface {
   }
 
   /// [radio]'s operating style where it is tracked ([tracksStyle]), or null:
-  /// what a new contact records and an extension reads.
-  OperatingStyle? trackedStyleOf(String radio) => tracksStyle ? styleOf(radio) : null;
+  /// what a new contact records and an extension reads. Split is a fact about
+  /// the contact rather than a guess at the operator's, and is kept untracked.
+  OperatingStyle? trackedStyleOf(String radio) => switch (styleOf(radio)) {
+    OperatingStyle.split => OperatingStyle.split,
+    final style => tracksStyle ? style : null,
+  };
 
   /// The operation in front, null on Home and in Settings: whose use of the
   /// keyer [OpStyleTracking.keyer] asks after, and whether a peer may key

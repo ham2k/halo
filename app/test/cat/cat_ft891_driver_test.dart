@@ -208,6 +208,30 @@ void main() {
       session = _stateOnlySession(sink);
     });
 
+    group('split', () {
+      test('ST says split, and VFO B is asked where it transmits; VFO B is never the dial', () {
+        session.feed('ST1;');
+        expect(sink.readings.last, const VfoReading(split: true));
+        expect(sink.sent.last, 'FB;');
+        session.feed('FB014205000;');
+        expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14205));
+        expect(sink.readings.where((r) => r.freqKHz != null), isEmpty);
+      });
+
+      test("the FTDX10's quick split is a split, and ST0 is simplex", () {
+        session.feed('ST2;ST0;');
+        expect(sink.readings.map((r) => r.split), [true, false]);
+      });
+
+      test('split goes out as VFO B, then ST1, read back; off as ST0', () {
+        session.setSplit(14205);
+        expect(sink.sent, ['FB014205000;', 'ST1;', 'ST;']);
+        sink.sent.clear();
+        session.setSplit(null);
+        expect(sink.sent, ['ST0;', 'ST;']);
+      });
+    });
+
     test('reports frequency in kHz from the radio\'s exact Hz', () {
       session.feed('FA014250000;');
       expect(sink.readings, [const VfoReading(freqKHz: 14250)]);
@@ -551,7 +575,7 @@ void main() {
         // `KS;` once here and never in the poll below: the keyer speed
         // only moves when someone turns the knob.
         // `ID;` once too: which radio answers decides its filter tables.
-        expect(sink.sent, ['AI1;', 'ID;', 'FA;', 'MD0;', 'PC;', 'AC;', 'KS;']);
+        expect(sink.sent, ['AI1;', 'ID;', 'FA;', 'MD0;', 'PC;', 'AC;', 'ST;', 'KS;']);
         session.teardown();
         async.flushTimers();
       });
@@ -563,7 +587,7 @@ void main() {
         sink.sent.clear();
 
         async.elapse(const Duration(seconds: 5));
-        expect(sink.sent, ['FA;', 'MD0;', 'PC;']);
+        expect(sink.sent, ['FA;', 'MD0;', 'PC;', 'ST;']);
 
         sink.sent.clear();
         session.stopUpdates();

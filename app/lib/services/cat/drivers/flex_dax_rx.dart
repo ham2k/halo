@@ -45,6 +45,9 @@ class FlexDaxReceive {
   /// The DAX channel this stream holds or has asked for: one no other slice
   /// may be given while it does.
   int? get claimed => _channel ?? _asking;
+
+  /// Whether it stopped trying: no channel free, or the radio or the engine refused it.
+  bool get gaveUp => _gaveUp;
   AudioEndpoint? _endpoint;
   bool _pending = false;
   bool _stopped = false;

@@ -2317,6 +2317,15 @@ class Translations$commands$en {
 	/// en: 'Swapped, but neither radio is connected, so neither moved'
 	String get swapNoneConnected => 'Swapped, but neither radio is connected, so neither moved';
 
+	/// en: 'A and B swapped'
+	String get swapSplitDone => 'A and B swapped';
+
+	/// en: 'Nothing swapped: the radio is on the air'
+	String get swapSplitOnAir => 'Nothing swapped: the radio is on the air';
+
+	/// en: 'Nothing to swap: split is off'
+	String get swapNothing => 'Nothing to swap: split is off';
+
 	/// en: '“${label}” did not accept that value'
 	String settingNotStored({required Object label}) => '“${label}” did not accept that value';
 }
@@ -7397,6 +7406,33 @@ class Translations$settings$station$en {
 	/// en: '${set}: ${name}'
 	String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 
+	/// A radio in the audio mix with the receiver it is heard on: 'RadioRoom Slice C', 'K4 Sub'.
+	///
+	/// en: '${name} ${channel}'
+	String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
+
+	/// The left end of a radio's balance slider in the audio mix: one letter, for the left ear.
+	///
+	/// en: 'L'
+	String get audioBalanceLeftShort => 'L';
+
+	/// The right end of a radio's balance slider in the audio mix: one letter, for the right ear.
+	///
+	/// en: 'R'
+	String get audioBalanceRightShort => 'R';
+
+	/// en: 'Balance of ${name}'
+	String audioBalanceOf({required Object name}) => 'Balance of ${name}';
+
+	/// en: 'Centered'
+	String get audioBalanceCentered => 'Centered';
+
+	/// en: '${percent}% left'
+	String audioBalanceLeft({required Object percent}) => '${percent}% left';
+
+	/// en: '${percent}% right'
+	String audioBalanceRight({required Object percent}) => '${percent}% right';
+
 	/// en: 'Mute ${name}'
 	String audioMute({required Object name}) => 'Mute ${name}';
 
@@ -7977,8 +8013,8 @@ class Translations$settings$station$en {
 	/// en: 'Equipment Inventory'
 	String get equipmentInventory => 'Equipment Inventory';
 
-	/// en: 'Transceiver Controls'
-	String get equipmentInUse => 'Transceiver Controls';
+	/// en: 'Radio Controls'
+	String get equipmentInUse => 'Radio Controls';
 
 	/// en: 'None'
 	String get noTransceiver => 'None';
@@ -8014,6 +8050,45 @@ class Translations$settings$station$en {
 
 	/// en: 'The radio's own scope'
 	String get scopeRadiosOwn => 'The radio\'s own scope';
+
+	/// en: 'Split'
+	String get split => 'Split';
+
+	/// en: 'Swap A/B'
+	String get splitSwap => 'Swap A/B';
+
+	/// en: 'Copy A to B'
+	String get splitCopy => 'Copy A to B';
+
+	/// en: 'Mode'
+	String get splitMode => 'Mode';
+
+	/// en: 'Normal'
+	String get splitNormal => 'Normal';
+
+	/// en: 'Normal (RX on A, TX and tuning on B)'
+	String get splitNormalDetail => 'Normal (RX on A, TX and tuning on B)';
+
+	/// en: 'Running'
+	String get splitRunning => 'Running';
+
+	/// en: 'Running (RX and tuning on A, TX on B)'
+	String get splitRunningDetail => 'Running (RX and tuning on A, TX on B)';
+
+	/// en: 'Second Receiver'
+	String get secondReceiver => 'Second Receiver';
+
+	/// en: 'Second Receiver Follows'
+	String get secondReceiverFollows => 'Second Receiver Follows';
+
+	/// en: 'Nothing, tuned on its own'
+	String get secondReceiverFollowsNothing => 'Nothing, tuned on its own';
+
+	/// en: 'The receive frequency'
+	String get secondReceiverFollowsReceive => 'The receive frequency';
+
+	/// en: 'The transmit frequency'
+	String get secondReceiverFollowsTransmit => 'The transmit frequency';
 
 	/// en: 'CW Keying'
 	String get keyInUse => 'CW Keying';
@@ -15346,6 +15421,13 @@ extension on Translations {
 			'settings.station.audioOnTheRadio' => 'On The Radio',
 			'settings.station.audioThroughCard' => ({required Object name}) => 'Through ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
+			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
+			'settings.station.audioBalanceLeftShort' => 'L',
+			'settings.station.audioBalanceRightShort' => 'R',
+			'settings.station.audioBalanceOf' => ({required Object name}) => 'Balance of ${name}',
+			'settings.station.audioBalanceCentered' => 'Centered',
+			'settings.station.audioBalanceLeft' => ({required Object percent}) => '${percent}% left',
+			'settings.station.audioBalanceRight' => ({required Object percent}) => '${percent}% right',
 			'settings.station.audioMute' => ({required Object name}) => 'Mute ${name}',
 			'settings.station.audioUnmute' => ({required Object name}) => 'Unmute ${name}',
 			'settings.station.audioMixAllMuted' => 'Muted',
@@ -15644,7 +15726,7 @@ extension on Translations {
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} antenna', other: '${count} antennas', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} other device', other: '${count} other devices', ), 
 			'settings.station.equipmentInventory' => 'Equipment Inventory',
-			'settings.station.equipmentInUse' => 'Transceiver Controls',
+			'settings.station.equipmentInUse' => 'Radio Controls',
 			'settings.station.noTransceiver' => 'None',
 			'settings.station.peerRadioNotAvailable' => 'Not available',
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => 'On ${device}',
@@ -15661,6 +15743,19 @@ extension on Translations {
 			'settings.station.systemLocation.device' => 'Device Location',
 			'settings.station.scopeInUse' => 'Spectrum From',
 			'settings.station.scopeRadiosOwn' => 'The radio\'s own scope',
+			'settings.station.split' => 'Split',
+			'settings.station.splitSwap' => 'Swap A/B',
+			'settings.station.splitCopy' => 'Copy A to B',
+			'settings.station.splitMode' => 'Mode',
+			'settings.station.splitNormal' => 'Normal',
+			'settings.station.splitNormalDetail' => 'Normal (RX on A, TX and tuning on B)',
+			'settings.station.splitRunning' => 'Running',
+			'settings.station.splitRunningDetail' => 'Running (RX and tuning on A, TX on B)',
+			'settings.station.secondReceiver' => 'Second Receiver',
+			'settings.station.secondReceiverFollows' => 'Second Receiver Follows',
+			'settings.station.secondReceiverFollowsNothing' => 'Nothing, tuned on its own',
+			'settings.station.secondReceiverFollowsReceive' => 'The receive frequency',
+			'settings.station.secondReceiverFollowsTransmit' => 'The transmit frequency',
 			'settings.station.keyInUse' => 'CW Keying',
 			'settings.station.phoneKeying' => 'Phone Keying',
 			'settings.station.phoneKeyingNone' => 'None',
@@ -15728,6 +15823,8 @@ extension on Translations {
 			'settings.station.otherEquipment' => 'Other Equipment (Antennas, Keys, etc)',
 			'settings.station.developmentTools' => 'Development Tools',
 			'settings.station.newAntenna' => 'New Antenna',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.newKey' => 'New Key',
 			'settings.station.newKeyer' => 'WinKeyer (K1EL or compatible)',
 			'settings.station.newMidiController' => 'MIDI Controller',
@@ -15748,8 +15845,6 @@ extension on Translations {
 			'settings.station.midi.shortcut' => ({required Object command}) => 'shortcut ${command}',
 			'settings.station.midi.sectionRadioA' => 'Radio A',
 			'settings.station.midi.sectionRadioB' => 'Radio B',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.radioBNeedsSo2r' => 'Radio B’s controls act only while SO2R is on.',
 			'settings.station.midi.sectionKeying' => 'Messages',
 			'settings.station.midi.learn' => 'Learn',
@@ -16242,8 +16337,13 @@ extension on Translations {
 			'commands.swapKeyerBusy' => ({required Object radio}) => 'Nothing swapped: Radio ${radio} has messages going or waiting',
 			'commands.swapLocked' => 'Nothing swapped: this operation can\'t take changes right now',
 			'commands.swapDone' => 'Radios A and B swapped',
+			_ => null,
+		} ?? switch (path) {
 			'commands.swapNotConnected' => ({required Object radio}) => 'Swapped, but Radio ${radio} is not connected and did not move',
 			'commands.swapNoneConnected' => 'Swapped, but neither radio is connected, so neither moved',
+			'commands.swapSplitDone' => 'A and B swapped',
+			'commands.swapSplitOnAir' => 'Nothing swapped: the radio is on the air',
+			'commands.swapNothing' => 'Nothing to swap: split is off',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” did not accept that value',
 			'commandDialog.hint' => 'Search callsigns or type a command',
 			'commandDialog.noResults' => ({required Object text}) => 'Nothing matches “${text}”',
@@ -16262,8 +16362,6 @@ extension on Translations {
 			'sets.rename' => 'Rename',
 			'sets.duplicate' => 'Duplicate',
 			'sets.duplicateName' => ({required Object name}) => '${name} copy',
-			_ => null,
-		} ?? switch (path) {
 			'sets.duplicateFailed' => ({required Object name, required Object error}) => 'Could not duplicate ${name}: ${error}',
 			'sets.moveTo' => 'Move to…',
 			'sets.moveTitle' => ({required Object name}) => 'Move ${name} to',
@@ -16753,6 +16851,8 @@ extension on Translations {
 			'sharedOperations.joined' => 'You joined a shared operation',
 			'sharedOperations.joinedFor' => ({required Object owner}) => 'You joined a shared operation for ${owner}',
 			'sharedOperations.asked' => 'You asked to join. The owner or a manager will decide',
+			_ => null,
+		} ?? switch (path) {
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'You asked to join ${title}. ${owner} or a manager will decide',
 			'sharedOperations.unknownCode' => 'No shared operation has that join code',
 			'sharedOperations.removed' => 'This device was removed from that operation',
@@ -16776,8 +16876,6 @@ extension on Translations {
 			'sharedOperations.refused.notAdmitted' => 'This device is not taking part in this shared operation right now, so it cannot change it',
 			'sharedOperations.refused.noMaker' => 'Sync must be on and connected to your account to log into this shared operation',
 			'sharedOperations.refused.viewOnly' => 'You can view this shared operation, but not log into it',
-			_ => null,
-		} ?? switch (path) {
 			'sharedOperations.refused.notOwnContact' => 'In this shared operation, you can change only the contacts this device logged',
 			'sharedOperations.refused.needsManage' => 'Only the owner or a manager of this shared operation can change that',
 			'sharedOperations.refused.needsOwner' => 'Only the owner of this shared operation can change that',

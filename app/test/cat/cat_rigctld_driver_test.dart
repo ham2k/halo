@@ -224,6 +224,77 @@ void main() {
     });
   });
 
+  group('split', () {
+    // A split the radio was left in is the station's, and the app has no say on a backend that
+    // cannot tell it: a refusal read as "simplex" would turn the radio's split off at the next tune.
+    test('a split is read from get_split_vfo, then where it transmits', () {
+      final sink = _FakeSink();
+      final session = _stateOnlySession(sink);
+      session.feed('get_split_vfo:\nSplit: 1\nTX VFO: VFOB\nRPRT 0\n');
+      expect(sink.readings, [const VfoReading(split: true), const VfoReading(listensOnB: false)]);
+      expect(sink.sent.last, '+i\n', reason: 'the transmit frequency is asked for at once');
+      session.feed('get_split_freq:\nTX Frequency: 14205000\nRPRT 0\n');
+      expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14205));
+    });
+
+    test('simplex reads as split off', () {
+      final sink = _FakeSink();
+      _stateOnlySession(sink).feed('get_split_vfo:\nSplit: 0\nTX VFO: VFOA\nRPRT 0\n');
+      expect(sink.readings, [const VfoReading(split: false, listensOnB: false)]);
+    });
+
+    // A and B are the radio's own VFOs, whatever the role: a split set up at the radio the other
+    // way round, transmitting on A, has the operator listening on B, and the app must say so.
+    test('a split transmitting on VFO A listens on B', () {
+      final sink = _FakeSink();
+      _stateOnlySession(sink).feed('get_split_vfo:\nSplit: 1\nTX VFO: VFOA\nRPRT 0\n');
+      expect(sink.readings.last, const VfoReading(listensOnB: true));
+    });
+
+    test('a TX VFO line without a split says nothing of where the radio listens', () {
+      final sink = _FakeSink();
+      _stateOnlySession(sink).feed('TX VFO: VFOA\n');
+      expect(sink.readings, isEmpty);
+    });
+
+    test('a backend refusing get_split_vfo is never asked again, and says nothing about split', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink)..startUpdates();
+        session
+          ..feed('ChkVFO: 0\n')
+          ..feed('get_split_vfo:\nRPRT -11\n');
+        sink.sent.clear();
+        async.elapse(kPollSlow + const Duration(milliseconds: 10));
+        expect(sink.sent, ['+f\n', '+m\n']);
+        expect(sink.readings.where((r) => r.split != null), isEmpty);
+        session.teardown();
+      });
+    });
+
+    test('split goes out as VFO B transmitting, then its frequency; off as VFO A', () {
+      final sink = _FakeSink();
+      final session = _stateOnlySession(sink)..setSplit(14205.5);
+      expect(sink.sent, ['S 1 VFOB\n', 'I 14205500\n']);
+      sink.sent.clear();
+      session.setSplit(null);
+      expect(sink.sent, ['S 0 VFOA\n']);
+      sink.sent.clear();
+      session.setSplitMode('CW-R');
+      expect(sink.sent, ['X CWR -1\n']);
+    });
+
+    test('a radio listening on B is split with A transmitting', () {
+      // Naming VFOB as the transmitter while the radio listens on B would
+      // make the split a simplex one, on the receive frequency.
+      final sink = _FakeSink();
+      final session = _stateOnlySession(sink)..feed('get_split_vfo:\nSplit: 1\nTX VFO: VFOA\nRPRT 0\n');
+      sink.sent.clear();
+      session.setSplit(14205.5);
+      expect(sink.sent.first, 'S 1 VFOA\n');
+    });
+  });
+
   group('PTT', () {
     test('keys with T 1 and unkeys with T 0', () {
       final sink = _FakeSink();
@@ -282,7 +353,7 @@ void main() {
       // `f` answers with a bare number indistinguishable from a plain `m`'s
       // passband line without order bookkeeping.
       session.feed('ChkVFO: 0\n');
-      expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n']);
+      expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+s\n']);
       session.teardown();
     });
 
@@ -293,7 +364,7 @@ void main() {
         session.startUpdates();
         sink.sent.clear();
         async.elapse(kPollSlow + const Duration(milliseconds: 10));
-        expect(sink.sent, ['+f\n', '+m\n']);
+        expect(sink.sent, ['+f\n', '+m\n', '+s\n']);
         session.teardown();
       });
     });
@@ -324,10 +395,10 @@ void main() {
         session.feed('ChkVFO: 1\n');
         sink.sent.clear();
         async.elapse(kPollSlow + const Duration(milliseconds: 10));
-        expect(sink.sent, ['+f currVFO\n', '+m currVFO\n']);
+        expect(sink.sent, ['+f currVFO\n', '+m currVFO\n', '+s currVFO\n']);
         session.setFrequency(14250);
         session.setMode('CW-R');
-        expect(sink.sent.sublist(2), ['F currVFO 14250000\n', 'M currVFO CWR -1\n']);
+        expect(sink.sent.sublist(3), ['F currVFO 14250000\n', 'M currVFO CWR -1\n']);
         session.teardown();
       });
     });
@@ -353,7 +424,7 @@ void main() {
         final session = _stateOnlySession(sink);
         session.startUpdates();
         session.feed('RPRT -4\n');
-        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n']);
+        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+s\n']);
         session.teardown();
       });
     });
@@ -368,7 +439,7 @@ void main() {
         async.elapse(const Duration(milliseconds: 1900));
         expect(sink.sent, ['+\\chk_vfo\n']);
         async.elapse(const Duration(milliseconds: 200));
-        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n']);
+        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+s\n']);
         session.teardown();
       });
     });
@@ -444,7 +515,7 @@ void main() {
         session.startUpdates();
         expect(sink.sent, ['+\\chk_vfo\n'], reason: 'asked again, not assumed from the last connection');
         session.feed('ChkVFO: 0\n');
-        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n']);
+        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+s\n']);
         session.teardown();
       });
     });

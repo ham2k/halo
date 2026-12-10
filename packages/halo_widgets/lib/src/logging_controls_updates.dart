@@ -582,6 +582,7 @@ extension _WidgetUpdates on _LoggingControlsState {
     // immediate rather than debounced — the operator picked a specific
     // station, there is nothing more to wait for.
     if (widget.session.editingQso == null && (data['freq'] != null || data['band'] != null || data['mode'] != null)) {
+      _onTransmitControl((m) => m.cancelPendingPush());
       _radio.cancelPendingPush();
       // AFTER the frame, not now. Both callers — initState and
       // didUpdateWidget — run inside the build phase, and `setVfo` notifies
@@ -640,6 +641,7 @@ extension _WidgetUpdates on _LoggingControlsState {
     // A patch that moves the frequency, band or mode moves the VFO, which the
     // app allowed only for an extension that may command the radio.
     if (patch.containsKey('freq') || patch.containsKey('band') || patch.containsKey('mode')) {
+      _onTransmitControl((m) => m.cancelPendingPush());
       _radio.cancelPendingPush();
       _radio.pushVfoAfterFrame();
     }
@@ -690,6 +692,7 @@ extension _WidgetUpdates on _LoggingControlsState {
       _lookup.cancelLookup();
       // `_radio.freqTouched` outlives this reset otherwise, and live radio follow
       // stays switched off for the rest of the session.
+      _onTransmitControl((m) => m.settlePendingFreqEdit(flush: false));
       _radio.settlePendingFreqEdit(flush: false);
       _lookup.reset();
       _refs.clear();

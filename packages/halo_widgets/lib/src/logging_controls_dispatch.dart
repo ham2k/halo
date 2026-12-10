@@ -21,6 +21,16 @@ extension _ActionDispatch on _LoggingControlsState {
 
       if (map.containsKey('setVfo')) {
         final params = map['setVfo'] as Map;
+        // Split, a frequency within the band is where to transmit: the transmit side moves, and the
+        // receive side, where the operator listens, stays — unless they run split, where it is the
+        // receive side that moves (docs/design/logging-fields.md § Split).
+        final running = widget.radio.splitRunning?.call() ?? false;
+        if ((params['freq'], _radio.txFreq) case (final num freq, final double tx) when !running && bandForFrequency(freq.toDouble()) == bandForFrequency(tx)) {
+          _radio.setTransmitFrequency(freq.toDouble());
+          if (params['mode'] case final String mode) _radio.setMode(mode);
+          _lookup.scheduleScore();
+          continue;
+        }
         // A command's setVfo is already validated by the extension — push
         // it to radioService immediately rather than debouncing like raw
         // frequency typing. [QsoDraft.populate] suppresses the frequency listener's own

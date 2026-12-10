@@ -26,7 +26,17 @@ class _FakeVfoStore implements VfoStore {
   @override
   Vfo vfoA;
   @override
-  void setVfo(String key, {double? freq, String? band, String? mode, num? power, bool clearFreq = false, bool clearPower = false}) {}
+  void setVfo(
+    String key, {
+    double? freq,
+    String? band,
+    String? mode,
+    num? power,
+    double? txFreq,
+    bool clearFreq = false,
+    bool clearPower = false,
+    bool clearTxFreq = false,
+  }) {}
 }
 
 /// The harness's auto-respot interval: the Spotting setting's default.

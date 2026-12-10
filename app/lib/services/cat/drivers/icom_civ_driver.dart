@@ -42,6 +42,7 @@ import 'telemetry_config.dart';
 import 'voice_activity_tracker.dart';
 
 part 'icom_civ_scope.dart';
+part 'icom_civ_tuning.dart';
 
 /// Transceive makes the radio announce changes on its own, but it is a
 /// setting on the radio that may simply be off, and nothing in CI-V lets us
@@ -303,9 +304,10 @@ class IcomCivDriver extends EquipmentDriver with _CivScopeOffer {
 }
 
 class IcomCivSession
-    with _CivScope
+    with _CivScope, _CivTuning
     implements
         ReadBackSession,
+        SplitSession,
         CwKeyerSession,
         VoiceKeyerSession,
         NetworkTransmitAudioSession,
@@ -447,7 +449,6 @@ class IcomCivSession
   /// first answer waits in [_pendingMode] rather than being dropped:
   /// [CatService] would not send the same mode again.
   final _filterByMode = <int, int>{};
-  int? _lastFilter;
   bool _modeAnswered = false;
   bool _warnedNoFilter = false;
   String? _pendingMode;
@@ -638,6 +639,7 @@ class IcomCivSession
     if (frame == null) return null;
     if (listEquals(frame, _dataModeRead)) return _dataModeSupport;
     if (listEquals(frame, _tunerRead)) return _tunerSupport;
+    if (_splitReadFor(frame) case final split?) return split;
     if (listEquals(frame, _filterWidthRead)) return _filterWidthSupport;
     if (listEquals(frame, _antennaRead)) return _antennaSupport;
     return null;
@@ -661,6 +663,7 @@ class IcomCivSession
     // The operator's ANT key is heard here too: no guide says 0x12 is
     // announced on transceive.
     if (_antennaSupport.available) _poll(_antennaRead);
+    _requestSplit();
   }
 
   /// One turn of the telemetry cadence: ask whether the radio is keyed, or
@@ -857,6 +860,10 @@ class IcomCivSession
         // recall does — and the flag was not asked in a mode without one.
         if ((frame.command == CivCommand.transceiveMode || modeMoved) && _dataModeSupport.available) _readDataMode();
 
+      case civSplitCommand:
+        _splitAnswered(frame.data);
+      case civVfoFrequencyCommand:
+        _otherVfoAnswered(frame.data);
       case CivCommand.settings:
         if (_lanMod?.heard(frame.data, answering: answeringFrame) ?? false) return;
         if (parseFilterWidthData(frame.data, sub: _filterWidthSub) case final index?) {
@@ -969,15 +976,6 @@ class IcomCivSession
     _send(buildReadModeFrame(to: radioAddress, from: controllerAddress));
   }
 
-  /// Read back behind the set, sent not polled as [readBack] is: no tune commanded over CI-V is announced, and the next poll is seconds away.
-  @override
-  void setFrequency(double freqKHz) {
-    final freqHz = (freqKHz * 1000).round();
-    _send(buildSetFrequencyFrame(to: radioAddress, from: controllerAddress, freqHz: freqHz));
-    _send(buildReadFrequencyFrame(to: radioAddress, from: controllerAddress));
-    _noteFrequency(freqHz);
-  }
-
   /// Where the radio is tuned, from its report or our own set. Ours counts
   /// at once: the VFO path sends a tune and a power set together, and a set
   /// rated against the band being left would put an IC-9700 on 23 cm at a
@@ -986,6 +984,7 @@ class IcomCivSession
   /// Across a band ceiling the level last read belongs to the old band — a
   /// radio may keep RF power per band — so it is forgotten and read again
   /// rather than re-rated into a wattage neither band is at.
+  @override
   void _noteFrequency(int freqHz) {
     final ratedBefore = _ratedWatts;
     _freqHz = freqHz;

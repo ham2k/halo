@@ -367,6 +367,7 @@ const yaesuSsbPassbandCentreHz = 1500;
 class Ft891Session
     implements
         ReadBackSession,
+        SplitRefusingSession,
         CwKeyerSession,
         VoiceKeyerSession,
         PttSession,
@@ -796,6 +797,55 @@ class Ft891Session
       _pollsUntilAntennaRead = yaesuAntennaReadEvery - 1;
       _readAntenna();
     }
+    _readSplit();
+  }
+
+  /// Split (docs/design/station-model.md § 5.2): `ST` says whether VFO B transmits, and `FB` where
+  /// it is. Not every radio on this protocol has `ST`; one that refuses it is not asked again, and
+  /// says nothing about split.
+  late final _splitRead = OptionalRead(_sink, 'radio refuses ST; split not asked again', onGiveUp: () {});
+
+  @override
+  bool get splitRefused => !_splitRead.available;
+  bool? _split;
+  double? _vfoBKHz;
+
+  /// On every poll: Auto-Information announces no split change. Never on the air — [_readPassband]'s
+  /// reason.
+  void _readSplit() {
+    if (_telemetry.transmitting || !_splitRead.judge()) return;
+    _splitRead.sent();
+    _send('ST;');
+    if (_split == true) _send('FB;');
+  }
+
+  /// `ST0` simplex; `ST1` split, and `ST2` the FTDX10 and FTDX101's quick split, five kHz up.
+  void _splitAnswered(String params) {
+    final split = switch (params) {
+      '0' => false,
+      '1' || '2' => true,
+      _ => null,
+    };
+    if (split == null) return;
+    _splitRead.reset();
+    final went = split && _split != true;
+    _split = split;
+    if (went) _send('FB;');
+    _report(VfoReading(split: split, txFreqKHz: split ? _vfoBKHz : null));
+  }
+
+  /// VFO B to [txFreqKHz], then transmitting on it; off, on VFO A. Read back behind: a radio with
+  /// Auto-Information off says nothing of a split it was told.
+  @override
+  void setSplit(double? txFreqKHz) {
+    if (txFreqKHz != null) {
+      // Taken as where the other VFO is: the split flag's read-back, answered before the other VFO
+      // is read again, would report the old one and move the app's transmit side back.
+      _vfoBKHz = txFreqKHz;
+      _send('FB${encodeFrequencyHz((txFreqKHz * 1000).round(), digits: _frequencyDigits)};');
+    }
+    _send(txFreqKHz == null ? 'ST0;' : 'ST1;');
+    _send('ST;');
   }
 
   /// Reports upward, and tells the poller whether the radio is moving.
@@ -844,6 +894,7 @@ class Ft891Session
       _tunerRead.heardRefusal();
       _passbandRead.heardRefusal();
       _antennaRead.heardRefusal();
+      _splitRead.heardRefusal();
     }
     for (final command in _framer.add(text)) {
       _handle(command);
@@ -868,6 +919,13 @@ class Ft891Session
       case 'MD':
         final mode = parseModeParams(command.params);
         if (mode != null) _report(VfoReading(mode: mode));
+      case 'ST':
+        _splitAnswered(command.params);
+      case 'FB':
+        final freqHz = parseFrequencyParams(command.params, digits: _frequencyDigits);
+        if (freqHz == null) return;
+        _vfoBKHz = freqHz / 1000;
+        if (_split == true) _report(VfoReading(split: true, txFreqKHz: _vfoBKHz));
 
       case 'PC' when _headPower:
         final reading = parseHeadPowerParams(command.params);
@@ -1014,6 +1072,10 @@ class Ft891Session
 
   @override
   void setFrequency(double freqKHz) => _send(buildSetFrequencyCommand((freqKHz * 1000).round(), digits: _frequencyDigits));
+
+  /// Not over this protocol: VFO B's mode is set at the radio.
+  @override
+  void setSplitMode(String mode) {}
 
   @override
   void setMode(String mode) {

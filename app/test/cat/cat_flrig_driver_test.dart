@@ -384,6 +384,7 @@ void main() {
         session.feed(_response('14025000'));
         session.feed(_response('CW-U'));
         session.feed(_response('100'));
+        session.feed(_response('<i4>0</i4>'));
         session.setMode('CW');
         session.feed(_response(_modeList(['USB', 'CW-U', 'CW-L'])));
         session.feed(_response(''));
@@ -391,6 +392,7 @@ void main() {
         session.feed(_response('14025000'));
         session.feed(_response('CW'));
         session.feed(_response('10'));
+        session.feed(_response('<i4>0</i4>'));
         session.setMode('CW');
         expect(sink.sent.last, contains('rig.get_modes'));
         session.teardown();
@@ -473,6 +475,59 @@ void main() {
     });
   });
 
+  group('split', () {
+    String method(String request) => RegExp(r'<methodName>([^<]+)</methodName>').firstMatch(request)!.group(1)!;
+
+    test('get_split says split, and VFO B is asked where it transmits', () {
+      final sink = _FakeSink();
+      final session = _stateOnlySession(sink);
+      session.startUpdates();
+      session.feed(_response('14195000'));
+      session.feed(_response('USB'));
+      session.feed(_response('<i4>100</i4>'));
+      session.feed(_response('<i4>1</i4>'));
+      expect(sink.readings.last, const VfoReading(split: true));
+      expect(method(sink.sent.last), 'rig.get_vfoB');
+      session.feed(_response('14205000'));
+      expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14205));
+      session.teardown();
+    });
+
+    // An flrig too old for get_split faults it: asked again, it would cost a round trip every poll
+    // on a one-at-a-time connection, and read as simplex it would turn off a split nobody can see.
+    test('a fault retires the question and says nothing about split', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed(_response('14195000'));
+        session.feed(_response('USB'));
+        session.feed(_response('<i4>100</i4>'));
+        session.feed(_fault());
+        sink.sent.clear();
+        async.elapse(kPollSlow + const Duration(milliseconds: 10));
+        session.feed(_response('14195000'));
+        session.feed(_response('USB'));
+        session.feed(_response('<i4>100</i4>'));
+        expect(sink.sent.map(method), ['rig.get_vfo', 'rig.get_mode', 'rig.get_power']);
+        expect(sink.readings.where((r) => r.split != null), isEmpty);
+        session.teardown();
+      });
+    });
+
+    test('split goes out as VFO B, then split on, read back', () {
+      final sink = _FakeSink();
+      final session = _stateOnlySession(sink)..setSplit(14205);
+      expect(sink.sent.map(method), ['rig.set_vfoB']);
+      expect(sink.sent.single, contains('<double>14205000</double>'));
+      session.feed(_response(''));
+      session.feed(_response(''));
+      expect(sink.sent.map(method), ['rig.set_vfoB', 'rig.set_split', 'rig.get_split']);
+      expect(sink.sent[1], contains('<i4>1</i4>'));
+      session.teardown();
+    });
+  });
+
   group('polling', () {
     test('a backed-up queue is not asked again, and recovery is one ask deep', () {
       // An unanswered flrig is behind, not forgetful; piling polls onto
@@ -494,9 +549,10 @@ void main() {
         session.feed(_response('14070000'));
         session.feed(_response('USB'));
         session.feed(_response('<i4>100</i4>'));
-        expect(sink.sent, hasLength(3));
+        expect(sink.sent, hasLength(4));
         expect(sink.sent[1], contains('rig.get_mode'));
         expect(sink.sent[2], contains('rig.get_power'));
+        expect(sink.sent[3], contains('rig.get_split'));
         session.teardown();
       });
     });
@@ -514,8 +570,9 @@ void main() {
       session.feed(_response('14070000'));
       session.feed(_response('USB'));
       session.feed(_response('<i4>100</i4>'));
-      expect(sink.sent, hasLength(4));
-      expect(sink.sent[3], contains('rig.set_frequency'));
+      session.feed(_response('<i4>0</i4>'));
+      expect(sink.sent, hasLength(5));
+      expect(sink.sent[4], contains('rig.set_frequency'));
       session.teardown();
     });
 
@@ -533,7 +590,7 @@ void main() {
         // The junk (and the ask wedged behind it) is dropped, so polling
         // resumes instead of waiting forever on a header.
         async.elapse(kPollSlow + const Duration(milliseconds: 10));
-        expect(sink.sent, hasLength(4));
+        expect(sink.sent, hasLength(5));
         expect(sink.sent.last, contains('rig.get_vfo'));
         session.feed(_response('14070000'));
         expect(sink.readings, [const VfoReading(freqKHz: 14070)]);
@@ -552,6 +609,7 @@ void main() {
         session.feed(_response('14070000'));
         session.feed(_response('USB'));
         session.feed(_response('<i4>100</i4>'));
+        session.feed(_response('<i4>0</i4>'));
         sink.sent.clear();
         async.elapse(kPollSlow + const Duration(milliseconds: 10));
         expect(sink.sent, hasLength(1));
@@ -569,6 +627,7 @@ void main() {
         expect(session.pollInterval, kPollSlow, reason: 'the first reading is the answer to startUpdates, not movement');
         session.feed(_response('USB'));
         session.feed(_response('<i4>100</i4>'));
+        session.feed(_response('<i4>0</i4>'));
         async.elapse(kPollSlow + const Duration(milliseconds: 10));
         session.feed(_response('14260000'));
         expect(session.pollInterval, kPollFast);
@@ -610,6 +669,7 @@ void main() {
         'rig.get_vfo': '14070000',
         'rig.get_mode': 'USB',
         'rig.get_power': '<i4>100</i4>',
+        'rig.get_split': '<i4>0</i4>',
         'rig.get_pwrmeter': '48.5',
         'rig.get_swrmeter': '1.4',
         ...overrides,
@@ -674,7 +734,7 @@ void main() {
         async.elapse(const Duration(milliseconds: 250));
         asked.addAll(answerAll(session, sink, transmitting: true));
         // Methods flrig 2.0.12's `system.listMethods` offers.
-        const offered = {'rig.get_vfo', 'rig.get_mode', 'rig.get_power', 'rig.get_ptt', 'rig.get_pwrmeter', 'rig.get_swrmeter'};
+        const offered = {'rig.get_vfo', 'rig.get_mode', 'rig.get_power', 'rig.get_split', 'rig.get_ptt', 'rig.get_pwrmeter', 'rig.get_swrmeter'};
         expect(asked, everyElement(isIn(offered)));
         expect(asked, containsAll(['rig.get_pwrmeter', 'rig.get_swrmeter']), reason: 'the rig was keyed, so its meters were read');
         session.teardown();
@@ -720,6 +780,7 @@ void main() {
       session.feed(_response('14074000'));
       session.feed(_response('USB'));
       session.feed(_response('<i4>5</i4>'));
+      session.feed(_response('<i4>0</i4>'));
       expect(sink.sent.last, endsWith(call));
       session.feed(_response('2400'));
       expect(answers.single, contains('<value>2400</value>'));

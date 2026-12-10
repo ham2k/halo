@@ -5,12 +5,15 @@ import 'package:halo_core/halo_core.dart';
 
 /// How an operating position is working its radio: running a frequency of
 /// its own, or [normal] — anything else, searching and pouncing on other
-/// stations' included, and the default; the app labels it S&P. [value] is
+/// stations' included, and the default; the app labels it S&P — or [split],
+/// working a station that listens elsewhere than it transmits, which is
+/// whatever the set's VFO being split makes it, never picked. [value] is
 /// what a contact stores as `opStyle` and what an extension reads —
 /// docs/design/logging-fields.md § Operating style.
 enum OperatingStyle {
   run('run'),
-  normal('normal');
+  normal('normal'),
+  split('split');
 
   const OperatingStyle(this.value);
 

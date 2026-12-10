@@ -23,10 +23,12 @@ class _NodeSink
         BinaryFramesSink,
         So2rSwitchSink,
         ReceiveAudioSink,
+        SplitAudioSink,
         TalkAudioSink,
         AudioProblemSink {
   final EquipmentConnection connection;
   final RadioAudioLink? Function()? receiveAudioLink;
+  final RadioAudioLink? Function()? splitAudioLink;
   final TalkAudioLink? Function()? talkAudioLink;
   final double? Function() linkedVfo;
   final void Function(String why) onDropConnection;
@@ -61,6 +63,7 @@ class _NodeSink
   _NodeSink({
     required this.connection,
     this.receiveAudioLink,
+    this.splitAudioLink,
     this.talkAudioLink,
     required this.linkedVfo,
     this.onReleaseKey,
@@ -101,6 +104,9 @@ class _NodeSink
 
   @override
   RadioAudioLink? get receiveAudio => receiveAudioLink?.call();
+
+  @override
+  RadioAudioLink? get splitAudio => splitAudioLink?.call();
 
   @override
   TalkAudioLink? get talkAudio => talkAudioLink?.call();

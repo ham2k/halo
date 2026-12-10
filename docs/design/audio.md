@@ -265,11 +265,26 @@ heard in HaLo is mixed into. Only a radio in a logging set is heard, and
 takes the microphone: one that leaves its set is silenced at once and keeps
 its connection, and its stream closes at its next connect. **Audio Mixing**,
 in Current Configuration once any radio's audio goes through this computer,
-lists those radios by set (`A: RadioRoom`), and holds the mix's volume, each
+lists those radios by the letter the logging panel gives each and the
+channel heard (`A: RadioRoom Slice C`), and holds the mix's volume, each
 radio's level (a route's gain is the two together, applied as a slider
 moves and stored as its drag ends), a mute beside each slider that keeps
-the level to come back at (dragging a muted slider unmutes it), and the
-operator's headphones and microphone. The session asks its sink for the engine
+the level to come back at (dragging a muted slider unmutes it), a balance
+beside it that turns the far ear down (snapping to the centre from 40
+to 60%), and the operator's headphones and microphone. The status
+bar's speaker opens the same sliders, without balances or devices. While a
+radio heard in HaLo is split, the side it transmits on is a row of its own
+under it (`B: RadioRoom Slice D`, its letter the radio's VFO), mixed under
+`splitMixKey` and in the radio's ear: muted until the operator unmutes it,
+then kept as they leave it, so going split never doubles what they hear. A
+session that hears it says so (`SplitAudioSession`) and asks its sink for
+the link (`SplitAudioSink`): a FlexRadio opens the split slice's own
+`dax_rx` stream, on a channel of its own, and gives it back as the split
+ends; a K4 plays its sub receiver's channel, VFO B, turning the sub on as a
+split begins if it is off and off again as the split ends if it turned it on.
+The row is there only while that stream plays: a Flex with no DAX channel
+left for it says so as the radio's audio problem. A K4 sub heard as a
+receiver of its own takes over from that row. The session asks its sink for the engine
 (`ReceiveAudioSink`) as it opens its UDP socket, so the meters' socket is
 the engine's from the start — the slice's audio arrives on it — and a
 change reconnects the receiver to take it. The stream is made only once the session is bound to the GUI

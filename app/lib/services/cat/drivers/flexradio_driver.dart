@@ -42,6 +42,7 @@ import '../transports/flex_meter_socket.dart';
 import '../transports/shared_connection.dart';
 
 part 'flex_radio.dart';
+part 'flex_split.dart';
 part 'flexradio_receive_audio.dart';
 part 'flexradio_talk.dart';
 part 'flexradio_slice_status.dart';
@@ -260,7 +261,8 @@ String _dvkDefaultName(int id) => 'Recording $id';
 /// radio's connection, and the radio, not it, reads the wire.
 class FlexRadioSession
     implements
-        TransceiverSession,
+        SplitSession,
+        SplitAudioSession,
         CwKeyerSession,
         NetworkTransmitAudioSession,
         RadioNamedVoiceMemories,
@@ -329,9 +331,22 @@ class FlexRadioSession
   FlexDaxReceive? _daxRx;
   FlexDaxTalk? _talk;
 
+  /// The slice this slice is split to, heard as the split's transmit side while it is
+  /// ([SplitAudioSink]).
+  FlexDaxReceive? _splitDaxRx;
+
+  @override
+  bool get carriesSplitSide => _daxRx != null && _splitDaxRx?.gaveUp != true;
+
+  @override
+  String? get splitSideChannel => switch (_radio._splitSliceOf(this)) {
+    final to? => t.settings.station.flexSliceLabel(letter: _radio._slices[to]?.label ?? FlexRadioDriver.sliceLabel(to)),
+    null => null,
+  };
+
   /// Why this slice's audio does not go through this computer: the radio's
   /// socket, its receive audio, its microphone ([_reportAudioProblem]).
-  String? _socketProblem, _rxProblem, _talkProblem;
+  String? _socketProblem, _rxProblem, _talkProblem, _splitProblem;
 
   final _signalThrottle = FlexSignalThrottle();
 
@@ -435,7 +450,8 @@ class FlexRadioSession
     _reportOnAir();
     _spectrum.slicePan(status?.pan?.toLowerCase());
     _checkTrackedSlice();
-    final reading = whole ? VfoReading(freqKHz: status?.freqKHz, mode: status?.mode) : VfoReading(freqKHz: freqKHz, mode: mode);
+    final split = _splitChanged();
+    final reading = VfoReading(freqKHz: whole ? status?.freqKHz : freqKHz, mode: whole ? status?.mode : mode, split: split?.$1, txFreqKHz: split?.$2);
     if (!reading.isEmpty) _sink.report(reading);
     // `filter_lo=100 filter_hi=2800`, as RadioRoom (FLEX-6600, 4.2.20) states
     // them: already Hz from the slice frequency, the convention [Passband] uses.
@@ -467,6 +483,99 @@ class FlexRadioSession
     if (onAir == _reportedOnAir) return;
     _reportedOnAir = onAir;
     _sink.reportTransmitting(onAir);
+  }
+
+  /// What [_reportSplit] last said, so a status line about some other slice re-reports nothing.
+  (bool, double?)? _reportedSplit;
+
+  /// Whether this slice is split, and to where, when that changed since [_reportedSplit] — once
+  /// the radio has described it.
+  (bool, double?)? _splitChanged() {
+    if (_radio._slices[slice] == null) return null;
+    final to = _radio._splitSliceOf(this);
+    final split = (to != null, to == null ? null : _radio._slices[to]?.freqKHz);
+    if (split == _reportedSplit) return null;
+    return _reportedSplit = split;
+  }
+
+  /// [_splitChanged], reported on its own: another slice's line moved it.
+  void _reportSplit() {
+    if (_splitChanged() case final split?) _sink.report(VfoReading(split: split.$1, txFreqKHz: split.$2));
+  }
+
+  /// The slice HaLo opened for this slice's split, which it closes as the split ends. A split slice
+  /// SmartSDR opened is the operator's, and stays.
+  int? _openedSplitSlice;
+
+  /// Whether a split slice is being opened: a second ask meanwhile would open a second one.
+  bool _openingSplit = false;
+
+  /// Where the app last asked this slice to transmit, null for simplex: what a split slice still
+  /// being opened is given once it is, the asks made meanwhile included.
+  double? _splitWantedKHz;
+
+  /// Split is a slice of this station's that no session reads holding the transmit flag: one the
+  /// radio already has is tuned. With none, one is opened on this slice's panadapter, in its mode,
+  /// and given the flag, as SmartSDR's SPLIT does. Turned off, the flag comes back to this slice,
+  /// and a split slice HaLo opened is closed.
+  @override
+  void setSplit(double? txFreqKHz) {
+    if (slice < 0) return;
+    _splitWantedKHz = txFreqKHz;
+    final to = _radio._splitSliceOf(this);
+    if (txFreqKHz == null) {
+      if (to != null) _radio._sendCommand('slice set $slice tx=1');
+      if (_openedSplitSlice case final opened? when opened == to) _radio._sendCommand('slice remove $opened');
+      _openedSplitSlice = null;
+      return;
+    }
+    final mhz = (txFreqKHz / 1000).toStringAsFixed(6);
+    if (to != null) {
+      _radio._sendCommand('slice tune $to $mhz');
+      return;
+    }
+    if (_openingSplit) return;
+    _openSplitSlice(mhz);
+  }
+
+  /// The split slice's mode: one for both sides, as SmartSDR keeps them.
+  @override
+  void setSplitMode(String mode) {
+    final to = _radio._splitSliceOf(this);
+    final flexMode = flexModesByAppMode[mode.toUpperCase()] ?? mode.toUpperCase();
+    if (to != null) _radio._sendCommand('slice set $to mode=$flexMode');
+  }
+
+  void _openSplitSlice(String mhz) {
+    final status = _radio._slices[slice];
+    final pan = status?.pan;
+    final mode = flexModesByAppMode[status?.mode?.toUpperCase()] ?? status?.mode;
+    _openingSplit = true;
+    _radio._sendCommand(
+      ['slice create', if (pan != null) 'pan=$pan', 'freq=$mhz', if (mode != null) 'mode=$mode'].join(' '),
+      onReply: (code, body) {
+        _openingSplit = false;
+        final index = int.tryParse(body.trim());
+        if (code != 0 || index == null) {
+          _sink.reportDiagnostic('Flex refused a split slice: 0x${code.toRadixString(16).toUpperCase()}');
+          // Says simplex, which puts the app's VFO back as the radio is.
+          _reportedSplit = null;
+          _sink.report(const VfoReading(split: false));
+          return;
+        }
+        // Split turned off while the slice was opening: given the flag anyway, the radio would go
+        // split against the operator's last word.
+        final wanted = _splitWantedKHz;
+        if (wanted == null) {
+          _radio._sendCommand('slice remove $index');
+          return;
+        }
+        _openedSplitSlice = index;
+        final wantedMhz = (wanted / 1000).toStringAsFixed(6);
+        if (wantedMhz != mhz) _radio._sendCommand('slice tune $index $wantedMhz');
+        _radio._sendCommand('slice set $index tx=1');
+      },
+    );
   }
 
   /// Moves the radio's transmit flag to this slice from another of the app's

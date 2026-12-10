@@ -104,7 +104,11 @@ class StatusBarPermaData extends StatusBarPerma {
   /// the operator did not ask for.
   final VoidCallback? onTap;
 
-  const StatusBarPermaData({required this.key, required this.icon, required this.text, this.badge, this.muted = false, this.onTap});
+  /// Controls the menu shows under this status's line, live while it is open — the audio mix's
+  /// sliders: a status the operator adjusts from the bar, not only reads.
+  final WidgetBuilder? panel;
+
+  const StatusBarPermaData({required this.key, required this.icon, required this.text, this.badge, this.muted = false, this.onTap, this.panel});
 }
 
 /// A permanent status that follows [changes]: the footer resolves it under a
@@ -716,6 +720,9 @@ List<MapEntry<String?, int>> _groupByIcon(List<StatusBarItemData> items) {
 /// band's height, what places the menu clear of it.
 const double _permaIconSize = 16;
 
+/// The widest a status's panel of controls is in the menu.
+const double _permaPanelWidth = 440;
+
 /// The permanent statuses' icons at the trailing end of the collapsed bar,
 /// and the menu they open.
 ///
@@ -747,6 +754,37 @@ class _PermaIconsState extends State<_PermaIcons> {
   /// same piece of chrome held up off the band rather than as a surface
   /// borrowed from the page behind it.
   Color _menuFill(BuildContext context) => HaloTokens.of(context)['statusBar.menu.background'];
+
+  /// A status's [StatusBarPermaData.panel], in the menu's colours: written for the page, its
+  /// controls would otherwise take the page's ink on the bar's fill. A slider is drawn inverted,
+  /// the bar's ink for what is set and its knob, the bar's own fill for the rest.
+  Widget _permaPanel(BuildContext context, WidgetBuilder panel) {
+    final theme = Theme.of(context);
+    final rest = HaloTokens.of(context)['statusBar.background'];
+    // A width of its own: a menu sizes itself to its entries, and sliders have none to give.
+    return SizedBox(
+      width: math.min(_permaPanelWidth, MediaQuery.sizeOf(context).width - 2 * Space.lg),
+      child: Theme(
+        data: theme.copyWith(
+          iconTheme: theme.iconTheme.copyWith(color: widget.color),
+          sliderTheme: theme.sliderTheme.copyWith(
+            activeTrackColor: widget.color,
+            thumbColor: widget.color,
+            inactiveTrackColor: rest,
+            overlayColor: widget.color.withValues(alpha: .12),
+          ),
+          textTheme: theme.textTheme.apply(bodyColor: widget.color, displayColor: widget.color),
+        ),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: widget.color),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: Space.sm),
+            child: Builder(builder: panel),
+          ),
+        ),
+      ),
+    );
+  }
 
   /// A muted status's glyph and badge, held back from the bar's own colour
   /// without being lost against it.
@@ -846,14 +884,21 @@ class _PermaIconsState extends State<_PermaIcons> {
                       _resolved(
                         context,
                         perma,
-                        (context, status) => MenuItemButton(
-                          leadingIcon: Icon(status.icon, size: 18, color: _permaColor(status)),
-                          style: MenuItemButton.styleFrom(foregroundColor: widget.color),
-                          // Straight through, null included: a status that only reports
-                          // renders as a disabled entry, which is honest. A `?? () {}` would
-                          // make an entry whose action went missing look live and do nothing.
-                          onPressed: status.onTap,
-                          child: Text(status.text),
+                        (context, status) => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            MenuItemButton(
+                              leadingIcon: Icon(status.icon, size: 18, color: _permaColor(status)),
+                              style: MenuItemButton.styleFrom(foregroundColor: widget.color),
+                              // Straight through, null included: a status that only reports
+                              // renders as a disabled entry, which is honest. A `?? () {}` would
+                              // make an entry whose action went missing look live and do nothing.
+                              onPressed: status.onTap,
+                              child: Text(status.text),
+                            ),
+                            if (status.panel case final panel?) _permaPanel(context, panel),
+                          ],
                         ),
                       ),
                   ],

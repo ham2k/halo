@@ -100,6 +100,8 @@ mixin _VfoSnap {
     // where they meant to be, so it takes the same path a typed frequency
     // does — RadioService notifies, [_onVfoChanged] tunes the radio. Tagging
     // it `radio` would leave the app showing a frequency the rig is not on.
-    _radio?.setVfo('vfoA', freq: target);
+    // The radio's own dial, settled: stated with the split it has, so it is not taken for a
+    // transmit frequency asked for (RadioService.setVfo).
+    _radio?.setVfo('vfoA', freq: target, txFreq: _radio.vfoA.txFreq);
   }
 }

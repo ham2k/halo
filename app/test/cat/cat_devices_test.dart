@@ -20,6 +20,7 @@ import 'package:ham2k_logger/services/audio/radio_audio.dart' show receiveAudioD
 import 'package:ham2k_logger/services/audio/radio_audio_settings.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/computer_voice_keyer.dart' show voiceOutputConfigKey;
+import 'package:ham2k_logger/services/cat/driver.dart' show splitMixKey;
 import 'package:ham2k_logger/services/cat/drivers/flexradio_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
@@ -627,6 +628,20 @@ void main() {
     await cat.setMixLevel('flex-a', 0.7, store: true);
     expect((settings.stationVolume, settings.radioLevel('flex-a')), (0.4, 0.7));
     expect((cat.mixVolume, cat.mixLevel('flex-a')), (0.4, 0.7));
+  });
+
+  // While split, the station listens on one side: the side it transmits on starts muted, so going
+  // split never doubles what the operator hears. Once they unmute it, that is how they want it,
+  // and the next split keeps it; muting it again is the default, and stores nothing.
+  test("a split's transmit side is muted in the mix until the operator unmutes it, and stays as they leave it", () async {
+    final cat = await load({'version': 4, 'nodes': <String, dynamic>{}});
+    expect(cat.mixMuted(splitMixKey('flex-a')), isTrue);
+    expect(cat.mixMuted('flex-a'), isFalse, reason: 'the radio itself is heard');
+    await cat.setMixMuted(splitMixKey('flex-a'), false);
+    expect(settings.radioMuted(splitMixKey('flex-a')), isFalse);
+    await cat.setMixMuted(splitMixKey('flex-a'), true);
+    expect(settings.radioMuted(splitMixKey('flex-a')), isTrue);
+    expect(settings.radioMuted('flex-a'), isFalse);
   });
 
   test('a remote K4 added is both its receivers, and the Main keeps the VFO', () async {

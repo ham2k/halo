@@ -546,6 +546,7 @@ class RadioHookup {
     this.enabledBands,
     this.enabledModes,
     this.trackingPower = false,
+    this.splitRunning,
   });
 
   /// Holds the radio's VFO state (`vfoA`) — device-global, shared by every
@@ -641,6 +642,11 @@ class RadioHookup {
   /// be visible and editable whether or not the Power control is in the row.
   final bool trackingPower;
 
+  /// Whether the operator runs split (Radio Controls' Running mode): a frequency asked for while
+  /// split moves the dial and leaves the transmit side, where otherwise it moves the transmit side
+  /// (docs/design/logging-fields.md § Split). Null reads false.
+  final bool Function()? splitRunning;
+
   /// The rig with some of it replaced — what a caller holding one of these
   /// writes to vary a field instead of restating the rest. A null argument
   /// keeps what is here, so nothing can be cleared through it. Offered for
@@ -663,6 +669,7 @@ class RadioHookup {
     List<String>? enabledBands,
     List<String>? enabledModes,
     bool? trackingPower,
+    bool Function()? splitRunning,
   }) => RadioHookup(
     radioService: radioService ?? this.radioService,
     radioUpdates: radioUpdates ?? this.radioUpdates,
@@ -678,6 +685,27 @@ class RadioHookup {
     enabledBands: enabledBands ?? this.enabledBands,
     enabledModes: enabledModes ?? this.enabledModes,
     trackingPower: trackingPower ?? this.trackingPower,
+    splitRunning: splitRunning ?? this.splitRunning,
+  );
+
+  /// The same rig with [store] as its VFO: a split entry's transmit control reads
+  /// and writes the transmit side through one (logging_controls_split.dart).
+  RadioHookup withStore(VfoStore store) => RadioHookup(
+    radioService: store,
+    radioUpdates: radioUpdates,
+    hasConfiguredRadio: hasConfiguredRadio,
+    radioConnected: radioConnected,
+    radioTransmitting: radioTransmitting,
+    readStatus: readStatus,
+    onOpenStationConfig: onOpenStationConfig,
+    onConnectRadio: onConnectRadio,
+    radioName: radioName,
+    ourItuRegion: ourItuRegion,
+    ourCountryCode: ourCountryCode,
+    enabledBands: enabledBands,
+    enabledModes: enabledModes,
+    trackingPower: trackingPower,
+    splitRunning: splitRunning,
   );
 }
 

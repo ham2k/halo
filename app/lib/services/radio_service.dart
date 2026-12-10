@@ -52,6 +52,12 @@ class _Tune {
   int atMillis;
   double? freq;
   String? mode;
+
+  /// Whether the tune stated where to transmit: [txFreq], or simplex when that is null.
+  bool txNoted = false;
+  double? txFreq;
+
+  bool get isEmpty => freq == null && mode == null && !txNoted;
 }
 
 /// Who moved the VFO.
@@ -73,6 +79,11 @@ class RadioService extends ChangeNotifier implements VfoStore {
 
   final Map<String, Vfo> _vfos = {};
   final Map<String, Vfo> _real = {};
+
+  /// Where a tune goes while split: false, Normal, to where it transmits — the dial stays where
+  /// the operator listens, as when hunting a pileup's caller; true, Running, to where it listens,
+  /// the transmitter left alone. Read at each write (the operator's `splitRunning` setting).
+  bool Function() splitRunning = () => false;
   final Map<String, _Tune> _tunes = {};
 
   /// Where a held report waits out its tune's hold: only a radio contradicting the tune starts
@@ -143,6 +154,14 @@ class RadioService extends ChangeNotifier implements VfoStore {
   /// Only meaningful inside a notification, like [lastVfoOrigin].
   String get lastVfoKey => _lastKey;
 
+  /// Where a relative tune of [key] (a step key, a knob) steps from: the transmit frequency while
+  /// [setVfo] takes a frequency as one, the dial otherwise. Stepped from the dial while split, a
+  /// step would put the transmitter on the receive frequency.
+  double? tuningFreq(String key) {
+    final current = vfo(key);
+    return current.txFreq != null && !splitRunning() ? current.txFreq : current.freq;
+  }
+
   /// Updates one VFO (`'vfoA'`..`'vfoD'`, which persist, or a radio's node id). Matches
   /// the `setVfo` command action's convention: passing `freq` replaces the
   /// band with the one derived from it; passing `band` without `freq`
@@ -157,6 +176,8 @@ class RadioService extends ChangeNotifier implements VfoStore {
   ///
   /// A `radio` write is a report: it becomes [realVfo], and reaches [vfo]
   /// only where it does not contradict a tune still in its hold.
+  /// [simplexOnly] is a report from a radio with no split: it transmits where it listens, so the
+  /// report ends a split at once, with no hold to wait out.
   @override
   void setVfo(
     String key, {
@@ -164,21 +185,58 @@ class RadioService extends ChangeNotifier implements VfoStore {
     String? band,
     String? mode,
     num? power,
+    double? txFreq,
     bool clearFreq = false,
     bool clearPower = false,
+    bool clearTxFreq = false,
     VfoOrigin origin = VfoOrigin.user,
+    bool? listensOnB,
+    bool simplexOnly = false,
   }) {
+    if (simplexOnly) (txFreq, clearTxFreq) = (null, true);
     final now = realNowMillis();
-    if (origin == VfoOrigin.radio) {
-      if (freq != null || mode != null || power != null || clearPower) {
-        _real[key] = _applied(_real[key] ?? const Vfo(), freq: freq, mode: mode, power: power, clearPower: clearPower);
+    // While split, a frequency the operator, a command or a spot asks for is where to transmit
+    // (docs/design/cat.md § Split, and a second receiver): the dial stays where they listen — unless
+    // the operator runs split ([splitRunning]), where it is the dial that moves. Within
+    // the band only; asked for on another, the dial goes there and the split ends with it. A write
+    // that states the split itself — the receive side's own field, a swap — is taken as stated.
+    if (origin != VfoOrigin.radio && freq != null && txFreq == null && !clearTxFreq && !splitRunning()) {
+      if (_vfos[key]?.txFreq case final tx? when bandForFrequency(freq) == bandForFrequency(tx)) {
+        txFreq = freq;
+        freq = null;
       }
-      final held = _weigh(key, freq, mode, now);
+    }
+    if (origin == VfoOrigin.radio) {
+      if (freq != null || mode != null || power != null || clearPower || txFreq != null || clearTxFreq || listensOnB != null) {
+        _real[key] = _applied(
+          _real[key] ?? const Vfo(),
+          freq: freq,
+          mode: mode,
+          power: power,
+          txFreq: txFreq,
+          clearPower: clearPower,
+          clearTxFreq: clearTxFreq,
+          listensOnB: listensOnB,
+        );
+      }
+      final held = _weigh(key, freq, mode, now, txFreq: txFreq, clearsTxFreq: clearTxFreq);
       if (held.freq) freq = null;
       if (held.mode) mode = null;
+      if (held.tx && !simplexOnly) (txFreq, clearTxFreq) = (null, false);
     }
     final current = _vfos[key] ?? const Vfo();
-    final updated = _applied(current, freq: freq, band: band, mode: mode, power: power, clearFreq: clearFreq, clearPower: clearPower);
+    final updated = _applied(
+      current,
+      freq: freq,
+      band: band,
+      mode: mode,
+      power: power,
+      txFreq: txFreq,
+      clearFreq: clearFreq,
+      clearPower: clearPower,
+      clearTxFreq: clearTxFreq,
+      listensOnB: listensOnB,
+    );
     // Only what the write changes is held, a mode the frequency carried across a sideband edge
     // included: restating what is already shown sends the radio nothing, so there is nothing to
     // wait for, and noting it would cancel a release a hold already has waiting.
@@ -189,6 +247,7 @@ class RadioService extends ChangeNotifier implements VfoStore {
         freq: updated.freq != current.freq ? updated.freq : null,
         mode: updated.mode != current.mode ? updated.mode : null,
         clearsFreq: updated.freq == null && current.freq != null,
+        tx: updated.txFreq != current.txFreq ? (freq: updated.txFreq) : null,
       );
     }
     // A radio restating what it already reported is not a change. Without
@@ -207,11 +266,15 @@ class RadioService extends ChangeNotifier implements VfoStore {
   /// one it contradicts within the hold is kept from [vfo] — the radio answering a poll sent ahead
   /// of the tune, or announcing a step the operator has already dragged past. Past the hold the
   /// report stands: a radio that refused or rounded the tune is where it says.
-  ({bool freq, bool mode}) _weigh(String key, double? freq, String? mode, int now) {
-    const none = (freq: false, mode: false);
+  ///
+  /// The transmit side is weighed the same way: a split the radio has not reported yet, or its
+  /// end, outranks a report saying otherwise — a poll answered from before the split went out.
+  ({bool freq, bool mode, bool tx}) _weigh(String key, double? freq, String? mode, int now, {double? txFreq, bool clearsTxFreq = false}) {
+    const none = (freq: false, mode: false, tx: false);
     if (freq != null) _timeLate(key, freq, now);
     final tune = _tunes[key];
-    if (tune == null || (freq == null && mode == null)) return none;
+    final saysTx = txFreq != null || clearsTxFreq;
+    if (tune == null || (freq == null && mode == null && !saysTx)) return none;
     final hold = holdMillis(key);
     if (now - tune.atMillis >= hold) {
       _endTune(key, timing: true);
@@ -223,19 +286,24 @@ class RadioService extends ChangeNotifier implements VfoStore {
       tune.freq = null;
     }
     if (mode != null && mode == tune.mode) tune.mode = null;
-    if (tune.freq == null && tune.mode == null) {
+    if (tune.txNoted && saysTx) {
+      final asked = tune.txFreq;
+      if (asked == null ? txFreq == null : txFreq != null && (txFreq - asked).abs() < _sameFreqKHz) tune.txNoted = false;
+    }
+    if (tune.isEmpty) {
       _endTune(key);
       return none;
     }
-    final held = (freq: freq != null && tune.freq != null, mode: mode != null && tune.mode != null);
-    if (held.freq || held.mode) _holds[key] ??= Timer(Duration(milliseconds: tune.atMillis + hold - now), () => _release(key));
+    final held = (freq: freq != null && tune.freq != null, mode: mode != null && tune.mode != null, tx: saysTx && tune.txNoted);
+    if (held.freq || held.mode || held.tx) _holds[key] ??= Timer(Duration(milliseconds: tune.atMillis + hold - now), () => _release(key));
     return held;
   }
 
   /// The operator asked [key] for [freq] and/or [mode]: held against the radio from [now]. A band
   /// pick names no frequency to hold, and drops the one a tune before it named.
-  void _noteTune(String key, int now, {double? freq, String? mode, required bool clearsFreq}) {
-    if (freq == null && mode == null && !clearsFreq) return;
+  /// [tx] is the transmit side the write moved: where it now transmits, null for simplex.
+  void _noteTune(String key, int now, {double? freq, String? mode, required bool clearsFreq, ({double? freq})? tx}) {
+    if (freq == null && mode == null && !clearsFreq && tx == null) return;
     _late.remove(key);
     final tune = _tunes[key] ??= _Tune(now);
     tune.atMillis = now;
@@ -247,7 +315,11 @@ class RadioService extends ChangeNotifier implements VfoStore {
       tune.freq = null;
     }
     if (mode != null) tune.mode = mode;
-    if (tune.freq == null && tune.mode == null) _tunes.remove(key);
+    if (tx != null) {
+      tune.txNoted = true;
+      tune.txFreq = tx.freq;
+    }
+    if (tune.isEmpty) _tunes.remove(key);
   }
 
   /// The hold of [key]'s tune ran out with the radio still reporting something else: its report
@@ -257,7 +329,14 @@ class RadioService extends ChangeNotifier implements VfoStore {
     final tune = _tunes.remove(key), real = _real[key];
     if (tune == null || real == null) return;
     if (tune.freq != null) _late[key] = tune;
-    setVfo(key, freq: tune.freq == null ? null : real.freq, mode: tune.mode == null ? null : real.mode, origin: VfoOrigin.radio);
+    setVfo(
+      key,
+      freq: tune.freq == null ? null : real.freq,
+      mode: tune.mode == null ? null : real.mode,
+      txFreq: tune.txNoted ? real.txFreq : null,
+      clearTxFreq: tune.txNoted && real.txFreq == null,
+      origin: VfoOrigin.radio,
+    );
   }
 
   /// [timing] keeps an unconfirmed frequency timed past the hold ([_late]).
@@ -286,7 +365,18 @@ class RadioService extends ChangeNotifier implements VfoStore {
     _answerMillis[key] = was == null ? answerMillis.toDouble() : 0.75 * was + 0.25 * answerMillis;
   }
 
-  static Vfo _applied(Vfo current, {double? freq, String? band, String? mode, num? power, bool clearFreq = false, bool clearPower = false}) {
+  static Vfo _applied(
+    Vfo current, {
+    double? freq,
+    String? band,
+    String? mode,
+    num? power,
+    double? txFreq,
+    bool clearFreq = false,
+    bool clearPower = false,
+    bool clearTxFreq = false,
+    bool? listensOnB,
+  }) {
     // Independent of the freq/band/mode arithmetic below, like `mode`: a
     // power change says nothing about where the radio is tuned.
     final newPower = clearPower ? null : (power ?? current.power);
@@ -332,7 +422,19 @@ class RadioService extends ChangeNotifier implements VfoStore {
       // not rewrite the mode at all.
       newMode = current.mode;
     }
-    return Vfo(freq: newFreq, band: newBand, mode: newMode, power: newPower);
+    // A split is kept across the dial moving within the band, as a radio keeps its other VFO where
+    // it was; moved to another band, the transmitter would be left on the band the operator left.
+    final double? newTxFreq;
+    if (clearTxFreq) {
+      newTxFreq = null;
+    } else if (txFreq != null) {
+      newTxFreq = txFreq;
+    } else if (current.txFreq != null && newBand != current.band) {
+      newTxFreq = null;
+    } else {
+      newTxFreq = current.txFreq;
+    }
+    return Vfo(freq: newFreq, band: newBand, mode: newMode, power: newPower, txFreq: newTxFreq, listensOnB: listensOnB ?? current.listensOnB);
   }
 
   void _scheduleWrite() {
@@ -419,9 +521,29 @@ class RadioVfoView implements VfoStore {
   Vfo get vfoA => _radio.vfo(vfoKey);
 
   @override
-  void setVfo(String key, {double? freq, String? band, String? mode, num? power, bool clearFreq = false, bool clearPower = false}) {
+  void setVfo(
+    String key, {
+    double? freq,
+    String? band,
+    String? mode,
+    num? power,
+    double? txFreq,
+    bool clearFreq = false,
+    bool clearPower = false,
+    bool clearTxFreq = false,
+  }) {
     assert(key == 'vfoA', 'a view stands in for vfoA alone');
-    _radio.setVfo(vfoKey, freq: freq, band: band, mode: mode, power: power, clearFreq: clearFreq, clearPower: clearPower);
+    _radio.setVfo(
+      vfoKey,
+      freq: freq,
+      band: band,
+      mode: mode,
+      power: power,
+      txFreq: txFreq,
+      clearFreq: clearFreq,
+      clearPower: clearPower,
+      clearTxFreq: clearTxFreq,
+    );
   }
 }
 

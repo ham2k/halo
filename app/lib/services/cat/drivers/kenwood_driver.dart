@@ -60,6 +60,7 @@ part 'kenwood_info_pacing.dart';
 part 'kenwood_k3.dart';
 part 'kenwood_lab599.dart';
 part 'kenwood_meters.dart';
+part 'kenwood_split.dart';
 
 /// `IF;` out, and the ~38-byte status packet back — much the largest TX
 /// watch of any driver here, because Kenwood is the only line with no
@@ -82,9 +83,10 @@ const kenwoodPassbandReadEvery = 5;
 const kenwoodAntennaReadEvery = 5;
 
 class KenwoodSession
-    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering
+    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering, _KenwoodSplit
     implements
         ReadBackSession,
+        SplitSession,
         CwKeyerSession,
         CwSidetoneSession,
         VoiceKeyerSession,
@@ -96,6 +98,7 @@ class KenwoodSession
         ReceiveLevelSession {
   @override
   final EquipmentSink _sink;
+  @override
   final bool isK4;
   @override
   final bool remote;
@@ -201,16 +204,6 @@ class KenwoodSession
   /// the connection; a radio does not change its own `IF` layout mid-session.
   bool _settled = false;
 
-  /// Where the last `IF` packet said the radio is operating, which decides
-  /// whose frequency an `FA` or `FB` answer is. The poll asks `FA;` on every
-  /// radio, and on one operating on VFO B (a QMX switched to it, say) that
-  /// answer is the VFO the operator is not on: reported, the frequency
-  /// alternates between the two on every poll, and each alternation is a QSY
-  /// that wipes the entry being typed. Null until an `IF` has said, or on a
-  /// layout not known well enough to read it — `FA` is believed then, as it
-  /// always was.
-  KenwoodVfo? _vfo;
-
   /// Whether [startUpdates] has run. [teardown] goes through [stopUpdates],
   /// which would otherwise write to a connection this session never
   /// configured — a superseded handshake, or an immediate disconnect.
@@ -292,6 +285,7 @@ class KenwoodSession
   final Map<String, dynamic> _config;
 
   /// See [KenwoodDriver.k3Key].
+  @override
   final bool k3;
 
   @override
@@ -358,6 +352,7 @@ class KenwoodSession
   /// the pair reliably occurs — otherwise the single `IF` from startUpdates
   /// is the only one that ever arrives on a radio with AI switched off.
   void _requestState() {
+    _requestOtherVfo();
     if (isK4) {
       _send('IF;PCX;');
       _requestPassband();
@@ -636,6 +631,7 @@ class KenwoodSession
   }
 
   /// Reports upward, and tells the poller whether the radio is moving.
+  @override
   void _report(VfoReading reading) {
     if (isK4 && reading.freqKHz != null) _k4Band = k4BandNumber(reading.freqKHz!);
     final merged = VfoReading(freqKHz: reading.freqKHz ?? _lastReported?.freqKHz, mode: reading.mode ?? _lastReported?.mode);
@@ -682,12 +678,15 @@ class KenwoodSession
     switch (command.command) {
       case 'FA' || 'FB':
         final vfo = command.command == 'FA' ? KenwoodVfo.a : KenwoodVfo.b;
-        // `FB` only once an `IF` has said B is the one in use; `FA` unless one
-        // has said it is not. See [_vfo].
-        if ((_vfo ?? KenwoodVfo.a) != vfo) return;
         final freqHz = parseKenwoodFrequencyParams(command.params);
-        // The radio reports exact Hz; everything above here speaks kHz.
-        if (freqHz != null) _report(VfoReading(freqKHz: freqHz / 1000));
+        // `FB` only once an `IF` has said B is the one in use; `FA` unless one
+        // has said it is not. See [_vfo]. The other one is where a split transmits.
+        if ((_vfo ?? KenwoodVfo.a) != vfo) {
+          if (freqHz != null) _otherVfoAnswered(freqHz / 1000);
+        } else if (freqHz != null) {
+          // The radio reports exact Hz; everything above here speaks kHz.
+          _report(VfoReading(freqKHz: freqHz / 1000));
+        }
 
       case 'MD':
         if (isK4) {
@@ -925,7 +924,7 @@ class KenwoodSession
         _k4InfoRejected = true;
         return;
       }
-      _report(VfoReading(freqKHz: info.freqHz / 1000, mode: info.mode));
+      _report(_withInfoSplit(VfoReading(freqKHz: info.freqHz / 1000, mode: info.mode), info.split));
       if (_noteTransmitting(info.transmitting)) _sink.reportTransmitting(info.transmitting);
       return;
     }
@@ -939,8 +938,10 @@ class KenwoodSession
         ? _k3InfoDataMode(params, learned)
         : _withData(parseKenwoodInfoModeAt(params, learned, dialect: modeDialect));
 
-    if (freqHz != null || mode != null) {
-      _report(VfoReading(freqKHz: freqHz == null ? null : freqHz / 1000, mode: mode));
+    if (learned != null) _vfo = parseKenwoodInfoVfoAfterMode(params, learned);
+    final split = learned == null ? null : parseKenwoodInfoSplitAfterMode(params, learned);
+    if (freqHz != null || mode != null || split != null) {
+      _report(_withInfoSplit(VfoReading(freqKHz: freqHz == null ? null : freqHz / 1000, mode: mode), split));
     }
 
     // The transmit flag rides in the same packet, one character ahead of the
@@ -949,7 +950,6 @@ class KenwoodSession
     // offset is known, because that is what locates it: an unlearned layout
     // reports nothing rather than a character read from the wrong place.
     if (learned != null) {
-      _vfo = parseKenwoodInfoVfoAfterMode(params, learned);
       final transmitting = parseKenwoodInfoTransmittingBeforeMode(params, learned);
       _meterTransmitSays(transmitting: transmitting);
       if (transmitting != null && _noteTransmitting(transmitting)) {

@@ -6,6 +6,7 @@
 // output devices in it, each opened once and shared by every radio heard on
 // it.
 
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:halo_audio/halo_audio.dart';
 import 'package:halo_core/halo_core.dart' show realNowMillis;
@@ -83,6 +84,7 @@ class RadioAudio {
     ({String? id, String? name})? Function()? output,
     double Function()? volume,
     double Function(String radio)? level,
+    double Function(String radio)? balance,
     So2rEar? Function(String radio)? ear,
     this._onOutputGone,
   }) : _newEngine = engine ?? AudioEngine.new,
@@ -99,6 +101,7 @@ class RadioAudio {
        _output = output ?? _systemDefault,
        _volume = volume ?? _unity,
        _level = level ?? _unityFor,
+       _balance = balance ?? _centred,
        _ear = ear ?? _noEar;
 
   final AudioEngine Function() _newEngine;
@@ -127,6 +130,10 @@ class RadioAudio {
   final double Function() _volume;
   final double Function(String radio) _level;
 
+  /// Where each radio sits between the ears, -1 (left) to 1 (right), 0 centred: the far ear
+  /// turned down, the near one kept, applied over [_ear]'s.
+  final double Function(String radio) _balance;
+
   /// Which ears each radio is heard in, as SO2R's switcher puts it when this
   /// computer is the switcher (`so2rSwitchComputer`): null for both, at its
   /// level, as with no switcher. Read with the gains ([applyGains]).
@@ -139,6 +146,7 @@ class RadioAudio {
   static ({String? id, String? name})? _systemDefault() => null;
   static double _unity() => 1;
   static double _unityFor(String radio) => 1;
+  static double _centred(String radio) => 0;
   static So2rEar? _noEar(String radio) => null;
   AudioEngine? _engine;
 
@@ -257,10 +265,12 @@ class RadioAudio {
 
   (double, double) _gainsFor(String radio) {
     final gain = _level(radio) * _volume();
+    final balance = _balance(radio).clamp(-1.0, 1.0);
+    final (left, right) = (gain * math.min(1.0, 1 - balance), gain * math.min(1.0, 1 + balance));
     return switch (_ear(radio)) {
-      null || So2rEar.both => (gain, gain),
-      So2rEar.left => (gain, 0.0),
-      So2rEar.right => (0.0, gain),
+      null || So2rEar.both => (left, right),
+      So2rEar.left => (left, 0.0),
+      So2rEar.right => (0.0, right),
       So2rEar.muted => (0.0, 0.0),
     };
   }

@@ -26,6 +26,8 @@ extension _ControlStrip on _LoggingControlsState {
       // into, and on touch platforms the dropdowns refuse focus outright.
       case 'radio':
         return _radio.freqFocus;
+      case 'radioM':
+        return _radioM.freqFocus;
       case 'radioB':
         return widget.so2r?.link.radioB?.freqFocus;
       case 'power':
@@ -59,6 +61,8 @@ extension _ControlStrip on _LoggingControlsState {
         return [(_time.timeFocus, _time.timeController), (_time.dateFocus, _time.dateController)];
       case 'radio':
         return [(_radio.bandFocus, _radio.bandController), (_radio.freqFocus, _radio.freqController), (_radio.modeFocus, _radio.modeController)];
+      case 'radioM':
+        return [(_radioM.bandFocus, _radioM.bandController), (_radioM.freqFocus, _radioM.freqController), (_radioM.modeFocus, _radioM.modeController)];
       case 'radioB':
         final radioB = widget.so2r?.link.radioB;
         return radioB == null
@@ -154,17 +158,17 @@ extension _ControlStrip on _LoggingControlsState {
         case 'time':
           specs.add(timeControlSpec(_time, theme));
         case 'radio':
-          specs.add(
-            radioControlSpec(
-              _radio,
-              theme,
-              selected: _selectedControlKey == 'radio',
-              freqInputFormatters: [_virtualSpace],
-              freqKeyboardType: _decimalKeyboardType,
-              onFreqSubmitted: () => _ladder.closeExpandedControl('radio'),
-              onPicked: _callFocus.requestFocus,
-            ),
-          );
+          SecondaryControlSpec radioSpec(RadioControlModel model, String key) => radioControlSpec(
+            model,
+            theme,
+            selected: _selectedControlKey == key,
+            freqInputFormatters: [_virtualSpace],
+            freqKeyboardType: _decimalKeyboardType,
+            onFreqSubmitted: () => _ladder.closeExpandedControl(key),
+            onPicked: _callFocus.requestFocus,
+          ).copyWith(key: key);
+          _radio.splitShownApart = _splitShownApart;
+          specs.addAll(_splitShownApart ? _splitRadioSpecs(radioSpec) : [radioSpec(_radio, 'radio')]);
           if (so2r?.link.radioB case final radioB?) {
             specs.last = so2rRadioSpec('A', specs.last);
             specs.add(

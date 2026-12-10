@@ -53,6 +53,14 @@ class RadioHostCalls {
   /// answered as for [radio].
   PanelEquipmentService? equipment;
 
+  /// The first extension API whose `readRadio` answers `opStyle: 'split'`; an
+  /// extension built for an older one, which knows `run` and `normal` alone,
+  /// is answered `normal`, the side of the pileup a split contact is on.
+  static const splitStyleApi = 34;
+
+  /// Each loaded extension's API level, by key ([allow]).
+  Map<String, int> _apis = const {};
+
   CapabilityGrant _read = const CapabilityGrant();
   CapabilityGrant _write = const CapabilityGrant();
   CapabilityGrant _rawGrant = const CapabilityGrant();
@@ -66,6 +74,7 @@ class RadioHostCalls {
     _read = CapabilityGrant.among(loaded, (info) => write(info) || info.requiresRadioRead);
     _write = CapabilityGrant.among(loaded, write);
     _rawGrant = CapabilityGrant.among(loaded, raw);
+    _apis = {for (final info in loaded) info.key: ?info.runtimeApi};
   }
 
   /// Whether [extensionKey] may read the radio — and so be shown its
@@ -95,13 +104,16 @@ class RadioHostCalls {
       'stopRotator' => equipment?.stopRotator(params) ?? unavailable,
       'setEquipmentConnection' => equipment?.setConnection(params) ?? unavailable,
       'setAmplifier' => equipment?.setAmplifier(params) ?? unavailable,
-      'readRadio' => radio?.readFor(
-        params['id'] as String?,
-        // Anything but an SDR's id names no scope the app draws, and is answered with none.
-        scope: switch (params['scope']) {
-          null => null,
-          final scope => '$scope',
-        },
+      'readRadio' => _forApi(
+        extensionKey,
+        radio?.readFor(
+          params['id'] as String?,
+          // Anything but an SDR's id names no scope the app draws, and is answered with none.
+          scope: switch (params['scope']) {
+            null => null,
+            final scope => '$scope',
+          },
+        ),
       ),
       'setRadioConnection' => radio?.setConnection(params) ?? unavailable,
       'setRadioSpectrum' => radio?.setSpectrum(params) ?? unavailable,
@@ -112,5 +124,11 @@ class RadioHostCalls {
       _raw => await radio?.sendRaw(params) ?? unavailable,
       _ => await radio?.set(params) ?? unavailable,
     };
+  }
+
+  /// [answer] as [extensionKey]'s API level knows it ([splitStyleApi]).
+  Map<String, dynamic>? _forApi(String? extensionKey, Map<String, dynamic>? answer) {
+    if (answer == null || answer['opStyle'] != 'split' || (_apis[extensionKey] ?? splitStyleApi) >= splitStyleApi) return answer;
+    return {...answer, 'opStyle': 'normal'};
   }
 }

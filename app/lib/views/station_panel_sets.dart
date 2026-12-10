@@ -298,6 +298,51 @@ extension _SetRows on StationPanel {
     );
   }
 
+  /// [uuid]'s second receiver (docs/design/station-model.md § 5.2): another of this station's
+  /// receivers, heard beside it and never logged from, and what it follows. Not a set's radio:
+  /// a set logs from that one. Only where there is another receiver to offer. [radio] names the
+  /// position as `CatService.designatedFor` does: null for set A's.
+  List<Widget> _secondReceiverRows(BuildContext context, String? uuid, {required String? radio, required EdgeInsets inset}) {
+    if (uuid == null || !services.settings.experimentEnabled('rx2') /* stored key, see experiments.yaml */ ) return const [];
+    final sets = {_cat.localRadio1, _cat.radio2};
+    final receivers = [
+      for (final node in _cat.nodes)
+        if (_cat.typeFor(node)?.category == kCategoryTransceiver && node.uuid != uuid && !sets.contains(node.uuid)) node,
+    ];
+    final picked = _cat.designatedFor(kSlotSecondReceiver, radio: radio);
+    if (receivers.isEmpty && picked == null) return const [];
+    final st = context.t.settings.station;
+    final follows = _cat.designatedFor(kSlotSecondReceiverFollows, radio: radio);
+    return [
+      Padding(
+        padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, Space.md),
+        child: DesignationDropdown(
+          key: ValueKey('rx2:$uuid:$picked'),
+          label: st.secondReceiver,
+          nodes: receivers,
+          selected: picked,
+          displayName: _displayName,
+          noneLabel: st.noneSelected,
+          onChanged: (pick) => unawaited(_cat.setDesignated(kSlotSecondReceiver, pick, radio: radio)),
+        ),
+      ),
+      if (picked != null)
+        Padding(
+          padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, Space.md),
+          child: DesignationDropdown(
+            key: ValueKey('rx2Follows:$uuid:$follows'),
+            label: st.secondReceiverFollows,
+            nodes: const [],
+            extras: [(value: kFollowsRx, label: st.secondReceiverFollowsReceive), (value: kFollowsTx, label: st.secondReceiverFollowsTransmit)],
+            selected: follows == kFollowsNone ? null : follows,
+            displayName: _displayName,
+            noneLabel: st.secondReceiverFollowsNothing,
+            onChanged: (pick) => unawaited(_cat.setDesignated(kSlotSecondReceiverFollows, pick ?? kFollowsNone, radio: radio)),
+          ),
+        ),
+    ];
+  }
+
   /// A keying line: its picker, then the controls that go with it.
   Widget _keyingLine({required Widget picker, required List<Widget> controls}) => Row(
     children: [

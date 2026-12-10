@@ -203,7 +203,7 @@ const rigctldKeyerSpeedMaxConfigKey = 'keyerSpeedMax';
 /// with fixed arguments refused for any of these is refused every time.
 const _retiringLevelErrors = {-1, -4, -11};
 
-class RigctldSession implements ReadBackSession, PttSession, CwKeyerSession, VoiceKeyerSession, RawCommandSession, ReceiveLevelSession {
+class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSession, CwKeyerSession, VoiceKeyerSession, RawCommandSession, ReceiveLevelSession {
   final EquipmentSink _sink;
 
   RigctldSession(this._sink, [this._config = const {}]);
@@ -362,7 +362,19 @@ class RigctldSession implements ReadBackSession, PttSession, CwKeyerSession, Voi
   void _requestFrequencyAndMode() {
     _send('+f$_vfo');
     _send('+m$_vfo');
+    if (_splitRefused) return;
+    _send('+s$_vfo');
+    // The transmit frequency only while split: some backends read it by swapping VFOs, which a
+    // radio in simplex would show the operator as a flicker every poll.
+    if (_lastReported?.split == true) _send('+i$_vfo');
   }
+
+  /// The daemon refused `get_split_vfo`: a backend with no split, never asked again on this
+  /// connection, and never reported, so the app keeps whatever split it has.
+  bool _splitRefused = false;
+
+  @override
+  bool get splitRefused => _splitRefused;
 
   /// One turn of the telemetry cadence. No backlog guard, unlike flrig's:
   /// every extended answer names its question — a label on the value, or for
@@ -399,7 +411,7 @@ class RigctldSession implements ReadBackSession, PttSession, CwKeyerSession, Voi
   /// can fire, and a radio tuned by hand is then read only on
   /// AdaptivePoller's 9-second staleness ceiling. An allow-list, because a
   /// deny-list is starved again by the next line a new question brings.
-  static const _stateLabels = ['Frequency: ', 'Mode: '];
+  static const _stateLabels = ['Frequency: ', 'Mode: ', 'Split: ', 'TX VFO: ', 'TX Frequency: '];
 
   void _handleLine(String line) {
     // The state poll's own answer defers its next round — asking again now
@@ -414,7 +426,11 @@ class RigctldSession implements ReadBackSession, PttSession, CwKeyerSession, Voi
     _pendingCommand = null;
     if (command != null && line.startsWith('RPRT ')) {
       final code = int.tryParse(line.substring('RPRT '.length).trim());
-      if (code != null && code != 0 && !_rawGrace.active) _commandRefused(command, code);
+      if (command == 'get_split_vfo') {
+        if (code != null && _retiringLevelErrors.contains(code) && !_rawGrace.active) _splitRefused = true;
+      } else if (code != null && code != 0 && !_rawGrace.active) {
+        _commandRefused(command, code);
+      }
       return;
     }
     if (pending != null) {
@@ -439,6 +455,11 @@ class RigctldSession implements ReadBackSession, PttSession, CwKeyerSession, Voi
     // which is the plain parser's answer.
     if (_awaitingProbe && line.startsWith('RPRT ')) {
       _learnVfoMode(false, outcome: 'plain (probe refused)');
+      return;
+    }
+
+    if (line.startsWith('get_split_vfo:')) {
+      _pendingCommand = 'get_split_vfo';
       return;
     }
 
@@ -476,6 +497,26 @@ class RigctldSession implements ReadBackSession, PttSession, CwKeyerSession, Voi
       // The daemon reports Hz; everything above here speaks kHz.
       if (hz != null && hz > 0) {
         _report(VfoReading(freqKHz: double.parse((hz / 1000).toStringAsFixed(3))));
+      }
+    } else if (line.startsWith('Split: ')) {
+      final split = int.tryParse(line.substring('Split: '.length).trim());
+      if (split != null) {
+        // Simplex listens where it transmits, which the daemon names on the next line only for split.
+        _report(VfoReading(split: split != 0, listensOnB: split == 0 ? false : null));
+        // Asked now rather than at the next poll, so a split turned on at the radio shows where it went.
+        if (split != 0 && _lastTxFreqKHz == null) _send('+i$_vfo');
+      }
+    } else if (line.startsWith('TX VFO: ')) {
+      // A split transmitting on VFO A (Main) listens on VFO B (Sub): set up reversed at the radio.
+      final vfo = line.substring('TX VFO: '.length).trim();
+      if (_lastReported?.split == true && const ['VFOA', 'VFOB', 'Main', 'Sub'].contains(vfo)) {
+        _report(VfoReading(listensOnB: vfo == 'VFOA' || vfo == 'Main'));
+      }
+    } else if (line.startsWith('TX Frequency: ')) {
+      final hz = double.tryParse(line.substring('TX Frequency: '.length).trim());
+      if (hz != null && hz > 0 && _lastReported?.split == true) {
+        _lastTxFreqKHz = double.parse((hz / 1000).toStringAsFixed(3));
+        _report(VfoReading(split: true, txFreqKHz: _lastTxFreqKHz));
       }
     } else if (line.startsWith('Mode: ')) {
       final token = line.substring('Mode: '.length).trim();
@@ -543,7 +584,14 @@ class RigctldSession implements ReadBackSession, PttSession, CwKeyerSession, Voi
 
   /// Reports upward, and tells the poller whether the radio is moving.
   void _report(VfoReading reading) {
-    final merged = VfoReading(freqKHz: reading.freqKHz ?? _lastReported?.freqKHz, mode: reading.mode ?? _lastReported?.mode);
+    if (reading.split == false) _lastTxFreqKHz = null;
+    final merged = VfoReading(
+      freqKHz: reading.freqKHz ?? _lastReported?.freqKHz,
+      mode: reading.mode ?? _lastReported?.mode,
+      split: reading.split ?? _lastReported?.split,
+      txFreqKHz: (reading.split ?? _lastReported?.split) == true ? (reading.txFreqKHz ?? _lastTxFreqKHz) : null,
+      listensOnB: reading.listensOnB ?? _lastReported?.listensOnB,
+    );
     // The FIRST reading is the answer to the question startUpdates just
     // asked, not the radio moving — see Ft891Session._report.
     final first = _lastReported == null;
@@ -559,6 +607,30 @@ class RigctldSession implements ReadBackSession, PttSession, CwKeyerSession, Voi
 
   @override
   void setFrequency(double freqKHz) => _send('F$_vfo ${(freqKHz * 1000).round()}');
+
+  /// The transmit frequency last read, while split.
+  double? _lastTxFreqKHz;
+
+  /// `set_split_vfo` with the VFO the radio does not listen on as the transmitter — B, or A on a
+  /// radio listening on B — then its frequency: Hamlib's own order, where a backend sets the split
+  /// frequency on whichever VFO the split names. Naming the one it listens on would retune what the
+  /// operator hears, and leave the radio simplex.
+  @override
+  void setSplit(double? txFreqKHz) {
+    if (txFreqKHz == null) {
+      _send('S$_vfo 0 VFOA');
+      return;
+    }
+    _send('S$_vfo 1 ${_lastReported?.listensOnB == true ? 'VFOA' : 'VFOB'}');
+    _send('I$_vfo ${(txFreqKHz * 1000).round()}');
+  }
+
+  /// `set_split_mode`, the passband left as it is, as [setMode] leaves it.
+  @override
+  void setSplitMode(String mode) {
+    final token = hamlibModeForAppMode(mode);
+    if (token != null) _send('X$_vfo $token -1');
+  }
 
   @override
   void setMode(String mode) {

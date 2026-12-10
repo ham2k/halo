@@ -93,6 +93,14 @@ String buildTciSetVfoCommand(int freqHz) => 'VFO:$tciReceiver,$tciChannel,$freqH
 
 String buildTciReadModulationCommand() => 'MODULATION:$tciReceiver;';
 
+/// The receiver's second channel, VFO B: where it transmits while split.
+const tciSplitChannel = 1;
+
+/// Split on the receiver: its transmitter on [tciSplitChannel].
+String buildTciSetSplitCommand(bool on) => 'SPLIT_ENABLE:$tciReceiver,$on;';
+
+String buildTciSetSplitVfoCommand(int freqHz) => 'VFO:$tciReceiver,$tciSplitChannel,$freqHz;';
+
 /// The app's modes, each with the spellings a server may offer for it, in
 /// the order a set prefers them. ExpertSDR3 has one CW and calls FM `NFM`;
 /// Thetis has CWL and CWU, the pairing its `ZZMD` makes (thetis_codec.dart).

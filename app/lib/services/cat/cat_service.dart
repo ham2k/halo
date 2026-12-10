@@ -117,6 +117,7 @@ part 'cat_everyware.dart';
 part 'cat_devices.dart';
 part 'cat_gps.dart';
 part 'cat_flex_follow.dart';
+part 'cat_split.dart';
 
 /// Bump when the stored shape changes in a way a reader has to know about.
 ///
@@ -459,7 +460,7 @@ class CatService extends ChangeNotifier
 
   /// The mix while its sliders move ([CatRadioAudioChoices.setMixVolume]).
   double? _mixVolume;
-  final _mixLevels = <String, double>{};
+  final _mixLevels = <String, double>{}, _mixBalances = <String, double>{};
 
   /// The nodes this launch will not connect on its own, and why an operator
   /// might find a radio they expect to be live sitting disconnected
@@ -1251,6 +1252,7 @@ class CatService extends ChangeNotifier
     final radio = _radio;
     if (radio == null) return;
     if (radio.lastVfoOrigin == VfoOrigin.radio) _sentFollowsRelease(radio, radio.lastVfoKey);
+    _setVfoMoved(radio, radio.lastVfoKey);
     if (radio.lastVfoKey case final key when key != 'vfoA' && key != 'vfoB') return _onNodeVfoChanged(radio, key);
     // Ahead of the echo check below: the radio's own knob moving off the CQ
     // frequency ends a repeat as surely as a frequency typed in the app. But
@@ -1347,13 +1349,7 @@ class CatService extends ChangeNotifier
     final heading = runtime?.bandPick;
     if (runtime != null) _cancelBandPick(runtime);
     if (_pickBand(uuid, vfoKey, vfo, heading: heading)) return;
-    tuneNode(
-      uuid,
-      VfoReading(
-        freqKHz: vfo.freq,
-        mode: resolveSideband(vfo.mode, vfo.freq, band: vfo.band),
-      ),
-    );
+    tuneNode(uuid, _readingOf(vfo, sideband: true));
   }
 
   /// The app's power as this service last saw it — the baseline
@@ -1378,7 +1374,7 @@ class CatService extends ChangeNotifier
     if (session == null) return;
     // Drivers speak the radio's modes, and `lastSent` records them: an FT8
     // VFO goes out as DATA-USB, and the rig's DATA-USB echo then matches it.
-    final wanted = VfoReading(freqKHz: requested.freqKHz, mode: radioModeForAppMode(requested.mode, requested.freqKHz));
+    final wanted = _wantedReading(requested);
     // Nothing the radio doesn't already have. A band pick with no
     // frequency, or a mode restatement, must not re-send a tune command.
     final previous = runtime!.lastSent;
@@ -1427,6 +1423,7 @@ class CatService extends ChangeNotifier
         if (modeChanged) session.setMode(mode);
         if (freqChanged) session.setFrequency(freqKHz);
       }
+      if (session is SplitSession) _sendSplit(session, wanted, previous);
       // Only once both landed. Recording it up front would remember a
       // command that threw as delivered, and every later attempt at the
       // same value would then short-circuit as already-sent — leaving the

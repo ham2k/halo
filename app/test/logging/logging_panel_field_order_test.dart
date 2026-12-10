@@ -130,6 +130,19 @@ void main() {
     await close(tester);
   });
 
+  // Split is the pouncing side of a pileup: read as anything but S&P, going split mid-contact
+  // would turn the fields around under the operator.
+  testWidgets('by style, going split keeps theirs first', (tester) async {
+    final services = await open(tester, 'byStyle');
+    services.cat.setStyle('A', OperatingStyle.normal);
+    await tester.pumpAndSettle();
+    services.radio.setVfo('vfoA', freq: 14195.0, mode: 'USB', txFreq: 14200.0);
+    await tester.pumpAndSettle();
+    expect(services.cat.trackedStyleOf('A'), OperatingStyle.split);
+    expect(rowOrder(tester), theirs);
+    await close(tester);
+  });
+
   testWidgets('always ours first, pouncing changes nothing', (tester) async {
     final services = await open(tester, 'oursFirst');
     services.cat.setStyle('A', OperatingStyle.normal);

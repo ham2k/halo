@@ -222,6 +222,32 @@ abstract class TransceiverSession implements EquipmentSession {
   void setPower(num watts);
 }
 
+/// A transceiver that transmits elsewhere than it listens (split,
+/// docs/design/station-model.md § 5.2). It reports its split in every
+/// [VfoReading] it can ([VfoReading.split]), and is told it here.
+abstract class SplitSession implements TransceiverSession {
+  /// Puts the transmitter on [txFreqKHz], or back on the receive frequency
+  /// when null. Never moves the receive frequency.
+  void setSplit(double? txFreqKHz);
+
+  /// Sets the mode where it transmits while split, which the app keeps the
+  /// same as where it listens: one mode for both. A radio whose split has no
+  /// mode of its own, or whose protocol cannot set it, does nothing.
+  void setSplitMode(String mode);
+}
+
+/// A [SplitSession] whose radio can turn out to have no split after all: a backend that refuses
+/// the split commands. Once [splitRefused], it is taken as a radio with no split ([splitsNow]).
+abstract class SplitRefusingSession implements SplitSession {
+  /// Whether the radio refused split, and the session stopped asking.
+  bool get splitRefused;
+}
+
+/// Whether [session]'s radio reads and sets split. One that does not transmits where it listens:
+/// the app's VFO is never split on its behalf, or a contact would log a transmit frequency the
+/// radio never went to.
+bool splitsNow(EquipmentSession? session) => session is SplitSession && !(session is SplitRefusingSession && session.splitRefused);
+
 /// A transceiver that can be asked where it is now, ahead of its next poll.
 /// After a band pick the app holds the radio's reports from other bands until
 /// it hears the new one (docs/design/cat.md § Picking a band), and a radio
@@ -427,6 +453,34 @@ abstract class ReceiveAudioSink {
   /// opens; a change takes effect at the next connect.
   RadioAudioLink? get receiveAudio;
 }
+
+/// Where a session that hears the side of a split it transmits on as a stream
+/// of its own reaches the engine for it: a FlexRadio's split slice, a K4's sub
+/// receiver on VFO B. A sink of its own, as [ReceiveAudioSink] is.
+abstract class SplitAudioSink {
+  /// Null unless this radio is heard in HaLo, as [ReceiveAudioSink.receiveAudio]
+  /// is. Mixed under [splitMixKey]: a level and a mute of its own.
+  RadioAudioLink? get splitAudio;
+}
+
+/// A session that hears its split's transmit side ([SplitAudioSink]) while the radio is split.
+abstract interface class SplitAudioSession {
+  /// Whether it would now: its radio heard in HaLo, and the means to hear the other side there.
+  bool get carriesSplitSide;
+
+  /// The receiver it hears the split side on, as the radio names it ("Slice D", "Sub"); null
+  /// while there is none.
+  String? get splitSideChannel;
+}
+
+/// The mix's key for [radio]'s split transmit side ([SplitAudioSink]): muted
+/// until the operator unmutes it, and then as they leave it.
+String splitMixKey(String radio) => '$radio$_splitMixSuffix';
+
+/// The radio whose split side [key] is, or null for a radio's own key.
+String? radioOfSplitMixKey(String key) => key.endsWith(_splitMixSuffix) ? key.substring(0, key.length - _splitMixSuffix.length) : null;
+
+const _splitMixSuffix = ':split';
 
 /// The engine, and the operator's ears in it, as a [ReceiveAudioSink] offers
 /// them.

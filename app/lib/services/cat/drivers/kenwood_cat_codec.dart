@@ -486,6 +486,24 @@ KenwoodVfo? parseKenwoodInfoVfoAfterMode(String params, int modeOffset) {
   };
 }
 
+/// Whether the radio is split, read out of an `IF` packet whose mode
+/// position is already known: three characters after the mode, past the VFO
+/// and the scan flag (P12 on the TS-480, TS-590 and TS-2000, `p` on the K3).
+/// Null for a packet too short or a character that is neither `0` nor `1`.
+bool? parseKenwoodInfoSplitAfterMode(String params, int modeOffset) {
+  final offset = modeOffset + 3;
+  if (offset < 0 || offset >= params.length) return null;
+  return switch (params[offset]) {
+    '0' => false,
+    '1' => true,
+    _ => null,
+  };
+}
+
+/// `FT` picks the transmit VFO: the other one than the radio listens on is
+/// split, the same one simplex.
+String buildKenwoodSetTxVfoCommand({required bool vfoB}) => 'FT${vfoB ? 1 : 0};';
+
 /// `TX;` keys the transmitter, `RX;` returns to receive. The bare `TX;`,
 /// with no P1: SEND on the TS-590/890/990, and the form the Elecraft K3, K4
 /// and KX references give.

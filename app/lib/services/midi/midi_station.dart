@@ -89,7 +89,7 @@ class CatMidiStation implements MidiStation {
     };
     // A band picked by name clears the app's frequency until the radio
     // reports where it landed: the radio's own word fills the gap.
-    final freq = vfo.freq ?? reported?.freqKHz;
+    final freq = radio.tuningFreq(_vfoKey(r)) ?? reported?.freqKHz;
     return (freqKHz: freq, mode: vfo.mode ?? reported?.mode, band: vfo.band ?? (freq == null ? null : bandForFrequency(freq)));
   }
 

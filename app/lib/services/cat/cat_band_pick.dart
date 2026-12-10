@@ -74,7 +74,7 @@ extension _BandPick on CatService {
       final reported = runtime.state.vfo;
       final vfoKey = _vfoKeyOf(uuid);
       if (runtime.bandPickHeldReport && vfoKey != null && reported.freqKHz != null) {
-        _followRadio(vfoKey, reported);
+        _followRadio(vfoKey, reported, splits: splitsNow(runtime.session));
         if (vfoKey == 'vfoA') _noteSnapReading(reported);
       }
     });

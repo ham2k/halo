@@ -486,6 +486,52 @@ void main() {
       });
     });
 
+    group('split', () {
+      // Listening on VFO A at 14.1425 MHz, transmitting on VFO B: the flag three characters past the
+      // mode (P12), and FB is where the transmitter is.
+      const splitOnA = 'IF00014142500     +00000000003001000 ;';
+      const simplexOnA = 'IF00014142500     +00000000003000000 ;';
+      late KenwoodSession radio;
+      setUp(() => radio = KenwoodSession(sink, declaredModeOffset: 27));
+      void receiveRadio(String text) => radio.handleData(Uint8List.fromList(ascii.encode(text)));
+
+      test('IF says split, and the other VFO is asked where it transmits', () {
+        receiveRadio(splitOnA);
+        expect(sink.readings.last.split, isTrue);
+        expect(sink.sent.last, 'FB;');
+        receiveRadio('FB00014147500;');
+        expect(sink.readings.last, const VfoReading(split: true, txFreqKHz: 14147.5));
+        expect(sink.readings.map((r) => r.freqKHz).whereType<double>().toSet(), {14142.5}, reason: 'the transmit VFO is never the dial');
+      });
+
+      // A and B name the radio's own VFOs, not their roles: a split set up at the radio listening on
+      // B transmits on A, and saying so is what keeps A the radio's A on the operator's screen.
+      test('IF on VFO B says the radio listens on B, and FA is where it transmits', () {
+        receiveRadio('IF00014142500     +00000000003101000 ;');
+        expect(sink.readings.last.listensOnB, isTrue);
+        expect(sink.sent.last, 'FA;');
+        receiveRadio(splitOnA);
+        expect(sink.readings.last.listensOnB, isFalse);
+      });
+
+      test('simplex reads as split off, and the other VFO is no transmit frequency', () {
+        receiveRadio(simplexOnA);
+        receiveRadio('FB00014147500;');
+        expect(sink.readings.where((r) => r.split != null).map((r) => r.split), [false]);
+        expect(sink.readings.where((r) => r.txFreqKHz != null), isEmpty);
+      });
+
+      test('split goes out as the other VFO tuned, then transmitting on it; off as transmitting on the one heard', () {
+        receiveRadio(simplexOnA);
+        sink.sent.clear();
+        radio.setSplit(14150);
+        expect(sink.sent, ['FB00014150000;', 'FT1;', 'IF;']);
+        sink.sent.clear();
+        radio.setSplit(null);
+        expect(sink.sent, ['FT0;', 'IF;']);
+      });
+    });
+
     test('an unlearned layout says nothing about transmitting', () {
       // The flag is located by the mode offset, so before that is settled
       // there is no character to read — and reading one anyway would report

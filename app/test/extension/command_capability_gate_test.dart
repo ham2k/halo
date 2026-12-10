@@ -63,7 +63,8 @@ String hook() => '''
                 return { describe: '25 wpm', confirm: '25 wpm', commands: [{ setKeyerSpeed: { wpm: 25 } }] };
               case 'POWER':
                 return { describe: '100 W', confirm: '100 W', commands: [{ setPower: { watts: 100 } }] };
-              case 'SWAP':
+              // Not SWAP itself, which the app's own radio commands answer.
+              case 'SWAPPROBE':
                 return { describe: 'Swap radios', confirm: 'Swapped', commands: [{ swapRadios: {} }] };
               case 'SENTRY':
                 return { describe: 'Files a report', confirm: 'Filed', commands: [{ devSentry: { message: 'hi' } }] };
@@ -136,7 +137,7 @@ void main() {
     await load(bundle('plain', core: false));
     expect((await interpret('POWER', execute: true))?['error'], t.extensionService.commandMayNotControlRadio(name: 'plain probe'));
     // Retunes both radios at once: as much the radio's as POWER.
-    expect((await interpret('SWAP', execute: true))?['error'], t.extensionService.commandMayNotControlRadio(name: 'plain probe'));
+    expect((await interpret('SWAPPROBE', execute: true))?['error'], t.extensionService.commandMayNotControlRadio(name: 'plain probe'));
     expect((await interpret('SENTRY', execute: true))?['error'], t.extensionService.commandDeveloperOnly(name: 'plain probe'));
     // Sends the operator's call to whoever holds the code: the app's alone.
     expect((await interpret('JOIN', execute: true))?['error'], t.extensionService.commandDeveloperOnly(name: 'plain probe'));
@@ -147,7 +148,7 @@ void main() {
         'setPower': {'watts': 100},
       },
     ]);
-    expect((await interpret('SWAP', execute: true))?['commands'], [
+    expect((await interpret('SWAPPROBE', execute: true))?['commands'], [
       {'swapRadios': <String, dynamic>{}},
     ]);
     expect((await interpret('SENTRY', execute: true))?['error'], t.extensionService.commandDeveloperOnly(name: 'rig probe'));

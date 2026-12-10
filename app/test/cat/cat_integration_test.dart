@@ -411,13 +411,13 @@ void main() {
     // The driver waits for the H line before subscribing, then Flex answers
     // with a full status refresh — which is what the panel shows.
     await _settleUntil(() => cat.stateFor(node.uuid).vfo.freqKHz != null);
-    expect(cat.stateFor(node.uuid).vfo, const VfoReading(freqKHz: 14074, mode: 'DATA-USB'));
+    expect(cat.stateFor(node.uuid).vfo, const VfoReading(freqKHz: 14074, mode: 'DATA-USB', split: false));
     expect(flex.commands.any((c) => c.contains('sub slice all')), isTrue);
 
     // The operator turns the knob.
     flex.pushStatus(mhz: '7.123450', mode: 'LSB');
     await _settleUntil(() => cat.stateFor(node.uuid).vfo.freqKHz != 14074);
-    expect(cat.stateFor(node.uuid).vfo, const VfoReading(freqKHz: 7123.45, mode: 'LSB'));
+    expect(cat.stateFor(node.uuid).vfo, const VfoReading(freqKHz: 7123.45, mode: 'LSB', split: false));
 
     // Disconnecting says goodbye over the still-open socket before closing.
     await cat.disconnect(node.uuid);

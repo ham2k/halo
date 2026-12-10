@@ -79,7 +79,7 @@ int vfoKeyStepHz(String? mode, {required bool coarse}) {
 bool stepVfoByKey(RadioService radio, String key, {required bool up, required bool coarse}) {
   final vfo = radio.vfo(key), real = radio.realVfo(key);
   final onBand = vfo.band == null || real.band == vfo.band;
-  final freqKHz = vfo.freq ?? (onBand ? real.freq : null);
+  final freqKHz = radio.tuningFreq(key) ?? (onBand ? real.freq : null);
   if (freqKHz == null || freqKHz <= 0) return false;
   final step = vfoKeyStepHz(vfo.mode ?? (onBand ? real.mode : null), coarse: coarse);
   final hz = midiStepFrequency((freqKHz * 1000).round(), up ? 1 : -1, step);

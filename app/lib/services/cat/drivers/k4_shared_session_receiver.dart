@@ -8,6 +8,8 @@ part of 'k4_shared_session.dart';
 class _K4ReceiverSession
     implements
         ReadBackSession,
+        SplitSession,
+        SplitAudioSession,
         SpectrumSession,
         PassbandSession,
         NetworkTransmitAudioSession,
@@ -23,6 +25,16 @@ class _K4ReceiverSession
   String? _spectrumProblem;
   String? _receiveProblem, _talkProblem;
   _K4ReceiveAudio? _receiveAudio;
+
+  /// Main's split transmit side, VFO B, heard from the sub receiver's channel while split
+  /// ([SplitAudioSink]).
+  _K4ReceiveAudio? _splitAudio;
+
+  @override
+  bool get carriesSplitSide => receiver == K4Receiver.main && _splitAudio != null && owner._subOn == true;
+
+  @override
+  String? get splitSideChannel => t.settings.station.k4ReceiverSub;
   K4RemoteTalk? _talk;
   bool _wantsTalk = false;
 
@@ -87,6 +99,27 @@ class _K4ReceiverSession
     state.band = band;
     owner._send(command);
     _refresh(target);
+  }
+
+  /// Main's split: VFO B to [txFreqKHz] and the transmitter onto it (`FT1`), which tunes Sub
+  /// there too — on a K4 the split frequency is VFO B's. Off, `FT0`. Sub has no split of its own.
+  @override
+  void setSplit(double? txFreqKHz) {
+    if (receiver != K4Receiver.main || !_usable) return;
+    if (txFreqKHz != null) {
+      final command = buildK4ReceiverFrequency(K4Receiver.sub, txFreqKHz);
+      if (command == null) return;
+      owner._send(command);
+    }
+    owner._send(txFreqKHz == null ? 'FT0;' : 'FT1;');
+    owner._send(r'FB;FT;');
+  }
+
+  /// Main's split transmits on VFO B, so its mode is `MD$`/`DT$`, which tunes Sub's too.
+  @override
+  void setSplitMode(String mode) {
+    if (receiver != K4Receiver.main || !_usable) return;
+    if (buildK4SetModeCommand(mode) case final command?) owner._send(command.replaceAll('MD', r'MD$').replaceAll('DT', r'DT$'));
   }
 
   @override

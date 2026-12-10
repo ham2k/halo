@@ -17,7 +17,7 @@ import 'scene_spectrum.dart';
 
 /// A scene's spectrum controls, fed by the station's CAT connections.
 @immutable
-class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpan {
+class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpan, SceneSpectrumOtherVfos {
   final CatService cat;
 
   /// Holds the SDR receivers experiment (`fall` in experiments.yaml): whether
@@ -121,6 +121,21 @@ class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpa
     },
     null => null,
   };
+
+  @override
+  ({SceneVfoMark? own, List<SceneVfoMark> others}) vfosBeside(String uuid) {
+    final radio = _radioOf(uuid);
+    if (radio == null) return (own: null, others: const []);
+    SceneVfoMark mark(VfoMark m) => (key: m.key, hz: m.khz * 1000, tag: m.tag, series: m.series, tx: m.tx);
+    final (:own, :others) = cat.vfosBeside(radio);
+    return (own: own == null ? null : mark(own), others: [for (final m in others) mark(m)]);
+  }
+
+  @override
+  bool tuneBeside(String uuid, String key, double hz) {
+    final radio = _radioOf(uuid);
+    return canCommand && radio != null && cat.tuneBeside(radio, key, hz / 1000);
+  }
 
   @override
   Listenable get changes => Listenable.merge([cat, cat.vfoChanges, ?settings]);
@@ -290,7 +305,7 @@ class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpa
     if (!canCommand || radio == null || radios == null) return false;
     // A refusal is an answer, not an error: `set` throws only for what ErrorPolicy should see.
     unawaited(
-      radios.set({'selection': radio, 'id': radio, 'frequencyHz': hz.round(), if (dial) 'dial': true}).then((result) {
+      radios.set({'selection': radio, 'id': radio, 'frequencyHz': hz.round(), if (dial) 'dial': true}, listen: true).then((result) {
         if (result['accepted'] == false) refused?.call();
       }),
     );

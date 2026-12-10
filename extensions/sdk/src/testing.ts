@@ -28,6 +28,7 @@ import { installAppClock } from "./appClock.ts"
 import type { AppClockHandle } from "./appClock.ts"
 import { createTimerQueue } from "./timerQueue.ts"
 import { deepFreeze, FROZEN_QSOS_API } from "./logCopy.ts"
+import { hookArgsForApi, opStylesForApi, qsoForApi, SPLIT_STYLE_API } from "./opStyleCompat.ts"
 import { requireComposable } from "./composable.ts"
 import { bytesToBase64 } from "./base64.ts"
 
@@ -362,6 +363,13 @@ export async function loadExtension(importer: () => Promise<unknown>, options: L
         }
         const sent = (args as { qsos?: unknown } | null)?.qsos
         if (category === "scoring" && Array.isArray(sent)) args = { ...(args as object), qsos: frozenCopy(sent) }
+      }
+      // As the kernel hands them: `split` reaches an extension below API 34 as `normal`.
+      if (api < SPLIT_STYLE_API) {
+        ctx.opStyle = opStylesForApi(ctx.opStyle, api)
+        args = hookArgsForApi(args, api)
+        const getQsos = ctx.getQsos
+        if (getQsos) ctx.getQsos = async (uuid) => (await getQsos(uuid))?.map((qso) => qsoForApi(qso, api)) ?? null
       }
       return await (member as (a: unknown, c: HookContext) => unknown).call(hook, args, ctx)
     },

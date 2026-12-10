@@ -622,6 +622,7 @@ class FlexRadio implements SharedConnectionOwner {
     final previous = _slices[index];
     // `removed=1` is how a slice being torn down is announced; the fields
     // that would describe it are gone by then, so nothing is merged.
+    if (fields['removed'] == '1' || fields['in_use'] == '0') _splitSliceClosed(index);
     if (fields['removed'] == '1') {
       _slices.remove(index);
     } else {
@@ -659,10 +660,12 @@ class FlexRadio implements SharedConnectionOwner {
     for (final session in _sessions.toList()) {
       if (session.slice == index) {
         session._sliceChanged(freqKHz: freqKHz, mode: mode);
-      } else if (fields.containsKey('tx') || fields['removed'] == '1') {
+      } else {
         // The transmit flag moving between slices changes which slice is
         // on the air, whichever slice the line was about.
-        session._reportOnAir();
+        if (fields.containsKey('tx') || fields['removed'] == '1') session._reportOnAir();
+        // A slice it is split to moving moves where it transmits.
+        session._reportSplit();
       }
     }
   }

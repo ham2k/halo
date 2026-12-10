@@ -165,23 +165,42 @@ enum EquipmentStatus { disconnected, connecting, connected, disconnecting, error
 /// Frequency is always kHz with decimals, matching `Vfo.freq` — a driver
 /// converts on its own boundary and the service never guesses. app-polo
 /// shipped a driver reporting Hz and displayed frequencies 1000× too large.
+///
+/// [freqKHz] is the receive frequency, the dial. [split] says whether the
+/// transmitter is elsewhere, at [txFreqKHz] (docs/design/station-model.md
+/// § 5.2): null is a driver that did not say, which is not the same as
+/// simplex — a radio whose protocol has no split never claims it is off, and
+/// the app never turns off a split it cannot see.
 @immutable
 class VfoReading {
   final double? freqKHz;
   final String? mode;
+  final bool? split;
+  final double? txFreqKHz;
 
-  const VfoReading({this.freqKHz, this.mode});
+  /// Whether the radio listens on its second VFO (B), its first then holding the transmit side;
+  /// null where its protocol does not say, read as its first ([Vfo.listensOnB]).
+  final bool? listensOnB;
 
-  bool get isEmpty => freqKHz == null && mode == null;
+  const VfoReading({this.freqKHz, this.mode, this.split, this.txFreqKHz, this.listensOnB});
+
+  bool get isEmpty => freqKHz == null && mode == null && split == null && txFreqKHz == null && listensOnB == null;
 
   @override
-  bool operator ==(Object other) => other is VfoReading && other.freqKHz == freqKHz && other.mode == mode;
+  bool operator ==(Object other) =>
+      other is VfoReading &&
+      other.freqKHz == freqKHz &&
+      other.mode == mode &&
+      other.split == split &&
+      other.txFreqKHz == txFreqKHz &&
+      other.listensOnB == listensOnB;
 
   @override
-  int get hashCode => Object.hash(freqKHz, mode);
+  int get hashCode => Object.hash(freqKHz, mode, split, txFreqKHz, listensOnB);
 
   @override
-  String toString() => 'VfoReading(freqKHz: $freqKHz, mode: $mode)';
+  String toString() =>
+      'VfoReading(freqKHz: $freqKHz, mode: $mode${split == null ? '' : ', split: $split'}${txFreqKHz == null ? '' : ', txFreqKHz: $txFreqKHz'}${listensOnB == null ? '' : ', listensOnB: $listensOnB'})';
 }
 
 /// One of the radio's meters — what it is DOING, as opposed to where

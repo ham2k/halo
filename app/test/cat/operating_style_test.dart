@@ -325,6 +325,19 @@ void main() {
       expect(cat.tracksStyle, isTrue, reason: 'for the session');
     });
 
+    // Split shows as a style of its own, never Run: toggled from what is shown, every press
+    // would pick Run, and the set be left running when the split ends.
+    test('while split, Alt-U toggles the side kept beneath it', () {
+      cat.frontOperation = 'one';
+      cat.setStyle('A', OperatingStyle.normal);
+      radio.setVfo('vfoA', freq: 14195.0, mode: 'USB', txFreq: 14200.0);
+      expect(cat.styleOf('A'), OperatingStyle.split);
+      cat.toggleStyle('A');
+      expect(cat.isRunning('A'), isTrue);
+      cat.toggleStyle('A');
+      expect(cat.isRunning('A'), isFalse);
+    });
+
     test('never tracked, RUN and Alt-U are refused, nothing moves the style, and none is reported', () async {
       await settings.setSettingValue(SettingsService.loggingGroup, 'trackOpStyle', 'never');
       cat.frontOperation = 'one';

@@ -13,7 +13,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import '../services/audio/radio_audio.dart';
-import '../services/cat/driver.dart' show EquipmentDriver;
+import '../services/cat/driver.dart' show EquipmentDriver, splitMixKey;
 import '../services/cat/cat_service.dart';
 import '../services/cat/equipment.dart' show EquipmentNode;
 import 'station_rows.dart' show CurrentRowFrame;
@@ -82,7 +82,7 @@ class AudioMixingRow extends StatelessWidget {
     // launches, and a station that comes back silent says why on its face.
     final mutedRadios = [
       for (final radio in _bySet(cat))
-        if (cat.mixMuted(radio.uuid)) _mixName(context, cat, radio),
+        if (cat.mixMuted(radio.uuid)) _mixName(context, services, radio),
     ];
     final muted = cat.mixVolumeMuted
         ? st.audioMixAllMuted
@@ -101,8 +101,33 @@ class AudioMixingRow extends StatelessWidget {
   /// A radio's name in the mix: by its set and the radio's own name, as the
   /// operator tells the radios they work apart ("A: RadioRoom"), the
   /// receiver on it left out. Only the sets' radios are in the mix.
-  static String _mixName(BuildContext context, CatService cat, EquipmentNode radio) =>
-      context.t.settings.station.audioMixRadioInSet(set: cat.setOfRadio(radio.uuid) ?? '', name: cat.displayNameFor(radio));
+  /// [radio]'s row in the mix, or its split's transmit side's with [splitSide]: the letter the rest
+  /// of the app gives it — its logging set's under SO2R, the radio's own VFO while split, else its
+  /// set's — then its name and the receiver it is heard on ("A: RadioRoom Slice C").
+  static String _mixName(BuildContext context, HaLoServices services, EquipmentNode radio, {bool splitSide = false}) {
+    final st = context.t.settings.station;
+    final cat = services.cat;
+    final set = cat.setOfRadio(radio.uuid) ?? '';
+    final vfo = services.radio.vfo(cat.vfoKeyFor(radio.uuid));
+    final letter = cat.radio2 != null || vfo.txFreq == null ? set : (vfo.listensOnB != splitSide ? 'B' : 'A');
+    final channel = splitSide ? cat.splitSideChannel(radio.uuid) : cat.channelNameFor(radio);
+    final name = cat.displayNameFor(radio);
+    return st.audioMixRadioInSet(
+      set: letter,
+      name: channel == null ? name : st.audioMixRadioChannel(name: name, channel: channel),
+    );
+  }
+
+  /// [key]'s balance in the mix, as [_MixSlider] moves it.
+  static _Balance _balanceOf(CatService cat, String key) => (
+    value: cat.mixBalance(key),
+    onChanged: (balance) => unawaited(cat.setMixBalance(key, balance)),
+    onChangeEnd: (balance) => unawaited(cat.setMixBalance(key, balance, store: true)),
+  );
+
+  /// Whether any radio is in the mix: what the mix's controls, here and on the status bar, wait
+  /// on.
+  static bool anyInMix(CatService cat) => _bySet(cat).isNotEmpty;
 
   /// The radios in the mix, set A's first.
   static List<EquipmentNode> _bySet(CatService cat) => [
@@ -111,15 +136,19 @@ class AudioMixingRow extends StatelessWidget {
   ]..sort((a, b) => (cat.isRadio1(a.uuid) ? 0 : 1).compareTo(cat.isRadio1(b.uuid) ? 0 : 1));
 
   /// Folded under the row: the overall volume, each radio's level, then
-  /// where the mix plays and the microphone it takes.
-  static List<Widget> details(BuildContext context, HaLoServices services, {required EdgeInsets inset}) {
+  /// where the mix plays and the microphone it takes — left out without
+  /// [pickers], for Radio Controls, which sets levels and picks no devices. Without [balances],
+  /// for the status bar's menu, the rows hold levels alone.
+  static List<Widget> details(BuildContext context, HaLoServices services, {required EdgeInsets inset, bool pickers = true, bool balances = true}) {
     final cat = services.cat;
-    Widget padded(Widget child) => Padding(padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, Space.md), child: child);
+    // The sliders sit close, one group; the device pickers below keep their gap.
+    Widget row(Widget child) => Padding(padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, 0), child: child);
     return [
-      padded(
+      row(
         _MixSlider(
           label: context.t.settings.station.audioVolume,
           strong: true,
+          roomForBalance: balances,
           muted: cat.mixVolumeMuted,
           onMuted: (muted) => unawaited(cat.setMixVolumeMuted(muted)),
           value: cat.mixVolume,
@@ -128,31 +157,58 @@ class AudioMixingRow extends StatelessWidget {
         ),
       ),
       for (final radio in _bySet(cat))
-        padded(
+        row(
           _MixSlider(
-            label: _mixName(context, cat, radio),
+            label: _mixName(context, services, radio),
             muted: cat.mixMuted(radio.uuid),
             onMuted: (muted) => unawaited(cat.setMixMuted(radio.uuid, muted)),
             value: cat.mixLevel(radio.uuid),
             onChanged: (level) => unawaited(cat.setMixLevel(radio.uuid, level)),
             onChangeEnd: (level) => unawaited(cat.setMixLevel(radio.uuid, level, store: true)),
+            balance: balances ? _balanceOf(cat, radio.uuid) : null,
+            roomForBalance: balances,
           ),
         ),
-      padded(
-        Row(
-          spacing: Space.md,
-          children: [
-            Expanded(child: StationAudioDevicePicker.output(services: services)),
-            Expanded(child: StationAudioDevicePicker.microphone(services: services)),
-          ],
+      // A split's transmit side, under its radio: muted until the operator unmutes it.
+      for (final radio in _bySet(cat))
+        if (cat.splitSideInMix(radio.uuid))
+          row(
+            _MixSlider(
+              label: _mixName(context, services, radio, splitSide: true),
+              muted: cat.mixMuted(splitMixKey(radio.uuid)),
+              onMuted: (muted) => unawaited(cat.setMixMuted(splitMixKey(radio.uuid), muted)),
+              value: cat.mixLevel(splitMixKey(radio.uuid)),
+              onChanged: (level) => unawaited(cat.setMixLevel(splitMixKey(radio.uuid), level)),
+              onChangeEnd: (level) => unawaited(cat.setMixLevel(splitMixKey(radio.uuid), level, store: true)),
+              balance: balances ? _balanceOf(cat, splitMixKey(radio.uuid)) : null,
+              roomForBalance: balances,
+            ),
+          ),
+      if (pickers)
+        Padding(
+          padding: EdgeInsets.fromLTRB(inset.left, Space.md, inset.right, Space.md),
+          child: Row(
+            spacing: Space.md,
+            children: [
+              Expanded(child: StationAudioDevicePicker.output(services: services)),
+              Expanded(child: StationAudioDevicePicker.microphone(services: services)),
+            ],
+          ),
         ),
-      ),
     ];
   }
 }
 
+/// A channel's balance in the mix, -1 (left) to 1 (right), as [_MixSlider] shows it.
+typedef _Balance = ({double value, ValueChanged<double> onChanged, ValueChanged<double> onChangeEnd});
+
+/// How wide a row's balance is, and the room the overall volume's row leaves for one, so every
+/// row's level slider ends where the others do.
+const _balanceWidth = 112.0;
+
 /// A level in the mix: the slider filling the row's first half, so every
-/// slider starts and ends where the others do, then its mute, then its name.
+/// slider starts and ends where the others do, then its mute, then its name,
+/// then, small at its end, its [balance] between the ears.
 /// [strong] is the overall volume, over the radios' own.
 class _MixSlider extends StatelessWidget {
   const _MixSlider({
@@ -163,7 +219,16 @@ class _MixSlider extends StatelessWidget {
     required this.onChanged,
     required this.onChangeEnd,
     this.strong = false,
+    this.balance,
+    this.roomForBalance = true,
   });
+
+  /// Whether the row ends in a balance's width, empty without one, so its slider lines up with
+  /// rows that have one.
+  final bool roomForBalance;
+
+  /// Null for the overall volume, which has none.
+  final _Balance? balance;
 
   final String label;
   final bool strong;
@@ -176,8 +241,13 @@ class _MixSlider extends StatelessWidget {
   final ValueChanged<double> onChanged;
   final ValueChanged<double> onChangeEnd;
 
+  /// A row's height: the sliders sit close, as one group.
+  static const _height = 36.0;
+
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => SizedBox(height: _height, child: _row(context));
+
+  Widget _row(BuildContext context) => Row(
     children: [
       Expanded(
         // Dimmed while muted, and moving it unmutes it: a level moved and
@@ -201,6 +271,7 @@ class _MixSlider extends StatelessWidget {
           semanticLabel: muted ? context.t.settings.station.audioUnmute(name: label) : context.t.settings.station.audioMute(name: label),
         ),
         color: muted ? Theme.of(context).colorScheme.error : null,
+        visualDensity: VisualDensity.compact,
         onPressed: () => onMuted(!muted),
       ),
       Expanded(
@@ -211,8 +282,66 @@ class _MixSlider extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
       ),
+      if (roomForBalance)
+        SizedBox(
+          width: _balanceWidth,
+          child: balance == null ? null : _BalanceSlider(label: label, balance: balance!),
+        ),
     ],
   );
+}
+
+/// A channel's balance: a small slider between L and R that snaps to the centre anywhere in the
+/// middle fifth of its travel ([_snapped]), and a double tap to go back to it.
+class _BalanceSlider extends StatelessWidget {
+  const _BalanceSlider({required this.label, required this.balance});
+
+  /// Between 40% and 60% of the way across is the centre: a balance a hair off it is never meant.
+  static double _snapped(double v) => v.abs() <= .2 ? 0 : v;
+
+  final String label;
+  final _Balance balance;
+
+  @override
+  Widget build(BuildContext context) {
+    final st = context.t.settings.station;
+    final ends = Theme.of(context).textTheme.labelSmall;
+    String said(double v) {
+      final percent = (v.abs() * 100).round();
+      return percent == 0 ? st.audioBalanceCentered : (v < 0 ? st.audioBalanceLeft(percent: percent) : st.audioBalanceRight(percent: percent));
+    }
+
+    return Row(
+      children: [
+        Text(st.audioBalanceLeftShort, style: ends),
+        Expanded(
+          child: GestureDetector(
+            onDoubleTap: () {
+              balance.onChanged(0);
+              balance.onChangeEnd(0);
+            },
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 2,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                showValueIndicator: ShowValueIndicator.never,
+              ),
+              child: Slider(
+                value: balance.value.clamp(-1.0, 1.0),
+                min: -1,
+                max: 1,
+                onChanged: (v) => balance.onChanged(_snapped(v)),
+                onChangeEnd: (v) => balance.onChangeEnd(_snapped(v)),
+                semanticFormatterCallback: (v) => '${st.audioBalanceOf(name: label)} ${said(v)}',
+              ),
+            ),
+          ),
+        ),
+        Text(st.audioBalanceRightShort, style: ends),
+      ],
+    );
+  }
 }
 
 /// The operator's microphone, or their headphones, picked from the devices

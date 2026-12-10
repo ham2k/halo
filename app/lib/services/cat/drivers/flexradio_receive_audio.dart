@@ -25,6 +25,7 @@ extension _ReceiveAudio on FlexRadioSession {
   void _stopAudioStreams() {
     if (_radio._handshakeDone) _daxRx?.stop();
     _daxRx = null;
+    _stopSplitAudio();
     if (_radio._handshakeDone) _talk?.stop();
     _talk = null;
   }
@@ -57,7 +58,54 @@ extension _ReceiveAudio on FlexRadioSession {
     if (_daxRx == null && socket != null) _startDaxRx(_receiveAudio, socket);
     _talk?.update(socket: _radio._meterSocket?.audioSocket, bound: _bound);
     _updateDaxRx();
+    _updateSplitAudio();
   }
+
+  /// The split slice's own DAX stream, while this slice is heard in HaLo and split to it: started
+  /// as the split begins or moves to another slice, stopped as it ends, given back off DAX if this
+  /// put it there.
+  void _updateSplitAudio() {
+    final to = _radio._splitSliceOf(this);
+    final link = switch (_sink) {
+      final SplitAudioSink sink when _daxRx != null && to != null => sink.splitAudio,
+      _ => null,
+    };
+    if (link == null || to == null) return _stopSplitAudio();
+    if (_splitDaxRx?.slice != to) {
+      _stopSplitAudio();
+      _splitDaxRx = FlexDaxReceive(
+        link: link,
+        slice: to,
+        send: (command, {onReply}) => _radio._sendCommand(command, onReply: _echoingDax(command, onReply)),
+        diagnose: (what) => _sink.reportDiagnostic('Flex DAX receive, split slice: $what'),
+        problem: (why) {
+          _splitProblem = why;
+          _reportAudioProblem();
+        },
+      );
+    }
+    _splitDaxRx?.update(socket: _radio._meterSocket?.audioSocket, bound: _bound, daxChannel: _radio._slices[to]?.dax, taken: _daxTaken(to));
+  }
+
+  void _stopSplitAudio() {
+    if (_radio._handshakeDone) _splitDaxRx?.stop();
+    _splitDaxRx = null;
+    if (_splitProblem != null) {
+      _splitProblem = null;
+      _reportAudioProblem();
+    }
+  }
+
+  /// The DAX channels [slice] may not be given: the other slices' of its station, and those asked
+  /// for and not yet stated by the radio — two slices given one channel would each hear both.
+  Set<int> _daxTaken(int slice) => {
+    for (final MapEntry(:key, :value) in _radio._slices.entries)
+      if (key != slice && (value.dax ?? 0) > 0 && value.clientHandle == _radio._slices[slice]?.clientHandle) value.dax!,
+    for (final other in _radio._sessions) ...[
+      if (!identical(other, this) || other._daxRx?.slice != slice) ?other._daxRx?.claimed,
+      if (other._splitDaxRx?.slice != slice) ?other._splitDaxRx?.claimed,
+    ],
+  };
 
   /// HaLo's own station binds to nobody; one the radio refused is no
   /// client to make a stream for.
@@ -70,7 +118,7 @@ extension _ReceiveAudio on FlexRadioSession {
   /// then whichever way the audio goes wrong. Kept apart, so a microphone
   /// that works does not clear an output that does not.
   void _reportAudioProblem() {
-    if (_sink case final AudioProblemSink sink) sink.reportAudioProblem(_socketProblem ?? _rxProblem ?? _talkProblem);
+    if (_sink case final AudioProblemSink sink) sink.reportAudioProblem(_socketProblem ?? _rxProblem ?? _talkProblem ?? _splitProblem);
   }
 
   void _updateDaxRx() => _daxRx?.update(
@@ -78,14 +126,7 @@ extension _ReceiveAudio on FlexRadioSession {
     bound: _bound,
     daxChannel: _radio._slices[slice]?.dax,
     // Only this slice's station's: each station numbers its own channels.
-    taken: {
-      for (final MapEntry(:key, :value) in _radio._slices.entries)
-        if (key != slice && (value.dax ?? 0) > 0 && value.clientHandle == _radio._slices[slice]?.clientHandle) value.dax!,
-      // Asked for by another slice and not yet stated by the radio: two
-      // slices given one channel would each hear both.
-      for (final other in _radio._sessions)
-        if (!identical(other, this)) ?other._daxRx?.claimed,
-    },
+    taken: _daxTaken(slice),
   );
 
   /// An acknowledged `slice set N dax=X` stands for the status the radio

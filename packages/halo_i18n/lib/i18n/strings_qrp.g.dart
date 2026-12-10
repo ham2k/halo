@@ -1013,6 +1013,9 @@ class _Translations$commands$qrp extends Translations$commands$en {
 	@override String get swapDone => 'radios a and b swapped';
 	@override String swapNotConnected({required Object radio}) => 'swapped, but radio ${radio} is not connected and did not move';
 	@override String get swapNoneConnected => 'swapped, but neither radio is connected, so neither moved';
+	@override String get swapSplitDone => 'a and b swapped';
+	@override String get swapSplitOnAir => 'nothing swapped: the radio is on the air';
+	@override String get swapNothing => 'nothing to swap: split is off';
 	@override String settingNotStored({required Object label}) => '“${label}” did not accept that value';
 }
 
@@ -3360,6 +3363,20 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get audioOnTheRadio => 'on the radio';
 	@override String audioThroughCard({required Object name}) => 'through ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
+
+	/// a radio in the audio mix with the receiver it is heard on: 'fincaflex slice c', 'k4 sub'.
+	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
+
+	/// the left end of a radio's balance slider in the audio mix: one letter, for the left ear.
+	@override String get audioBalanceLeftShort => 'l';
+
+	/// the right end of a radio's balance slider in the audio mix: one letter, for the right ear.
+	@override String get audioBalanceRightShort => 'r';
+
+	@override String audioBalanceOf({required Object name}) => 'balance of ${name}';
+	@override String get audioBalanceCentered => 'centered';
+	@override String audioBalanceLeft({required Object percent}) => '${percent}% left';
+	@override String audioBalanceRight({required Object percent}) => '${percent}% right';
 	@override String audioMute({required Object name}) => 'mute ${name}';
 	@override String audioUnmute({required Object name}) => 'unmute ${name}';
 	@override String get audioMixAllMuted => 'muted';
@@ -3561,7 +3578,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 		other: '${count} other devices',
 	);
 	@override String get equipmentInventory => 'equipment inventory';
-	@override String get equipmentInUse => 'transceiver controls';
+	@override String get equipmentInUse => 'radio controls';
 	@override String get noTransceiver => 'none';
 	@override String get peerRadioNotAvailable => 'not available';
 	@override String peerRadioOnDevice({required Object device}) => 'on ${device}';
@@ -3574,6 +3591,19 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override late final _Translations$settings$station$systemLocation$qrp systemLocation = _Translations$settings$station$systemLocation$qrp._(_root);
 	@override String get scopeInUse => 'spectrum from';
 	@override String get scopeRadiosOwn => 'the radio\'s own scope';
+	@override String get split => 'split';
+	@override String get splitSwap => 'swap a/b';
+	@override String get splitCopy => 'copy a to b';
+	@override String get splitMode => 'mode';
+	@override String get splitNormal => 'normal';
+	@override String get splitNormalDetail => 'normal (rx on a, tx and tuning on b)';
+	@override String get splitRunning => 'running';
+	@override String get splitRunningDetail => 'running (rx and tuning on a, tx on b)';
+	@override String get secondReceiver => 'second receiver';
+	@override String get secondReceiverFollows => 'second receiver follows';
+	@override String get secondReceiverFollowsNothing => 'nothing, tuned on its own';
+	@override String get secondReceiverFollowsReceive => 'the receive frequency';
+	@override String get secondReceiverFollowsTransmit => 'the transmit frequency';
 	@override String get keyInUse => 'cw keying';
 	@override String get phoneKeying => 'phone keying';
 	@override String get phoneKeyingNone => 'none';
@@ -8098,6 +8128,13 @@ extension on TranslationsQrp {
 			'settings.station.audioOnTheRadio' => 'on the radio',
 			'settings.station.audioThroughCard' => ({required Object name}) => 'through ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
+			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
+			'settings.station.audioBalanceLeftShort' => 'l',
+			'settings.station.audioBalanceRightShort' => 'r',
+			'settings.station.audioBalanceOf' => ({required Object name}) => 'balance of ${name}',
+			'settings.station.audioBalanceCentered' => 'centered',
+			'settings.station.audioBalanceLeft' => ({required Object percent}) => '${percent}% left',
+			'settings.station.audioBalanceRight' => ({required Object percent}) => '${percent}% right',
 			'settings.station.audioMute' => ({required Object name}) => 'mute ${name}',
 			'settings.station.audioUnmute' => ({required Object name}) => 'unmute ${name}',
 			'settings.station.audioMixAllMuted' => 'muted',
@@ -8396,7 +8433,7 @@ extension on TranslationsQrp {
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} antenna', other: '${count} antennas', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} other device', other: '${count} other devices', ), 
 			'settings.station.equipmentInventory' => 'equipment inventory',
-			'settings.station.equipmentInUse' => 'transceiver controls',
+			'settings.station.equipmentInUse' => 'radio controls',
 			'settings.station.noTransceiver' => 'none',
 			'settings.station.peerRadioNotAvailable' => 'not available',
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => 'on ${device}',
@@ -8413,6 +8450,19 @@ extension on TranslationsQrp {
 			'settings.station.systemLocation.device' => 'device location',
 			'settings.station.scopeInUse' => 'spectrum from',
 			'settings.station.scopeRadiosOwn' => 'the radio\'s own scope',
+			'settings.station.split' => 'split',
+			'settings.station.splitSwap' => 'swap a/b',
+			'settings.station.splitCopy' => 'copy a to b',
+			'settings.station.splitMode' => 'mode',
+			'settings.station.splitNormal' => 'normal',
+			'settings.station.splitNormalDetail' => 'normal (rx on a, tx and tuning on b)',
+			'settings.station.splitRunning' => 'running',
+			'settings.station.splitRunningDetail' => 'running (rx and tuning on a, tx on b)',
+			'settings.station.secondReceiver' => 'second receiver',
+			'settings.station.secondReceiverFollows' => 'second receiver follows',
+			'settings.station.secondReceiverFollowsNothing' => 'nothing, tuned on its own',
+			'settings.station.secondReceiverFollowsReceive' => 'the receive frequency',
+			'settings.station.secondReceiverFollowsTransmit' => 'the transmit frequency',
 			'settings.station.keyInUse' => 'cw keying',
 			'settings.station.phoneKeying' => 'phone keying',
 			'settings.station.phoneKeyingNone' => 'none',
@@ -8480,6 +8530,8 @@ extension on TranslationsQrp {
 			'settings.station.otherEquipment' => 'other equipment (antennas, keys, etc)',
 			'settings.station.developmentTools' => 'development tools',
 			'settings.station.newAntenna' => 'new antenna',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.newKey' => 'new key',
 			'settings.station.newKeyer' => 'winkeyer (k1el or compatible)',
 			'settings.station.newMidiController' => 'midi controller',
@@ -8500,8 +8552,6 @@ extension on TranslationsQrp {
 			'settings.station.midi.shortcut' => ({required Object command}) => 'shortcut ${command}',
 			'settings.station.midi.sectionRadioA' => 'radio a',
 			'settings.station.midi.sectionRadioB' => 'radio b',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.midi.radioBNeedsSo2r' => 'radio b’s controls act only while so2r is on.',
 			'settings.station.midi.sectionKeying' => 'messages',
 			'settings.station.midi.learn' => 'learn',
@@ -8994,8 +9044,13 @@ extension on TranslationsQrp {
 			'commands.swapKeyerBusy' => ({required Object radio}) => 'nothing swapped: radio ${radio} has messages going or waiting',
 			'commands.swapLocked' => 'nothing swapped: this operation can\'t take changes right now',
 			'commands.swapDone' => 'radios a and b swapped',
+			_ => null,
+		} ?? switch (path) {
 			'commands.swapNotConnected' => ({required Object radio}) => 'swapped, but radio ${radio} is not connected and did not move',
 			'commands.swapNoneConnected' => 'swapped, but neither radio is connected, so neither moved',
+			'commands.swapSplitDone' => 'a and b swapped',
+			'commands.swapSplitOnAir' => 'nothing swapped: the radio is on the air',
+			'commands.swapNothing' => 'nothing to swap: split is off',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” did not accept that value',
 			'commandDialog.hint' => 'search callsigns or type a command',
 			'commandDialog.noResults' => ({required Object text}) => 'nothing matches “${text}”',
@@ -9014,8 +9069,6 @@ extension on TranslationsQrp {
 			'sets.rename' => 'rename',
 			'sets.duplicate' => 'duplicate',
 			'sets.duplicateName' => ({required Object name}) => '${name} copy',
-			_ => null,
-		} ?? switch (path) {
 			'sets.duplicateFailed' => ({required Object name, required Object error}) => 'could not duplicate ${name}: ${error}',
 			'sets.moveTo' => 'move to…',
 			'sets.moveTitle' => ({required Object name}) => 'move ${name} to',
@@ -9505,6 +9558,8 @@ extension on TranslationsQrp {
 			'sharedOperations.joined' => 'you joined a shared operation',
 			'sharedOperations.joinedFor' => ({required Object owner}) => 'you joined a shared operation for ${owner}',
 			'sharedOperations.asked' => 'you asked to join. the owner or a manager will decide',
+			_ => null,
+		} ?? switch (path) {
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'you asked to join ${title}. ${owner} or a manager will decide',
 			'sharedOperations.unknownCode' => 'no shared operation has that join code',
 			'sharedOperations.removed' => 'this device was removed from that operation',
@@ -9528,8 +9583,6 @@ extension on TranslationsQrp {
 			'sharedOperations.refused.notAdmitted' => 'this device is not taking part in this shared operation right now, so it cannot change it',
 			'sharedOperations.refused.noMaker' => 'sync must be on and connected to your account to log into this shared operation',
 			'sharedOperations.refused.viewOnly' => 'you can view this shared operation, but not log into it',
-			_ => null,
-		} ?? switch (path) {
 			'sharedOperations.refused.notOwnContact' => 'in this shared operation, you can change only the contacts this device logged',
 			'sharedOperations.refused.needsManage' => 'only the owner or a manager of this shared operation can change that',
 			'sharedOperations.refused.needsOwner' => 'only the owner of this shared operation can change that',

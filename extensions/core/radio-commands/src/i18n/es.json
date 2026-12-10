@@ -31,5 +31,6 @@
   "catalogRun": "Run: llamando CQ en una frecuencia propia",
   "catalogSp": "S&P: buscando y respondiendo a otras estaciones",
   "swapDescribe": "¿Intercambiar la **Radio A** y la **Radio B**?",
+  "swapSplitDescribe": "¿Intercambiar **A** y **B**?",
   "catalogSwap": "Intercambiar la Radio A y la Radio B: frecuencia, modo, antena y contacto en curso"
 }

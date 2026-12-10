@@ -132,7 +132,7 @@ class FlrigDriver extends EquipmentDriver {
 /// What kind of answer the outstanding request will produce — the only
 /// correlation an XML-RPC response offers is "it answers the oldest
 /// unanswered question".
-enum _Ask { frequency, mode, modes, setMode, power, transmitting, meterPower, meterSwr, ptt, ignored, raw }
+enum _Ask { frequency, mode, modes, setMode, power, split, vfoB, transmitting, meterPower, meterSwr, ptt, ignored, raw }
 
 /// An XML-RPC scalar: bare text, which the spec reads as a string, or text
 /// inside one type element. flrig sends both — `rig.get_vfo` answers bare,
@@ -140,7 +140,7 @@ enum _Ask { frequency, mode, modes, setMode, power, transmitting, meterPower, me
 /// the bare form loses every typed answer without a trace.
 final _scalar = RegExp(r'<value>(?:<(i4|int|double|string|boolean)>([^<]*)</\1>|([^<]*))</value>');
 
-class FlrigSession implements ReadBackSession, PttSession, RawCommandSession, ReceiveLevelSession {
+class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession, RawCommandSession, ReceiveLevelSession {
   final EquipmentSink _sink;
 
   FlrigSession(this._sink, [this._config = const {}]);
@@ -255,7 +255,20 @@ class FlrigSession implements ReadBackSession, PttSession, RawCommandSession, Re
     _call(_Ask.frequency, 'rig.get_vfo');
     _call(_Ask.mode, 'rig.get_mode');
     _call(_Ask.power, 'rig.get_power');
+    if (_splitFaulted) return;
+    _call(_Ask.split, 'rig.get_split');
+    // VFO B is where a split transmits; asked only while split.
+    if (_split == true) _call(_Ask.vfoB, 'rig.get_vfoB');
   }
+
+  /// An flrig without `rig.get_split` faults it: never asked again on this connection, and never
+  /// reported, so the app keeps whatever split it has.
+  bool _splitFaulted = false;
+
+  @override
+  bool get splitRefused => _splitFaulted;
+  bool? _split;
+  double? _vfoBKHz;
 
   /// One turn of the telemetry cadence.
   ///
@@ -352,7 +365,10 @@ class FlrigSession implements ReadBackSession, PttSession, RawCommandSession, Re
     // AdaptivePoller's 9-second staleness ceiling.
     if (ask == _Ask.frequency || ask == _Ask.mode || ask == _Ask.power) _poller.noteData();
     // A fault answers the question with nothing; the next poll re-asks.
-    if (body.contains('<fault>')) return;
+    if (body.contains('<fault>')) {
+      if (ask == _Ask.split) _splitFaulted = true;
+      return;
+    }
     final match = _scalar.firstMatch(body);
     final value = (match?.group(2) ?? match?.group(3))?.trim();
     if (value == null || value.isEmpty) return;
@@ -372,6 +388,18 @@ class FlrigSession implements ReadBackSession, PttSession, RawCommandSession, Re
         // passing it on would reset the operator's power on every poll.
         final watts = double.tryParse(value);
         if (watts != null && watts > 0) _sink.reportPower(watts);
+      case _Ask.split:
+        final split = int.tryParse(value);
+        if (split == null) return;
+        final went = split != 0 && _split != true;
+        _split = split != 0;
+        if (went) _call(_Ask.vfoB, 'rig.get_vfoB');
+        _report(VfoReading(split: _split, txFreqKHz: _split! ? _vfoBKHz : null));
+      case _Ask.vfoB:
+        final hz = double.tryParse(value);
+        if (hz == null || hz <= 0) return;
+        _vfoBKHz = double.parse((hz / 1000).toStringAsFixed(3));
+        if (_split == true) _report(VfoReading(split: true, txFreqKHz: _vfoBKHz));
       case _Ask.transmitting:
         // "1" transmitting, "0" receiving. Anything else — an flrig that
         // does not implement it — is left as "nobody knows" rather than
@@ -435,6 +463,23 @@ class FlrigSession implements ReadBackSession, PttSession, RawCommandSession, Re
   }
 
   String _setModeRequest(String mode) => _httpRequest('rig.set_mode', '<param><value>${flrigModeForRig(mode, _rigModes)}</value></param>');
+
+  /// VFO B to [txFreqKHz], then split on; off, split alone. Read back behind, in the queue's order.
+  @override
+  void setSplit(double? txFreqKHz) {
+    if (txFreqKHz != null) {
+      // Taken as where the other VFO is: the split flag's read-back, answered before the other VFO
+      // is read again, would report the old one and move the app's transmit side back.
+      _vfoBKHz = txFreqKHz;
+      _call(_Ask.ignored, 'rig.set_vfoB', '<param><value><double>${(txFreqKHz * 1000).round()}</double></value></param>');
+    }
+    _call(_Ask.ignored, 'rig.set_split', '<param><value><i4>${txFreqKHz == null ? 0 : 1}</i4></value></param>');
+    _call(_Ask.split, 'rig.get_split');
+  }
+
+  /// VFO B's mode, by the rig's own name for it, as [setMode] picks one.
+  @override
+  void setSplitMode(String mode) => _call(_Ask.ignored, 'rig.set_modeB', '<param><value>${flrigModeForRig(mode, _rigModes)}</value></param>');
 
   @override
   void setPower(num watts) => _call(_Ask.ignored, 'rig.set_power', '<param><value><double>$watts</double></value></param>');

@@ -11,6 +11,7 @@
 // new type contributes its settings without touching this file.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +44,7 @@ import '../services/cat/drivers/everyware_devices.dart'
 import '../services/cat/drivers/everyware_server.dart';
 import '../services/cat/equipment_registry.dart';
 import '../services/cat/cat_service.dart';
+import '../services/cat/station_positions.dart' show kSlotSecondReceiver, kSlotSecondReceiverFollows, kFollowsNone, kFollowsRx, kFollowsTx;
 import '../services/peer/peer_remote_radios.dart';
 import '../services/peer/peer_station_radios.dart';
 import '../services/settings_service.dart';
@@ -53,6 +55,7 @@ import 'station_panel_audio.dart';
 import 'station_rows.dart';
 import 'settings_view.dart' show settingsGroupRows;
 import '../settings/core_settings_groups.dart' show moreStationSettingsKey, stationConfigurationSectionKey;
+import '../services/split_settings.dart';
 
 part 'station_panel_amplifier.dart';
 part 'station_panel_annotations.dart';
@@ -995,6 +998,7 @@ class StationPanel extends StatelessWidget {
         final details = [
           ?_scopeAdjustRow(context, localRadio1, inset: detailsInset),
           ?_scopeRow(context, localRadio1, radio: null, inset: detailsInset),
+          ..._secondReceiverRows(context, localRadio1, radio: null, inset: detailsInset),
           ?_radioAudioRow(context, localRadio1, inset: detailsInset),
           ?_fullDuplexRow(context, localRadio1, inset: detailsInset),
           if (offersKey || offersPhone)
@@ -1014,6 +1018,7 @@ class StationPanel extends StatelessWidget {
           if (radio2 != null) ...[
             ?_scopeAdjustRow(context, radio2, inset: detailsInset),
             ?_scopeRow(context, radio2, radio: radio2, inset: detailsInset),
+            ..._secondReceiverRows(context, radio2, radio: radio2, inset: detailsInset),
             ?_radioAudioRow(context, radio2, inset: detailsInset),
             ?_fullDuplexRow(context, radio2, inset: detailsInset, alsoOn: localRadio1),
             if (keys.isNotEmpty) _radio2PickRow(context, kCategoryKey, keys, inset: detailsInset),
@@ -1309,7 +1314,21 @@ class StationPanel extends StatelessWidget {
                   ],
                 ],
               ],
+              // The mix's levels first, as Audio Mixing has them without its devices; then power and
+              // mode, then split, a gap between each.
+              if (compact && _cat.radiosThroughComputer.isNotEmpty) ...[
+                ...AudioMixingRow.details(context, services, inset: rowInset, pickers: false),
+                const SizedBox(height: Space.md),
+              ],
               if (compact) _powerField(context, inset: rowInset),
+              if (compact)
+                ?switch (_splitRow(context, inset: rowInset)) {
+                  final row? => Padding(
+                    padding: const EdgeInsets.only(top: Space.xl),
+                    child: row,
+                  ),
+                  null => null,
+                },
               if (!compact) ...[
                 // Its own sliver, not a row: as a row it would belong to the
                 // last inventory section above and fold away with it.
@@ -1364,6 +1383,104 @@ class StationPanel extends StatelessWidget {
           RadioModeField(cat: _cat),
         ],
       ),
+    );
+  }
+
+  /// Split for the current radio, where its driver sets it ([CatSplit.canSplit]): the switch, and
+  /// which way a tune goes while split — Normal to the transmitter, Running to the receiver
+  /// ([SplitSettings.splitRunning]); then Swap A/B to trade where it transmits and where it
+  /// listens, and Copy A to B to put the transmitter where it listens (docs/design/cat.md § Split,
+  /// and a second receiver). Each writes the app's VFO, which CAT forwards.
+  Widget? _splitRow(BuildContext context, {required EdgeInsets inset}) {
+    final uuid = _cat.localRadio1;
+    if (uuid == null || !_cat.canSplit(uuid)) return null;
+    final st = context.t.settings.station;
+    final radio = services.radio, settings = services.settings;
+    return ListenableBuilder(
+      listenable: Listenable.merge([radio, settings]),
+      builder: (context, _) {
+        final vfo = radio.vfoA;
+        final (rx, tx) = (vfo.freq, vfo.txFreq);
+        final modes = [
+          (running: false, short: st.splitNormal, long: st.splitNormalDetail),
+          (running: true, short: st.splitRunning, long: st.splitRunningDetail),
+        ];
+        final valueStyle = Theme.of(context).textTheme.titleMedium ?? const TextStyle();
+        double widest(Iterable<String> texts) => texts.map((text) => textWidth(context, text, valueStyle)).reduce(math.max);
+        final fieldWidth = widest([st.splitMode, for (final m in modes) m.short]) + 16 + 32;
+        final controls = <Widget>[
+          // A switch has no baseline of its own: a line of the row's text centred on it gives it
+          // one, so it sits centred on the words beside it rather than at the row's top.
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              Switch(
+                value: tx != null,
+                onChanged: rx == null ? null : (on) => on ? radio.setVfo('vfoA', txFreq: rx) : radio.setVfo('vfoA', clearTxFreq: true),
+              ),
+              Text(' ', style: valueStyle),
+            ],
+          ),
+          const SizedBox(width: Space.sm),
+          Text(st.split, style: valueStyle),
+          const SizedBox(width: Space.md),
+          // As wide as its label or the longer name, plus the field's padding and the trailing
+          // icon, as the radio's mode field is; its menu as wide as the longer explanation.
+          SizedBox(
+            width: fieldWidth,
+            child: InputDecorator(
+              decoration: poloFieldDecoration(context, st.splitMode),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<bool>(
+                  isExpanded: true,
+                  isDense: true,
+                  value: settings.splitRunning,
+                  icon: dropdownTrailingIcon,
+                  menuWidth: widest([for (final m in modes) m.long]) + 48,
+                  // Open, each says what it does; closed, only its name.
+                  selectedItemBuilder: (context) => [for (final m in modes) Text(m.short)],
+                  items: [for (final m in modes) DropdownMenuItem(value: m.running, child: Text(m.long))],
+                  onChanged: (running) => running == null ? null : settings.setSplitRunning(running),
+                ),
+              ),
+            ),
+          ),
+        ];
+        final buttons = <Widget>[
+          OutlinedButton(
+            onPressed: rx == null || tx == null ? null : () => radio.setVfo('vfoA', freq: tx, txFreq: rx),
+            child: Text(st.splitSwap),
+          ),
+          const SizedBox(width: Space.sm),
+          OutlinedButton(
+            onPressed: rx == null || tx == null || rx == tx ? null : () => radio.setVfo('vfoA', txFreq: rx),
+            child: Text(st.splitCopy),
+          ),
+        ];
+        // What one line needs: the switch at its tap target's width, the words and the field, and
+        // each button's label with the button's own padding. Short of it, the buttons go under.
+        final buttonStyle = Theme.of(context).textTheme.labelLarge ?? const TextStyle();
+        final oneLine =
+            kMinInteractiveDimension +
+            Space.sm +
+            textWidth(context, st.split, valueStyle) +
+            Space.md +
+            fieldWidth +
+            Space.md +
+            [st.splitSwap, st.splitCopy].map((label) => textWidth(context, label, buttonStyle) + 48).reduce((a, b) => a + b) +
+            Space.sm;
+        // On one baseline, the field's value, the buttons' labels and "Split" alike, as the power
+        // field's "Watts" is.
+        Widget line(List<Widget> children) => Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: children);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, Space.md),
+          child: LayoutBuilder(
+            builder: (context, constraints) => constraints.maxWidth >= oneLine
+                ? line([...controls, const SizedBox(width: Space.md), ...buttons])
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: Space.sm, children: [line(controls), line(buttons)]),
+          ),
+        );
+      },
     );
   }
 

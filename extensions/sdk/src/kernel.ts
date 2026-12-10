@@ -64,6 +64,7 @@ import { freezeRealm } from "./freezeRealm.ts"
 import { applyScenePatch } from "./scenePatch.ts"
 import { createTimerQueue, removeAmbientTimers } from "./timerQueue.ts"
 import { createLogCopies, deepFreeze, FROZEN_QSOS_API, type LogChanges } from "./logCopy.ts"
+import { hookArgsForApi, opStylesForApi, qsoForApi, SPLIT_STYLE_API } from "./opStyleCompat.ts"
 
 import * as libCallsigns from "@ham2k/lib-callsigns"
 import * as libCountryFiles from "@ham2k/lib-country-files"
@@ -1089,7 +1090,7 @@ function stationOf(args: unknown): string | undefined {
 /// than a field of the fetched settings: a failed fetch would leave it out, and
 /// a hook would read the app as older and offer what this app no longer shows.
 /// `api-level.mjs` keeps it in step with `API_VERSION`.
-const KERNEL_API_VERSION = 33
+const KERNEL_API_VERSION = 34
 
 async function callHookMethod(record: HookRecord, method: string, args: unknown, online = true): Promise<unknown> {
   const member = record.hook[method]
@@ -1115,7 +1116,7 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
         edition?: string
         enabledExperiments?: string[]
         experiments?: { key: string; name: string; aliases: string[] }[]
-        opStyle?: { A: "run" | "normal"; B?: "run" | "normal" }
+        opStyle?: { A: "run" | "normal" | "split"; B?: "run" | "normal" | "split" }
       }
     | undefined
   if (settings?.developerMode) {
@@ -1137,7 +1138,7 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
     apiVersion: KERNEL_API_VERSION,
     enabledExperiments: settings?.enabledExperiments ?? [],
     experiments: settings?.experiments ?? [],
-    opStyle: settings?.opStyle,
+    opStyle: opStylesForApi(settings?.opStyle, apiOf(record.extensionKey)),
     // Log-data reads (HookContext.getOperation/getQsos in types.ts). Built
     // per call like the rest of ctx but deliberately NOT cached like
     // settings/account above — log data changes with every QSO, and a
@@ -1152,11 +1153,14 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
       ((await dispatchHostCall("listOperations", { ...options }, record.extensionKey)) as OperationSummary[] | null) ?? [],
     // Null (unknown operation / no log access) passes through untouched —
     // it means something different from [] (see HookContext.getQsos).
-    getQsos: (operationUuid: string) =>
-      logCopies.read(operationUuid, {
+    getQsos: async (operationUuid: string) => {
+      const qsos = await logCopies.read(operationUuid, {
         frozen: record.unattributed === true || apiOf(record.extensionKey) >= FROZEN_QSOS_API,
         extensionKey: record.extensionKey,
-      }),
+      })
+      const api = apiOf(record.extensionKey)
+      return api >= SPLIT_STYLE_API || !qsos ? qsos : qsos.map((qso) => qsoForApi(qso, api))
+    },
     // The score the app holds, never a rescore — see HookContext.getScores.
     getScores: async (operationUuid: string) =>
       ((await dispatchHostCall("getScores", { operationUuid }, record.extensionKey)) as OperationScores | null) ?? null,
@@ -1204,6 +1208,7 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
         record.extensionKey,
       )) as Record<string, CandidateVerdict> | null) ?? null,
   }
+  args = hookArgsForApi(args, apiOf(record.extensionKey))
   if (record.category !== "panel" || method !== "onEvent") return await member.call(record.hook, args, ctx)
   panelEventsRunning[record.extensionKey] = (panelEventsRunning[record.extensionKey] ?? 0) + 1
   try {

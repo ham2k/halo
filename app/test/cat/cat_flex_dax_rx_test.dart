@@ -57,11 +57,13 @@ class _Radio {
   void answer(String command, int code, [String body = '']) => _replies.remove(command)!(code, body);
 }
 
-class _Sink implements EquipmentSink, ReceiveAudioSink {
-  _Sink(this.receiveAudio);
+class _Sink implements EquipmentSink, ReceiveAudioSink, SplitAudioSink {
+  _Sink(this.receiveAudio, {this.splitAudio});
 
   @override
   final RadioAudioLink? receiveAudio;
+  @override
+  final RadioAudioLink? splitAudio;
   final sent = <String>[];
   final diagnostics = <String?>[];
 
@@ -241,6 +243,38 @@ void main() {
     feed('R$create|0|4000008\n');
     feed('S5AC2F980|slice 0 RF_frequency=7.136000\n');
     expect(sink.commands.keys, isNot(contains('stream remove 0x04000008')));
+    session.teardown();
+  });
+
+  // The side a split transmits on is heard too, on a stream of its own, so the operator can
+  // unmute it in the mix: without one, the split slice is silent whatever the mix says. Its
+  // channel must not be the slice's own, or both streams would carry both slices.
+  test('a split slice is heard on a DAX channel of its own while split, and let go as the split ends', () async {
+    final split = _Link(engine);
+    final sink = _Sink(link, splitAudio: split);
+    final session = FlexRadioSession(sink, meterHost: '127.0.0.1');
+    void feed(String text) => session.radio.handleData(Uint8List.fromList(utf8.encode(text)));
+    feed('V1.4.0.0\nH5AC2F980\n');
+    session.startUpdates();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    feed('S5AC2F980|client 0x1C61D553 connected client_id=GUI-1 program=AetherSDR station=SHACK\n');
+    feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.195000 client_handle=0x1C61D553 index_letter=A mode=USB dax=1 tx=0\n');
+    expect(sink.commands.keys.where((c) => c.startsWith('slice set 1')), isEmpty, reason: 'simplex: no split side');
+    feed('R${sink.commands['stream create type=dax_rx dax_channel=1']}|0|4000008\n');
+
+    feed('S5AC2F980|slice 1 in_use=1 RF_frequency=14.200000 client_handle=0x1C61D553 index_letter=B mode=USB dax=0 tx=1\n');
+    final assign = sink.commands['slice set 1 dax=2'];
+    expect(assign, isNotNull, reason: '${sink.commands.keys}');
+    feed('R$assign|0|\n');
+    final create = sink.commands['stream create type=dax_rx dax_channel=2'];
+    expect(create, isNotNull, reason: '${sink.commands.keys}');
+    feed('R$create|0|4000009\n');
+    expect(split.heard, hasLength(1), reason: 'the split side goes to its own link, mixed apart');
+
+    feed('S5AC2F980|slice 1 tx=0\n');
+    feed('S5AC2F980|slice 0 tx=1\n');
+    expect(sink.commands.keys, containsAll(['stream remove 0x04000009', 'slice set 1 dax=0']));
+    expect(sink.commands.keys, isNot(contains('stream remove 0x04000008')), reason: "the slice's own stream stays");
     session.teardown();
   });
 

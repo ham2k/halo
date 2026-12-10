@@ -23,7 +23,17 @@ class _FakeVfoStore implements VfoStore {
   @override
   Vfo vfoA = const Vfo(freq: 14285, mode: 'SSB');
   @override
-  void setVfo(String key, {double? freq, String? band, String? mode, num? power, bool clearFreq = false, bool clearPower = false}) {}
+  void setVfo(
+    String key, {
+    double? freq,
+    String? band,
+    String? mode,
+    num? power,
+    double? txFreq,
+    bool clearFreq = false,
+    bool clearPower = false,
+    bool clearTxFreq = false,
+  }) {}
 }
 
 /// The panel's side of the draft: its controllers, its models and its
@@ -151,6 +161,43 @@ void main() {
       addTearDown(h.dispose);
       expect((h.draft.toData()['our'] as Map)['operatorCall'], 'K1ABC');
       expect((h.draft.toData(pending: false)['our'] as Map).containsKey('operatorCall'), isFalse);
+    });
+
+    // Split: logged on the dial, a contact would say we transmitted where the other station is,
+    // and an award or a contest log would hold the wrong frequency for us.
+    testWidgets('a split contact logs where it transmitted as its own, and where it heard them as theirs', (tester) async {
+      final h = _Harness();
+      addTearDown(h.dispose);
+      h.call.text = 'w1aw';
+      h.draft.populate(() => h.radio.setFrequency(14195));
+      h.radio.txFreq = 14205;
+      final data = h.draft.toData();
+      expect((data['freq'], data['band']), (14205, '20m'));
+      expect(((data['their'] as Map)['freq'], (data['their'] as Map)['band']), (14195, '20m'));
+      // Opened again, the field shows where we listened, the dial, and the split stands.
+      final reopened = _Harness();
+      addTearDown(reopened.dispose);
+      reopened.draft.populate(() => reopened.draft.applyData(data));
+      expect((reopened.radio.freq, reopened.radio.txFreq), (14195, 14205));
+    });
+
+    testWidgets('a contact no longer split loses the frequency it heard them on', (tester) async {
+      final h = _Harness();
+      addTearDown(h.dispose);
+      h.editingQso = const Qso(
+        uuid: 'q',
+        operationUuid: 'op',
+        data: {
+          'startAtMillis': 0,
+          'freq': 14205,
+          'band': '20m',
+          'their': {'call': 'W1AW', 'freq': 14195, 'band': '20m'},
+        },
+      );
+      h.draft.populate(() => h.draft.applyData(h.editingQso!.data));
+      h.radio.txFreq = null;
+      final their = h.draft.toData()['their'] as Map;
+      expect((their['freq'], their['band']), (null, null));
     });
 
     testWidgets('carries what the operator did, and a round trip keeps it', (tester) async {

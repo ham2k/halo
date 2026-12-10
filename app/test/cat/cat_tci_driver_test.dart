@@ -161,6 +161,23 @@ void main() {
     });
   });
 
+  group('split', () {
+    test("split_enable says split, and VFO B is where it transmits — never the dial", () {
+      session.feed('vfo:0,1,14205000;split_enable:0,true;');
+      expect(sink.readings, [const VfoReading(split: true, txFreqKHz: 14205)]);
+      session.feed('vfo:0,1,14206000;split_enable:0,false;');
+      expect(sink.readings.skip(1), [const VfoReading(split: true, txFreqKHz: 14206), const VfoReading(split: false)]);
+    });
+
+    test('split goes out as VFO B, then split on; off as split off', () {
+      session.setSplit(14205);
+      expect(sink.sent, ['VFO:0,1,14205000;', 'SPLIT_ENABLE:0,true;']);
+      sink.sent.clear();
+      session.setSplit(null);
+      expect(sink.sent, ['SPLIT_ENABLE:0,false;']);
+    });
+  });
+
   group('modes are set in the server\'s own spelling', () {
     test('ExpertSDR3 has NFM and one CW', () {
       session.feed('modulations_list:AM,SAM,DSB,LSB,USB,CW,NFM,DIGL,DIGU,WFM,DRM;');

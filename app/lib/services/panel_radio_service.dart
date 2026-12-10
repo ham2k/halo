@@ -6,6 +6,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_core/halo_core.dart' show realNowMillis, nowMillis;
 import 'cat/cat_service.dart';
 import 'cat/equipment.dart';
+import 'cat/operating_style.dart';
 import 'cat/equipment_registry.dart';
 import 'cat/spectrum.dart';
 import 'radio_service.dart';
@@ -66,7 +67,10 @@ class PanelRadioService {
   /// Radio B's only under SO2R. The hook context's `opStyle`: unlike [read],
   /// it needs no radio, since the style is how the operator is working.
   /// Null while the styles are not tracked (CatService.tracksStyle).
-  Map<String, String>? opStyles() => cat.tracksStyle ? {for (final set in cat.styledRadios) set: cat.styleOf(set).value} : null;
+  /// Split is reported untracked too, as a contact records it.
+  Map<String, String>? opStyles() => cat.tracksStyle || cat.styledRadios.any((set) => cat.styleOf(set) == OperatingStyle.split)
+      ? {for (final set in cat.styledRadios) set: cat.styleOf(set).value}
+      : null;
 
   Map<String, dynamic> read([String? selection]) => _read(selection, null);
 
@@ -326,7 +330,11 @@ class PanelRadioService {
   /// and a dragged control would otherwise flood its CAT link. One queue for every caller, in which one extension
   /// has at most [setMaxWaiting] calls — a further one is answered `busy` — and none goes out past [setMaxWait]
   /// after it was made.
-  Future<Map<String, dynamic>> set(Map<String, dynamic> args) async {
+  ///
+  /// [listen]: the frequency is where the operator listens — a band scope's own click or drag of
+  /// its dial — so a split stays where it is, rather than being moved as a frequency asked for
+  /// while split is (`RadioService.setVfo`).
+  Future<Map<String, dynamic>> set(Map<String, dynamic> args, {bool listen = false}) async {
     final caller = args['extensionKey'] as String?;
     if (caller != null) {
       final waiting = _setWaiting[caller] ?? 0;
@@ -334,7 +342,7 @@ class PanelRadioService {
       _setWaiting[caller] = waiting + 1;
     }
     final previous = _tail;
-    final done = _perform(previous, args, askedAt: realNowMillis()).whenComplete(() {
+    final done = _perform(previous, args, askedAt: realNowMillis(), listen: listen).whenComplete(() {
       if (caller == null) return;
       final left = _setWaiting[caller]! - 1;
       if (left > 0) {
@@ -347,7 +355,7 @@ class PanelRadioService {
     return done;
   }
 
-  Future<Map<String, dynamic>> _perform(Future<void> previous, Map<String, dynamic> args, {required int askedAt}) async {
+  Future<Map<String, dynamic>> _perform(Future<void> previous, Map<String, dynamic> args, {required int askedAt, bool listen = false}) async {
     await previous;
     final delay = 250 - (realNowMillis() - _lastCommand);
     if (delay > 0) await Future<void>.delayed(Duration(milliseconds: delay));
@@ -427,19 +435,22 @@ class PanelRadioService {
     final freqKHz = frequency == null ? null : (frequency as num).toDouble() / 1000;
     // `dial`: an on-screen dial turning, which Smart VFO Snap settles like the radio's own knob.
     final origin = args['dial'] == true ? VfoOrigin.dial : VfoOrigin.user;
+    double? kept(String key) => listen && freqKHz != null ? cat.splitKept(key, freqKHz) : null;
     if (cat.isRadio1(id)) {
       // Through the app's VFO, as the logging controls do, so the power a
       // panel sets is the power the next QSO logs.
-      if (freqKHz != null || mode != null || power != null) radio.setVfo('vfoA', freq: freqKHz, mode: mode as String?, power: power as num?, origin: origin);
+      if (freqKHz != null || mode != null || power != null) {
+        radio.setVfo('vfoA', freq: freqKHz, mode: mode as String?, power: power as num?, txFreq: kept('vfoA'), origin: origin);
+      }
     } else if (cat.isRadio2(id)) {
       // Through Radio B's VFO, so set B's fields follow the tune without
       // waiting on the rig's report. Power goes to the rig, whose report
       // brings it to `vfoB`: nothing sends `vfoB`'s own power to Radio B.
-      if (freqKHz != null || mode != null) radio.setVfo('vfoB', freq: freqKHz, mode: mode as String?, origin: origin);
+      if (freqKHz != null || mode != null) radio.setVfo('vfoB', freq: freqKHz, mode: mode as String?, txFreq: kept('vfoB'), origin: origin);
       if (power != null) cat.setNodePower(id, power as num);
     } else {
       // Through the radio's own VFO, which shows the tune ahead of the radio's report of it.
-      if (freqKHz != null || mode != null) radio.setVfo(id, freq: freqKHz, mode: mode as String?, origin: origin);
+      if (freqKHz != null || mode != null) radio.setVfo(id, freq: freqKHz, mode: mode as String?, txFreq: kept(id), origin: origin);
       if (power != null) cat.setNodePower(id, power as num);
     }
     if (tunerInline != null) cat.setNodeTuner(id, inline: tunerInline as bool);

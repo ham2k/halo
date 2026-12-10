@@ -50,7 +50,7 @@ class SpotKeys {
   /// much as a press here — so the next press steps on from the station
   /// suggested on VFO [vfo]. One with no call or frequency is no station.
   void suggested(Map<String, dynamic> qso, {required String vfo}) {
-    final freq = asSpotNum(qso['freq'])?.toDouble();
+    final freq = _heardOn(qso);
     if (freq == null || (asSpotString(asSpotMap(qso['their'])?['call']) ?? '').isEmpty) return;
     final key = spotKeysKey(qso);
     // A press records where the VFO stood first; its own suggestion keeps it.
@@ -191,7 +191,11 @@ bool _worthNothing(Map<String, dynamic> spot, Map<String, num> values) {
 /// What a spot is known by from one press to the next: its call on its
 /// frequency. Read the same from a spot and from the suggestion made of it,
 /// whose frequency is a double where a spot's may be an integer.
-String spotKeysKey(Map<String, dynamic> spot) => '${asSpotString(asSpotMap(spot['their'])?['call'])}@${asSpotNum(spot['freq'])?.toDouble()}';
+String spotKeysKey(Map<String, dynamic> spot) => '${asSpotString(asSpotMap(spot['their'])?['call'])}@${_heardOn(spot)}';
+
+/// Where [spot], or a suggestion made of one, is heard: a split suggestion's
+/// own frequency is where it transmits, and the spot's is `their.freq`.
+double? _heardOn(Map<String, dynamic> spot) => (asSpotNum(asSpotMap(spot['their'])?['freq']) ?? asSpotNum(spot['freq']))?.toDouble();
 
 /// The spot one press [higher] or lower goes to among [spots], or null with
 /// none that way. With [wrap], past the last spot that way it goes round to

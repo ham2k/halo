@@ -77,6 +77,12 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
   bool _referenceRejected = false, _signalRejected = false;
   int _panEpoch = 0;
   bool? _diversity, _subOn;
+
+  /// Whether the transmitter is on VFO B (`FT1`): Main's split, to where Sub is tuned.
+  bool? _split;
+
+  /// The sub receiver was turned on for a split ([_splitWantsSub]), and goes off as it ends.
+  bool _subOnForSplit = false;
   int? _cwPitchHz;
   String? _problem;
   _K4ReceiverSession? _pttOwner;
@@ -143,7 +149,7 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
       _started = true;
       _radio.startUpdates();
       if (_disposed) return;
-      _send('FA;FB;MD;MD\$;DT;DT\$;DV;SB;BW;BW\$;IS;IS\$;CW;SMH1;');
+      _send('FA;FB;MD;MD\$;DT;DT\$;DV;SB;FT;BW;BW\$;IS;IS\$;CW;SMH1;');
       _encoding.settle();
     }
     for (final report in _global.values.toList()) {
@@ -318,7 +324,15 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
         // Diversity remains the independent DV setting.
         final wasOn = _subOn == true;
         _subOn = params != '0';
+        // Turned off by someone else, it is theirs to turn on again.
+        if (_subOn == false) _subOnForSplit = false;
         if (!wasOn && _subOn == true && _facades.any((facade) => facade._active && facade.receiver == K4Receiver.sub)) _send(r'SMH$;');
+        _hearSplitSides();
+      case 'FT':
+        if (params != '0' && params != '1') return;
+        final began = _split != true && params == '1';
+        _split = params == '1';
+        _splitWantsSub(began: began);
       case 'BW':
         final width = parseElecraftBandwidthParams(params);
         if (width == null) return;
@@ -380,8 +394,10 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
     final binding = _binding(facade.receiver);
     if (binding != null) {
       final state = _receivers[binding]!;
-      final reading = VfoReading(freqKHz: state.freqKHz, mode: state.mode);
-      if (reading.freqKHz != null || reading.mode != null) facade.sink.report(reading);
+      // Split is Main's: it transmits on VFO B, where Sub listens.
+      final split = facade.receiver == K4Receiver.main ? _split : null;
+      final reading = VfoReading(freqKHz: state.freqKHz, mode: state.mode, split: split, txFreqKHz: split == true ? _receivers[K4Receiver.sub]!.freqKHz : null);
+      if (reading.freqKHz != null || reading.mode != null || reading.split != null) facade.sink.report(reading);
       if (_disposed || !facade._active) return;
       if (facade.sink case final PassbandSink sink) {
         sink.reportPassband(k4ReceiverPassband(mode: state.mode, widthHz: state.widthHz, centerHz: state.centerHz, cwPitchHz: _cwPitchHz));

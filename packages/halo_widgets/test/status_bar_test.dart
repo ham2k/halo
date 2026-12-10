@@ -449,6 +449,45 @@ void main() {
     expect(find.text('Offline'), findsNothing, reason: 'choosing an entry closes the menu');
   });
 
+  // A status the operator adjusts from the bar (the audio mix) carries its controls in the menu,
+  // and using them must leave the menu open: a slider that closed the menu on its first touch could
+  // never be dragged.
+  testWidgets("a status's panel shows under its line in the menu, and using it keeps the menu open", (tester) async {
+    var level = 0.5;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            const Expanded(child: SizedBox.shrink()),
+            StatusBarFooter(
+              items: const [],
+              onDismiss: _noop,
+              perma: [
+                StatusBarPermaData(
+                  key: 'audio',
+                  icon: Icons.volume_up,
+                  text: 'Audio Mixing',
+                  panel: (context) => StatefulBuilder(
+                    builder: (context, setState) => Slider(value: level, onChanged: (v) => setState(() => level = v)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNothing, reason: 'the collapsed bar shows the glyph alone');
+    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsOneWidget);
+    await tester.drag(find.byType(Slider), const Offset(60, 0));
+    await tester.pumpAndSettle();
+    expect(level, greaterThan(0.5));
+    expect(find.byType(Slider), findsOneWidget, reason: 'the menu stays open while its controls are used');
+  });
+
   testWidgets('a badge rides beside the icon in the collapsed bar, dimmed when the status is muted', (tester) async {
     // The count is what the collapsed bar is FOR here: the line behind it
     // ("3 of 5 connected") only exists in the menu, so a badge that failed to

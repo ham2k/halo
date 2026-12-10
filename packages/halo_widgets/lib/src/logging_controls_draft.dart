@@ -362,6 +362,17 @@ class QsoDraft extends ChangeNotifier with PanelModel {
           'locSource': null,
         },
         'call': call,
+        // Split (docs/design/station-model.md § 5.2): the contact's own
+        // frequency is where we transmitted, and theirs where we heard them,
+        // which ADIF carries as FREQ_RX. Cleared only from a record that has
+        // one, so a contact merely re-saved never gains a key it did not have.
+        if (config.radio.txFreq != null) ...{
+          'freq': config.radio.freq,
+          'band': config.radio.band,
+        } else if ((base['their'] as Map?)?.containsKey('freq') ?? false) ...{
+          'freq': null,
+          'band': null,
+        },
         'sent': config.rstOrDefault(config.rcvdController.text.trim()),
         // Matches the `AnnotatedCallInfo` TS type (`CallInfo & {guess?:
         // CallInfo, lookups?: CallInfoLookup[]}`, @ham2k/lib-qson-tools) and
@@ -374,8 +385,8 @@ class QsoDraft extends ChangeNotifier with PanelModel {
         // whose name and entity would otherwise go out in every export.
         if (isIncompleteCall(call)) ...{'guess': null, 'lookups': null},
       },
-      'freq': config.radio.freq,
-      'band': config.radio.band,
+      'freq': config.radio.txFreq ?? config.radio.freq,
+      'band': config.radio.txFreq != null ? bandForFrequency(config.radio.txFreq!) : config.radio.band,
       'mode': config.radio.mode,
       // The field owns the QSO's power whenever power is part of the entry
       // at all ([powerShown]) — which is what keeps a record's own power
@@ -432,7 +443,14 @@ class QsoDraft extends ChangeNotifier with PanelModel {
     final theirName = asQsonString(their['name'])?.trim();
     theirNameOverride = (theirName == null || theirName.isEmpty) ? null : theirName;
     final freq = asQsonNum(data['freq'])?.toDouble();
-    if (freq != null) {
+    // A split contact ([toData]) puts where we heard them in the field, as
+    // the radio's dial shows it, and keeps where we sent.
+    final heard = asQsonNum(their['freq'])?.toDouble();
+    final split = freq != null && heard != null && heard != freq;
+    config.radio.txFreq = split ? freq : null;
+    if (split) {
+      config.radio.setFrequency(heard);
+    } else if (freq != null) {
       config.radio.setFrequency(freq);
     } else {
       config.radio.setBand(asQsonString(data['band']));

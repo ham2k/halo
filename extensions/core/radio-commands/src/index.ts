@@ -33,7 +33,7 @@ import manifest from "../manifest.json" with { type: "json" }
 // Experiments are checked per-call via ctx.enabledExperiments rather than
 // manifest.experiments, which would gate the whole file.
 
-// SO2R's second radio (app/experiments.yaml): SWAP has nothing to swap without it.
+// SO2R (app/experiments.yaml): with it on, SWAP trades Radio A and Radio B; split, it trades M and S.
 const SO2R_EXPERIMENT = "so2r"
 const so2rEnabled = (ctx: HookContext) => !!ctx.enabledExperiments?.includes(SO2R_EXPERIMENT)
 
@@ -330,16 +330,16 @@ const StyleCommand = {
 }
 
 // SWAP: Radio A and Radio B trade frequency, mode and Run or S&P, and each
-// set's entry goes with its frequency. Behind SO2R. No `confirm`: the logging
-// panel says what happened, swapped or refused and why, and a confirmation
-// here would stand beside its refusal.
+// set's entry goes with its frequency; split, M and S trade frequencies. The
+// panel decides which, knowing whether the radio is split. No `confirm`: the
+// logging panel says what happened, swapped or refused and why, and a
+// confirmation here would stand beside its refusal.
 const SwapCommand = {
   async interpret({ input }: { input: string }, ctx: HookContext): Promise<CommandInterpretation | null> {
-    if (!so2rEnabled(ctx)) return null
     if (!parseSwapCommand(input)) return null
     const t = tFor(ctx)
     return {
-      describe: t("swapDescribe"),
+      describe: t(so2rEnabled(ctx) ? "swapDescribe" : "swapSplitDescribe"),
       commands: [{ swapRadios: {} }],
     }
   },

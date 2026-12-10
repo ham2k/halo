@@ -29,6 +29,7 @@ part 'scene_spectrum_follow.dart';
 part 'scene_spectrum_gestures.dart';
 part 'scene_spectrum_layers.dart';
 part 'scene_spectrum_levels.dart';
+part 'scene_spectrum_marks.dart';
 part 'scene_spectrum_text.dart';
 part 'scene_spectrum_trace.dart';
 part 'scene_spectrum_waterfall.dart';
@@ -412,6 +413,23 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
     return reported;
   }
 
+  /// The station's other VFOs and the dial's tag, read at paint as [_vfo] is.
+  ({SceneVfoMark? own, List<SceneVfoMark> others}) get _vfosBeside {
+    final beside = switch ((_uuid, widget.source)) {
+      (final uuid?, final SceneSpectrumOtherVfos source) => source.vfosBeside(uuid),
+      _ => (own: null, others: const <SceneVfoMark>[]),
+    };
+    if (_heldBeside.isEmpty) return beside;
+    // A mark being dragged is drawn where the pointer has it, ahead of the radio's report.
+    return (own: beside.own, others: [for (final m in beside.others) (key: m.key, hz: _heldBeside[m.key] ?? m.hz, tag: m.tag, series: m.series, tx: m.tx)]);
+  }
+
+  /// Where a dragged mark beside the dial ([_vfosBeside]) was put, by key, until the radio reports it.
+  final Map<String, double> _heldBeside = {};
+
+  /// Where the labels of the marks beside the dial were drawn, on the screen.
+  final List<({Rect rect, String key, double hz})> _besideHits = [];
+
   /// A drag across the axis: the panadapter's share, and where the pointer
   /// was across the frequency, when it took hold.
   (double, double)? _splitGrip;
@@ -426,6 +444,12 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
   /// The native gestures since the last settled, for [_report].
   final _toReport = <String>{};
   Timer? _settleTimer, _tuneTimer;
+
+  /// A mark beside the dial being dragged ([_besideAt]), how far from its line it was taken, and
+  /// the newest place it was dragged to that the radio has not been sent yet.
+  ({String key, double offset})? _besideGrab;
+  ({String key, double hz})? _besidePending;
+  Timer? _besideTimer, _besideRelease;
   double? _tunePending, _wheelHz;
   double _wheelTravel = 0;
   int _wheelMillis = 0;
@@ -911,6 +935,8 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
 
   @override
   void dispose() {
+    _besideTimer?.cancel();
+    _besideRelease?.cancel();
     _subscriptionEpoch++;
     if (_historyIdentity case (:final source, :final uuid)) _restoreNarrowedSweep(source, uuid);
     widget.source?.changes.removeListener(_onSourceChanged);
@@ -972,7 +998,7 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
     // the axis whatever the cursor says.
     final splitAt = _splitAt;
     final split = splitAt != null && _onAxis(at) && _gestures.split != SceneSpectrumGesture.off && (_canonicalAt(at).dy - splitAt).abs() <= _splitReach;
-    final handle = !split && ((_onAxis(at) && _gestures.zoom != SceneSpectrumGesture.off) || _dialAt(at) != null);
+    final handle = !split && ((_onAxis(at) && _gestures.zoom != SceneSpectrumGesture.off) || _dialAt(at) != null || _besideAt(at) != null);
     if (clickable != _overClickable || handle != _overHandle || split != _overSplit) {
       setState(() {
         _overClickable = clickable;
@@ -1023,7 +1049,7 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
       waterfallGrid: spec.waterfallGridColor,
       marker: scheme.error.withValues(alpha: .7),
     );
-    final marks = (spec: spec, number: _number, vfoHz: _drawnDial, strung: () => _bow != null);
+    final marks = (spec: spec, number: _number, vfoHz: _drawnDial, others: () => [for (final m in _vfosBeside.others) m.hz], strung: () => _bow != null);
     // A scene that names no scale gets the host's axis, from API 17; `false` is none.
     final scale = spec.scale ?? (spec.noScale || !(source?.nativeGestures ?? true) ? null : _defaultScale);
     return Semantics(
@@ -1109,6 +1135,8 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
                       };
                       final labelStyle = Theme.of(context).textTheme.labelSmall ?? const TextStyle();
                       // The dial's label takes the line's own color, where the panadapter draws the line; from API 17.
+                      final tokens = HaloTokens.of(context);
+                      final scopeBackground = spec.backgroundColor ?? scheme.surfaceContainerLowest;
                       final vfoLabel = !spec.pan || spec.noVfoLabel || !(source?.nativeGestures ?? true) || (spec.center != null && spec.center!.pan == null)
                           ? null
                           : spec.center?.pan?.color ?? style.marker;
@@ -1235,6 +1263,14 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
                                   vfoLabel: vfoLabel,
                                   vfoDigits: () => spec.vfoLabel.hzDigits?.toDouble() ?? _labelDigits.value,
                                   vfoLabelHz: () => _labelHz,
+                                  vfoTag: vfoLabel == null ? null : () => _pillOf(_vfosBeside.own, vfoLabel, scopeBackground, tokens),
+                                  beside: vfoLabel == null
+                                      ? null
+                                      : () => [
+                                          for (final m in _vfosBeside.others)
+                                            if (_pillOf(m, vfoLabel, scopeBackground, tokens) case final pill?) (key: m.key, hz: m.hz, pill: pill),
+                                        ],
+                                  besideHits: _besideHits,
                                   vfoLabelBackground: (spec.backgroundColor ?? scheme.surfaceContainerLowest).withValues(alpha: .7),
                                   revealed: () => _revealed,
                                   clear: levels == null || !levels.over ? null : _stripRect(size, strip, start: levels.start, turned: turned),
@@ -1369,12 +1405,6 @@ void _inFlow(Canvas canvas, Size screen, _Way way, void Function(Size size) pain
 
 typedef _Style = ({_Look look, double smooth, Color grid, bool gridDashed, Color? waterfallGrid, Color marker});
 
-/// What the tuned-frequency line and the overlays need: the spec, how to read
-/// its numbers, and where the radio is tuned.
-/// [vfoHz] is read at paint: a dragged line moves with the pointer, between builds.
-/// While [strung], the line is a bow's string, which [_BowPainter] draws over every part.
-typedef _Marks = ({SceneSpectrumSpec spec, double? Function(SceneNumber?) number, double? Function() vfoHz, bool Function() strung});
-
 /// A step of 1, 2 or 5 × 10ⁿ Hz that puts four to ten lines across [span].
 double _gridStep(double span) {
   var step = math.pow(10, (math.log(span / 8) / math.ln10).floor()).toDouble();
@@ -1403,54 +1433,6 @@ void _paintFrequencyLines(Canvas canvas, Size size, SpectrumFrame frame, Color c
     final x = (hz - frame.lowHz) / span * size.width;
     _line(canvas, Offset(x, 0), Offset(x, size.height), paint, dashed: dashed);
   }
-}
-
-/// The overlays and the tuned-frequency line on one part, in two passes:
-/// what goes behind whatever the part draws next, and what goes in [front].
-void _paintMarks(Canvas canvas, Size size, SpectrumFrame? frame, _Marks marks, _Style style, {required bool pan, required bool front}) {
-  if (frame == null || frame.highHz <= frame.lowHz) return;
-  final span = (frame.highHz - frame.lowHz).toDouble();
-  double x(double hz) => (hz - frame.lowHz) / span * size.width;
-  SceneSpectrumStyle? styleOf(SceneSpectrumMark mark) => pan ? mark.pan : mark.waterfall;
-  for (final mark in marks.spec.overlays) {
-    final s = styleOf(mark);
-    final anchor = switch (mark.anchor) {
-      SceneSpectrumAnchor.vfo => marks.vfoHz(),
-      SceneSpectrumAnchor.center => (frame.lowHz + frame.highHz) / 2,
-      SceneSpectrumAnchor.absolute => 0.0,
-    };
-    if (s == null || anchor == null) continue;
-    final linesNow = front != mark.behind;
-    final edge = Paint()
-      ..color = s.color ?? style.marker
-      ..strokeWidth = marks.number(s.width) ?? 1;
-    if (marks.number(mark.at) case final at?) {
-      if (linesNow && s.color != null) canvas.drawLine(Offset(x(anchor + at), 0), Offset(x(anchor + at), size.height), edge);
-      continue;
-    }
-    final (from, to) = (marks.number(mark.from), marks.number(mark.to));
-    if (from == null || to == null) continue;
-    final (left, right) = (x(anchor + math.min(from, to)), x(anchor + math.max(from, to)));
-    if (!front && s.fill != null) canvas.drawRect(Rect.fromLTRB(left, 0, right, size.height), Paint()..color = s.fill!);
-    if (linesNow && s.color != null) {
-      canvas.drawLine(Offset(left, 0), Offset(left, size.height), edge);
-      canvas.drawLine(Offset(right, 0), Offset(right, size.height), edge);
-    }
-  }
-  final vfo = marks.vfoHz();
-  if (!front || vfo == null || marks.strung()) return;
-  final center = marks.spec.center;
-  final s = center == null ? null : styleOf(center);
-  if (center != null && s == null) return;
-  final vx = x(vfo);
-  if (vx < 0 || vx > size.width) return;
-  canvas.drawLine(
-    Offset(vx, 0),
-    Offset(vx, size.height),
-    Paint()
-      ..color = s?.color ?? style.marker
-      ..strokeWidth = marks.number(s?.width) ?? 1,
-  );
 }
 
 class _PanPainter extends CustomPainter {

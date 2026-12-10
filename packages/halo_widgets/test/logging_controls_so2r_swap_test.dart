@@ -20,9 +20,19 @@ class _QuietVfoStore extends FakeVfoStore {
   Vfo? _before;
 
   @override
-  void setVfo(String key, {double? freq, String? band, String? mode, num? power, bool clearFreq = false, bool clearPower = false}) {
+  void setVfo(
+    String key, {
+    double? freq,
+    String? band,
+    String? mode,
+    num? power,
+    double? txFreq,
+    bool clearFreq = false,
+    bool clearPower = false,
+    bool clearTxFreq = false,
+  }) {
     _before = vfoA;
-    super.setVfo(key, freq: freq, band: band, mode: mode, power: power, clearFreq: clearFreq, clearPower: clearPower);
+    super.setVfo(key, freq: freq, band: band, mode: mode, power: power, txFreq: txFreq, clearFreq: clearFreq, clearPower: clearPower, clearTxFreq: clearTxFreq);
   }
 
   @override

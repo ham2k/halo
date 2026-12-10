@@ -458,16 +458,33 @@ class FakeVfoStore extends ChangeNotifier implements VfoStore {
   @override
   Vfo get vfoA => _vfoA;
 
+  /// The radio reporting which of its VFOs it listens on ([Vfo.listensOnB]); the next [setVfo] forgets it.
+  void listenOnB(bool on) {
+    _vfoA = Vfo(freq: _vfoA.freq, band: _vfoA.band, mode: _vfoA.mode, power: _vfoA.power, txFreq: _vfoA.txFreq, listensOnB: on);
+    notifyListeners();
+  }
+
   @override
-  void setVfo(String key, {double? freq, String? band, String? mode, num? power, bool clearFreq = false, bool clearPower = false}) {
+  void setVfo(
+    String key, {
+    double? freq,
+    String? band,
+    String? mode,
+    num? power,
+    double? txFreq,
+    bool clearFreq = false,
+    bool clearPower = false,
+    bool clearTxFreq = false,
+  }) {
     if (key != 'vfoA') return;
     final newPower = clearPower ? null : (power ?? _vfoA.power);
+    final newTx = clearTxFreq ? null : (txFreq ?? _vfoA.txFreq);
     if (freq != null) {
-      _vfoA = Vfo(freq: freq, band: bandForFrequency(freq), mode: mode ?? _vfoA.mode, power: newPower);
+      _vfoA = Vfo(freq: freq, band: bandForFrequency(freq), mode: mode ?? _vfoA.mode, power: newPower, txFreq: newTx);
     } else if (band != null || clearFreq) {
       _vfoA = Vfo(freq: null, band: band ?? _vfoA.band, mode: mode ?? _vfoA.mode, power: newPower);
     } else {
-      _vfoA = Vfo(freq: _vfoA.freq, band: _vfoA.band, mode: mode ?? _vfoA.mode, power: newPower);
+      _vfoA = Vfo(freq: _vfoA.freq, band: _vfoA.band, mode: mode ?? _vfoA.mode, power: newPower, txFreq: newTx);
     }
     // The real RadioService is a ChangeNotifier; without this the panel's
     // live-follow listener never fires and its tests pass vacuously.

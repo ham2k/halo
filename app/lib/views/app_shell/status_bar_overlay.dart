@@ -21,6 +21,7 @@ import '../offline_indicator.dart';
 import '../peers_dialog.dart';
 import '../station_config_dialog.dart';
 import '../station_panel.dart' show equipmentStatusLabel;
+import '../station_panel_audio.dart' show AudioMixingRow;
 import '../../services/bottom_chrome_squeezed.dart';
 
 import '../../services/error_reporting_service.dart';
@@ -238,6 +239,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
   /// instead of resubscribing on every rebuild of the chrome.
   late final Listenable _peerChanges = Listenable.merge([widget.services.peerService, widget.services.settings]);
   late final Listenable _radioChanges = Listenable.merge([widget.services.cat, widget.services.peerRemoteRadios]);
+  late final Listenable _mixChanges = Listenable.merge([widget.services.cat, widget.services.settings]);
 
   @override
   void initState() {
@@ -396,6 +398,43 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
               }
               showStationConfigDialog(navigatorContext, widget.services);
             },
+          );
+        },
+      ),
+      // Last, at the bar's right end: the audio mix, while any radio is heard through this
+      // computer. Its menu line holds the mix's sliders, so a level is set without leaving the
+      // log; the line itself opens Station Configuration, where Audio Mixing has the devices too.
+      StatusBarPermaSource(
+        changes: _mixChanges,
+        resolve: (context) {
+          final cat = widget.services.cat;
+          if (!AudioMixingRow.anyInMix(cat)) return null;
+          final st = context.t.settings.station;
+          return StatusBarPermaData(
+            key: 'audio',
+            icon: cat.mixVolumeMuted ? MdiIcons.volumeOff : MdiIcons.volumeHigh,
+            text: cat.mixVolumeMuted ? st.audioMixAllMuted : st.audioMixing,
+            onTap: () {
+              final navigatorContext = navigatorKey.currentContext;
+              if (navigatorContext == null) {
+                debugPrint('[status-bar] no navigator for the audio status');
+                return;
+              }
+              showStationConfigDialog(navigatorContext, widget.services);
+            },
+            panel: (context) => ListenableBuilder(
+              listenable: _mixChanges,
+              builder: (context, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: AudioMixingRow.details(
+                  context,
+                  widget.services,
+                  inset: const EdgeInsets.symmetric(horizontal: Space.md),
+                  pickers: false,
+                  balances: false,
+                ),
+              ),
+            ),
           );
         },
       ),

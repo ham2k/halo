@@ -24,7 +24,17 @@ class _FakeVfoStore implements VfoStore {
   Vfo get vfoA => _vfoA;
 
   @override
-  void setVfo(String key, {double? freq, String? band, String? mode, num? power, bool clearFreq = false, bool clearPower = false}) {
+  void setVfo(
+    String key, {
+    double? freq,
+    String? band,
+    String? mode,
+    num? power,
+    double? txFreq,
+    bool clearFreq = false,
+    bool clearPower = false,
+    bool clearTxFreq = false,
+  }) {
     calls.add('freq=$freq band=$band mode=$mode clearFreq=$clearFreq');
     if (power != null || clearPower) powerCalls.add('power=$power clear=$clearPower');
     final watts = clearPower ? null : (power ?? _vfoA.power);

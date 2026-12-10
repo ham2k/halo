@@ -43,7 +43,7 @@ class FakeRadio extends Fake implements PanelRadioService {
   @override
   Map<String, dynamic> read([String? selection]) => {'id': selection ?? 'a'};
   @override
-  Map<String, dynamic> readFor(String? id, {String? scope}) => {...read(id), 'scope': ?scope};
+  Map<String, dynamic> readFor(String? id, {String? scope}) => {...read(id), 'scope': ?scope, if (id == 'split') 'opStyle': 'split'};
   @override
   Map<String, dynamic> setConnection(Map<String, dynamic> args) {
     commands.add('connection');
@@ -51,7 +51,7 @@ class FakeRadio extends Fake implements PanelRadioService {
   }
 
   @override
-  Future<Map<String, dynamic>> set(Map<String, dynamic> args) async {
+  Future<Map<String, dynamic>> set(Map<String, dynamic> args, {bool listen = false}) async {
     commands.add('set');
     return {'accepted': true, 'state': null};
   }
@@ -93,13 +93,14 @@ class FakeRadio extends Fake implements PanelRadioService {
   }
 }
 
-({String source, ExtensionInfo info}) bundle(String key, {bool read = false, bool write = false, bool raw = false}) => (
+({String source, ExtensionInfo info}) bundle(String key, {bool read = false, bool write = false, bool raw = false, int? api}) => (
   source: probe(key),
   info: ExtensionInfo(
     key: key,
     file: '$key.js',
     source: ExtensionSource.dev,
-    core: true,
+    core: api == null,
+    api: api,
     name: key,
     requiresRadioRead: read,
     requiresRadioWrite: write,
@@ -123,6 +124,8 @@ void main() {
       'writer': bundle('writer', write: true),
       'tinkerer': bundle('tinkerer', raw: true),
       'plain': bundle('plain'),
+      'reader33': bundle('reader33', read: true, api: 33),
+      'reader34': bundle('reader34', read: true, api: 34),
       // A separately installed bundle NAMED like a sub-extension of `writer`.
       'writer-themes': bundle('writer-themes'),
     });
@@ -153,6 +156,13 @@ void main() {
   // The station's switches and rotators come under the same grants, through
   // the same kernel stamp: reading them is the radio's read, moving one its
   // write.
+  // An extension built before API 34 knows `run` and `normal` alone: told `split`, one that lays
+  // out a run unless it hears `normal` would put a split contact's exchange the run's way round.
+  test("readRadio tells an extension built before API 34 a split set's style as normal", () async {
+    expect((await call('reader34', 'readRadio', {'id': 'split'}) as Map)['opStyle'], 'split');
+    expect((await call('reader33', 'readRadio', {'id': 'split'}) as Map)['opStyle'], 'normal');
+  });
+
   test('antenna switches and rotators are read under radio read and moved only under radio write', () async {
     await expectLater(call('plain', 'listEquipment'), blockedFor('requiresRadioRead'));
     expect(await call('reader', 'listEquipment'), isEmpty, reason: 'no equipment service behind it here');

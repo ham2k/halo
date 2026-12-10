@@ -51,6 +51,19 @@ void main() {
     expect(tunedRadio.vfoA.mode, 'SSB');
   });
 
+  // A split SWAP moves the dial by the whole split, past any QSY threshold, but it is the same two
+  // frequencies and the same station: the entry stays.
+  testWidgets("trading a split's two sides keeps the entry", (tester) async {
+    tunedRadio.setVfo('vfoA', freq: 14195, mode: 'USB', txFreq: 14200);
+    await tester.pumpWidget(host(radio: baseRadio().copyWith(radioUpdates: tunedRadio)));
+    await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'EA8XX');
+    await tester.pump();
+    tunedRadio.setVfo('vfoA', freq: 14200, txFreq: 14195);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+    expect(textOf(tester, 'Their call'), 'EA8XX');
+  });
+
   testWidgets("a QSY wipe puts the keyboard back in Call from the set's other fields, and nowhere else", (tester) async {
     await tester.pumpWidget(host());
     TextField field(String label) => tester.widget<TextField>(find.widgetWithText(TextField, label).first);

@@ -391,6 +391,17 @@ class _AnnotationPainter extends CustomPainter {
   /// The frequency the label shows, which may differ from the line's.
   final double? Function() vfoLabelHz;
 
+  /// The pill before the label's frequency while the dial is one VFO of
+  /// several ([SceneSpectrumOtherVfos]). Null for none.
+  final _Pill? Function()? vfoTag;
+
+  /// The station's other VFOs, each labelled as the dial is, smaller and
+  /// fainter, its pill before it.
+  final List<({String key, double hz, _Pill pill})> Function()? beside;
+
+  /// Where each of [beside]'s labels was drawn, on the screen, written on every paint for a drag.
+  final List<({Rect rect, String key, double hz})>? besideHits;
+
   /// The id of the collapsed annotation the pointer is on, drawn whole.
   final String? Function() revealed;
 
@@ -408,6 +419,9 @@ class _AnnotationPainter extends CustomPainter {
     required Listenable repaint,
     required this.vfoDigits,
     required this.vfoLabelHz,
+    this.vfoTag,
+    this.beside,
+    this.besideHits,
     this.vfoLabel,
     this.vfoLabelBackground,
     required this.way,
@@ -651,7 +665,9 @@ class _AnnotationPainter extends CustomPainter {
     // Laid out again to be drawn: what it was placed with may have been let go meanwhile.
     if (open != null && opened != null) draw(open, place(open, open: true) ?? opened, open: true);
     // Last, so the tuned frequency stays readable over the annotations crowding the dial.
-    _paintVfoLabel(canvas, size, toScreen, turned, current, span);
+    final main = _paintVfoLabel(canvas, size, toScreen, turned, current, span);
+    besideHits?.clear();
+    _paintBesideLabels(canvas, size, toScreen, turned, current, span, main);
   }
 
   /// The tuned frequency, at the top of its line, over the passband — the
@@ -659,9 +675,10 @@ class _AnnotationPainter extends CustomPainter {
   /// signals heard; centred over the line with no passband drawn. With the
   /// dial out of the window, at the edge it is past, an arrow on that side
   /// in the line's color pointing the way: a click there brings it back.
-  void _paintVfoLabel(Canvas canvas, Size size, Matrix4 toScreen, bool turned, SpectrumFrame current, double span) {
+  /// Answers where it drew the label, in the spectrum's frame, or null.
+  Rect? _paintVfoLabel(Canvas canvas, Size size, Matrix4 toScreen, bool turned, SpectrumFrame current, double span) {
     final color = vfoLabel, line = marks.vfoHz(), vfo = vfoLabelHz();
-    if (color == null || line == null || vfo == null || panBottom == null) return;
+    if (color == null || line == null || vfo == null || panBottom == null) return null;
     final x = (line - current.lowHz) / span * size.width;
     final away = x < 0 ? -1 : (x > size.width ? 1 : 0);
     final settings = marks.spec.vfoLabel;
@@ -677,7 +694,10 @@ class _AnnotationPainter extends CustomPainter {
     final (shorter, painter) = (labelled(shown.floor()), labelled(shown.ceil()));
     final textWidth = shorter.width + (painter.width - shorter.width) * (shown - shown.floor());
     const pad = 2.0, gap = 3.0;
-    final (along, across) = turned ? (painter.height, textWidth) : (textWidth, painter.height);
+    final tag = vfoTag?.call();
+    final tagWidth = tag == null ? 0.0 : _pillWidth(texts, tag, mhz, painter.height) + gap;
+    // Laid out in the spectrum's frame; on the screen the pill is before the digits either way.
+    final (along, across) = turned ? (painter.height, textWidth + tagWidth) : (textWidth + tagWidth, painter.height);
     final width = along + pad * 2, height = across + pad * 2;
     final arrow = away == 0 || settings.noArrow ? 0.0 : marks.number(settings.arrowSize) ?? painter.height * .45;
     final box = width + (arrow > 0 ? arrow + gap : 0);
@@ -719,10 +739,55 @@ class _AnnotationPainter extends CustomPainter {
     hits.add((rect: _toScreen(toScreen, away == 0 ? rect : whole), annotation: null, hz: vfo, away: away != 0, lines: null));
     final onScreen = _toScreen(toScreen, rect);
     vfoLabelBox?.rect = _toScreen(toScreen, whole);
+    if (tag != null) _paintPill(canvas, texts, tag, mhz, Rect.fromLTWH(onScreen.left + pad, onScreen.top + pad, tagWidth - gap, painter.height));
     canvas.save();
-    canvas.clipRect(Rect.fromLTWH(onScreen.left + pad, onScreen.top + pad, textWidth, painter.height));
-    painter.paint(canvas, onScreen.topLeft + const Offset(pad, pad));
+    canvas.clipRect(Rect.fromLTWH(onScreen.left + pad + tagWidth, onScreen.top + pad, textWidth, painter.height));
+    painter.paint(canvas, onScreen.topLeft + Offset(pad + tagWidth, pad));
     canvas.restore();
+    return whole;
+  }
+
+  /// [beside]'s labels: each at the top of its line, on the side its passband lies as the dial's
+  /// label is, in a row below any it would cover — the
+  /// dial's label first, [main] — and none for a line off the window.
+  void _paintBesideLabels(Canvas canvas, Size size, Matrix4 toScreen, bool turned, SpectrumFrame current, double span, Rect? main) {
+    final color = vfoLabel, marks = beside?.call();
+    if (color == null || marks == null || marks.isEmpty || panBottom == null) return;
+    final faint = color.withValues(alpha: color.a * _besideOpacity);
+    final (mhz, khz, hz) = spectrumVfoLabelStyles(text.copyWith(color: faint, fontSize: _vfoLabelSize * .75), this.marks.spec.vfoLabel, this.marks.number);
+    const pad = 2.0, gap = 3.0, rows = 3;
+    final side = spectrumPassbandSide(this.marks.spec, this.marks.number);
+    final taken = [?main];
+    for (final mark in marks) {
+      final x = (mark.hz - current.lowHz) / span * size.width;
+      if (x < 0 || x > size.width) continue;
+      final label = spectrumVfoLabel(mark.hz, spectrumVfoDigits(mark.hz));
+      final painter = texts.get(label, mhz, spanKey: (khz, hz), span: () => spectrumVfoLabelSpan(label, mhz, khz, hz));
+      final pillWidth = _pillWidth(texts, mark.pill, mhz, painter.height);
+      // Laid out in the spectrum's frame, as the dial's label is; upright on the screen.
+      final upright = pillWidth + gap + painter.width;
+      final (along, across) = turned ? (painter.height, upright) : (upright, painter.height);
+      final width = along + pad * 2, height = across + pad * 2;
+      // Beside its line as the dial's label is: over the passband, or centred with none drawn.
+      final at = side > 0 ? x + gap : (side < 0 ? x - gap - width : x - width / 2);
+      final left = at.clamp(0.0, math.max(0.0, size.width - width)).toDouble();
+      var box = Rect.fromLTWH(left, pad, width, height);
+      // Just under whatever it would cover, the dial's taller label included.
+      for (var row = 1; row < rows; row++) {
+        final under = taken.where((t) => t.overlaps(box));
+        if (under.isEmpty) break;
+        box = Rect.fromLTWH(box.left, under.map((t) => t.bottom).reduce(math.max) + 1, width, height);
+      }
+      taken.add(box);
+      canvas.drawPath(
+        _bubble(box, 2, x: x, align: 'center', point: 0, up: false).transform(toScreen.storage),
+        Paint()..color = vfoLabelBackground ?? background,
+      );
+      final onScreen = _toScreen(toScreen, box);
+      _paintPill(canvas, texts, mark.pill, mhz, Rect.fromLTWH(onScreen.left + pad, onScreen.top + pad, pillWidth, painter.height), opacity: _besideOpacity);
+      painter.paint(canvas, onScreen.topLeft + Offset(pad + pillWidth + gap, pad));
+      besideHits?.add((rect: onScreen, key: mark.key, hz: mark.hz));
+    }
   }
 
   @override
@@ -800,4 +865,34 @@ String spectrumVfoLabel(double hz, [int? digits]) {
 int spectrumVfoDigits(double hz) {
   final within = hz.round() % 1000;
   return within == 0 ? 0 : (within % 100 == 0 ? 1 : (within % 10 == 0 ? 2 : 3));
+}
+
+/// A VFO's pill, before its label's frequency: its letter, the colors it is drawn in, and whether
+/// the station transmits there — a small `TX` under the letter.
+typedef _Pill = ({String text, Color fill, Color ink, bool tx});
+
+/// [pill]'s letter and its `TX`, sized for a label [height] tall in [base]'s font.
+(TextPainter, TextPainter?) _pillTexts(SpectrumTextCache texts, _Pill pill, TextStyle base, double height) {
+  final letter = texts.get(pill.text, base.copyWith(color: pill.ink, fontSize: height * (pill.tx ? .46 : .6), height: 1, fontWeight: FontWeight.w800));
+  final tx = pill.tx ? texts.get('TX', base.copyWith(color: pill.ink, fontSize: height * .28, height: 1, fontWeight: FontWeight.w700)) : null;
+  return (letter, tx);
+}
+
+double _pillWidth(SpectrumTextCache texts, _Pill pill, TextStyle base, double height) {
+  final (letter, tx) = _pillTexts(texts, pill, base, height);
+  return math.max(letter.width, tx?.width ?? 0) + 6;
+}
+
+/// [pill] filling [rect], on the screen: its letter, centred, with `TX` under it.
+/// At [opacity], the whole pill fades alike.
+void _paintPill(Canvas canvas, SpectrumTextCache texts, _Pill pill, TextStyle base, Rect rect, {double opacity = 1}) {
+  final (letter, tx) = _pillTexts(texts, pill, base, rect.height);
+  // A layer takes only its paint's alpha.
+  if (opacity < 1) canvas.saveLayer(rect, Paint()..color = pill.fill.withValues(alpha: opacity));
+  canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(.5), const Radius.circular(3)), Paint()..color = pill.fill);
+  final total = letter.height + (tx?.height ?? 0);
+  final top = rect.center.dy - total / 2;
+  letter.paint(canvas, Offset(rect.center.dx - letter.width / 2, top));
+  tx?.paint(canvas, Offset(rect.center.dx - tx.width / 2, top + letter.height));
+  if (opacity < 1) canvas.restore();
 }

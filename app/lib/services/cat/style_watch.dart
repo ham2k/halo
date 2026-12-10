@@ -11,7 +11,6 @@ import 'package:halo_widgets/halo_widgets.dart' show MdiIcons;
 import '../fyi_service.dart';
 import '../settings_service.dart';
 import 'cat_service.dart';
-import 'operating_style.dart';
 
 /// Says "Run" in each running set's FYI area — the style that is not the
 /// default, and otherwise shown nowhere with ESM off — and, with
@@ -41,7 +40,8 @@ class StyleWatch {
 
   void _check() {
     for (final radio in ['A', 'B']) {
-      final run = cat.styleOf(radio) == OperatingStyle.run;
+      // The side kept beneath a split, which is what the pill toggles.
+      final run = cat.isRunning(radio);
       if (!cat.tracksStyle || !cat.styledRadios.contains(radio) || !(run || settings.alwaysShowStyle)) {
         fyi.clear(keyFor(radio));
         continue;

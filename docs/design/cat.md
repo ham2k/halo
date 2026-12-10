@@ -1279,6 +1279,64 @@ fills radio1's or Radio B's role.
 `readRadio`'s `reportedFrequencyHz` and the station rows show the report. A report that moves only
 `realVfo` notifies nobody through `RadioService`; CatService notifies each one.
 
+### Split, and a second receiver
+
+A VFO's `freq` is where the operator listens, the dial: what a scope centres on, a band map marks
+and a spot is matched against. **`txFreq`** is where the transmitter goes when that is elsewhere
+(split, [station-model.md § 5.2](station-model.md)), null for simplex. A contact logs `txFreq` as
+its own frequency and `freq` as `their.freq`, which ADIF writes as `FREQ_RX`. A spot whose comment
+says the station listens up (`UP 5`; a bare `UP`, or `UP 1`, is 1 kHz in CW and 5 elsewhere) is
+picked as a split contact — a bare `UP` only in capitals, alone or after a calling word (`QRZ? UP`,
+`LSN UP`), and never a number with a unit (`UP 10W`), so `setting up on 14.285` is not one — heard on the spot and worked that far up; any other spot is worked where
+it is and ends a split. A dial
+moved to another band drops the split, which a radio's other VFO would have left on the band behind.
+
+While split, a frequency the operator or a command asks for is where to transmit: `RadioService.setVfo`
+takes a frequency written without a split as the transmit one, within the band, and on another band
+moves the dial there and ends the split. A write that states the split (the logging panel's receive
+side, Smart VFO Snap settling the radio's own dial, a swap) is taken as stated. A step key or a MIDI
+knob steps from `RadioService.tuningFreq`, the side a frequency would move, so a step lands one step
+from where the transmitter is, not one step from the dial. A split the app sets, or ends, is held
+against the radio's reports as a tune is: a poll answered from before it does not undo it. The logging panel shows
+the two as A and B, the radio's own VFOs ([logging-fields.md § Split](logging-fields.md)): a driver
+whose protocol says which one the radio listens on reports it (`VfoReading.listensOnB`). The Station
+panel's Radio Controls offer a Split switch for a radio whose driver sets it, its Normal or Running
+mode, Swap A/B to trade the two, and Copy A to B to put the transmitter where it listens. One mode serves both sides, and a driver whose split VFO has a mode of
+its own is told it with the mode (`setSplitMode`): `MD$` on the K3 and K4, CI-V `0x26`, hamlib's
+`set_split_mode`, flrig's VFO B, the Flex split slice.
+
+A driver reports split in its `VfoReading`: `split` true with `txFreqKHz`, false for simplex, and
+**null when it did not say**. Null is not simplex. A radio whose protocol has no split, or whose
+answer was refused, never claims to be off it, so the app never turns off a split it cannot see:
+`tuneNode` sends a `SplitSession` split off only where the radio said it was on, and sends a split
+after the receive frequency, which some radios place it from. A radio whose driver has no split
+at all (no `SplitSession`), or whose backend refused it (`SplitRefusingSession`: rigctld, flrig, a
+Yaesu refusing `ST`), transmits where it listens: each of its reports ends a split the app's VFO
+holds, at once, and Radio Controls offer none. A spot's `UP 5` would otherwise log a frequency the
+radio never went to.
+
+| Driver | Reads | Sets |
+| --- | --- | --- |
+| Kenwood, K3, local K4 | `IF`'s split flag (three past the mode), the other VFO's `FA`/`FB` | the other VFO, then `FT` |
+| Networked K4 | `FT`, and VFO B, where Sub listens: Main's split | `FB`, `FT1` |
+| Icom CI-V | `0x0F`; `0x25 0x01`, the other VFO (IC-7300 and later; older radios refuse it and show split without where) | `0x25 0x01`, `0x0F` |
+| Yaesu ASCII | `ST` (`ST2` the FTDX10's quick split), `FB` | `FB`, `ST1` |
+| Flex | the transmit flag on a slice of the station that no session reads, as SmartSDR's SPLIT makes one | that slice tuned; with none, one opened on the same panadapter in the same mode and given the flag, and closed when the split ends (a slice SmartSDR opened stays) |
+| rigctld | `get_split_vfo`, `get_split_freq` | `S 1 VFOB` (`VFOA` while it listens on B), `I` |
+| flrig | `rig.get_split`, `rig.get_vfoB` | `rig.set_vfoB`, `rig.set_split` |
+| TCI | `split_enable`, channel 1's `vfo` | the same |
+| Thetis | `ZZSP`, `ZZFB` | the same |
+| TenTec | `@KV`: the transmitter on another VFO than the main receiver | `*KV`, the other VFO |
+
+Not yet: the FT-817 family says split only while keyed and has no transmit frequency to read
+without swapping VFOs on the operator; Guohetec's status carries no split flag; Commander, HRD and
+N3FJP are not read.
+
+Behind the `rx2` experiment, a position's **second receiver** (`rx2`) is another of the station's receivers, heard beside it
+and never logged from, and what it follows: nothing (tuned on its own, as dual watch), the receive
+frequency, or the transmit frequency, hearing both sides of a split. The app keeps that link,
+retuning it whenever the set's VFO moves, the radio's own knob included.
+
 ### Radio B, for SO2R
 
 Behind the `so2r` experiment, a second role: **`radio2`** (`CatService.radio2`), the transceiver

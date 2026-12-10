@@ -108,7 +108,7 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
   /// Where a drag may begin: on the tuned frequency's line to tune, on the axis to zoom, anywhere else to pan.
   bool _dragsAt(Offset at) {
     final g = _gestures;
-    if (_dialAt(at) != null) return true;
+    if (_dialAt(at) != null || _besideAt(at) != null) return true;
     return _onAxis(at) ? g.zoom != SceneSpectrumGesture.off : g.pan != SceneSpectrumGesture.off;
   }
 
@@ -122,6 +122,63 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
     final x = _canonicalAt(at).dx, offset = x - (vfo - frame.lowHz) / (frame.highHz - frame.lowHz) * width;
     if (offset.abs() > _dialReach) return null;
     return (offset: offset, x: x);
+  }
+
+  /// A mark beside the dial ([_vfosBeside]) where [at] is close enough to drag it — on its label,
+  /// or near its line — and how far from its line, across the window, [at] is. Only where the
+  /// panel tunes natively: the marks move the station's other VFOs, never through the scene.
+  ({String key, double offset})? _besideAt(Offset at) {
+    final frame = _frame, width = _laidOut.width;
+    if (!_wheelTunes || !_tunesNatively || _onAxis(at) || frame == null || width <= 0 || frame.highHz <= frame.lowHz) return null;
+    if (widget.source is! SceneSpectrumOtherVfos) return null;
+    final x = _canonicalAt(at).dx;
+    double offsetOf(double hz) => x - (hz - frame.lowHz) / (frame.highHz - frame.lowHz) * width;
+    for (final hit in _besideHits) {
+      if (hit.rect.inflate(2).contains(at)) return (key: hit.key, offset: offsetOf(hit.hz));
+    }
+    for (final mark in _vfosBeside.others) {
+      final offset = offsetOf(mark.hz);
+      if (offset.abs() <= _dialReach) return (key: mark.key, offset: offset);
+    }
+    return null;
+  }
+
+  /// The grabbed mark dragged to [x]: drawn there at once, on the fine step, and sent at most four
+  /// times a second, as the dial's drag is.
+  void _besideTo(double x) {
+    final (grab, frame, width, fine) = (_besideGrab, _frame, _laidOut.width, _fineStep());
+    if (grab == null || frame == null || width <= 0) return;
+    var hz = frame.lowHz + (x - grab.offset) / width * (frame.highHz - frame.lowHz);
+    if (fine != null && fine > 0) hz = (hz / fine).round() * fine;
+    if (_heldBeside[grab.key] == hz) return;
+    _besideRelease?.cancel();
+    _heldBeside[grab.key] = hz;
+    _besidePending = (key: grab.key, hz: hz);
+    if (!(_besideTimer?.isActive ?? false)) _flushBeside();
+    _panRepaint.value++;
+  }
+
+  void _flushBeside() {
+    final (pending, uuid, source) = (_besidePending, _uuid, widget.source);
+    _besidePending = null;
+    if (pending == null || uuid == null || source is! SceneSpectrumOtherVfos || !mounted) return;
+    (source as SceneSpectrumOtherVfos).tuneBeside(uuid, pending.key, pending.hz);
+    _besideTimer = Timer(const Duration(milliseconds: 250), _flushBeside);
+  }
+
+  /// Let go: the last place goes out now, and the mark is drawn from the radio's reports again once
+  /// they have had time to come back with it.
+  void _besideEnd() {
+    _besideGrab = null;
+    if (_besidePending != null) {
+      _besideTimer?.cancel();
+      _flushBeside();
+    }
+    _besideRelease = Timer(const Duration(milliseconds: 1500), () {
+      if (!mounted) return;
+      _heldBeside.clear();
+      _panRepaint.value++;
+    });
   }
 
   /// Where across [grip]'s window a zoom drag holds still: the dial's line,
@@ -157,7 +214,8 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
         _stopGlide();
         if (_drawsBow(d.localPosition)) return _drawBow(d.localPosition);
         _dial = _dialAt(d.localPosition);
-        _grip = _dial == null ? _gripAt(_canonicalAt(d.localPosition).dx, zoom: _onAxis(d.localPosition)) : null;
+        _besideGrab = _dial == null ? _besideAt(d.localPosition) : null;
+        _grip = _dial == null && _besideGrab == null ? _gripAt(_canonicalAt(d.localPosition).dx, zoom: _onAxis(d.localPosition)) : null;
       })
       ..onUpdate = _dragUpdate
       ..onEnd = ((_) => _dragEnd())
@@ -197,6 +255,7 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
   void _dragUpdate(DragUpdateDetails d) {
     if (_bow?.phase == _BowPhase.drawn) return _pullBow(d.localPosition);
     if (_dial != null) return _dialTo(_canonicalAt(d.localPosition).dx);
+    if (_besideGrab != null) return _besideTo(_canonicalAt(d.localPosition).dx);
     final grip = _grip;
     // A second finger makes it a pinch, which the drag gives way to.
     if (grip == null || _touches.length > 1) return;
@@ -340,6 +399,7 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
 
   void _dragEnd() {
     if (_bow?.phase == _BowPhase.drawn) return _looseBow();
+    if (_besideGrab != null) return _besideEnd();
     if (_dial != null) {
       // Let go mid-pan, on the step for its speed; otherwise on the fine step the label showed.
       if (_dialPanner.isActive) {

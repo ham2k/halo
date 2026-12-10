@@ -19,4 +19,22 @@ void main() {
     // With no switcher, a radio is in both ears at its level.
     expect(audio.gainsFor('none'), (0.4, 0.4));
   });
+
+  // A balance turns the far ear down and keeps the near one at the radio's level: moved towards
+  // one ear, the radio must never get louder there, or centring it again would sound quieter.
+  test('a balance turns the far ear down, and never the near one up', () {
+    final balances = {'left': -0.5, 'right': 1.0, 'centre': 0.0};
+    final audio = RadioAudio(outputs: () => const [], level: (radio) => 0.5, volume: () => 0.8, balance: (radio) => balances[radio] ?? 0);
+    final (left, right) = audio.gainsFor('left');
+    expect(left, 0.4);
+    expect(right, closeTo(0.2, 1e-9));
+    expect(audio.gainsFor('right'), (0.0, 0.4));
+    expect(audio.gainsFor('centre'), (0.4, 0.4));
+  });
+
+  // SO2R's switcher decides which ears a radio is in; the balance only shades within that.
+  test("a balance never puts a radio in an ear SO2R's switcher took it out of", () {
+    final audio = RadioAudio(outputs: () => const [], level: (radio) => 0.5, volume: () => 0.8, ear: (radio) => So2rEar.left, balance: (radio) => 1);
+    expect(audio.gainsFor('a'), (0.0, 0.0));
+  });
 }

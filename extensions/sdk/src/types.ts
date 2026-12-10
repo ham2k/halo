@@ -89,8 +89,9 @@ export interface HookContext {
   /// `normal` (search and pounce, which the app labels S&P, and the default).
   /// The style each new contact records as `opStyle`; it needs no radio, and
   /// moves with the operator (docs/extensions/radio.md). Absent while the
-  /// operator does not track styles. Extension API 19.
-  opStyle?: { A: "run" | "normal"; B?: "run" | "normal" }
+  /// operator does not track styles. Extension API 19; `split`, a set working
+  /// split, extension API 34.
+  opStyle?: { A: "run" | "normal" | "split"; B?: "run" | "normal" | "split" }
   /// Fetches one operation's QSON by uuid, with `uuid` folded in — the same
   /// shape hooks receive as an `operation` argument (see `qsonPayloadFor`
   /// on the Dart side). Resolves null when the uuid is unknown. For hooks
@@ -4789,9 +4790,10 @@ export interface PanelRadioState {
   /**
    * How the set is working it: running a frequency of its own, or `normal`, anything else (search
    * and pounce, which the app labels S&P); null where `set` is, and while the operator does not
-   * track styles (extension API 19).
+   * track styles (extension API 19). `split` while it works split, tracked or not (extension API
+   * 34); an extension built for an older level is told `normal`.
    */
-  opStyle?: "run" | "normal" | null
+  opStyle?: "run" | "normal" | "split" | null
   /**
    * Whether this is the radio of the set the operator is in: under SO2R, the set the keyboard is
    * in; otherwise the logging radio (extension API 31).

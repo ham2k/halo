@@ -686,6 +686,49 @@ void main() {
     expect(f.sent.single, r'BW$0230;BW$;IS$;');
   });
 
+  // A split's other side is VFO B, which only the sub receiver hears: going split turns it on so it
+  // can be, and the split ending turns it off again only if the app was the one to turn it on —
+  // an operator's own sub is theirs.
+  test('a split turns an off Sub on, and off again as it ends', () {
+    final f = _Fixture()
+      ..start()
+      ..ready();
+    addTearDown(f.close);
+    f.receive('SB0;');
+    f.sent.clear();
+    f.receive('FT1;');
+    expect(f.sent, ['SB1;']);
+    f.receive('SB1;');
+    f.sent.clear();
+    f.receive('FT0;');
+    expect(f.sent, ['SB0;']);
+  });
+
+  test("a split leaves the operator's own Sub on as it ends", () {
+    final f = _Fixture()
+      ..start()
+      ..ready();
+    addTearDown(f.close);
+    f.sent.clear();
+    f.receive('FT1;');
+    f.receive('FT0;');
+    expect(f.sent.where((c) => c.startsWith('SB')), isEmpty);
+  });
+
+  test('a Sub the operator turns off during a split stays off after it', () {
+    final f = _Fixture()
+      ..start()
+      ..ready();
+    addTearDown(f.close);
+    f.receive('SB0;');
+    f.receive('FT1;');
+    f.receive('SB1;');
+    f.receive('SB0;');
+    f.sent.clear();
+    f.receive('FT0;');
+    expect(f.sent.where((c) => c.startsWith('SB')), isEmpty);
+  });
+
   test('SB3 enables Sub independently of diversity and invalid replies preserve it', () {
     final f = _Fixture()
       ..start()
@@ -704,6 +747,28 @@ void main() {
     expect(f.subSink.channels.last.last.inUse, isTrue);
     f.receive('SB1;SB0;');
     expect(f.subSink.channels.last.last.inUse, isFalse);
+  });
+
+  // On a K4 the split frequency is VFO B's, which Sub listens on: Main's split is where Sub is, and
+  // Sub has none of its own.
+  test("FT1 is Main's split, to where VFO B is; Sub is never split", () {
+    final f = _Fixture()
+      ..start()
+      ..ready();
+    addTearDown(f.close);
+    f.receive('FB00014079000;FT1;');
+    expect(f.mainSink.readings.last, const VfoReading(freqKHz: 14074, mode: 'USB', split: true, txFreqKHz: 14079));
+    expect(f.subSink.readings.where((r) => r.split != null), isEmpty);
+    f.receive('FT0;');
+    expect(f.mainSink.readings.last.split, isFalse);
+    f.sent.clear();
+    (f.main as SplitSession).setSplit(14081);
+    expect(f.sent.join(), 'FB00014081000;FT1;FB;FT;');
+    f.sent.clear();
+    (f.sub as SplitSession).setSplit(14090);
+    expect(f.sent, isEmpty);
+    (f.main as SplitSession).setSplitMode('CW');
+    expect(f.sent.join(), r'MD$3;', reason: "VFO B's mode: Sub's, and where Main's split transmits");
   });
 
   test('diversity binds Sub RX to A without touching B split register', () {

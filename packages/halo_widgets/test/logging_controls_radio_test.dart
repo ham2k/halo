@@ -1395,6 +1395,159 @@ void main() {
       expect(modeField(tester).controller!.text, 'SSB');
     });
 
+    // Split is two frequencies, and one Radio chip shows only one: B is where the contact is
+    // logged and the transmitter goes, A where the operator listens, as the radio's split modes
+    // name them.
+    testWidgets('a split entry shows A, where it listens, then B, where it transmits', (tester) async {
+      final radio = FakeVfoStore()..setVfo('vfoA', freq: 14195, mode: 'USB', txFreq: 14200);
+      await tester.pumpWidget(
+        host(
+          radio: baseRadio().copyWith(radioService: radio, radioUpdates: radio),
+        ),
+      );
+      await tester.pump();
+      final m = find.textContaining(RegExp(r'^B 14[.,]200'), findRichText: true);
+      final s = find.textContaining(RegExp(r'^A 14[.,]195'), findRichText: true);
+      expect(m, findsOneWidget);
+      expect(s, findsOneWidget);
+      expect(tester.getTopLeft(s).dx, lessThan(tester.getTopLeft(m).dx));
+      expect(find.textContaining('⇄', findRichText: true), findsNothing, reason: 'A does not repeat what B shows');
+
+      radio.setVfo('vfoA', clearTxFreq: true);
+      // The rebuild that starts B's exit, the exit itself, and the frame after it that takes it out.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.textContaining(RegExp(r'^[AB] '), findRichText: true), findsNothing, reason: 'simplex is one Radio chip again');
+    });
+
+    // A and B are the radio's own VFOs, not roles: a split set up at the radio listening on B
+    // transmits on A, and the strip still shows the radio's A first. Named by role instead, the
+    // operator would see the strip's A and the radio's A disagree.
+    testWidgets('a radio listening on B shows its A, where it transmits, first', (tester) async {
+      final radio = FakeVfoStore()
+        ..setVfo('vfoA', freq: 14195, mode: 'USB', txFreq: 14200)
+        ..listenOnB(true);
+      await tester.pumpWidget(
+        host(
+          radio: baseRadio().copyWith(radioService: radio, radioUpdates: radio),
+        ),
+      );
+      await tester.pump();
+      final a = find.textContaining(RegExp(r'^A 14[.,]200'), findRichText: true);
+      final b = find.textContaining(RegExp(r'^B 14[.,]195'), findRichText: true);
+      expect(a, findsOneWidget);
+      expect(b, findsOneWidget);
+      expect(tester.getTopLeft(a).dx, lessThan(tester.getTopLeft(b).dx));
+    });
+
+    testWidgets('a frequency command while split moves B, and A stays where the operator listens', (tester) async {
+      final radio = FakeVfoStore()..setVfo('vfoA', freq: 14195, mode: 'USB', txFreq: 14200);
+      await tester.pumpWidget(
+        host(
+          radio: baseRadio().copyWith(radioService: radio),
+          commands: CommandHooks(interpretCommand: fakeInterpretCommand),
+        ),
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), '14210');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect((radio.vfoA.freq, radio.vfoA.txFreq), (14195, 14210));
+    });
+
+    // B is a field of its own: a transmit frequency typed there and logged at once has to reach
+    // the contact and the radio, as one typed into the receive side's field does, rather than wait
+    // out a debounce the log never flushes and be seeded back over from the VFO.
+    testWidgets('a transmit frequency typed into B is the one the contact logs', (tester) async {
+      final radio = FakeVfoStore()..setVfo('vfoA', freq: 14195, mode: 'USB', txFreq: 14200);
+      await tester.pumpWidget(
+        host(
+          radio: baseRadio().copyWith(radioService: radio, radioUpdates: radio),
+        ),
+      );
+      await tester.pump();
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'VP8A');
+      await tester.tap(find.textContaining(RegExp(r'^B 14[.,]200'), findRichText: true));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump();
+      await tester.enterText(find.widgetWithText(TextField, 'Frequency'), '14210');
+      // The first Enter closes B and goes back to the call; the second logs.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      final saved = (await tester.runAsync(() => qsos.watchForOperation(operation.uuid).first))!;
+      expect(saved.single.freq, 14210);
+      expect((radio.vfoA.freq, radio.vfoA.txFreq), (14195, 14210));
+    });
+
+    // Running split is tuning where the operator listens: the transmit side, moved instead, would
+    // leave them calling CQ somewhere new while still listening where they were.
+    testWidgets('a frequency command while running split moves A, and B stays', (tester) async {
+      final radio = FakeVfoStore()..setVfo('vfoA', freq: 14195, mode: 'USB', txFreq: 14200);
+      await tester.pumpWidget(
+        host(
+          radio: baseRadio().copyWith(radioService: radio, splitRunning: () => true),
+          commands: CommandHooks(interpretCommand: fakeInterpretCommand),
+        ),
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), '14190');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect((radio.vfoA.freq, radio.vfoA.txFreq), (14190, 14200));
+    });
+
+    // A split is within one band: the transmitter left behind on 20 m while the operator listens on
+    // 40 m would go out cross-band, and the contact log 20 m.
+    testWidgets('a frequency command on another band while split ends the split', (tester) async {
+      final radio = FakeVfoStore()..setVfo('vfoA', freq: 14195, mode: 'USB', txFreq: 14200);
+      await tester.pumpWidget(
+        host(
+          radio: baseRadio().copyWith(radioService: radio),
+          commands: CommandHooks(interpretCommand: fakeInterpretCommand),
+        ),
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), '7030');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect((radio.vfoA.freq, radio.vfoA.txFreq), (7030, null));
+    });
+
+    // A spot that says UP is a split contact: the panel puts it in, and the push that follows
+    // takes the radio there. One that does not is worked where it is, and ends a split.
+    testWidgets('a spot suggested split goes split, and a plain one ends it', (tester) async {
+      final radio = FakeVfoStore()..setVfo('vfoA', freq: 14100, mode: 'USB');
+      Map<String, dynamic> spot({required double freq, double? heard}) => {
+        'their': {'call': 'VP8A', 'freq': ?heard},
+        'freq': freq,
+        'mode': 'USB',
+      };
+      await tester.pumpWidget(
+        host(
+          radio: baseRadio().copyWith(radioService: radio, radioUpdates: radio),
+          session: LoggingSession(suggestedQso: spot(freq: 14200, heard: 14195)),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect((radio.vfoA.freq, radio.vfoA.txFreq), (14195, 14200));
+
+      await tester.pumpWidget(
+        host(
+          radio: baseRadio().copyWith(radioService: radio, radioUpdates: radio),
+          session: LoggingSession(suggestedQso: spot(freq: 14250)),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect((radio.vfoA.freq, radio.vfoA.txFreq), (14250, null));
+    });
+
     // A sideband is derived from the BAND, so nothing about re-picking the
     // band you are already on makes a deliberate far sideband stale — and
     // `RadioControlModel.commitBandTypedIntoFreqField` re-picks unconditionally, by design.

@@ -50,14 +50,15 @@ int? k4BandNumber(double freqKHz) => switch (bandForFrequency(freqKHz)) {
 
 /// The K31 status contains mode and DATA submode in the same snapshot.
 /// Separate MD/DT replies can straddle a front-panel change and mislabel it.
-final _info = RegExp(r'^(\d{11}) {5}[+-]\d{4}[01][01] 00([01])([1-79])0[01][01][01]([0-3])1 $');
+/// The split flag follows the receive VFO and the scan flag, as on the K3.
+final _info = RegExp(r'^(\d{11}) {5}[+-]\d{4}[01][01] 00([01])([1-79])0[01]([01])[01]([0-3])1 $');
 
-({int freqHz, String mode, bool transmitting})? parseK4Info(String params) {
+({int freqHz, String mode, bool transmitting, bool split})? parseK4Info(String params) {
   final match = _info.firstMatch(params);
   if (match == null) return null;
-  final mode = k4ModeForCodes(match[3]!, match[4]!);
+  final mode = k4ModeForCodes(match[3]!, match[5]!);
   if (mode == null) return null;
-  return (freqHz: int.parse(match[1]!), mode: mode, transmitting: match[2] == '1');
+  return (freqHz: int.parse(match[1]!), mode: mode, transmitting: match[2] == '1', split: match[4] == '1');
 }
 
 String? k4ModeForCodes(String mode, String data) {

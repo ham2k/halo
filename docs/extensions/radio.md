@@ -91,6 +91,9 @@ Extension API 19 adds:
   `SNP` commands set it outright. It is `null` too while the operator does
   not track styles: the setting is Never, or When using a Keyer in an
   operation where they have neither keyed a message nor picked a style.
+  From extension API 34 it is `split` while the set is working split,
+  transmitting elsewhere than it listens, whether or not styles are tracked;
+  an extension built for an older level is told `normal` then.
 - `reportedFrequencyHz`: the frequency the radio itself last reported.
   It trails `frequencyHz` after a tune until the radio reports it there.
   If the radio reports something else and keeps to it past a hold, about

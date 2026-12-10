@@ -676,6 +676,7 @@ extension _Submit on _LoggingControlsState {
         // Flush any pending debounced frequency push first, so a value
         // typed just before hitting Enter/Log is reflected in both the VFO
         // and this QSO, rather than only landing after the fact.
+        _onTransmitControl((m) => m.flushPendingPush());
         _radio.flushPendingPush();
         for (var i = 0; i < calls.length; i++) {
           final Qso qso;

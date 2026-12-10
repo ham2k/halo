@@ -93,6 +93,24 @@ void main() {
       expect(read.slotsOf(null), {'antenna': 'dipole'});
     });
 
+    // What the second receiver follows is a word, not a node: read as a pick, it would be dropped
+    // at every load, and a split heard on both sides would come back deaf to one.
+    test("what a second receiver follows is kept on read, and a word it does not know is not", () {
+      Map<String, dynamic> blob(Object? follows) => {
+        'positions': {
+          'here': {
+            'radio': {'local': 'rig'},
+            'slots': {kSlotSecondReceiver: 'sub', kSlotSecondReceiverFollows: follows},
+          },
+        },
+        'sets': {'A': 'here'},
+      };
+      final read = StationPositions.fromJson(blob(kFollowsTx), hasNode: (uuid) => uuid == 'rig' || uuid == 'sub', newId: newId);
+      expect(read.slotsOf(const LocalRadio('rig')), {kSlotSecondReceiver: 'sub', kSlotSecondReceiverFollows: kFollowsTx});
+      final odd = StationPositions.fromJson(blob('sideways'), hasNode: (_) => true, newId: newId);
+      expect(odd.slotsOf(const LocalRadio('rig')), {kSlotSecondReceiver: 'sub'});
+    });
+
     test('what no longer exists is dropped on read, and never replaced by something that does', () {
       final read = StationPositions.fromJson(
         {
