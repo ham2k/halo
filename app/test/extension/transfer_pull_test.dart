@@ -125,7 +125,7 @@ void main() {
     ];
     file.tag(records);
     final existing = await services.qsos.contactsNear(contactLookups(records), window: qsoMergeWindow);
-    final unchangeable = await unchangeableTargets(services.qsos, existing, match.pinned);
+    final unchangeable = await unchangeableTargets(services.qsos, existing, match.pinned, fromFile: false);
     return (
       file,
       records,

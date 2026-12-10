@@ -33,7 +33,9 @@ class MemberAccessWatch extends ValueNotifier<MemberAccess?> {
   RecordMaker? _maker;
   bool _disposed = false;
 
-  bool get importsAndExports => value.importsAndExports;
+  bool get imports => value.imports;
+
+  bool get exports => value.exports;
 
   Future<void> _read() async {
     final row = await services.sharedOperations.get(operationUuid);
@@ -59,9 +61,14 @@ class MemberAccessWatch extends ValueNotifier<MemberAccess?> {
 }
 
 extension MemberImportsExports on MemberAccess? {
-  /// Whether this device may move contacts in or out of the operation in
-  /// bulk, by ADIF import or by export: `edit` and up, and every operation
-  /// it is no member of. A `log` member reaches only its own contacts, and
-  /// a file holds everyone's.
-  bool get importsAndExports => this?.atLeast('edit') ?? true;
+  /// Whether this device may bring a file's contacts into the operation:
+  /// `manage` and up, and every operation it is no member of. Below it a
+  /// member logs and edits contacts, and a whole log file is running the
+  /// operation (shared-operations.md §6.2).
+  bool get imports => this?.atLeast('manage') ?? true;
+
+  /// Whether this device may move the operation's contacts out in bulk, by
+  /// export: `edit` and up, and every operation it is no member of. A `log`
+  /// member reaches only its own contacts, and an export holds everyone's.
+  bool get exports => this?.atLeast('edit') ?? true;
 }

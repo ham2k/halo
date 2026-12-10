@@ -65,10 +65,12 @@ rows and one copy, which either row reaches.
 - **Dropped when it never will go up.** A copy the service refuses for
   good (too large, or not the file its row names) is dropped and reported,
   since the operator can do nothing about it. So are all of a device's when
-  the service takes none from it: a device linked below MANAGE does not
-  import files to keep. A copy whose file has no live row left (its
-  operation purged, the file deleted elsewhere) is dropped, and replacing
-  the log drops them all.
+  the service takes none from it, and every one after for the session,
+  unreported: a device linked below MANAGE does not import files to keep.
+  Its level on its own account it learns only from that refusal, which
+  counts only in the service's own answer, never a proxy's. A copy whose
+  file has no live row left (its operation purged, the file deleted
+  elsewhere) is dropped, and replacing the log drops them all.
 - **Sent by the app, not the extension.** The sync transport answers only
   the request that reaches a copy (`syncTransport`'s
   `importFileCopyRequest`: the URL and the headers that let it in), held to
@@ -77,6 +79,9 @@ rows and one copy, which either row reaches.
   than a call into the extension sandbox carries.
 - **Not for a pull.** A service writes its log anew for every pull, so
   each would be a copy of its own.
+- **Not for another account's operation.** A file imported into an
+  operation another account shares with this device has no copy, nor a row
+  (§3).
 - **Read back from the summary.** A file imported before offers what that
   import read, from the copy kept here or the service's, saved the way the
   platform saves an export.
@@ -84,6 +89,17 @@ rows and one copy, which either row reaches.
   Copies kept while it is off wait for it.
 
 ## 3. Importing
+
+**Into a shared operation.** A device that is a member of a shared
+operation below `manage` imports no file into it: refused before the file is
+read, and again once the operator confirms. A file imported anywhere else
+merges nothing into that operation's contacts (shared-operations.md §6.2).
+An import into another account's operation, by a manager or by a device that
+holds the log without a grant, records no file: the row would go up into the
+device's own account, which holds none of the operation (shared-operations.md
+§6.3). Its contacts name no import, and no later import finds this one. A file
+imported anywhere else that merges into such an operation's contacts names no
+file in them either, and neither does a pull.
 
 1. **Whole file.** The file's hash is looked up among earlier imports. A
    match is reported, "This file was already imported on <date>", and the

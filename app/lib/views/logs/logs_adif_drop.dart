@@ -335,7 +335,7 @@ mixin _LogsAdifDrop on State<LogsView> {
         unusable: triage.unusable,
         pinned: pinned,
         unsent: {...loggerKeyUnsent(keyPins, records), ...match.unsent},
-        unchangeable: await unchangeableTargets(widget.services.qsos, existing, pinned),
+        unchangeable: await unchangeableTargets(widget.services.qsos, existing, pinned, fromFile: pulled == null),
         failedHooks: hookOutcome.failedHooks,
         recordsUnreachable: hookOutcome.recordsUnreachable,
         recordsWithFailedHooks: hookOutcome.recordsWithFailedHooks,
@@ -506,11 +506,16 @@ mixin _LogsAdifDrop on State<LogsView> {
     // regardless of whether the import completes or throws partway through.
     final touchedOperations = <String>{};
     final importFile = triage.draft?.uuid;
-    final source = pulled == null
+    final linkedSource = pulled == null
         ? QsoChangeSource.import('adif', file: file.name, importFile: importFile)
         : QsoChangeSource.pull(pulled.row.recordKey, importFile: importFile);
+    // A merge into another account's operation names no file: the file's
+    // row is this account's alone (shared-operations.md §6.3).
+    var unlinked = const <String>{};
+    final unlinkedSource = pulled == null ? QsoChangeSource.import('adif', file: file.name) : QsoChangeSource.pull(pulled.row.recordKey);
     Future<void> writeChunked(String operationUuid, {List<Map<String, dynamic>> inserts = const [], List<Qso> updates = const []}) async {
       if (operationUuid.isNotEmpty) touchedOperations.add(operationUuid);
+      final source = unlinked.contains(operationUuid) ? unlinkedSource : linkedSource;
       for (var i = 0; i < inserts.length; i += chunkSize) {
         final chunk = inserts.sublist(i, math.min(i + chunkSize, inserts.length));
         written += await widget.services.qsos.writeBatch(operationUuid: operationUuid, inserts: chunk, refreshCounters: false, source: source);
@@ -552,6 +557,7 @@ mixin _LogsAdifDrop on State<LogsView> {
       mergesByOperation.putIfAbsent(qso.operationUuid, () => []).add(qso);
     }
     try {
+      unlinked = await widget.services.operations.outsideAccountSync(mergesByOperation.keys);
       for (final entry in mergesByOperation.entries) {
         await writeChunked(entry.key, updates: entry.value);
       }

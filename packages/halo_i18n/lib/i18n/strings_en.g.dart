@@ -3585,6 +3585,9 @@ class Translations$adifImport$en {
 	/// en: '${filename} does not look like an ADIF file'
 	String notAdif({required Object filename}) => '${filename} does not look like an ADIF file';
 
+	/// en: 'Only the owner or a manager of this shared operation can import files into it'
+	String get needsManage => 'Only the owner or a manager of this shared operation can import files into it';
+
 	/// en: 'Warning: this ADIF has QSOs from ${calls}, but they will be imported as ${station} if you continue.'
 	String stationWarning({required Object calls, required Object station}) => 'Warning: this ADIF has QSOs from ${calls}, but they will be imported as ${station} if you continue.';
 
@@ -16767,6 +16770,7 @@ extension on Translations {
 			'adifImport.imported' => ({required num count, required Object filename, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Imported ${count} contact from ${filename}', other: 'Imported ${formatted} contacts from ${filename}', ), 
 			'adifImport.failed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'adifImport.notAdif' => ({required Object filename}) => '${filename} does not look like an ADIF file',
+			'adifImport.needsManage' => 'Only the owner or a manager of this shared operation can import files into it',
 			'adifImport.stationWarning' => ({required Object calls, required Object station}) => 'Warning: this ADIF has QSOs from ${calls}, but they will be imported as ${station} if you continue.',
 			'adifImport.stationCallJoin' => ' and ',
 			'adifImport.noDate' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} has no date and cannot be imported', other: '${formatted} have no date and cannot be imported', ), 
@@ -16850,9 +16854,9 @@ extension on Translations {
 			'fileOpen.importChaseClaims' => 'Import into Chasing',
 			'sharedOperations.joined' => 'You joined a shared operation',
 			'sharedOperations.joinedFor' => ({required Object owner}) => 'You joined a shared operation for ${owner}',
-			'sharedOperations.asked' => 'You asked to join. The owner or a manager will decide',
 			_ => null,
 		} ?? switch (path) {
+			'sharedOperations.asked' => 'You asked to join. The owner or a manager will decide',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'You asked to join ${title}. ${owner} or a manager will decide',
 			'sharedOperations.unknownCode' => 'No shared operation has that join code',
 			'sharedOperations.removed' => 'This device was removed from that operation',

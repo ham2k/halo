@@ -1224,7 +1224,10 @@ class _OperationViewState extends State<OperationView> with DockHost<OperationVi
                   id: 'adif:operation:${operation.uuid}',
                   kind: HaloFileKind.adif,
                   label: () => t.fileOpen.importInto(name: displayTitleFor(context, operation)),
-                  accepts: (kind, _) => kind == HaloFileKind.adif && !operation.deleted && _member.importsAndExports,
+                  // At every level, unlike the menu's Import ADIF: refused
+                  // here, a member's file would go to another destination
+                  // with no word of why (shared-operations.md §6.2).
+                  accepts: (kind, _) => kind == HaloFileKind.adif && !operation.deleted,
                   open: (context, file) => importAdifFile(context, services: widget.services, operation: operation, file: file),
                 ),
               ],

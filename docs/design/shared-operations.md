@@ -774,9 +774,15 @@ Uploads to a confirmation service are refused before anything is sent below
 the log may lack what the others logged. An upload of a callsign's whole log
 leaves those operations out. A lifecycle command is judged before its first row,
 since each writes several, and so is the operation details dialog, which writes
-the contacts before the operation. An import, or a pull from a service, that
-matches a contact the device may not change counts it as already logged and
-merges nothing into it, rather than have the whole file refused. A contact
+the contacts before the operation. A file import is refused below `manage`
+before the file is read, from the operation's menu or a file dropped on it,
+and again once the operator confirms it: below `manage` a member logs and
+edits contacts, and bringing in a whole log file is running the operation. An
+import, or a pull from a service, that matches a contact the device may not
+change counts it as already logged and merges nothing into it, rather than
+have the whole file refused. For a file, from either view, that includes
+every contact in a shared operation the device is a member of below
+`manage`; a pull merges into what the level allows. A contact
 another program sends into an operation the device may not log into stays
 waiting, with the reason as a notice.
 
@@ -792,9 +798,11 @@ sheet on a manager's device and the owner's; a logger or editor gets an
 **Operator** dialog holding that call alone, and a viewer gets nothing. A
 shared operation never opens the sheet by itself, not even as the first
 operation a device ever opens: what its operator would fill in there is the
-owner's. An ADIF import and the operation's exports move everyone's contacts
-at once, so they are offered from `edit` up; below it they show disabled,
-and a dropped ADIF file is not offered to the operation.
+owner's. The operation's exports move everyone's contacts at once, so they
+are offered from `edit` up; below it they show disabled. Its ADIF import is
+offered from `manage` up, as the import itself is refused below it. A
+dropped ADIF file is offered to the operation at every level, so a member's
+file meets that refusal rather than going elsewhere unexplained.
 
 ### 6.3 Sync
 
@@ -803,7 +811,9 @@ and a dropped ADIF file is not offered to the operation.
   both tables, is what keeps the log out of a member's own account. It goes
   by the operation's `sharing`, not by the `SharedOperations` row, so it also
   holds on a device that got the log without holding a grant. It is not a
-  check at the push.
+  check at the push. By the same test, a file imported into such an operation
+  is recorded nowhere, and a merge from any import into one of its contacts
+  names no file (imports.md §3).
 - **Operation sync** runs a round per `SharedOperations` row with role
   `member`, whether or not LoFi knows the grant yet,
   through a new transport call, on the device's own token, with its own

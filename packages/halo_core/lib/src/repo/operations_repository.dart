@@ -900,6 +900,23 @@ class OperationsRepository {
     return found;
   }
 
+  /// Of [uuids], the operations account sync never carries
+  /// ([operationInAccountSync]): another account's, shared with this device.
+  /// What this account keeps of its own, an import's file among it, never
+  /// names one of them.
+  Future<Set<String>> outsideAccountSync(Iterable<String> uuids) async {
+    final all = uuids.toSet().toList();
+    final outside = <String>{};
+    for (var start = 0; start < all.length; start += inClauseChunkSize) {
+      final chunk = all.skip(start).take(inClauseChunkSize).toList();
+      final query = db.selectOnly(db.operations)
+        ..addColumns([db.operations.uuid])
+        ..where(db.operations.uuid.isIn(chunk) & operationInAccountSync(db.recordMaker?.call()?.accountTag).not());
+      outside.addAll([for (final row in await query.get()) row.read(db.operations.uuid)!]);
+    }
+    return outside;
+  }
+
   /// Whether [unsyncedBatch] has anything to offer.
   Future<bool> hasUnsynced() async {
     final row =

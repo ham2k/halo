@@ -1600,6 +1600,7 @@ class _Translations$adifImport$cw extends Translations$adifImport$en {
 	);
 	@override String failed({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}';
 	@override String notAdif({required Object filename}) => '${filename} / —·· ——— · ··· / —· ——— — / ·—·· ——— ——— —·— / ·—·· ·· —·— · / ·— —· / ·— —·· ·· ··—· / ··—· ·· ·—·· ·';
+	@override String get needsManage => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / ·· —— ·——· ——— ·—· — / ··—· ·· ·—·· · ··· / ·· —· — ——— / ·· —';
 	@override String stationWarning({required Object calls, required Object station}) => '·—— ·— ·—· —· ·· —· ——· ———··· / — ···· ·· ··· / ·— —·· ·· ··—· / ···· ·— ··· / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ${calls} ——··—— / —··· ··— — / — ···· · —·—— / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —·· / ·— ··· / ${station} / ·· ··—· / —·—— ——— ··— / —·—· ——— —· — ·· —· ··— · ·—·—·—';
 	@override String get stationCallJoin => '·— —· —··';
 	@override String noDate({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
@@ -9474,6 +9475,7 @@ extension on TranslationsCw {
 			'adifImport.imported' => ({required num count, required Object filename, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·· —— ·——· ——— ·—· — · —·· / ${count} / —·—· ——— —· — ·— —·—· — / ··—· ·—· ——— —— / ${filename}', other: '·· —— ·——· ——— ·—· — · —·· / ${formatted} / —·—· ——— —· — ·— —·—· — ··· / ··—· ·—· ——— —— / ${filename}', ), 
 			'adifImport.failed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			'adifImport.notAdif' => ({required Object filename}) => '${filename} / —·· ——— · ··· / —· ——— — / ·—·· ——— ——— —·— / ·—·· ·· —·— · / ·— —· / ·— —·· ·· ··—· / ··—· ·· ·—·· ·',
+			'adifImport.needsManage' => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / ·· —— ·——· ——— ·—· — / ··—· ·· ·—·· · ··· / ·· —· — ——— / ·· —',
 			'adifImport.stationWarning' => ({required Object calls, required Object station}) => '·—— ·— ·—· —· ·· —· ——· ———··· / — ···· ·· ··· / ·— —·· ·· ··—· / ···· ·— ··· / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ${calls} ——··—— / —··· ··— — / — ···· · —·—— / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —·· / ·— ··· / ${station} / ·· ··—· / —·—— ——— ··— / —·—· ——— —· — ·· —· ··— · ·—·—·—',
 			'adifImport.stationCallJoin' => '·— —· —··',
 			'adifImport.noDate' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ···· ·— ··· / —· ——— / —·· ·— — · / ·— —· —·· / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —··', other: '${formatted} / ···· ·— ···— · / —· ——— / —·· ·— — · / ·— —· —·· / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —··', ), 
@@ -9557,9 +9559,9 @@ extension on TranslationsCw {
 			'fileOpen.importChaseClaims' => '·· —— ·——· ——— ·—· — / ·· —· — ——— / —·—· ···· ·— ··· ·· —· ——·',
 			'sharedOperations.joined' => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'sharedOperations.joinedFor' => ({required Object owner}) => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ——— ·—· / ${owner}',
-			'sharedOperations.asked' => '—·—— ——— ··— / ·— ··· —·— · —·· / — ——— / ·——— ——— ·· —· ·—·—·— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ·—— ·· ·—·· ·—·· / —·· · —·—· ·· —·· ·',
 			_ => null,
 		} ?? switch (path) {
+			'sharedOperations.asked' => '—·—— ——— ··— / ·— ··· —·— · —·· / — ——— / ·——— ——— ·· —· ·—·—·— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ·—— ·· ·—·· ·—·· / —·· · —·—· ·· —·· ·',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => '—·—— ——— ··— / ·— ··· —·— · —·· / — ——— / ·——— ——— ·· —· / ${title} ·—·—·— / ${owner} / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ·—— ·· ·—·· ·—·· / —·· · —·—· ·· —·· ·',
 			'sharedOperations.unknownCode' => '—· ——— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· ·',
 			'sharedOperations.removed' => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·—— ·— ··· / ·—· · —— ——— ···— · —·· / ··—· ·—· ——— —— / — ···· ·— — / ——— ·——· · ·—· ·— — ·· ——— —·',

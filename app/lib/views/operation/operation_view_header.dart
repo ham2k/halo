@@ -224,7 +224,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
 
   Future<void> _integrations(Operation operation) async {
     if (operation.deleted) return;
-    await showOperationIntegrationsPanel(context, services: widget.services, operation: operation, importAdif: _member.importsAndExports);
+    await showOperationIntegrationsPanel(context, services: widget.services, operation: operation, importAdif: _member.imports);
   }
 
   /// Counted only once it has happened: a refusal throws past the `then`,
@@ -474,7 +474,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (isTwoPane) headerButton(icon: MdiIcons.export, label: t.exports, onPressed: _member.importsAndExports ? onExport : null),
+        if (isTwoPane) headerButton(icon: MdiIcons.export, label: t.exports, onPressed: _member.exports ? onExport : null),
         if (isTwoPane) headerButton(icon: MdiIcons.connection, label: t.integrations, onPressed: onIntegrations),
         headerButton(icon: MdiIcons.tools, label: t.tools, onPressed: onOptions),
       ],
@@ -540,7 +540,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
           children: [
             if (includeExport)
               ListTile(
-                enabled: _member.importsAndExports,
+                enabled: _member.exports,
                 leading: const Icon(MdiIcons.export),
                 title: Text(t.exportLogs),
                 onTap: () {

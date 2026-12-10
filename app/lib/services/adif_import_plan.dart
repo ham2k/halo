@@ -207,7 +207,8 @@ class AdifImportPlan {
 ///
 /// A contact in [unchangeable] (`QsosRepository.unchangeableHere`) counts as
 /// already logged and takes no merge: another device's, in a shared
-/// operation ([unchangeableTargets]).
+/// operation, or for a file, any in one this device may not import into
+/// ([unchangeableTargets]).
 AdifImportPlan planAdifImport({
   required String filename,
   required List<AdifRecord> records,
@@ -249,9 +250,11 @@ AdifImportPlan planAdifImport({
 
 /// The contacts a plan over [existing] and [pinned] must leave unmerged on
 /// this device, for [planAdifImport]'s `unchangeable`. A pin reaches
-/// contacts [existing] does not hold, so both are asked.
-Future<Set<String>> unchangeableTargets(QsosRepository qsos, List<Qso> existing, Map<int, Qso> pinned) =>
-    qsos.unchangeableHere([...existing, ...pinned.values]);
+/// contacts [existing] does not hold, so both are asked. [fromFile] is false
+/// only for a pull, which merges into what the device's level allows
+/// (shared-operations.md §6.2).
+Future<Set<String>> unchangeableTargets(QsosRepository qsos, List<Qso> existing, Map<int, Qso> pinned, {required bool fromFile}) =>
+    qsos.unchangeableHere([...existing, ...pinned.values], fromFile: fromFile);
 
 /// [planAdifImport], pausing for frames as it goes and reporting how far
 /// along it is, from 0 to 1. A whole-log file matched against a log that

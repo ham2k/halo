@@ -202,7 +202,7 @@ void main() {
       final owners = await received(operation, 'q2', createdBy: null);
       final elsewhere = await qsos.add(own.uuid, {'band': '40m'});
 
-      expect(await qsos.unchangeableHere([mine, theirs, owners, elsewhere]), {'q1', 'q2'});
+      expect(await qsos.unchangeableHere([mine, theirs, owners, elsewhere], fromFile: false), {'q1', 'q2'});
     });
 
     test('cannot move a contact into an operation it only watches', () async {
@@ -300,6 +300,24 @@ void main() {
   test('a level this build does not know writes nothing', () {
     final row = SharedOperationRow(uuid: 'o', role: 'member', state: 'shared', learnedFrom: 'lofi', level: 'view', status: 'active', removed: false);
     expect(WritePolicy.forMember(memberAccessOf(row, _me))?.kind, WriteRefusalKind.viewOnly);
+  });
+
+  group('a member below manage', () {
+    // A file imported anywhere, matched across the account, names its file
+    // in every contact it merges into: into a shared operation below
+    // `manage`, that is the import the operation's own menu refuses. A pull
+    // stays as it was, merging into the contacts the level allows.
+    test('merges a file into no contact of the operation, unlike a manager', () async {
+      final edited = await sharedOperation(level: 'edit');
+      final managed = await sharedOperation(level: 'manage');
+      final own = await operations.create(stationCall: 'KI2D');
+      final theirs = await received(edited, 'q1');
+      final managers = await received(managed, 'q2');
+      final elsewhere = await qsos.add(own.uuid, {'band': '40m'});
+
+      expect(await qsos.unchangeableHere([theirs, managers, elsewhere], fromFile: false), isEmpty);
+      expect(await qsos.unchangeableHere([theirs, managers, elsewhere], fromFile: true), {'q1'});
+    });
   });
 
   group('a member that may write nothing', () {

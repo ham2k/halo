@@ -73,6 +73,11 @@ class ImportTriage {
       pinned = const {},
       pinnedQsos = const [],
       deletedContacts = const {};
+
+  /// The same rows, recording nothing: no file row, and no contact naming
+  /// one.
+  ImportTriage recordingNothing() =>
+      ImportTriage(draft: null, earlier: earlier, toPlan: toPlan, unusable: unusable, pinned: pinned, pinnedQsos: pinnedQsos, deletedContacts: deletedContacts);
 }
 
 /// Sorts [log]'s rows (parsed from [bytes]). Writes nothing:

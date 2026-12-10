@@ -1600,6 +1600,7 @@ class _Translations$adifImport$qrp extends Translations$adifImport$en {
 	);
 	@override String failed({required Object filename, required Object error}) => 'could not import ${filename}: ${error}';
 	@override String notAdif({required Object filename}) => '${filename} does not look like an adif file';
+	@override String get needsManage => 'only the owner or a manager of this shared operation can import files into it';
 	@override String stationWarning({required Object calls, required Object station}) => 'warning: this adif has qsos from ${calls}, but they will be imported as ${station} if you continue.';
 	@override String get stationCallJoin => ' and ';
 	@override String noDate({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
@@ -9474,6 +9475,7 @@ extension on TranslationsQrp {
 			'adifImport.imported' => ({required num count, required Object filename, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'imported ${count} contact from ${filename}', other: 'imported ${formatted} contacts from ${filename}', ), 
 			'adifImport.failed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			'adifImport.notAdif' => ({required Object filename}) => '${filename} does not look like an adif file',
+			'adifImport.needsManage' => 'only the owner or a manager of this shared operation can import files into it',
 			'adifImport.stationWarning' => ({required Object calls, required Object station}) => 'warning: this adif has qsos from ${calls}, but they will be imported as ${station} if you continue.',
 			'adifImport.stationCallJoin' => ' and ',
 			'adifImport.noDate' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} has no date and cannot be imported', other: '${formatted} have no date and cannot be imported', ), 
@@ -9557,9 +9559,9 @@ extension on TranslationsQrp {
 			'fileOpen.importChaseClaims' => 'import into chasing',
 			'sharedOperations.joined' => 'you joined a shared operation',
 			'sharedOperations.joinedFor' => ({required Object owner}) => 'you joined a shared operation for ${owner}',
-			'sharedOperations.asked' => 'you asked to join. the owner or a manager will decide',
 			_ => null,
 		} ?? switch (path) {
+			'sharedOperations.asked' => 'you asked to join. the owner or a manager will decide',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'you asked to join ${title}. ${owner} or a manager will decide',
 			'sharedOperations.unknownCode' => 'no shared operation has that join code',
 			'sharedOperations.removed' => 'this device was removed from that operation',

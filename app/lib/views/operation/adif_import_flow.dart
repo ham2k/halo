@@ -128,7 +128,38 @@ Future<Uint8List> readAdifHead(XFile file) async {
 /// word before a refusal. Throws what reading the file throws.
 Future<bool> fileLooksLikeAdif(XFile file) async => looksLikeAdif(file.name) || bytesLookLikeAdif(await readAdifHead(file));
 
+/// Says so and answers true when this device may not import into
+/// [operation]: a shared operation it is a member of below `manage`
+/// (docs/design/shared-operations.md §6.2). Below `manage` a member logs
+/// and edits contacts; bringing in a whole log file is running the
+/// operation. Asked before the file is read, as an upload is before
+/// anything is sent. A membership that cannot be read refuses too: going
+/// ahead would import what the gate exists to stop. With no [context], the
+/// view being gone, the status bar says so.
+Future<bool> _importRefused(BuildContext? context, HaLoServices services, Operation operation, {required String filename}) async {
+  final WriteRefused? refusal;
+  try {
+    refusal = WritePolicy.forMemberOperation(await memberAccessFor(services.db, operation.uuid));
+  } catch (e, stack) {
+    final message = t.adifImport.failed(filename: filename, error: ErrorReportingService.messageOf(e));
+    _reportFailure(services, 'adifImport:access', e, stack, message);
+    if (context != null && context.mounted) await _showNotice(context, message);
+    return true;
+  }
+  if (refusal == null) return false;
+  final message = refusal.kind == WriteRefusalKind.needsManage ? t.adifImport.needsManage : writeRefusalText(refusal);
+  // The status bar when the view is gone, so a drop that did nothing says why.
+  if (context != null && context.mounted) {
+    await _showNotice(context, message);
+  } else {
+    services.statusBar.showNotice(key: 'adifImport:refused', text: message);
+  }
+  return true;
+}
+
 /// Opens the file picker, then runs [importAdifFile] on what was chosen.
+/// Nothing is awaited before the picker: a web browser opens one only close
+/// to the tap, and [importAdifFile] refuses a member before reading.
 Future<void> pickAndImportAdif(BuildContext context, {required HaLoServices services, required Operation operation}) async {
   final XFile? file;
   try {
@@ -159,6 +190,7 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
     await _showNotice(context, t.busy);
     return;
   }
+  if (await _importRefused(context, services, operation, filename: filename) || !context.mounted) return;
 
   final bool isAdif;
   try {
@@ -177,6 +209,12 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
     // status line — a refusal they can miss reads as the drop having done
     // nothing.
     await _showNotice(context, t.notAdif(filename: filename));
+    return;
+  }
+  // Asked again: the checks above wait, and a second drop can start and
+  // pass them meanwhile.
+  if (adifImportInFlight) {
+    await _showNotice(context, t.busy);
     return;
   }
 
@@ -236,13 +274,17 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
       }
 
       log = await parseAdifLogBytesPaced(bytes, onProgress: (done, total) => phase(t.reading(filename: filename), done, total));
-      triage = await triageAdifFile(
+      final found = await triageAdifFile(
         services,
         bytes: bytes,
         log: log,
         filename: filename,
         onProgress: (done, total) => phase(t.comparing(filename: filename), done, total),
       );
+      // Into another account's operation the file is recorded nowhere: its
+      // row would go up into this device's own account, which holds none of
+      // that operation (shared-operations.md §6.3).
+      triage = (await services.operations.outsideAccountSync([operation.uuid])).isEmpty ? found : found.recordingNothing();
       // The hooks and the plan report no progress of their own.
       statusBar.setMessage(
         key: 'adifImport:status',
@@ -311,6 +353,12 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
       statusBar.clear('adifImport:status');
       return;
     }
+    // Asked again: the summary can stay open while sync lowers this device's
+    // level, and below `manage` it may still add contacts.
+    if (await _importRefused(context.mounted ? context : null, services, operation, filename: filename)) {
+      statusBar.clear('adifImport:status');
+      return;
+    }
 
     statusBar.setProgress(
       key: 'adifImport:status',
@@ -343,6 +391,9 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
       for (final qso in plan.merges) {
         mergesByOperation.putIfAbsent(qso.operationUuid, () => []).add(qso);
       }
+      // A merge into another account's operation names no file: the file's
+      // row is this account's alone.
+      final unlinked = await services.operations.outsideAccountSync(mergesByOperation.keys);
       final mergesHere = mergesByOperation.remove(operation.uuid) ?? const <Qso>[];
       written += await services.qsos.writeBatch(
         operationUuid: operation.uuid,
@@ -352,7 +403,12 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
         source: source,
       );
       for (final MapEntry(key: operationUuid, value: merges) in mergesByOperation.entries) {
-        written += await services.qsos.writeBatch(operationUuid: operationUuid, updates: merges, updateBases: plan.mergeBases, source: source);
+        written += await services.qsos.writeBatch(
+          operationUuid: operationUuid,
+          updates: merges,
+          updateBases: plan.mergeBases,
+          source: unlinked.contains(operationUuid) ? QsoChangeSource.import('adif', file: filename) : source,
+        );
       }
     } catch (e, stack) {
       // Each operation is its own transaction, so an earlier one may have
@@ -627,7 +683,7 @@ Future<AdifImportPlan> _planFor(
     operationUuid: operation.uuid,
     pinned: pins,
     unsent: loggerKeyUnsent(pins, outcome.records),
-    unchangeable: await unchangeableTargets(services.qsos, existing, pins),
+    unchangeable: await unchangeableTargets(services.qsos, existing, pins, fromFile: true),
   );
 }
 

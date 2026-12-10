@@ -1600,6 +1600,7 @@ class _Translations$adifImport$qro extends Translations$adifImport$en {
 	);
 	@override String failed({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}';
 	@override String notAdif({required Object filename}) => '${filename} DOES NOT LOOK LIKE AN ADIF FILE';
+	@override String get needsManage => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN IMPORT FILES INTO IT';
 	@override String stationWarning({required Object calls, required Object station}) => 'WARNING: THIS ADIF HAS QSOS FROM ${calls}, BUT THEY WILL BE IMPORTED AS ${station} IF YOU CONTINUE.';
 	@override String get stationCallJoin => ' AND ';
 	@override String noDate({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
@@ -9474,6 +9475,7 @@ extension on TranslationsQro {
 			'adifImport.imported' => ({required num count, required Object filename, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'IMPORTED ${count} CONTACT FROM ${filename}', other: 'IMPORTED ${formatted} CONTACTS FROM ${filename}', ), 
 			'adifImport.failed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
 			'adifImport.notAdif' => ({required Object filename}) => '${filename} DOES NOT LOOK LIKE AN ADIF FILE',
+			'adifImport.needsManage' => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN IMPORT FILES INTO IT',
 			'adifImport.stationWarning' => ({required Object calls, required Object station}) => 'WARNING: THIS ADIF HAS QSOS FROM ${calls}, BUT THEY WILL BE IMPORTED AS ${station} IF YOU CONTINUE.',
 			'adifImport.stationCallJoin' => ' AND ',
 			'adifImport.noDate' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} HAS NO DATE AND CANNOT BE IMPORTED', other: '${formatted} HAVE NO DATE AND CANNOT BE IMPORTED', ), 
@@ -9557,9 +9559,9 @@ extension on TranslationsQro {
 			'fileOpen.importChaseClaims' => 'IMPORT INTO CHASING',
 			'sharedOperations.joined' => 'YOU JOINED A SHARED OPERATION',
 			'sharedOperations.joinedFor' => ({required Object owner}) => 'YOU JOINED A SHARED OPERATION FOR ${owner}',
-			'sharedOperations.asked' => 'YOU ASKED TO JOIN. THE OWNER OR A MANAGER WILL DECIDE',
 			_ => null,
 		} ?? switch (path) {
+			'sharedOperations.asked' => 'YOU ASKED TO JOIN. THE OWNER OR A MANAGER WILL DECIDE',
 			'sharedOperations.askedTo' => ({required Object title, required Object owner}) => 'YOU ASKED TO JOIN ${title}. ${owner} OR A MANAGER WILL DECIDE',
 			'sharedOperations.unknownCode' => 'NO SHARED OPERATION HAS THAT JOIN CODE',
 			'sharedOperations.removed' => 'THIS DEVICE WAS REMOVED FROM THAT OPERATION',

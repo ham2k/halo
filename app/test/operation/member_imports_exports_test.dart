@@ -2,19 +2,24 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // Imports and exports on a shared operation, by this device's level
-// (docs/design/shared-operations.md §6.2). The traps: a viewer offered an
-// ADIF import whose every contact is refused; a logger offered one, when it
-// may add only its own contacts and a file holds everyone's; either handed
-// an export of a log that is not theirs to send; and the gate shut on the
-// owner's own device, which is no member and holds no level.
+// (docs/design/shared-operations.md §6.2). The traps: a viewer, logger or
+// editor offered an ADIF import the import itself then refuses, since below
+// `manage` a whole log file is running the operation; a viewer or logger
+// handed an export of a log that is not theirs to send; and the gate shut on
+// the owner's own device, which is no member and holds no level.
+
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart' show MdiIcons;
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/services/shared_operations_service.dart';
+import 'package:ham2k_logger/views/file_open/file_kind.dart';
+import 'package:ham2k_logger/views/file_open/file_router.dart';
 import 'package:ham2k_logger/views/operation_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,8 +82,28 @@ void main() {
     }
   });
 
-  testWidgets("an editor, a manager and the owner's own device are offered both", (tester) async {
-    for (final level in ['edit', 'manage', null]) {
+  testWidgets('an editor is offered exports, not the import', (tester) async {
+    await open(tester, level: 'edit');
+    expect(await offered(tester), (true, false));
+    await unmount(tester);
+  });
+
+  // Not offered to the operation, a member's dropped file goes to whatever
+  // else takes ADIF, with no word that the operation refused it.
+  testWidgets('a dropped ADIF file is offered to the operation at every level', (tester) async {
+    for (final level in ['watch', 'log', 'edit']) {
+      await open(tester, level: level);
+      final destination = tester
+          .widgetList<FileSuggestions>(find.byType(FileSuggestions))
+          .expand((w) => w.suggestions)
+          .singleWhere((d) => d.id.startsWith('adif:operation:'));
+      expect(destination.accepts!(HaloFileKind.adif, XFile.fromData(Uint8List(0), path: 'log.adi')), isTrue, reason: level);
+      await unmount(tester);
+    }
+  });
+
+  testWidgets("a manager and the owner's own device are offered both", (tester) async {
+    for (final level in ['manage', null]) {
       await open(tester, level: level);
       expect(await offered(tester), (true, true), reason: '$level');
       await unmount(tester);

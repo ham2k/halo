@@ -10,7 +10,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show TableUpdate;
+import 'package:drift/drift.dart' show TableUpdate, Value;
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -1453,6 +1453,69 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
       await _unmount(tester);
     });
+
+    // Matched across the account, a file merges into its contacts wherever
+    // they are. Into a shared operation this device edits, that is the file
+    // import the operation itself refuses (shared-operations.md §6.2); into
+    // one it manages, the merge goes in naming no file, the file's row being
+    // this account's alone (§6.3).
+    for (final level in ['edit', 'manage']) {
+      testWidgets(
+        level == 'edit' ? 'a file merges nothing into a shared operation it edits' : 'a file merges into a shared operation it manages, naming no file there',
+        (tester) async {
+          adifImportInFlight = false;
+          final h = await _harness();
+          await h.settings.setExperimentEnabled(kImportVaultExperiment, true);
+          late Qso shared;
+          await tester.runAsync(() async {
+            h.services.db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+            final operation = await h.services.operations.create(stationCall: 'KI2D');
+            await h.services.db
+                .into(h.services.db.sharedOperations)
+                .insert(
+                  SharedOperationsCompanion.insert(
+                    uuid: operation.uuid,
+                    role: 'member',
+                    state: 'shared',
+                    learnedFrom: 'lofi',
+                    level: Value(level),
+                    status: const Value('active'),
+                  ),
+                );
+            shared = await _log(h.services, operation, 'W9ZZ', _utc(1, 12));
+          });
+          await _pumpLogs(tester, h);
+          const row = '<CALL:4>W9ZZ<STATION_CALLSIGN:4>KI2D<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<RST_SENT:3>599<EOR>';
+          final file = XFile.fromData(Uint8List.fromList(utf8.encode('<eoh>$row')), name: 'log.adi', path: 'log.adi');
+          unawaited(_logsDrop(tester)(file));
+          for (var i = 0; i < 40 && find.byType(Dialog).evaluate().isEmpty; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          await settleFrames(tester, frames: 10);
+
+          if (level == 'edit') {
+            expect(find.text(t.adifImport.alreadyLogged(count: 1, formatted: '1')), findsOneWidget);
+            expect(find.text(t.adifImport.confirm), findsNothing, reason: 'the RST it would bring is not merged into ${shared.uuid}');
+            await tester.tap(find.text(t.common.done).last);
+          } else {
+            await tester.tap(find.text(t.adifImport.confirm));
+            for (var i = 0; i < 20 && find.byType(Dialog).evaluate().isNotEmpty; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+            final merged = (await tester.runAsync(() => h.services.qsos.byUuids([shared.uuid])))!.single;
+            final entry = qsoHistoryOf(merged.data).last;
+            expect(entry['source'], 'import:adif');
+            expect(entry['importFile'], isNull);
+            // Past the status bar's "imported" message, which dismisses on a timer.
+            await tester.pump(const Duration(seconds: 6));
+          }
+          await settleFrames(tester, frames: 6);
+          await _unmount(tester);
+        },
+      );
+    }
 
     testWidgets('without the vault, the dialog has no comparing step, and keeps nothing', (tester) async {
       // Gated (EXP VAULT): a step that never runs would sit greyed out.

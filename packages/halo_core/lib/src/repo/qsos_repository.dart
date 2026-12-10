@@ -206,15 +206,21 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// another device's contact where it logs, any contact where it may write
   /// nothing. A write that merely enriches contacts it matched (an import, a
   /// pull) leaves these alone rather than have the whole write refused.
+  /// [fromFile], for a file import, adds every contact in a shared operation
+  /// it is a member of below `manage`, which imports no file
+  /// (shared-operations.md §6.2).
   /// Travel is not judged here: it refuses the write itself.
-  Future<Set<String>> unchangeableHere(Iterable<Qso> rows) async {
+  Future<Set<String>> unchangeableHere(Iterable<Qso> rows, {required bool fromFile}) async {
     if (!await _memberOfAny()) return const {};
     final members = <String, MemberAccess?>{};
     final unchangeable = <String>{};
     for (final row in rows) {
       if (!members.containsKey(row.operationUuid)) members[row.operationUuid] = await memberAccessFor(db, row.operationUuid);
       final member = members[row.operationUuid];
-      if (WritePolicy.forMemberContact(member, eventKind: row.eventKind, createdBy: createdByOf(row.data), isNew: false) != null) unchangeable.add(row.uuid);
+      final refusal =
+          WritePolicy.forMemberContact(member, eventKind: row.eventKind, createdBy: createdByOf(row.data), isNew: false) ??
+          (fromFile ? WritePolicy.forMemberOperation(member) : null);
+      if (refusal != null) unchangeable.add(row.uuid);
     }
     return unchangeable;
   }

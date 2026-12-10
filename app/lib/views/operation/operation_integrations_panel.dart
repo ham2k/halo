@@ -51,8 +51,8 @@ const _captureIndent = _caretWidth + Space.xl;
 /// not so far that their titles leave the listener's behind.
 const _senderIndent = Space.xl;
 
-/// [importAdif] false offers Import ADIF disabled, for a member below `edit`
-/// (`MemberAccessWatch.importsAndExports`).
+/// [importAdif] false offers Import ADIF disabled, for a member below `manage`
+/// (`MemberAccessWatch.imports`).
 Future<void> showOperationIntegrationsPanel(BuildContext context, {required HaLoServices services, required Operation operation, bool importAdif = true}) {
   final t = context.t;
   return showModalPane<void>(

@@ -85,7 +85,7 @@ OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoService
     // here because it is the only thing left to do with a finished log,
     // and the slot it sits in is otherwise spent on a wipe button for an
     // entry row that is not there.
-    onExports: member.importsAndExports ? () => unawaited(showOperationExportPanel(context, services: services, operation: operation)) : null,
+    onExports: member.exports ? () => unawaited(showOperationExportPanel(context, services: services, operation: operation)) : null,
   );
 }
 
