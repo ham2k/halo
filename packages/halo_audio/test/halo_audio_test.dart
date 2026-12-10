@@ -123,6 +123,11 @@ void main() {
 
   test('the null backend lists one device each way, as default', () {
     expect(HaloAudio.playbackDevices(), [isA<AudioDevice>().having((d) => d.isDefault, 'isDefault', true)]);
+    // Its one device's id is all zero bytes. Written as no text at all it
+    // would be the id that asks for the default device, and a list of
+    // devices beside "the system default" would hold that value twice.
+    expect(HaloAudio.playbackDevices().single.id, '00');
+    expect(HaloAudio.captureDevices().single.id, '00');
     // It names no channel count, which a real backend does: 0 is "not said".
     expect(HaloAudio.playbackDevices(channels: true).single.channels, 0);
     expect(HaloAudio.captureDevices(), hasLength(1));

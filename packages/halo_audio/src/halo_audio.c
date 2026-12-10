@@ -95,10 +95,13 @@ static void halo_audio_post(HaloAudioPort port, int64_t value) {
 
 #define ID_HEX_LEN (2 * sizeof(ma_device_id) + 1)
 
+// Never empty: an empty id is how the default device is asked for
+// (id_from_hex), so a device whose id is all zero bytes (the first one of a
+// backend that numbers them, a primary device with a null GUID) is "00".
 static void id_to_hex(const ma_device_id* id, char* out) {
   const unsigned char* bytes = (const unsigned char*)id;
   size_t n = sizeof(ma_device_id);
-  while (n > 0 && bytes[n - 1] == 0) n--;
+  while (n > 1 && bytes[n - 1] == 0) n--;
   static const char digits[] = "0123456789abcdef";
   for (size_t i = 0; i < n; i++) {
     out[2 * i] = digits[bytes[i] >> 4];
