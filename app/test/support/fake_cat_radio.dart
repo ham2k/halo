@@ -78,7 +78,7 @@ class _SilentDriver extends EquipmentDriver {
   @override
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) {
     owner._sinks.add(sink);
-    return _SilentSession();
+    return owner.session?.call() ?? _SilentSession();
   }
 }
 
@@ -100,6 +100,12 @@ EquipmentRegistry _fakeRegistry(FakeRadio owner) {
 /// The fake radio's own end: the CatService that reaches it, and a way to
 /// speak as the radio.
 class FakeRadio {
+  FakeRadio({this.session});
+
+  /// The session a connected node gets, for a test about something only
+  /// some radios do. The silent one without it.
+  final TransceiverSession Function()? session;
+
   /// One per session the driver was asked for — a connected node's.
   final _sinks = <EquipmentSink>[];
 

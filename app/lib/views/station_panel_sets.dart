@@ -30,7 +30,9 @@ extension _SetRows on StationPanel {
         expanded: expanded.contains(section),
         onTap: () => toggle(section),
       ),
-      ColoredBox(
+      // A Material of the ground's colour, not a box of it: a tile among the
+      // rows paints its ink on the nearest Material, which a box would cover.
+      Material(
         color: ground,
         child: Padding(
           padding: const EdgeInsets.only(top: Space.md),
