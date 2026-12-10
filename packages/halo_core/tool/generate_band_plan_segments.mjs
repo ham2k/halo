@@ -19,6 +19,7 @@
 // hand-correct known-bad entries (see the warning below) — it only reports
 // them, so a re-run always reflects exactly what the package ships.
 
+import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -52,11 +53,18 @@ const lines = []
 let total = 0
 let warned = 0
 for (const [band, info] of Object.entries(bandPlans.bands)) {
-  lines.push(`  // ${band}`)
+  const header = lines.push(`  // ${band}`) - 1
+  const before = total
   for (const segment of info.segments ?? []) {
     const mhz = segment.mhz
     if (!Array.isArray(mhz) || mhz.length < 2) continue
     const [lo, hi] = mhz
+    // A license segment (`levels`/`exceptLevels`) says who may transmit
+    // there, not what mode is used: the library's own mode lookup leaves
+    // them out (`isLicenseSegment`), and only its license-privileges check
+    // reads them, which nothing in Dart ports. Carried through, each would
+    // become a mode segment for every operator in its region, or everywhere.
+    if (segment.levels || segment.exceptLevels) continue
     if (hi < lo) {
       console.warn(`⚠ ${band} "${segment.name}": mhz [${lo}, ${hi}] has hi < lo — dead, never matches a frequency`)
       warned++
@@ -126,6 +134,8 @@ for (const [band, info] of Object.entries(bandPlans.bands)) {
     )
     total++
   }
+  // A band with no mode segments (only license ones, or none) gets no header.
+  if (total === before) lines.splice(header, 1)
 }
 
 const out = `// Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
@@ -160,4 +170,7 @@ ${lines.join('\n')}
 
 const outPath = join(repoRoot, 'packages', 'halo_core', 'lib', 'src', 'ham', 'band_plan_segments.dart')
 writeFileSync(outPath, out)
+// Formatted here, or the gate's format check fails a table regenerated as
+// its header says to. The width comes from the repo's analysis_options.yaml.
+execFileSync('dart', ['format', outPath], { stdio: 'inherit' })
 console.log(`Wrote ${outPath}: ${total} segments${warned ? ` (${warned} dead: hi < lo — see warnings above)` : ''}`)

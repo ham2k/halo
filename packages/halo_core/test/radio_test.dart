@@ -170,6 +170,13 @@ void main() {
       expect(modeForFrequency(7100, countryCode: 'us'), 'SSB');
     });
 
+    test('a US station hears the US CW segments lib-operation-data 1.2.1 added', () {
+      // The extensions answer from the library itself: a table that drifted
+      // back would have the app guess SSB where they say CW.
+      expect(modeForFrequency(14130, ituRegion: 2, countryCode: 'us'), 'CW');
+      expect(modeForFrequency(21175, ituRegion: 2, countryCode: 'us'), 'CW');
+    });
+
     test('a country-scoped "no restriction" marker resolves to null once it actually matches, not SSB', () {
       // 160m 1850 kHz: for an unknown operator this returns SSB (see the
       // un-scoped group above) because the Australia-only "no restriction"

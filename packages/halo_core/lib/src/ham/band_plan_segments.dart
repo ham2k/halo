@@ -3,7 +3,7 @@
 //
 // GENERATED FILE — do not edit by hand.
 // Regenerate with: node packages/halo_core/tool/generate_band_plan_segments.mjs
-// Source: @ham2k/lib-operation-data 1.1.3 (bandPlans data, not part of
+// Source: @ham2k/lib-operation-data 1.2.1 (bandPlans data, not part of
 // the package's public API — parsed out of its bundle, see the generator).
 //
 // One entry per band-plan segment, read by modeForFrequency (radio.dart).
@@ -76,7 +76,9 @@ const List<({double loKHz, double hiKHz, String? mode, int priority, List<int> r
   (loKHz: 14000, hiKHz: 14150, mode: 'CW', priority: 0, regions: [], countries: []),
   (loKHz: 14000, hiKHz: 14070, mode: 'CW', priority: 0, regions: [1], countries: []),
   (loKHz: 14000, hiKHz: 14101, mode: 'CW', priority: 0, regions: [2], countries: []),
+  (loKHz: 14000, hiKHz: 14150, mode: 'CW', priority: 0, regions: [], countries: ['us']),
   (loKHz: 14070, hiKHz: 14095, mode: 'RTTY', priority: 0, regions: [], countries: []),
+  (loKHz: 14070, hiKHz: 14095, mode: 'RTTY', priority: 0, regions: [], countries: ['us']),
   (loKHz: 14074, hiKHz: 14077, mode: 'FT8', priority: 100, regions: [], countries: []),
   (loKHz: 14080, hiKHz: 14083, mode: 'FT4', priority: 100, regions: [], countries: []),
   (loKHz: 14112, hiKHz: 14350, mode: 'SSB', priority: 0, regions: [1, 2], countries: []),
@@ -95,12 +97,14 @@ const List<({double loKHz, double hiKHz, String? mode, int priority, List<int> r
   // 15m
   (loKHz: 21000, hiKHz: 21150, mode: 'CW', priority: 0, regions: [], countries: []),
   (loKHz: 21000, hiKHz: 21070, mode: 'CW', priority: 0, regions: [1], countries: []),
+  (loKHz: 21000, hiKHz: 21200, mode: 'CW', priority: 0, regions: [], countries: ['us']),
   (loKHz: 21070, hiKHz: 21095, mode: 'RTTY', priority: 0, regions: [], countries: []),
+  (loKHz: 21070, hiKHz: 21095, mode: 'RTTY', priority: 0, regions: [], countries: ['us']),
   (loKHz: 21074, hiKHz: 21077, mode: 'FT8', priority: 100, regions: [], countries: []),
   (loKHz: 21140, hiKHz: 21143, mode: 'FT4', priority: 100, regions: [], countries: []),
   (loKHz: 21149, hiKHz: 21151, mode: null, priority: 100, regions: [], countries: []),
   (loKHz: 21151, hiKHz: 21450, mode: 'SSB', priority: 0, regions: [], countries: []),
-  (loKHz: 21150, hiKHz: 21450, mode: 'SSB', priority: 0, regions: [], countries: ['us']),
+  (loKHz: 21200, hiKHz: 21450, mode: 'SSB', priority: 0, regions: [], countries: ['us']),
   (loKHz: 21000, hiKHz: 21450, mode: null, priority: 0, regions: [], countries: ['au']),
   // 12m
   (loKHz: 24890, hiKHz: 24930, mode: 'CW', priority: 0, regions: [], countries: []),

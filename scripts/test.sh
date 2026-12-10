@@ -710,6 +710,8 @@ changed_subset() {
     case "$path" in
       docs/* | *.md | .agents/* | .claude/*) ;;
       scripts/* | .github/* | mise.toml | codemagic.yaml) infra=1 ;;
+      # A lockfile bump is what core's generated-table stamp test watches.
+      extensions/package.json | extensions/package-lock.json) groups="$groups extensions extension-host extension core" ;;
       extensions/*) groups="$groups extensions extension-host extension" ;;
       packages/halo_core/*) groups="$groups core" ;;
       packages/halo_build_tools/*) groups="$groups build-tools" ;;

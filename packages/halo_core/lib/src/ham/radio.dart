@@ -472,10 +472,10 @@ int hzDigitsNeeded(Iterable<double?> freqsInKHz) {
 
 const List<String> modes = ['SSB', 'CW', 'FT8', 'FT4', 'FM', 'AM', 'RTTY', 'DATA'];
 
-// The full band/mode vocabularies, snapshotted from
-// @ham2k/lib-operation-data v1.1.3 (EXTENDED_BANDS / POPULAR_BANDS /
-// MAIN_MODES / ADIF_MODES_AND_SUBMODES) — regenerate from the lib when it
-// changes. Band names must agree with [bands] above for the frequencies
+// The full band/mode vocabularies, snapshotted by hand from
+// lib-operation-data 1.2.1 (EXTENDED_BANDS / POPULAR_BANDS / MAIN_MODES /
+// ADIF_MODES_AND_SUBMODES) — update them from the lib when it changes. Not
+// generated, so generated_tables_stamp_test does not watch them. Band names must agree with [bands] above for the frequencies
 // that table covers (the '2190m' note), and with the extension runtime,
 // which uses the lib directly. These back the `$core.bands`/`$core.modes`
 // system lists (app/lib/settings/system_lists.dart).
