@@ -33,6 +33,9 @@ mixin _ActivitiesRefs on State<OperationSheet> {
     // park just added while the sheet is still open — and [saveAndClose]
     // tells the repository not to decide it again.
     locationFollowsRefs(_operation.data, data);
+    // Same reason: the row's marker answers, or stops answering, while the
+    // sheet is open. The repository applies the rule again on save.
+    refsFollowOperationState(_operation.data, data);
     // A location chosen other than the fix ends following on this device,
     // which would otherwise pick up again the next time the fix is chosen.
     if (data['gridSource'] != gpsGridSource) unawaited(_setFollowGps(false));
@@ -56,6 +59,29 @@ mixin _ActivitiesRefs on State<OperationSheet> {
   }
 
   void _saveRefs(List<Map<String, dynamic>> refs) => _saveOperationData({'refs': refs});
+
+  /// The operator's answer to which of [ref]'s states the station is in. It
+  /// becomes the operation's state too, which moves every other ref that
+  /// answered with the old one ([refsFollowOperationState]) — a reference's
+  /// state and the operation's would otherwise be free to disagree about the
+  /// same station. A county named under another state goes with the old one;
+  /// one named under no state at all stays.
+  ///
+  /// Removing the ref later leaves the operation's state where it is: it is
+  /// the operator's own statement of where the station is, kept on the
+  /// Location screen, and nothing records a value to restore.
+  void _setRefState(Map<String, dynamic> ref, String state) {
+    final refs = _operation.refs;
+    final index = refs.indexWhere((r) => r['type'] == ref['type'] && r['ref'] == ref['ref']);
+    if (index < 0) return;
+    final previous = asQsonString(_operation.data['state']);
+    final moved = previous != null && previous.toUpperCase() != state.toUpperCase();
+    _saveOperationData({
+      'refs': [...refs]..[index] = {...refs[index], 'state': state},
+      'state': state,
+      if (moved) 'county': null,
+    });
+  }
 
   /// Opens an `input.kind == 'form'` control's setup form (a contest's
   /// identifier, sent exchange, mode…), pre-filled from [existing] if this ref
@@ -129,18 +155,23 @@ mixin _ActivitiesRefs on State<OperationSheet> {
 
     final type = ref['type'] as String?;
 
-    final refs = _operation.refs;
-    final index = refs.indexWhere((r) => r['type'] == ref['type'] && r['ref'] == ref['ref']);
+    final before = _operation.refs;
+    final index = before.indexWhere((r) => r['type'] == ref['type'] && r['ref'] == ref['ref']);
     if (index < 0) return;
 
     // The ref being edited is not its own duplicate.
-    if (refs.indexWhere((r) => r['type'] == type && r['ref'] == trimmed) case final existing when existing >= 0 && existing != index) {
+    if (before.indexWhere((r) => r['type'] == type && r['ref'] == trimmed) case final existing when existing >= 0 && existing != index) {
       widget.services.statusBar.setMessage(key: 'activities:duplicate', text: t.duplicateReference);
       return;
     }
 
     final decorated = await widget.services.extensions.decorateRef({...ref, 'ref': trimmed});
-    _saveRefs([...refs]..[index] = decorated);
+    if (!mounted) return;
+    // Read the refs AFTER the await, never across it — see [_configureNewRef].
+    final refs = _operation.refs;
+    final at = refs.indexWhere((r) => r['type'] == ref['type'] && r['ref'] == ref['ref']);
+    if (at < 0) return;
+    _saveRefs([...refs]..[at] = decorated);
   }
 
   Future<void> _deleteRef(Map<String, dynamic> ref) async {

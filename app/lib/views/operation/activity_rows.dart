@@ -76,9 +76,54 @@ String activityRowTitle(Map<String, dynamic>? control, Map<String, dynamic> entr
 /// An activity row's second line: what the reference IS, beyond its code —
 /// a park's name and location, a contest's exchange. Null when the entry
 /// carries neither, so the row stays a single line rather than an empty one.
-String? activityRowDetail(Map<String, dynamic> entry) {
-  final detail = [entry['name'], entry['location']].whereType<String>().where((s) => s.isNotEmpty).join(' • ');
+///
+/// [pickedLocation] words a reference whose operator has said which of its
+/// states they are in ([refPickedLocation]) in place of the whole list.
+String? activityRowDetail(Map<String, dynamic> entry, {String Function(String location, int count)? pickedLocation}) {
+  final picked = pickedLocation == null ? null : refPickedLocation(entry);
+  final raw = entry['location'];
+  final location = picked == null ? locationForDisplay(raw is String ? raw : null) : pickedLocation!(picked.location, picked.count);
+  final detail = [entry['name'], location].whereType<String>().where((s) => s.isNotEmpty).join(' • ');
   return detail.isEmpty ? null : detail;
+}
+
+/// An ISO 3166-2 style area: a two-letter country and a subdivision of up to
+/// three characters that starts with a letter. Narrow on purpose — it runs
+/// over every program's `location`, and a looser one would cut `NA-001` or
+/// `KOO-WEE` down to its second half.
+final _areaCode = RegExp(r'^([A-Z]{2})-([A-Z][A-Z0-9]{0,2})$');
+
+/// A reference's `location` as a row shows it: a comma-separated list read
+/// with a space after each comma, and areas that all name the same country
+/// (`US-GA,US-NC`) shown without it (`GA, NC`), the row already saying which
+/// program, and so which country, the code belongs to. Areas in different
+/// countries keep theirs, or a province and a state of the same code would
+/// read alike.
+String? locationForDisplay(String? location) {
+  if (location == null) return null;
+  final parts = location.split(',').map((a) => a.trim()).where((a) => a.isNotEmpty).toList();
+  final matches = parts.map(_areaCode.firstMatch).toList();
+  final countries = matches.map((m) => m?.group(1)).toSet();
+  final sameCountry = countries.length == 1 && countries.single != null;
+  return [for (var i = 0; i < parts.length; i++) sameCountry ? matches[i]!.group(2)! : parts[i]].join(', ');
+}
+
+/// The one of a reference's locations its operator picked (`NY` out of
+/// `US-NY,US-PA,…`), and how many there were to pick from; null until one is
+/// picked. The count is the choices', the menu's, whatever `location` lists.
+/// The bare state where `location` names none that matches.
+({String location, int count})? refPickedLocation(Map<String, dynamic> entry) {
+  final choices = refLocationChoices(entry);
+  if (choices.isEmpty || refNeedsState(entry)) return null;
+  final state = entry['state'] as String;
+  final raw = entry['location'];
+  final areas = (raw is String ? raw : '').split(',').map((a) => a.trim()).where((a) => a.isNotEmpty).toList();
+  final index = areas.indexWhere((a) => a == state || a.endsWith('-$state'));
+  // Worded as the whole list is ([locationForDisplay]), so the pick reads
+  // `NY` beside lists that read `GA, NC`, and keeps its country only where
+  // the list does.
+  final area = index < 0 ? state : locationForDisplay(areas.join(','))!.split(', ')[index];
+  return (location: area, count: choices.length);
 }
 
 /// Whether an already-added suggestion should be hidden rather than shown

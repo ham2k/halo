@@ -1345,6 +1345,12 @@
     "removeActivity": "remove",
     "openReferenceLink(name)": "open ${name}",
     "editActivity": "edit activity",
+    "chooseLocation": "choose which of its locations you're in",
+    "changeLocation(location)": "in ${location}. change location",
+    "pickedLocation": {
+      "one": "${location} (out of ${count} location)",
+      "other": "${location} (out of ${count} locations)"
+    },
     "manageExtensions": "manage extensions",
     "manage": "manage",
     "activitiesTitle1": "activity types: ${first}",

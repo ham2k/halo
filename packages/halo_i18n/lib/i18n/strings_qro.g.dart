@@ -529,6 +529,12 @@ class _Translations$activitiesView$qro extends Translations$activitiesView$en {
 	@override String get removeActivity => 'REMOVE';
 	@override String openReferenceLink({required Object name}) => 'OPEN ${name}';
 	@override String get editActivity => 'EDIT ACTIVITY';
+	@override String get chooseLocation => 'CHOOSE WHICH OF ITS LOCATIONS YOU\'RE IN';
+	@override String changeLocation({required Object location}) => 'IN ${location}. CHANGE LOCATION';
+	@override String pickedLocation({required num count, required Object location}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${location} (OUT OF ${count} LOCATION)',
+		other: '${location} (OUT OF ${count} LOCATIONS)',
+	);
 	@override String get manageExtensions => 'MANAGE EXTENSIONS';
 	@override String get manage => 'MANAGE';
 	@override String activitiesTitle1({required Object first}) => 'ACTIVITY TYPES: ${first}';
@@ -7072,6 +7078,9 @@ extension on TranslationsQro {
 			'activitiesView.removeActivity' => 'REMOVE',
 			'activitiesView.openReferenceLink' => ({required Object name}) => 'OPEN ${name}',
 			'activitiesView.editActivity' => 'EDIT ACTIVITY',
+			'activitiesView.chooseLocation' => 'CHOOSE WHICH OF ITS LOCATIONS YOU\'RE IN',
+			'activitiesView.changeLocation' => ({required Object location}) => 'IN ${location}. CHANGE LOCATION',
+			'activitiesView.pickedLocation' => ({required num count, required Object location}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${location} (OUT OF ${count} LOCATION)', other: '${location} (OUT OF ${count} LOCATIONS)', ), 
 			'activitiesView.manageExtensions' => 'MANAGE EXTENSIONS',
 			'activitiesView.manage' => 'MANAGE',
 			'activitiesView.activitiesTitle1' => ({required Object first}) => 'ACTIVITY TYPES: ${first}',
@@ -7538,11 +7547,11 @@ extension on TranslationsQro {
 			'settings.cluster.statusOff' => 'OFF. TURN ON CONNECT TO CLUSTER TO USE IT.',
 			'settings.cluster.errors.noCall' => 'NO OPERATOR CALLSIGN TO LOG IN WITH',
 			'settings.cluster.errors.connectFailed' => 'THE NODE COULD NOT BE REACHED',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.errors.needsPassword' => 'THE NODE ASKS FOR A PASSWORD, AND NONE IS STORED',
 			'settings.cluster.errors.loginFailed' => 'THE NODE DID NOT ACCEPT THE LOGIN',
 			'settings.cluster.errors.disconnected' => 'THE NODE CLOSED THE CONNECTION',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.errors.timeout' => 'THE NODE DID NOT ANSWER',
 			'settings.cluster.errors.off' => 'CONNECT TO CLUSTER IS OFF',
 			'settings.spotting.title' => 'SPOTTING',
@@ -8052,11 +8061,11 @@ extension on TranslationsQro {
 			'settings.station.serialTcpBaudRateDescription' => 'THE SPEED THE BRIDGE RUNS THE RADIO\'S SERIAL PORT AT: THE RADIO\'S CAT RATE. THE BRIDGE\'S OWN SETTING IS WHAT SETS IT; THIS TELLS THE APP HOW FAST THAT WIRE IS.',
 			'settings.station.moreBand' => 'MORE',
 			'settings.station.host' => 'ADDRESS',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.hostDescription' => 'THE RADIO\'S HOSTNAME OR IP ADDRESS ON YOUR NETWORK.',
 			'settings.station.port' => 'PORT',
 			'settings.station.hostRequired' => 'AN ADDRESS IS REQUIRED',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.portInvalid' => 'PORT MUST BE BETWEEN 1 AND 65535',
 			'settings.station.listenPort' => 'LISTEN ON PORT',
 			'settings.station.listenPortDescription' => 'THE PORT THE APP SHARING THE GPS IS SET TO SEND TO.',
@@ -8566,11 +8575,11 @@ extension on TranslationsQro {
 			'settings.station.keyTypes.computerDriven' => 'COMPUTER DRIVEN',
 			'settings.station.keyTypes.other' => 'OTHER',
 			'settings.station.softwareIntermediaries' => 'SOFTWARE INTERMEDIARIES',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.otherBrands' => 'OTHER BRANDS',
 			'settings.station.otherEquipment' => 'OTHER EQUIPMENT (ANTENNAS, KEYS, ETC)',
 			'settings.station.developmentTools' => 'DEVELOPMENT TOOLS',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.newAntenna' => 'NEW ANTENNA',
 			'settings.station.newKey' => 'NEW KEY',
 			'settings.station.newKeyer' => 'WINKEYER (K1EL OR COMPATIBLE)',
@@ -9080,11 +9089,11 @@ extension on TranslationsQro {
 			'commands.swapNeedsOperation' => 'OPEN AN OPERATION TO SWAP RADIOS',
 			'commands.swapNoRadioB' => 'NOTHING SWAPPED: PICK A RADIO B IN STATION CONFIGURATION',
 			'commands.swapEditing' => 'NOTHING SWAPPED: FINISH EDITING THE CONTACT FIRST',
+			_ => null,
+		} ?? switch (path) {
 			'commands.swapOnAir' => ({required Object radio}) => 'NOTHING SWAPPED: RADIO ${radio} IS ON THE AIR',
 			'commands.swapKeyerBusy' => ({required Object radio}) => 'NOTHING SWAPPED: RADIO ${radio} HAS MESSAGES GOING OR WAITING',
 			'commands.swapLocked' => 'NOTHING SWAPPED: THIS OPERATION CAN\'T TAKE CHANGES RIGHT NOW',
-			_ => null,
-		} ?? switch (path) {
 			'commands.swapDone' => 'RADIOS A AND B SWAPPED',
 			'commands.swapNotConnected' => ({required Object radio}) => 'SWAPPED, BUT RADIO ${radio} IS NOT CONNECTED AND DID NOT MOVE',
 			'commands.swapNoneConnected' => 'SWAPPED, BUT NEITHER RADIO IS CONNECTED, SO NEITHER MOVED',
@@ -9594,11 +9603,11 @@ extension on TranslationsQro {
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'CAN’T OPEN ${filename}',
 			'fileOpen.cannotOpenDetail' => 'WE DON’T RECOGNIZE THE CONTENTS OF THIS FILE',
 			'fileOpen.installExtension' => 'INSTALL THE EXTENSION',
+			_ => null,
+		} ?? switch (path) {
 			'fileOpen.importKeyboardShortcuts' => 'IMPORT AS A KEYBOARD SHORTCUT SET',
 			'fileOpen.importCwMessages' => 'IMPORT AS A CW MESSAGE SET',
 			'fileOpen.importVoiceMessages' => 'IMPORT AS A VOICE MESSAGE SET',
-			_ => null,
-		} ?? switch (path) {
 			'fileOpen.importTheme' => 'IMPORT AS A THEME',
 			'fileOpen.importIntoLogs' => 'IMPORT INTO LOGS',
 			'fileOpen.importInto' => ({required Object name}) => 'IMPORT INTO ${name}',

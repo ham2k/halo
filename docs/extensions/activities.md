@@ -365,7 +365,7 @@ interface RefHandlerHook {
   linkForRef?(args: { ref: Ref }, ctx): Promise<RefLink | null>                      // { url, label? }
   geojsonUrlForRef?(args: { ref: Ref }, ctx): Promise<RefGeojson | null>             // { url, maxAgeInDays?, missMaxAgeInDays?, sourceName? }
 }
-// Ref: { type, ref?, name?, label?, shortLabel?, grid?, lat?, lon?, location?, program?, state?,
+// Ref: { type, ref?, name?, label?, shortLabel?, grid?, lat?, lon?, location?, program?, state?, locationChoices?,
 //        activationRadiusInMeters?, activationRadiusInFeet?, largeArea?, assistance?, selfSpotting?, … }
 // TitleSuggestion: { title?, for?, at?, subtitle?, priority? }
 ```
@@ -427,7 +427,15 @@ than where an activator stands (a park across several states) carries
 **`largeArea: true`**, and never places an operation that has no location
 of its own; the maps draw it and the nearby search finds it as before. A
 reference inside exactly one state names it in `state`, and places the
-station there for lookups.
+station there for lookups. One across several lists them in
+**`locationChoices`** (extension API 34), in the same codes, when the program
+wants an activator to say which they are in. The Operation Setup sheet
+marks the row until they pick one, and stores the pick in `state` and as
+the operation's state. A reference whose operation already names one of its
+choices takes it without asking, and follows the operation's state when it
+changes; codes match whatever their case. Set `locationChoices` from
+`suggest` and `decorateRef` alike, and keep a `state` still among them when
+decorating again, or the operator's answer is lost.
 
 ### What a reference forbids
 

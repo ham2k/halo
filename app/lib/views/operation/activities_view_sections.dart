@@ -123,6 +123,41 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
     );
   }
 
+  /// The button that asks which of [ref]'s states the station is in: an
+  /// alert-colored marker until the operator answers, a plain one after, and
+  /// either way a menu of the states to pick or change.
+  Widget _refStateButton(ThemeData theme, Map<String, dynamic> ref) {
+    final t = context.t.activitiesView;
+    final needsState = refNeedsState(ref);
+    final picked = ref['state'] is String ? ref['state'] as String : null;
+    return MenuAnchor(
+      menuChildren: [
+        PlatformViewShield(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final state in refLocationChoices(ref))
+                // The check trails: a leading one reserves an empty icon's
+                // width on every row but the picked one.
+                MenuItemButton(
+                  trailingIcon: state == picked ? const Icon(MdiIcons.check) : null,
+                  onPressed: () => _setRefState(ref, state),
+                  child: Text(state),
+                ),
+            ],
+          ),
+        ),
+      ],
+      builder: (context, controller, _) => IconButton(
+        icon: needsState
+            ? Icon(MdiIcons.mapMarkerAlert, color: HaLoColors.fromTheme(theme).alert, semanticLabel: t.chooseLocation)
+            : Icon(MdiIcons.mapMarkerRadius, semanticLabel: t.changeLocation(location: picked ?? '')),
+        onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+      ),
+    );
+  }
+
   /// How tall the collapsed Activity Types section stands, given the height
   /// [available] to the results list and this section together.
   ///
@@ -211,7 +246,10 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
         Builder(
           builder: (context) {
             final control = controlForRef(_controls, type: ref['type'] as String?, code: refCodeOf(ref));
-            final detail = activityRowDetail(ref);
+            final detail = activityRowDetail(
+              ref,
+              pickedLocation: (location, count) => t.pickedLocation(count: count, location: location),
+            );
             final linkKey = refLinkKey(ref);
             final link = linkKey == null ? null : _refLinks[linkKey];
             return Material(
@@ -261,6 +299,7 @@ mixin _ActivitiesSections on State<OperationSheet>, _ActivitiesRefs, _Activities
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (refLocationChoices(ref).isNotEmpty) _refStateButton(theme, ref),
                       // The row has always opened the editor on tap, with
                       // nothing to say so. This is that affordance made
                       // visible, not a second way in — same condition as the

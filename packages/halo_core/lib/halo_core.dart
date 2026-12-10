@@ -32,6 +32,7 @@ export 'src/models/review_set.dart';
 export 'src/models/contest_refs.dart';
 export 'src/models/follow_gps.dart';
 export 'src/models/location_from_refs.dart';
+export 'src/models/state_from_refs.dart';
 export 'src/models/location_repair.dart';
 export 'src/models/operation_lifecycle.dart';
 export 'src/repo/operation_lifecycle_sweep.dart';

@@ -682,9 +682,13 @@ class OperationSheetState extends State<OperationSheet>
     }
     _locationEditedHere = true;
     _locationEdits++;
+    final data = {..._operation.data, ...patch};
+    // A state typed here answers, or moves, the refs that ask for one
+    // ([refsFollowOperationState]), as a state picked on a ref's row does.
+    refsFollowOperationState(_operation.data, data);
     final updated = Operation(
       uuid: _operation.uuid,
-      data: {..._operation.data, ...patch},
+      data: data,
       qsoCount: _operation.qsoCount,
       startAtMillisMin: _operation.startAtMillisMin,
       startAtMillisMax: _operation.startAtMillisMax,

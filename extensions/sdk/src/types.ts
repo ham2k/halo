@@ -900,8 +900,19 @@ export interface Ref {
   /// the code the program uses (`ME`, `ON`). A contact made with a reference
   /// that names one is placed in that state, over whatever a callsign
   /// lookup said about the operator's home. Leave it unset for one that
-  /// spans several, along with [largeArea].
+  /// spans several, along with [largeArea] — unless it is the one of
+  /// [locationChoices] the operator picked.
   state?: string
+  /// The states or provinces a reference spanning several lies across, in
+  /// the same codes as [state], for a program that wants an activator to say
+  /// which one they are in. The app marks an activation carrying two or more
+  /// with no [state] among them, offers them to pick from, and stores the
+  /// pick in [state] (and as the operation's own state); one the operation's
+  /// state already names, in any case, is taken without asking. Set it on `suggest`
+  /// answers and in `decorateRef` alike, and keep a [state] that is still
+  /// among them: a re-decoration that drops it loses the operator's answer.
+  /// Extension API 34.
+  locationChoices?: string[]
   program?: string
 
   /// How far from [lat]/[lon] the program lets an activator be, drawn as a

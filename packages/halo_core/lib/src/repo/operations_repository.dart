@@ -14,6 +14,7 @@ import '../app_clock.dart';
 import '../db/database.dart';
 import '../dev_log.dart';
 import '../models/location_from_refs.dart';
+import '../models/state_from_refs.dart';
 import '../models/location_repair.dart';
 import '../models/models.dart';
 import '../models/operation_lifecycle.dart';
@@ -347,6 +348,10 @@ class OperationsRepository {
         }
       }
       if (followRefs) locationFollowsRefs(existing?.data, data);
+      // Every save, not only the setup sheet's: a ref added from the Maps
+      // tab, a deep link or an import, or a state set from anywhere, must not
+      // leave a park asking for a state the operation already names.
+      refsFollowOperationState(existing?.data, data);
       final status = asQsonString(data['status']);
       final refusal =
           WritePolicy.forOperation(existing) ??
