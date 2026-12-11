@@ -72,6 +72,8 @@ class _ExtensionHostCalls {
       'statusBarDismissNotice' => _statusBarDismissNotice(params),
       'fyiPost' => _fyiPost(params),
       'fyiClear' => _fyiClear(params),
+      // No capability gate: it says how the app looks, and nothing of the operator's.
+      'themeGet' => extensionTheme((_service.onGetTheme?.call() ?? HaloTokens.light).resolved),
       'draftSuggestionsPost' => _draftSuggestionsPost(params),
       'draftSuggestionsClear' => _draftSuggestionsClear(params),
       _ => throw UnimplementedError('Host call method $method not implemented'),
@@ -1422,14 +1424,13 @@ class _ExtensionHostCalls {
     );
   }
 
-  /// A colour in the notation extensions write everywhere ([parseExtensionColor]),
-  /// refused as the call's other fields are.
-  Color? _fyiColor(Map<String, dynamic> params, String field) {
+  /// A colour as extensions write one ([parseExtensionColor]), kept as
+  /// written for the line to read in its own theme, and judged against the
+  /// built-in one: a name is a token in every theme or in none.
+  String? _fyiColor(Map<String, dynamic> params, String field) {
     final raw = params[field];
-    if (raw == null) return null;
-    final color = raw is String ? parseExtensionColor(raw) : null;
-    if (color == null) throw ExtensionHostException("fyi refused: '$field' is not a #RRGGBB or #AARRGGBB colour");
-    return color;
+    if (raw is String? && (raw == null || parseExtensionColor(raw, tokens: HaloTokens.light) != null)) return raw;
+    throw ExtensionHostException("fyi refused: '$field' ('$raw') is not a #RRGGBB or #AARRGGBB colour, or a theme token's name");
   }
 
   /// Extension-supplied keys are prefixed with the calling extension's key so

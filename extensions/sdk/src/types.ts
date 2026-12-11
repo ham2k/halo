@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MIT
 
-import type { PanelScene, PanelSceneEvent, PanelSceneEventResult } from "./panelScene.ts"
+import type { PanelColorRole, PanelScene, PanelSceneEvent, PanelSceneEventResult } from "./panelScene.ts"
 import type { HookCategoryName } from "./hookCategories.ts"
 export type JSONValue = string | number | boolean | null | JSONValue[] | { [key: string]: JSONValue }
 
@@ -4677,12 +4677,13 @@ export interface FyiMessageParams {
   priority?: FyiPriority
   /// A Material Design Icons name.
   icon: string
-  /// `#RRGGBB` or `#AARRGGBB`; the category's colour when omitted.
+  /// `#RRGGBB`, `#AARRGGBB`, or from extension API 34 a theme color's name
+  /// (`ThemeColors`); the category's colour when omitted.
   iconColor?: string
   /// One line of inline markdown — emphasis, code, a link — of at most 256
   /// characters. The line shows what fits and opens the rest on a tap.
   text: string
-  /// `#RRGGBB` or `#AARRGGBB`; the default when omitted.
+  /// As `iconColor`; the default when omitted.
   textColor?: string
   /// `A` or `B` for a message about one radio, shown in that radio's set
   /// alone; omit for one about the station, shown in both.
@@ -4820,6 +4821,25 @@ export interface PanelTypography {
   letterSpacing: number
 }
 
+/**
+ * A theme's colors by name: every token a theme sets (`surface`, `band.20m`, `material.primary`),
+ * with `error` and `onError`. `#RRGGBB`, or `#AARRGGBB` for a translucent one; the twelve of
+ * `PanelColorRole` are always `#RRGGBB`, a translucent one as it looks over `surface`. An app
+ * before extension API 34 tells those twelve alone.
+ */
+export type ThemeColors = Record<PanelColorRole, string> & Record<string, string>
+
+/** The app's own theme, as `host.theme.get()` answers it. Extension API 34. */
+export interface HostTheme {
+  /**
+   * The theme's key: `ham2k` for the app's own, `ext:<hook key>:<key>` for an extension's, and any
+   * other for one of the operator's own.
+   */
+  key: string
+  brightness: "light" | "dark"
+  colors: ThemeColors
+}
+
 /** Current placement environment. Never multiply coordinates by devicePixelRatio. */
 export interface PanelEnvironment {
   version: 1
@@ -4827,21 +4847,9 @@ export interface PanelEnvironment {
   height: number
   safeInsets: { left: number; top: number; right: number; bottom: number }
   brightness: "light" | "dark"
-  colors: Record<
-    | "surface"
-    | "surfaceContainer"
-    | "onSurface"
-    | "onSurfaceVariant"
-    | "accent"
-    | "primary"
-    | "onPrimary"
-    | "secondary"
-    | "outline"
-    | "outlineVariant"
-    | "error"
-    | "onError",
-    string
-  >
+  /** The key of the theme the pane draws in. Extension API 34. */
+  theme?: string
+  colors: ThemeColors
   typography: Record<"body" | "label" | "title" | "display" | "mono", PanelTypography>
   locale: string
   textDirection: "ltr" | "rtl"

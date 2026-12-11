@@ -1103,6 +1103,9 @@ class ExtensionService
   /// Panel does. False when no such operation is open to take it.
   bool Function(Map<String, dynamic> qso, String? operationUuid)? onSuggestQso;
 
+  /// The app's own theme in the mode it is in, for `host.theme.get`.
+  HaloTokens Function()? onGetTheme;
+
   /// Changes the QSO being composed in the operation in front — [operationUuid]'s
   /// only, when given — by [patch], or with [replace] in place of it
   /// (`host.updateDraft`). False when no such operation is open to take it.

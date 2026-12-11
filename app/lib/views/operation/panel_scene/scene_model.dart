@@ -4,7 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:halo_widgets/halo_widgets.dart' show parseExtensionColor;
+import 'package:halo_widgets/halo_widgets.dart' show HaloTokens, parseExtensionColor;
 
 import '../../../services/panel_content_budgets.dart';
 import '../panel_environment.dart';
@@ -19,6 +19,7 @@ part 'scene_model_rotator.dart';
 part 'scene_model_map.dart';
 part 'scene_model_sources.dart';
 part 'scene_model_images.dart';
+part 'scene_model_colors.dart';
 
 /// Validate once at the document boundary, never in the frame callback.
 class PanelScene {
@@ -58,12 +59,30 @@ class PanelScene {
   /// the view there. [event], when given, is sent once scrolling settles, with the position.
   final ({String axis, String value, String? event})? scroll;
 
+  /// The theme its colors were read in: a token's name is that theme's color
+  /// for it, so a scene is read again for another theme.
+  final HaloTokens tokens;
+
   /// [previous], the scene this one follows, lends every layer and control
   /// whose source object is the very one it was read from — a patched
   /// document shares everything the patch did not touch (scene_patch.dart),
   /// so a patch is read in proportion to its size. What the document says as
-  /// a whole is checked again either way.
-  PanelScene(Map<dynamic, dynamic> json, {PanelScene? previous})
+  /// a whole is checked again either way. A scene read in another theme lends
+  /// nothing: its parts hold that theme's colors.
+  ///
+  /// [tokens] is the theme of the pane that shows it; the built-in light one
+  /// when none is given.
+  factory PanelScene(Map<dynamic, dynamic> json, {PanelScene? previous, HaloTokens? tokens}) {
+    final outer = _reading;
+    final theme = _reading = tokens ?? HaloTokens.light;
+    try {
+      return PanelScene._(json, theme, previous?.tokens == theme ? previous : null);
+    } finally {
+      _reading = outer;
+    }
+  }
+
+  PanelScene._(Map<dynamic, dynamic> json, this.tokens, PanelScene? previous)
     : width = number(json, 'width', min: 1, max: 8192),
       height = number(json, 'height', min: 1, max: 8192),
       values = parseValues(json['values']),
@@ -608,11 +627,10 @@ class SceneLayer {
       if (text!['modulo'] != null) number(text!, 'modulo', min: 1e-9);
       number(text!, 'minIntegerDigits', fallback: 1, min: 1, max: 20);
       number(text!, 'size', fallback: 20, min: 1, max: 512);
-      if (text!['color'] != null && !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(string(text!, 'color'))) {
-        throw const FormatException('Invalid text color');
-      }
-      if (text!['glow'] != null && !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(string(text!, 'glow'))) {
-        throw const FormatException('Invalid text glow');
+      for (final key in const ['color', 'glow']) {
+        if (text![key] != null && !_opaqueOrToken(string(text!, key))) {
+          throw FormatException("Invalid text $key: '${text![key]}' is not #RRGGBB or a color's name");
+        }
       }
     }
     if (pulse != null) {
@@ -632,8 +650,8 @@ Map<dynamic, dynamic> _map(Map<dynamic, dynamic> json, String key) =>
 
 ({String name, Color? color}) _layerIcon(Map<dynamic, dynamic> json) {
   final color = json['color'] == null ? null : string(json, 'color');
-  if (color != null && !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color)) throw const FormatException('Invalid icon color');
-  return (name: string(json, 'name'), color: color == null ? null : parseExtensionColor(color));
+  if (color != null && !_opaqueOrToken(color)) throw FormatException("Invalid icon color: '$color' is not #RRGGBB or a color's name");
+  return (name: string(json, 'name'), color: color == null ? null : sceneColor(color));
 }
 
 /// What a control kind's `value` names.
@@ -907,16 +925,6 @@ class SceneNumber {
   };
 
   double? resolve(Map<String, double> values) => literal ?? values[value]?.clamp(min, max).toDouble();
-}
-
-/// `#RRGGBB`, or `#AARRGGBB` for a color with its own transparency
-/// ([parseExtensionColor]).
-Color? _color(Map<dynamic, dynamic> json, String key) {
-  final raw = json[key];
-  if (raw == null) return null;
-  final color = raw is String ? parseExtensionColor(raw) : null;
-  if (color == null) throw FormatException('Invalid scene color: $key');
-  return color;
 }
 
 /// How a line or an area is drawn on one part of a `spectrum` control: [color]

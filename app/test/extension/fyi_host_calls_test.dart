@@ -9,7 +9,6 @@
 // one of those, and the trap beside the coalescing: a held post that lands
 // after its key was cleared or its extension replaced.
 
-import 'package:material_ui/material_ui.dart' show Color;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
 import 'package:halo_widgets/halo_widgets.dart' show MdiIcons;
@@ -55,7 +54,7 @@ void main() {
     final message = fyi.messageFor('ext:a:kp')!;
     expect(
       (message.category, message.priority, message.icon, message.iconColor, message.text, message.textColor, message.radio),
-      (FyiCategory.warning, FyiPriority.high, MdiIcons.antenna, const Color(0xFFFF8800), 'Kp **7**', const Color(0x80FF8800), 'B'),
+      (FyiCategory.warning, FyiPriority.high, MdiIcons.antenna, '#FF8800', 'Kp **7**', '#80FF8800', 'B'),
     );
     message.onTap!();
     expect(opened, ['a_wx/noaa']);
@@ -178,6 +177,15 @@ void main() {
     });
   });
 
+  // The service has no theme: a name resolved at the call is the color of
+  // whichever theme was up then, on a line that outlives a change of it.
+  test("a color given as a theme token's name is kept as written, for the line to read in its own theme", () async {
+    final (extensions, fyi) = harness();
+    await post(extensions, 'a', 'band', {'iconColor': 'band.20m', 'textColor': 'onSurfaceVariant'});
+    final message = fyi.messageFor('ext:a:band')!;
+    expect((message.iconColor, message.textColor), ('band.20m', 'onSurfaceVariant'));
+  });
+
   test("every string is bounded, the text to one line of 256 characters, the action's to 1,024; each field is checked at the call", () async {
     final (extensions, fyi) = harness();
     Future<void> refused(Map<String, dynamic> rest) => expectLater(post(extensions, 'a', 'k', rest), throwsA(isA<ExtensionHostException>()));
@@ -201,6 +209,8 @@ void main() {
     await refused({'expiresInSeconds': 86401});
     await refused({'iconColor': 'red'});
     await refused({'textColor': '#FFF'});
+    await refused({'textColor': 'band.21m'});
+    await refused({'iconColor': 7});
     await refused({
       'action': {'type': 'link', 'label': 'Open'},
     });

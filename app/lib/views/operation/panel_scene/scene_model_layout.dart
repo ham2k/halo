@@ -178,7 +178,8 @@ T _layoutPair<T>(Map<dynamic, dynamic> json, String key, {required double min, r
 
 /// A grid's box, drawn by the app around its slots: [background] and a [borderColor] border
 /// [borderWidth] wide, corners rounded to [radius], and [title] above the slots in the label
-/// typography. A color is a role the render environment names, or `#RRGGBB`/`#AARRGGBB`.
+/// typography. A color is kept as written, a name the render environment tells or
+/// `#RRGGBB`/`#AARRGGBB`, and drawn in the theme of the pane.
 class SceneGridStyle {
   final String? background, borderColor, title;
   final double borderWidth, radius;
@@ -195,7 +196,7 @@ class SceneGridStyle {
 
   static String _color(Map<dynamic, dynamic> json, String key) {
     final value = string(json, key);
-    if (!panelColorRoles.contains(value) && parseExtensionColor(value) == null) throw FormatException('Invalid grid color: $value');
+    if (sceneColor(value) == null) throw FormatException('Invalid grid color: $value');
     return value;
   }
 }

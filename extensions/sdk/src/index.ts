@@ -27,6 +27,7 @@ import type {
   StatusBarProgressParams,
   StatusBarNoticeParams,
   FyiMessageParams,
+  HostTheme,
   BandAnnotation,
   VersionInfo,
   PanelRadioState,
@@ -934,6 +935,17 @@ export const host = {
     /// Takes down the message under `key`, if any.
     async clear(key: string): Promise<void> {
       await hostCallFn()("fyiClear", { key, ns: currentExtensionKey })
+    },
+  },
+
+  theme: {
+    /// The app's own theme in the mode it is in: its key, `light` or `dark`,
+    /// and every color by name, as a panel's `environment.colors` has them.
+    /// A panel reads its `environment` instead, which is the theme of its own
+    /// pane. Ask again when you draw: nothing announces a change.
+    /// Extension API 34.
+    async get(): Promise<HostTheme> {
+      return (await hostCallFn()("themeGet", {})) as HostTheme
     },
   },
 

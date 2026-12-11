@@ -9,7 +9,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show Color, IconData, VoidCallback;
+import 'package:flutter/widgets.dart' show IconData, VoidCallback;
 import 'package:halo_core/halo_core.dart' show nowMillis;
 
 /// Where on the line a message goes (logging-fields.md § The FYI area),
@@ -43,12 +43,16 @@ class FyiMessage {
   final FyiPriority priority;
   final IconData icon;
 
-  /// Null draws the icon in the category's own colour.
-  final Color? iconColor;
+  /// As an extension writes a colour ([parseExtensionColor]), kept as
+  /// written: a theme token's name is the colour of the theme the area draws
+  /// in. Null draws the icon in the category's own colour.
+  final String? iconColor;
 
   /// One line of inline markdown ([InlineMarkdownText]'s syntax).
   final String text;
-  final Color? textColor;
+
+  /// As [iconColor].
+  final String? textColor;
 
   /// Draws the message as a filled pill of this kind, as a high alert is
   /// in the alert's colour, its icon and text by default in the colour that

@@ -60,6 +60,12 @@ UI toolkit, by design.
   to everywhere. HTML panels do not render where there is no web view
   (Linux, and Windows without the WebView2 runtime), nor on the web build,
   where the sandbox cannot keep the no-navigation rule; the pane says so.
+  The theme's colors reach the document as CSS custom properties (API 34):
+  every name of the render environment's
+  [`colors`](scenes.md#the-render-environment) as `--h2k-<name>`, its dots as
+  dashes, so `var(--h2k-surface)`, `var(--h2k-band-20m)`. The app loads the
+  document again when they change; give each `var()` a fallback for an
+  older app.
 - **`scene`** is artwork, text and controls the app draws and keeps live,
   calling you only when the operator acts. [Panel scenes](scenes.md).
 

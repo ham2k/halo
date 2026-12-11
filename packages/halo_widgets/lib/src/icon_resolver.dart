@@ -21,7 +21,7 @@
 // HaLo.
 
 import 'package:flutter/widgets.dart';
-import 'package:halo_core/halo_core.dart' show parseHexColor;
+import 'package:halo_core/halo_core.dart' show extensionColorValues, parseHexColor;
 
 import 'icon_codepoints.g.dart';
 import 'mdi_icons.g.dart';
@@ -60,13 +60,17 @@ IconData resolveIconName(String? name, {IconData fallback = MdiIcons.puzzle}) {
   return IconData(codepoint, fontFamily: 'MaterialDesignIcons');
 }
 
-/// A colour as an extension writes one — `#RRGGBB`, or `#AARRGGBB` for one
-/// with its own transparency — in a scene's layers and a message on the FYI
-/// line alike. Null for anything else, for the caller to refuse as its
-/// surface does; the one parser, so the notation cannot drift between
-/// surfaces.
-Color? parseExtensionColor(String raw) {
-  final argb = parseHexColor(raw);
+/// A colour as an extension writes one — `#RRGGBB`, `#AARRGGBB` for one with
+/// its own transparency, or, where [tokens] is given, a name that theme tells
+/// extensions ([extensionColorValues]), read as the colour it tells — in a
+/// scene's layers and a message on the FYI line alike. Null for anything
+/// else, for the caller to refuse as its surface does; the one parser, so the
+/// notation cannot drift between surfaces.
+///
+/// A name is a colour in every theme or in none, so what one theme accepts
+/// another resolves.
+Color? parseExtensionColor(String raw, {HaloTokens? tokens}) {
+  final argb = parseHexColor(raw) ?? (tokens == null ? null : extensionColorValues(tokens.resolved)[raw]);
   return argb == null ? null : Color(argb);
 }
 

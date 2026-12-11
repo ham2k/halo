@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:halo_cli/src/bundles.dart';
 import 'package:halo_cli/src/config.dart';
 import 'package:halo_cli/src/host_calls.dart';
+import 'package:halo_core/halo_core.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -20,6 +21,15 @@ void main() {
 
   CliHostCalls host({LogContext log = LogContext.empty, ({double lat, double lon})? location, Set<String> locationAllowlist = const {}}) =>
       CliHostCalls(config: CliConfig(), index: index, log: log, location: location, locationAllowlist: locationAllowlist);
+
+  // A hook that is not a panel is what halo-ext runs, and the one kind that
+  // asks the app for its theme: refused here, it fails in the CLI and works
+  // in the app.
+  test('themeGet answers the built-in theme in light mode, in the names the app tells', () async {
+    final theme = await host().call('themeGet', {}) as Map;
+    expect((theme['key'], theme['brightness']), (ham2kThemeKey, 'light'));
+    expect(theme['colors'], extensionColors(ham2kTheme(ColorMode.light)));
+  });
 
   group('--qson', () {
     test('supplies both halves of the log from one file', () {

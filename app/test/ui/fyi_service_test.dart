@@ -6,7 +6,6 @@
 // holds back.
 
 import 'package:fake_async/fake_async.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart' show MdiIcons;
 import 'package:ham2k_logger/services/fyi_service.dart';
@@ -136,7 +135,7 @@ void main() {
     final a = FyiMessage(key: 'k', category: FyiCategory.info, icon: MdiIcons.antenna, text: 't', onTap: () {});
     const b = FyiMessage(key: 'k', category: FyiCategory.info, icon: MdiIcons.antenna, text: 't');
     expect(a.looksLike(b), isTrue, reason: 'a fresh closure is not a change the operator can see');
-    expect(a.looksLike(FyiMessage(key: 'k', category: FyiCategory.info, icon: MdiIcons.antenna, text: 't', iconColor: Colors.red)), isFalse);
+    expect(a.looksLike(FyiMessage(key: 'k', category: FyiCategory.info, icon: MdiIcons.antenna, text: 't', iconColor: '#FF0000')), isFalse);
   });
 
   group('priority', () {

@@ -7,13 +7,15 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show ColorMode;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/services/panel_content_budgets.dart';
-import 'package:ham2k_logger/views/operation/panel_environment.dart';
 import 'package:ham2k_logger/views/operation/panel_scene/scene_grid.dart';
 import 'package:ham2k_logger/views/operation/panel_scene/scene_model.dart';
 import 'package:ham2k_logger/views/operation/panel_scene/scene_view.dart';
+
+import '../support/themed.dart';
 
 Map<String, dynamic> cell(String id, {double width = 100, double height = 48}) => {'id': id, 'width': width, 'height': height};
 
@@ -69,10 +71,12 @@ Future<void> show(
   double height = 300,
   TextDirection direction = TextDirection.ltr,
   SceneEventHandler? onEvent,
+  ThemeData? theme,
 }) async {
   await tester.pumpWidget(
     TranslationProvider(
       child: MaterialApp(
+        theme: theme,
         home: Scaffold(
           body: Directionality(
             textDirection: direction,
@@ -837,16 +841,28 @@ void main() {
     });
   });
 
-  testWidgets("a grid's box is the app's: a theme role behind it and its title in the label type", (tester) async {
+  // In colors no other theme has: read back through the token, the expected
+  // color matches whichever theme the grid read, the built-in one included.
+  testWidgets("a grid's box is the app's: a theme color behind it, by name, and its title in the label type", (tester) async {
     final doc = scene(
       cells: [cell('a')],
-      layout: grid(['a'], padding: 8, style: {'background': 'surfaceContainer', 'title': 'Main radio', 'radius': 8}),
+      layout: grid(
+        ['a'],
+        padding: 8,
+        style: {
+          'background': 'surfaceContainer',
+          'border': {'color': 'band.20m', 'width': 2},
+          'title': 'Main radio',
+          'radius': 8,
+        },
+      ),
     );
-    await show(tester, doc);
+    await show(tester, doc, theme: haloThemeWith({'surfaceContainer': 0xFF123456, 'band.20m': 0xFF654321}, mode: ColorMode.dark));
     expect(find.text('Main radio'), findsOneWidget);
-    final context = tester.element(find.text('Main radio'));
     final decorated = find.ancestor(of: find.text('Main radio'), matching: find.byType(DecoratedBox)).first;
-    expect((tester.widget<DecoratedBox>(decorated).decoration as BoxDecoration).color, panelColorRole(context, 'surfaceContainer'));
+    final box = tester.widget<DecoratedBox>(decorated).decoration as BoxDecoration;
+    expect(box.color, const Color(0xFF123456));
+    expect(box.border!.top.color, const Color(0xFF654321));
     expect(tester.getSize(decorated), const Size(400, 300), reason: "the outermost grid's box fills the pane, not just its rows");
     expect(tester.getTopLeft(cellBox('a')).dy, greaterThan(tester.getBottomLeft(find.text('Main radio')).dy), reason: 'the title sits above the slots');
   });

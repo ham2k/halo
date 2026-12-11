@@ -226,6 +226,14 @@ class ThemeService {
     ThemeMode.system => MediaQuery.platformBrightnessOf(context),
   };
 
+  /// The app's mode with no context to ask: Theme Mode, or the system's
+  /// under it.
+  Brightness get brightness => switch (themeMode) {
+    ThemeMode.light => Brightness.light,
+    ThemeMode.dark => Brightness.dark,
+    ThemeMode.system => WidgetsBinding.instance.platformDispatcher.platformBrightness,
+  };
+
   /// The app's own theme in [brightness].
   ThemeData themeFor(Brightness brightness) => themeAt(ThemePlace.app, brightness);
 

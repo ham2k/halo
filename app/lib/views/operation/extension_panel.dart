@@ -24,7 +24,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown/flutter_markdown.dart' show MarkdownSizedImageBuilder;
 import 'package:halo_core/halo_core.dart';
@@ -159,17 +159,27 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
   /// the visibility gate exists to avoid.
   bool _rendered = false;
   Map<String, dynamic>? _environment;
-  String? _environmentKey;
+
+  /// A new object at every change of [_environment]: what a render holds on
+  /// to, to tell whether the environment it was handed is still the pane's.
+  Object? _environmentKey;
+
+  /// [_environment] but its colors, encoded: what a layout pass compares.
+  String? _environmentText;
   Size _paneSize = Size.zero;
   final _environmentReady = Completer<void>();
   bool _environmentScheduled = false;
 
   void _captureEnvironment(Map<String, dynamic> next) {
-    final key = jsonEncode(next);
-    if (key == _environmentKey) return;
+    // The colors are one map per theme (extensionColors) and most of the
+    // environment's size: compared, never encoded on a layout pass.
+    final text = jsonEncode({...next, 'colors': null});
+    final colors = next['colors'] as Map, before = _environment?['colors'] as Map?;
+    if (text == _environmentText && (identical(colors, before) || mapEquals(colors, before))) return;
     final initial = _environment == null;
     _environment = next;
-    _environmentKey = key;
+    _environmentText = text;
+    _environmentKey = Object();
     if (initial) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_environmentReady.isCompleted) _environmentReady.complete();
@@ -537,7 +547,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
         // it: a pane that turns into a scene must see its first capture as a
         // change rather than match a key from before it stopped watching.
         _environment = panelEnvironment(context, _paneSize);
-        _environmentKey = null;
+        _environmentKey = _environmentText = null;
       }
       // An unreadable config renders as an empty one ([_readConfig]).
       final config = await _readConfig(panel) ?? const <String, dynamic>{};
@@ -564,7 +574,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
       if (!mounted || panel.id != widget.panel.id || generation != _sceneGeneration || sceneRevision != _sceneRevision) {
         return;
       }
-      final content = PanelContent.fromJson(result, previous: _content);
+      final content = PanelContent.fromJson(result, previous: _content, tokens: HaloTokens.of(context));
       // Refused here rather than when the operator presses Save, after filling the form in.
       if (content?.menu?.form case final form? when !panel.configKeys.contains(form.key)) {
         throw FormatException('The render result\'s form keeps its values under "${form.key}", which the panel does not declare in `config`');
@@ -675,7 +685,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
     final content = _content;
     if (!mounted || content == null) return false;
     try {
-      final updated = content.updated(update);
+      final updated = content.updated(update, tokens: HaloTokens.of(context));
       if (updated != content) setState(() => _content = updated);
       return true;
     } on SceneOutOfStep {
@@ -817,9 +827,9 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
       // answer has been found sound: applied first, a refused answer would
       // leave the scene changed and the control back where it was. Out of
       // step, the render every event is followed by brings it whole.
-      if (result['patch'] != null && result['base'] != null && _content != null) {
+      if (mounted && result['patch'] != null && result['base'] != null && _content != null) {
         try {
-          final updated = _content!.updated(result);
+          final updated = _content!.updated(result, tokens: HaloTokens.of(context));
           if (updated != _content) setState(() => _content = updated);
         } on SceneOutOfStep {
           _askWhole = true;
@@ -858,6 +868,11 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
       // a fresh one when they render ([_render]).
       if (_content == null || _content!.kind == 'scene') {
         _captureEnvironment(panelEnvironment(context, _paneSize));
+        // A scene's named colors are its theme's: read again here, from the
+        // document the pane holds, so it is drawn in the new theme whole from
+        // this frame on rather than in a mix of the two until the extension
+        // renders again.
+        _content = _content?.inTheme(HaloTokens.of(context));
       }
       final view = PanelContentView(
         key: ValueKey('${widget.panel.id}:$_sceneGeneration'),

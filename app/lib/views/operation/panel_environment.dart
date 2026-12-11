@@ -1,6 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import 'package:halo_core/halo_core.dart' show extensionColors;
 import 'package:material_ui/material_ui.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
@@ -12,10 +13,9 @@ import 'package:halo_widgets/halo_widgets.dart';
 /// query would rebuild each of them on every frame of a keyboard inset
 /// animation — the typing path extension_panel.dart keeps panels off.
 Map<String, dynamic> panelEnvironment(BuildContext context, Size size) {
-  final theme = Theme.of(context);
+  final tokens = HaloTokens.of(context);
   final textScaler = MediaQuery.textScalerOf(context);
   final safe = PaneSafeArea.paddingOf(context);
-  String rgb(Color c) => '#${(c.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0')}';
   Map<String, dynamic> type(TextStyle? style) {
     final s = style ?? const TextStyle(fontSize: 13);
     final fontSize = s.fontSize ?? 13;
@@ -35,8 +35,9 @@ Map<String, dynamic> panelEnvironment(BuildContext context, Size size) {
     'width': size.width.isFinite ? size.width : MediaQuery.sizeOf(context).width,
     'height': size.height.isFinite ? size.height : MediaQuery.sizeOf(context).height,
     'safeInsets': {'left': safe.left, 'top': safe.top, 'right': safe.right, 'bottom': safe.bottom},
-    'brightness': theme.brightness.name,
-    'colors': {for (final role in panelColorRoles) role: rgb(panelColorRole(context, role)!)},
+    'brightness': Theme.of(context).brightness.name,
+    'theme': tokens.resolved.key,
+    'colors': extensionColors(tokens.resolved),
     'typography': {for (final role in panelTextRoles) role: type(panelTextRole(context, role))},
     'locale': Localizations.localeOf(context).toLanguageTag(),
     'textDirection': Directionality.of(context).name,
@@ -45,31 +46,6 @@ Map<String, dynamic> panelEnvironment(BuildContext context, Size size) {
     'highContrast': MediaQuery.highContrastOf(context),
   };
 }
-
-/// The color behind each role the environment names, so a scene that styles a
-/// grid by role is painted in the color the extension was told. One table: a
-/// role advertised is a role a scene may name.
-final Map<String, Color Function(BuildContext)> _colorRoles = {
-  'surface': (context) => Theme.of(context).colorScheme.surface,
-  // The band, from its token: the `ColorScheme` role of this name is what
-  // stock menus paint with, a shade of its own (theme.dart).
-  'surfaceContainer': (context) => HaloTokens.of(context)['surfaceContainer'],
-  'onSurface': (context) => Theme.of(context).colorScheme.onSurface,
-  'onSurfaceVariant': (context) => Theme.of(context).colorScheme.onSurfaceVariant,
-  'accent': (context) => HaloTokens.of(context)['accent'],
-  'primary': (context) => Theme.of(context).colorScheme.primary,
-  'onPrimary': (context) => Theme.of(context).colorScheme.onPrimary,
-  'secondary': (context) => Theme.of(context).colorScheme.secondary,
-  'outline': (context) => Theme.of(context).colorScheme.outline,
-  'outlineVariant': (context) => Theme.of(context).colorScheme.outlineVariant,
-  'error': (context) => Theme.of(context).colorScheme.error,
-  'onError': (context) => Theme.of(context).colorScheme.onError,
-};
-
-final panelColorRoles = List<String>.unmodifiable(_colorRoles.keys);
-
-/// The theme's color for [role], or null for a name that is not one.
-Color? panelColorRole(BuildContext context, String role) => _colorRoles[role]?.call(context);
 
 /// The style behind each typography role the environment describes, so a
 /// scene's `nativeText` in a role is drawn in the style the extension was told.

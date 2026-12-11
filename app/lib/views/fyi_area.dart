@@ -594,17 +594,19 @@ class _FyiAreaState extends State<FyiArea> with TickerProviderStateMixin {
     };
     final pill = fill != null;
     final onPill = pill ? colors.onAlert : null;
+    // A message's own color, a theme token's name read in this theme.
+    Color? written(String? color) => color == null ? null : parseExtensionColor(color, tokens: tokens);
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       spacing: Space.sm,
       children: [
-        Icon(m.icon, size: _iconSize, color: m.iconColor ?? onPill ?? _categoryColor(theme, m.category)),
+        Icon(m.icon, size: _iconSize, color: written(m.iconColor) ?? onPill ?? _categoryColor(theme, m.category)),
         Flexible(
           // The emoji font behind the text, so a flag or a pictograph in a
           // message draws on every platform.
           child: InlineMarkdownText(
             m.text,
-            style: style.copyWith(color: m.textColor ?? onPill, fontFamilyFallback: const [emojiFontFamily]),
+            style: style.copyWith(color: written(m.textColor) ?? onPill, fontFamilyFallback: const [emojiFontFamily]),
             maxLines: 1,
           ),
         ),

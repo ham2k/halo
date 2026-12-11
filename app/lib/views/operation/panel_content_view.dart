@@ -11,6 +11,7 @@
 // web view. SVG is a vector image, drawn with the app's own painter. HTML is
 // the escape hatch, and it runs under the sandbox below.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'panel_scene/scene_model.dart';
@@ -23,7 +24,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:halo_core/halo_core.dart' show GridLocation;
+import 'package:halo_core/halo_core.dart' show GridLocation, extensionColors;
 import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
@@ -92,9 +93,14 @@ class PanelContent {
   ///
   /// [previous] is what the pane is showing. A ticking scene panel returns the
   /// same document most of the time, and validating it walks every layer's
-  /// artwork again — so an unchanged document keeps the scene it has.
-  static PanelContent? fromJson(Object? json, {PanelContent? previous}) {
+  /// artwork again — so an unchanged document keeps the scene it has, while
+  /// the pane's theme is the one it was read in.
+  ///
+  /// [tokens] is that theme: what a token's name in a scene's colors stands
+  /// for ([PanelScene.tokens]).
+  static PanelContent? fromJson(Object? json, {PanelContent? previous, HaloTokens? tokens}) {
     if (json is! Map) return null;
+    tokens ??= HaloTokens.light;
     // `svgScene` is the same kind under its name through SDK 0.9, which published
     // packages still send.
     final kind = json['kind'] == 'svgScene' ? 'scene' : json['kind'];
@@ -105,7 +111,7 @@ class PanelContent {
     if (revision != null && revision is! int) throw const FormatException('Invalid scene revision');
     if (kind == 'scene' && json.containsKey('patch')) {
       if (previous == null) throw const SceneOutOfStep();
-      (:document, :scene, :content) = previous._patched(json['patch'], base: json['base'], revision: revision);
+      (:document, :scene, :content) = previous._patched(json['patch'], base: json['base'], revision: revision, tokens: tokens);
     } else if (kind == 'scene') {
       final whole = json['scene'];
       if (whole is! Map) throw const FormatException('A scene render result needs a scene document');
@@ -123,8 +129,8 @@ class PanelContent {
       }
       // Not lent the previous scene's parts: a document read fresh off the
       // bridge shares no object with it.
-      scene = previous?.kind == kind && previous?.content == content ? previous?.scene : null;
-      scene ??= PanelScene(whole);
+      scene = previous?.kind == kind && previous?.content == content && previous?.scene?.tokens == tokens ? previous?.scene : null;
+      scene ??= PanelScene(whole, tokens: tokens);
     } else {
       content = json['content'];
       // The same document again — a ticking panel's, most renders — was
@@ -155,24 +161,33 @@ class PanelContent {
   /// This scene with [steps] applied, if it is the one they were taken from
   /// ([base]): the document they leave, and the scene read from it, lent
   /// everything they did not touch. Throws [SceneOutOfStep] when it is not.
-  ({Map<dynamic, dynamic> document, PanelScene scene, String content}) _patched(Object? steps, {required Object? base, required Object? revision}) {
+  ({Map<dynamic, dynamic> document, PanelScene scene, String content}) _patched(
+    Object? steps, {
+    required Object? base,
+    required Object? revision,
+    required HaloTokens tokens,
+  }) {
     final document = this.document, scene = this.scene;
     if (kind != 'scene' || document == null || scene == null || this.revision == null || base != this.revision || revision is! int) {
       throw const SceneOutOfStep();
     }
     // No steps still moves it on to [revision], the one the runtime now holds.
-    if (steps is List && steps.isEmpty) return (document: document, scene: scene, content: 'scene $revision');
+    // The same scene again is how a render answers a change of theme too,
+    // and it is read again for that one.
+    if (steps is List && steps.isEmpty) {
+      return (document: document, scene: scene.tokens == tokens ? scene : PanelScene(document, tokens: tokens), content: 'scene $revision');
+    }
     final patched = patchScene(document, steps);
-    return (document: patched, scene: PanelScene(patched, previous: scene), content: 'scene $revision');
+    return (document: patched, scene: PanelScene(patched, previous: scene, tokens: tokens), content: 'scene $revision');
   }
 
   /// This scene with an update from outside a render applied — an event
   /// answer's `patch`, or `host.updateScene` — keeping its title, triggers
   /// and menu. Throws [SceneOutOfStep] when it is not the scene the update
-  /// was taken from.
-  PanelContent updated(Map<dynamic, dynamic> update) {
+  /// was taken from. [tokens] as for [fromJson].
+  PanelContent updated(Map<dynamic, dynamic> update, {HaloTokens? tokens}) {
     final revision = update['revision'];
-    final (:document, :scene, :content) = _patched(update['patch'], base: update['base'], revision: revision);
+    final (:document, :scene, :content) = _patched(update['patch'], base: update['base'], revision: revision, tokens: tokens ?? HaloTokens.light);
     return PanelContent(
       kind: kind,
       content: content,
@@ -185,6 +200,24 @@ class PanelContent {
     );
   }
 
+  /// This content in the theme [tokens]: a scene read in another theme is
+  /// read again from its document, with no call to the extension. A name is
+  /// a color in every theme or in none, so a scene read in one reads in all.
+  PanelContent inTheme(HaloTokens tokens) {
+    final scene = this.scene, document = this.document;
+    if (scene == null || document == null || scene.tokens == tokens) return this;
+    return PanelContent(
+      kind: kind,
+      content: content,
+      title: title,
+      triggers: triggers,
+      scene: PanelScene(document, tokens: tokens),
+      menu: menu,
+      document: document,
+      revision: revision,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is PanelContent &&
@@ -192,10 +225,12 @@ class PanelContent {
       other.content == content &&
       other.title == title &&
       listEquals(other.triggers, triggers) &&
-      other.menu == menu;
+      other.menu == menu &&
+      // The same document read in another theme draws in other colors.
+      other.scene?.tokens == scene?.tokens;
 
   @override
-  int get hashCode => Object.hash(kind, content, title, Object.hashAll(triggers), menu);
+  int get hashCode => Object.hash(kind, content, title, Object.hashAll(triggers), menu, scene?.tokens);
 }
 
 class PanelContentView extends StatelessWidget {
@@ -398,10 +433,32 @@ class _HtmlPanelViewState extends State<_HtmlPanelView> {
       case WebviewSupport.no:
         return _message(context, context.t.operation.layout.htmlPanelUnsupported);
       case WebviewSupport.yes:
-        return _SandboxedHtmlView(html: widget.html);
+        return _SandboxedHtmlView(html: themedPanelHtml(widget.html, HaloTokens.of(context)));
     }
   }
 }
+
+/// [html] with the theme's colors as CSS custom properties on its root:
+/// every name a panel's environment tells ([extensionColors]) as
+/// `--h2k-<name>`, a token's dots as dashes (`--h2k-band-20m`). In CSS's own
+/// notation, where a color's transparency is its last two digits, not its
+/// first two.
+///
+/// After the doctype, and whatever may stand before one (a byte-order mark,
+/// an XML declaration, comments), never ahead of them: a document with an
+/// element ahead of its doctype is laid out in quirks mode.
+String themedPanelHtml(String html, HaloTokens tokens) {
+  final style = StringBuffer('<style>:root{');
+  for (final color in extensionColors(tokens.resolved).entries) {
+    final hex = color.value;
+    style.write('--h2k-${color.key.replaceAll('.', '-')}:${hex.length == 9 ? '#${hex.substring(3)}${hex.substring(1, 3)}' : hex};');
+  }
+  style.write('}</style>');
+  final doctype = _doctype.matchAsPrefix(html)?.end ?? 0;
+  return '${html.substring(0, doctype)}$style${html.substring(doctype)}';
+}
+
+final _doctype = RegExp(r'\uFEFF?(?:\s|<!--[\s\S]*?-->|<\?xml[^>]*>)*<!doctype[^>]*>', caseSensitive: false);
 
 /// An extension's HTML, in a web view that is deliberately not a browser.
 ///
@@ -417,14 +474,41 @@ class _HtmlPanelViewState extends State<_HtmlPanelView> {
 ///   document as a `data:` URI. Enforced by content blockers on Apple
 ///   platforms and by `blockNetworkLoads` on Android; a platform whose web
 ///   view honours neither still gets no scripts and no navigation.
-/// - **No navigation.** Every load attempt after the initial document is
+/// - **No navigation.** Every load attempt but the panel's own documents is
 ///   cancelled. An `http`/`https`/`mailto` link opens in the OS browser
 ///   instead — the same scheme list a status-bar notice's link action
 ///   allows; every other scheme is dropped.
-class _SandboxedHtmlView extends StatelessWidget {
+class _SandboxedHtmlView extends StatefulWidget {
   final String html;
 
   const _SandboxedHtmlView({required this.html});
+
+  @override
+  State<_SandboxedHtmlView> createState() => _SandboxedHtmlViewState();
+}
+
+class _SandboxedHtmlViewState extends State<_SandboxedHtmlView> {
+  /// The view, once made, and the document it was last handed.
+  InAppWebViewController? _controller;
+  late String _loaded = widget.html;
+
+  /// A web view takes its initial document only when it is made, so a later
+  /// render's — the same one in another theme's colors included — is loaded
+  /// into the view there is. One view for the life of the pane: making one
+  /// per document would tear the native view down at every change, a flash
+  /// and a cold start each time a ticking panel ticks.
+  void _load() {
+    final controller = _controller;
+    if (controller == null || widget.html == _loaded) return;
+    _loaded = widget.html;
+    unawaited(controller.loadData(data: widget.html));
+  }
+
+  @override
+  void didUpdateWidget(_SandboxedHtmlView old) {
+    super.didUpdateWidget(old);
+    _load();
+  }
 
   static final _blockEverything = [
     ContentBlocker(
@@ -443,7 +527,7 @@ class _SandboxedHtmlView extends StatelessWidget {
       webViewEnvironment: WindowsWebView.environment,
       // No baseUrl: the document loads from an opaque origin, so even a
       // relative URL has nothing to resolve against.
-      initialData: InAppWebViewInitialData(data: html),
+      initialData: InAppWebViewInitialData(data: _loaded),
       initialSettings: InAppWebViewSettings(
         javaScriptEnabled: false,
         transparentBackground: true,
@@ -452,7 +536,12 @@ class _SandboxedHtmlView extends StatelessWidget {
         blockNetworkImage: true,
         contentBlockers: _blockEverything,
       ),
-      onWebViewCreated: (controller) => ErrorReportingService.breadcrumb('html extension panel webview created', category: 'webview'),
+      onWebViewCreated: (controller) {
+        ErrorReportingService.breadcrumb('html extension panel webview created', category: 'webview');
+        _controller = controller;
+        // A render that came in while the view was being made.
+        _load();
+      },
       shouldOverrideUrlLoading: (controller, action) async {
         // Only a navigation the OPERATOR started leaves for the browser.
         // Scripts are off, but `<meta http-equiv="refresh">` is still a

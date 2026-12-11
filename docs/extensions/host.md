@@ -430,7 +430,7 @@ minute**. Past any of these the call throws.
 
 | Call | |
 | --- | --- |
-| `post({ key, category, text, icon, priority?, iconColor?, textColor?, radio?, expiresInSeconds?, action? })` | A message on the FYI line under the call info, replacing the one under `key`. `category` is `alert`, `warning`, `operational` or `info`; `priority` `high`, `normal` (the default) or `low`; `text` one line of inline markdown; `icon` a Material Design Icons name; `iconColor` and `textColor` `#RRGGBB` or `#AARRGGBB`; `radio` `A` or `B` for a message about one radio, shown in that radio's set alone, omitted for one about the station, shown in both; `expiresInSeconds` takes it down on its own, 1 to 86,400; `action` is run by the tap that puts it away, one of the notice actions above, its `label` not shown |
+| `post({ key, category, text, icon, priority?, iconColor?, textColor?, radio?, expiresInSeconds?, action? })` | A message on the FYI line under the call info, replacing the one under `key`. `category` is `alert`, `warning`, `operational` or `info`; `priority` `high`, `normal` (the default) or `low`; `text` one line of inline markdown; `icon` a Material Design Icons name; `iconColor` and `textColor` `#RRGGBB`, `#AARRGGBB` or (API 34) [a theme color's name](scenes.md#the-render-environment) such as `tone.good`, drawn in the theme the line is in; `radio` `A` or `B` for a message about one radio, shown in that radio's set alone, omitted for one about the station, shown in both; `expiresInSeconds` takes it down on its own, 1 to 86,400; `action` is run by the tap that puts it away, one of the notice actions above, its `label` not shown |
 | `clear(key)` | Takes down the message under `key` |
 
 Extension API 14. The line shows every message's text, the most severe
@@ -587,6 +587,7 @@ extension.
 | Call | Answers |
 | --- | --- |
 | `host.getVersionInfo()` | `{ platform, edition, version, versionName, buildNumber, gitSha }`; `buildNumber` is `null` on a development build |
+| `host.theme.get()` | `{ key, brightness, colors }` (API 34): the app's own theme in the mode it is in, `colors` every color by name as a panel's [render environment](scenes.md#the-render-environment) has them. For a hook that is not a panel; a panel reads its `environment`, the theme of its own pane. Nothing announces a change: ask when you draw |
 | `host.getLocation()` | `{ latitude, longitude, accuracyMeters? }`, or `null` when location is unavailable, denied or off. `accuracyMeters` (API 32) is the fix's horizontal accuracy in metres and is present only when reported. Needs `requiresLocation`; may prompt the operator the first time |
 | `host.translate(key)` / `host.translateAll(keys)` | One of the app's own strings by dot-path key in the active locale, or `null`; many in one round trip |
 | `host.log(message)` | A line in the app's debug output, prefixed with your key |

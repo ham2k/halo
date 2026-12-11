@@ -8,8 +8,10 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show ColorMode;
 import 'package:halo_i18n/halo_i18n.dart';
-import 'package:halo_widgets/halo_widgets.dart' show DraftSuggestion, DraftSuggestionList, DraftSuggestions, HaLoColors, LoggingColors, MdiIcons;
+import 'package:halo_widgets/halo_widgets.dart'
+    show DraftSuggestion, DraftSuggestionList, DraftSuggestions, HaLoColors, InlineMarkdownText, LoggingColors, MdiIcons;
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import 'package:ham2k_logger/services/fyi_service.dart';
@@ -464,6 +466,20 @@ void main() {
     expect(colorOf(MdiIcons.alert), alert);
     expect(colorOf(MdiIcons.radio), warning);
     expect(colorOf(MdiIcons.run), editing);
+  });
+
+  testWidgets("a message's own colors are drawn as written: a token's name in the theme the line is in, a hex as it is", (tester) async {
+    fyi.post(FyiMessage(key: 'band', category: FyiCategory.info, icon: MdiIcons.radio, iconColor: 'band.20m', text: 'Twenty', textColor: '#80FF8800'));
+    Color? iconColor() => tester.widget<Icon>(find.byIcon(MdiIcons.radio)).color;
+
+    await tester.pumpWidget(host(theme: haloThemeWith({'band.20m': 0xFF123456})));
+    await settle(tester);
+    expect(iconColor(), const Color(0xFF123456));
+    expect(tester.widget<InlineMarkdownText>(find.byType(InlineMarkdownText)).style?.color, const Color(0x80FF8800));
+
+    await tester.pumpWidget(host(theme: haloThemeWith({'band.20m': 0xFF654321}, mode: ColorMode.dark)));
+    await settle(tester);
+    expect(iconColor(), const Color(0xFF654321), reason: 'the message stands through a change of theme and follows it');
   });
 
   // Neither is a message with a category, so neither goes through the

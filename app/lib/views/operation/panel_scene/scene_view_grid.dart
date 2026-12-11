@@ -41,7 +41,7 @@ extension _SceneGrids on _PanelSceneViewState {
     );
     if (node.columns != null) slots = SceneGridScroll(axis: Axis.horizontal, child: slots);
     final style = node.style;
-    Color? color(String? name) => name == null ? null : panelColorRole(context, name) ?? parseExtensionColor(name);
+    Color? color(String? name) => name == null ? null : parseExtensionColor(name, tokens: HaloTokens.of(context));
     Widget box = Padding(
       padding: node.padding,
       child: style?.title == null

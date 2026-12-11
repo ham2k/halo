@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MIT
 
-import type { JSONValue, PanelEnvironment } from "./types.ts"
+import type { JSONValue } from "./types.ts"
 
 /** Experimental v1 panel scene contract. All coordinates are in the scene's viewBox. */
 export interface PanelScene {
@@ -171,7 +171,7 @@ export interface PanelSceneLayer {
   fit?: "fill" | "contain" | "cover"
   /**
    * A named icon — MDI, or FontAwesome with `fa-` — drawn by the app to fit the layer, in `color`
-   * (`#RRGGBB`) or the theme's. Extension API 12.
+   * (`#RRGGBB`, or a theme color's name from extension API 34) or the theme's. Extension API 12.
    */
   icon?: { name: string; color?: string }
   /**
@@ -197,8 +197,9 @@ export interface PanelSceneLayer {
     suffix?: string
     decimals?: number
     size?: number
+    /** `#RRGGBB`, or a theme color's name (`PanelEnvironment.colors`) from extension API 34. */
     color?: string
-    /** `#RRGGBB`: a soft halo of this colour around the letters, to keep them legible over artwork. Extension API 7. */
+    /** `#RRGGBB`, or such a name: a soft halo of this colour around the letters, to keep them legible over artwork. Extension API 7. */
     glow?: string
     samples?: (number | string)[]
     /** Multiply numeric text values before formatting. Defaults to 1. */
@@ -290,8 +291,9 @@ export type PanelSceneSpectrumNumber = number | string
 /**
  * A band scope's display (`bandScope`, or `spectrum` before extension API 17). All of it happens
  * on the host after the sweep arrives, so it means the same on every radio; the radio's own scope
- * (span, reference level, sweep speed) is `host.setRadioSpectrum`'s. Colors are `#RRGGBB`, or
- * `#AARRGGBB` with transparency. Defaults follow the app's theme.
+ * (span, reference level, sweep speed) is `host.setRadioSpectrum`'s. Colors are `#RRGGBB`,
+ * `#AARRGGBB` with transparency, or from extension API 34 a theme color's name
+ * (`PanelEnvironment.colors`). Defaults follow the app's theme.
  */
 export interface PanelSceneSpectrum {
   /** A radio's id from `listRadios`, or the name of the scene's radio source (API 23). Omitted, the designated radio. */
@@ -1494,11 +1496,27 @@ export interface PanelSceneCell {
   height: number
 }
 
-/** A color a scene names by the render environment's role, following the theme. */
-export type PanelColorRole = keyof PanelEnvironment["colors"]
+/**
+ * The colors every app tells in the render environment, by name: the ones a grid's style has
+ * taken since extension API 23. From extension API 34 a scene names any of `ThemeColors`, wherever
+ * it takes a color.
+ */
+export type PanelColorRole =
+  | "surface"
+  | "surfaceContainer"
+  | "onSurface"
+  | "onSurfaceVariant"
+  | "accent"
+  | "primary"
+  | "onPrimary"
+  | "secondary"
+  | "outline"
+  | "outlineVariant"
+  | "error"
+  | "onError"
 
 /**
- * A grid's box, drawn by the app around its slots. Colors are a `PanelColorRole` or `#RRGGBB` /
+ * A grid's box, drawn by the app around its slots. Colors are a theme color's name or `#RRGGBB` /
  * `#AARRGGBB`. Extension API 23.
  */
 export interface PanelSceneGridStyle {

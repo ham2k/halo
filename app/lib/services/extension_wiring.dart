@@ -7,6 +7,8 @@
 
 import 'dart:async';
 
+import 'package:halo_widgets/halo_widgets.dart' show HaloTokens;
+
 import '../settings/cluster_settings_group.dart';
 import '../settings/settings_command.dart';
 import '../settings/spotting_settings_group.dart';
@@ -58,6 +60,7 @@ void wireExtensions(HaLoServices services) {
     ..layouts = DockLayoutControl(services)
     ..statusBar = services.statusBar;
   extensions.onGetSpots = ExtensionSpotsReader(services).read;
+  extensions.onGetTheme = () => HaloTokens.fromTheme(services.themes.themeFor(services.themes.brightness));
   extensions.onSuggestQso = (qso, operationUuid) {
     final front = services.frontOperationContext;
     final suggest = front?.suggestSpot;

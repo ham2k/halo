@@ -442,6 +442,11 @@ class CliHostCalls {
           'gitSha': null,
         };
 
+      // The app's own theme in its light mode: no screen here to take the
+      // operator's theme or mode from.
+      case 'themeGet':
+        return extensionTheme(ham2kTheme(ColorMode.light));
+
       // Everything below wants a user looking at a screen. Reported on
       // stderr so a hook's side effects are still observable, then answered
       // the way an absent/dismissed UI answers.

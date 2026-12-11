@@ -919,8 +919,14 @@ header, and a pane's wraps the pane.
   is laid over the kept colors as over a theme, but they are colors and no
   longer definitions: a token set there moves no other, where over the
   theme's document a hue's base would move its steps and the header.
-- The map script takes resolved colors instead of a dark flag, and HTML panels
-  get the tokens as CSS variables with the app's `color-scheme`.
+- The map script takes resolved colors instead of a dark flag. An HTML
+  panel's document gets the colors as CSS custom properties on its root,
+  `--h2k-<name>` with a token's dots as dashes, in CSS's notation
+  (`#RRGGBBAA`, where the app writes `#AARRGGBB`). A pane keeps one web view
+  and loads another document, or the same one in another theme's colors,
+  into it.
+  No `color-scheme` and no default colors are set for it: the document is the
+  extension's.
 
 ## 10. Extensions
 
@@ -954,9 +960,27 @@ New surface, in the open API level. The first is built
   here (§9): it draws from the colors kept for it, and is listed by the name
   kept with them. The themes are asked for again when the language changes,
   since each is kept under the name it was given in the language asked in.
-- **`environment.colors`** carries every token, with the theme's key. A token
-  name is accepted wherever an extension color is, through the one parser
-  (`parseExtensionColor`). `host.theme.get()` serves hooks that are not panels.
+- **`environment.colors`** carries every token of the theme the pane draws
+  in, its scope's overrides applied, with the theme's key as
+  `environment.theme`; and `error` and `onError`, which are not tokens, as
+  `material.error` and `material.onError`. One environment for every
+  extension, whatever API it declares. An opaque color is `#RRGGBB`, a
+  translucent one `#AARRGGBB`, except the twelve names every level tells
+  (`extensionColorRoles`): a panel built before themes may put those where
+  only `#RRGGBB` is read, so a translucent one is told as it looks over
+  `surface`, and read by name as told. One table in `halo_core`
+  (`extensionColorValues`) serves the environment, the parser,
+  `host.theme.get` and the CLI host.
+- **A name told is a color.** The one parser (`parseExtensionColor`) reads a
+  name from that table wherever a scene, a grid or the FYI line takes a
+  color. A scene's colors are read when its document is, in the theme of its
+  pane, so the scene keeps that theme (`PanelScene.tokens`) and is read again
+  for another, lending nothing across the two; a grid's, a layer's text and
+  an FYI message's are kept as written and read where they are drawn. An
+  accent (a reference's, a goal's, a program's, an activity's) stays
+  `#RRGGBB`: it is the program's own color, not the theme's.
+- **`host.theme.get()`** serves hooks that are not panels: the app's own
+  theme in the mode it is in, with no scope and no event for a change.
 - **`host.themes.override({ key, scope, patch })`** and
   **`host.themes.clear(key)`**, behind a `requiresThemeControl` grant. An
   assistant's layers sit on the operator's at the same scope, are named on the
@@ -986,11 +1010,12 @@ move to the tokens once the environment carries them (4).
 
 ## 12. Open questions
 
-1. **`secondary` for extensions.** Settled: it is the token's. `environment.colors`
-   hands a panel `ColorScheme` roles, and `secondary` there is the lighter
-   step in dark mode (`material.secondary`), where the token `secondary` is
-   the base in both. Once the environment is fed from tokens (§10, stage 4b),
-   a panel's `secondary` is the theme's base in both modes.
+1. **`secondary` for extensions.** Settled: it is the token's.
+   `environment.colors` is fed from tokens (§10), so a panel's `secondary` is
+   the theme's base in both modes, where Material's `secondary`
+   (`material.secondary`) is the lighter step in dark mode. `primary` and
+   `onPrimary` are the tokens' too, which the built-in theme gives the same
+   colors as Material's.
 2. **What makes a spot `veryImportant`.** A chasing program declaring which
     of its verdicts are rare (DXCC's all-time-new, not a park's), a scorer
     naming a rare multiplier in its verdict, or both; and the neon's value and

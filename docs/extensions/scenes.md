@@ -507,13 +507,18 @@ Scene-capable hosts supply `args.environment` on render and event calls:
 - `width`, `height` and `safeInsets` describe the pane in logical pixels,
   with the app's font scale already applied. Do not multiply coordinates by
   a font-scale preference or `devicePixelRatio`.
-- `brightness` is `light` or `dark`, system theme changes included; `colors`
-  holds `surface`, `surfaceContainer`, `onSurface`, `onSurfaceVariant`,
-  `accent`, `primary`, `onPrimary`, `secondary`, `outline`, `outlineVariant`,
-  `error` and `onError` as `#RRGGBB`. `surfaceContainer` is a step off
-  `surface`, for a box that stands apart from the pane. `outlineVariant` is a
-  hairline for `surface` and may not show on `surfaceContainer`: draw a line
-  there in `outline`.
+- `brightness` is `light` or `dark`, system theme changes included, and
+  `theme` (API 34) the key of the theme the pane draws in. `colors` holds
+  that theme's colors by name: `surface`, `surfaceContainer`, `onSurface`,
+  `onSurfaceVariant`, `accent`, `primary`, `onPrimary`, `secondary`,
+  `outline`, `outlineVariant`, `error` and `onError`, and from API 34 every
+  [token](themes.md#tokens) a theme sets beside them (`band.20m`,
+  `tone.good`, `list.rowSelected`). Those twelve are always `#RRGGBB`, a
+  translucent one as it looks over `surface`; every other is `#RRGGBB`, or
+  `#AARRGGBB` for a translucent one. A name stands for the color it is
+  told as. `surfaceContainer` is a step off `surface`, for a box that
+  stands apart from the pane. `outlineVariant` is a hairline for `surface`
+  and may not show on `surfaceContainer`: draw a line there in `outline`.
 - `typography` holds the `body`, `label`, `title`, `display` and `mono`
   roles, each with `fontFamily` (null for a platform default), fallbacks,
   `fontSize`, `scaledFontSize`, `fontWeight`, `lineHeight` and
@@ -523,6 +528,15 @@ Scene-capable hosts supply `args.environment` on render and event calls:
 - `locale`, `textDirection`, `devicePixelRatio`, `reducedMotion` and
   `highContrast`. Font names refer to the app's fonts; they are not URLs or
   permission to load remote fonts.
+
+**A name is a color** (API 34). Wherever a scene takes a color, a name from
+`colors` stands for the theme's color for it: `"color": "band.20m"`,
+`"background": "surfaceContainer"`. The app reads it in the theme of the
+pane, so a scene written in names follows the theme, in a pane with a theme
+of its own too, and needs no colors computed from the environment. An app
+before API 34 reads a name only in a grid's `style`, and only the twelve
+listed above; a name anywhere else makes it refuse the scene.
+`environment.theme` is present on an app that reads them.
 
 A scene panel is re-rendered through the usual throttle when the
 environment changes, even with no triggers declared; hidden panels catch up
@@ -572,7 +586,7 @@ a scope, the control says why instead. Placed like a native control, it takes:
   radio's scale, so a level drag that brightens the spectrum brightens the
   waterfall too. A change of the waterfall's window or colors redraws its
   whole history, not only the rows still to come.
-- Colors (`#RRGGBB` or `#AARRGGBB`): `palette` or `waterfallColors`,
+- Colors (`#RRGGBB`, `#AARRGGBB` or [a name](#the-render-environment)): `palette` or `waterfallColors`,
   `traceColor`/`traceWidth`, `fillColor`/`fillColorBottom`,
   `backgroundColor`, `gridColor`/`gridDashed`, `waterfallGridColor`.
 - The trace (API 17): `traceColors` and `fillColors`, 2 to 8 stops lowest

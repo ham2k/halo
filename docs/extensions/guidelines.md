@@ -456,8 +456,10 @@ propagation chart, a front panel. Read `ki2d-rate-chart` and
   theme's `surface`, `onSurface`, `accent`, `primary`, `error` and the rest,
   and `environment.typography` its fonts and sizes ([The render
   environment](scenes.md#the-render-environment)). Built from those, a panel
-  follows light, dark and the operator's accent, and the app re-renders it
-  when they change.
+  follows light, dark and the operator's theme, and the app re-renders it
+  when they change. A scene can name a color where it takes one
+  (`"color": "onSurface"`), and an HTML panel reads the same names as CSS
+  variables.
 - **Then offer a choice.** A theme setting on the panel's `form`,
   Automatic (the app's colors) by default and a few fixed schemes beside
   it, lets one placement stand apart: a dark band map on a light layout, a
