@@ -326,7 +326,10 @@ award and the map read ([guidelines](guidelines.md#contests)).
 
 Return a **patch**, not a mutated QSO: it merges shallowly except `our` and
 `their`, which merge one level deep, so `{ their: { exchange: "ZN5" } }` sets
-that field and leaves the callsign alone. `refs` in a patch merge field-wise
+that field and leaves the callsign alone, and `{ their: { exchange: "" } }`
+clears that one field. Any other top-level key sets its field, but a blank
+value (`null`, `""`, `[]`, `{}`) leaves it as it was: at the top level a patch
+can fill or replace a field, never empty one. `refs` in a patch merge field-wise
 into the QSO's ref of each type **you own**, appended when the QSO has none
 yet. A type is yours when you alone register a bare `ref:<type>` for it and
 your manifest declares that hook; it is matched by the ref **type**, which

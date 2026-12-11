@@ -130,6 +130,43 @@ void main() {
     expect(merged['their'], 'nonsense');
   });
 
+  test('a blank top-level value leaves the operator\'s field as it was', () {
+    // One extension returning `notes: ''` from every save would otherwise
+    // empty the notes on each contact logged while it is enabled.
+    final qso = {
+      ..._qso(),
+      'notes': 'Worked on the beach',
+      'tags': ['dx'],
+    };
+    final merged = mergeQsoPatch(qso, {'notes': '', 'comment': '  ', 'tags': [], 'mode': null, 'credits': {}}, owners: {'cqww'});
+    expect(merged['notes'], 'Worked on the beach');
+    expect(merged['tags'], ['dx']);
+    expect(merged['mode'], 'CW');
+    expect(merged.containsKey('credits'), isFalse);
+    expect(merged.containsKey('comment'), isFalse);
+  });
+
+  test('a blank inside `their` still clears that one field', () {
+    // Contests clear `their.exchange` this way when the operator empties it;
+    // the top-level rule must not reach one level down.
+    final qso = _qso();
+    (qso['their'] as Map)['exchange'] = 'ZN5';
+    final merged = mergeQsoPatch(
+      qso,
+      {
+        'their': {'exchange': ''},
+      },
+      owners: {'cqww'},
+    );
+    expect((merged['their'] as Map)['exchange'], '');
+  });
+
+  test('a top-level value still fills or replaces a field', () {
+    final merged = mergeQsoPatch({..._qso(), 'notes': 'old'}, {'notes': 'new', 'comment': 'QRP'}, owners: {'cqww'});
+    expect(merged['notes'], 'new');
+    expect(merged['comment'], 'QRP');
+  });
+
   group('ref writes', () {
     test('an extension fills a field on its OWN ref', () {
       // The point of allowing this at all: a contest records the zone it fell

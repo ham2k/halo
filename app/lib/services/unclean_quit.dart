@@ -20,9 +20,11 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart' show realNowMillis;
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'error_reporting_service.dart';
+import 'status_bar_service.dart';
 
 /// The mark older builds left: a bare bool meaning "the database close
 /// started and did not finish".
@@ -168,14 +170,55 @@ String quitReportedAtKey(String stageName) => 'quit:reportedAt:$stageName';
 /// still hits it" without the per-launch count.
 const quitReportWindow = Duration(days: 1);
 
-/// Reports — and clears — the mark left by the previous run.
+/// Set when the quit's drain did not finish: a transaction was still running
+/// when the database closed under it, and was rolled back.
+///
+/// Its own key rather than a [QuitStage]: the quit goes on to the close
+/// after a drain that gave up, and a close that then succeeds clears the
+/// stage — leaving no mark of the one step that lost something. So
+/// [clearQuitStage] leaves this alone, and only the boot that reads it
+/// clears it.
+const drainUnfinishedKey = 'quit:drainUnfinished';
+
+/// Records that the quit's drain did not finish.
+Future<bool> markDrainUnfinished(SharedPreferences prefs) => prefs.setBool(drainUnfinishedKey, true);
+
+/// The key of the notice that tells the operator a quit may have lost writes.
+const uncleanQuitNoticeKey = 'uncleanQuit';
+
+/// Tells the operator their last session's latest changes may be missing.
+///
+/// Not persisted: a copy restored on a later launch would say "last time"
+/// about a session that closed cleanly.
+void showUncleanQuitNotice(StatusBarService statusBar) =>
+    statusBar.showNotice(key: uncleanQuitNoticeKey, icon: 'database-alert', text: t.notices.uncleanQuit, persist: false);
+
+/// Reports — and clears — the marks left by the previous run, answering
+/// whether that run may have lost writes, for the caller to tell the operator
+/// once it has somewhere to say it ([showUncleanQuitNotice]).
+///
+/// Lost writes are possible only where the drain did not finish: the process
+/// died inside it, or it gave up and the close rolled back what it was
+/// waiting on. A quit that dies at the radios has not reached the database
+/// yet, and one that dies in the close after a drain that finished had
+/// nothing left in flight; telling the operator about either would cry wolf
+/// on every quit of a device with a slow close or a wedging radio.
 ///
 /// Cleared even if the report goes nowhere: one unclean quit must not report
 /// on every boot forever after. Uploaded at most once per stage per
-/// [quitReportWindow]; a repeat inside it is console-only.
-Future<void> reportUncleanQuit(SharedPreferences prefs) async {
+/// [quitReportWindow]; a repeat inside it is console-only. The answer is not
+/// windowed: each such quit is its own possible loss to the operator.
+Future<bool> reportUncleanQuit(SharedPreferences prefs) async {
+  final drainUnfinished = prefs.getBool(drainUnfinishedKey) ?? false;
+  if (drainUnfinished) {
+    try {
+      await prefs.remove(drainUnfinishedKey);
+    } catch (e, st) {
+      ErrorReportingService.report(e, st, context: 'db:unclean-quit-clear');
+    }
+  }
   final stage = lastQuitStage(prefs);
-  if (stage == null) return;
+  if (stage == null) return drainUnfinished;
   final unknownName = unknownQuitStageName(prefs);
   final stageName = unknownName != null ? 'unknown' : stage.name;
   final error = UncleanDatabaseQuit(stage, unknownName);
@@ -206,4 +249,5 @@ Future<void> reportUncleanQuit(SharedPreferences prefs) async {
       ErrorReportingService.report(e, st, context: 'db:unclean-quit-clear');
     }
   }
+  return drainUnfinished || (stage == QuitStage.databaseDrain && unknownName == null);
 }

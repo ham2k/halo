@@ -4016,6 +4016,7 @@
     "logFromNewerBuildTitle": "this log needs a newer version",
     "logFromNewerBuild": "your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. install the newer version again — or, if you meant to run this build, point it at a different data folder. the log is in ${location}",
     "logFromNewerBuildNoLocation": "your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. open this log with that newer version instead.",
+    "uncleanQuit": "this app closed before it finished saving last time, so your most recent changes may be missing.",
     "preferencesRestoredTitle": "settings restored from a backup",
     "preferencesRestored": "the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.",
     "preferencesResetTitle": "settings reset",

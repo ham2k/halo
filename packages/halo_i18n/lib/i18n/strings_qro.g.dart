@@ -1398,6 +1398,7 @@ class _Translations$notices$qro extends Translations$notices$en {
 	@override String get logFromNewerBuildTitle => 'THIS LOG NEEDS A NEWER VERSION';
 	@override String logFromNewerBuild({required Object storage, required Object understood, required Object location}) => 'YOUR LOG WAS WRITTEN BY A NEWER VERSION OF THIS APP (STORAGE VERSION ${storage}; THIS ONE UNDERSTANDS ${understood}), SO IT CANNOT BE OPENED, AND NEW CONTACTS WILL NOT BE SAVED. INSTALL THE NEWER VERSION AGAIN — OR, IF YOU MEANT TO RUN THIS BUILD, POINT IT AT A DIFFERENT DATA FOLDER. THE LOG IS IN ${location}';
 	@override String logFromNewerBuildNoLocation({required Object storage, required Object understood}) => 'YOUR LOG WAS WRITTEN BY A NEWER VERSION OF THIS APP (STORAGE VERSION ${storage}; THIS ONE UNDERSTANDS ${understood}), SO IT CANNOT BE OPENED, AND NEW CONTACTS WILL NOT BE SAVED. OPEN THIS LOG WITH THAT NEWER VERSION INSTEAD.';
+	@override String get uncleanQuit => 'THIS APP CLOSED BEFORE IT FINISHED SAVING LAST TIME, SO YOUR MOST RECENT CHANGES MAY BE MISSING.';
 	@override String get preferencesRestoredTitle => 'SETTINGS RESTORED FROM A BACKUP';
 	@override String get preferencesRestored => 'THE SETTINGS FILE COULD NOT BE READ, SO THE APP RESTORED THE LAST GOOD COPY OF IT. ANYTHING YOU CHANGED IN YOUR PREVIOUS SESSION MAY NEED SETTING AGAIN. THE UNREADABLE FILE IS KEPT ALONGSIDE IT, NAMED SHARED_PREFERENCES.CORRUPT-….JSON.';
 	@override String get preferencesResetTitle => 'SETTINGS RESET';
@@ -9451,6 +9452,7 @@ extension on TranslationsQro {
 			'notices.logFromNewerBuildTitle' => 'THIS LOG NEEDS A NEWER VERSION',
 			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'YOUR LOG WAS WRITTEN BY A NEWER VERSION OF THIS APP (STORAGE VERSION ${storage}; THIS ONE UNDERSTANDS ${understood}), SO IT CANNOT BE OPENED, AND NEW CONTACTS WILL NOT BE SAVED. INSTALL THE NEWER VERSION AGAIN — OR, IF YOU MEANT TO RUN THIS BUILD, POINT IT AT A DIFFERENT DATA FOLDER. THE LOG IS IN ${location}',
 			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'YOUR LOG WAS WRITTEN BY A NEWER VERSION OF THIS APP (STORAGE VERSION ${storage}; THIS ONE UNDERSTANDS ${understood}), SO IT CANNOT BE OPENED, AND NEW CONTACTS WILL NOT BE SAVED. OPEN THIS LOG WITH THAT NEWER VERSION INSTEAD.',
+			'notices.uncleanQuit' => 'THIS APP CLOSED BEFORE IT FINISHED SAVING LAST TIME, SO YOUR MOST RECENT CHANGES MAY BE MISSING.',
 			'notices.preferencesRestoredTitle' => 'SETTINGS RESTORED FROM A BACKUP',
 			'notices.preferencesRestored' => 'THE SETTINGS FILE COULD NOT BE READ, SO THE APP RESTORED THE LAST GOOD COPY OF IT. ANYTHING YOU CHANGED IN YOUR PREVIOUS SESSION MAY NEED SETTING AGAIN. THE UNREADABLE FILE IS KEPT ALONGSIDE IT, NAMED SHARED_PREFERENCES.CORRUPT-….JSON.',
 			'notices.preferencesResetTitle' => 'SETTINGS RESET',
@@ -9634,9 +9636,9 @@ extension on TranslationsQro {
 			'templateEditor.reset' => 'RESET',
 			'templateEditor.docs' => 'TEMPLATING DOCS',
 			'templateEditor.preview' => 'SAMPLE PREVIEW',
-			'templateEditor.reference' => 'TEMPLATE REFERENCE',
 			_ => null,
 		} ?? switch (path) {
+			'templateEditor.reference' => 'TEMPLATE REFERENCE',
 			'templateEditor.attributes' => 'AVAILABLE ATTRIBUTES',
 			'templateEditor.filters' => 'FILTERS',
 			'templateEditor.flowControl' => 'FLOW CONTROL',

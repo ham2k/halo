@@ -3171,6 +3171,9 @@ class Translations$notices$en {
 	/// en: 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.'
 	String logFromNewerBuildNoLocation({required Object storage, required Object understood}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.';
 
+	/// en: 'This app closed before it finished saving last time, so your most recent changes may be missing.'
+	String get uncleanQuit => 'This app closed before it finished saving last time, so your most recent changes may be missing.';
+
 	/// en: 'Settings restored from a backup'
 	String get preferencesRestoredTitle => 'Settings restored from a backup';
 
@@ -16841,6 +16844,7 @@ extension on Translations {
 			'notices.logFromNewerBuildTitle' => 'This log needs a newer version',
 			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}',
 			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.',
+			'notices.uncleanQuit' => 'This app closed before it finished saving last time, so your most recent changes may be missing.',
 			'notices.preferencesRestoredTitle' => 'Settings restored from a backup',
 			'notices.preferencesRestored' => 'The settings file could not be read, so the app restored the last good copy of it. Anything you changed in your previous session may need setting again. The unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
 			'notices.preferencesResetTitle' => 'Settings reset',
@@ -17024,9 +17028,9 @@ extension on Translations {
 			'templateEditor.reset' => 'Reset',
 			'templateEditor.docs' => 'Templating Docs',
 			'templateEditor.preview' => 'Sample preview',
-			'templateEditor.reference' => 'Template reference',
 			_ => null,
 		} ?? switch (path) {
+			'templateEditor.reference' => 'Template reference',
 			'templateEditor.attributes' => 'Available Attributes',
 			'templateEditor.filters' => 'Filters',
 			'templateEditor.flowControl' => 'Flow Control',

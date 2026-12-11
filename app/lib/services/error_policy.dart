@@ -782,9 +782,9 @@ class ErrorPolicy {
       id: 'unclean-database-quit',
       reason:
           'the PREVIOUS run could not finish closing the database, so writes it still had '
-          'queued went with it. Uploaded rather than noticed: what was lost is already lost, a '
-          'boot is the worst moment to hand someone a fright they cannot act on, and it is the '
-          'rate across installs that says whether the quit path is sound',
+          'queued may have gone with it. Uploaded, never the generic notice: the rate across '
+          'installs is what says whether the quit path is sound, and the operator is told in '
+          'words of its own by the boot that finds the mark (reportUncleanQuit)',
       disposition: ErrorDisposition.report,
       matches: (error, details) => error is UncleanDatabaseQuit,
     ),

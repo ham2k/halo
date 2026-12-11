@@ -373,6 +373,24 @@ void main() {
       await expectLater(pending, completes);
     });
 
+    test('a drain that gives up leaves a mark the close does not clear', () async {
+      // A close after a drain that gave up rolls back the write the drain was
+      // waiting on — and then, succeeding, clears the stage. Only this mark
+      // lets the next boot tell the operator their latest change may be gone.
+      final harness = await makeHaLoServices(db: _DrainFailsDatabase());
+
+      await closeDatabaseOnExit(harness.services);
+
+      expect(lastQuitStage(harness.services.settings.prefs), isNull, reason: 'the close itself finished');
+      expect(harness.services.settings.prefs.getBool(drainUnfinishedKey), isTrue);
+    });
+
+    test('a drain that finishes leaves no such mark', () async {
+      final services = await _services();
+      await closeDatabaseOnExit(services);
+      expect(services.settings.prefs.getBool(drainUnfinishedKey), isNull);
+    });
+
     test('unmarks a quit whose close finished', () async {
       final services = await _services();
       await services.db.customSelect('SELECT 1').get();
@@ -480,6 +498,13 @@ class _StageRecordingCat extends CatService {
 
 /// A database whose close refuses, which is the only way a test can reach the
 /// path where the mark has to survive.
+class _DrainFailsDatabase extends HaLoDatabase {
+  _DrainFailsDatabase() : super(NativeDatabase.memory());
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() action, {bool requireNew = false}) async => throw TimeoutException('drain', const Duration(seconds: 1));
+}
+
 class _ClosingFailsDatabase extends HaLoDatabase {
   _ClosingFailsDatabase() : super(NativeDatabase.memory());
 

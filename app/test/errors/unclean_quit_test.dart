@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ham2k_logger/services/error_policy.dart';
 import 'package:ham2k_logger/services/error_reporting_service.dart';
+import 'package:ham2k_logger/services/status_bar_service.dart';
 import 'package:ham2k_logger/services/unclean_quit.dart';
 
 import '../support/error_reporting_fakes.dart';
@@ -37,6 +38,8 @@ Future<SharedPreferences> _prefs([Map<String, Object> initial = const {}]) async
   SharedPreferences.setMockInitialValues(initial);
   return SharedPreferences.getInstance();
 }
+
+int hoursAgo(int hours) => realNowMillis() - Duration(hours: hours).inMilliseconds;
 
 void main() {
   setUp(ErrorReportingService.resetForTesting);
@@ -103,8 +106,6 @@ void main() {
       return [for (final e in backend.exceptions) e.context];
     }
 
-    int hoursAgo(int hours) => realNowMillis() - Duration(hours: hours).inMilliseconds;
-
     test('a second quit dying at the same step within the day is not uploaded, and is still consumed', () async {
       final prefs = await _prefs({quitStageKey: QuitStage.cat.name});
       expect(await uploadedContexts(prefs), ['db:unclean-quit:cat']);
@@ -134,12 +135,61 @@ void main() {
     });
   });
 
-  test('the report is uploaded but never shown to the operator', () {
-    // What was lost is already lost, and a boot is the worst moment to hand
-    // someone a fright they cannot act on. The tier is the whole decision:
-    // `notify` would put a "Something went wrong" card in front of an operator
-    // starting a session, and `logOnly` would mean nobody ever learns the quit
-    // path is failing in the field.
+  group('whether the operator is told', () {
+    // Only a drain that did not finish can have lost a write: a quit that
+    // dies at the radios has not reached the database, and a close after a
+    // finished drain has nothing left in flight. Telling the operator about
+    // those would cry wolf on every quit of a device with a slow close or a
+    // wedging radio, until the one that matters is ignored.
+    Future<bool> told(Map<String, Object> marks) async {
+      final prefs = await _prefs(marks);
+      late bool answer;
+      await withErrorHooks(backend: FakeErrorReportingBackend(), () async => answer = await reportUncleanQuit(prefs));
+      return answer;
+    }
+
+    test('a quit that died inside the drain is told', () async {
+      expect(await told({quitStageKey: QuitStage.databaseDrain.name}), isTrue);
+    });
+
+    test('a drain that gave up is told even though the close then finished', () async {
+      expect(await told({drainUnfinishedKey: true}), isTrue);
+      expect(await told({drainUnfinishedKey: true, quitStageKey: QuitStage.databaseCloseFailed.name}), isTrue, reason: 'nor when it then failed');
+    });
+
+    test('a quit at the radios or in the close after a finished drain is not', () async {
+      for (final stage in [QuitStage.cat, QuitStage.databaseClose, QuitStage.databaseCloseFailed]) {
+        expect(await told({quitStageKey: stage.name}), isFalse, reason: stage.name);
+      }
+      expect(await told({quitStageKey: 'aStepFromANewerBuild'}), isFalse, reason: 'nothing says it touched the database');
+    });
+
+    test('a repeat inside the upload window is still told', () async {
+      // The window spares the backend one device's same fact; each quit is
+      // still its own possible loss to the operator.
+      expect(await told({quitStageKey: QuitStage.databaseDrain.name, quitReportedAtKey(QuitStage.databaseDrain.name): hoursAgo(1)}), isTrue);
+    });
+
+    test('the drain mark is consumed, so the next boot is quiet', () async {
+      final prefs = await _prefs({drainUnfinishedKey: true});
+      await reportUncleanQuit(prefs);
+      expect(await reportUncleanQuit(prefs), isFalse);
+    });
+
+    test('the notice does not outlive this launch', () async {
+      // A copy restored on a later launch would say "last time" about a
+      // session that closed cleanly.
+      final statusBar = StatusBarService(await _prefs());
+      showUncleanQuitNotice(statusBar);
+      expect(statusBar.activeNotices.single.persist, isFalse);
+    });
+  });
+
+  test('the policy uploads it but never shows the generic notice', () {
+    // The operator's notice is worded by the boot that finds the mark; the
+    // tier decides only the upload. `notify` would stack "Something went
+    // wrong" on top of it, and `logOnly` would mean nobody ever learns the
+    // quit path is failing in the field.
     final decision = ErrorPolicy.decide(const UncleanDatabaseQuit(QuitStage.cat));
     expect(decision.disposition, ErrorDisposition.report);
     expect(decision.disposition.uploads, isTrue);

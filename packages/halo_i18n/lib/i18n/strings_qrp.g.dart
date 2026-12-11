@@ -1398,6 +1398,7 @@ class _Translations$notices$qrp extends Translations$notices$en {
 	@override String get logFromNewerBuildTitle => 'this log needs a newer version';
 	@override String logFromNewerBuild({required Object storage, required Object understood, required Object location}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. install the newer version again — or, if you meant to run this build, point it at a different data folder. the log is in ${location}';
 	@override String logFromNewerBuildNoLocation({required Object storage, required Object understood}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. open this log with that newer version instead.';
+	@override String get uncleanQuit => 'this app closed before it finished saving last time, so your most recent changes may be missing.';
 	@override String get preferencesRestoredTitle => 'settings restored from a backup';
 	@override String get preferencesRestored => 'the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.';
 	@override String get preferencesResetTitle => 'settings reset';
@@ -9451,6 +9452,7 @@ extension on TranslationsQrp {
 			'notices.logFromNewerBuildTitle' => 'this log needs a newer version',
 			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. install the newer version again — or, if you meant to run this build, point it at a different data folder. the log is in ${location}',
 			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. open this log with that newer version instead.',
+			'notices.uncleanQuit' => 'this app closed before it finished saving last time, so your most recent changes may be missing.',
 			'notices.preferencesRestoredTitle' => 'settings restored from a backup',
 			'notices.preferencesRestored' => 'the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
 			'notices.preferencesResetTitle' => 'settings reset',
@@ -9634,9 +9636,9 @@ extension on TranslationsQrp {
 			'templateEditor.reset' => 'reset',
 			'templateEditor.docs' => 'templating docs',
 			'templateEditor.preview' => 'sample preview',
-			'templateEditor.reference' => 'template reference',
 			_ => null,
 		} ?? switch (path) {
+			'templateEditor.reference' => 'template reference',
 			'templateEditor.attributes' => 'available attributes',
 			'templateEditor.filters' => 'filters',
 			'templateEditor.flowControl' => 'flow control',

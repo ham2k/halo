@@ -177,11 +177,12 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   );
   final settings = await SettingsService.load(experimentsOnByDefault: await loadExperimentsOnByDefault());
   unawaited(earlyForceDisabled.then((early) => keepForceDisabledFromBoot(settings, early)));
-  // The previous run's database close, if it left a mark: the quit itself has
-  // no time to report one, so this boot is the first moment it can be told.
-  // Not awaited — the report is fire-and-forget either way, and a boot must
-  // not wait on the last quit's postmortem.
-  unawaited(reportUncleanQuit(settings.prefs));
+  // The previous run's quit, if it left a mark: the quit itself has no time
+  // to report one, so this boot is the first moment it can be. Read here,
+  // ahead of everything that could fail this boot, so a boot that keeps
+  // failing still uploads the quit that may have caused it. Not awaited — a
+  // boot must not wait on the last quit's postmortem.
+  final uncleanQuit = reportUncleanQuit(settings.prefs);
   // Existing installs never ran through the 'first-use' counter — it didn't
   // exist yet — but they've already onboarded (see the method doc); a no-op
   // once seeded, so this is safe on every boot.
@@ -303,6 +304,9 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   // instead of to one caller's control flow.
   if (settings.secureStorageUnavailable) maybeShowNoKeyringNotice(services);
   showPreferencesRecoveryNotice(services, preferencesRecovery);
+  // Told only now, once there is a status bar to say it on; read and uploaded
+  // at the top of the boot.
+  unawaited(uncleanQuit.then((mayHaveLostWrites) => mayHaveLostWrites ? showUncleanQuitNotice(services.statusBar) : null));
   maybeShowKeychainMoveNotice(services);
   await showLogFromNewerBuildNotice(services, await logRefusal);
 

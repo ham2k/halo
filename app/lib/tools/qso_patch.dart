@@ -13,7 +13,12 @@ import 'package:halo_core/halo_core.dart' show qsoHistoryKey;
 /// types [owners], as the kernel reports them beside its answer: the types it
 /// alone answers for with a declared, bare `ref:<type>` hook.
 ///
-/// Shallow at the top level, EXCEPT three cases.
+/// Shallow at the top level, EXCEPT for `our`, `their`, `refs` and the two
+/// unpatchable keys below. A blank top-level value (null, an empty or
+/// all-space string, an empty list or map) is skipped: at the top level a
+/// patch can fill or replace a field, never empty one. A blank INSIDE `our`
+/// or `their` still clears that one field — contests clear `their.exchange`
+/// that way.
 ///
 /// `our` and `their` merge one level deep. That exception is the whole point:
 /// a contest returns `{'their': {'exchange': 'ZN14'}}` meaning "set this one
@@ -56,12 +61,18 @@ Map<String, dynamic> mergeQsoPatch(Map<String, dynamic> qso, Map<String, dynamic
     if ((key == 'our' || key == 'their') && value is Map) {
       final existing = merged[key];
       merged[key] = {if (existing is Map) ...existing.cast<String, dynamic>(), ...value.cast<String, dynamic>()};
-    } else {
+    } else if (!_isBlank(value)) {
       merged[key] = value;
     }
   }
   return merged;
 }
+
+/// A blank top-level value is no instruction: one extension returning
+/// `notes: ''` would otherwise empty the field on every contact saved while it
+/// is enabled.
+bool _isBlank(Object? value) =>
+    value == null || (value is String && value.trim().isEmpty) || (value is Iterable && value.isEmpty) || (value is Map && value.isEmpty);
 
 /// [existing] refs with the extension's own refs merged from [patchRefs] — or
 /// null when the patch carried nothing this extension is allowed to write, so

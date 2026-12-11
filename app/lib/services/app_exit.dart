@@ -247,7 +247,14 @@ Future<void> closeDatabaseOnExit(HaLoServices services) async {
   } catch (e, st) {
     // Reported, not rethrown: a drain that cannot finish is a write about to
     // be lost, which is worth knowing — and the close still has to happen, or
-    // the process aborts on the way out with that write lost anyway.
+    // the process aborts on the way out with that write lost anyway. Marked
+    // FIRST: this report has no time to leave, and the mark is how the next
+    // boot tells the operator.
+    try {
+      await markDrainUnfinished(prefs).timeout(_markBudget);
+    } catch (markError, markStack) {
+      _reportQuietly(markError, markStack);
+    }
     ErrorReportingService.report(e, st, context: 'db:drain-on-exit');
   }
   await _markStage(services, QuitStage.databaseClose);

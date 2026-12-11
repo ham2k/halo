@@ -1549,8 +1549,12 @@ export interface ActivityHook {
   /// Returns a PATCH to merge, not a mutated QSO: hooks are JSON in, JSON out
   /// and never hold app state. The patch merges shallowly, except `our` and
   /// `their`, which merge one level deep — so `{their: {exchange: 'ZN14'}}`
-  /// sets that one field and leaves `their.call` alone. Return null to do
-  /// nothing, which is what an operation not running your activity should do.
+  /// sets that one field and leaves `their.call` alone, and a blank value
+  /// there (`''`) clears that one field. Any other top-level key sets its
+  /// field, but a blank value (`null`, `''`, `[]`, `{}`) leaves it as it was:
+  /// at the top level a patch can fill or replace a field, never empty one.
+  /// Return null to do nothing, which is what an operation not running your
+  /// activity should do.
   ///
   /// `refs` in the patch merge field-wise into the QSO's ref of each type your
   /// extension owns — appended if the QSO has none yet — which is how a
