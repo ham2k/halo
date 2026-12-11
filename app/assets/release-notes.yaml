@@ -2,11 +2,28 @@
 #
 # How to write one, and what never goes in: docs/releases.md §2.7.
 
+"26.12.0":
+  name: "December '26"
+  photoCaption: "VE1SK at CA-1848"
+  changes:
+    - "Release notes for December are on their way"
+
 "26.11.0":
   name: "November '26"
   photoCaption: "LB4FH at NO-2598"
   changes:
-    - "Release notes for November are on their way"
+    - "Improved speed with very large logs"
+    - "New CW and phone keying: messages on F1–F8 through a CAT-controlled radio"
+    - "Added Elecraft K3 and K3S, Icom IC-7200, Kenwood TS-2000 and TS-480HX, RGO ONE, Apache Labs ANAN and SunSDR to the radio list"
+    - "Added SPE Expert amplifiers and rotctld, PstRotator, GS-232 and Green Heron rotators to the equipment list"
+    - "Improved FlexRadio support: one device in Station Configuration, slices of its own, Full Duplex switch"
+    - "Improved Elecraft K4: Band Scope zoom, meters and antenna tuner controls (thanks to N1RWJ)"
+    - "New Band Scope panel: click to tune, drag to zoom, with spots and the band plan"
+    - "New Rotator panel: turn your antenna with a click on a world map"
+    - "New GPS receivers, and a Live GPS location that moves the operation with you"
+    - "New split operation: a VFO transmits apart from where it listens"
+    - "New full-size panels: double-click a panel's title to enlarge it"
+    - "New FYI area under the call info: warnings, SWR and when another station spots you"
 
 "26.10.0":
   name: "October '26"

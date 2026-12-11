@@ -19,6 +19,7 @@ import 'package:http/testing.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
+import 'package:ham2k_logger/config/version.dart';
 import 'package:ham2k_logger/services/data_file_manager.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 
@@ -90,7 +91,7 @@ void main() {
     final row = await lookups.getLookup('scp', 'K1AB');
     expect(row?.data, '{"callsign":"K1AB","rate":807,"modes":5}');
     expect(await lookups.countCategory('scp'), 2);
-    expect(requested.single.headers['User-Agent'], contains('1.0'), reason: "SCP asks every client to name itself and its version");
+    expect(requested.single.headers['User-Agent'], contains('Ham2K Logger/$kPublicVersion '), reason: "SCP asks every client to name itself and its version");
 
     expect(await m.processDataFile('scp', _def), isFalse, reason: 'unchanged: 304');
     expect(await lookups.countCategory('scp'), 2);
