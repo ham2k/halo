@@ -102,12 +102,38 @@ Map<String, Object?> theirPaneOverrides(Map<String, dynamic> result, Map<String,
 int? paneStartAtMillis(Map<String, dynamic> result, String dateBefore, String timeBefore) {
   if (result['date'] == dateBefore && result['time'] == timeBefore) return null;
   final date = ((result['date'] as String?) ?? '').split('-');
-  final time = ((result['time'] as String?) ?? '').split(':');
-  if (date.length != 3 || time.length != 2) return null;
-  final parts = [...date, ...time].map(int.tryParse).toList();
+  final time = parseTypedTime((result['time'] as String?) ?? '');
+  if (date.length != 3 || time == null) return null;
+  final parts = date.map(int.tryParse).toList();
   if (parts.any((part) => part == null)) return null;
-  return DateTime.utc(parts[0]!, parts[1]!, parts[2]!, parts[3]!, parts[4]!).millisecondsSinceEpoch;
+  return DateTime.utc(parts[0]!, parts[1]!, parts[2]!, time.hour, time.minute).millisecondsSinceEpoch;
 }
+
+/// The time of day a Time field's [typed] text names: `HH:MM` or `H:MM`, or
+/// the colonless `HHMM` and `HMM` a log is often typed in (`0802`, `802`).
+/// Seconds after the minutes (`08:02:30`, as the status chip shows a time)
+/// are read past, not kept. Null for anything else, or out of range. Three
+/// digits are always `HMM`, so `082` is 0:82 and refused rather than guessed
+/// at as 08:02 or 08:20; one minute digit (`12:5`) is refused for the same
+/// reason.
+({int hour, int minute})? parseTypedTime(String typed) {
+  final text = typed.trim();
+  final match = _colonTime.firstMatch(text) ?? _colonlessTime.firstMatch(text);
+  if (match == null) return null;
+  final hour = int.parse(match[1]!);
+  final minute = int.parse(match[2]!);
+  return hour < 24 && minute < 60 ? (hour: hour, minute: minute) : null;
+}
+
+final _colonTime = RegExp(r'^(\d{1,2}):(\d{2})(?::\d{2})?$');
+final _colonlessTime = RegExp(r'^(\d{1,2})(\d{2})$');
+
+/// What a Time field says about [typed], or null for a time
+/// [parseTypedTime] reads. Every QSO editor, the logging row included,
+/// refuses to save over it: a time that names nothing would otherwise be
+/// dropped in silence, keeping the old one while the operator believes the
+/// new one stuck.
+String? timeFieldError(Object? typed) => parseTypedTime(typed as String? ?? '') == null ? t.loggingControls.timeInvalid : null;
 
 /// The multi-station operating position the pane names: digits only, and no
 /// leading zeros. `/OP` plus anything else is a callsign no hunter can use,
@@ -363,6 +389,7 @@ Future<Map<String, dynamic>?> showQsoEditPane(
   formDefinition: formDefinition,
   initialState: initialState,
   validator: (key, value, state) async {
+    if (key == 'time') return timeFieldError(value);
     final before = switch (key) {
       'theirGrid' => gridBeforePane,
       'ourGrid' => ourGridBeforePane,

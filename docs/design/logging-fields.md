@@ -970,6 +970,21 @@ counts: a frequency waiting out its debounce, or a spot's push waiting for
 the end of the frame. An edit is not refused for it, because the contact
 carries its own recorded mode.
 
+### A time that names nothing
+
+**Nor over a time that names nothing.** The Time field takes `08:02`, `8:02`,
+`0802` and `802`; anything else (`082`, `12:5`, `2400`) names no time, and the
+clock keeps the last time that read. Logging then would stamp the contact with
+that one while the operator believes the typed one took, so Enter is refused,
+the information area says how to type it, and the Time control opens with the
+text still in it. Shift+Enter is refused too: the operator's word is the text,
+and the text names no time. Editing a contact or an event is covered the same
+way. Once the keyboard has left the field, it shows only a red outline, and the
+information area says why, in place of call info, for as long as the text
+stands: the 120px field has no room for the reason, and a line under it would
+grow the panel. A wipe or a loaded contact rewrites such a
+text even with the control closed, since it belonged to the contact that left.
+
 **Asked up front, not only at log time.** When the stored VFO holds nothing —
 no band *and* no frequency, or no mode — the Radio control opens by itself
 once, on mount, so the operator is looking at the fields that need answering

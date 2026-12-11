@@ -146,7 +146,7 @@ extension _CallInfo on _LoggingControlsState {
   Widget _buildInfoArea(ThemeData theme) {
     final callInfo = _callInfoForArea;
     final guess = callInfo?.guess;
-    final message = _command.message;
+    final message = _infoMessage;
     return LoggingInfoArea(
       theme: theme,
       message: message,
@@ -238,7 +238,7 @@ extension _CallInfo on _LoggingControlsState {
     // form stays locked for another reason — travel ending over a staged
     // delete — and the warning text changes without `fieldsLocked` moving.
     if (fieldsLocked) return 'locked:$deletedQso:${_writeRefusal != null}';
-    if (_command.message != null) return 'message'; // message text updates in place
+    if (_infoMessage != null) return 'message'; // message text updates in place
     // Coarse on purpose: only the call itself keys the cross-fade. Lookup and
     // score results stream in as in-place updates (no switch), so the panel
     // fills smoothly instead of flashing empty between passes.
@@ -287,11 +287,18 @@ extension _CallInfo on _LoggingControlsState {
     return asQsonList(their?['lookups'])?.whereType<Map<String, dynamic>>().toList() ?? const [];
   }
 
+  /// What the information area says in place of call info: a command's
+  /// message, or why a time left in the Time field names nothing. The field
+  /// shows only its outline, having no room for the reason, so this stands
+  /// for as long as the text does (logging-fields.md § A time that names
+  /// nothing).
+  String? get _infoMessage => _command.message ?? (_time.showsTimeError ? t.loggingControls.timeInvalid : null);
+
   /// The current call-info payload for the detail panel, or null when the
   /// call-info panel isn't showing.
   CallInfoData? get _currentCallInfoData {
     // Mirror the compact area's priority: a command message wins over call-info.
-    if (!_callInfoActive || _command.message != null) return null;
+    if (!_callInfoActive || _infoMessage != null) return null;
     return CallInfoData(
       call: _callAtCursor,
       guess: _currentGuess,

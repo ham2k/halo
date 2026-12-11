@@ -26,6 +26,7 @@ import 'logging_controls_types.dart' show ManualTimeHooks;
 import 'mdi_icons.g.dart';
 import 'modal_pane.dart' show showHaloDialog;
 import 'panel_model.dart';
+import 'qso_edit_pane.dart' show parseTypedTime;
 import 'secondary_control_row.dart' show SecondaryControlSpec;
 import 'spacing.dart';
 import 'theme.dart';
@@ -124,8 +125,22 @@ class TimeControlModel extends ChangeNotifier with PanelModel {
     _bound = true;
     timeController.addListener(_onChanged);
     dateController.addListener(_onChanged);
+    timeFocus.addListener(notify);
     recordText();
   }
+
+  /// Whether the time field holds text that names no time. The clock keeps
+  /// the last time that read, so the panel refuses to log over it
+  /// (logging-fields.md § A time that names nothing). Empty is not invalid.
+  bool get timeInvalid {
+    final text = timeController.text.trim();
+    return text.isNotEmpty && parseTypedTime(text) == null;
+  }
+
+  /// Whether the field is outlined as wrong: [timeInvalid], once the
+  /// operator has left it. Not while they are still in it, where every
+  /// half-typed `08` on the way to `0802` would flash.
+  bool get showsTimeError => !timeFocus.hasFocus && timeInvalid;
 
   @override
   void dispose() {
@@ -272,18 +287,16 @@ class TimeControlModel extends ChangeNotifier with PanelModel {
     final changed = text != _lastText;
     _lastText = text;
     if (draft.isPopulating || !changed) return;
-    final time = timeController.text.split(':');
+    final time = parseTypedTime(timeController.text);
     final date = dateController.text.split('-');
-    if (time.length != 2 || date.length != 3) return;
-    final hour = int.tryParse(time[0]);
-    final minute = int.tryParse(time[1]);
+    if (time == null || date.length != 3) return;
     final year = int.tryParse(date[0]);
     final month = int.tryParse(date[1]);
     final day = int.tryParse(date[2]);
-    if (hour == null || minute == null || year == null || month == null || day == null) {
+    if (year == null || month == null || day == null) {
       return;
     }
-    takeTime(DateTime.utc(year, month, day, hour, minute).millisecondsSinceEpoch);
+    takeTime(DateTime.utc(year, month, day, time.hour, time.minute).millisecondsSinceEpoch);
     notify();
   }
 }
@@ -313,7 +326,14 @@ class TimeControlFields extends StatelessWidget {
             focusNode: model.timeFocus,
             selectAllOnFocus: false,
             style: style,
-            decoration: poloFieldDecoration(context, t.loggingControls.timeUtc, labelColor: labelColor),
+            // The outline alone: the 120px field has no room for the reason,
+            // and a line under it would grow the panel. The info area says
+            // why (logging-fields.md § A time that names nothing).
+            decoration: poloFieldDecoration(
+              context,
+              t.loggingControls.timeUtc,
+              labelColor: labelColor,
+            ).copyWith(error: model.showsTimeError ? const SizedBox.shrink() : null),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9:]'))],
           ),
         ),

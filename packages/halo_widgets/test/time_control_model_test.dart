@@ -59,6 +59,21 @@ void main() {
     h.model.dispose();
   });
 
+  test('a time typed without its colon is taken, and one that names no time says so', () {
+    final h = _Harness();
+    h.model.bind();
+    h.model.dateController.text = '2026-09-10';
+    h.model.timeController.text = '0802';
+    expect(h.model.effectiveStartAtMillis, DateTime.utc(2026, 9, 10, 8, 2).millisecondsSinceEpoch);
+    expect(h.model.timeInvalid, isFalse);
+    // Left at 082, the clock keeps the last time that read; without the
+    // error the operator would log at it believing 08:20 had taken.
+    h.model.timeController.text = '082';
+    expect(h.model.effectiveStartAtMillis, DateTime.utc(2026, 9, 10, 8, 2).millisecondsSinceEpoch);
+    expect(h.model.timeInvalid, isTrue);
+    h.model.dispose();
+  });
+
   test('a write while the panel populates is not the operator\'s either', () {
     final h = _Harness();
     h.model.bind();

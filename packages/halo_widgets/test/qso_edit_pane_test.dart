@@ -8,7 +8,8 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart' show locationForStatedGrid;
-import 'package:halo_widgets/src/qso_edit_pane.dart' show buildQsoEditFormDefinition, gridFieldError, ourGridOverrides, theirEntityDisplay;
+import 'package:halo_widgets/src/qso_edit_pane.dart'
+    show buildQsoEditFormDefinition, gridFieldError, ourGridOverrides, paneStartAtMillis, parseTypedTime, theirEntityDisplay, timeFieldError;
 
 void main() {
   Map<String, dynamic> formFor(Map<String, dynamic> guess) => buildQsoEditFormDefinition(
@@ -83,6 +84,40 @@ void main() {
     for (final bad in ['FN3', 'FN31p', 'FN31ZZ', 'HELLO', 'SS00']) {
       expect(gridFieldError(bad), 'Needs 4, 6, 8 or 10 characters, like FN31pr', reason: bad);
     }
+  });
+
+  test('a time reads with or without its colon, and three digits are always HMM', () {
+    // Logs are typed from paper as 0802; 082 could be 08:02 or 08:20, and
+    // 12:5 could be 12:05 or 12:50: a guess either way stamps the contact
+    // wrong in silence. Seconds are read past, as the field always took them.
+    final read = {
+      for (final typed in ['08:02', '8:02', '0802', '802', ' 2359 ', '0000', '08:02:30', '12:5', '082', '2400', '1260', '12', '12:345', '1:2:3', '', 'abc'])
+        typed: parseTypedTime(typed),
+    };
+    expect(read, {
+      '08:02': (hour: 8, minute: 2),
+      '8:02': (hour: 8, minute: 2),
+      '0802': (hour: 8, minute: 2),
+      '802': (hour: 8, minute: 2),
+      ' 2359 ': (hour: 23, minute: 59),
+      '0000': (hour: 0, minute: 0),
+      '08:02:30': (hour: 8, minute: 2),
+      '12:5': null,
+      '082': null,
+      '2400': null,
+      '1260': null,
+      '12': null,
+      '12:345': null,
+      '1:2:3': null,
+      '': null,
+      'abc': null,
+    });
+    expect((timeFieldError('0802'), timeFieldError('082')), (null, 'Not a time: type it like 0802 or 08:02'));
+  });
+
+  test('the pane stamps a colonless time it was given', () {
+    final result = {'date': '2026-09-20', 'time': '802'};
+    expect(paneStartAtMillis(result, '2026-09-20', '10:00'), DateTime.utc(2026, 9, 20, 8, 2).millisecondsSinceEpoch);
   });
 
   test('Our grid hints the place the contact falls back to', () {

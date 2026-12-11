@@ -637,6 +637,7 @@ class _Translations$loggingControls$qro extends Translations$loggingControls$en 
 
 	// Translations
 	@override String get timeUtc => 'TIME (UTC)';
+	@override String get timeInvalid => 'NOT A TIME: TYPE IT LIKE 0802 OR 08:02';
 	@override String get date => 'DATE';
 	@override String get now => 'NOW';
 	@override String get manualTimeSettings => 'MANUAL TIME';
@@ -7205,6 +7206,7 @@ extension on TranslationsQro {
 			'activitiesView.mapEmptyStateHint' => 'SWITCH BACK TO THE LIST, OR SEARCH FOR SOMETHING ELSE',
 			'activitiesView.integrations' => 'INTEGRATIONS',
 			'loggingControls.timeUtc' => 'TIME (UTC)',
+			'loggingControls.timeInvalid' => 'NOT A TIME: TYPE IT LIKE 0802 OR 08:02',
 			'loggingControls.date' => 'DATE',
 			'loggingControls.now' => 'NOW',
 			'loggingControls.manualTimeSettings' => 'MANUAL TIME',
@@ -7568,9 +7570,9 @@ extension on TranslationsQro {
 			'settings.cluster.statusConnected' => ({required Object node, required Object call}) => 'CONNECTED TO ${node} AS ${call}.',
 			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'COULD NOT CONNECT TO ${node}: ${reason}',
 			'settings.cluster.statusUnsupported' => 'NOT AVAILABLE IN THE WEB VERSION.',
-			'settings.cluster.statusOff' => 'OFF. TURN ON CONNECT TO CLUSTER TO USE IT.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.statusOff' => 'OFF. TURN ON CONNECT TO CLUSTER TO USE IT.',
 			'settings.cluster.errors.noCall' => 'NO OPERATOR CALLSIGN TO LOG IN WITH',
 			'settings.cluster.errors.connectFailed' => 'THE NODE COULD NOT BE REACHED',
 			'settings.cluster.errors.needsPassword' => 'THE NODE ASKS FOR A PASSWORD, AND NONE IS STORED',
@@ -8082,9 +8084,9 @@ extension on TranslationsQro {
 			'settings.station.transportOther' => 'OTHER…',
 			'settings.station.speExpertNotes' => '- **CLOSE SPE\'S TERM PROGRAM FIRST.** THE AMPLIFIER\'S PORT TAKES ONE PROGRAM AT A TIME, AND ITS USB AND RS-232 PORTS CANNOT BE USED AT ONCE.\n- **POWER ON HOLDS THE AMPLIFIER ON.** IT RAISES THE PORT\'S DTR LINE AND KEEPS IT UP, AS SPE\'S OWN PROGRAM DOES, AND THIS AMPLIFIER REMEMBERS IT, SO EVERY CONNECT RAISES IT AGAIN. WHILE IT IS UP, THE AMPLIFIER\'S OWN POWER SWITCH CANNOT TURN IT OFF. POWER OFF LOWERS IT AND SWITCHES THE AMPLIFIER OFF. QUITTING THE APP OR UNPLUGGING THE CABLE MAY SWITCH IT OFF TOO.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO\'S CAT OR BAND DATA, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND.',
 			'settings.station.serialTcpNotes' => 'A NETWORK SERIAL BRIDGE (SER2NET, A SERIAL DEVICE SERVER, SOCAT) HANDS THE EQUIPMENT\'S SERIAL PORT TO A TCP SOCKET, AND THE APP TALKS TO IT THROUGH THE BRIDGE AS THROUGH A CABLE. ENTER THE BRIDGE\'S ADDRESS AND PORT, NOT THE EQUIPMENT\'S.\n\n- **RAW MODE ONLY.** A BRIDGE IN TELNET OR RFC 2217 MODE ADDS ITS OWN BYTES TO THE STREAM, WHICH THE EQUIPMENT READS AS GARBAGE. IN SER2NET, MAKE THE CONNECTION\'S ACCEPTER PLAIN `tcp`, WITH NO `telnet`.\n- **THE BRIDGE SETS THE SPEED**, AND IT MUST MATCH THE EQUIPMENT\'S OWN RATE, AS WITH A CABLE. SET SPEED UNDER ADVANCED SETTINGS TO THE SAME, SO THE APP PACES ITSELF FOR THAT WIRE. A LINE THE EQUIPMENT NEEDS HELD, SUCH AS RTS ON A KENWOOD OR DTR ON AN SPE AMPLIFIER, IS THE BRIDGE\'S TO HOLD TOO: THE APP CANNOT MOVE IT.\n- **ONE CLIENT AT A TIME.** MOST BRIDGES TAKE ONE CONNECTION PER PORT AND HANG UP ON ANY OTHER AT ONCE. THE CONNECTION THEN FAILS WITH THE BRIDGE\'S REASON, OR, WHEN IT GIVES NONE, SAYS THAT SOMETHING ELSE MAY HAVE THE PORT, SUCH AS A LOGGER, WSJT-X OR RIGCTLD AT THE STATION.\n- **THE APP WAITS HALF A SECOND AFTER CONNECTING** BEFORE IT SENDS ANYTHING, WHILE THE BRIDGE OPENS THE SERIAL PORT: A BRIDGE DROPS WHAT ARRIVES BEFORE THEN.',
-			'settings.station.serialTcpBaudRateDescription' => 'THE SPEED THE BRIDGE RUNS THE RADIO\'S SERIAL PORT AT: THE RADIO\'S CAT RATE. THE BRIDGE\'S OWN SETTING IS WHAT SETS IT; THIS TELLS THE APP HOW FAST THAT WIRE IS.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.serialTcpBaudRateDescription' => 'THE SPEED THE BRIDGE RUNS THE RADIO\'S SERIAL PORT AT: THE RADIO\'S CAT RATE. THE BRIDGE\'S OWN SETTING IS WHAT SETS IT; THIS TELLS THE APP HOW FAST THAT WIRE IS.',
 			'settings.station.moreBand' => 'MORE',
 			'settings.station.host' => 'ADDRESS',
 			'settings.station.hostDescription' => 'THE RADIO\'S HOSTNAME OR IP ADDRESS ON YOUR NETWORK.',
@@ -8596,9 +8598,9 @@ extension on TranslationsQro {
 			'settings.station.keyTypes.fullyAutomatic' => 'FULLY-AUTOMATIC KEYER',
 			'settings.station.keyTypes.singlePaddle' => 'SINGLE PADDLE',
 			'settings.station.keyTypes.dualPaddle' => 'DUAL PADDLE',
-			'settings.station.keyTypes.computerDriven' => 'COMPUTER DRIVEN',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.keyTypes.computerDriven' => 'COMPUTER DRIVEN',
 			'settings.station.keyTypes.other' => 'OTHER',
 			'settings.station.softwareIntermediaries' => 'SOFTWARE INTERMEDIARIES',
 			'settings.station.otherBrands' => 'OTHER BRANDS',
@@ -9110,9 +9112,9 @@ extension on TranslationsQro {
 			'commands.opStyleNeedsOperation' => 'OPEN AN OPERATION TO SET RUN OR S&P',
 			'commands.so2rNoRadioB' => 'NOTHING SENT: PICK A RADIO B IN STATION CONFIGURATION TO KEY FROM THIS SET',
 			'commands.swapExperimentOff' => 'SO2R IS OFF — TURN IT ON WITH EXP SO2R',
-			'commands.swapNeedsOperation' => 'OPEN AN OPERATION TO SWAP RADIOS',
 			_ => null,
 		} ?? switch (path) {
+			'commands.swapNeedsOperation' => 'OPEN AN OPERATION TO SWAP RADIOS',
 			'commands.swapNoRadioB' => 'NOTHING SWAPPED: PICK A RADIO B IN STATION CONFIGURATION',
 			'commands.swapEditing' => 'NOTHING SWAPPED: FINISH EDITING THE CONTACT FIRST',
 			'commands.swapOnAir' => ({required Object radio}) => 'NOTHING SWAPPED: RADIO ${radio} IS ON THE AIR',
@@ -9624,9 +9626,9 @@ extension on TranslationsQro {
 			'fileOpen.chooseTitle' => ({required Object filename}) => 'OPEN ${filename}',
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'CAN’T OPEN ${filename}',
 			'fileOpen.cannotOpenDetail' => 'WE DON’T RECOGNIZE THE CONTENTS OF THIS FILE',
-			'fileOpen.installExtension' => 'INSTALL THE EXTENSION',
 			_ => null,
 		} ?? switch (path) {
+			'fileOpen.installExtension' => 'INSTALL THE EXTENSION',
 			'fileOpen.importKeyboardShortcuts' => 'IMPORT AS A KEYBOARD SHORTCUT SET',
 			'fileOpen.importCwMessages' => 'IMPORT AS A CW MESSAGE SET',
 			'fileOpen.importVoiceMessages' => 'IMPORT AS A VOICE MESSAGE SET',

@@ -380,6 +380,18 @@ extension _Submit on _LoggingControlsState {
       return;
     }
 
+    // Nor over a time that names nothing (logging-fields.md § A time that
+    // names nothing): the clock still holds the last time that read, and
+    // the contact would be stamped with it while the operator believes the
+    // typed one took. Not even as-is: the operator's word is the text, and
+    // the text says no time. Above the events branch, whose time is the
+    // one field it edits.
+    if (_time.timeInvalid && (_canLog || (editingQso?.isEvent ?? false))) {
+      _command.showError(t.loggingControls.timeInvalid);
+      _onSelectControl('time');
+      return;
+    }
+
     // Events have none of the callsign/band/mode fields the checks below
     // exist for — save them straight from the inline editor's state.
     if (editingQso != null && editingQso.isEvent) {

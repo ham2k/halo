@@ -1436,6 +1436,9 @@ class Translations$loggingControls$en {
 	/// en: 'Time (UTC)'
 	String get timeUtc => 'Time (UTC)';
 
+	/// en: 'Not a time: type it like 0802 or 08:02'
+	String get timeInvalid => 'Not a time: type it like 0802 or 08:02';
+
 	/// en: 'Date'
 	String get date => 'Date';
 
@@ -14575,6 +14578,7 @@ extension on Translations {
 			'activitiesView.mapEmptyStateHint' => 'Switch back to the list, or search for something else',
 			'activitiesView.integrations' => 'Integrations',
 			'loggingControls.timeUtc' => 'Time (UTC)',
+			'loggingControls.timeInvalid' => 'Not a time: type it like 0802 or 08:02',
 			'loggingControls.date' => 'Date',
 			'loggingControls.now' => 'Now',
 			'loggingControls.manualTimeSettings' => 'Manual Time',
@@ -14938,9 +14942,9 @@ extension on Translations {
 			'settings.cluster.statusConnected' => ({required Object node, required Object call}) => 'Connected to ${node} as ${call}.',
 			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'Could not connect to ${node}: ${reason}',
 			'settings.cluster.statusUnsupported' => 'Not available in the web version.',
-			'settings.cluster.statusOff' => 'Off. Turn on Connect to cluster to use it.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.statusOff' => 'Off. Turn on Connect to cluster to use it.',
 			'settings.cluster.errors.noCall' => 'no operator callsign to log in with',
 			'settings.cluster.errors.connectFailed' => 'the node could not be reached',
 			'settings.cluster.errors.needsPassword' => 'the node asks for a password, and none is stored',
@@ -15452,9 +15456,9 @@ extension on Translations {
 			'settings.station.transportOther' => 'Other…',
 			'settings.station.speExpertNotes' => '- **Close SPE\'s Term program first.** The amplifier\'s port takes one program at a time, and its USB and RS-232 ports cannot be used at once.\n- **Power On holds the amplifier on.** It raises the port\'s DTR line and keeps it up, as SPE\'s own program does, and this amplifier remembers it, so every connect raises it again. While it is up, the amplifier\'s own power switch cannot turn it off. Power Off lowers it and switches the amplifier off. Quitting the app or unplugging the cable may switch it off too.\n- **The amplifier picks its own band** from the radio\'s CAT or band data, as it does without the app. Band Down and Band Up only step it by hand.',
 			'settings.station.serialTcpNotes' => 'A network serial bridge (ser2net, a serial device server, socat) hands the equipment\'s serial port to a TCP socket, and the app talks to it through the bridge as through a cable. Enter the bridge\'s address and port, not the equipment\'s.\n\n- **Raw mode only.** A bridge in telnet or RFC 2217 mode adds its own bytes to the stream, which the equipment reads as garbage. In ser2net, make the connection\'s accepter plain `tcp`, with no `telnet`.\n- **The bridge sets the speed**, and it must match the equipment\'s own rate, as with a cable. Set Speed under Advanced Settings to the same, so the app paces itself for that wire. A line the equipment needs held, such as RTS on a Kenwood or DTR on an SPE amplifier, is the bridge\'s to hold too: the app cannot move it.\n- **One client at a time.** Most bridges take one connection per port and hang up on any other at once. The connection then fails with the bridge\'s reason, or, when it gives none, says that something else may have the port, such as a logger, WSJT-X or rigctld at the station.\n- **The app waits half a second after connecting** before it sends anything, while the bridge opens the serial port: a bridge drops what arrives before then.',
-			'settings.station.serialTcpBaudRateDescription' => 'The speed the bridge runs the radio\'s serial port at: the radio\'s CAT rate. The bridge\'s own setting is what sets it; this tells the app how fast that wire is.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.serialTcpBaudRateDescription' => 'The speed the bridge runs the radio\'s serial port at: the radio\'s CAT rate. The bridge\'s own setting is what sets it; this tells the app how fast that wire is.',
 			'settings.station.moreBand' => 'More',
 			'settings.station.host' => 'Address',
 			'settings.station.hostDescription' => 'The radio\'s hostname or IP address on your network.',
@@ -15966,9 +15970,9 @@ extension on Translations {
 			'settings.station.keyTypes.fullyAutomatic' => 'Fully-automatic keyer',
 			'settings.station.keyTypes.singlePaddle' => 'Single Paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Dual Paddle',
-			'settings.station.keyTypes.computerDriven' => 'Computer Driven',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.keyTypes.computerDriven' => 'Computer Driven',
 			'settings.station.keyTypes.other' => 'Other',
 			'settings.station.softwareIntermediaries' => 'Software Intermediaries',
 			'settings.station.otherBrands' => 'Other Brands',
@@ -16480,9 +16484,9 @@ extension on Translations {
 			'commands.opStyleNeedsOperation' => 'Open an operation to set Run or S&P',
 			'commands.so2rNoRadioB' => 'Nothing sent: pick a Radio B in Station Configuration to key from this set',
 			'commands.swapExperimentOff' => 'SO2R is off — turn it on with EXP SO2R',
-			'commands.swapNeedsOperation' => 'Open an operation to swap radios',
 			_ => null,
 		} ?? switch (path) {
+			'commands.swapNeedsOperation' => 'Open an operation to swap radios',
 			'commands.swapNoRadioB' => 'Nothing swapped: pick a Radio B in Station Configuration',
 			'commands.swapEditing' => 'Nothing swapped: finish editing the contact first',
 			'commands.swapOnAir' => ({required Object radio}) => 'Nothing swapped: Radio ${radio} is on the air',
@@ -16994,9 +16998,9 @@ extension on Translations {
 			'fileOpen.chooseTitle' => ({required Object filename}) => 'Open ${filename}',
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'Can’t open ${filename}',
 			'fileOpen.cannotOpenDetail' => 'We don’t recognize the contents of this file',
-			'fileOpen.installExtension' => 'Install the extension',
 			_ => null,
 		} ?? switch (path) {
+			'fileOpen.installExtension' => 'Install the extension',
 			'fileOpen.importKeyboardShortcuts' => 'Import as a keyboard shortcut set',
 			'fileOpen.importCwMessages' => 'Import as a CW message set',
 			'fileOpen.importVoiceMessages' => 'Import as a voice message set',

@@ -1740,6 +1740,33 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets('a time typed without its colon is taken, and one that names no time refuses the save', (tester) async {
+      // A paper log is typed as 0802; dropped in silence, the save would keep
+      // the old time while the editor closed as if it had taken the new one.
+      final h = await _harness();
+      final operation = await h.services.operations.create(stationCall: 'K1ABC');
+      final qso = await _log(h.services, operation, 'W1AW', _utc(20, 10));
+      await _pumpLogs(tester, h);
+      const error = 'Not a time: type it like 0802 or 08:02';
+
+      await _tapRow(tester, 'W1AW');
+      await tester.enterText(_field('Time (UTC)'), '082');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settleFrames(tester, frames: 6);
+      expect(_editing(tester), 'W1AW', reason: '082 is 0:82, not a guess at 08:02 or 08:20');
+      expect(find.text(error), findsOneWidget);
+      expect((await _stored(tester, h.services, qso)).startAtMillis, _utc(20, 10));
+
+      await tester.enterText(_field('Time (UTC)'), '802');
+      await tester.pump();
+      expect(find.text(error), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settleFrames(tester, frames: 6);
+      expect(_editing(tester), isNull);
+      expect((await _stored(tester, h.services, qso)).startAtMillis, DateTime.utc(2026, 9, 20, 8, 2).millisecondsSinceEpoch);
+      await _unmount(tester);
+    });
+
     testWidgets('closes without asking when nothing was changed', (tester) async {
       final h = await _harness();
       await _seed(h.services);

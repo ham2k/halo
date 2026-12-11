@@ -94,7 +94,9 @@ extension _ControlStrip on _LoggingControlsState {
   void _showControl(String? key) {
     if (key != null && _controlDisabled(key)) return;
     _setStateFromPart(() {
-      if (key == 'time' && _selectedControlKey != 'time') _time.seedFields();
+      // Not over a time that names nothing: that text is what the operator
+      // has to fix, and the refusal opens the control to show it.
+      if (key == 'time' && _selectedControlKey != 'time' && !_time.timeInvalid) _time.seedFields();
       if (key == 'operator' && _selectedControlKey != 'operator') _operator.seed();
       _selectedControlKey = key;
     });
@@ -116,9 +118,11 @@ extension _ControlStrip on _LoggingControlsState {
   /// An open Time or Operator control's fields are written when it opens, so
   /// one that stays open while the entry is wiped, replaced or loaded is
   /// written again here — after the entry's own time has been set — or it
-  /// shows the time, or the operator, of the contact that just left.
+  /// shows the time, or the operator, of the contact that just left. A
+  /// closed Time control holding a time that names nothing is written too:
+  /// it belonged to the contact that left, and would refuse the next one.
   void _reseedOpenTime() {
-    if (_selectedControlKey == 'time') _time.seedFields();
+    if (_selectedControlKey == 'time' || _time.timeInvalid) _time.seedFields();
     if (_selectedControlKey == 'operator') _operator.seed();
   }
 

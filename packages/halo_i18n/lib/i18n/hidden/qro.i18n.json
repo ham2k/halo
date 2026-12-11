@@ -1460,6 +1460,7 @@
   },
   "loggingControls": {
     "timeUtc": "TIME (UTC)",
+    "timeInvalid": "NOT A TIME: TYPE IT LIKE 0802 OR 08:02",
     "date": "DATE",
     "now": "NOW",
     "manualTimeSettings": "MANUAL TIME",

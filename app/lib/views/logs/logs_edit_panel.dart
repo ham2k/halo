@@ -49,13 +49,18 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
   late final TextEditingController _ourGrid;
   late final TextEditingController _notes;
 
-  /// The grid fields that refused a save, each with the text it refused,
-  /// flagged until that text is edited, with why ([gridFieldError]) above
-  /// the fields. The text, not
-  /// a flag: a controller's listener also fires for a selection change.
-  final Map<TextEditingController, String> _rejectedGrids = {};
+  /// The fields that refused a save, each with the text it refused,
+  /// flagged until that text is edited, with why ([_checks]) above the
+  /// fields. The text, not a flag: a controller's listener also fires for a
+  /// selection change.
+  final Map<TextEditingController, String> _rejected = {};
   final _gridFocus = FocusNode(debugLabel: 'logsEditGrid');
   final _ourGridFocus = FocusNode(debugLabel: 'logsEditOurGrid');
+  final _timeFocus = FocusNode(debugLabel: 'logsEditTime');
+
+  /// The fields that can refuse a save, in the order the first refused one
+  /// takes focus, each with what it says about its text (null to save it).
+  late final _checks = [(_time, _timeFocus, timeFieldError), (_grid, _gridFocus, gridFieldError), (_ourGrid, _ourGridFocus, gridFieldError)];
 
   /// What each field was seeded with, to tell an edit from a field merely
   /// showing a value. Name, grid and state can show the lookup's guess
@@ -117,9 +122,9 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
     _ourGrid = TextEditingController(text: qso.ourDisplayGrid ?? '');
     _notes = TextEditingController(text: qso.notes ?? '');
     _seeds = {for (final controller in _controllers) controller: controller.text};
-    for (final grid in [_grid, _ourGrid]) {
-      grid.addListener(() {
-        if (_rejectedGrids.containsKey(grid) && grid.text != _rejectedGrids[grid]) setState(() => _rejectedGrids.remove(grid));
+    for (final (field, _, _) in _checks) {
+      field.addListener(() {
+        if (_rejected.containsKey(field) && field.text != _rejected[field]) setState(() => _rejected.remove(field));
       });
     }
   }
@@ -170,15 +175,26 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
     _callFocus.dispose();
     _gridFocus.dispose();
     _ourGridFocus.dispose();
+    _timeFocus.dispose();
     super.dispose();
   }
+
+  /// Why the refused fields refused the save, each reason once, in [_checks]
+  /// order: a time and a grid both refused are both outlined, and each
+  /// outline needs its reason.
+  String _rejectionText() => {
+    for (final (field, _, error) in _checks)
+      if (_rejected.containsKey(field)) error(_rejected[field])!,
+  }.join('\n');
 
   /// `null` when the typed date/time doesn't parse — the save then keeps
   /// whatever `startAtMillis` the QSO already had rather than blanking it.
   int? _parsedStartAtMillis() {
+    final time = parseTypedTime(_time.text);
+    if (time == null) return null;
     try {
       final dateParts = _date.text.trim().split('-').map(int.parse).toList();
-      final timeParts = _time.text.trim().split(':').map(int.parse).toList();
+      final timeParts = [time.hour, time.minute];
       final parsed = DateTime.utc(dateParts[0], dateParts[1], dateParts[2], timeParts[0], timeParts[1]);
       // DateTime.utc normalizes out-of-range components (e.g. day 30 in
       // February) instead of throwing — round-tripping catches what the
@@ -198,8 +214,8 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
   }
 
   /// Saves the edit, or commits the staged delete — whichever the Save
-  /// button would do right now. False when a grid field refused its text,
-  /// which the field says, or the write failed, which the status bar has
+  /// button would do right now. False when a field (the time or a grid)
+  /// refused its text, which the editor says, or the write failed, which the status bar has
   /// already said; the editor stays open with what was typed.
   Future<bool> commit() => _inFlight ??= (_pendingDelete ? _delete() : _save()).whenComplete(() {
     _inFlight = null;
@@ -214,13 +230,13 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
     // Only what was edited: an untouched field may be showing a lookup's
     // guess, which is not the operator's to answer for and is not written.
     final rejected = [
-      for (final (grid, focus) in [(_grid, _gridFocus), (_ourGrid, _ourGridFocus)])
-        if (_touched(grid) && gridFieldError(grid.text) != null) (grid, focus),
+      for (final (field, focus, error) in _checks)
+        if (_touched(field) && error(field.text) != null) (field, focus),
     ];
     if (rejected.isNotEmpty) {
       setState(() {
-        for (final (grid, _) in rejected) {
-          _rejectedGrids[grid] = grid.text;
+        for (final (field, _) in rejected) {
+          _rejected[field] = field.text;
         }
       });
       rejected.first.$2.requestFocus();
@@ -431,13 +447,13 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
                     style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error, fontWeight: FontWeight.w700),
                   ),
                 ),
-              // Why the save was refused, for whichever grid fields are
-              // outlined in red ([_fieldDecoration]).
-              if (_rejectedGrids.isNotEmpty)
+              // Why the save was refused, for whichever fields are outlined
+              // in red ([_fieldDecoration]).
+              if (_rejected.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.md),
                   child: Text(
-                    gridFieldError(_rejectedGrids.values.first)!,
+                    _rejectionText(),
                     style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -448,7 +464,7 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
                   const SizedBox(width: Space.md),
                   _field(t.loggingControls.date, _date, width: 110),
                   const SizedBox(width: Space.md),
-                  _field(t.loggingControls.timeUtc, _time, width: 90),
+                  _field(t.loggingControls.timeUtc, _time, width: 90, focusNode: _timeFocus),
                   const Spacer(),
                   _saveButton(theme),
                 ],
@@ -524,7 +540,7 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
         focusNode: focusNode,
         enabled: !_pendingDelete,
         readOnly: _saving,
-        decoration: _fieldDecoration(context, label, hint: hint, flagged: _rejectedGrids.containsKey(controller)),
+        decoration: _fieldDecoration(context, label, hint: hint, flagged: _rejected.containsKey(controller)),
       );
 
   /// The operation the QSO belongs to, as the button that opens it — in a

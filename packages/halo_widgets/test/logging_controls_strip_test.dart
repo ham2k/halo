@@ -751,6 +751,75 @@ void main() {
       expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Date')).controller!.text, TimeControlModel.fmtDate(next));
     });
 
+    // The clock keeps the last time that read, so a log over 082 (08:02, or
+    // 08:20?) stamps the contact with a time the operator never typed while
+    // they believe theirs took. Asserted on the QSO count: the bug is that
+    // the contact gets written.
+    group('a time that names nothing', () {
+      final timeField = find.widgetWithText(TextField, 'Time (UTC)');
+      String time(WidgetTester tester) => tester.widget<TextField>(timeField).controller!.text;
+      const reason = 'Not a time: type it like 0802 or 08:02';
+
+      testWidgets('refuses the log, says why, and reopens the control with the text to fix', (tester) async {
+        await tester.pumpWidget(host());
+        await openControl(tester, MdiIcons.clockOutline);
+        await tester.enterText(timeField, '082');
+        await openControl(tester, MdiIcons.clockOutline);
+        expect(timeField, findsNothing, reason: 'closed, as Enter or Escape from inside it would leave it');
+
+        await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(await qsosAfterWaiting(tester), isEmpty, reason: 'the contact must not be written at the old time');
+        expect(find.text(reason), findsOneWidget, reason: 'in the information area');
+        expect(time(tester), '082', reason: 'reopening must not overwrite what the operator has to fix');
+        expect(tester.widget<TextField>(timeField).focusNode?.hasFocus, isTrue);
+
+        await tester.enterText(timeField, '0802');
+        await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        final logged = await waitForQsos(tester, 1);
+        final stamped = DateTime.fromMillisecondsSinceEpoch(logged.single.startAtMillis!, isUtc: true);
+        expect((stamped.hour, stamped.minute), (8, 2));
+      });
+
+      testWidgets('says why when the keyboard leaves it, with only an outline on the field', (tester) async {
+        await tester.pumpWidget(host());
+        await openControl(tester, MdiIcons.clockOutline);
+        final height = tester.getSize(find.byType(LoggingControls)).height;
+        await tester.enterText(timeField, '082');
+        await tester.pump();
+        expect(find.text(reason), findsNothing, reason: 'not while the operator is still typing it');
+
+        // Focus moved without typing: a keystroke in the call field clears
+        // the information area's message, as it does a command's.
+        await tester.showKeyboard(find.widgetWithText(TextField, 'Their call'));
+        await tester.pump();
+        expect(find.text(reason), findsOneWidget);
+        expect(tester.widget<TextField>(timeField).decoration?.error, isNotNull, reason: 'the field is outlined');
+        expect(tester.getSize(find.byType(LoggingControls)).height, height, reason: 'the reason under the field would grow the panel');
+      });
+
+      testWidgets('is written over by a wipe, so the next contact is not refused for it', (tester) async {
+        await tester.pumpWidget(host());
+        await openControl(tester, MdiIcons.clockOutline);
+        await tester.enterText(timeField, '082');
+        await openControl(tester, MdiIcons.clockOutline);
+        await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+        await tester.pump();
+
+        await sendChord(tester, LogicalKeyboardKey.altLeft, LogicalKeyboardKey.keyW);
+        await settleControl(tester);
+        await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'K1ABC');
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect((await waitForQsos(tester, 1)).single.theirCall, 'K1ABC');
+      });
+    });
+
     testWidgets('Return to now clears a manual time', (tester) async {
       await tester.pumpWidget(host());
       await openControl(tester, MdiIcons.clockOutline);
