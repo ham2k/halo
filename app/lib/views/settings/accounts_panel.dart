@@ -65,6 +65,11 @@ class _AccountsPanelState extends State<AccountsPanel> {
   bool _secureStorageUnavailable = false;
   final Map<String, String> _accountIdentities = {};
 
+  /// The accounts whose credentials were read. Storage that fails partway
+  /// leaves the rest unknown, and only an account read can be called not
+  /// configured.
+  final Set<String> _accountsRead = {};
+
   @override
   void initState() {
     super.initState();
@@ -77,6 +82,7 @@ class _AccountsPanelState extends State<AccountsPanel> {
     // re-asks on every open and after every save, so it recovers on its own.
     final accounts = await extensions.whenSettled(extensions.getAccounts) ?? const <Map<String, dynamic>>[];
     final identities = <String, String>{};
+    final read = <String>{};
     var storageUnavailable = false;
     for (final account in accounts) {
       final kvKey = account['kvKey'] as String;
@@ -89,7 +95,8 @@ class _AccountsPanelState extends State<AccountsPanel> {
         storageUnavailable = true;
         break;
       }
-      if (creds.isNotEmpty) {
+      read.add(kvKey);
+      if (ExtensionService.hasCredentials(creds)) {
         identities[kvKey] = ExtensionService.identityFromCredentials(creds) ?? t.settings.accounts.connected;
       }
     }
@@ -99,6 +106,9 @@ class _AccountsPanelState extends State<AccountsPanel> {
         _accounts = accounts;
         _accountIdentities.clear();
         _accountIdentities.addAll(identities);
+        _accountsRead
+          ..clear()
+          ..addAll(read);
       });
     }
   }
@@ -147,6 +157,7 @@ class _AccountsPanelState extends State<AccountsPanel> {
             final label = account['label'] as String;
             final description = account['description'] as String?;
             final identity = _accountIdentities[kvKey];
+            final unconfigured = identity == null && _accountsRead.contains(kvKey);
             return ListTile(
               leading: Icon(extensionCategoryIcon(category)),
               title: Text.rich(
@@ -160,7 +171,28 @@ class _AccountsPanelState extends State<AccountsPanel> {
                   ],
                 ),
               ),
-              subtitle: Text(description ?? (identity == null ? context.t.settings.accounts.notConfigured : '')),
+              // "Not configured" leads, above the description rather than in
+              // its place: every account that explains itself would otherwise
+              // look the same connected or not. Unreachable storage says
+              // nothing about an account it never read, and is said once
+              // above.
+              // Styled as Station Configuration's rows style it, so the
+              // status never reads as the first line of the description.
+              subtitle: unconfigured || (description != null && description.isNotEmpty)
+                  ? Text.rich(
+                      TextSpan(
+                        children: [
+                          if (unconfigured)
+                            TextSpan(
+                              text: context.t.settings.accounts.notConfigured,
+                              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
+                            ),
+                          if (unconfigured && description != null && description.isNotEmpty) const TextSpan(text: '\n'),
+                          if (description != null && description.isNotEmpty) TextSpan(text: description),
+                        ],
+                      ),
+                    )
+                  : null,
               onTap: () => _openAccountDialog(account),
               mouseCursor: SystemMouseCursors.click,
             );

@@ -479,6 +479,11 @@ class ExtensionService
     _host?.invalidateHookContext();
   }
 
+  /// Whether [creds] hold anything: an account saved with every field left
+  /// blank stores each as an empty string, and is no more set up than one
+  /// never saved.
+  static bool hasCredentials(Map<String, String> creds) => creds.values.any((value) => value.isNotEmpty);
+
   /// Picks a human-readable identity out of a credentials map — the same
   /// priority (`username` then `email` then `login`) used everywhere in
   /// Settings that displays which account a set of stored credentials

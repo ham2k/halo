@@ -120,7 +120,7 @@ class ExportsSettingsGroup extends SettingsGroup {
       if (credentials == null) storageUnavailable = true;
       return identities[kvKey] = switch (credentials) {
         null => t.formChrome.storageUnavailable,
-        final c when c.isEmpty => t.settings.accounts.notConfigured,
+        final c when !ExtensionService.hasCredentials(c) => t.settings.accounts.notConfigured,
         final c => ExtensionService.identityFromCredentials(c) ?? t.settings.accounts.connected,
       };
     }
