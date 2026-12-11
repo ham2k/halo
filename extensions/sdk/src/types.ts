@@ -3642,6 +3642,11 @@ export interface ExtensionManifest {
   /// bring a panel to the front, and read layouts and write its own, with
   /// `host.layouts`. Shown to the operator at install. Extension API 23.
   requiresLayoutControl?: boolean
+  /// Declares this extension may lay colors of its own over the operator's
+  /// theme with `host.themes`, and keep a `themeOverride` in a layout it
+  /// applies with `host.layouts`. Shown to the operator at install.
+  /// Extension API 34.
+  requiresThemeControl?: boolean
   /// Declares this extension's listener integrations may hand contacts
   /// another program logged to the app's captured QSOs, with
   /// `host.captures`. Shown to the operator at install. Extension API 32.
@@ -5261,6 +5266,44 @@ export interface LayoutTab {
 export interface LayoutApplyResult extends LayoutControlResult {
   id?: string
   skipped?: string[]
+  /// The document's theme overrides were left out: keeping one with a layout
+  /// needs `requiresThemeControl`. Extension API 34.
+  themeDropped?: boolean
+}
+
+/// Where a layer of `host.themes.override` sits: a whole `view`, one
+/// `layout` of it by its id, or the pane that holds `panel` — every pane
+/// holding one of it by the panel's id, one pane by an instance's. Never
+/// both `layout` and `panel`. Extension API 34.
+export interface ThemeLayerScope {
+  view: ViewLayoutList["view"]
+  layout?: string
+  panel?: string
+}
+
+/// An override: a different `theme` by its id, a forced `mode`, tokens set
+/// under `colors`, and tokens adjusted in bulk under `adjust`, by name or by a
+/// prefix ending in `*` (`"band.*"`, `"*"`). The shape of a layout's
+/// `themeOverride`. Extension API 34.
+export interface ThemeOverride {
+  theme?: string
+  mode?: "light" | "dark"
+  colors?: Record<string, ThemeColor | { light?: ThemeColor; dark?: ThemeColor }>
+  adjust?: Record<string, Omit<ThemeColorChange, "from">>
+}
+
+/// What `host.themes.override` and `clear` answer. Extension API 34.
+export interface ThemeControlResult {
+  accepted: boolean
+  /**
+   * `invalid`: a `key`, `scope` or `patch` that is not one, a `layout` the
+   * view does not keep, or a `patch` that sets nothing or is over 16 KB as
+   * JSON, with `message` saying what is wrong.
+   * `tooMany`: a new layer past the 16 an extension may hold.
+   * `unavailable`: this app does not draw themes.
+   */
+  reason?: "invalid" | "tooMany" | "unavailable"
+  message?: string
 }
 
 export interface PanelRadioResult {

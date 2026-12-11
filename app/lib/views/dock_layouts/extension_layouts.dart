@@ -121,8 +121,18 @@ class DockLayoutControl implements LayoutControl {
   }
 
   @override
-  Future<LayoutWrite> apply(String view, Object? document, {required String mode, String? id, String? name, String? description, required String owner}) async {
-    LayoutWrite refused(String reason, {String? message}) => (reason: reason, message: message, id: null, name: null, skipped: const <String>[]);
+  Future<LayoutWrite> apply(
+    String view,
+    Object? document, {
+    required String mode,
+    String? id,
+    String? name,
+    String? description,
+    required String owner,
+    bool keepTheme = false,
+  }) async {
+    LayoutWrite refused(String reason, {String? message}) =>
+        (reason: reason, message: message, id: null, name: null, skipped: const <String>[], themeDropped: false);
     final importMode = switch (mode) {
       'new' => LayoutImportMode.newLayout,
       'replace' => LayoutImportMode.replace,
@@ -133,12 +143,14 @@ class DockLayoutControl implements LayoutControl {
     final (reason, front) = _writable(view);
     if (reason != null) return refused(reason);
     final host = front!;
-    final LayoutFile file;
+    LayoutFile file;
     try {
       file = LayoutFile.fromDocument(document);
     } on LayoutFileException catch (e) {
       return refused('invalid', message: '$e');
     }
+    var themeDropped = false;
+    if (!keepTheme) (file, themeDropped) = _withoutThemeOverrides(file);
     host.refreshLayouts();
     if (importMode == LayoutImportMode.newLayout) {
       String? made;
@@ -152,15 +164,66 @@ class DockLayoutControl implements LayoutControl {
         draw: false,
         onMade: (madeId) => made = madeId,
       );
-      if (made == null) return (reason: 'empty', message: null, id: null, name: null, skipped: skipped);
-      return (reason: null, message: null, id: made, name: _name(host.viewLayouts[made!] ?? ViewLayout(id: made!, name: layoutName)), skipped: skipped);
+      if (made == null) return (reason: 'empty', message: null, id: null, name: null, skipped: skipped, themeDropped: themeDropped);
+      return (
+        reason: null,
+        message: null,
+        id: made,
+        name: _name(host.viewLayouts[made!] ?? ViewLayout(id: made!, name: layoutName)),
+        skipped: skipped,
+        themeDropped: themeDropped,
+      );
     }
     final layout = id == null ? null : host.viewLayouts[id];
     if (layout == null) return refused('invalid');
     if (layout.madeBy != owner) return refused('notOwn');
     final (reason: refusal, :skipped) = await host.rewriteLayout(layout.id, file, importMode, owner: owner);
-    if (refusal != null) return (reason: refusal, message: null, id: null, name: null, skipped: skipped);
-    return (reason: null, message: null, id: layout.id, name: _name(layout), skipped: skipped);
+    if (refusal != null) return (reason: refusal, message: null, id: null, name: null, skipped: skipped, themeDropped: themeDropped);
+    return (reason: null, message: null, id: layout.id, name: _name(layout), skipped: skipped, themeDropped: themeDropped);
+  }
+
+  /// [file] with no theme override in a view's or a pane's options, and
+  /// whether it had one: what only `requiresThemeControl` may store with a
+  /// layout. Read after [LayoutFile.fromDocument], so the document's caps
+  /// hold and only real options count — a `themeOverride` key anywhere else
+  /// in it is nothing a layout stores. An empty override counts as none,
+  /// as [PaneLayoutOptions.fromJson] reads it. A pane's Theme Mode stays:
+  /// it is no theme, and a layout without themes keeps it.
+  static (LayoutFile, bool) _withoutThemeOverrides(LayoutFile file) {
+    var dropped = false;
+    Map<String, dynamic> strip(Map<String, dynamic> options) {
+      if (options['themeOverride'] case final Map<dynamic, dynamic> override when override.isNotEmpty) {
+        dropped = true;
+        return Map.of(options)..remove('themeOverride');
+      }
+      return options;
+    }
+
+    LayoutFileNode node(LayoutFileNode at) => switch (at) {
+      LayoutFileGroup(:final tabs) => LayoutFileGroup([
+        for (final tab in tabs)
+          LayoutFileTab(
+            panel: tab.panel,
+            instance: tab.instance,
+            container: tab.container == null ? null : node(tab.container!),
+            options: strip(tab.options),
+            settings: tab.settings,
+          ),
+      ]),
+      LayoutFileSplit(:final axis, :final children, :final weights) => LayoutFileSplit(axis, [for (final child in children) node(child)], weights),
+    };
+
+    final stripped = LayoutFile(
+      view: file.view,
+      name: file.name,
+      description: file.description,
+      extensions: file.extensions,
+      arrangements: {
+        for (final MapEntry(key: layoutClass, value: arrangement) in file.arrangements.entries)
+          layoutClass: LayoutFileArrangement(root: node(arrangement.root), viewOptions: strip(arrangement.viewOptions)),
+      },
+    );
+    return (stripped, dropped);
   }
 
   @override

@@ -54,6 +54,10 @@ final class ThemeOverride {
   /// What a problem's text calls it. A key in a file can be any length.
   String get _label => 'override ${_shown(scope)}';
 
+  /// Whether it changes nothing: no theme, no mode and no color, laid over
+  /// any scope, leaves it as it was.
+  bool get setsNothing => theme == null && mode == null && !_setsColors;
+
   /// Whether it changes any color: one that only names a theme or a mode
   /// leaves the tokens as they are.
   bool get _setsColors => _light.isNotEmpty || _dark.isNotEmpty || _adjust.isNotEmpty;

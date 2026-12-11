@@ -28,6 +28,9 @@ import type {
   StatusBarNoticeParams,
   FyiMessageParams,
   HostTheme,
+  ThemeControlResult,
+  ThemeLayerScope,
+  ThemeOverride,
   BandAnnotation,
   VersionInfo,
   PanelRadioState,
@@ -946,6 +949,23 @@ export const host = {
     /// Extension API 34.
     async get(): Promise<HostTheme> {
       return (await hostCallFn()("themeGet", {})) as HostTheme
+    },
+  },
+
+  /// Layers of your own over the operator's theme: a view, one layout of it,
+  /// or the pane that holds a panel. Held while your runtime runs, never
+  /// stored: state them again when called with `open`. Needs
+  /// `requiresThemeControl`. Extension API 34.
+  themes: {
+    /// Lays `patch` under `key` over the operator's colors at `scope`, in
+    /// place of what you laid under `key` before. The operator is told on
+    /// the status bar when the colors change.
+    async override(args: { key: string; scope: ThemeLayerScope; patch: ThemeOverride }): Promise<ThemeControlResult> {
+      return (await hostCallFn()("overrideTheme", { ...args })) as ThemeControlResult
+    },
+    /// Takes away your layer `key`, if you hold one.
+    async clear(key: string): Promise<ThemeControlResult> {
+      return (await hostCallFn()("clearTheme", { key })) as ThemeControlResult
     },
   },
 

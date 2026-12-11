@@ -394,6 +394,12 @@ class ExtensionInfo with ExtensionSearchable {
   /// refused.
   final bool requiresLayoutControl;
 
+  /// Whether this extension may lay theme overrides of its own over the
+  /// operator's (the manifest's `requiresThemeControl`): `host.themes`, and a
+  /// `themeOverride` in a layout document it applies. Off by default; a call
+  /// from an extension without it is refused.
+  final bool requiresThemeControl;
+
   /// Whether this extension may hand contacts another program sent to the
   /// app's list of them, from its listener integrations (the manifest's
   /// `requiresCapture`): `host.captures`. Off by default; a call from an
@@ -513,6 +519,7 @@ class ExtensionInfo with ExtensionSearchable {
     this.requiresSettingsWrite = false,
     this.requiresDraftWrite = false,
     this.requiresLayoutControl = false,
+    this.requiresThemeControl = false,
     this.requiresCapture = false,
     this.requiresAnyDataFileUrl = false,
     required this.core,
@@ -560,6 +567,7 @@ class ExtensionInfo with ExtensionSearchable {
     requiresSettingsWrite: json['requiresSettingsWrite'] as bool? ?? false,
     requiresDraftWrite: json['requiresDraftWrite'] as bool? ?? false,
     requiresLayoutControl: json['requiresLayoutControl'] as bool? ?? false,
+    requiresThemeControl: json['requiresThemeControl'] as bool? ?? false,
     requiresCapture: json['requiresCapture'] as bool? ?? false,
     requiresAnyDataFileUrl: json['requiresAnyDataFileUrl'] as bool? ?? false,
     // A stale index without metadata degrades to "everything core" —

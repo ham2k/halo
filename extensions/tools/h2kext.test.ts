@@ -261,6 +261,12 @@ test("a bundle that controls layouts must declare the api that lets it", () => {
   assert.equal(validateManifest({ ...arranger, api: 23 }).length, 0)
 })
 
+test("a bundle that lays colors over the theme must declare the api that lets it", () => {
+  const tinter = { ...validManifest, requiresThemeControl: true }
+  assert.match(validateManifest({ ...tinter, api: 33 }).join(), /'requiresThemeControl' needs 'api' 34/)
+  assert.equal(validateManifest({ ...tinter, api: 34 }).length, 0)
+})
+
 test("a bundle that hands over captured contacts must declare the api that takes them", () => {
   const listener = { ...validManifest, requiresCapture: true }
   assert.match(validateManifest({ ...listener, api: 31 }).join(), /'requiresCapture' needs 'api' 32/)

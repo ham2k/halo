@@ -408,6 +408,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
     _mountedHosts.add(this);
     dockServices.panels.addListener(_onPanelCatalogChanged);
     dockServices.cat.addListener(_onEquipmentChanged);
+    dockServices.extensions.themeLayers.addListener(_onThemeLayersChanged);
     // Extensions are asked for their panels once per view, not once per build:
     // the runtime restarts when an extension is enabled or disabled, and a
     // view is rebuilt from scratch either way.
@@ -416,6 +417,12 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
     // asked newest first, so a view's back that stops keying is asked before
     // this one, which is asked before the Navigator.
     systemBack.addHandler(_putFullSizeBack);
+  }
+
+  /// An extension's theme layers are part of every place this view draws
+  /// ([_themePlace]), which a build reads.
+  void _onThemeLayersChanged() {
+    if (mounted) setState(() {});
   }
 
   /// Whether a pane of this view's dock is showing full size.
@@ -479,6 +486,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
     _dockFullSize.dispose();
     dockServices.panels.removeListener(_onPanelCatalogChanged);
     dockServices.cat.removeListener(_onEquipmentChanged);
+    dockServices.extensions.themeLayers.removeListener(_onThemeLayersChanged);
     for (final klass in _dockClasses.values) {
       if (klass.recoveredDefaultNoticeListener case final listener?) {
         dockServices.statusBar.removeListener(listener);
@@ -1158,7 +1166,18 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
   /// the view's own choice, the layout's, the pane's.
   ThemePlace _themePlace(_DockClassState klass, {String? paneId}) {
     final view = viewTheme.themeLayer, layout = klass.viewOptions.themeLayer, pane = klass.paneOptions[paneId]?.themeLayer;
-    return view == null && layout == null && pane == null ? ThemePlace.app : ThemePlace(view: view, layout: layout, pane: pane);
+    final layers = dockServices.extensions.themeLayers;
+    final overView = layers.at(dockView);
+    final overLayout = layers.at(dockView, layout: viewLayouts.active);
+    // A layer naming a panel's descriptor reaches each of its instances,
+    // under one naming the instance itself.
+    final descriptor = paneId == null ? null : PanelDefinition.descriptorIdOf(paneId);
+    final overPane = [
+      if (descriptor != null && descriptor != paneId) ...layers.at(dockView, panel: descriptor),
+      if (paneId != null) ...layers.at(dockView, panel: paneId),
+    ];
+    if (view == null && layout == null && pane == null && overView.isEmpty && overLayout.isEmpty && overPane.isEmpty) return ThemePlace.app;
+    return ThemePlace(view: view, layout: layout, pane: pane, overView: overView, overLayout: overLayout, overPane: overPane);
   }
 
   /// Each wrapper closes over `inner`, a FINAL copy, never over the `wrapped`

@@ -59,6 +59,7 @@ import 'protocol_host_calls.dart';
 import '../../tools/scoring_summaries.dart' show operationSummaryFor, orderedScorerKeys;
 import 'radio_host_calls.dart';
 import 'app_control_host_calls.dart';
+import 'extension_theme_layers.dart';
 import 'settings_placement.dart';
 import 'extension_requests.dart';
 import 'spot_command_sources.dart';
@@ -225,6 +226,11 @@ class ExtensionService
   @override
   final draftSuggestions = DraftSuggestionsService();
 
+  /// The theme layers extensions lay over the operator's
+  /// (`host.themes.override`), owned here: nothing else lays them.
+  @override
+  final themeLayers = ExtensionThemeLayers();
+
   /// Whether a namespace something was posted under — the key the kernel
   /// stamped, a sub-extension's own (`pota-all-parks`) — is [bundle]'s, by
   /// the grants' rule ([CapabilityGrant.ownerOf]): itself, or the longest
@@ -275,7 +281,7 @@ class ExtensionService
 
   /// The host calls that change a setting or a layout, behind their
   /// manifest capabilities.
-  final appCalls = AppControlHostCalls();
+  late final appCalls = AppControlHostCalls()..themeLayers = themeLayers;
 
   /// The one dialog surface `showForm` and `showMessage` open on, one
   /// extension at a time — see [ExtensionDialogGate].
@@ -990,6 +996,10 @@ class ExtensionService
         // activates: its extensions put theirs again, and one taken out of
         // the set leaves nothing behind.
         bandAnnotations.forgetExtensions();
+        // Theme layers stay drawn while the next runtime activates, so the
+        // colors do not blink off and back; the ones not stated again by
+        // then go once it has (below).
+        themeLayers.markStale();
         spotMarks.forget();
         // And every source's having pushed spots: one whose extension comes
         // back pushes again, and the next fetch takes the rest's away.
@@ -1023,6 +1033,9 @@ class ExtensionService
         debugPrint('[extensions] runtime restarted');
       }
     } finally {
+      // After activation has settled — or the start failed, and no layer is
+      // coming back.
+      themeLayers.dropStale();
       _restartFuture = null;
     }
   }

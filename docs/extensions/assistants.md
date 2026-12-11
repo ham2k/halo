@@ -72,6 +72,7 @@ Return nothing. Everything an assistant says goes through the host:
 | Offer the calls the one being typed could be | `host.draftSuggestions`, with `requiresDraftWrite` | [The host API](host.md#hostdraftsuggestions) |
 | Change a setting | `host.updateSetting`, with `requiresSettingsWrite` | [The host API](host.md#hostupdatesetting-key-value-) |
 | Switch a layout, bring a panel to the front, lay out panes of its own | `host.layouts`, with `requiresLayoutControl` | [The host API](host.md#hostlayouts) |
+| Change the colors of a view, a layout or a pane | `host.themes`, with `requiresThemeControl` | [The host API](host.md#hostthemes) |
 | Tune or set the radio | `host.setRadio` | [Radio control](radio.md) |
 | Pick an antenna, turn a rotator | `host.setAntenna`, `host.setRotator` | [Radio control](radio.md#antenna-switches-and-rotators) |
 | Show a running summary | a `panel` registered beside it | [Panels](panels.md) |

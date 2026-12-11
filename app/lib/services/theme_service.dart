@@ -28,7 +28,7 @@ typedef ThemeSummary = ({String key, String name, String? ownerName});
 /// Where in the app a theme is drawn: the overrides that reach it, each as a
 /// layout keeps it (themes.md §8), with its Theme Mode option as its `mode`.
 final class ThemePlace {
-  ThemePlace({this.view, this.layout, this.pane});
+  ThemePlace({this.view, this.layout, this.pane, this.overView = const [], this.overLayout = const [], this.overPane = const []});
 
   /// What is in no view, and any place no override reaches.
   static final app = ThemePlace();
@@ -36,9 +36,14 @@ final class ThemePlace {
   /// The view's, for every layout of it; the one layout's; one pane's.
   final Map<String, dynamic>? view, layout, pane;
 
+  /// The layers extensions lay over the operator's view, layout and pane
+  /// (`host.themes.override`), each over the operator's at its scope and
+  /// under the next scope in.
+  final List<Map<String, dynamic>> overView, overLayout, overPane;
+
   // A layout file is YAML, which holds what JSON does not (`.nan`): the key
   // is made in a build, where a throw is a view that does not open.
-  late final String _key = jsonEncode([view, layout, pane], toEncodable: (value) => '$value');
+  late final String _key = jsonEncode([view, overView, layout, overLayout, pane, overPane], toEncodable: (value) => '$value');
 
   @override
   bool operator ==(Object other) => other is ThemePlace && other._key == _key;
@@ -271,8 +276,11 @@ class ThemeService {
     mode: mode,
     chain: [
       if (place.view case final view?) ThemeOverride.read('view', view),
+      for (final layer in place.overView) ThemeOverride.read('extension view', layer),
       if (place.layout case final layout?) ThemeOverride.read('layout', layout),
+      for (final layer in place.overLayout) ThemeOverride.read('extension layout', layer),
       if (place.pane case final pane?) ThemeOverride.read('pane', pane),
+      for (final layer in place.overPane) ThemeOverride.read('extension pane', layer),
     ],
     themeOf: themes.documentOf,
     kept: _keptThemes(themes),

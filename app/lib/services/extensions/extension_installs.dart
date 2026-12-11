@@ -73,6 +73,7 @@ mixin _ExtensionInstalls {
   StatusBarService? get statusBar;
   FyiService? get fyi;
   DraftSuggestionsService get draftSuggestions;
+  ExtensionThemeLayers get themeLayers;
   bool Function(String ns) _ownedBy(String bundle);
   void _dropHeldFor(Iterable<String> keys);
   CatalogService? get catalog;
@@ -386,6 +387,7 @@ mixin _ExtensionInstalls {
     statusBar?.clearNamespace(key, owns: _ownedBy(key));
     fyi?.clearExtension(key, owns: _ownedBy(key));
     draftSuggestions.clearExtension(key, owns: _ownedBy(key));
+    themeLayers.clearExtension(key, owns: _ownedBy(key));
   }
 
   /// Removes [key]'s keychain items, and those of the retired built-in it
@@ -835,6 +837,7 @@ mixin _ExtensionInstalls {
     statusBar?.clearNamespace(key, owns: _ownedBy(key));
     fyi?.clearExtension(key, owns: _ownedBy(key));
     draftSuggestions.clearExtension(key, owns: _ownedBy(key));
+    themeLayers.clearExtension(key, owns: _ownedBy(key));
     await host.reloadBundle(
       ExtensionBundle(key: key, source: source, api: info.runtimeApi),
       domains: info.domains,

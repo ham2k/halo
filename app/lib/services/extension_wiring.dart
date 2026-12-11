@@ -58,7 +58,8 @@ void wireExtensions(HaLoServices services) {
   extensions.appCalls
     ..settings = ((key, value, callerKey) => writeSettingForExtension(services, key: key, value: value, callerKey: callerKey))
     ..layouts = DockLayoutControl(services)
-    ..statusBar = services.statusBar;
+    ..statusBar = services.statusBar
+    ..themesDrawn = (() => services.themes.enabled);
   extensions.onGetSpots = ExtensionSpotsReader(services).read;
   extensions.onGetTheme = () => HaloTokens.fromTheme(services.themes.themeFor(services.themes.brightness));
   extensions.onSuggestQso = (qso, operationUuid) {

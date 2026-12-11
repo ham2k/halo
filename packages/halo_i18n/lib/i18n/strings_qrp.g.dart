@@ -225,6 +225,7 @@ class _Translations$extensionsPanel$qrp extends Translations$extensionsPanel$en 
 	@override String get canSetUserAgent => 'identify itself to servers under its own name';
 	@override String get canChangeSettings => 'your settings, to change any of them, through its commands or on its own; through its commands, developer mode and experiments too';
 	@override String get canControlLayouts => 'your layouts, to switch between them, bring a panel to the front, and add layouts of its own';
+	@override String get canControlTheme => 'the app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs';
 	@override String get canDownloadAnyUrl => 'data files from any web address, such as one you give it';
 	@override String get canChangeDraft => 'the contact you are logging, to change any of its fields, the call included, as you type';
 	@override String get canCapture => 'your captured qsos, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do';
@@ -1317,8 +1318,11 @@ class _Translations$extensionService$qrp extends Translations$extensionService$e
 	@override String addedLayout({required Object name, required Object layout}) => '${name} added the ${layout} layout';
 	@override String changedLayout({required Object name, required Object layout}) => '${name} changed the ${layout} layout';
 	@override String removedLayout({required Object name, required Object layout}) => '${name} removed the ${layout} layout';
+	@override String changedTheme({required Object name}) => '${name} changed the colors';
+	@override String restoredTheme({required Object name}) => '${name} put your colors back';
 	@override String settingChangeFailed({required Object name}) => '${name} could not change a setting';
 	@override String layoutChangeFailed({required Object name}) => '${name} could not change the layouts';
+	@override String themeChangeFailed({required Object name}) => '${name} could not change the colors';
 	@override String commandDescribeBy({required Object describe, required Object extension}) => '${describe} · ${extension}';
 	@override String get reportUnavailable => 'reports can\'t be sent right now';
 	@override String get stashUnavailable => 'ham2k’s file stash can’t be reached right now';
@@ -6130,6 +6134,7 @@ extension on TranslationsQrp {
 			'extensionsPanel.canSetUserAgent' => 'identify itself to servers under its own name',
 			'extensionsPanel.canChangeSettings' => 'your settings, to change any of them, through its commands or on its own; through its commands, developer mode and experiments too',
 			'extensionsPanel.canControlLayouts' => 'your layouts, to switch between them, bring a panel to the front, and add layouts of its own',
+			'extensionsPanel.canControlTheme' => 'the app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs',
 			'extensionsPanel.canDownloadAnyUrl' => 'data files from any web address, such as one you give it',
 			'extensionsPanel.canChangeDraft' => 'the contact you are logging, to change any of its fields, the call included, as you type',
 			'extensionsPanel.canCapture' => 'your captured qsos, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do',
@@ -6546,9 +6551,9 @@ extension on TranslationsQrp {
 			'operation.layout.panelSettingsAction' => 'panel settings',
 			'operation.layout.panelImportFile' => 'import from file…',
 			'operation.layout.panelExportFile' => 'export to file…',
-			'operation.layout.panelFileSaved' => ({required Object location}) => 'saved to ${location}',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.panelFileSaved' => ({required Object location}) => 'saved to ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'couldn\'t save the file: ${error}',
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => 'couldn\'t read that file: ${error}',
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} could not take that file',
@@ -7060,9 +7065,9 @@ extension on TranslationsQrp {
 			'map.postcard.saveToPhotos' => 'save to photos',
 			'map.postcard.saveToGallery' => 'save to gallery',
 			'map.postcard.saveToFiles' => 'save to files…',
-			'map.postcard.savedToPhotos' => 'saved to photos',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.savedToPhotos' => 'saved to photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'saved ${count} images to photos',
 			'map.postcard.savedToGallery' => 'saved to the gallery',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'saved ${count} images to the gallery',
@@ -7574,9 +7579,9 @@ extension on TranslationsQrp {
 			'settings.cluster.statusIdle' => 'not connected. connects when an extension needs it. tap to test.',
 			'settings.cluster.statusConnecting' => ({required Object node}) => 'connecting to ${node}…',
 			'settings.cluster.statusConnected' => ({required Object node, required Object call}) => 'connected to ${node} as ${call}.',
-			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'could not connect to ${node}: ${reason}',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'could not connect to ${node}: ${reason}',
 			'settings.cluster.statusUnsupported' => 'not available in the web version.',
 			'settings.cluster.statusOff' => 'off. turn on connect to cluster to use it.',
 			'settings.cluster.errors.noCall' => 'no operator callsign to log in with',
@@ -8088,9 +8093,9 @@ extension on TranslationsQrp {
 			'settings.station.discoveryUnavailable' => ({required Object error}) => 'can\'t listen for radios: ${error}',
 			'settings.station.edit' => 'edit equipment',
 			'settings.station.name' => 'name',
-			'settings.station.nameDescription' => 'what you call it — "left radio". optional.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.nameDescription' => 'what you call it — "left radio". optional.',
 			'settings.station.transport' => 'connection',
 			'settings.station.transportOther' => 'other…',
 			'settings.station.speExpertNotes' => '- **close spe\'s term program first.** the amplifier\'s port takes one program at a time, and its usb and rs-232 ports cannot be used at once.\n- **power on holds the amplifier on.** it raises the port\'s dtr line and keeps it up, as spe\'s own program does, and this amplifier remembers it, so every connect raises it again. while it is up, the amplifier\'s own power switch cannot turn it off. power off lowers it and switches the amplifier off. quitting the app or unplugging the cable may switch it off too.\n- **the amplifier picks its own band** from the radio\'s cat or band data, as it does without the app. band down and band up only step it by hand.',
@@ -8602,9 +8607,9 @@ extension on TranslationsQrp {
 			'settings.station.keyType' => 'key type',
 			'settings.station.keyTypeRequired' => 'choose a key type',
 			'settings.station.keyTypes.straight' => 'straight key',
-			'settings.station.keyTypes.sideswiper' => 'sideswiper',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.keyTypes.sideswiper' => 'sideswiper',
 			'settings.station.keyTypes.bug' => 'bug (mechanical semi-automatic)',
 			'settings.station.keyTypes.fullyAutomatic' => 'fully-automatic keyer',
 			'settings.station.keyTypes.singlePaddle' => 'single paddle',
@@ -9116,9 +9121,9 @@ extension on TranslationsQrp {
 			'commands.voiceMessageError' => ({required Object n, required Object error}) => 'phone message m${n}: ${error}',
 			'commands.voiceMessageNotRendered' => 'the extensions are not ready',
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'nothing sent: radio ${radio} can\'t key that',
-			'commands.opStyleUnknown' => ({required Object opStyle}) => 'not an operating style: ${opStyle}',
 			_ => null,
 		} ?? switch (path) {
+			'commands.opStyleUnknown' => ({required Object opStyle}) => 'not an operating style: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'run/s&p tracking is off — turn it on in settings › logging',
 			'commands.opStyleNeedsOperation' => 'open an operation to set run or s&p',
 			'commands.so2rNoRadioB' => 'nothing sent: pick a radio b in station configuration to key from this set',
@@ -9402,8 +9407,11 @@ extension on TranslationsQrp {
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} added the ${layout} layout',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} changed the ${layout} layout',
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
+			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
+			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} could not change the layouts',
+			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} could not change the colors',
 			'extensionService.commandDescribeBy' => ({required Object describe, required Object extension}) => '${describe} · ${extension}',
 			'extensionService.reportUnavailable' => 'reports can\'t be sent right now',
 			'extensionService.stashUnavailable' => 'ham2k’s file stash can’t be reached right now',
@@ -9627,12 +9635,12 @@ extension on TranslationsQrp {
 			'templateEditor.docs' => 'templating docs',
 			'templateEditor.preview' => 'sample preview',
 			'templateEditor.reference' => 'template reference',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.attributes' => 'available attributes',
 			'templateEditor.filters' => 'filters',
 			'templateEditor.flowControl' => 'flow control',
 			'templateEditor.unavailable' => 'preview is unavailable until extensions are ready.',
-			_ => null,
-		} ?? switch (path) {
 			'templateEditor.empty' => '(empty output)',
 			'fileOpen.dropHint' => 'drop your file here',
 			'fileOpen.chooseTitle' => ({required Object filename}) => 'open ${filename}',

@@ -366,6 +366,7 @@ class InspectedBundle {
   bool get requiresSettingsWrite => manifest['requiresSettingsWrite'] == true;
   bool get requiresDraftWrite => manifest['requiresDraftWrite'] == true;
   bool get requiresLayoutControl => manifest['requiresLayoutControl'] == true;
+  bool get requiresThemeControl => manifest['requiresThemeControl'] == true;
   bool get requiresCapture => manifest['requiresCapture'] == true;
   bool get requiresAnyDataFileUrl => manifest['requiresAnyDataFileUrl'] == true;
 
@@ -390,6 +391,7 @@ class InspectedBundle {
       requiresSettingsWrite ||
       requiresDraftWrite ||
       requiresLayoutControl ||
+      requiresThemeControl ||
       requiresCapture ||
       requiresAnyDataFileUrl;
 
@@ -401,6 +403,7 @@ class InspectedBundle {
           (!installed.requiresSettingsWrite || (_api >= AppControlHostCalls.unaskedSettingsApi && installed._api < AppControlHostCalls.unaskedSettingsApi))) ||
       (requiresDraftWrite && !installed.requiresDraftWrite) ||
       (requiresLayoutControl && !installed.requiresLayoutControl) ||
+      (requiresThemeControl && !installed.requiresThemeControl) ||
       (requiresCapture && !installed.requiresCapture) ||
       (requiresAnyDataFileUrl && !installed.requiresAnyDataFileUrl) ||
       !installed.domains.toSet().containsAll(domains) ||

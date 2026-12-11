@@ -61,7 +61,7 @@ class _Group extends SettingsGroup {
 class _Layouts implements LayoutControl {
   ({String? reason, String? name}) switched = (reason: null, name: 'Contest');
   String? focused;
-  LayoutWrite applied = (reason: null, message: null, id: '3', name: 'Sprint', skipped: const <String>[]);
+  LayoutWrite applied = (reason: null, message: null, id: '3', name: 'Sprint', skipped: const <String>[], themeDropped: false);
   Object? failure;
   final owners = <String?>[];
 
@@ -83,7 +83,16 @@ class _Layouts implements LayoutControl {
   Future<({String? reason, Map<String, dynamic>? document})> read(String view, String? id) async => (reason: null, document: {'ham2k-layout': 1});
 
   @override
-  Future<LayoutWrite> apply(String view, Object? document, {required String mode, String? id, String? name, String? description, required String owner}) async {
+  Future<LayoutWrite> apply(
+    String view,
+    Object? document, {
+    required String mode,
+    String? id,
+    String? name,
+    String? description,
+    required String owner,
+    bool keepTheme = false,
+  }) async {
     owners.add(owner);
     if (failure case final failure?) throw failure;
     return applied;
@@ -281,7 +290,7 @@ void main() {
       expect(said('granted'), 'Coach granted removed the Sprint layout');
 
       statusBar.clear('extension:granted:changed');
-      layouts.applied = (reason: 'notOwn', message: null, id: null, name: null, skipped: const <String>[]);
+      layouts.applied = (reason: 'notOwn', message: null, id: null, name: null, skipped: const <String>[], themeDropped: false);
       expect(await call('applyLayout', {'document': {}, 'as': 'replace', 'id': '1'}), {'accepted': false, 'reason': 'notOwn'});
       expect(said('granted'), isNull);
       expect(await call('getLayout', {}), {

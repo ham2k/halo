@@ -415,6 +415,9 @@ class Translations$extensionsPanel$en {
 	/// en: 'Your layouts, to switch between them, bring a panel to the front, and add layouts of its own'
 	String get canControlLayouts => 'Your layouts, to switch between them, bring a panel to the front, and add layouts of its own';
 
+	/// en: 'The app's colors, to change them over yours in a view, a layout or a panel, for as long as it runs'
+	String get canControlTheme => 'The app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs';
+
 	/// en: 'Data files from any web address, such as one you give it'
 	String get canDownloadAnyUrl => 'Data files from any web address, such as one you give it';
 
@@ -3000,11 +3003,20 @@ class Translations$extensionService$en {
 	/// en: '${name} removed the ${layout} layout'
 	String removedLayout({required Object name, required Object layout}) => '${name} removed the ${layout} layout';
 
+	/// en: '${name} changed the colors'
+	String changedTheme({required Object name}) => '${name} changed the colors';
+
+	/// en: '${name} put your colors back'
+	String restoredTheme({required Object name}) => '${name} put your colors back';
+
 	/// en: '${name} could not change a setting'
 	String settingChangeFailed({required Object name}) => '${name} could not change a setting';
 
 	/// en: '${name} could not change the layouts'
 	String layoutChangeFailed({required Object name}) => '${name} could not change the layouts';
+
+	/// en: '${name} could not change the colors'
+	String themeChangeFailed({required Object name}) => '${name} could not change the colors';
 
 	/// en: '${describe} · ${extension}'
 	String commandDescribeBy({required Object describe, required Object extension}) => '${describe} · ${extension}';
@@ -13512,6 +13524,7 @@ extension on Translations {
 			'extensionsPanel.canSetUserAgent' => 'Identify itself to servers under its own name',
 			'extensionsPanel.canChangeSettings' => 'Your settings, to change any of them, through its commands or on its own; through its commands, developer mode and experiments too',
 			'extensionsPanel.canControlLayouts' => 'Your layouts, to switch between them, bring a panel to the front, and add layouts of its own',
+			'extensionsPanel.canControlTheme' => 'The app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs',
 			'extensionsPanel.canDownloadAnyUrl' => 'Data files from any web address, such as one you give it',
 			'extensionsPanel.canChangeDraft' => 'The contact you are logging, to change any of its fields, the call included, as you type',
 			'extensionsPanel.canCapture' => 'Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do',
@@ -13928,9 +13941,9 @@ extension on Translations {
 			'operation.layout.panelSettingsAction' => 'Panel Settings',
 			'operation.layout.panelImportFile' => 'Import from File…',
 			'operation.layout.panelExportFile' => 'Export to File…',
-			'operation.layout.panelFileSaved' => ({required Object location}) => 'Saved to ${location}',
 			_ => null,
 		} ?? switch (path) {
+			'operation.layout.panelFileSaved' => ({required Object location}) => 'Saved to ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'Couldn\'t save the file: ${error}',
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => 'Couldn\'t read that file: ${error}',
 			'operation.layout.panelImportFailed' => ({required Object panel}) => '${panel} could not take that file',
@@ -14442,9 +14455,9 @@ extension on Translations {
 			'map.postcard.saveToPhotos' => 'Save to Photos',
 			'map.postcard.saveToGallery' => 'Save to Gallery',
 			'map.postcard.saveToFiles' => 'Save to Files…',
-			'map.postcard.savedToPhotos' => 'Saved to Photos',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.savedToPhotos' => 'Saved to Photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'Saved ${count} images to Photos',
 			'map.postcard.savedToGallery' => 'Saved to the gallery',
 			'map.postcard.savedManyToGallery' => ({required Object count}) => 'Saved ${count} images to the gallery',
@@ -14956,9 +14969,9 @@ extension on Translations {
 			'settings.cluster.statusIdle' => 'Not connected. Connects when an extension needs it. Tap to test.',
 			'settings.cluster.statusConnecting' => ({required Object node}) => 'Connecting to ${node}…',
 			'settings.cluster.statusConnected' => ({required Object node, required Object call}) => 'Connected to ${node} as ${call}.',
-			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'Could not connect to ${node}: ${reason}',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'Could not connect to ${node}: ${reason}',
 			'settings.cluster.statusUnsupported' => 'Not available in the web version.',
 			'settings.cluster.statusOff' => 'Off. Turn on Connect to cluster to use it.',
 			'settings.cluster.errors.noCall' => 'no operator callsign to log in with',
@@ -15470,9 +15483,9 @@ extension on Translations {
 			'settings.station.discoveryUnavailable' => ({required Object error}) => 'Can\'t listen for radios: ${error}',
 			'settings.station.edit' => 'Edit equipment',
 			'settings.station.name' => 'Name',
-			'settings.station.nameDescription' => 'What you call it — "Left Radio". Optional.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.nameDescription' => 'What you call it — "Left Radio". Optional.',
 			'settings.station.transport' => 'Connection',
 			'settings.station.transportOther' => 'Other…',
 			'settings.station.speExpertNotes' => '- **Close SPE\'s Term program first.** The amplifier\'s port takes one program at a time, and its USB and RS-232 ports cannot be used at once.\n- **Power On holds the amplifier on.** It raises the port\'s DTR line and keeps it up, as SPE\'s own program does, and this amplifier remembers it, so every connect raises it again. While it is up, the amplifier\'s own power switch cannot turn it off. Power Off lowers it and switches the amplifier off. Quitting the app or unplugging the cable may switch it off too.\n- **The amplifier picks its own band** from the radio\'s CAT or band data, as it does without the app. Band Down and Band Up only step it by hand.',
@@ -15984,9 +15997,9 @@ extension on Translations {
 			'settings.station.keyType' => 'Key type',
 			'settings.station.keyTypeRequired' => 'Choose a key type',
 			'settings.station.keyTypes.straight' => 'Straight Key',
-			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (mechanical semi-automatic)',
 			'settings.station.keyTypes.fullyAutomatic' => 'Fully-automatic keyer',
 			'settings.station.keyTypes.singlePaddle' => 'Single Paddle',
@@ -16498,9 +16511,9 @@ extension on Translations {
 			'commands.voiceMessageError' => ({required Object n, required Object error}) => 'Phone message M${n}: ${error}',
 			'commands.voiceMessageNotRendered' => 'the extensions are not ready',
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nothing sent: Radio ${radio} can\'t key that',
-			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Not an operating style: ${opStyle}',
 			_ => null,
 		} ?? switch (path) {
+			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Not an operating style: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P tracking is off — turn it on in Settings › Logging',
 			'commands.opStyleNeedsOperation' => 'Open an operation to set Run or S&P',
 			'commands.so2rNoRadioB' => 'Nothing sent: pick a Radio B in Station Configuration to key from this set',
@@ -16784,8 +16797,11 @@ extension on Translations {
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} added the ${layout} layout',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} changed the ${layout} layout',
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
+			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
+			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} could not change the layouts',
+			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} could not change the colors',
 			'extensionService.commandDescribeBy' => ({required Object describe, required Object extension}) => '${describe} · ${extension}',
 			'extensionService.reportUnavailable' => 'Reports can\'t be sent right now',
 			'extensionService.stashUnavailable' => 'Ham2K’s File Stash can’t be reached right now',
@@ -17009,12 +17025,12 @@ extension on Translations {
 			'templateEditor.docs' => 'Templating Docs',
 			'templateEditor.preview' => 'Sample preview',
 			'templateEditor.reference' => 'Template reference',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.attributes' => 'Available Attributes',
 			'templateEditor.filters' => 'Filters',
 			'templateEditor.flowControl' => 'Flow Control',
 			'templateEditor.unavailable' => 'Preview is unavailable until extensions are ready.',
-			_ => null,
-		} ?? switch (path) {
 			'templateEditor.empty' => '(empty output)',
 			'fileOpen.dropHint' => 'Drop your file here',
 			'fileOpen.chooseTitle' => ({required Object filename}) => 'Open ${filename}',

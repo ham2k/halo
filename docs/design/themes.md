@@ -930,8 +930,9 @@ header, and a pane's wraps the pane.
 
 ## 10. Extensions
 
-New surface, in the open API level. The first is built
-([../extensions/themes.md](../extensions/themes.md)); the rest is design.
+New surface, in the open API level. All but the last is built
+([../extensions/themes.md](../extensions/themes.md),
+[../extensions/host.md](../extensions/host.md)); the last is design.
 
 - A **`themes`** hook category: `getThemes()` returns theme documents, asked
   each time the extensions activate and kept in a device pref
@@ -982,10 +983,29 @@ New surface, in the open API level. The first is built
 - **`host.theme.get()`** serves hooks that are not panels: the app's own
   theme in the mode it is in, with no scope and no event for a change.
 - **`host.themes.override({ key, scope, patch })`** and
-  **`host.themes.clear(key)`**, behind a `requiresThemeControl` grant. An
-  assistant's layers sit on the operator's at the same scope, are named on the
-  status bar and are not stored: an assistant states them again when called
-  with `open`.
+  **`host.themes.clear(key)`**, behind a `requiresThemeControl` grant, for
+  any hook of the extension. A scope is a view, one layout of it, or the
+  pane holding a panel (`ThemeLayerScope`); there is none for one operation
+  and none for the whole app. A panel named by its descriptor reaches every
+  pane holding an instance of it, under a layer naming that instance. A
+  layer sits over the operator's override at its scope, in `ThemePlace`'s
+  chain, and is held in memory only (`ExtensionThemeLayers`), sixteen to an
+  extension, each patch at most 16 KB as JSON. Across a runtime restart
+  every layer stays drawn, marked stale, until the new runtime has
+  activated; one stated again by then is kept as it was, and the rest go,
+  so the colors do not blink and a removed extension leaves none. An
+  assistant states its own again when called with `open`. The status bar
+  says, naming the extension, when a layer changes the colors and when one
+  is taken away, as for a setting or a layout an extension changes, and a
+  change that fails on the way is a notice; a layer stated again as it
+  holds says nothing, and so a patch that sets nothing, or names a layout
+  the view does not keep, is refused `invalid` rather than announced.
+  Where the app draws no themes a layer is refused `unavailable`, and one
+  taken away says nothing. A layout document an extension applies keeps a
+  view's or a pane's `themeOverride` only under the same grant, read after
+  the document is; otherwise it is left out and the answer says
+  `themeDropped`, since what a layout stores outlives the runtime and is
+  the operator's to see.
 - A scorer's verdict carries how many multipliers a candidate is worth (§3).
 
 ## 11. Getting there

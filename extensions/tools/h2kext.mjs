@@ -146,6 +146,11 @@ export const IMPORT_API_VERSION = 31
 /// the same reason.
 export const THEMES_API_VERSION = 34
 
+/// The first API with `host.themes` and its `requiresThemeControl` grant,
+/// refused under an older one: the app would install it and refuse every
+/// layer it lays.
+export const THEME_CONTROL_API_VERSION = 34
+
 /// The first API with `host.captures` and its `requiresCapture` grant,
 /// refused under an older one: the app would install it and refuse every
 /// contact it hands over.
@@ -641,6 +646,11 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
       `'requiresLayoutControl' needs 'api' ${LAYOUT_CONTROL_API_VERSION} or later — an app older than that would install this and refuse every change it makes to a layout`,
     )
   }
+  if (manifest.requiresThemeControl === true && Number.isInteger(manifest.api) && manifest.api < THEME_CONTROL_API_VERSION) {
+    say(
+      `'requiresThemeControl' needs 'api' ${THEME_CONTROL_API_VERSION} or later — an app older than that would install this and refuse every color it lays over the theme`,
+    )
+  }
   if (manifest.requiresCapture === true && Number.isInteger(manifest.api) && manifest.api < CAPTURE_API_VERSION) {
     say(`'requiresCapture' needs 'api' ${CAPTURE_API_VERSION} or later — an app older than that would install this and refuse every contact it hands over`)
   }
@@ -865,6 +875,7 @@ export function indexEntryFor(key, m) {
     ...(m.requiresSettingsWrite ? { requiresSettingsWrite: true } : {}),
     ...(m.requiresDraftWrite ? { requiresDraftWrite: true } : {}),
     ...(m.requiresLayoutControl ? { requiresLayoutControl: true } : {}),
+    ...(m.requiresThemeControl ? { requiresThemeControl: true } : {}),
     ...(m.requiresCapture ? { requiresCapture: true } : {}),
     ...(m.requiresAnyDataFileUrl ? { requiresAnyDataFileUrl: true } : {}),
     ...(m.experiments?.length ? { experiments: m.experiments } : {}),

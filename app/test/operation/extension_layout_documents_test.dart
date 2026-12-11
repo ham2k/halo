@@ -6,6 +6,8 @@
 // writes only the ones it made, straight to storage — never into an edit the
 // operator has open, and never over a layout that has become theirs.
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
@@ -115,6 +117,87 @@ void main() {
     await tester.pumpAndSettle();
     final clock = host.dockSpec!.collectModules().firstWhere((id) => id.startsWith(clockPanelId));
     expect(await zoneOf(services, clock), 'Asia/Tokyo', reason: 'an instance\'s settings are written before it is drawn');
+    await unmount(tester);
+  });
+
+  // What a layout stores outlives the runtime, unlike host.themes' layers:
+  // only the grant that lays colors may store them.
+  testWidgets('a theme override in a document is kept only for an extension that may lay colors', (tester) async {
+    final services = await servicesWith();
+    await pumpOperation(tester, services);
+    final control = DockLayoutControl(services);
+    final tinted = jsonDecode(jsonEncode(_withClock('Asia/Tokyo'))) as Map<String, dynamic>;
+    final wide = tinted['wide'] as Map<String, dynamic>;
+    wide['options'] = {
+      'themeOverride': {'mode': 'dark'},
+    };
+    final logging = (((wide['root'] as Map)['children'] as List).first as Map)['tabs'] as List;
+    logging[0] = {
+      'panel': 'logging',
+      'options': {
+        'title': 'Log',
+        'themeOverride': {
+          'colors': {'surface': '#102030'},
+        },
+      },
+    };
+
+    final dropped = await control.apply('operation', tinted, mode: 'new', owner: 'coach');
+    await tester.pumpAndSettle();
+    expect(dropped.themeDropped, isTrue);
+    final plain = (await control.read('operation', dropped.id)).document.toString();
+    expect(plain, isNot(contains('themeOverride')));
+    expect(plain, contains('Log'), reason: 'the rest of a pane\'s options is kept');
+
+    final kept = await control.apply('operation', tinted, mode: 'new', owner: 'coach', keepTheme: true);
+    await tester.pumpAndSettle();
+    expect(kept.themeDropped, isFalse);
+    final themed = (await control.read('operation', kept.id)).document.toString();
+    expect(themed, contains('#102030'));
+    expect(themed, contains('dark'));
+    await unmount(tester);
+  });
+
+  testWidgets('only a real, non-empty override in a view\'s or a pane\'s options counts as a theme dropped', (tester) async {
+    final services = await servicesWith();
+    await pumpOperation(tester, services);
+    final control = DockLayoutControl(services);
+    final document = jsonDecode(jsonEncode(_withClock('Asia/Tokyo'))) as Map<String, dynamic>;
+    final wide = document['wide'] as Map<String, dynamic>;
+    // A panel's own form values are the panel's: a key named like a theme
+    // field there is no theme, and stripping it would lose the panel's data.
+    final logging = (((wide['root'] as Map)['children'] as List).first as Map)['tabs'] as List;
+    logging[0] = {
+      'panel': 'logging',
+      'options': {'themeOverride': <String, dynamic>{}},
+      'settings': {
+        'options': {
+          'themeOverride': {'mode': 'dark'},
+        },
+      },
+    };
+
+    final made = await control.apply('operation', document, mode: 'new', owner: 'coach');
+    await tester.pumpAndSettle();
+    expect(made.reason, isNull);
+    expect(made.themeDropped, isFalse, reason: 'an empty override stores nothing, so nothing was dropped');
+    await unmount(tester);
+  });
+
+  testWidgets('a document too deep to read is refused, not walked for a theme first', (tester) async {
+    final services = await servicesWith();
+    await pumpOperation(tester, services);
+    final control = DockLayoutControl(services);
+    Object? deep = const <Object?>[];
+    for (var i = 0; i < 200000; i++) {
+      deep = [deep];
+    }
+    final document = jsonDecode(jsonEncode(_withClock('Asia/Tokyo'))) as Map<String, dynamic>;
+    document['description'] = deep;
+
+    final refused = await control.apply('operation', document, mode: 'new', owner: 'coach');
+    expect(refused.reason, 'invalid');
+    expect(refused.message, contains('nested too deeply'));
     await unmount(tester);
   });
 

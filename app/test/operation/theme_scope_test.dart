@@ -16,6 +16,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:halo_widgets/src/dock_tab.dart' show DockTab;
 import 'package:ham2k_logger/config/experiments.dart';
 import 'package:ham2k_logger/main.dart';
+import 'package:ham2k_logger/services/extensions/extension_theme_layers.dart';
 import 'package:ham2k_logger/services/sets/theme_set_category.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/views/dock_host.dart';
@@ -172,6 +173,47 @@ void main() {
     host.switchLayout(ViewLayouts.defaultId);
     await tester.pumpAndSettle();
     expect(surfaceAt(tester, header), _view, reason: 'the other layout\'s override stayed with it');
+    await unmount(tester);
+  });
+
+  // An extension's layer is read where the view builds its places: without
+  // the view listening, a layer laid while it is open would draw only at the
+  // next rebuild something else caused.
+  testWidgets('an extension\'s layers draw at once, over the operator\'s, at the view, its layout or a pane', (tester) async {
+    final services = await servicesWith(paneOptions: _surface('#333333'));
+    final host = await pumpWide(tester, services);
+    final layers = services.extensions.themeLayers;
+    ExtensionThemeLayer layer(ThemeLayerScope scope, String hex) => ExtensionThemeLayer('coach', scope, {
+      'colors': {'surface': hex},
+    });
+
+    layers.put('logs', layer((view: 'logs', layout: null, panel: null), '#444444'));
+    await tester.pump();
+    expect(surfaceAt(tester, header), isNot(0xFF444444), reason: 'another view\'s layer is not this one\'s');
+
+    layers.put('view', layer((view: 'operation', layout: null, panel: null), '#444444'));
+    await tester.pump();
+    expect(surfaceAt(tester, header), 0xFF444444);
+    expect(surfaceAt(tester, pane), _pane, reason: 'the pane\'s own override is a scope further in');
+
+    layers.put('layout', layer((view: 'operation', layout: host.viewLayouts.active, panel: null), '#555555'));
+    await tester.pump();
+    expect(surfaceAt(tester, header), 0xFF555555);
+
+    // An extension names a panel by its descriptor; the pane holds an
+    // instance of it, and matching ids exactly would never reach it.
+    layers.put('panel', layer((view: 'operation', layout: null, panel: clockPanelId), '#777777'));
+    await tester.pump();
+    expect(surfaceAt(tester, pane), 0xFF777777);
+
+    layers.put('pane', layer((view: 'operation', layout: null, panel: _clock), '#666666'));
+    await tester.pump();
+    expect(surfaceAt(tester, pane), 0xFF666666, reason: 'a layer naming the instance is further in than one naming its panel');
+
+    layers.clearExtension('coach');
+    await tester.pump();
+    expect(surfaceAt(tester, header), services.themes.themeFor(Brightness.light).colorScheme.surface.toARGB32());
+    expect(surfaceAt(tester, pane), _pane);
     await unmount(tester);
   });
 

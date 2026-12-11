@@ -500,6 +500,40 @@ void main() {
       expect(inner.colorScheme.primary.toARGB32(), 0xFFAA0000, reason: 'what an inner override leaves alone is the outer one\'s');
     });
 
+    // An extension's layer is over the operator's at its own scope and under
+    // the next scope in: a view dimmed by an assistant still shows the pane
+    // the operator colored, and the operator's view override does not hide
+    // the assistant's.
+    test('lays an extension\'s layers over the operator\'s at their scope, under the next scope in', () async {
+      await start();
+      final operatorView = colors({'surface': '#111111', 'primary': '#AA0000'});
+      final extensionView = colors({'surface': '#444444'});
+      expect(surfaceOf(themes.themeAt(ThemePlace(view: operatorView, overView: [extensionView]), Brightness.light)), 0xFF444444);
+      final paned = themes.themeAt(ThemePlace(view: operatorView, overView: [extensionView], pane: colors({'surface': '#333333'})), Brightness.light);
+      expect(surfaceOf(paned), 0xFF333333, reason: 'the pane is a scope further in');
+      expect(paned.colorScheme.primary.toARGB32(), 0xFFAA0000);
+      expect(
+        surfaceOf(
+          themes.themeAt(
+            ThemePlace(
+              overView: [
+                extensionView,
+                colors({'surface': '#555555'}),
+              ],
+            ),
+            Brightness.light,
+          ),
+        ),
+        0xFF555555,
+        reason: 'two layers at one scope, in the order stated',
+      );
+      expect(
+        surfaceOf(themes.themeAt(ThemePlace(pane: colors({'surface': '#333333'}), overPane: [extensionView]), Brightness.light)),
+        0xFF444444,
+        reason: 'a pane\'s layer is over the pane\'s own override',
+      );
+    });
+
     // "Light" and "Dark" in a layout's options are a mode with no theme, and a
     // theme picked there has no mode: each must leave the other as the scope
     // outside it has it.

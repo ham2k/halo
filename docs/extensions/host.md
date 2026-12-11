@@ -574,13 +574,69 @@ it out.
 `get`, `apply` and `remove` need a view of that kind open, and refuse
 `closed` otherwise. They also refuse `editing` and `invalid` as above, and
 `apply` and `remove` refuse `unavailable` on a device that does not offer
-named layouts. `apply` answers `invalid` with a `message` for a document
+named layouts. A `themeOverride` in a view's or a pane's `options` is kept
+only from an extension that declares `requiresThemeControl` (API 34);
+without it `apply` leaves the overrides out and answers `themeDropped`. `apply` answers `invalid` with a `message` for a document
 that is not a layout, and `empty` when it places nothing the view can hold.
 `notOwn` is a layout that is the operator's, or another extension's. The last
 layout a view has is never removed: `remove` refuses it `invalid`. A
 `switch`, `apply` or `remove` that fails on the way, rather than being
 refused, rejects the call, and the operator is shown a notice naming your
 extension.
+
+### `host.themes`
+
+Extension API 34, `requiresThemeControl`. Colors of your own laid over the
+operator's theme: a coach dimming the Operation view at night, a contest
+helper tinting the pane of its panel.
+
+| Call | Does |
+| --- | --- |
+| `override({ key, scope, patch })` | Lays `patch` over the operator's colors at `scope`, under your own `key`, in place of what you laid under it before |
+| `clear(key)` | Takes your layer `key` away, if you hold one |
+
+**`scope`** is a whole `view` (`operation`, `logs`, `chase` or `home`), one
+`layout` of it by its id from `host.layouts.list()`, or the pane that holds
+a `panel`, in whichever layout places it. Never both `layout` and `panel`.
+A panel's own id reaches every pane holding one of it; an instance's id, as
+`host.layouts.list()` names it, reaches that pane alone, over the panel's
+layer.
+
+**`patch`** is an override, the shape of a layout's `themeOverride`: a
+`theme` by its id, a `mode` (`light` or `dark`), tokens set under `colors`
+as a [theme document](themes.md#colors) sets them, and tokens changed in
+bulk under `adjust`, by name or by a prefix ending in `*`:
+
+```ts
+await host.themes.override({
+  key: "night",
+  scope: { view: "operation" },
+  patch: { mode: "dark", adjust: { "*": { darken: 0.15 } } },
+})
+```
+
+Your layer sits over the operator's override at the same scope, and under
+anything at the next scope in: a layer over the whole view is under a
+pane's own override. Several layers at one scope are laid in the order
+first stated. The operator is told on the status bar, naming your
+extension, when a layer changes the colors and when one is taken away. One
+stated again as it was says nothing.
+
+**A layer lasts while your runtime runs.** It is never stored: your
+extension disabled or updated takes it away. When the runtime restarts,
+your layers stay drawn until your extension has activated again, and the
+ones you have not stated again by then go. An assistant states its layers
+again when `observe` is called with `open`.
+
+You hold at most 16 layers at once; change one you hold, or clear one, to
+lay another.
+
+Both answer `{ accepted }`, and a refusal carries a `reason`, with
+`message` saying more where there is more to say: `invalid` for a `key`
+that is not 1 to 64 characters, a `scope` naming no view or a `layout` the
+view does not keep, or a `patch` that sets nothing, is over 16 KB as JSON
+or has something wrong in it; `tooMany` for a new layer past your 16;
+`unavailable` where the app draws no themes.
 
 ## Reading the app
 

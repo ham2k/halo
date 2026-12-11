@@ -126,7 +126,9 @@ the token without a value.
 A theme mostly sets the theme colors, and the rest of the app follows them.
 A panel is told every token's color in the theme it is drawn in
 ([The render environment](scenes.md#the-render-environment)), and any hook
-can ask for the app's with `host.theme.get()`.
+can ask for the app's with `host.theme.get()`. With `requiresThemeControl`,
+an extension lays colors of its own over the operator's theme with
+[`host.themes`](host.md#hostthemes).
 
 **Three hues**, `primary`, `secondary` and `tertiary`, each in seven steps
 and with an ink for text on its base, `onPrimary`:

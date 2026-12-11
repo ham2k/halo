@@ -597,6 +597,8 @@ for (const method of [
   "getLayout",
   "applyLayout",
   "removeLayout",
+  "overrideTheme",
+  "clearTheme",
   "webSocketOpen",
   "webSocketSend",
   "webSocketClose",
