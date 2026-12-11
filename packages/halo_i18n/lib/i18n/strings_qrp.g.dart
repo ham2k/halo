@@ -1614,6 +1614,7 @@ class _Translations$adifImport$qrp extends Translations$adifImport$en {
 	@override String failed({required Object filename, required Object error}) => 'could not import ${filename}: ${error}';
 	@override String notAdif({required Object filename}) => '${filename} does not look like an adif file';
 	@override String get needsManage => 'only the owner or a manager of this shared operation can import files into it';
+	@override String get needsAccountManage => 'only the owner or a manager of this account can import files into it';
 	@override String stationWarning({required Object calls, required Object station}) => 'warning: this adif has qsos from ${calls}, but they will be imported as ${station} if you continue.';
 	@override String get stationCallJoin => ' and ';
 	@override String noDate({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
@@ -9563,6 +9564,7 @@ extension on TranslationsQrp {
 			'adifImport.failed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			'adifImport.notAdif' => ({required Object filename}) => '${filename} does not look like an adif file',
 			'adifImport.needsManage' => 'only the owner or a manager of this shared operation can import files into it',
+			'adifImport.needsAccountManage' => 'only the owner or a manager of this account can import files into it',
 			'adifImport.stationWarning' => ({required Object calls, required Object station}) => 'warning: this adif has qsos from ${calls}, but they will be imported as ${station} if you continue.',
 			'adifImport.stationCallJoin' => ' and ',
 			'adifImport.noDate' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} has no date and cannot be imported', other: '${formatted} have no date and cannot be imported', ), 
@@ -9629,9 +9631,9 @@ extension on TranslationsQrp {
 			'templateEditor.filters' => 'filters',
 			'templateEditor.flowControl' => 'flow control',
 			'templateEditor.unavailable' => 'preview is unavailable until extensions are ready.',
-			'templateEditor.empty' => '(empty output)',
 			_ => null,
 		} ?? switch (path) {
+			'templateEditor.empty' => '(empty output)',
 			'fileOpen.dropHint' => 'drop your file here',
 			'fileOpen.chooseTitle' => ({required Object filename}) => 'open ${filename}',
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'can’t open ${filename}',

@@ -3,7 +3,8 @@
 //
 // This device's standing as a member of one shared operation
 // (docs/design/shared-operations.md §6.2), kept current for the controls it
-// decides.
+// decides, and its standing on its own account (imports.md §3), read when a
+// control asks.
 
 import 'dart:async';
 
@@ -12,6 +13,7 @@ import 'package:halo_core/halo_core.dart';
 
 import '../../services/halo_services.dart';
 import '../../services/shared_operations_service.dart' show SharedOperationsServices;
+import '../../tools/sync_account_identity.dart';
 
 /// [memberAccessOf] for operation [operationUuid], read again whenever a
 /// membership row changes or this device signs in or out of sync: the maker
@@ -30,17 +32,24 @@ class MemberAccessWatch extends ValueNotifier<MemberAccess?> {
 
   late final StreamSubscription<void> _changes;
   SharedOperationRow? _membership;
+  bool _otherAccounts = false;
   RecordMaker? _maker;
   bool _disposed = false;
 
-  bool get imports => value.imports;
+  /// A member's level decides on a shared operation it holds, and on
+  /// another account's held without a grant nothing does, as nothing of it
+  /// is kept (shared-operations.md §6.3); anywhere else, the device's level
+  /// on its own account, as the account data names it now.
+  bool get imports => value != null ? value.imports : _otherAccounts || accountImportsFiles(services);
 
   bool get exports => value.exports;
 
   Future<void> _read() async {
     final row = await services.sharedOperations.get(operationUuid);
+    final otherAccounts = (await services.operations.outsideAccountSync([operationUuid])).isNotEmpty;
     if (_disposed) return;
     _membership = row;
+    _otherAccounts = otherAccounts;
     value = memberAccessOf(row, _maker);
   }
 
@@ -49,6 +58,8 @@ class MemberAccessWatch extends ValueNotifier<MemberAccess?> {
     if (maker == _maker) return;
     _maker = maker;
     value = memberAccessOf(_membership, maker);
+    // Whose an operation is follows the account this device is signed in to.
+    unawaited(_read());
   }
 
   @override
@@ -71,4 +82,28 @@ extension MemberImportsExports on MemberAccess? {
   /// export: `edit` and up, and every operation it is no member of. A `log`
   /// member reaches only its own contacts, and an export holds everyone's.
   bool get exports => this?.atLeast('edit') ?? true;
+}
+
+/// Whether this device may import files to keep into its own account: at
+/// `manage` and up on it (imports.md §3). Below it, a club station linked
+/// at `log` say, it logs and edits contacts, and bringing in a whole log
+/// file is running the account's log. True while signed in to no account,
+/// while the account data is not the sync account's, and while it names no
+/// level: a server that predates it, which the app's own linking asks for
+/// as owner. A level this build does not know is below `manage`, as an
+/// unknown member level writes nothing (`memberAccessOf`).
+bool accountImportsFiles(HaLoServices services) {
+  if (services.db.recordMaker?.call() == null) return true;
+  final level = syncAccountLevel(services.settings.syncState['accountData']);
+  return level == null || (accessLevels.contains(level) && accessLevels.indexOf(level) >= accessLevels.indexOf('manage'));
+}
+
+/// [accountImportsFiles], asked of the service again when the account data
+/// this device holds would refuse: nothing else refreshes it on its own, and
+/// a device raised to `manage` would stay refused until the Sync panel was
+/// opened. A device lowered is not asked about; LoFi refuses what it keeps.
+Future<bool> accountImportsFilesNow(HaLoServices services) async {
+  if (accountImportsFiles(services)) return true;
+  await services.extensions.syncAccountData(timeout: const Duration(seconds: 5));
+  return accountImportsFiles(services);
 }

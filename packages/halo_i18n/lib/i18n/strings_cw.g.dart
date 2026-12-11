@@ -1614,6 +1614,7 @@ class _Translations$adifImport$cw extends Translations$adifImport$en {
 	@override String failed({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}';
 	@override String notAdif({required Object filename}) => '${filename} / —·· ——— · ··· / —· ——— — / ·—·· ——— ——— —·— / ·—·· ·· —·— · / ·— —· / ·— —·· ·· ··—· / ··—· ·· ·—·· ·';
 	@override String get needsManage => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / ·· —— ·——· ——— ·—· — / ··—· ·· ·—·· · ··· / ·· —· — ——— / ·· —';
+	@override String get needsAccountManage => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ——— ··—· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· — / —·—· ·— —· / ·· —— ·——· ——— ·—· — / ··—· ·· ·—·· · ··· / ·· —· — ——— / ·· —';
 	@override String stationWarning({required Object calls, required Object station}) => '·—— ·— ·—· —· ·· —· ——· ———··· / — ···· ·· ··· / ·— —·· ·· ··—· / ···· ·— ··· / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ${calls} ——··—— / —··· ··— — / — ···· · —·—— / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —·· / ·— ··· / ${station} / ·· ··—· / —·—— ——— ··— / —·—· ——— —· — ·· —· ··— · ·—·—·—';
 	@override String get stationCallJoin => '·— —· —··';
 	@override String noDate({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
@@ -9563,6 +9564,7 @@ extension on TranslationsCw {
 			'adifImport.failed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			'adifImport.notAdif' => ({required Object filename}) => '${filename} / —·· ——— · ··· / —· ——— — / ·—·· ——— ——— —·— / ·—·· ·· —·— · / ·— —· / ·— —·· ·· ··—· / ··—· ·· ·—·· ·',
 			'adifImport.needsManage' => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / ·· —— ·——· ——— ·—· — / ··—· ·· ·—·· · ··· / ·· —· — ——— / ·· —',
+			'adifImport.needsAccountManage' => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ——— ··—· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· — / —·—· ·— —· / ·· —— ·——· ——— ·—· — / ··—· ·· ·—·· · ··· / ·· —· — ——— / ·· —',
 			'adifImport.stationWarning' => ({required Object calls, required Object station}) => '·—— ·— ·—· —· ·· —· ——· ———··· / — ···· ·· ··· / ·— —·· ·· ··—· / ···· ·— ··· / ——·— ··· ——— ··· / ··—· ·—· ——— —— / ${calls} ——··—— / —··· ··— — / — ···· · —·—— / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —·· / ·— ··· / ${station} / ·· ··—· / —·—— ——— ··— / —·—· ——— —· — ·· —· ··— · ·—·—·—',
 			'adifImport.stationCallJoin' => '·— —· —··',
 			'adifImport.noDate' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ···· ·— ··· / —· ——— / —·· ·— — · / ·— —· —·· / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —··', other: '${formatted} / ···· ·— ···— · / —· ——— / —·· ·— — · / ·— —· —·· / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —··', ), 
@@ -9629,9 +9631,9 @@ extension on TranslationsCw {
 			'templateEditor.filters' => '··—· ·· ·—·· — · ·—· ···',
 			'templateEditor.flowControl' => '··—· ·—·· ——— ·—— / —·—· ——— —· — ·—· ——— ·—··',
 			'templateEditor.unavailable' => '·——· ·—· · ···— ·· · ·—— / ·· ··· / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ··— —· — ·· ·—·· / · —··— — · —· ··· ·· ——— —· ··· / ·— ·—· · / ·—· · ·— —·· —·—— ·—·—·—',
-			'templateEditor.empty' => '—·——· · —— ·——· — —·—— / ——— ··— — ·——· ··— — —·——·—',
 			_ => null,
 		} ?? switch (path) {
+			'templateEditor.empty' => '—·——· · —— ·——· — —·—— / ——— ··— — ·——· ··— — —·——·—',
 			'fileOpen.dropHint' => '—·· ·—· ——— ·——· / —·—— ——— ··— ·—· / ··—· ·· ·—·· · / ···· · ·—· ·',
 			'fileOpen.chooseTitle' => ({required Object filename}) => '——— ·——· · —· / ${filename}',
 			'fileOpen.cannotOpen' => ({required Object filename}) => '—·—· ·— —· ’ — / ——— ·——· · —· / ${filename}',

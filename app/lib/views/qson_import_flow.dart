@@ -18,6 +18,7 @@ import '../services/error_reporting_service.dart';
 import '../services/file_pick.dart';
 import '../services/halo_services.dart';
 import 'home_navigation_rail.dart' show slideInFromRight;
+import 'operation/member_access_watch.dart' show accountImportsFilesNow;
 import 'operation_view.dart';
 
 /// The filter handed to the picker. iOS filters by UTI and THROWS for a group
@@ -40,6 +41,7 @@ bool _qsonImportInFlight = false;
 /// that very operation.
 Future<void> runQsonImport(BuildContext context, HaLoServices services, {XFile? file}) async {
   final t = context.t.qsonImport;
+  final refused = context.t.adifImport.needsAccountManage;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final navigator = Navigator.of(context);
   final XFile? chosen;
@@ -51,6 +53,12 @@ Future<void> runQsonImport(BuildContext context, HaLoServices services, {XFile? 
     return;
   }
   if (chosen == null) return;
+  // A whole log, whatever its format: refused below `manage` on the account
+  // before it is read, as an ADIF import is (imports.md §3).
+  if (!await accountImportsFilesNow(services)) {
+    messenger?.showSnackBar(haloSnackBar(refused));
+    return;
+  }
   // Claimed after the pick, not before: a picker whose cancel never answers
   // would otherwise hold it for the rest of the session.
   if (_qsonImportInFlight) {

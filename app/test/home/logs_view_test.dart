@@ -1548,6 +1548,75 @@ void main() {
       );
     }
 
+    // A club station linked to its own account at log logs and edits
+    // contacts; a whole log file dropped across the account is running the
+    // log (imports.md §3), and asked first, nothing is read or planned.
+    testWidgets('a device at log on its own account is refused a dropped file', (tester) async {
+      adifImportInFlight = false;
+      final h = await _harness();
+      await tester.runAsync(() async {
+        h.services.db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+        await h.settings.setSyncState({
+          'accountData': {
+            'current_permission': {'level': 'log', 'status': 'active'},
+          },
+        });
+      });
+      await _pumpLogs(tester, h);
+      // Unreadable: read first, the import would say the read failed.
+      unawaited(_logsDrop(tester)(_UnreadableAdif()));
+      for (var i = 0; i < 40 && find.byType(Dialog).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await settleFrames(tester, frames: 10);
+
+      expect(find.text(t.adifImport.needsAccountManage), findsOneWidget);
+      expect(find.text(t.adifImport.confirm), findsNothing);
+      await tester.tap(find.text(t.common.done).last);
+      await settleFrames(tester, frames: 6);
+
+      // Offered, the pane's Import ADIF would pick a file only to refuse it.
+      await tester.tap(find.byIcon(MdiIcons.import).first);
+      await settleFrames(tester, frames: 10);
+      expect(tester.widget<ListTile>(find.widgetWithText(ListTile, t.home.logs.imports.adif)).enabled, isFalse);
+      await _unmount(tester);
+    });
+
+    // The account data can be refreshed while the summary is open; the
+    // write would take what the summary planned.
+    testWidgets('a device lowered to log on its own account while the summary is open imports nothing', (tester) async {
+      adifImportInFlight = false;
+      final h = await _harness();
+      Future<void> setLevel(String level) => h.settings.setSyncState({
+        'accountData': {
+          'current_permission': {'level': level, 'status': 'active'},
+        },
+      });
+      await tester.runAsync(() async {
+        h.services.db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+        await setLevel('manage');
+      });
+      await _pumpLogs(tester, h);
+      const row = '<CALL:4>W9ZZ<STATION_CALLSIGN:4>KI2D<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<EOR>';
+      unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode('<eoh>$row')), name: 'log.adi', path: 'log.adi')));
+      for (var i = 0; i < 40 && find.text(t.adifImport.confirm).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.runAsync(() => setLevel('log'));
+      await tester.tap(find.text(t.adifImport.confirm));
+      for (var i = 0; i < 20 && find.text(t.adifImport.needsAccountManage).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.text(t.adifImport.needsAccountManage), findsOneWidget);
+      expect(await tester.runAsync(() => h.services.qsos.historyForCall('W9ZZ')), isEmpty);
+      await settleFrames(tester, frames: 6);
+      await _unmount(tester);
+    });
+
     testWidgets('without the vault, the dialog has no comparing step, and keeps nothing', (tester) async {
       // Gated (EXP VAULT): a step that never runs would sit greyed out.
       adifImportInFlight = false;
@@ -2314,4 +2383,19 @@ Future<void> Function(XFile file) _logsDrop(WidgetTester tester) {
   final destination = tester.widget<FileSuggestions>(zone).suggestions.firstWhere((d) => d.id == logsAdifDestinationId);
   final context = tester.element(zone);
   return (file) => destination.open(context, file);
+}
+
+/// A file whose reading fails the import: refused after reading, it would
+/// say the read failed instead.
+class _UnreadableAdif extends XFile {
+  _UnreadableAdif() : super('log.adi');
+
+  @override
+  Future<Uint8List> readAsBytes() => throw StateError('read');
+
+  @override
+  Stream<Uint8List> openRead([int? start, int? end]) => throw StateError('read');
+
+  @override
+  Future<int> length() => throw StateError('read');
 }

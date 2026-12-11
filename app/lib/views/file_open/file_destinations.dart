@@ -18,6 +18,7 @@ import '../../services/sets/cw_message_set_category.dart';
 import '../../services/sets/voice_message_set_category.dart';
 import '../app_shell/home_rail_state.dart';
 import '../extension_install_flow.dart';
+import '../operation/member_access_watch.dart' show accountImportsFilesNow;
 import '../qson_import_flow.dart';
 import '../sets/set_manager_pane.dart' show importSetFile;
 import '../sets/theme_sets.dart';
@@ -106,7 +107,12 @@ List<FileDestination> _globals(HaLoServices services) => [
       asksFirst: true,
       open: (context, file) => importSetFile(context, themeSets(context, services), file),
     ),
-  FileDestination(id: logsAdifDestinationId, label: () => t.fileOpen.importIntoLogs, kind: HaloFileKind.adif, open: (context, file) => _logsAdif(file)),
+  FileDestination(
+    id: logsAdifDestinationId,
+    label: () => t.fileOpen.importIntoLogs,
+    kind: HaloFileKind.adif,
+    open: (context, file) => _logsAdif(services, file),
+  ),
   qsonFileDestination(services),
 ];
 
@@ -141,7 +147,13 @@ Future<void> _installExtension(BuildContext context, HaLoServices services, XFil
 /// Home's destinations — and then through [HomeRailState.leaveTo], so a
 /// destination with work to settle is asked before it is left; one that
 /// refuses keeps the operator where they are and the file goes nowhere.
-Future<void> _logsAdif(XFile file) async {
+/// So does a device that may not import it (imports.md §3), told where it
+/// is rather than after leaving its work for Logs.
+Future<void> _logsAdif(HaLoServices services, XFile file) async {
+  if (!await accountImportsFilesNow(services)) {
+    services.statusBar.showNotice(key: 'adifImport:refused', text: t.adifImport.needsAccountManage);
+    return;
+  }
   navigatorKey.currentState?.popUntil((route) => route.isFirst);
   await homeRail.leaveTo(HomeDestination.logs);
   final logs = await FileSuggestions.waitFor(logsAdifDestinationId);

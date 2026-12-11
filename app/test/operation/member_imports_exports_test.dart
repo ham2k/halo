@@ -26,7 +26,7 @@ import 'package:material_ui/material_ui.dart';
 import '../support/halo_test_support.dart';
 
 void main() {
-  Future<void> open(WidgetTester tester, {String? level}) async {
+  Future<void> open(WidgetTester tester, {String? level, String? accountLevel}) async {
     tester.view.physicalSize = const Size(1000, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -34,6 +34,7 @@ void main() {
     await settings.setProfileOperatorCall(SettingsService.defaultProfileId, 'KI2D');
     await settings.recordOnboardingShown(OnboardingFlows.operationSheet);
     services.db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+    if (accountLevel != null) await setAccountLevel(settings, accountLevel);
     final operation = await services.operations.create(stationCall: 'N0DEV');
     if (level != null) {
       await services.sharedOperations.put(
@@ -109,4 +110,31 @@ void main() {
       await unmount(tester);
     }
   });
+
+  // A club station linked to its own account at log or edit imports no file
+  // into the account's operations (imports.md §3); exports it keeps, since
+  // the level for those is the operation's.
+  testWidgets('a device below manage on its own account is offered exports, not the import', (tester) async {
+    for (final level in ['log', 'edit']) {
+      await open(tester, accountLevel: level);
+      expect(await offered(tester), (true, false), reason: level);
+      await unmount(tester);
+    }
+  });
+
+  // The account data changes on a refresh, with the operation open: a menu
+  // read once would go on offering an import the import itself refuses.
+  testWidgets('the import follows the account level while the operation is open', (tester) async {
+    await open(tester, accountLevel: 'manage');
+    await setAccountLevel(tester.widget<OperationView>(find.byType(OperationView)).services.settings, 'log');
+    await tester.pumpAndSettle();
+    expect((await offered(tester)).$2, isFalse);
+    await unmount(tester);
+  });
 }
+
+Future<void> setAccountLevel(SettingsService settings, String level) => settings.setSyncState({
+  'accountData': {
+    'current_permission': {'level': level, 'status': 'active'},
+  },
+});

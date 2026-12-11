@@ -3621,6 +3621,9 @@ class Translations$adifImport$en {
 	/// en: 'Only the owner or a manager of this shared operation can import files into it'
 	String get needsManage => 'Only the owner or a manager of this shared operation can import files into it';
 
+	/// en: 'Only the owner or a manager of this account can import files into it'
+	String get needsAccountManage => 'Only the owner or a manager of this account can import files into it';
+
 	/// en: 'Warning: this ADIF has QSOs from ${calls}, but they will be imported as ${station} if you continue.'
 	String stationWarning({required Object calls, required Object station}) => 'Warning: this ADIF has QSOs from ${calls}, but they will be imported as ${station} if you continue.';
 
@@ -16943,6 +16946,7 @@ extension on Translations {
 			'adifImport.failed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'adifImport.notAdif' => ({required Object filename}) => '${filename} does not look like an ADIF file',
 			'adifImport.needsManage' => 'Only the owner or a manager of this shared operation can import files into it',
+			'adifImport.needsAccountManage' => 'Only the owner or a manager of this account can import files into it',
 			'adifImport.stationWarning' => ({required Object calls, required Object station}) => 'Warning: this ADIF has QSOs from ${calls}, but they will be imported as ${station} if you continue.',
 			'adifImport.stationCallJoin' => ' and ',
 			'adifImport.noDate' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} has no date and cannot be imported', other: '${formatted} have no date and cannot be imported', ), 
@@ -17009,9 +17013,9 @@ extension on Translations {
 			'templateEditor.filters' => 'Filters',
 			'templateEditor.flowControl' => 'Flow Control',
 			'templateEditor.unavailable' => 'Preview is unavailable until extensions are ready.',
-			'templateEditor.empty' => '(empty output)',
 			_ => null,
 		} ?? switch (path) {
+			'templateEditor.empty' => '(empty output)',
 			'fileOpen.dropHint' => 'Drop your file here',
 			'fileOpen.chooseTitle' => ({required Object filename}) => 'Open ${filename}',
 			'fileOpen.cannotOpen' => ({required Object filename}) => 'Can’t open ${filename}',

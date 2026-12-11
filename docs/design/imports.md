@@ -66,9 +66,9 @@ rows and one copy, which either row reaches.
   good (too large, or not the file its row names) is dropped and reported,
   since the operator can do nothing about it. So are all of a device's when
   the service takes none from it, and every one after for the session,
-  unreported: a device linked below MANAGE does not import files to keep.
-  Its level on its own account it learns only from that refusal, which
-  counts only in the service's own answer, never a proxy's. A copy whose
+  unreported: a device linked below MANAGE does not import files to keep
+  (§3). The refusal counts only in the service's own answer, never a
+  proxy's. A copy whose
   file has no live row left (its operation purged, the file deleted
   elsewhere) is dropped, and replacing the log drops them all.
 - **Sent by the app, not the extension.** The sync transport answers only
@@ -89,6 +89,27 @@ rows and one copy, which either row reaches.
   Copies kept while it is off wait for it.
 
 ## 3. Importing
+
+**Below `manage` on the account.** A device linked to its own account below
+`manage`, a club station at `log` say, imports no file: below it a device
+logs and edits contacts, and bringing in a whole log file is running the
+log, whatever the file's format. An ADIF or QSON import is refused before
+the file is read, from an operation's menu, a file dropped on it, on the
+Logs view or on Home, or one the system opens with the app, and an ADIF one
+again once the operator confirms or closes a summary with nothing to write;
+Import ADIF shows disabled. The level is the one the account data names for
+this device (`current_permission`, `GET /v1/accounts`). Nothing refreshes
+that data on its own, so a level that would refuse is asked of the service
+again first, and a device raised to `manage` is let in at once; one lowered
+is not asked about, and LoFi refuses what it keeps. While the data names no
+level, a server that predates it or a device signed in to no account, the
+import goes ahead, as it does for the owner the app's own linking asks to
+be; a level this build does not know refuses. A membership in a shared
+operation decides there instead (below), and another account's operation
+held without a grant keeps nothing of the file. Contacts another program
+sends are no file import, and are unchanged. A pull merges into what the
+level allows, as always, and below `manage` keeps no file row: LoFi refuses
+the file rows of such a device (§5).
 
 **Into a shared operation.** A device that is a member of a shared
 operation below `manage` imports no file into it: refused before the file is
@@ -167,6 +188,9 @@ contacts (§1).
 
 - **Only where import history is kept.** A device without the import
   experiment sends and asks for none: nothing there reads them.
+- **Only from a device at `manage` and up** on the account (§3). LoFi
+  refuses another's rows one by one, `forbidden`, and takes the rest of the
+  round; the device keeps them unsent, as it does any refused record.
 - **The row as kept**, its `headers` and `counts` as objects. A revision
   pulled from the server wins when its `updatedAtMillis` is later; it can
   change only the name, the counts and whether the file is deleted. What was

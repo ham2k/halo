@@ -33,6 +33,7 @@ import '../../services/status_bar_service.dart';
 import '../../tools/operation_title.dart';
 import '../../services/halo_services.dart';
 import '../operation_dialogs.dart' show editOneFieldDialog;
+import 'member_access_watch.dart' show accountImportsFilesNow;
 
 // The Logs view's import shares the vault's steps through this file, as it
 // shares the station-call question.
@@ -130,24 +131,42 @@ Future<bool> fileLooksLikeAdif(XFile file) async => looksLikeAdif(file.name) || 
 
 /// Says so and answers true when this device may not import into
 /// [operation]: a shared operation it is a member of below `manage`
-/// (docs/design/shared-operations.md §6.2). Below `manage` a member logs
-/// and edits contacts; bringing in a whole log file is running the
-/// operation. Asked before the file is read, as an upload is before
-/// anything is sent. A membership that cannot be read refuses too: going
-/// ahead would import what the gate exists to stop. With no [context], the
-/// view being gone, the status bar says so.
+/// (docs/design/shared-operations.md §6.2), or, where it holds no
+/// membership, any operation while it is below `manage` on its own account
+/// (imports.md §3). Below `manage` a device logs and edits contacts;
+/// bringing in a whole log file is running the log. Asked before the file
+/// is read, as an upload is before anything is sent. A membership that
+/// cannot be read refuses too: going ahead would import what the gate
+/// exists to stop. With no [context], the view being gone, the status bar
+/// says so.
 Future<bool> _importRefused(BuildContext? context, HaLoServices services, Operation operation, {required String filename}) async {
   final WriteRefused? refusal;
+  final bool accountRefuses;
   try {
-    refusal = WritePolicy.forMemberOperation(await memberAccessFor(services.db, operation.uuid));
+    final member = await memberAccessFor(services.db, operation.uuid);
+    refusal = WritePolicy.forMemberOperation(member);
+    // Another account's operation held without a grant keeps nothing of the
+    // file here (shared-operations.md §6.3), so this account's level is no
+    // part of it.
+    accountRefuses =
+        refusal == null &&
+        member == null &&
+        (await services.operations.outsideAccountSync([operation.uuid])).isEmpty &&
+        !await accountImportsFilesNow(services);
   } catch (e, stack) {
     final message = t.adifImport.failed(filename: filename, error: ErrorReportingService.messageOf(e));
     _reportFailure(services, 'adifImport:access', e, stack, message);
     if (context != null && context.mounted) await _showNotice(context, message);
     return true;
   }
-  if (refusal == null) return false;
-  final message = refusal.kind == WriteRefusalKind.needsManage ? t.adifImport.needsManage : writeRefusalText(refusal);
+  final String message;
+  if (refusal != null) {
+    message = refusal.kind == WriteRefusalKind.needsManage ? t.adifImport.needsManage : writeRefusalText(refusal);
+  } else if (accountRefuses) {
+    message = t.adifImport.needsAccountManage;
+  } else {
+    return false;
+  }
   // The status bar when the view is gone, so a drop that did nothing says why.
   if (context != null && context.mounted) {
     await _showNotice(context, message);
@@ -346,16 +365,16 @@ Future<void> importAdifFile(BuildContext context, {required HaLoServices service
     final decision = await _showSummary(context, services, plan, triage, failedProgramNames(services.extensions.availableExtensions, plan.failedHooks));
     Future<void> recordFile({required int imported}) => recordAdifOutcome(services, triage, plan, imported: imported, operation: operation.uuid);
 
-    // Closing a summary with nothing to write is going through with it: the
-    // next import of the file says it was imported before.
-    if (plan.isEmpty && decision?.import != true) await recordFile(imported: 0);
-    if (decision == null || !decision.import) {
+    // Asked again: the summary can stay open while sync lowers this device's
+    // level, and below `manage` it may still add contacts. Closing a summary
+    // with nothing to write is going through with it too: the next import of
+    // the file says it was imported before.
+    if ((plan.isEmpty || decision?.import == true) && await _importRefused(context.mounted ? context : null, services, operation, filename: filename)) {
       statusBar.clear('adifImport:status');
       return;
     }
-    // Asked again: the summary can stay open while sync lowers this device's
-    // level, and below `manage` it may still add contacts.
-    if (await _importRefused(context.mounted ? context : null, services, operation, filename: filename)) {
+    if (plan.isEmpty && decision?.import != true) await recordFile(imported: 0);
+    if (decision == null || !decision.import) {
       statusBar.clear('adifImport:status');
       return;
     }

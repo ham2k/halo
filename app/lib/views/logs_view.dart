@@ -40,6 +40,7 @@ import 'operation/map_panel.dart';
 import 'header_action_button.dart';
 import 'map/map_pane_config.dart';
 import 'operation/operation_export_panel.dart' show showOperationExportPanel;
+import 'operation/member_access_watch.dart' show accountImportsFiles, accountImportsFilesNow;
 import 'operation_view.dart';
 import 'review_set_request.dart';
 import 'sheet_header_dots.dart';

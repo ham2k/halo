@@ -41,17 +41,35 @@ class _Unreadable extends XFile {
 
 /// Drops [file] on a shared operation this device holds as a member at
 /// [level], or, with none, holds with no grant: as its owner, unless
-/// [ownerTag] names another account.
-Future<(HaLoHarness, Operation)> _drop(WidgetTester tester, String? level, XFile file, {bool vault = false, String? ownerTag}) async {
-  final harness = await makeHaLoServices(stubs: coreAdifReaderStubs);
+/// [ownerTag] names another account. Not [shared], it is the account's own
+/// unshared log. [accountLevel] is this device's level on its own account,
+/// as the account data names it.
+Future<(HaLoHarness, Operation)> _drop(
+  WidgetTester tester,
+  String? level,
+  XFile file, {
+  bool vault = false,
+  String? ownerTag,
+  bool shared = true,
+  String? accountLevel,
+  Map<String, Object?> stubs = const {},
+}) async {
+  final harness = await makeHaLoServices(stubs: {...coreAdifReaderStubs, ...stubs});
   final services = harness.services;
   if (vault) await harness.settings.setExperimentEnabled(kImportVaultExperiment, true);
   late Operation operation;
   await tester.runAsync(() async {
     services.db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+    if (accountLevel != null) {
+      await harness.settings.setSyncState({
+        'accountData': {
+          'current_permission': {'level': accountLevel, 'status': 'active'},
+        },
+      });
+    }
     operation = await services.operations.createFromData({
       'stationCall': 'N0DEV',
-      'sharing': {'state': 'shared', 'ownerTag': ownerTag ?? (level == null ? 'b' * 32 : 'c' * 32)},
+      if (shared) 'sharing': {'state': 'shared', 'ownerTag': ownerTag ?? (level == null ? 'b' * 32 : 'c' * 32)},
     });
     if (level == null) return;
     await services.db
@@ -109,6 +127,123 @@ void main() {
       expect(find.text(t.adifImport.confirm), findsNothing);
     });
   }
+
+  // A club station linked to its own account at log or edit logs and edits
+  // contacts there; a whole log file is running the log (imports.md §3).
+  // Refused only after reading, a whole log is read and planned for nothing.
+  for (final level in ['log', 'edit']) {
+    testWidgets('a device at $level on its own account is refused a file before it is read', (tester) async {
+      await _drop(tester, null, _Unreadable(), shared: false, accountLevel: level);
+      expect(find.text(t.adifImport.needsAccountManage), findsOneWidget);
+      expect(find.text(t.adifImport.confirm), findsNothing);
+    });
+  }
+
+  // Refused at manage, the account's managers lose the import; refused with
+  // no level named, every device on a server that predates it does.
+  for (final level in ['manage', null]) {
+    testWidgets('a device ${level == null ? 'whose account names no level' : 'at $level on its own account'} imports', (tester) async {
+      final (harness, operation) = await _drop(tester, null, _file, shared: false, accountLevel: level);
+      expect(find.text(t.adifImport.needsAccountManage), findsNothing);
+      await _confirm(tester);
+      expect(await tester.runAsync(() => harness.services.qsos.forOperation(operation.uuid)), hasLength(1));
+    });
+  }
+
+  // Nothing refreshes the account data on its own: read only from what this
+  // device holds, a station raised to manage stays refused until someone
+  // opens the Sync panel.
+  testWidgets('a device raised to manage since its account data was read imports', (tester) async {
+    final (harness, operation) = await _drop(
+      tester,
+      null,
+      _file,
+      shared: false,
+      accountLevel: 'log',
+      stubs: {
+        'syncTransport:null:getAccountData': {
+          'current_permission': {'level': 'manage', 'status': 'active'},
+        },
+      },
+    );
+    expect(find.text(t.adifImport.needsAccountManage), findsNothing);
+    await _confirm(tester);
+    expect(await tester.runAsync(() => harness.services.qsos.forOperation(operation.uuid)), hasLength(1));
+  });
+
+  // A level LoFi adds after this build may be one below manage; let through,
+  // the file is read and imported before LoFi refuses what it keeps.
+  testWidgets('a level this build does not know is refused', (tester) async {
+    await _drop(tester, null, _Unreadable(), shared: false, accountLevel: 'contribute');
+    expect(find.text(t.adifImport.needsAccountManage), findsOneWidget);
+  });
+
+  // Another account's operation, held without a grant, keeps nothing of the
+  // file here (shared-operations.md §6.3): this account's level is no part
+  // of it, and a refusal would name the wrong log.
+  testWidgets("a device at log on its own account imports into another account's log it holds without a grant", (tester) async {
+    final (harness, operation) = await _drop(tester, null, _file, vault: true, ownerTag: 'c' * 32, accountLevel: 'log');
+    expect(find.text(t.adifImport.needsAccountManage), findsNothing);
+    await _confirm(tester);
+    expect(await tester.runAsync(() => harness.services.qsos.forOperation(operation.uuid)), hasLength(1));
+  });
+
+  // Closing a summary with nothing to write records the file, as an import
+  // does: asked only on confirm, a file nothing came from would still be
+  // kept, its row refused by LoFi for good.
+  testWidgets('a device lowered to log while an empty summary is open keeps no file when it is closed', (tester) async {
+    final (harness, _) = await _drop(tester, null, _file, vault: true, shared: false, accountLevel: 'manage');
+    await _confirm(tester);
+    final db = harness.services.imports.db;
+    expect(await tester.runAsync(() => db.select(db.importFiles).get()), hasLength(1));
+
+    // The same file again: everything in it is already logged.
+    await tester.tap(find.text('import'));
+    for (var i = 0; i < 20 && find.text(t.common.done).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.runAsync(
+      () => harness.settings.setSyncState({
+        'accountData': {
+          'current_permission': {'level': 'log', 'status': 'active'},
+        },
+      }),
+    );
+    await tester.tap(find.text(t.common.done).last);
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.text(t.adifImport.needsAccountManage), findsOneWidget);
+    expect(await tester.runAsync(() => db.select(db.importFiles).get()), hasLength(1));
+  });
+
+  // The account data names this device's level on its own account; in a
+  // shared operation it holds as a member, the grant is what it holds.
+  testWidgets('a manager of a shared operation imports into it whatever its level on its own account', (tester) async {
+    final (harness, operation) = await _drop(tester, 'manage', _file, accountLevel: 'log');
+    expect(find.text(t.adifImport.needsAccountManage), findsNothing);
+    await _confirm(tester);
+    expect(await tester.runAsync(() => harness.services.qsos.forOperation(operation.uuid)), hasLength(1));
+  });
+
+  // The account data can be refreshed while the summary is open.
+  testWidgets('a device lowered to log on its account while the summary is open imports nothing', (tester) async {
+    final (harness, operation) = await _drop(tester, null, _file, shared: false, accountLevel: 'manage');
+    await tester.runAsync(
+      () => harness.settings.setSyncState({
+        'accountData': {
+          'current_permission': {'level': 'log', 'status': 'active'},
+        },
+      }),
+    );
+    await _confirm(tester);
+
+    expect(find.text(t.adifImport.needsAccountManage), findsOneWidget);
+    expect(await tester.runAsync(() => harness.services.qsos.forOperation(operation.uuid)), isEmpty);
+  });
 
   // A file row goes up through account sync into the device's own account,
   // which holds none of another account's operation

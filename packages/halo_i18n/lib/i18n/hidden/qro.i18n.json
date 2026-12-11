@@ -4190,6 +4190,7 @@
     "failed": "COULD NOT IMPORT ${filename}: ${error}",
     "notAdif": "${filename} DOES NOT LOOK LIKE AN ADIF FILE",
     "needsManage": "ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN IMPORT FILES INTO IT",
+    "needsAccountManage": "ONLY THE OWNER OR A MANAGER OF THIS ACCOUNT CAN IMPORT FILES INTO IT",
     "stationWarning": "WARNING: THIS ADIF HAS QSOS FROM ${calls}, BUT THEY WILL BE IMPORTED AS ${station} IF YOU CONTINUE.",
     "stationCallJoin": " AND ",
     "noDate": {

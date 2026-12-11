@@ -43,6 +43,7 @@ mixin _LogsAdifDrop on State<LogsView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ListTile(
+            enabled: accountImportsFiles(widget.services),
             leading: const Icon(MdiIcons.fileImportOutline),
             title: Text(t.adif),
             subtitle: Text(t.adifDescription),
@@ -169,6 +170,12 @@ mixin _LogsAdifDrop on State<LogsView> {
       await _showAdifNotice(t.busy);
       return;
     }
+    // Before the file is read (imports.md §3). A pull is no file import: it
+    // merges into what the device's level allows.
+    if (pulled == null && !await accountImportsFilesNow(widget.services)) {
+      if (mounted) await _showAdifNotice(t.needsAccountManage);
+      return;
+    }
     // Claimed before the editor is settled, not after: settling can wait on
     // a save in flight with no dialog up to disable the drop target, and a
     // second drop in that gap would pass the check above and race this one.
@@ -262,6 +269,9 @@ mixin _LogsAdifDrop on State<LogsView> {
         onProgress: (done, total) =>
             progress.report(_AdifStep.comparing, done, total, importT.comparingDetail(done: formatNumber(done), total: formatNumber(total))),
       );
+      // A pull merges into what the level allows, but keeps no file below
+      // `manage`: LoFi refuses the row of one (imports.md §5).
+      if (pulled != null && !accountImportsFiles(widget.services)) triage = triage.recordingNothing();
       progress.start(_AdifStep.checking, progress: null);
       var records = triage.toPlan;
       // Under the `vault` experiment only, like the operation import's.
@@ -441,8 +451,13 @@ mixin _LogsAdifDrop on State<LogsView> {
     Future<void> recordFile({required int imported}) =>
         recordAdifOutcome(widget.services, triage, plan, imported: imported, deletedByService: match.gone, keepCopy: pulled == null);
 
-    // Closing a summary with nothing to write is going through with it: the
-    // next import of the file says it was imported before.
+    // Asked again: the account data can change while the summary is open.
+    // Closing a summary with nothing to write is going through with it too:
+    // the next import of the file says it was imported before.
+    if ((confirmed || plan.isEmpty) && pulled == null && !accountImportsFiles(widget.services)) {
+      await failWith(t.needsAccountManage);
+      return;
+    }
     if (!confirmed && plan.isEmpty) await recordFile(imported: 0);
     if (!confirmed || !mounted) {
       closeDialog();

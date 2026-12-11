@@ -110,6 +110,15 @@ String? syncAccountUuid(Object? accountData) {
   return _field(current is Map ? current : null, 'uuid');
 }
 
+/// This device's own level on the account a `getAccountData` payload names
+/// (`current_permission`), or null where the payload does not say: a server
+/// that predates it, or a grant no longer active.
+String? syncAccountLevel(Object? accountData) {
+  final permission = accountData is Map ? accountData['current_permission'] : null;
+  if (permission is! Map || permission['status'] != 'active') return null;
+  return _field(permission, 'level');
+}
+
 /// Whether the account is on a plan backed by a subscription row. The
 /// server reports the free plan as a subscription with no `id` — it is never
 /// persisted — so the id, not the presence of `subscription`, is the test.

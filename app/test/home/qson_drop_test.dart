@@ -165,6 +165,37 @@ void main() {
 
     await unmount(tester);
   });
+
+  // A whole log, whatever its format: a club station linked at log imports
+  // no QSON either (imports.md §3), and asked first, nothing is read.
+  testWidgets('a device at log on its own account is refused a QSON file before it is read', (tester) async {
+    final h = await makeHaLoServices();
+    h.services.db.recordMaker = () => (deviceTag: 'a' * 32, accountTag: 'b' * 32);
+    await h.settings.setSyncState({
+      'accountData': {
+        'current_permission': {'level': 'log', 'status': 'active'},
+      },
+    });
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => runQsonImport(context, h.services, file: _UnreadableQson()),
+                child: const Text('import'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('import'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.adifImport.needsAccountManage), findsOneWidget);
+    await unmount(tester);
+  });
 }
 
 class _PushCounter extends NavigatorObserver {
@@ -172,4 +203,11 @@ class _PushCounter extends NavigatorObserver {
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => count++;
+}
+
+class _UnreadableQson extends XFile {
+  _UnreadableQson() : super('a.qson');
+
+  @override
+  Future<Uint8List> readAsBytes() => throw StateError('read');
 }
