@@ -19,7 +19,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:halo_audio/halo_audio.dart' show AudioEndpoint, AudioEngine, AudioOutput, AudioRoute;
 import 'package:halo_core/halo_core.dart' show realNowMillis;
 
-import 'drivers/cw_send_queue.dart' show CwSendProgress;
+import 'drivers/cw_send_queue.dart' show CwSendProgress, morseElements;
 import 'capability.dart';
 import 'equipment.dart';
 import 'drivers/meter_calibration.dart';
@@ -703,6 +703,14 @@ abstract class CwKeyerSession implements EquipmentSession {
   /// connect and never poll it — neither protocol announces a knob turn —
   /// so a surface about to show the value asks first.
   void refreshKeyerSpeed();
+}
+
+/// A [CwKeyerSession] whose keyer documents an alphabet of its own rather
+/// than the shared [morseElements] its queue would otherwise sanitize with
+/// — so keyboard mode takes the keystrokes this keyer sends, and only those
+/// (cw_live_typing.dart). A session without it keys the shared alphabet.
+abstract class CwAlphabetSession {
+  Map<String, String> get cwAlphabet;
 }
 
 /// One voice memory the radio is busy with on the app's behalf.

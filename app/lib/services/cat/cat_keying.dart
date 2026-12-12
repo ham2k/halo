@@ -29,7 +29,7 @@ import '../settings_service.dart';
 import '../sets/offered_keyer_sets.dart';
 import 'computer_voice_keyer.dart';
 import 'driver.dart';
-import 'drivers/cw_send_queue.dart' show CwSendProgress;
+import 'drivers/cw_send_queue.dart' show CwSendProgress, morseElements;
 import 'equipment.dart';
 import 'equipment_registry.dart';
 import 'keyer_repeat.dart';
@@ -145,6 +145,13 @@ class CatKeying {
   /// offered — and never in the lookups a stop, a recording or a progress
   /// goes through: a message going out when the slice went must still stop.
   String? cannotTransmitFor(String? uuid) => uuid == null ? null : cannotTransmitOn(station.connectedSession(uuid));
+
+  /// What the key in use sends ([CwAlphabetSession]). Over a peer, the shared alphabet:
+  /// the far radio's is not reported, and its own queue drops whatever it cannot key.
+  Map<String, String> get cwAlphabet => switch (keysOverPeer ? null : _cwKeyer) {
+    final CwAlphabetSession keyer => keyer.cwAlphabet,
+    _ => morseElements,
+  };
 
   CwKeyerSession? get _cwKeyer {
     final uuid = _cwKeyerUuid;

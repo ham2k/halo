@@ -1209,7 +1209,7 @@ class _CwRepeatViewState extends State<_CwRepeatView> with SingleTickerProviderS
   String _text(BuildContext context) {
     final memory = widget.wait.memory;
     // As the queue keys it, and the line showed it keying.
-    if (memory == null) return sanitizeCwText(widget.wait.text);
+    if (memory == null) return sanitizeCwText(widget.wait.text, alphabet: widget.keyer.cwAlphabet);
     if (widget.lastPlayed case VoiceActivity(memory: final played, :final script?) when played == memory) return script.text;
     return voiceMessageLabelFor(widget.keyer, memory, context.t.settings.radio.voiceMessages.message(n: memory));
   }

@@ -44,12 +44,14 @@ void main() {
   });
 
   // Enter Sends Messages asks this before queueing, with the text it renders.
-  // The queue keeps what its keyer adds (an Elecraft's KN), so a comparison
-  // of raw strings never matches and the same message is queued twice.
+  // The queue keeps what its keyer adds (an Elecraft's KN) and drops what it
+  // leaves out (its `@`), so a comparison of raw strings never matches and
+  // the same message is queued twice.
   test('a message is held whatever its keyer kept of it', () {
-    const progress = CwSendProgress(id: 1, text: 'CQ N0DEV (', characterEnds: [], pending: ['TU (']);
+    const progress = CwSendProgress(id: 1, text: 'CQ N0DEV (', characterEnds: [], pending: ['TU (', 'QSL N0DEVHAM2K.COM']);
     expect(progress.holds('cq  n0dev ('), isTrue);
     expect(progress.holds('tu ('), isTrue);
+    expect(progress.holds('qsl n0dev@ham2k.com'), isTrue, reason: 'an Elecraft queue keeps no @');
     expect(progress.holds('CQ K1ABC'), isFalse);
   });
 

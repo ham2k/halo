@@ -83,6 +83,7 @@ class KenwoodSession
         ReadBackSession,
         SplitSession,
         CwKeyerSession,
+        CwAlphabetSession,
         CwSidetoneSession,
         VoiceKeyerSession,
         ComputerAudioPttSession,
@@ -221,7 +222,7 @@ class KenwoodSession
   /// the Icom and Yaesu sessions do (cw_send_queue.dart).
   late final CwSendQueue _cwQueue = CwSendQueue(
     maxChunkLength: kenwoodKeyerMaxChars,
-    alphabet: kenwoodCwAlphabet(cwDialect, isK4: isK4),
+    alphabet: cwAlphabet,
     // Only [sendCw] fills the queue, and only with a dialect.
     send: (chunk) => _send(buildKenwoodSendCwCommand(cwDialect!, chunk)),
     speedWpm: () => _keyerSpeed,
@@ -1228,6 +1229,9 @@ class KenwoodSession
     _k4PowerResync = true;
     _send('PCX;');
   }
+
+  @override
+  Map<String, String> get cwAlphabet => kenwoodCwAlphabet(cwDialect, isK4: isK4);
 
   @override
   void sendCw(String text) {

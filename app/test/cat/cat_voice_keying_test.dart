@@ -818,6 +818,30 @@ void main() {
         });
       });
 
+      // `KY @;` is Elecraft's terminator: an `@` passed through ends the
+      // message at that point, and everything after it is never keyed.
+      test('an @ is dropped, not sent as the terminator that ends the message', () {
+        for (final isK4 in [false, true]) {
+          fakeAsync((async) {
+            final sink = _Sink();
+            final session = KenwoodSession(sink, cwDialect: KenwoodCwDialect.elecraft, isK4: isK4);
+            session.sendCw('qsl n0call@ham2k.com tu');
+            expect(keyed(sink), ['KY QSL N0CALLHAM2K.COM TU;'], reason: 'isK4: $isK4');
+            expect(session.cwAlphabet.containsKey('@'), isFalse, reason: 'keyboard mode must not show it as typed either');
+            async.flushTimers();
+          });
+        }
+      });
+
+      test('a Kenwood keeps the @ its KY has no terminator meaning for', () {
+        fakeAsync((async) {
+          final sink = _Sink();
+          KenwoodSession(sink, cwDialect: KenwoodCwDialect.kenwood).sendCw('a@b');
+          expect(keyed(sink), ['KY ${'A@B'.padRight(24)};']);
+          async.flushTimers();
+        });
+      });
+
       test('a lone EOT is still sent, though it takes no keying time', () {
         fakeAsync((async) {
           final sink = _Sink();

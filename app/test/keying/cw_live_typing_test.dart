@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/cat/cw_live_typing.dart';
 import 'package:ham2k_logger/services/cat/drivers/cw_send_queue.dart';
+import 'package:ham2k_logger/services/cat/drivers/kenwood_cat_codec.dart';
 import 'package:ham2k_logger/views/cw_typing_field.dart';
 
 void main() {
@@ -18,7 +19,7 @@ void main() {
   late ValueNotifier<int> stopCount;
 
   /// A key in use that is busy from a send until the test says it drained.
-  CwLiveTyping start() {
+  CwLiveTyping start({Map<String, String> Function()? alphabet}) {
     sent = [];
     stops = 0;
     doneCalls = 0;
@@ -37,6 +38,7 @@ void main() {
       busy: () => progress.value != null,
       progress: progress,
       stops: stopCount,
+      alphabet: alphabet,
       onDone: () => doneCalls++,
     );
   }
@@ -105,6 +107,19 @@ void main() {
       final typing = start();
       typing.update('c!q#?');
       expect(typing.text, 'CQ?');
+    });
+  });
+
+  // Filtered by one fixed alphabet, an Elecraft's KN `(` never reaches a
+  // keyer that sends it, and an `@` it would read as the end of the message
+  // is shown as typed.
+  test('keeps what the key in use sends, not only the shared alphabet', () {
+    fakeAsync((async) {
+      final typing = start(alphabet: () => kenwoodCwAlphabet(KenwoodCwDialect.elecraft, isK4: true));
+      typing.update('tu (@|');
+      expect(typing.text, 'TU (', reason: 'the K4 EOT keys nothing to show');
+      typing.finish();
+      expect(sent.join(), 'TU (');
     });
   });
 

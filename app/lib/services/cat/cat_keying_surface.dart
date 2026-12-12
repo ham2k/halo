@@ -599,6 +599,9 @@ class RadioKeyer {
   /// [CatKeying.busy].
   bool get busy => _k.busy;
 
+  /// What the key in use sends — see [CatKeying.cwAlphabet].
+  Map<String, String> get cwAlphabet => _k.cwAlphabet;
+
   bool get canPtt => _cat._pttSession(_uuid) != null && cannotTransmit == null;
 
   /// Bumped as keyboard mode starts on this radio — see
@@ -628,6 +631,7 @@ class RadioKeyer {
       busy: () => cwSending,
       progress: cwProgress,
       stops: cwStops,
+      alphabet: () => _k.cwAlphabet,
       onDone: () {
         if (identical(cwTyping.value, started)) cwTyping.value = null;
       },

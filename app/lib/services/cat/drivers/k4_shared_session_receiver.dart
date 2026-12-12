@@ -15,6 +15,7 @@ class _K4ReceiverSession
         NetworkTransmitAudioSession,
         TalkPttSession,
         CwKeyerSession,
+        CwAlphabetSession,
         VoiceKeyerSession,
         RawCommandSession,
         AntennaTunerSession {
@@ -225,10 +226,13 @@ class _K4ReceiverSession
   }
 
   @override
+  Map<String, String> get cwAlphabet => k4CwElements;
+
+  @override
   void sendCw(String text) {
     // The K4's own alphabet, as the queue it reaches sanitizes with: the
     // shared one would turn a lone EOT into nothing and never send it.
-    if (!_usable || sanitizeCwText(text, alphabet: k4CwElements).isEmpty) return;
+    if (!_usable || sanitizeCwText(text, alphabet: cwAlphabet).isEmpty) return;
     owner._preemptTalk();
     owner._cwOwner = this;
     owner._radio.sendCw(text);

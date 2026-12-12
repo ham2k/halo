@@ -537,16 +537,19 @@ enum KenwoodCwDialect {
   elecraft,
 }
 
-/// What the Elecraft `KY` command accepts beyond the shared alphabet: `(`
-/// is KN, keyed as one joined prosign. From the `KY` entries of the K4 and
-/// K3/KX3/KX2 programmer's references.
-const elecraftCwElements = {...morseElements, '(': '-.--.'};
+/// What the Elecraft `KY` command keys: the shared alphabet with `(` for
+/// KN, keyed as one joined prosign, and without `@`, which `KY` reads as
+/// the end of the message ([buildKenwoodStopCwCommand]) — an `@` in an
+/// email address or a QSL note would cut the message off there instead of
+/// keying it. From the `KY` entries of the K4 and K3/KX3/KX2 programmer's
+/// references.
+final elecraftCwElements = Map<String, String>.unmodifiable({...morseElements, '(': '-.--.'}..remove('@'));
 
 /// The K4's `KY` adds `|`, which ends an FSK/PSK transmission at once
 /// instead of leaving the radio to its timeout — a control character, sent
 /// but never keyed. K4-only: the KX2/KX3 reference names ASCII 04 for EOT
 /// rather than `|`, and nothing here translates it.
-const k4CwElements = {...elecraftCwElements, '|': ''};
+final k4CwElements = Map<String, String>.unmodifiable({...elecraftCwElements, '|': ''});
 
 /// The alphabet a radio keying in [dialect] accepts.
 Map<String, String> kenwoodCwAlphabet(KenwoodCwDialect? dialect, {required bool isK4}) => switch (dialect) {

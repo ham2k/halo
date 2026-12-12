@@ -53,7 +53,12 @@ class CwLiveTyping extends ChangeNotifier {
   /// Called once, when keyboard mode ends by any path.
   final VoidCallback? onDone;
 
-  CwLiveTyping({required this.send, required this.stop, required this.busy, required this.progress, required this.stops, this.onDone}) {
+  /// What the key in use sends ([CwAlphabetSession]) — what [accepts] lets
+  /// through, so a character the keyer would drop is never shown as typed.
+  /// Asked at each keystroke: the key in use can change while the mode is on.
+  final Map<String, String> Function()? alphabet;
+
+  CwLiveTyping({required this.send, required this.stop, required this.busy, required this.progress, required this.stops, this.alphabet, this.onDone}) {
     progress.addListener(_onProgress);
     stops.addListener(_onStopped);
     _restartIdle();
@@ -78,9 +83,10 @@ class CwLiveTyping extends ChangeNotifier {
 
   bool get done => _done;
 
-  /// Whether [char] can be typed: the characters the keyers send, and the
-  /// space between words.
-  static bool accepts(String char) => char == ' ' || morseElements.containsKey(char);
+  /// Whether [char] can be typed: a character the key in use keys, and the
+  /// space between words. Not a control character (the K4's `|`), which
+  /// keys nothing for the operator to hear as typed.
+  bool accepts(String char) => char == ' ' || ((alphabet?.call() ?? morseElements)[char]?.isNotEmpty ?? false);
 
   /// Takes the field's new text, uppercased and filtered to what [accepts].
   /// Returns false, changing nothing, when the edit would touch what was

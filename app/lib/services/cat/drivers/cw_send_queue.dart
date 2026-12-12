@@ -90,6 +90,10 @@ const morseElements = <String, String>{
   '@': '.--.-.',
 };
 
+/// What every keyer here sends: the shared alphabet less the `@` an
+/// Elecraft reads as the end of its message ([CwSendProgress.holds]).
+final _holdsAlphabet = Map<String, String>.unmodifiable({...morseElements}..remove('@'));
+
 /// [text] uppercased, with every character the keyers cannot send removed
 /// and runs of whitespace collapsed to one space. Empty when nothing
 /// sendable remains.
@@ -212,12 +216,14 @@ class CwSendProgress {
 
   /// Whether [text] is this message, or one waiting behind it.
   ///
-  /// Both sides go through the shared alphabet: the queue keeps what its own
-  /// keyer adds (an Elecraft's KN), which a caller holding only the text
-  /// cannot know, and a message that never matched would be queued again.
+  /// Both sides go through [_holdsAlphabet]: the queue keeps what its own
+  /// keyer adds (an Elecraft's KN) and drops what it leaves out (its `@`),
+  /// which a caller holding only the text — a peer's radio's, say — cannot
+  /// know, and a message that never matched would be queued again.
   bool holds(String text) {
-    final sanitized = sanitizeCwText(text);
-    return sanitizeCwText(this.text) == sanitized || pending.any((p) => sanitizeCwText(p) == sanitized);
+    String key(String t) => sanitizeCwText(t, alphabet: _holdsAlphabet);
+    final sanitized = key(text);
+    return key(this.text) == sanitized || pending.any((p) => key(p) == sanitized);
   }
 
   /// When the last character finishes — the whole message's length.
