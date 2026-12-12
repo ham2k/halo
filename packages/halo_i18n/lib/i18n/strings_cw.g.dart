@@ -640,6 +640,7 @@ class _Translations$loggingControls$cw extends Translations$loggingControls$en {
 	// Translations
 	@override String get timeUtc => '— ·· —— · / —·——· ··— — —·—· —·——·—';
 	@override String get timeInvalid => '—· ——— — / ·— / — ·· —— · ———··· / — —·—— ·——· · / ·· — / ·—·· ·· —·— · / ————— ———·· ————— ··——— / ——— ·—· / ————— ———·· ———··· ————— ··———';
+	@override String get dateInvalid => '—· ——— — / ·— / —·· ·— — · ———··· / — —·—— ·——· · / ·· — / ·—·· ·· —·— · / ··——— ————— ··——— —···· —····— ·———— ··——— —····— ·———— ··——— / ——— ·—· / ··——— ————— ··——— —···· ·———— ··——— ·———— ··———';
 	@override String get date => '—·· ·— — ·';
 	@override String get now => '—· ——— ·——';
 	@override String get manualTimeSettings => '—— ·— —· ··— ·— ·—·· / — ·· —— ·';
@@ -7656,6 +7657,7 @@ extension on TranslationsCw {
 			'activitiesView.integrations' => '·· —· — · ——· ·—· ·— — ·· ——— —· ···',
 			'loggingControls.timeUtc' => '— ·· —— · / —·——· ··— — —·—· —·——·—',
 			'loggingControls.timeInvalid' => '—· ——— — / ·— / — ·· —— · ———··· / — —·—— ·——· · / ·· — / ·—·· ·· —·— · / ————— ———·· ————— ··——— / ——— ·—· / ————— ———·· ———··· ————— ··———',
+			'loggingControls.dateInvalid' => '—· ——— — / ·— / —·· ·— — · ———··· / — —·—— ·——· · / ·· — / ·—·· ·· —·— · / ··——— ————— ··——— —···· —····— ·———— ··——— —····— ·———— ··——— / ——— ·—· / ··——— ————— ··——— —···· ·———— ··——— ·———— ··———',
 			'loggingControls.date' => '—·· ·— — ·',
 			'loggingControls.now' => '—· ——— ·——',
 			'loggingControls.manualTimeSettings' => '—— ·— —· ··— ·— ·—·· / — ·· —— ·',
@@ -8017,9 +8019,9 @@ extension on TranslationsCw {
 			'settings.cluster.password' => '·——· ·— ··· ··· ·—— ——— ·—· —··',
 			'settings.cluster.passwordDescription' => '——— —· ·—·· —·—— / ·· ··—· / —· · · —·· · —··',
 			'settings.cluster.passwordStored' => ({required Object node}) => '·——· ·— ··· ··· ·—— ——— ·—· —·· / ——— —· / ··—· ·· ·—·· · / ··—· ——— ·—· / ${node}',
-			'settings.cluster.scrollback' => '·—·· ·· —· · ··· / —·— · ·——· —',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.scrollback' => '·—·· ·· —· · ··· / —·— · ·——· —',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} / ·—·· ·· —· · ···',
 			'settings.cluster.connection' => '—·—· ——— —· —· · —·—· — ·· ——— —·',
 			'settings.cluster.statusIdle' => '—· ——— — / —·—· ——— —· —· · —·—· — · —·· ·—·—·— / —·—· ——— —· —· · —·—· — ··· / ·—— ···· · —· / ·— —· / · —··— — · —· ··· ·· ——— —· / —· · · —·· ··· / ·· — ·—·—·— / — ·— ·——· / — ——— / — · ··· — ·—·—·—',
@@ -8531,9 +8533,9 @@ extension on TranslationsCw {
 			'settings.station.none' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —·—· ——— —· ··—· ·· ——· ··— ·—· · —··',
 			'settings.station.add' => '·— —·· —··',
 			'settings.station.addTitle' => '·— —·· —·· / · ——·— ··— ·· ·——· —— · —· —',
-			'settings.station.searchHint' => '··· · ·— ·—· —·—· ···· / · ——·— ··— ·· ·——· —— · —· —',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.searchHint' => '··· · ·— ·—· —·—· ···· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.noMatches' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —— ·— — —·—· ···· · ···',
 			'settings.station.detectedEquipment' => '—·· · — · —·—· — · —·· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => '—·—· ·— —· ·————· — / ·—·· ·· ··· — · —· / ··—· ——— ·—· / ·—· ·— —·· ·· ——— ··· ———··· / ${error}',
@@ -9045,9 +9047,9 @@ extension on TranslationsCw {
 			'settings.station.antennaTypes.dipole' => '—·· ·· ·——· ——— ·—·· ·',
 			'settings.station.antennaTypes.vertical' => '···— · ·—· — ·· —·—· ·— ·—··',
 			'settings.station.antennaTypes.yagiBeam' => '—·—— ·— ——· ·· / —··—· / —··· · ·— ——',
-			'settings.station.antennaTypes.loop' => '·—·· ——— ——— ·——·',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaTypes.loop' => '·—·· ——— ——— ·——·',
 			'settings.station.antennaTypes.longWire' => '·—·· ——— —· ——· / ·—— ·· ·—· · / —··—· / · ··—· ···· ·——',
 			'settings.station.antennaTypes.other' => '——— — ···· · ·—·',
 			'settings.station.keyType' => '—·— · —·—— / — —·—— ·——· ·',
@@ -9559,9 +9561,9 @@ extension on TranslationsCw {
 			'commands.noKeyer' => '—· ——— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / —·—· ·— —· / —·— · —·—— / —·—· ·—— / ——— ·—· / ·——· ·—·· ·— —·—— / ···— ——— ·· —·—· · / —— · —— ——— ·—· ·· · ···',
 			'commands.keyerNeedsOperation' => '——— ·——· · —· / ·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / — ——— / ··— ··· · / — ···· · / —·—· ·—— / —·— · —·—— · ·—·',
 			'commands.esmExperimentOff' => '· —· — · ·—· / ··· · —· —·· ··· / —— · ··· ··· ·— ——· · ··· / ·· ··· / ——— ··—· ··—· / — / — ··— ·—· —· / ·· — / ——— —· / ·—— ·· — ···· / · —··— ·——· / · ··· ——',
-			'commands.cwSending' => ({required Object text}) => '··· · —· —·· ·· —· ——· / —·—· ·—— ———··· / ${text}',
 			_ => null,
 		} ?? switch (path) {
+			'commands.cwSending' => ({required Object text}) => '··· · —· —·· ·· —· ——· / —·—· ·—— ———··· / ${text}',
 			'commands.cwMessageError' => ({required Object n, required Object error}) => '—·—· ·—— / —— · ··· ··· ·— ——· · / ··—· ${n} ———··· / ${error}',
 			'commands.cwMessageNotRendered' => ({required Object n}) => '—·—· ·—— / —— · ··· ··· ·— ——· · / ··—· ${n} / ·—— ·— ··· / —· ——— — / ··· · —· — ———··· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·— ·—· · / —· ——— — / ·—· · ·— —·· —·——',
 			'commands.voiceMessageError' => ({required Object n, required Object error}) => '·——· ···· ——— —· · / —— · ··· ··· ·— ——· · / —— ${n} ———··· / ${error}',
@@ -10073,9 +10075,9 @@ extension on TranslationsCw {
 			'exportSettings.titleTemplate' => '— ·· — ·—·· · / — · —— ·——· ·—·· ·— — ·',
 			'exportSettings.adifNotesTemplate' => '·— —·· ·· ··—· / ——·— ··· ——— / —· ——— — · ···',
 			'exportSettings.adifCommentTemplate' => '·— —·· ·· ··—· / ——·— ··· ——— / —·—· ——— —— —— · —· — ···',
-			'exportSettings.adifQslMessageTemplate' => '·— —·· ·· ··—· / ——·— ··· ·—·· / —— · ··· ··· ·— ——· ·',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.adifQslMessageTemplate' => '·— —·· ·· ··—· / ——·— ··· ·—·· / —— · ··· ··· ·— ——· ·',
 			'exportSettings.shared' => '··· · — — ·· —· ——· ··· / ·— ·——· ·——· ·—·· —·—— / — ——— / · ···— · ·—· —·—— / · —··— — · —· ··· ·· ——— —· / ··— ··· ·· —· ——· / — ···· ·· ··· / · —··— ·——· ——— ·—· — / — —·—— ·——· · ·—·—·—',
 			'templateEditor.previewLabel' => '·——· ·—· · ···— ·· · ·—— ———···',
 			'templateEditor.reset' => '·—· · ··· · —',

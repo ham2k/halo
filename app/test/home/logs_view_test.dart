@@ -1836,6 +1836,34 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets('a date the calendar does not have refuses the save, and a save keeps the seconds', (tester) async {
+      // Rolled over, 2026-02-30 saves as March 2; dropped, the save keeps the
+      // old day while the editor closes as if the new one took. And the fields
+      // show no seconds: a time rebuilt from them alone cuts the seconds off
+      // a contact on every save, edited or not.
+      final h = await _harness();
+      final operation = await h.services.operations.create(stationCall: 'K1ABC');
+      final at = DateTime.utc(2026, 9, 20, 10, 0, 37).millisecondsSinceEpoch;
+      final qso = await _log(h.services, operation, 'W1AW', at);
+      await _pumpLogs(tester, h);
+      const error = 'Not a date: type it like 2026-12-12 or 20261212';
+
+      await _tapRow(tester, 'W1AW');
+      await tester.enterText(_field('Date'), '2026-02-30');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settleFrames(tester, frames: 6);
+      expect(_editing(tester), 'W1AW');
+      expect(find.text(error), findsOneWidget);
+      expect((await _stored(tester, h.services, qso)).startAtMillis, at);
+
+      await tester.enterText(_field('Date'), '20260921');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settleFrames(tester, frames: 6);
+      expect(_editing(tester), isNull);
+      expect((await _stored(tester, h.services, qso)).startAtMillis, DateTime.utc(2026, 9, 21, 10, 0, 37).millisecondsSinceEpoch);
+      await _unmount(tester);
+    });
+
     testWidgets('closes without asking when nothing was changed', (tester) async {
       final h = await _harness();
       await _seed(h.services);

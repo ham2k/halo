@@ -26,7 +26,7 @@ import 'logging_controls_types.dart' show ManualTimeHooks;
 import 'mdi_icons.g.dart';
 import 'modal_pane.dart' show showHaloDialog;
 import 'panel_model.dart';
-import 'qso_edit_pane.dart' show parseTypedTime;
+import 'qso_edit_pane.dart' show parseTypedDate, parseTypedTime, typedStartAtMillis;
 import 'secondary_control_row.dart' show SecondaryControlSpec;
 import 'spacing.dart';
 import 'theme.dart';
@@ -126,21 +126,43 @@ class TimeControlModel extends ChangeNotifier with PanelModel {
     timeController.addListener(_onChanged);
     dateController.addListener(_onChanged);
     timeFocus.addListener(notify);
+    dateFocus.addListener(notify);
     recordText();
   }
 
   /// Whether the time field holds text that names no time. The clock keeps
   /// the last time that read, so the panel refuses to log over it
-  /// (logging-fields.md § A time that names nothing). Empty is not invalid.
+  /// (logging-fields.md § A time that names nothing). Empty is invalid only
+  /// beside a date: the two name one instant, and a date alone is none.
   bool get timeInvalid {
     final text = timeController.text.trim();
-    return text.isNotEmpty && parseTypedTime(text) == null;
+    return text.isEmpty ? dateController.text.trim().isNotEmpty : parseTypedTime(text) == null;
   }
 
   /// Whether the field is outlined as wrong: [timeInvalid], once the
   /// operator has left it. Not while they are still in it, where every
   /// half-typed `08` on the way to `0802` would flash.
   bool get showsTimeError => !timeFocus.hasFocus && timeInvalid;
+
+  /// The same for the date field: text that names no day, or one the
+  /// calendar does not have. Refused like a time, never rolled over. Either
+  /// field left empty beside text in the other names no instant either.
+  bool get dateInvalid {
+    final text = dateController.text.trim();
+    return text.isEmpty ? timeController.text.trim().isNotEmpty : parseTypedDate(text) == null;
+  }
+
+  bool get showsDateError => !dateFocus.hasFocus && dateInvalid;
+
+  /// Either field names nothing: the panel refuses to log over it.
+  bool get entryInvalid => timeInvalid || dateInvalid;
+
+  /// Why, for the information area and the refusal — the time's reason
+  /// first, as its field comes first.
+  String? get entryError => timeInvalid ? t.loggingControls.timeInvalid : (dateInvalid ? t.loggingControls.dateInvalid : null);
+
+  /// [entryError] once the field it is about has been left.
+  String? get shownEntryError => showsTimeError ? t.loggingControls.timeInvalid : (showsDateError ? t.loggingControls.dateInvalid : null);
 
   @override
   void dispose() {
@@ -287,16 +309,14 @@ class TimeControlModel extends ChangeNotifier with PanelModel {
     final changed = text != _lastText;
     _lastText = text;
     if (draft.isPopulating || !changed) return;
-    final time = parseTypedTime(timeController.text);
-    final date = dateController.text.split('-');
-    if (time == null || date.length != 3) return;
-    final year = int.tryParse(date[0]);
-    final month = int.tryParse(date[1]);
-    final day = int.tryParse(date[2]);
-    if (year == null || month == null || day == null) {
+    final typed = typedStartAtMillis(dateController.text, timeController.text, beforeMillis: effectiveStartAtMillis);
+    // Text that names nothing changes nothing; [entryInvalid] says so, and
+    // the panel refuses to log over it.
+    if (typed == null) {
+      notify();
       return;
     }
-    takeTime(DateTime.utc(year, month, day, time.hour, time.minute).millisecondsSinceEpoch);
+    takeTime(typed);
     notify();
   }
 }
@@ -344,7 +364,12 @@ class TimeControlFields extends StatelessWidget {
             controller: model.dateController,
             focusNode: model.dateFocus,
             style: style,
-            decoration: poloFieldDecoration(context, t.loggingControls.date, labelColor: labelColor),
+            // The outline alone, as for the time beside it.
+            decoration: poloFieldDecoration(
+              context,
+              t.loggingControls.date,
+              labelColor: labelColor,
+            ).copyWith(error: model.showsDateError ? const SizedBox.shrink() : null),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9-]'))],
           ),
         ),

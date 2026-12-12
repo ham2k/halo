@@ -94,9 +94,9 @@ extension _ControlStrip on _LoggingControlsState {
   void _showControl(String? key) {
     if (key != null && _controlDisabled(key)) return;
     _setStateFromPart(() {
-      // Not over a time that names nothing: that text is what the operator
+      // Not over a time or date that names nothing: that text is what the operator
       // has to fix, and the refusal opens the control to show it.
-      if (key == 'time' && _selectedControlKey != 'time' && !_time.timeInvalid) _time.seedFields();
+      if (key == 'time' && _selectedControlKey != 'time' && !_time.entryInvalid) _time.seedFields();
       if (key == 'operator' && _selectedControlKey != 'operator') _operator.seed();
       _selectedControlKey = key;
     });
@@ -119,10 +119,10 @@ extension _ControlStrip on _LoggingControlsState {
   /// one that stays open while the entry is wiped, replaced or loaded is
   /// written again here — after the entry's own time has been set — or it
   /// shows the time, or the operator, of the contact that just left. A
-  /// closed Time control holding a time that names nothing is written too:
+  /// closed Time control holding a time or date that names nothing is written too:
   /// it belonged to the contact that left, and would refuse the next one.
   void _reseedOpenTime() {
-    if (_selectedControlKey == 'time' || _time.timeInvalid) _time.seedFields();
+    if (_selectedControlKey == 'time' || _time.entryInvalid) _time.seedFields();
     if (_selectedControlKey == 'operator') _operator.seed();
   }
 
@@ -246,6 +246,7 @@ extension _ControlStrip on _LoggingControlsState {
     // Same for date/time: saving the live clock the pane merely showed must
     // not stop it in manual time entry.
     final (dateBeforePane, timeBeforePane) = _time.shownFields;
+    final millisBeforePane = _time.effectiveStartAtMillis;
     // What the contact itself says, override included — never the operation's
     // stand-in, which is only ever a placeholder here.
     final ourBeforePane = {...?asQsonMap(widget.session.editingQso?.data['our']), ..._draft.ourExtra};
@@ -373,7 +374,7 @@ extension _ControlStrip on _LoggingControlsState {
           _radio.powerController.text = power is num ? '$power' : '';
         }
 
-        final stamped = paneStartAtMillis(result, dateBeforePane, timeBeforePane);
+        final stamped = paneStartAtMillis(result, dateBeforePane, timeBeforePane, beforeMillis: millisBeforePane);
         if (stamped != null) _time.takeTime(stamped);
 
         final notes = ((result['notes'] as String?) ?? '').trim();

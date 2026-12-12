@@ -57,10 +57,16 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
   final _gridFocus = FocusNode(debugLabel: 'logsEditGrid');
   final _ourGridFocus = FocusNode(debugLabel: 'logsEditOurGrid');
   final _timeFocus = FocusNode(debugLabel: 'logsEditTime');
+  final _dateFocus = FocusNode(debugLabel: 'logsEditDate');
 
   /// The fields that can refuse a save, in the order the first refused one
   /// takes focus, each with what it says about its text (null to save it).
-  late final _checks = [(_time, _timeFocus, timeFieldError), (_grid, _gridFocus, gridFieldError), (_ourGrid, _ourGridFocus, gridFieldError)];
+  late final _checks = [
+    (_date, _dateFocus, dateFieldError),
+    (_time, _timeFocus, timeFieldError),
+    (_grid, _gridFocus, gridFieldError),
+    (_ourGrid, _ourGridFocus, gridFieldError),
+  ];
 
   /// What each field was seeded with, to tell an edit from a field merely
   /// showing a value. Name, grid and state can show the lookup's guess
@@ -176,6 +182,7 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
     _gridFocus.dispose();
     _ourGridFocus.dispose();
     _timeFocus.dispose();
+    _dateFocus.dispose();
     super.dispose();
   }
 
@@ -187,31 +194,10 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
       if (_rejected.containsKey(field)) error(_rejected[field])!,
   }.join('\n');
 
-  /// `null` when the typed date/time doesn't parse — the save then keeps
-  /// whatever `startAtMillis` the QSO already had rather than blanking it.
-  int? _parsedStartAtMillis() {
-    final time = parseTypedTime(_time.text);
-    if (time == null) return null;
-    try {
-      final dateParts = _date.text.trim().split('-').map(int.parse).toList();
-      final timeParts = [time.hour, time.minute];
-      final parsed = DateTime.utc(dateParts[0], dateParts[1], dateParts[2], timeParts[0], timeParts[1]);
-      // DateTime.utc normalizes out-of-range components (e.g. day 30 in
-      // February) instead of throwing — round-tripping catches what the
-      // FormatException/RangeError guards below can't.
-      final roundTrips =
-          parsed.year == dateParts[0] &&
-          parsed.month == dateParts[1] &&
-          parsed.day == dateParts[2] &&
-          parsed.hour == timeParts[0] &&
-          parsed.minute == timeParts[1];
-      return roundTrips ? parsed.millisecondsSinceEpoch : null;
-    } on FormatException {
-      return null;
-    } on RangeError {
-      return null;
-    }
-  }
+  /// `null` when the typed date/time doesn't parse — which [_checks] has
+  /// already refused for a field the operator edited. An untouched time keeps
+  /// the record's seconds ([typedStartAtMillis]).
+  int? _parsedStartAtMillis(int? before) => typedStartAtMillis(_date.text, _time.text, beforeMillis: before);
 
   /// Saves the edit, or commits the staged delete — whichever the Save
   /// button would do right now. False when a field (the time or a grid)
@@ -233,6 +219,14 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
       for (final (field, focus, error) in _checks)
         if (_touched(field) && error(field.text) != null) (field, focus),
     ];
+    // The date and time name one instant: an edit to either that leaves the
+    // pair naming none (a contact with no time, given only a date) refuses
+    // the other too, or the save would close over a time that never took.
+    if ((_touched(_date) || _touched(_time)) && _parsedStartAtMillis(null) == null) {
+      for (final (field, focus, error) in _checks.take(2)) {
+        if (error(field.text) != null && !rejected.any((r) => r.$1 == field)) rejected.add((field, focus));
+      }
+    }
     if (rejected.isNotEmpty) {
       setState(() {
         for (final (field, _) in rejected) {
@@ -286,7 +280,7 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
         their['locSource'] = null;
       }
       if (ourGridOverrides(_ourGrid.text, _seeds[_ourGrid]!) case final place?) our.addAll(place);
-      final startAtMillis = _parsedStartAtMillis() ?? qso.startAtMillis;
+      final startAtMillis = _parsedStartAtMillis(qso.startAtMillis) ?? qso.startAtMillis;
       final freqOrBand = _freqOrBand.text.trim();
       // Same parsing the main logging fields use — [parseFreq] accepts kHz or
       // MHz-with-decimal, [parseBandInput] a band name when it isn't a
@@ -462,7 +456,7 @@ class _LogQsoEditPanelState extends State<_LogQsoEditPanel> {
                 children: [
                   _field(t.loggingControls.theirCall, _call, width: 140, focusNode: _callFocus),
                   const SizedBox(width: Space.md),
-                  _field(t.loggingControls.date, _date, width: 110),
+                  _field(t.loggingControls.date, _date, width: 110, focusNode: _dateFocus),
                   const SizedBox(width: Space.md),
                   _field(t.loggingControls.timeUtc, _time, width: 90, focusNode: _timeFocus),
                   const Spacer(),

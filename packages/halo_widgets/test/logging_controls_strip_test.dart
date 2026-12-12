@@ -803,6 +803,49 @@ void main() {
         expect(tester.getSize(find.byType(LoggingControls)).height, height, reason: 'the reason under the field would grow the panel');
       });
 
+      testWidgets('a date the calendar does not have refuses the log the same way', (tester) async {
+        // Without the refusal, 2026-02-30 stamps the contact March 2, and a
+        // date the control cannot read leaves Enter logging at the old day.
+        final dateField = find.widgetWithText(TextField, 'Date');
+        await tester.pumpWidget(host());
+        await openControl(tester, MdiIcons.clockOutline);
+        await tester.enterText(dateField, '2026-02-30');
+        await openControl(tester, MdiIcons.clockOutline);
+        await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(await qsosAfterWaiting(tester), isEmpty);
+        expect(find.text('Not a date: type it like 2026-12-12 or 20261212'), findsOneWidget);
+        expect(tester.widget<TextField>(dateField).controller!.text, '2026-02-30', reason: 'reopened with the text to fix');
+
+        await tester.enterText(dateField, '20260228');
+        await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        final stamped = DateTime.fromMillisecondsSinceEpoch((await waitForQsos(tester, 1)).single.startAtMillis!, isUtc: true);
+        expect((stamped.month, stamped.day), (2, 28));
+      });
+
+      testWidgets('an emptied date beside a typed time refuses the log too', (tester) async {
+        // An empty date names no day: without this, the time is applied to
+        // the old day and the operator's half-finished edit logs silently.
+        final dateField = find.widgetWithText(TextField, 'Date');
+        await tester.pumpWidget(host());
+        await openControl(tester, MdiIcons.clockOutline);
+        await tester.enterText(dateField, '');
+        await tester.enterText(timeField, '0802');
+        await openControl(tester, MdiIcons.clockOutline);
+        await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW');
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(await qsosAfterWaiting(tester), isEmpty);
+        expect(find.text('Not a date: type it like 2026-12-12 or 20261212'), findsOneWidget);
+      });
+
       testWidgets('is written over by a wipe, so the next contact is not refused for it', (tester) async {
         await tester.pumpWidget(host());
         await openControl(tester, MdiIcons.clockOutline);

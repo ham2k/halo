@@ -640,6 +640,7 @@ class _Translations$loggingControls$qrp extends Translations$loggingControls$en 
 	// Translations
 	@override String get timeUtc => 'time (utc)';
 	@override String get timeInvalid => 'not a time: type it like 0802 or 08:02';
+	@override String get dateInvalid => 'not a date: type it like 2026-12-12 or 20261212';
 	@override String get date => 'date';
 	@override String get now => 'now';
 	@override String get manualTimeSettings => 'manual time';
@@ -7656,6 +7657,7 @@ extension on TranslationsQrp {
 			'activitiesView.integrations' => 'integrations',
 			'loggingControls.timeUtc' => 'time (utc)',
 			'loggingControls.timeInvalid' => 'not a time: type it like 0802 or 08:02',
+			'loggingControls.dateInvalid' => 'not a date: type it like 2026-12-12 or 20261212',
 			'loggingControls.date' => 'date',
 			'loggingControls.now' => 'now',
 			'loggingControls.manualTimeSettings' => 'manual time',
@@ -8017,9 +8019,9 @@ extension on TranslationsQrp {
 			'settings.cluster.password' => 'password',
 			'settings.cluster.passwordDescription' => 'only if needed',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'password on file for ${node}',
-			'settings.cluster.scrollback' => 'lines kept',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.scrollback' => 'lines kept',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} lines',
 			'settings.cluster.connection' => 'connection',
 			'settings.cluster.statusIdle' => 'not connected. connects when an extension needs it. tap to test.',
@@ -8531,9 +8533,9 @@ extension on TranslationsQrp {
 			'settings.station.none' => 'no equipment configured',
 			'settings.station.add' => 'add',
 			'settings.station.addTitle' => 'add equipment',
-			'settings.station.searchHint' => 'search equipment',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.searchHint' => 'search equipment',
 			'settings.station.noMatches' => 'no equipment matches',
 			'settings.station.detectedEquipment' => 'detected equipment',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => 'can\'t listen for radios: ${error}',
@@ -9045,9 +9047,9 @@ extension on TranslationsQrp {
 			'settings.station.antennaTypes.dipole' => 'dipole',
 			'settings.station.antennaTypes.vertical' => 'vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'yagi / beam',
-			'settings.station.antennaTypes.loop' => 'loop',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaTypes.loop' => 'loop',
 			'settings.station.antennaTypes.longWire' => 'long wire / efhw',
 			'settings.station.antennaTypes.other' => 'other',
 			'settings.station.keyType' => 'key type',
@@ -9559,9 +9561,9 @@ extension on TranslationsQrp {
 			'commands.noKeyer' => 'no connected radio can key cw or play voice memories',
 			'commands.keyerNeedsOperation' => 'open an operation to use the cw keyer',
 			'commands.esmExperimentOff' => 'enter sends messages is off — turn it on with exp esm',
-			'commands.cwSending' => ({required Object text}) => 'sending cw: ${text}',
 			_ => null,
 		} ?? switch (path) {
+			'commands.cwSending' => ({required Object text}) => 'sending cw: ${text}',
 			'commands.cwMessageError' => ({required Object n, required Object error}) => 'cw message f${n}: ${error}',
 			'commands.cwMessageNotRendered' => ({required Object n}) => 'cw message f${n} was not sent: the extensions are not ready',
 			'commands.voiceMessageError' => ({required Object n, required Object error}) => 'phone message m${n}: ${error}',
@@ -10073,9 +10075,9 @@ extension on TranslationsQrp {
 			'exportSettings.titleTemplate' => 'title template',
 			'exportSettings.adifNotesTemplate' => 'adif qso notes',
 			'exportSettings.adifCommentTemplate' => 'adif qso comments',
-			'exportSettings.adifQslMessageTemplate' => 'adif qsl message',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.adifQslMessageTemplate' => 'adif qsl message',
 			'exportSettings.shared' => 'settings apply to every extension using this export type.',
 			'templateEditor.previewLabel' => 'preview:',
 			'templateEditor.reset' => 'reset',

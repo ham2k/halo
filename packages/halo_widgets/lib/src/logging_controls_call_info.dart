@@ -292,7 +292,7 @@ extension _CallInfo on _LoggingControlsState {
   /// shows only its outline, having no room for the reason, so this stands
   /// for as long as the text does (logging-fields.md § A time that names
   /// nothing).
-  String? get _infoMessage => _command.message ?? (_time.showsTimeError ? t.loggingControls.timeInvalid : null);
+  String? get _infoMessage => _command.message ?? _time.shownEntryError;
 
   /// The current call-info payload for the detail panel, or null when the
   /// call-info panel isn't showing.

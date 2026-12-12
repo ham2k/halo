@@ -99,15 +99,57 @@ Map<String, Object?> theirPaneOverrides(Map<String, dynamic> result, Map<String,
 /// it into a manual override that freezes auto-timestamping. A half-parsed
 /// pair is left alone rather than stamped — a date without a time is not an
 /// instant.
-int? paneStartAtMillis(Map<String, dynamic> result, String dateBefore, String timeBefore) {
+///
+/// [beforeMillis] is the instant the fields were shown for: its seconds stay
+/// when the typed time is still its hour and minute ([typedStartAtMillis]).
+int? paneStartAtMillis(Map<String, dynamic> result, String dateBefore, String timeBefore, {int? beforeMillis}) {
   if (result['date'] == dateBefore && result['time'] == timeBefore) return null;
-  final date = ((result['date'] as String?) ?? '').split('-');
-  final time = parseTypedTime((result['time'] as String?) ?? '');
-  if (date.length != 3 || time == null) return null;
-  final parts = date.map(int.tryParse).toList();
-  if (parts.any((part) => part == null)) return null;
-  return DateTime.utc(parts[0]!, parts[1]!, parts[2]!, time.hour, time.minute).millisecondsSinceEpoch;
+  return typedStartAtMillis((result['date'] as String?) ?? '', (result['time'] as String?) ?? '', beforeMillis: beforeMillis);
 }
+
+/// The instant a Date and a Time field name together, or null when either
+/// names nothing ([parseTypedDate], [parseTypedTime]).
+///
+/// The fields show no seconds, so a time still at [beforeMillis]'s hour and
+/// minute keeps its seconds — even under a new date. Rebuilt from the minute
+/// alone, every save of an untouched time would cut them.
+int? typedStartAtMillis(String typedDate, String typedTime, {int? beforeMillis}) {
+  final date = parseTypedDate(typedDate);
+  final time = parseTypedTime(typedTime);
+  if (date == null || time == null) return null;
+  final before = beforeMillis == null ? null : DateTime.fromMillisecondsSinceEpoch(beforeMillis, isUtc: true);
+  final sameMinute = before != null && before.hour == time.hour && before.minute == time.minute;
+  return DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+    time.hour,
+    time.minute,
+    sameMinute ? before.second : 0,
+    sameMinute ? before.millisecond : 0,
+  ).millisecondsSinceEpoch;
+}
+
+/// The day a Date field's [typed] text names: `2026-12-12`, as the field
+/// shows it, or the digits alone, `20261212`. Null for anything else, and
+/// for a day the calendar does not have — `2026-02-30` is refused, not
+/// rolled over into March — and for a year outside 1900–2100, where `0026`
+/// for `2026` would file the contact two thousand years back.
+({int year, int month, int day})? parseTypedDate(String typed) {
+  final match = _dashedDate.firstMatch(typed.trim()) ?? _digitsDate.firstMatch(typed.trim());
+  if (match == null) return null;
+  final [year, month, day] = [for (var i = 1; i <= 3; i++) int.parse(match[i]!)];
+  final parsed = DateTime.utc(year, month, day);
+  if (year < 1900 || year > 2100) return null;
+  return parsed.year == year && parsed.month == month && parsed.day == day ? (year: year, month: month, day: day) : null;
+}
+
+final _dashedDate = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$');
+final _digitsDate = RegExp(r'^(\d{4})(\d{2})(\d{2})$');
+
+/// What a Date field says about [typed], or null for a date
+/// [parseTypedDate] reads — refused on save as [timeFieldError] is.
+String? dateFieldError(Object? typed) => parseTypedDate(typed as String? ?? '') == null ? t.loggingControls.dateInvalid : null;
 
 /// The time of day a Time field's [typed] text names: `HH:MM` or `H:MM`, or
 /// the colonless `HHMM` and `HMM` a log is often typed in (`0802`, `802`).
@@ -390,6 +432,7 @@ Future<Map<String, dynamic>?> showQsoEditPane(
   initialState: initialState,
   validator: (key, value, state) async {
     if (key == 'time') return timeFieldError(value);
+    if (key == 'date') return dateFieldError(value);
     final before = switch (key) {
       'theirGrid' => gridBeforePane,
       'ourGrid' => ourGridBeforePane,

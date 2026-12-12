@@ -989,6 +989,13 @@ stands: the 120px field has no room for the reason, and a line under it would
 grow the panel. A wipe or a loaded contact rewrites such a
 text even with the control closed, since it belonged to the contact that left.
 
+The Date field beside it follows the same rule. It takes `2026-12-12` and
+`20261212`; a day the calendar does not have (`2026-02-30`) is refused, never
+rolled over into the next month. The fields show no seconds, so a time still
+at the hour and minute shown keeps its seconds, even under a new date, and a
+new minute starts at :00. The Logs editor and the More pane refuse to save
+over such a date and say why, as they do for a time.
+
 **Asked up front, not only at log time.** When the stored VFO holds nothing —
 no band *and* no frequency, or no mode — the Radio control opens by itself
 once, on mount, so the operator is looking at the fields that need answering

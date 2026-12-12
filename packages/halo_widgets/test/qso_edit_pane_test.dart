@@ -9,7 +9,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart' show locationForStatedGrid;
 import 'package:halo_widgets/src/qso_edit_pane.dart'
-    show buildQsoEditFormDefinition, gridFieldError, ourGridOverrides, paneStartAtMillis, parseTypedTime, theirEntityDisplay, timeFieldError;
+    show
+        buildQsoEditFormDefinition,
+        dateFieldError,
+        gridFieldError,
+        ourGridOverrides,
+        paneStartAtMillis,
+        parseTypedDate,
+        parseTypedTime,
+        theirEntityDisplay,
+        timeFieldError,
+        typedStartAtMillis;
 
 void main() {
   Map<String, dynamic> formFor(Map<String, dynamic> guess) => buildQsoEditFormDefinition(
@@ -118,6 +128,51 @@ void main() {
   test('the pane stamps a colonless time it was given', () {
     final result = {'date': '2026-09-20', 'time': '802'};
     expect(paneStartAtMillis(result, '2026-09-20', '10:00'), DateTime.utc(2026, 9, 20, 8, 2).millisecondsSinceEpoch);
+  });
+
+  test('a date reads with or without its dashes, and a day the calendar lacks is refused, not rolled over', () {
+    // DateTime.utc turns 2026-02-30 into March 2 without a word: a contact
+    // stamped two days from where the operator put it. 0026 is a dropped
+    // digit, not a year anyone logs in.
+    final read = {
+      for (final typed in [
+        '2026-12-12',
+        '20261212',
+        '2026-2-3',
+        ' 2024-02-29 ',
+        '2026-02-29',
+        '2026-02-30',
+        '2026-13-01',
+        '20260230',
+        '12/12/2026',
+        '261212',
+        '0026-09-20',
+        '',
+      ])
+        typed: parseTypedDate(typed),
+    };
+    expect(read, {
+      '2026-12-12': (year: 2026, month: 12, day: 12),
+      '20261212': (year: 2026, month: 12, day: 12),
+      '2026-2-3': (year: 2026, month: 2, day: 3),
+      ' 2024-02-29 ': (year: 2024, month: 2, day: 29),
+      '2026-02-29': null,
+      '2026-02-30': null,
+      '2026-13-01': null,
+      '20260230': null,
+      '12/12/2026': null,
+      '261212': null,
+      '0026-09-20': null,
+      '': null,
+    });
+    expect((dateFieldError('20261212'), dateFieldError('2026-02-30')), (null, 'Not a date: type it like 2026-12-12 or 20261212'));
+  });
+
+  test('a time still at the minute shown keeps its seconds, even under a new date; a new minute starts at :00', () {
+    final before = DateTime.utc(2026, 9, 20, 10, 0, 37, 250).millisecondsSinceEpoch;
+    expect(typedStartAtMillis('2026-09-21', '10:00', beforeMillis: before), DateTime.utc(2026, 9, 21, 10, 0, 37, 250).millisecondsSinceEpoch);
+    expect(typedStartAtMillis('2026-09-20', '10:01', beforeMillis: before), DateTime.utc(2026, 9, 20, 10, 1).millisecondsSinceEpoch);
+    expect(paneStartAtMillis({'date': '2026-02-30', 'time': '10:00'}, '2026-09-20', '10:00', beforeMillis: before), isNull);
   });
 
   test('Our grid hints the place the contact falls back to', () {

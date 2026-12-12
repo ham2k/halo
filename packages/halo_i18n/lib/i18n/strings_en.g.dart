@@ -1443,6 +1443,9 @@ class Translations$loggingControls$en {
 	/// en: 'Not a time: type it like 0802 or 08:02'
 	String get timeInvalid => 'Not a time: type it like 0802 or 08:02';
 
+	/// en: 'Not a date: type it like 2026-12-12 or 20261212'
+	String get dateInvalid => 'Not a date: type it like 2026-12-12 or 20261212';
+
 	/// en: 'Date'
 	String get date => 'Date';
 
@@ -15304,6 +15307,7 @@ extension on Translations {
 			'activitiesView.integrations' => 'Integrations',
 			'loggingControls.timeUtc' => 'Time (UTC)',
 			'loggingControls.timeInvalid' => 'Not a time: type it like 0802 or 08:02',
+			'loggingControls.dateInvalid' => 'Not a date: type it like 2026-12-12 or 20261212',
 			'loggingControls.date' => 'Date',
 			'loggingControls.now' => 'Now',
 			'loggingControls.manualTimeSettings' => 'Manual Time',
@@ -15665,9 +15669,9 @@ extension on Translations {
 			'settings.cluster.password' => 'Password',
 			'settings.cluster.passwordDescription' => 'Only if needed',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Password on file for ${node}',
-			'settings.cluster.scrollback' => 'Lines kept',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.scrollback' => 'Lines kept',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} lines',
 			'settings.cluster.connection' => 'Connection',
 			'settings.cluster.statusIdle' => 'Not connected. Connects when an extension needs it. Tap to test.',
@@ -16179,9 +16183,9 @@ extension on Translations {
 			'settings.station.none' => 'No equipment configured',
 			'settings.station.add' => 'Add',
 			'settings.station.addTitle' => 'Add equipment',
-			'settings.station.searchHint' => 'Search equipment',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.searchHint' => 'Search equipment',
 			'settings.station.noMatches' => 'No equipment matches',
 			'settings.station.detectedEquipment' => 'Detected Equipment',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => 'Can\'t listen for radios: ${error}',
@@ -16693,9 +16697,9 @@ extension on Translations {
 			'settings.station.antennaTypes.dipole' => 'Dipole',
 			'settings.station.antennaTypes.vertical' => 'Vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
-			'settings.station.antennaTypes.loop' => 'Loop',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaTypes.loop' => 'Loop',
 			'settings.station.antennaTypes.longWire' => 'Long Wire / EFHW',
 			'settings.station.antennaTypes.other' => 'Other',
 			'settings.station.keyType' => 'Key type',
@@ -17207,9 +17211,9 @@ extension on Translations {
 			'commands.noKeyer' => 'No connected radio can key CW or play voice memories',
 			'commands.keyerNeedsOperation' => 'Open an operation to use the CW keyer',
 			'commands.esmExperimentOff' => 'Enter Sends Messages is off — turn it on with EXP ESM',
-			'commands.cwSending' => ({required Object text}) => 'Sending CW: ${text}',
 			_ => null,
 		} ?? switch (path) {
+			'commands.cwSending' => ({required Object text}) => 'Sending CW: ${text}',
 			'commands.cwMessageError' => ({required Object n, required Object error}) => 'CW message F${n}: ${error}',
 			'commands.cwMessageNotRendered' => ({required Object n}) => 'CW message F${n} was not sent: the extensions are not ready',
 			'commands.voiceMessageError' => ({required Object n, required Object error}) => 'Phone message M${n}: ${error}',
@@ -17721,9 +17725,9 @@ extension on Translations {
 			'exportSettings.titleTemplate' => 'Title template',
 			'exportSettings.adifNotesTemplate' => 'ADIF QSO Notes',
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO Comments',
-			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL Message',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL Message',
 			'exportSettings.shared' => 'Settings apply to every extension using this export type.',
 			'templateEditor.previewLabel' => 'Preview:',
 			'templateEditor.reset' => 'Reset',
