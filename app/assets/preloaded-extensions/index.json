@@ -8,9 +8,9 @@
     },
     {
       "key": "ham2k-band-scope",
-      "version": "0.1.2",
-      "file": "ham2k-band-scope-0.1.2.h2kext",
-      "sha256": "d41319e2f24eedefb2e52dd7f368889853a04b620eb6e0d07f205228e5472e7c"
+      "version": "0.4.0",
+      "file": "ham2k-band-scope-0.4.0.h2kext",
+      "sha256": "608dfe8b2df46652362436d93e3a46b0632b18118c0174ab52079e08e9227fd0"
     },
     {
       "key": "ham2k-call-history",
