@@ -14,6 +14,7 @@
 // packages itself, so the relative import stays resolvable.
 
 import { annotateCallAgainstCountryFile, flagForDxccCode, regionAndCountryForDxccCode } from "../../../sdk/src/dxcc.ts"
+import { DXCC_BY_CODE } from "@ham2k/lib-dxcc-data"
 import type { CallInfo, CallInfoLookup } from "@ham2k/extension-sdk"
 
 // Postindicators that put the station away from home, in app-polo's order of
@@ -79,4 +80,38 @@ export function annotateCallsign(call: string): CallInfoLookupWithFlag {
     grid: undefined,
     locSource: undefined,
   }
+}
+
+/// The fields [annotateCallsign] gives a call's entity, given instead for the
+/// entity numbered [dxccCode]; undefined for a number the table does not know.
+function entityFieldsForDxccCode(dxccCode: number): Partial<CallInfoLookupWithFlag> | undefined {
+  const entity = DXCC_BY_CODE[dxccCode]
+  if (!entity) return undefined
+  return {
+    dxccCode,
+    entityPrefix: entity.entityPrefix,
+    entityName: entity.name,
+    continent: entity.continents?.[0],
+    flag: entity.flag,
+    ituRegion: entity.ituRegion,
+    countryCode: entity.countryCode,
+  }
+}
+
+/// A station's DXCC entity, where a source that knows the station names one
+/// its callsign does not: a KL7 call held by someone living in Texas is in
+/// the United States, and a contact exported as Alaska beside a Texas state
+/// contradicts itself. The first answer, in priority order, that names a
+/// different entity wins; one naming the callsign's own adds nothing (call
+/// history repeats an earlier guess), so it is passed over rather than allowed
+/// to hold the callsign's entity in place.
+///
+/// Only at home, as for the zones ([preferStationValues]): away, a source
+/// describes the home QTH and the call says where the station is. And only
+/// while the guess still holds the callsign's entity.
+export function preferStationEntity(guess: CallInfo, annotation: CallInfoLookup, answers: CallInfoLookup[]): CallInfo {
+  if ((guess.locationScope ?? "qth") !== "qth" || guess.dxccCode !== annotation.dxccCode) return guess
+  const station = answers.find((answer) => typeof answer.dxccCode === "number" && answer.dxccCode !== annotation.dxccCode)
+  const entity = station?.dxccCode === undefined ? undefined : entityFieldsForDxccCode(station.dxccCode)
+  return entity ? ({ ...guess, ...entity } as CallInfo) : guess
 }

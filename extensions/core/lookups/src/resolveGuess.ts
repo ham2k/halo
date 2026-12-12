@@ -15,7 +15,7 @@ import { locationToGrid6 } from "@ham2k/lib-geo-tools"
 import type { CallInfo, CallInfoLookup } from "@ham2k/extension-sdk"
 
 import { gridCell, isPlaceholderLocation } from "../../adif/src/grid.ts"
-import { annotateCallsign } from "./annotate.ts"
+import { annotateCallsign, preferStationEntity } from "./annotate.ts"
 import { LOCATION_FIELDS, preferStationValues, runLookupPipeline } from "./mergeLookup.ts"
 
 type Fields = Record<string, unknown>
@@ -85,7 +85,7 @@ export function resolveGuess(call: string, lookups: CallInfoLookup[], qso: Field
     answer.source === STORED_GUESS_SOURCE ? { ...answer, locationScope: answer.locationScope ?? annotation.locationScope } : answer
   const folded = [annotation, ...answers.map((answer) => (keepsLocation(answer) ? asFolded(answer) : withoutLocation(answer))), ...fromRefs]
   const merged = runLookupPipeline({ call }, folded).guess
-  return applyEntered(preferStationValues(merged, annotation, answers), asFields(qso.their))
+  return applyEntered(preferStationEntity(preferStationValues(merged, annotation, answers), annotation, answers), asFields(qso.their))
 }
 
 /// [guess] with the operator's own entries on the other station's location

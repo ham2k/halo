@@ -170,6 +170,13 @@ with its ordinary sign, `"GMT-5"` being five hours behind; the SDK's
 `annotateCallAgainstCountryFile` answers with ordinary signs whichever
 version of the country file the app carries.
 
+**So is the entity.** A callsign names an entity a station may not be in: a
+KL7 call can belong to someone living in Texas. While the guess's scope is
+`qth` and it still holds the callsign's `dxccCode`, the first result whose
+`dxccCode` names a different entity replaces it, and with it `entityPrefix`,
+`entityName`, `continent` and the flag. A result that repeats the callsign's
+own entity changes nothing and does not stand in the way of a later one.
+
 The merge itself is a pure function with its own tests, in the app's core
 lookup extension. Where this page and its behavior disagree, the behavior
 is the contract and this page needs fixing.

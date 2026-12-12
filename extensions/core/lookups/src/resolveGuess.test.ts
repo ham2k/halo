@@ -222,3 +222,31 @@ test("a stored guess keeps its location on a portable call; only an entered stat
   const corrected = storedGuessLookup({ call: "KE1J", state: "RI", grid: "FN41gk" })
   assert.equal((resolveGuess("KE1J", [corrected], { their: { call: "KE1J", state: "ME" } }) as Record<string, unknown>).grid, undefined)
 })
+
+// A KL7 call held by a station living in Texas: from the callsign alone it is
+// Alaska, and exports DXCC 6 beside STATE TX, which contradicts itself.
+const stateside = (call: string): CallInfoLookup =>
+  ({ call, source: "qrz.com", scope: "general", city: "Austin", state: "TX", dxccCode: 291 }) as CallInfoLookup
+
+test("a station source's DXCC entity replaces the one the callsign implies, and all that names it", () => {
+  const guess = resolveGuess("KL7XYZ", [stateside("KL7XYZ")], {}) as Record<string, unknown>
+  assert.equal(guess.dxccCode, 291)
+  assert.equal(guess.entityPrefix, "K")
+  assert.equal(guess.entityName, "United States")
+  assert.equal(guess.continent, "NA")
+  assert.equal(guess.flag, "🇺🇸")
+})
+
+test("away from home, the callsign's entity stands: the source describes the home QTH", () => {
+  const guess = resolveGuess("KL7XYZ/P", [stateside("KL7XYZ")], {}) as Record<string, unknown>
+  assert.equal(guess.dxccCode, 6)
+})
+
+// Call history repeats an earlier guess, so it names the callsign's own
+// entity; taken as an answer, it would hold Alaska in place ahead of QRZ.
+test("an earlier answer that only repeats the callsign's entity does not hold it in place", () => {
+  const history = { call: "KL7XYZ", source: "call-history", scope: "general", dxccCode: 6, entityPrefix: "KL" } as CallInfoLookup
+  const guess = resolveGuess("KL7XYZ", [history, stateside("KL7XYZ")], {}) as Record<string, unknown>
+  assert.equal(guess.dxccCode, 291)
+  assert.equal(guess.entityPrefix, "K")
+})
