@@ -1030,6 +1030,29 @@ void main() {
     );
 
     test(
+      'the reconnect burst after a drop stops at its first refusal over the control lines',
+      () => runOnFakeClock((_) async {
+        // The burst's own retries open the port as surely as the slow loop's
+        // do: two more after the refusal are two more key-ups on a Digirig.
+        final node = await addRadio();
+        final connection = await connectAndLand(node);
+        final beforeDrop = transport.attempts.length;
+        connection.dropRemotely();
+        await pumpEventQueue();
+        for (var i = 0; i < 40; i++) {
+          for (final a in transport.attempts) {
+            if (!a.completer.isCompleted) a.completer.completeError(const _FakeSerialProblem(SerialFailure.lines));
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await pumpEventQueue();
+        }
+        await pumpWithRadioOff();
+
+        expect(transport.attempts.length, beforeDrop + 1);
+      }),
+    );
+
+    test(
       'a manual Connect that succeeds ends the loop',
       () => runOnFakeClock((_) async {
         // The other path the stop-when-connected check guards: the loop is

@@ -738,6 +738,12 @@ extension _Connection on CatService {
       // disposed while this loop was parked on it.
       if (_disposed) return;
 
+      // A port refused over its control lines stays refused until the cable
+      // is replugged ([_NodeRuntime.linesRefused]), and every open raises
+      // RTS: each further try is a key-up on a Digirig. Read per attempt, so
+      // a burst stops at the refusal its own first try ran into.
+      if (_runtimes[uuid]?.linesRefused ?? false) return;
+
       final status = stateFor(uuid).status;
       // Connected already, or someone is mid-connect — either way, not ours.
       if (status == EquipmentStatus.connected || status == EquipmentStatus.connecting) return;
