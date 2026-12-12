@@ -41,6 +41,7 @@ void main() {
     String? opened;
     const entry = LoggingEntry(data: {'freq': 7025.0}, guesses: (forCall: null, guessed: []));
     LoggingEntry? put;
+    Map<String, dynamic>? restored;
     var cq = false;
     controller.attach(
       setField: (f, v) {
@@ -57,6 +58,7 @@ void main() {
       openControl: (key) => opened = key,
       takeEntry: () => entry,
       putEntry: (e) => put = e,
+      restoreEntry: (data) => restored = data,
       startCq: ({required wipe}) => cq = wipe,
     );
 
@@ -89,6 +91,9 @@ void main() {
     expect(controller.takeEntry(), same(entry));
     controller.putEntry(entry);
     expect(put, same(entry));
+    // A kept entry put back after a restart.
+    controller.restoreEntry(const {'notes': 'pileup'});
+    expect(restored, {'notes': 'pileup'});
     // F1's CQ, which the host sends to the set the operator keyed it on.
     controller.startCq(wipe: true);
     expect(cq, isTrue);

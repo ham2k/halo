@@ -283,6 +283,37 @@ extension _WipeAndUndo on _LoggingControlsState {
     _lookup.scheduleScore();
   }
 
+  /// [LoggingControlsController.restoreEntry]: an entry [_keptEntry] made.
+  void _restoreEntry(Map<String, dynamic> entry) {
+    if (widget.session.editingQso != null || _fieldsLocked || _draft.hasComposedValues) return;
+    final qso = asQsonMap(entry['qso']);
+    if (qso == null) return;
+    final guesses = asQsonMap(entry['guesses']);
+    _restoreDraft(
+      qso,
+      guesses: guesses == null
+          ? null
+          : (
+              forCall: guesses['forCall'] as String?,
+              guessed: [...?(guesses['guessed'] as List?)?.whereType<Map<dynamic, dynamic>>().map((ref) => ref.cast<String, dynamic>())],
+            ),
+    );
+    _draft.populate(() {
+      // By key, whether or not the activity's controls have arrived yet:
+      // after a restart they come from the extension runtime some frames
+      // later, and a value held for its key is what they then show.
+      for (final MapEntry(:key, :value) in (asQsonMap(entry['exchange']) ?? const {}).entries) {
+        if (value is String) _exchange.restore(key, value);
+      }
+      _seedFromRadioService();
+    });
+    // Already kept as it stands: reported again, it would be saved with a
+    // new stamp, and opening the operation every so often would keep an
+    // entry from the morning alive into the evening.
+    _lastEntry = _keptEntry();
+    _setStateFromPart(() {});
+  }
+
   /// [LoggingControlsController.takeEntry]. The Radio control's frequency,
   /// band and mode go in the record whether or not the draft counts them as
   /// composed: they are where the entry is, and [_putEntry] tunes there.

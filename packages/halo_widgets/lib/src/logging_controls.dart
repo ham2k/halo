@@ -1152,6 +1152,12 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
         if (mounted) _followDraftSpot();
       });
     }
+    // Every set's, keyboard or not: each keeps its own entry.
+    if (widget.session.onEntryChanged != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _notifyEntry();
+      });
+    }
     if (!publishing) {
       // Not publishing — under SO2R, the set the keyboard is not in. What it
       // published before is forgotten, so its draft is published afresh when
@@ -1458,6 +1464,9 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
   void didChangeMetrics() {
     if (isMobilePlatform && mounted) setState(() {});
   }
+
+  /// What [_notifyEntry] last reported.
+  Map<String, dynamic>? _lastEntry;
 
   /// What [_notifyCallInfo] last pushed, field by field.
   List<Object?>? _lastCallInfoSig;

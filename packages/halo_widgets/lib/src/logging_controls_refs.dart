@@ -240,6 +240,33 @@ class ActivityRefsModel extends ChangeNotifier with PanelModel {
     }
   }
 
+  /// Moves each unmatched ref onto the list control that now claims its
+  /// type, as [restore] would have put it had the control been there. A
+  /// restore can land before an activity's controls do — after a restart
+  /// they come from the extension runtime some frames later — and a ref left
+  /// unmatched is logged but not shown, so the operator enters it again.
+  void claimUnmatched() {
+    if (_unmatched.isEmpty) return;
+    final kept = <Map<String, dynamic>>[];
+    for (final ref in _unmatched) {
+      String? key;
+      for (final control in controls) {
+        final input = control['input'] as Map?;
+        if (input?['refType'] == ref['type'] && !const {'text', 'serial', 'options'}.contains(input?['kind'])) {
+          key = control['key'] as String;
+          break;
+        }
+      }
+      if (key == null) {
+        kept.add(ref);
+      } else {
+        // Replaced, never mutated in place — see [applyGuessRefs].
+        _controlRefs[key] = [...?_controlRefs[key], ref];
+      }
+    }
+    _unmatched = kept;
+  }
+
   /// Forgets every ref and every guess — the draft is gone, or a saved QSO is
   /// about to be loaded over it.
   void clear() {

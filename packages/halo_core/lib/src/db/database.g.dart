@@ -9269,6 +9269,334 @@ class SharedRecoveriesCompanion extends UpdateCompanion<SharedRecoveryRow> {
   }
 }
 
+class $DraftsTable extends Drafts with TableInfo<$DraftsTable, DraftRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DraftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  @override
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _radioSetMeta = const VerificationMeta(
+    'radioSet',
+  );
+  @override
+  late final GeneratedColumn<String> radioSet = GeneratedColumn<String>(
+    'radio_set',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
+    'updated_at_millis',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    operation,
+    radioSet,
+    data,
+    updatedAtMillis,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'drafts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DraftRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operationMeta);
+    }
+    if (data.containsKey('radio_set')) {
+      context.handle(
+        _radioSetMeta,
+        radioSet.isAcceptableOrUnknown(data['radio_set']!, _radioSetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_radioSetMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    if (data.containsKey('updated_at_millis')) {
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updated_at_millis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMillisMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {operation, radioSet};
+  @override
+  DraftRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DraftRow(
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      radioSet: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}radio_set'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_millis'],
+      )!,
+    );
+  }
+
+  @override
+  $DraftsTable createAlias(String alias) {
+    return $DraftsTable(attachedDatabase, alias);
+  }
+}
+
+class DraftRow extends DataClass implements Insertable<DraftRow> {
+  final String operation;
+
+  /// The radio set the panel types for: `A`, or `B` under SO2R.
+  final String radioSet;
+
+  /// The logging panel's composing entry, as JSON.
+  final String data;
+
+  /// Real epoch millis — what decides whether it is still worth restoring.
+  final int updatedAtMillis;
+  const DraftRow({
+    required this.operation,
+    required this.radioSet,
+    required this.data,
+    required this.updatedAtMillis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['operation'] = Variable<String>(operation);
+    map['radio_set'] = Variable<String>(radioSet);
+    map['data'] = Variable<String>(data);
+    map['updated_at_millis'] = Variable<int>(updatedAtMillis);
+    return map;
+  }
+
+  DraftsCompanion toCompanion(bool nullToAbsent) {
+    return DraftsCompanion(
+      operation: Value(operation),
+      radioSet: Value(radioSet),
+      data: Value(data),
+      updatedAtMillis: Value(updatedAtMillis),
+    );
+  }
+
+  factory DraftRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DraftRow(
+      operation: serializer.fromJson<String>(json['operation']),
+      radioSet: serializer.fromJson<String>(json['radioSet']),
+      data: serializer.fromJson<String>(json['data']),
+      updatedAtMillis: serializer.fromJson<int>(json['updatedAtMillis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'operation': serializer.toJson<String>(operation),
+      'radioSet': serializer.toJson<String>(radioSet),
+      'data': serializer.toJson<String>(data),
+      'updatedAtMillis': serializer.toJson<int>(updatedAtMillis),
+    };
+  }
+
+  DraftRow copyWith({
+    String? operation,
+    String? radioSet,
+    String? data,
+    int? updatedAtMillis,
+  }) => DraftRow(
+    operation: operation ?? this.operation,
+    radioSet: radioSet ?? this.radioSet,
+    data: data ?? this.data,
+    updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+  );
+  DraftRow copyWithCompanion(DraftsCompanion data) {
+    return DraftRow(
+      operation: data.operation.present ? data.operation.value : this.operation,
+      radioSet: data.radioSet.present ? data.radioSet.value : this.radioSet,
+      data: data.data.present ? data.data.value : this.data,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DraftRow(')
+          ..write('operation: $operation, ')
+          ..write('radioSet: $radioSet, ')
+          ..write('data: $data, ')
+          ..write('updatedAtMillis: $updatedAtMillis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(operation, radioSet, data, updatedAtMillis);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DraftRow &&
+          other.operation == this.operation &&
+          other.radioSet == this.radioSet &&
+          other.data == this.data &&
+          other.updatedAtMillis == this.updatedAtMillis);
+}
+
+class DraftsCompanion extends UpdateCompanion<DraftRow> {
+  final Value<String> operation;
+  final Value<String> radioSet;
+  final Value<String> data;
+  final Value<int> updatedAtMillis;
+  final Value<int> rowid;
+  const DraftsCompanion({
+    this.operation = const Value.absent(),
+    this.radioSet = const Value.absent(),
+    this.data = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DraftsCompanion.insert({
+    required String operation,
+    required String radioSet,
+    required String data,
+    required int updatedAtMillis,
+    this.rowid = const Value.absent(),
+  }) : operation = Value(operation),
+       radioSet = Value(radioSet),
+       data = Value(data),
+       updatedAtMillis = Value(updatedAtMillis);
+  static Insertable<DraftRow> custom({
+    Expression<String>? operation,
+    Expression<String>? radioSet,
+    Expression<String>? data,
+    Expression<int>? updatedAtMillis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (operation != null) 'operation': operation,
+      if (radioSet != null) 'radio_set': radioSet,
+      if (data != null) 'data': data,
+      if (updatedAtMillis != null) 'updated_at_millis': updatedAtMillis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DraftsCompanion copyWith({
+    Value<String>? operation,
+    Value<String>? radioSet,
+    Value<String>? data,
+    Value<int>? updatedAtMillis,
+    Value<int>? rowid,
+  }) {
+    return DraftsCompanion(
+      operation: operation ?? this.operation,
+      radioSet: radioSet ?? this.radioSet,
+      data: data ?? this.data,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
+    if (radioSet.present) {
+      map['radio_set'] = Variable<String>(radioSet.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (updatedAtMillis.present) {
+      map['updated_at_millis'] = Variable<int>(updatedAtMillis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DraftsCompanion(')
+          ..write('operation: $operation, ')
+          ..write('radioSet: $radioSet, ')
+          ..write('data: $data, ')
+          ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$HaLoDatabase extends GeneratedDatabase {
   _$HaLoDatabase(QueryExecutor e) : super(e);
   $HaLoDatabaseManager get managers => $HaLoDatabaseManager(this);
@@ -9299,6 +9627,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   late final $SharedRecoveriesTable sharedRecoveries = $SharedRecoveriesTable(
     this,
   );
+  late final $DraftsTable drafts = $DraftsTable(this);
   late final Index qsosOperationStart = Index(
     'qsos_operation_start',
     'CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)',
@@ -9370,6 +9699,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     sharedOperations,
     sharedMembers,
     sharedRecoveries,
+    drafts,
     qsosOperationStart,
     qsosTheirCallStart,
     qsosOperationCounters,
@@ -14199,6 +14529,192 @@ typedef $$SharedRecoveriesTableProcessedTableManager =
       SharedRecoveryRow,
       PrefetchHooks Function()
     >;
+typedef $$DraftsTableCreateCompanionBuilder =
+    DraftsCompanion Function({
+      required String operation,
+      required String radioSet,
+      required String data,
+      required int updatedAtMillis,
+      Value<int> rowid,
+    });
+typedef $$DraftsTableUpdateCompanionBuilder =
+    DraftsCompanion Function({
+      Value<String> operation,
+      Value<String> radioSet,
+      Value<String> data,
+      Value<int> updatedAtMillis,
+      Value<int> rowid,
+    });
+
+class $$DraftsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $DraftsTable> {
+  $$DraftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get radioSet => $composableBuilder(
+    column: $table.radioSet,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DraftsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $DraftsTable> {
+  $$DraftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get radioSet => $composableBuilder(
+    column: $table.radioSet,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DraftsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $DraftsTable> {
+  $$DraftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<String> get radioSet =>
+      $composableBuilder(column: $table.radioSet, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
+}
+
+class $$DraftsTableTableManager
+    extends
+        RootTableManager<
+          _$HaLoDatabase,
+          $DraftsTable,
+          DraftRow,
+          $$DraftsTableFilterComposer,
+          $$DraftsTableOrderingComposer,
+          $$DraftsTableAnnotationComposer,
+          $$DraftsTableCreateCompanionBuilder,
+          $$DraftsTableUpdateCompanionBuilder,
+          (DraftRow, BaseReferences<_$HaLoDatabase, $DraftsTable, DraftRow>),
+          DraftRow,
+          PrefetchHooks Function()
+        > {
+  $$DraftsTableTableManager(_$HaLoDatabase db, $DraftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DraftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DraftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DraftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> operation = const Value.absent(),
+                Value<String> radioSet = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DraftsCompanion(
+                operation: operation,
+                radioSet: radioSet,
+                data: data,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String operation,
+                required String radioSet,
+                required String data,
+                required int updatedAtMillis,
+                Value<int> rowid = const Value.absent(),
+              }) => DraftsCompanion.insert(
+                operation: operation,
+                radioSet: radioSet,
+                data: data,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DraftsTable, DraftRow>(table),
+                  BaseReferences<_$HaLoDatabase, $DraftsTable, DraftRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DraftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$HaLoDatabase,
+      $DraftsTable,
+      DraftRow,
+      $$DraftsTableFilterComposer,
+      $$DraftsTableOrderingComposer,
+      $$DraftsTableAnnotationComposer,
+      $$DraftsTableCreateCompanionBuilder,
+      $$DraftsTableUpdateCompanionBuilder,
+      (DraftRow, BaseReferences<_$HaLoDatabase, $DraftsTable, DraftRow>),
+      DraftRow,
+      PrefetchHooks Function()
+    >;
 
 class $HaLoDatabaseManager {
   final _$HaLoDatabase _db;
@@ -14238,4 +14754,6 @@ class $HaLoDatabaseManager {
       $$SharedMembersTableTableManager(_db, _db.sharedMembers);
   $$SharedRecoveriesTableTableManager get sharedRecoveries =>
       $$SharedRecoveriesTableTableManager(_db, _db.sharedRecoveries);
+  $$DraftsTableTableManager get drafts =>
+      $$DraftsTableTableManager(_db, _db.drafts);
 }

@@ -5,6 +5,8 @@
 // the operator entered, taken back when the callsign changes, and kept
 // across a wipe or a detour through an earlier contact.
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -522,6 +524,76 @@ void main() {
         final composed = logged.firstWhere((qso) => qso.theirCall == 'KI2E');
 
         expect((composed.data['refs'] as List?) ?? const [], isNot(contains(containsPair('ref', 'US-2080'))));
+      });
+
+      testWidgets('an entry kept through a restart keeps it too', (tester) async {
+        final lookup = refLookup(const [
+          {'type': 'potaHunter', 'ref': 'US-2080'},
+        ], forCall: 'KI2D');
+        Map<String, dynamic>? kept;
+        Widget panel(LoggingControlsController controller) => MaterialApp(
+          home: Scaffold(
+            body: LoggingControls(
+              key: ObjectKey(controller),
+              log: baseLog(),
+              session: LoggingSession(controller: controller, onEntryChanged: (entry) => kept = entry),
+              radio: baseRadio(),
+              lookups: LookupHooks(lookup: lookup.fn),
+              activities: ActivityHooks(activityControls: const [hunter]),
+            ),
+          ),
+        );
+        await tester.pumpWidget(panel(LoggingControlsController()));
+        await typeCall(tester, 'KI2D');
+        expect(find.text('✓ POTA'), findsOneWidget);
+
+        // Through the database and a fresh panel, as after a crash.
+        final stored = jsonDecode(jsonEncode(kept)) as Map<String, dynamic>;
+        final restarted = LoggingControlsController();
+        await tester.pumpWidget(panel(restarted));
+        restarted.restoreEntry(stored);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('✓ POTA'), findsOneWidget, reason: 'the kept entry came back with its park');
+
+        await typeCall(tester, 'KI2E');
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        final logged = await waitForQsos(tester, 1);
+        expect((logged.single.data['refs'] as List?) ?? const [], isNot(contains(containsPair('ref', 'US-2080'))));
+      });
+
+      testWidgets("a kept park shows once the activity's control arrives after the restore", (tester) async {
+        // After a restart the controls come from the extension runtime some
+        // frames after the operation opens. A park left unmatched is logged
+        // but not shown, and entered again.
+        final lookup = refLookup(const [
+          {'type': 'potaHunter', 'ref': 'US-2080'},
+        ], forCall: 'KI2D');
+        Map<String, dynamic>? kept;
+        Widget panel(LoggingControlsController controller, List<Map<String, dynamic>> controls) => MaterialApp(
+          home: Scaffold(
+            body: LoggingControls(
+              key: ObjectKey(controller),
+              log: baseLog(),
+              session: LoggingSession(controller: controller, onEntryChanged: (entry) => kept = entry),
+              radio: baseRadio(),
+              lookups: LookupHooks(lookup: lookup.fn),
+              activities: ActivityHooks(activityControls: controls),
+            ),
+          ),
+        );
+        await tester.pumpWidget(panel(LoggingControlsController(), const [hunter]));
+        await typeCall(tester, 'KI2D');
+        final stored = jsonDecode(jsonEncode(kept)) as Map<String, dynamic>;
+
+        final restarted = LoggingControlsController();
+        await tester.pumpWidget(panel(restarted, const []));
+        restarted.restoreEntry(stored);
+        await tester.pump();
+        await tester.pumpWidget(panel(restarted, const [hunter]));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('✓ POTA'), findsOneWidget);
       });
 
       testWidgets('a guess the operator deleted before the wipe stays deleted after the undo', (tester) async {

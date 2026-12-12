@@ -45,6 +45,7 @@ import 'respot_countdown.dart';
 part 'logging_panel_so2r.dart';
 part 'logging_panel_membership.dart';
 part 'logging_panel_styles.dart';
+part 'logging_panel_drafts.dart';
 
 /// Builds the QSO list's day-header/event-row vocabulary for the active
 /// locale. Month/weekday abbreviations come from `intl`'s `DateFormat`
@@ -258,7 +259,7 @@ class LoggingPanel extends StatefulWidget {
   State<LoggingPanel> createState() => _LoggingPanelState();
 }
 
-class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _LoggingPanelStyles, _LoggingPanelMembership {
+class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _LoggingPanelStyles, _LoggingPanelMembership, _LoggingPanelDrafts {
   @override
   Qso? _selectedQso;
 
@@ -279,6 +280,9 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
   // (setField/tap) when it's installed (any non-release build).
   @override
   final _loggingController = LoggingControlsController();
+
+  @override
+  LoggingControlsController _controllerForSet(String radio) => radio == 'B' ? _loggingControllerB : _loggingController;
   late List<String> _controlOrder = widget.services.settings.secondaryControlsOrderFor(widget.scope);
   late Set<String> _hiddenControls = widget.services.settings.hiddenSecondaryControlsFor(widget.scope);
   // Read once, not per build: each getter re-parses the logging prefs JSON,
@@ -1077,6 +1081,10 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
             widget.services.track(editingHere && _selectedQso != null ? 'qso_edited' : 'qso_added', _qsoTrackProps(qso));
           }
           final contact = !qso.isEvent && !(editingHere && _selectedQso != null);
+          // Now, not after the wipe's report settles: a crash in between
+          // would bring the contact just logged back as an entry, to be
+          // logged twice.
+          if (contact) _forgetDraft(radio);
           if (contact || editingHere) {
             setState(() {
               if (contact) _loggedAtMillis = nowMillis();
@@ -1128,6 +1136,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         onNavigateToQsoList: _handleNavigateToQsoList,
         onWalkQsoList: _walkFromField,
         onQsoChanged: active ? widget.onQsoChanged : null,
+        onEntryChanged: (entry) => _onEntryChanged(radio, entry),
         onPeerDraftChanged: active ? widget.onPeerDraftChanged : null,
         // Every set's: each works its own station.
         onDraftSpot: (key, qso) => updateLocalSpot(

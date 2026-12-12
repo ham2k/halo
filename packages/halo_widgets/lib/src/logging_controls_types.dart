@@ -316,6 +316,7 @@ class LoggingSession {
     this.enterSends,
     this.onEsmFacts,
     this.onQsoChanged,
+    this.onEntryChanged,
     this.onPeerDraftChanged,
     this.onDraftSpot,
     this.onBandTag,
@@ -477,6 +478,17 @@ class LoggingSession {
   /// nothing to tell must pass **null**, which is what keeps the whole path
   /// off the keystroke route rather than merely making it cheap.
   final QsoDraftChanged? onQsoChanged;
+
+  /// The new contact being typed, each time it changes, for the host to keep
+  /// through a crash or a quit and hand back with
+  /// [LoggingControlsController.restoreEntry]. Null once nothing is composed:
+  /// logged, wiped, or emptied by hand.
+  ///
+  /// Silent while a logged contact is open for editing: that is the record's
+  /// own, and the entry stepped away from is what was last reported. Carries
+  /// neither the lookup's guess nor what the radio says, which a restore
+  /// takes fresh.
+  final ValueChanged<Map<String, dynamic>?>? onEntryChanged;
 
   /// The same draft, plus the main logging fields in the order this
   /// operator's own row shows them — what a device sharing this operation

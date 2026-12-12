@@ -110,6 +110,7 @@ extension _WidgetUpdates on _LoggingControlsState {
       // A per-QSO refresh cached before this change must not shadow it —
       // see [ActivityRefsModel.controlsChanged].
       _refs.controlsChanged();
+      _refs.claimUnmatched();
       // `_scheduleLookup` only re-fetches per-QSO controls when the active
       // call CHANGES (`_lookup.lookupFor == activeCall` short-circuits it) — so
       // clearing the cache here would otherwise silently drop an
@@ -149,6 +150,7 @@ extension _WidgetUpdates on _LoggingControlsState {
     openControl: _onSelectControl,
     takeEntry: _takeEntry,
     putEntry: _putEntry,
+    restoreEntry: _restoreEntry,
     startCq: _startCq,
   );
 

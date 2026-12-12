@@ -40,6 +40,7 @@ class LoggingControlsController {
   void Function(String key)? _openControl;
   LoggingEntry? Function()? _takeEntry;
   void Function(LoggingEntry entry)? _putEntry;
+  void Function(Map<String, dynamic> data)? _restoreEntry;
   void Function({required bool wipe})? _startCq;
 
   /// Wired by [LoggingControls] on mount/unmount — not meant for callers.
@@ -55,6 +56,7 @@ class LoggingControlsController {
     required void Function(String key) openControl,
     required LoggingEntry? Function() takeEntry,
     required void Function(LoggingEntry entry) putEntry,
+    required void Function(Map<String, dynamic> data) restoreEntry,
     required void Function({required bool wipe}) startCq,
   }) {
     _setField = setField;
@@ -68,6 +70,7 @@ class LoggingControlsController {
     _openControl = openControl;
     _takeEntry = takeEntry;
     _putEntry = putEntry;
+    _restoreEntry = restoreEntry;
     _startCq = startCq;
   }
 
@@ -84,8 +87,16 @@ class LoggingControlsController {
     _openControl = null;
     _takeEntry = null;
     _putEntry = null;
+    _restoreEntry = null;
     _startCq = null;
   }
+
+  /// Puts back an entry [LoggingSession.onEntryChanged] reported, into an
+  /// empty panel only: anything already typed, or a logged contact open for
+  /// editing, is the operator's and is left alone. The radio is left alone
+  /// too — the entry takes its frequency, band and mode from where the rig is
+  /// now, not from where it was when the entry was started.
+  void restoreEntry(Map<String, dynamic> entry) => _restoreEntry?.call(entry);
 
   /// Whether a LoggingControls is currently attached.
   bool get isAttached => _setField != null;

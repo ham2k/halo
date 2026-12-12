@@ -11,6 +11,7 @@
     - "New audio mix on the status bar, with a balance for each radio"
     - "Improved CQ repeat: taking over with your paddle or mic stops it"
     - "New state picker for POTA parks that span several states"
+    - "A half-typed contact comes back after a crash or restart"
 
 "199":
   changes:

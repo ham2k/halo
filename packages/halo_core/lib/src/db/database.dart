@@ -561,6 +561,31 @@ class ImportFiles extends Table {
   Set<Column> get primaryKey => {uuid};
 }
 
+/// The contact being typed into a logging panel and not yet logged, one per
+/// operation and radio set, so a crash, a quit or an operation switch does
+/// not take it with it.
+///
+/// Device-local and never synced: it is this screen's unfinished input, not
+/// data of record, and another device has its own. Its own table rather than
+/// the operation's `local_data`, whose every write rebuilds the operation's
+/// whole view.
+@DataClassName('DraftRow')
+class Drafts extends Table {
+  TextColumn get operation => text()();
+
+  /// The radio set the panel types for: `A`, or `B` under SO2R.
+  TextColumn get radioSet => text()();
+
+  /// The logging panel's composing entry, as JSON.
+  TextColumn get data => text()();
+
+  /// Real epoch millis — what decides whether it is still worth restoring.
+  IntColumn get updatedAtMillis => integer()();
+
+  @override
+  Set<Column> get primaryKey => {operation, radioSet};
+}
+
 /// A file an import read, gzipped, kept here until the account's sync
 /// service holds its copy (imports.md §2), then dropped. One per hash, as the
 /// service keeps them; never synced.
@@ -645,6 +670,7 @@ final kExternalIdTriggers = [
     SharedOperations,
     SharedMembers,
     SharedRecoveries,
+    Drafts,
   ],
 )
 class HaLoDatabase extends _$HaLoDatabase {
@@ -656,7 +682,7 @@ class HaLoDatabase extends _$HaLoDatabase {
   RecordMaker? Function()? recordMaker;
 
   @override
-  int get schemaVersion => 29;
+  int get schemaVersion => 30;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
@@ -814,6 +840,9 @@ class HaLoDatabase extends _$HaLoDatabase {
         }
         if (from < 29) {
           await m.createTable(sharedRecoveries);
+        }
+        if (from < 30) {
+          await m.createTable(drafts);
         }
       });
     },

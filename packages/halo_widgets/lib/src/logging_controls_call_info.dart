@@ -375,6 +375,47 @@ extension _CallInfo on _LoggingControlsState {
     _lastPublishedQso = qso;
   }
 
+  /// [LoggingSession.onEntryChanged], once per distinct entry.
+  void _notifyEntry() {
+    final onEntryChanged = widget.session.onEntryChanged;
+    if (onEntryChanged == null || widget.session.editingQso != null) return;
+    // A spot's fill the operator has not touched is the spot's, not theirs:
+    // kept, it would come back as typed work, guarding itself against the
+    // next spot and the CQ wipe.
+    final entry = _draft.hasComposedValues && !_isUntouchedSuggestion ? _keptEntry() : null;
+    if (const DeepCollectionEquality().equals(entry, _lastEntry)) return;
+    _lastEntry = entry;
+    onEntryChanged(entry);
+  }
+
+  /// The entry as the operator made it, for [_restoreEntry] to put back.
+  ///
+  /// Only what they typed: the reports as typed, empty for a placeholder the
+  /// next mode would answer differently; the exchange fields they touched,
+  /// not a serial previewed for a hold that dies with the process; the
+  /// refs, with which of them a lookup proposed, so correcting the call
+  /// still withdraws the old station's park. Nothing of the radio's, which a
+  /// restore takes from the rig as it is then, and no lookup result.
+  Map<String, dynamic> _keptEntry() {
+    final data = _draft.toData(composing: true, pending: false);
+    String? typed(TextEditingController controller) => controller.text.trim().isEmpty ? null : controller.text.trim();
+    final guesses = _refs.takeGuessSnapshot();
+    return {
+      'qso': {
+        ...data,
+        'refs': _refs.allRefs,
+        'our': {...?asQsonMap(data['our']), 'sent': typed(_sentController)},
+        'their': {...?asQsonMap(data['their']), 'sent': typed(_rcvdController)}
+          ..remove('guess')
+          ..remove('lookups')
+          ..remove('freq')
+          ..remove('band'),
+      }..removeWhere((key, _) => const {'freq', 'band', 'mode', 'power'}.contains(key)),
+      'exchange': _exchange.typedValues,
+      'guesses': {'forCall': guesses.forCall, 'guessed': guesses.guessed},
+    };
+  }
+
   /// The main logging row as a peer's panel renders it, in the order this
   /// operator sees it.
   ///
