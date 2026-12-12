@@ -37,6 +37,8 @@ import '../settings/settings_section_folds.dart';
 import 'station_rows.dart' show StationPill;
 import '../services/halo_services.dart';
 
+part 'extensions_panel_refused.dart';
+
 /// Category display order; anything unrecognized lands in "other". Public
 /// because the Accounts panel groups by the same categories, and two lists in
 /// two orders would present the same extensions differently in each.
@@ -559,6 +561,15 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
                 for (final info in listed)
                   if (listedRanks.containsKey(info.key)) info,
               ];
+        // Installed and refused at the door ([InstalledExtensions.refused]):
+        // under its category with why, and never loaded. Not in a sheet for
+        // one hook, whose rows are things to add, and not under a key a dev
+        // bundle is serving, whose row is the one in use.
+        final refused = [
+          if (widget.onlyHook == null)
+            for (final r in extensionService.installed?.refused ?? const <RefusedInstall>[])
+              if (extensionService.extensionInfo(r.info.key) == null && (query.isEmpty || r.info.searchRank(query, locale: locale) != null)) r,
+        ];
 
         // The operator's own geography and the clock, resolved once for the
         // whole build: every row below is ranked against the same instant, so
@@ -616,7 +627,11 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
         // A search puts the category holding its best match first — `ss`
         // opens on Contests, where Sweepstakes is — and otherwise keeps the
         // categories' own order.
-        var categories = extensionCategoriesIn({for (final info in visible) info.category ?? 'other', for (final entry in offers) entry.category ?? 'other'});
+        var categories = extensionCategoriesIn({
+          for (final info in visible) info.category ?? 'other',
+          for (final entry in offers) entry.category ?? 'other',
+          for (final r in refused) r.info.category ?? 'other',
+        });
         if (query.isNotEmpty) {
           final best = <String, int>{};
           void note(String? category, int rank) => best.update(category ?? 'other', (r) => r < rank ? r : rank, ifAbsent: () => rank);
@@ -625,6 +640,9 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
           }
           for (final entry in offers) {
             note(entry.category, offerRanks[entry.key]!);
+          }
+          for (final r in refused) {
+            note(r.info.category, r.info.searchRank(query, locale: locale)!);
           }
           categories = [...categories];
           mergeSort(categories, compare: (a, b) => best[a]!.compareTo(best[b]!));
@@ -848,7 +866,11 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
           // the order it matched: split in two, an exact match that is not
           // otherwise a suggestion would sit under every weaker one that is.
           final suggestedOffers = query.isNotEmpty ? offered : offered.where(isSuggested).take(inCategory.length >= 3 ? 2 : 5).toList();
-          if (inCategory.isEmpty && offered.isEmpty) continue;
+          final refusedHere = [
+            for (final r in refused)
+              if ((r.info.category ?? 'other') == category) r,
+          ];
+          if (inCategory.isEmpty && offered.isEmpty && refusedHere.isEmpty) continue;
           final store = extensionService.installed;
           final installedByKey = {for (final info in inCategory) info.key: info};
           final offersByKey = {for (final entry in offered) entry.key: entry};
@@ -1043,6 +1065,10 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
             }
           }
 
+          for (final r in refusedHere) {
+            shownOffers.add('refused:${r.info.key}');
+            sectionRows[_ownSection]!.add(_RefusedInstallRow(refused: r, locale: locale, onUninstall: () => unawaited(_uninstall(r.info))));
+          }
           shownOffers.add('fold:$category:$categoryOpen:$moreOpen');
           final more = sectionRows[_moreSection]!;
           final moreOffered = bySection[_moreSection]!.where((key) => !installedByKey.containsKey(key)).length;

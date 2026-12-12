@@ -521,6 +521,77 @@ void main() {
       expect((await s.list()).map((i) => i.key), ['ki2d-my-clock']);
     });
 
+    // Re-checked on every read, so an app update that moves a shared
+    // library's major refuses an extension installed months ago. Refused
+    // only in the console, it vanishes from the panel with nothing anywhere
+    // to say why.
+    test('one an app update can no longer run is held back from the list, with why', () async {
+      final s = store();
+      await s.install(await s.inspect(fixture));
+
+      final updated = store(shared: const {'i18next': '24.0.0', '@ham2k/lib-callsigns': '1.0.2'});
+      expect(await updated.list(), isEmpty, reason: 'nothing may load it');
+      expect(updated.refused.map((r) => r.info.key), ['ki2d-my-clock']);
+      expect(updated.refused.single.why, allOf(contains('i18next'), contains('24.0.0')));
+
+      expect((await store().list()).map((i) => i.key), ['ki2d-my-clock'], reason: 'refused on read, never deleted');
+      await s.uninstall('ki2d-my-clock');
+      await updated.list();
+      expect(updated.refused, isEmpty, reason: 'each read says what it refused, not what an earlier one did');
+    });
+
+    test('two reads at once list a refusal once', () async {
+      // Each read publishes what it refused when it ends; gathered into one
+      // shared list instead, overlapping reads each add theirs, and the panel
+      // draws two rows under one key.
+      final s = store();
+      await s.install(await s.inspect(fixture));
+      final updated = store(shared: const {'i18next': '24.0.0', '@ham2k/lib-callsigns': '1.0.2'});
+      await Future.wait([updated.list(), updated.list()]);
+      expect(updated.refused.map((r) => r.info.key), ['ki2d-my-clock']);
+    });
+
+    test('one refused for a newer API keeps its row though its manifest is shaped past this build', () async {
+      // The likeliest bundle to be refused for its API is the one whose
+      // manifest this build cannot parse. Read strictly, the parse throws on
+      // top of the refusal: reported as a defect, with no row.
+      final s = store();
+      await s.install(await s.inspect(fixture));
+      File(p.join(root.path, 'ki2d-my-clock', 'manifest.json')).writeAsStringSync(
+        jsonEncode({
+          'key': 'ki2d-my-clock',
+          'name': 'My Clock',
+          'version': '9.0.0',
+          'api': 999,
+          'category': {'kind': 'clock'},
+        }),
+      );
+      expect(await s.list(), isEmpty);
+      final refused = s.refused.single;
+      expect((refused.info.name, refused.info.version), ('My Clock', '9.0.0'));
+      expect(refused.why, contains('newer version of this app'));
+    });
+
+    test('one under a retired built-in\'s name is not shown as refused', () async {
+      // Its Remove would forget everything stored under that name — the
+      // settings and logins the catalog twin is still to take over.
+      Directory(p.join(root.path, 'qrz')).createSync(recursive: true);
+      File(p.join(root.path, 'qrz', 'manifest.json')).writeAsStringSync(jsonEncode({'key': 'qrz', 'name': 'QRZ'}));
+      final s = store();
+      expect(await s.list(), isEmpty);
+      expect(s.refused, isEmpty);
+    });
+
+    test('one a built-in now stands in front of is not shown as refused', () async {
+      // The built-in's row is that key's; a second under the same name would
+      // offer an Uninstall that reaches the installed copy, not the row.
+      final s = store();
+      await s.install(await s.inspect(fixture));
+      final later = store(builtIn: const {'ki2d-my-clock'});
+      expect(await later.list(), isEmpty);
+      expect(later.refused, isEmpty);
+    });
+
     test('a directory whose manifest claims a different key is ignored', () async {
       final s = store();
       await s.install(await s.inspect(fixture));

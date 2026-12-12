@@ -243,6 +243,15 @@ class BundleException implements Exception {
   String toString() => detail == null ? message : '$message ($detail)';
 }
 
+/// An installed extension [InstalledExtensions.list] refused to load, and
+/// [why] — [BundleException.message], the words an install refusal shows.
+class RefusedInstall {
+  final ExtensionInfo info;
+  final String why;
+
+  const RefusedInstall(this.info, this.why);
+}
+
 /// An install refused because the keychain items the operator chose to
 /// remove could not all be removed: installed anyway, the new code would run
 /// with the logins it was refused.
@@ -460,6 +469,19 @@ class InstalledExtensions {
   /// store that cannot be read at all is not one that lost everything.
   Set<String>? get storedKeys => _storedKeys;
   Set<String>? _storedKeys;
+
+  /// The installed extensions the last [list] refused at the door — an API
+  /// level or a shared library this build cannot satisfy, a name it no
+  /// longer allows — each with why. Left out of the list, so nothing loads
+  /// them, but not out of sight: an extension that vanished after an app
+  /// update is exactly what the operator opens Manage Extensions to ask
+  /// about, and a refusal only in the console answers nobody.
+  ///
+  /// Not one a built-in stands in front of, whose row is the app's own, nor
+  /// one under a retired built-in's name: removing it would forget the
+  /// settings and logins that name still holds for its catalog twin.
+  List<RefusedInstall> get refused => _refused;
+  List<RefusedInstall> _refused = const [];
 
   /// Opens [bytes] and checks everything that can be checked without writing:
   /// that it is an archive of the right shape, that the key is usable here, and
@@ -915,6 +937,9 @@ class InstalledExtensions {
     final manifests = await storage.manifests();
     _storedKeys = manifests.keys.toSet();
     final found = <ExtensionInfo>[];
+    // Gathered here and published once: two reads overlapping on the await
+    // above would otherwise each add their refusals to one list.
+    final refused = <RefusedInstall>[];
     for (final MapEntry(key: key, value: raw) in manifests.entries) {
       try {
         if (raw == null) throw StateError('it has no readable $kManifestEntry');
@@ -939,27 +964,29 @@ class InstalledExtensions {
         // update can raise a shared library's major or lower the API version,
         // and the point of checking at all is to refuse at the door rather
         // than fail inside a hook.
+        ExtensionInfo info() => ExtensionInfo.fromJson({
+          ...manifest.cast<String, dynamic>(),
+          'file': kBundleEntry,
+          'core': false,
+          'source': 'installed',
+          // Overridden rather than trusted, for the installs that predate the
+          // door's refusal of it. An extension is on because the operator
+          // installed it; honouring a manifest's `false` here would leave one
+          // listed and never loaded, and no override anywhere would say why.
+          'enabledByDefault': true,
+        });
         try {
           _checkKey(key, reservedAllowed: _reservedPrefixAllowed(key));
           _checkApi(manifest['api']);
           _checkSharedDependencies(manifest['sharedDependencies']);
         } on BundleException catch (e) {
           _skip(key, e.message);
+          if (!builtInKeys().contains(key) && !kRetiredBuiltIns.containsKey(key)) {
+            refused.add(RefusedInstall(_refusedInfo(key, manifest, info), e.message));
+          }
           continue;
         }
-        found.add(
-          ExtensionInfo.fromJson({
-            ...manifest.cast<String, dynamic>(),
-            'file': kBundleEntry,
-            'core': false,
-            'source': 'installed',
-            // Overridden rather than trusted, for the installs that predate the
-            // door's refusal of it. An extension is on because the operator
-            // installed it; honouring a manifest's `false` here would leave one
-            // listed and never loaded, and no override anywhere would say why.
-            'enabledByDefault': true,
-          }),
-        );
+        found.add(info());
       } catch (e, stack) {
         // Skipped rather than fatal — one damaged install must not cost the
         // operator the others — but never in silence. An extension that
@@ -970,7 +997,28 @@ class InstalledExtensions {
       }
     }
     found.sort((a, b) => a.key.compareTo(b.key));
+    _refused = List.unmodifiable(refused..sort((a, b) => a.info.key.compareTo(b.info.key)));
     return found;
+  }
+
+  /// What a refused bundle's row needs, from a manifest this build may not
+  /// read: one refused for a newer API is the likeliest to be shaped in ways
+  /// [ExtensionInfo.fromJson] does not know. Its name and version then
+  /// stand alone — the refusal is the story, and a parse failure on top of
+  /// it is not a defect to report.
+  static ExtensionInfo _refusedInfo(String key, Map<dynamic, dynamic> manifest, ExtensionInfo Function() parse) {
+    try {
+      return parse();
+    } catch (_) {
+      return ExtensionInfo(
+        key: key,
+        file: kBundleEntry,
+        core: false,
+        name: manifest['name'] is String ? manifest['name'] as String : key,
+        source: ExtensionSource.installed,
+        version: manifest['version'] is String ? manifest['version'] as String : null,
+      );
+    }
   }
 
   void _skip(String key, String why) => debugPrint('[extensions] ignoring installed "$key": $why');

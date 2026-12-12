@@ -1474,6 +1474,63 @@ void main() {
     expect(find.byKey(const ValueKey('catalog-k2hrc-llota')), findsNothing);
   });
 
+  // An app update that moves a shared library's major refuses an extension
+  // installed months ago. Its row is where the operator comes to ask where
+  // it went; without one it is simply gone, and nothing anywhere says why.
+  testWidgets('an installed extension the app refuses keeps a row under its category, saying why', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsService(await SharedPreferences.getInstance());
+    final db = HaLoDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final storage = MemoryBundleStorage();
+    await storage.write('k2hrc-llota', {
+      'manifest.json': utf8.encode(
+        jsonEncode({
+          'key': 'k2hrc-llota',
+          'name': 'LLOTA',
+          'category': 'activity',
+          'version': '1.0.0',
+          'sharedDependencies': {'i18next': '^22.0.0'},
+        }),
+      ),
+    });
+    final store = InstalledExtensions(builtInKeys: () => const {}, hostSharedModules: const {'i18next': '23.11.5'}, storage: storage);
+    expect(await store.list(), isEmpty);
+    final extensions = ExtensionServiceWithFakeHost(FakeExtensionHost({}))
+      ..settings = settings
+      ..debugInstalledStore = store;
+    extensions.debugSetAvailableExtensions(const []);
+    final services = HaLoServices(db, settings, extensions: extensions);
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: Scaffold(body: ExtensionsPanel(services: services)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Finder inRow(Finder what) => find.descendant(of: find.byKey(const ValueKey('refused-k2hrc-llota')), matching: what);
+    expect(inRow(find.text('LLOTA')), findsOneWidget);
+    expect(inRow(find.textContaining('Did not load · That extension needs i18next ^22.0.0; this app has 23.11.5.')), findsOneWidget);
+    expect(inRow(find.text('1.0.0')), findsOneWidget);
+    expect(inRow(find.byType(Switch)), findsNothing, reason: 'a switch that cannot turn it on says only that the panel is broken');
+    expect(inRow(find.widgetWithText(OutlinedButton, 'Remove')), findsOneWidget);
+    expect(find.text('Activities'), findsOneWidget, reason: 'under its own heading, which it alone fills');
+
+    await tester.enterText(find.byKey(const ValueKey('extensions-search')), 'llota');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('refused-k2hrc-llota')), findsOneWidget, reason: 'found by name, like any row');
+    await tester.enterText(find.byKey(const ValueKey('extensions-search')), 'sweepstakes');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('refused-k2hrc-llota')), findsNothing);
+  });
+
   testWidgets('the line under each control fits the trailing box a ListTile caps', (tester) async {
     // The trap: a ListTile hands its trailing a box of 56 logical pixels
     // less the theme's vertical density — 48 under the desktop default —

@@ -361,6 +361,19 @@ every `sharedDependencies` range is satisfied by what this build carries;
 (`ExtensionRelevance.validate`); entry names are sanitised on extract, so
 `../` in one writes nothing.
 
+The key, the `api` and the shared-library ranges are checked again on every
+read of the store, since the app reading a bundle is not the one it was
+installed into: an update can raise a library's major past what an extension
+asked for. One refused there is never loaded, but it is not dropped from
+sight either. Manage Extensions keeps a row for it under its category, with
+no switch, "Did not load" and the same words an install refusal shows, and
+Remove; the catalog's offer under the same heading is how a release that
+lifts the refusal comes in. A key a built-in now holds gets no such row, since
+that key's row is the app's own; nor does a retired built-in's name, whose
+Remove would forget the settings and logins waiting there for its catalog
+twin. Neither does the sheet for one hook (Add a Panel), whose rows are things
+to add.
+
 ## Where installed bundles live
 
 Everything above is platform-neutral. What differs is only where the bytes
