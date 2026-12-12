@@ -165,7 +165,21 @@ class StatusBarNoticeData {
   /// own (see [MarkdownImages]). Null draws each as its alt text.
   final MarkdownSizedImageBuilder? images;
 
-  const StatusBarNoticeData({required this.key, this.icon, this.title, required this.text, this.actions = const [], required this.createdAt, this.images});
+  /// The whole card, for a notice dressed as something of its own: it draws
+  /// its own actions, and its dismiss button when [onDismiss] is given. Null
+  /// is the standard card, which is also what the notice history shows.
+  final Widget Function(BuildContext context, VoidCallback? onDismiss)? card;
+
+  const StatusBarNoticeData({
+    required this.key,
+    this.icon,
+    this.title,
+    required this.text,
+    this.actions = const [],
+    required this.createdAt,
+    this.images,
+    this.card,
+  });
 }
 
 /// The share of the window either of these may take when no caller supplies a

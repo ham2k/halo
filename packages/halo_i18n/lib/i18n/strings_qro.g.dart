@@ -86,6 +86,7 @@ class TranslationsQro extends Translations with BaseTranslations<AppLocale, Tran
 	@override late final _Translations$fileOpen$qro fileOpen = _Translations$fileOpen$qro._(_root);
 	@override late final _Translations$sharedOperations$qro sharedOperations = _Translations$sharedOperations$qro._(_root);
 	@override late final _Translations$diagInfo$qro diagInfo = _Translations$diagInfo$qro._(_root);
+	@override late final _Translations$wrapped$qro wrapped = _Translations$wrapped$qro._(_root);
 }
 
 // Path: common
@@ -1804,6 +1805,49 @@ class _Translations$diagInfo$qro extends Translations$diagInfo$en {
 	@override String get sendFailed => 'COULDN’T SEND IT. COPY THE TEXT AND SEND IT TO US INSTEAD';
 	@override String get offline => 'YOU’RE OFFLINE. COPY THE TEXT AND SEND IT TO US INSTEAD';
 	@override String get copyFailed => 'COULDN’T COPY. SELECT THE TEXT AND COPY IT INSTEAD';
+}
+
+// Path: wrapped
+class _Translations$wrapped$qro extends Translations$wrapped$en {
+	_Translations$wrapped$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String title({required Object year}) => '${year} WRAPPED';
+	@override String get close => 'CLOSE WRAPPED';
+	@override String get previous => 'PREVIOUS SLIDE';
+	@override String get next => 'NEXT SLIDE';
+
+	/// SENT ALONG WITH A SHARED SLIDE IMAGE. KEEP THE HASHTAG AS IS.
+	@override String shareMessage({required Object year}) => 'MY ${year} ON THE AIR, WITH HAM2K POWER LOGGER #HAM2KWRAPPED';
+
+	/// THE FILE A SAVED SLIDE IS WRITTEN TO, BEFORE ITS EXTENSION; ${slide} IS A SHORT ENGLISH NAME FOR THE SLIDE.
+	@override String fileName({required Object year, required Object slide}) => 'WRAPPED-${year}-${slide}';
+
+	@override String get shareFailed => 'COULD NOT SHARE THE SLIDE. TRY AGAIN.';
+	@override String saveFailed({required Object error}) => 'COULD NOT SAVE THE SLIDE: ${error}';
+	@override String get copyFailed => 'THE CLIPBOARD DIDN\'T TAKE THE IMAGE. TRY AGAIN.';
+	@override late final _Translations$wrapped$footer$qro footer = _Translations$wrapped$footer$qro._(_root);
+	@override late final _Translations$wrapped$intro$qro intro = _Translations$wrapped$intro$qro._(_root);
+	@override late final _Translations$wrapped$totals$qro totals = _Translations$wrapped$totals$qro._(_root);
+	@override late final _Translations$wrapped$bandsModes$qro bandsModes = _Translations$wrapped$bandsModes$qro._(_root);
+	@override late final _Translations$wrapped$activations$qro activations = _Translations$wrapped$activations$qro._(_root);
+	@override late final _Translations$wrapped$hunting$qro hunting = _Translations$wrapped$hunting$qro._(_root);
+
+	/// A PROGRAM'S SHORT NAME AND WHAT IT HAS, LIKE 'SOTA SUMMITS'.
+	@override String programRefs({required Object program, required Object unit}) => '${program} ${unit}';
+
+	@override late final _Translations$wrapped$programs$qro programs = _Translations$wrapped$programs$qro._(_root);
+	@override late final _Translations$wrapped$people$qro people = _Translations$wrapped$people$qro._(_root);
+	@override late final _Translations$wrapped$dxcc$qro dxcc = _Translations$wrapped$dxcc$qro._(_root);
+	@override late final _Translations$wrapped$map$qro map = _Translations$wrapped$map$qro._(_root);
+	@override late final _Translations$wrapped$distance$qro distance = _Translations$wrapped$distance$qro._(_root);
+	@override late final _Translations$wrapped$time$qro time = _Translations$wrapped$time$qro._(_root);
+	@override late final _Translations$wrapped$endings$qro endings = _Translations$wrapped$endings$qro._(_root);
+	@override late final _Translations$wrapped$support$qro support = _Translations$wrapped$support$qro._(_root);
+	@override late final _Translations$wrapped$notice$qro notice = _Translations$wrapped$notice$qro._(_root);
+	@override late final _Translations$wrapped$settingsRow$qro settingsRow = _Translations$wrapped$settingsRow$qro._(_root);
 }
 
 // Path: common.list
@@ -4376,6 +4420,395 @@ class _Translations$sharedOperations$refused$qro extends Translations$sharedOper
 	@override String get notOwnContact => 'IN THIS SHARED OPERATION, YOU CAN CHANGE ONLY THE CONTACTS THIS DEVICE LOGGED';
 	@override String get needsManage => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN CHANGE THAT';
 	@override String get needsOwner => 'ONLY THE OWNER OF THIS SHARED OPERATION CAN CHANGE THAT';
+}
+
+// Path: wrapped.footer
+class _Translations$wrapped$footer$qro extends Translations$wrapped$footer$en {
+	_Translations$wrapped$footer$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+
+	/// SIGNS EVERY SLIDE, ABOVE THE YEAR: WHOSE YEAR IT WAS. ${call} IS THE OPERATOR'S CALLSIGN.
+	@override String whose({required Object call}) => '${call}\'S';
+}
+
+// Path: wrapped.intro
+class _Translations$wrapped$intro$qro extends Translations$wrapped$intro$en {
+	_Translations$wrapped$intro$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+
+	/// READ TOGETHER WITH THE YEAR BELOW IT AND 'ON THE AIR' BELOW THAT: 'YOUR / 2026 / ON THE AIR'.
+	@override String get kicker => 'YOUR';
+
+	@override String get onTheAir => 'ON THE AIR';
+	@override String counting({required Object percent}) => 'TUNING IN… ${percent}%';
+	@override String get error => 'YOUR LOG COULDN\'T BE READ';
+	@override String notEnough({required Object count, required Object year}) => 'WRAPPED NEEDS ${count} QSOS IN ${year}';
+	@override String get swipe => 'SWIPE UP TO UNWRAP YOUR YEAR!';
+	@override String get swipeDesktop => 'SCROLL DOWN TO UNWRAP YOUR YEAR!';
+}
+
+// Path: wrapped.totals
+class _Translations$wrapped$totals$qro extends Translations$wrapped$totals$en {
+	_Translations$wrapped$totals$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'THIS YEAR YOU LOGGED';
+	@override String get qsos => 'QSOS';
+	@override String operations({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'IN ${fmtCount} OPERATION',
+		other: 'IN ${fmtCount} OPERATIONS',
+	);
+	@override String days({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'ON ${fmtCount} DAY',
+		other: 'ON ${fmtCount} DIFFERENT DAYS',
+	);
+	@override String hours({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'OVER AN HOUR ON THE AIR',
+		other: 'OVER ${fmtCount} HOURS ON THE AIR',
+	);
+	@override String minutes({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'OVER A MINUTE ON THE AIR',
+		other: 'OVER ${fmtCount} MINUTES ON THE AIR',
+	);
+	@override String everyMinutes({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${fmtCount} MINUTE',
+		other: '${fmtCount} MINUTES',
+	);
+	@override String everyHours({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${fmtCount} HOUR',
+		other: '${fmtCount} HOURS',
+	);
+	@override String every({required Object every}) => 'THAT\'S ONE QSO EVERY ${every},';
+	@override String get allYear => 'ALL YEAR LONG.';
+}
+
+// Path: wrapped.bandsModes
+class _Translations$wrapped$bandsModes$qro extends Translations$wrapped$bandsModes$en {
+	_Translations$wrapped$bandsModes$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'YOUR HOME ON THE DIAL WAS';
+	@override String busiest({required num count, required Object freq, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${freq} · ${fmtCount} QSO',
+		other: '${freq} · ${fmtCount} QSOS',
+	);
+	@override String cwLine({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${fmtCount} CW QSO MAKES YOU',
+		other: '${fmtCount} CW QSOS MAKE YOU',
+	);
+	@override String phoneLine({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${fmtCount} PHONE QSO MAKES YOU',
+		other: '${fmtCount} PHONE QSOS MAKE YOU',
+	);
+	@override String dataLine({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${fmtCount} DIGITAL QSO MAKES YOU',
+		other: '${fmtCount} DIGITAL QSOS MAKE YOU',
+	);
+	@override String get cwPersona => 'A CW CONNOISSEUR';
+	@override String get phonePersona => 'A VOICE OF THE AIRWAVES';
+	@override String get dataPersona => 'A DIGITAL WHISPERER';
+}
+
+// Path: wrapped.activations
+class _Translations$wrapped$activations$qro extends Translations$wrapped$activations$en {
+	_Translations$wrapped$activations$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'YOU WENT OUT AND ACTIVATED';
+	@override String countLine({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'IN ${fmtCount} COMPLETE ${program} ACTIVATION',
+		other: 'IN ${fmtCount} COMPLETE ${program} ACTIVATIONS',
+	);
+	@override String get favorite => 'YOUR FAVORITE SPOT';
+	@override String favoriteCount({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${fmtCount} ACTIVATION',
+		other: '${fmtCount} ACTIVATIONS',
+	);
+}
+
+// Path: wrapped.hunting
+class _Translations$wrapped$hunting$qro extends Translations$wrapped$hunting$en {
+	_Translations$wrapped$hunting$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'FROM THE OTHER END, YOU HUNTED';
+	@override String countLine({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'IN ${fmtCount} ${program} QSO',
+		other: 'IN ${fmtCount} ${program} QSOS',
+	);
+	@override String get favorite => 'THE ONE YOU KEPT COMING BACK TO';
+	@override String favoriteCount({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${fmtCount} QSO',
+		other: '${fmtCount} QSOS',
+	);
+}
+
+// Path: wrapped.programs
+class _Translations$wrapped$programs$qro extends Translations$wrapped$programs$en {
+	_Translations$wrapped$programs$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String pota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'PARK',
+		other: 'PARKS',
+	);
+	@override String sota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'SUMMIT',
+		other: 'SUMMITS',
+	);
+	@override String wwff({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'NATURE PRESERVE',
+		other: 'NATURE PRESERVES',
+	);
+	@override String gma({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'SUMMIT',
+		other: 'SUMMITS',
+	);
+	@override String wwbota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'BUNKER',
+		other: 'BUNKERS',
+	);
+	@override String blha({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'LIGHTHOUSE',
+		other: 'LIGHTHOUSES',
+	);
+	@override String ela({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'LIGHTHOUSE',
+		other: 'LIGHTHOUSES',
+	);
+	@override String bca({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'CASTLE',
+		other: 'CASTLES',
+	);
+	@override String eca({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'CASTLE',
+		other: 'CASTLES',
+	);
+	@override String wca({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'CASTLE',
+		other: 'CASTLES',
+	);
+	@override String llota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'LAKE',
+		other: 'LAKES',
+	);
+	@override String siota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'SILO',
+		other: 'SILOS',
+	);
+	@override String tota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'TOWER',
+		other: 'TOWERS',
+	);
+	@override String mota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'MILL',
+		other: 'MILLS',
+	);
+	@override String zlota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'PLACE',
+		other: 'PLACES',
+	);
+	@override String pga({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'GMINA',
+		other: 'GMINAS',
+	);
+	@override String other({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'REFERENCE',
+		other: 'REFERENCES',
+	);
+}
+
+// Path: wrapped.people
+class _Translations$wrapped$people$qro extends Translations$wrapped$people$en {
+	_Translations$wrapped$people$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'YOU WORKED';
+	@override String stations({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'DIFFERENT STATION',
+		other: 'DIFFERENT STATIONS',
+	);
+	@override String once({required Object fmtCount}) => '${fmtCount} OF THEM JUST ONCE';
+	@override String get bestie => 'YOUR BESTIE ON THE AIR';
+	@override String together({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${fmtCount} QSO TOGETHER',
+		other: '${fmtCount} QSOS TOGETHER',
+	);
+	@override String get regulars => 'ALSO ON YOUR SPEED DIAL';
+	@override String qsos({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${fmtCount} QSO',
+		other: '${fmtCount} QSOS',
+	);
+}
+
+// Path: wrapped.dxcc
+class _Translations$wrapped$dxcc$qro extends Translations$wrapped$dxcc$en {
+	_Translations$wrapped$dxcc$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'YOUR SIGNALS REACHED';
+	@override String entities({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'DXCC ENTITY',
+		other: 'DXCC ENTITIES',
+	);
+	@override String continents({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'ON ${fmtCount} CONTINENT',
+		other: 'ON ${fmtCount} CONTINENTS',
+	);
+	@override String newToLog({required Object fmtCount}) => '${fmtCount} NEW TO YOUR LOG';
+	@override String andMore({required Object fmtCount}) => 'AND ${fmtCount} MORE';
+	@override String get mostWorked => 'MOST WORKED';
+}
+
+// Path: wrapped.map
+class _Translations$wrapped$map$qro extends Translations$wrapped$map$en {
+	_Translations$wrapped$map$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'WHERE YOUR QSOS LANDED';
+	@override String gridSquares({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'GRID SQUARE',
+		other: 'GRID SQUARES',
+	);
+	@override String fields({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'IN ${fmtCount} MAIDENHEAD FIELD',
+		other: 'IN ${fmtCount} MAIDENHEAD FIELDS',
+	);
+	@override String ours({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'AND YOU OPERATED FROM ${fmtCount} GRID SQUARE',
+		other: 'AND YOU OPERATED FROM ${fmtCount} GRID SQUARES',
+	);
+}
+
+// Path: wrapped.distance
+class _Translations$wrapped$distance$qro extends Translations$wrapped$distance$en {
+	_Translations$wrapped$distance$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'YOUR SIGNALS TRAVELED';
+	@override String get km => 'KILOMETERS';
+	@override String get miles => 'MILES';
+	@override String moon({required Object fmtCount}) => 'THAT\'S ${fmtCount} TRIPS TO THE MOON';
+	@override String laps({required Object fmtCount}) => 'THAT\'S ${fmtCount} LAPS AROUND THE EARTH';
+	@override String partLap({required Object percent}) => 'THAT\'S ${percent}% OF THE WAY AROUND THE EARTH';
+	@override String get longest => 'YOUR LONGEST QSO REACHED';
+}
+
+// Path: wrapped.time
+class _Translations$wrapped$time$qro extends Translations$wrapped$time$en {
+	_Translations$wrapped$time$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'YOUR OPERATING HOURS SAY';
+	@override String get nightOwl => 'NIGHT OWL';
+	@override String get nightOwlLine => 'THE BANDS ARE BETTER AFTER DARK';
+	@override String get earlyBird => 'DAWN PATROL';
+	@override String get earlyBirdLine => 'ON THE AIR BEFORE BREAKFAST';
+	@override String get lunchBreak => 'LUNCH-BREAK OPERATOR';
+	@override String get lunchBreakLine => 'SANDWICH IN ONE HAND, MIC IN THE OTHER';
+	@override String get weekendWarrior => 'WEEKEND WARRIOR';
+	@override String get weekendWarriorLine => 'SATURDAYS AND SUNDAYS BELONG TO RADIO';
+	@override String get anytime => 'ANYTIME OPERATOR';
+	@override String get anytimeLine => 'ANY HOUR IS A GOOD HOUR FOR RADIO';
+	@override String bestHour({required num count, required Object fmtCount, required Object date, required Object time}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'BEST HOUR: ${fmtCount} QSO, ${date} AT ${time}',
+		other: 'BEST HOUR: ${fmtCount} QSOS, ${date} AT ${time}',
+	);
+	@override String busiestDay({required num count, required Object date, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'BUSIEST DAY: ${date}, ${fmtCount} QSO',
+		other: 'BUSIEST DAY: ${date}, ${fmtCount} QSOS',
+	);
+}
+
+// Path: wrapped.endings
+class _Translations$wrapped$endings$qro extends Translations$wrapped$endings$en {
+	_Translations$wrapped$endings$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => 'YOU WORKED CALLS ENDING IN';
+	@override String get kickerAll => 'CALLS ENDING IN EVERY LETTER,';
+	@override String get aToZ => 'A TO Z';
+	@override String ofLetters({required Object total}) => 'OF ${total} LETTERS';
+	@override String get all => 'EVERY SINGLE ONE.';
+	@override String missing({required Object letters}) => 'STILL MISSING: ${letters}';
+	@override String missingCount({required Object fmtCount}) => '${fmtCount} LETTERS STILL TO FIND';
+	@override String get nextYear => 'SOMETHING TO CHASE NEXT YEAR';
+}
+
+// Path: wrapped.support
+class _Translations$wrapped$support$qro extends Translations$wrapped$support$en {
+	_Translations$wrapped$support$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+
+	/// READ TOGETHER WITH THE LARGE 'THANK YOU' BELOW IT.
+	@override String get weWantTo => 'WE WANT TO';
+
+	@override String get thankYou => 'THANK YOU';
+	@override String get trusting => 'FOR TRUSTING HAM2K WITH ALL THOSE QSOS!';
+	@override String isSupporter({required Object year}) => 'AND THANK YOU FOR BEING A ${year} SUPPORTER!';
+	@override String get moreHelp => 'BUT WE CAN ALWAYS USE MORE HELP TO KEEP THIS PROJECT GOING.';
+	@override String get isSubscriber => 'AND THANK YOU FOR BEING A SUBSCRIBER!';
+	@override String badgeToo({required Object year}) => 'WANT THE ${year} BADGE TOO?';
+	@override String lastChance({required Object year}) => 'THIS IS YOUR LAST CHANCE TO GET THE ${year} BADGE';
+	@override String get openSource => 'THIS APP IS FREE AND OPEN SOURCE.';
+	@override String get relyOnYou => 'WE RELY ON THE SUPPORT OF USERS LIKE YOU TO KEEP THIS PROJECT GOING!';
+	@override String get sharingHelps => 'NOT TODAY? SHARING YOUR WRAPPED HELPS TOO.';
+	@override String become({required Object year}) => 'BECOME A ${year} SUPPORTER';
+	@override String get contributeMore => 'CONTRIBUTE MORE';
+}
+
+// Path: wrapped.notice
+class _Translations$wrapped$notice$qro extends Translations$wrapped$notice$en {
+	_Translations$wrapped$notice$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'IT\'S TIME TO REFLECT';
+	@override String text({required Object year}) => 'ON YOUR ${year}';
+	@override String get go => 'LET\'S GO!';
+}
+
+// Path: wrapped.settingsRow
+class _Translations$wrapped$settingsRow$qro extends Translations$wrapped$settingsRow$en {
+	_Translations$wrapped$settingsRow$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String title({required Object year}) => '${year} WRAPPED';
+	@override String get description => 'YOUR YEAR IN HAM RADIO!';
 }
 
 // Path: home.logs.unreadable
@@ -9733,6 +10166,130 @@ extension on TranslationsQro {
 			'diagInfo.sendFailed' => 'COULDN’T SEND IT. COPY THE TEXT AND SEND IT TO US INSTEAD',
 			'diagInfo.offline' => 'YOU’RE OFFLINE. COPY THE TEXT AND SEND IT TO US INSTEAD',
 			'diagInfo.copyFailed' => 'COULDN’T COPY. SELECT THE TEXT AND COPY IT INSTEAD',
+			'wrapped.title' => ({required Object year}) => '${year} WRAPPED',
+			'wrapped.close' => 'CLOSE WRAPPED',
+			'wrapped.previous' => 'PREVIOUS SLIDE',
+			'wrapped.next' => 'NEXT SLIDE',
+			'wrapped.shareMessage' => ({required Object year}) => 'MY ${year} ON THE AIR, WITH HAM2K POWER LOGGER #HAM2KWRAPPED',
+			'wrapped.fileName' => ({required Object year, required Object slide}) => 'WRAPPED-${year}-${slide}',
+			'wrapped.shareFailed' => 'COULD NOT SHARE THE SLIDE. TRY AGAIN.',
+			'wrapped.saveFailed' => ({required Object error}) => 'COULD NOT SAVE THE SLIDE: ${error}',
+			'wrapped.copyFailed' => 'THE CLIPBOARD DIDN\'T TAKE THE IMAGE. TRY AGAIN.',
+			'wrapped.footer.whose' => ({required Object call}) => '${call}\'S',
+			'wrapped.intro.kicker' => 'YOUR',
+			'wrapped.intro.onTheAir' => 'ON THE AIR',
+			'wrapped.intro.counting' => ({required Object percent}) => 'TUNING IN… ${percent}%',
+			'wrapped.intro.error' => 'YOUR LOG COULDN\'T BE READ',
+			'wrapped.intro.notEnough' => ({required Object count, required Object year}) => 'WRAPPED NEEDS ${count} QSOS IN ${year}',
+			'wrapped.intro.swipe' => 'SWIPE UP TO UNWRAP YOUR YEAR!',
+			'wrapped.intro.swipeDesktop' => 'SCROLL DOWN TO UNWRAP YOUR YEAR!',
+			'wrapped.totals.kicker' => 'THIS YEAR YOU LOGGED',
+			'wrapped.totals.qsos' => 'QSOS',
+			'wrapped.totals.operations' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'IN ${fmtCount} OPERATION', other: 'IN ${fmtCount} OPERATIONS', ), 
+			'wrapped.totals.days' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'ON ${fmtCount} DAY', other: 'ON ${fmtCount} DIFFERENT DAYS', ), 
+			'wrapped.totals.hours' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'OVER AN HOUR ON THE AIR', other: 'OVER ${fmtCount} HOURS ON THE AIR', ), 
+			'wrapped.totals.minutes' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'OVER A MINUTE ON THE AIR', other: 'OVER ${fmtCount} MINUTES ON THE AIR', ), 
+			'wrapped.totals.everyMinutes' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${fmtCount} MINUTE', other: '${fmtCount} MINUTES', ), 
+			'wrapped.totals.everyHours' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${fmtCount} HOUR', other: '${fmtCount} HOURS', ), 
+			'wrapped.totals.every' => ({required Object every}) => 'THAT\'S ONE QSO EVERY ${every},',
+			'wrapped.totals.allYear' => 'ALL YEAR LONG.',
+			'wrapped.bandsModes.kicker' => 'YOUR HOME ON THE DIAL WAS',
+			'wrapped.bandsModes.busiest' => ({required num count, required Object freq, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${freq} · ${fmtCount} QSO', other: '${freq} · ${fmtCount} QSOS', ), 
+			'wrapped.bandsModes.cwLine' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${fmtCount} CW QSO MAKES YOU', other: '${fmtCount} CW QSOS MAKE YOU', ), 
+			'wrapped.bandsModes.phoneLine' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${fmtCount} PHONE QSO MAKES YOU', other: '${fmtCount} PHONE QSOS MAKE YOU', ), 
+			'wrapped.bandsModes.dataLine' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${fmtCount} DIGITAL QSO MAKES YOU', other: '${fmtCount} DIGITAL QSOS MAKE YOU', ), 
+			'wrapped.bandsModes.cwPersona' => 'A CW CONNOISSEUR',
+			'wrapped.bandsModes.phonePersona' => 'A VOICE OF THE AIRWAVES',
+			'wrapped.bandsModes.dataPersona' => 'A DIGITAL WHISPERER',
+			'wrapped.activations.kicker' => 'YOU WENT OUT AND ACTIVATED',
+			'wrapped.activations.countLine' => ({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'IN ${fmtCount} COMPLETE ${program} ACTIVATION', other: 'IN ${fmtCount} COMPLETE ${program} ACTIVATIONS', ), 
+			'wrapped.activations.favorite' => 'YOUR FAVORITE SPOT',
+			'wrapped.activations.favoriteCount' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${fmtCount} ACTIVATION', other: '${fmtCount} ACTIVATIONS', ), 
+			'wrapped.hunting.kicker' => 'FROM THE OTHER END, YOU HUNTED',
+			'wrapped.hunting.countLine' => ({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'IN ${fmtCount} ${program} QSO', other: 'IN ${fmtCount} ${program} QSOS', ), 
+			'wrapped.hunting.favorite' => 'THE ONE YOU KEPT COMING BACK TO',
+			'wrapped.hunting.favoriteCount' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${fmtCount} QSO', other: '${fmtCount} QSOS', ), 
+			'wrapped.programRefs' => ({required Object program, required Object unit}) => '${program} ${unit}',
+			'wrapped.programs.pota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'PARK', other: 'PARKS', ), 
+			'wrapped.programs.sota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'SUMMIT', other: 'SUMMITS', ), 
+			'wrapped.programs.wwff' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'NATURE PRESERVE', other: 'NATURE PRESERVES', ), 
+			'wrapped.programs.gma' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'SUMMIT', other: 'SUMMITS', ), 
+			'wrapped.programs.wwbota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'BUNKER', other: 'BUNKERS', ), 
+			'wrapped.programs.blha' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'LIGHTHOUSE', other: 'LIGHTHOUSES', ), 
+			'wrapped.programs.ela' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'LIGHTHOUSE', other: 'LIGHTHOUSES', ), 
+			'wrapped.programs.bca' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'CASTLE', other: 'CASTLES', ), 
+			'wrapped.programs.eca' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'CASTLE', other: 'CASTLES', ), 
+			'wrapped.programs.wca' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'CASTLE', other: 'CASTLES', ), 
+			'wrapped.programs.llota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'LAKE', other: 'LAKES', ), 
+			'wrapped.programs.siota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'SILO', other: 'SILOS', ), 
+			'wrapped.programs.tota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'TOWER', other: 'TOWERS', ), 
+			'wrapped.programs.mota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'MILL', other: 'MILLS', ), 
+			'wrapped.programs.zlota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'PLACE', other: 'PLACES', ), 
+			'wrapped.programs.pga' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'GMINA', other: 'GMINAS', ), 
+			'wrapped.programs.other' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'REFERENCE', other: 'REFERENCES', ), 
+			'wrapped.people.kicker' => 'YOU WORKED',
+			'wrapped.people.stations' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'DIFFERENT STATION', other: 'DIFFERENT STATIONS', ), 
+			'wrapped.people.once' => ({required Object fmtCount}) => '${fmtCount} OF THEM JUST ONCE',
+			'wrapped.people.bestie' => 'YOUR BESTIE ON THE AIR',
+			'wrapped.people.together' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${fmtCount} QSO TOGETHER', other: '${fmtCount} QSOS TOGETHER', ), 
+			'wrapped.people.regulars' => 'ALSO ON YOUR SPEED DIAL',
+			'wrapped.people.qsos' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${fmtCount} QSO', other: '${fmtCount} QSOS', ), 
+			'wrapped.dxcc.kicker' => 'YOUR SIGNALS REACHED',
+			'wrapped.dxcc.entities' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'DXCC ENTITY', other: 'DXCC ENTITIES', ), 
+			'wrapped.dxcc.continents' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'ON ${fmtCount} CONTINENT', other: 'ON ${fmtCount} CONTINENTS', ), 
+			'wrapped.dxcc.newToLog' => ({required Object fmtCount}) => '${fmtCount} NEW TO YOUR LOG',
+			'wrapped.dxcc.andMore' => ({required Object fmtCount}) => 'AND ${fmtCount} MORE',
+			'wrapped.dxcc.mostWorked' => 'MOST WORKED',
+			'wrapped.map.kicker' => 'WHERE YOUR QSOS LANDED',
+			'wrapped.map.gridSquares' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'GRID SQUARE', other: 'GRID SQUARES', ), 
+			'wrapped.map.fields' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'IN ${fmtCount} MAIDENHEAD FIELD', other: 'IN ${fmtCount} MAIDENHEAD FIELDS', ), 
+			'wrapped.map.ours' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'AND YOU OPERATED FROM ${fmtCount} GRID SQUARE', other: 'AND YOU OPERATED FROM ${fmtCount} GRID SQUARES', ), 
+			'wrapped.distance.kicker' => 'YOUR SIGNALS TRAVELED',
+			'wrapped.distance.km' => 'KILOMETERS',
+			'wrapped.distance.miles' => 'MILES',
+			'wrapped.distance.moon' => ({required Object fmtCount}) => 'THAT\'S ${fmtCount} TRIPS TO THE MOON',
+			'wrapped.distance.laps' => ({required Object fmtCount}) => 'THAT\'S ${fmtCount} LAPS AROUND THE EARTH',
+			'wrapped.distance.partLap' => ({required Object percent}) => 'THAT\'S ${percent}% OF THE WAY AROUND THE EARTH',
+			'wrapped.distance.longest' => 'YOUR LONGEST QSO REACHED',
+			'wrapped.time.kicker' => 'YOUR OPERATING HOURS SAY',
+			'wrapped.time.nightOwl' => 'NIGHT OWL',
+			'wrapped.time.nightOwlLine' => 'THE BANDS ARE BETTER AFTER DARK',
+			'wrapped.time.earlyBird' => 'DAWN PATROL',
+			'wrapped.time.earlyBirdLine' => 'ON THE AIR BEFORE BREAKFAST',
+			'wrapped.time.lunchBreak' => 'LUNCH-BREAK OPERATOR',
+			'wrapped.time.lunchBreakLine' => 'SANDWICH IN ONE HAND, MIC IN THE OTHER',
+			'wrapped.time.weekendWarrior' => 'WEEKEND WARRIOR',
+			'wrapped.time.weekendWarriorLine' => 'SATURDAYS AND SUNDAYS BELONG TO RADIO',
+			'wrapped.time.anytime' => 'ANYTIME OPERATOR',
+			'wrapped.time.anytimeLine' => 'ANY HOUR IS A GOOD HOUR FOR RADIO',
+			'wrapped.time.bestHour' => ({required num count, required Object fmtCount, required Object date, required Object time}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'BEST HOUR: ${fmtCount} QSO, ${date} AT ${time}', other: 'BEST HOUR: ${fmtCount} QSOS, ${date} AT ${time}', ), 
+			'wrapped.time.busiestDay' => ({required num count, required Object date, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'BUSIEST DAY: ${date}, ${fmtCount} QSO', other: 'BUSIEST DAY: ${date}, ${fmtCount} QSOS', ), 
+			'wrapped.endings.kicker' => 'YOU WORKED CALLS ENDING IN',
+			'wrapped.endings.kickerAll' => 'CALLS ENDING IN EVERY LETTER,',
+			'wrapped.endings.aToZ' => 'A TO Z',
+			'wrapped.endings.ofLetters' => ({required Object total}) => 'OF ${total} LETTERS',
+			'wrapped.endings.all' => 'EVERY SINGLE ONE.',
+			'wrapped.endings.missing' => ({required Object letters}) => 'STILL MISSING: ${letters}',
+			'wrapped.endings.missingCount' => ({required Object fmtCount}) => '${fmtCount} LETTERS STILL TO FIND',
+			'wrapped.endings.nextYear' => 'SOMETHING TO CHASE NEXT YEAR',
+			'wrapped.support.weWantTo' => 'WE WANT TO',
+			'wrapped.support.thankYou' => 'THANK YOU',
+			'wrapped.support.trusting' => 'FOR TRUSTING HAM2K WITH ALL THOSE QSOS!',
+			'wrapped.support.isSupporter' => ({required Object year}) => 'AND THANK YOU FOR BEING A ${year} SUPPORTER!',
+			'wrapped.support.moreHelp' => 'BUT WE CAN ALWAYS USE MORE HELP TO KEEP THIS PROJECT GOING.',
+			'wrapped.support.isSubscriber' => 'AND THANK YOU FOR BEING A SUBSCRIBER!',
+			'wrapped.support.badgeToo' => ({required Object year}) => 'WANT THE ${year} BADGE TOO?',
+			'wrapped.support.lastChance' => ({required Object year}) => 'THIS IS YOUR LAST CHANCE TO GET THE ${year} BADGE',
+			'wrapped.support.openSource' => 'THIS APP IS FREE AND OPEN SOURCE.',
+			'wrapped.support.relyOnYou' => 'WE RELY ON THE SUPPORT OF USERS LIKE YOU TO KEEP THIS PROJECT GOING!',
+			'wrapped.support.sharingHelps' => 'NOT TODAY? SHARING YOUR WRAPPED HELPS TOO.',
+			'wrapped.support.become' => ({required Object year}) => 'BECOME A ${year} SUPPORTER',
+			'wrapped.support.contributeMore' => 'CONTRIBUTE MORE',
+			'wrapped.notice.title' => 'IT\'S TIME TO REFLECT',
+			'wrapped.notice.text' => ({required Object year}) => 'ON YOUR ${year}',
+			'wrapped.notice.go' => 'LET\'S GO!',
+			'wrapped.settingsRow.title' => ({required Object year}) => '${year} WRAPPED',
+			'wrapped.settingsRow.description' => 'YOUR YEAR IN HAM RADIO!',
 			_ => null,
 		};
 	}

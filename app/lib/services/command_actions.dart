@@ -22,6 +22,7 @@ import '../views/diag_info_dialog.dart' show showDiagInfoDialog;
 import '../views/loop_latency_dialog.dart' show showLoopLatencyDialog;
 import '../views/operation_dialogs.dart';
 import '../views/review_set_request.dart';
+import '../views/wrapped/wrapped_view.dart' show openWrapped;
 
 import 'error_reporting_service.dart';
 import 'shared_operations_service.dart';
@@ -91,6 +92,8 @@ Future<bool> runCommandAction(HaLoServices services, String action, [Map<String,
       outcome = _runDevLatency(services, context);
     case 'diagInfo':
       outcome = _runDiagInfo(services, context);
+    case 'wrapped':
+      outcome = _runWrapped(services, params);
     case 'devReview':
       outcome = await _runDevReview(services, asQsonNum(params?['count'])?.toInt() ?? 5);
     default:
@@ -128,6 +131,13 @@ CommandActionOutcome? _runDiagInfo(HaLoServices services, BuildContext? context)
   services.track('command_executed', {'command': 'diagInfo'});
   if (context == null || !context.mounted) return (text: 'DIAGINFO needs the app open', failed: true);
   unawaited(showDiagInfoDialog(context, services));
+  return null;
+}
+
+/// WRAPPED: opens Wrapped for the year asked, or the season's.
+CommandActionOutcome? _runWrapped(HaLoServices services, Map<String, dynamic>? params) {
+  services.track('command_executed', {'command': 'wrapped'});
+  unawaited(openWrapped(services, year: asQsonNum(params?['year'])?.toInt(), demo: params?['demo'] == true));
   return null;
 }
 

@@ -355,7 +355,8 @@ class ModalBarrierRouteObserver extends NavigatorObserver {
 }
 
 /// Depth of currently-visible blurred-background modals (the app's
-/// `wideModalChrome`, used by the release overlay and the About photo modal).
+/// `wideModalChrome`, used by the release overlay and the About photo modal,
+/// and full-window views that draw their own top edge, such as Wrapped).
 /// While it is > 0, [MacOSTrafficLightMask] hides its AppBar-colored gradient
 /// rectangle — otherwise that opaque corner reads as a stray header strip
 /// floating over the modal's blur. Callers bracket a modal with

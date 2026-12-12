@@ -38,6 +38,9 @@ final _allowed = <String, Set<double>>{
   // Mirrors the HTML loading page's box model so the handoff from
   // web/index.html to the Flutter splash is a visual no-op.
   'views/splash_view.dart': {64.0, 32.0},
+  // The contribute button is drawn on a slide, in the poster's 1080-wide
+  // units, and scales with it: a size on the poster, not UI spacing.
+  'views/wrapped/support_slide.dart': {64.0, 28.0},
 };
 
 /// Every `.dart` file under the app's and the widget package's `lib/`.

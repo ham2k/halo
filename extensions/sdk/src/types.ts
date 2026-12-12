@@ -2708,6 +2708,10 @@ export interface CommandAction {
   /// which extensions, for the operator to copy or send to Ham2K. The app
   /// builds the report.
   diagInfo?: Record<string, never>
+  /// Opens Wrapped (WRAPPED), the operator's year on the air as a deck of
+  /// slides: `year`'s, or the season's when absent. `demo` fills it with
+  /// made-up contacts, and only in developer mode, which the app re-checks.
+  wrapped?: { year?: number; demo?: boolean }
   /// Shows or hides the maps' zoom and viewport-size box (DEVMAPINFO). The
   /// app owns the setting and reports which way it went.
   devMapInfo?: Record<string, never>

@@ -24,6 +24,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../views/settings_view.dart';
+import '../views/wrapped/wrapped_entry.dart' show maybeShowWrappedNotice;
 import 'app_storage.dart';
 import 'auto_update_service.dart';
 import 'ble/ble_queues.dart';
@@ -328,6 +329,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   // location service as the receiver connects.
   services.gpsReceiverFeed.start();
   watchSyncPurchases(services);
+  unawaited(maybeShowWrappedNotice(services));
 
   // Reconnect the designated radio (docs/design/cat.md). Not awaited: the
   // radio may be off, and boot must not wait on a socket timeout.

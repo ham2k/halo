@@ -565,6 +565,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
               actions: [for (final action in notice.actions) StatusBarActionData(label: action.label, onTap: action.onTap, primary: action.primary)],
               createdAt: notice.createdAt,
               images: extensionImagesFor(widget.services.extensions, notice.extensionKey),
+              card: notice.card,
             ),
         ];
 

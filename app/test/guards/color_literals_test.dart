@@ -68,6 +68,10 @@ const _ceilings = <String, int>{
   // A radio's LCD face.
   'lib/views/operation/radio/radio_panel.dart': 1,
 
+  // Wrapped's slides: posters shared as images, the same in every theme. Its
+  // every color is in this one file.
+  'lib/views/wrapped/wrapped_palette.dart': 35,
+
   // Pinned to the built-in light theme under any selection: the onboarding,
   // release and tester overlays, the splash and the logo.
   'lib/views/ham2k_logo.dart': 9,

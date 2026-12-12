@@ -4374,5 +4374,292 @@
     "sendFailed": "COULDN’T SEND IT. COPY THE TEXT AND SEND IT TO US INSTEAD",
     "offline": "YOU’RE OFFLINE. COPY THE TEXT AND SEND IT TO US INSTEAD",
     "copyFailed": "COULDN’T COPY. SELECT THE TEXT AND COPY IT INSTEAD"
+  },
+  "wrapped": {
+    "title": "${year} WRAPPED",
+    "close": "CLOSE WRAPPED",
+    "previous": "PREVIOUS SLIDE",
+    "next": "NEXT SLIDE",
+    "shareMessage": "MY ${year} ON THE AIR, WITH HAM2K POWER LOGGER #HAM2KWRAPPED",
+    "@shareMessage": "SENT ALONG WITH A SHARED SLIDE IMAGE. KEEP THE HASHTAG AS IS.",
+    "fileName": "WRAPPED-${year}-${slide}",
+    "@fileName": "THE FILE A SAVED SLIDE IS WRITTEN TO, BEFORE ITS EXTENSION; ${slide} IS A SHORT ENGLISH NAME FOR THE SLIDE.",
+    "shareFailed": "COULD NOT SHARE THE SLIDE. TRY AGAIN.",
+    "saveFailed": "COULD NOT SAVE THE SLIDE: ${error}",
+    "copyFailed": "THE CLIPBOARD DIDN'T TAKE THE IMAGE. TRY AGAIN.",
+    "footer": {
+      "whose": "${call}'S",
+      "@whose": "SIGNS EVERY SLIDE, ABOVE THE YEAR: WHOSE YEAR IT WAS. ${call} IS THE OPERATOR'S CALLSIGN."
+    },
+    "intro": {
+      "kicker": "YOUR",
+      "@kicker": "READ TOGETHER WITH THE YEAR BELOW IT AND 'ON THE AIR' BELOW THAT: 'YOUR / 2026 / ON THE AIR'.",
+      "onTheAir": "ON THE AIR",
+      "counting": "TUNING IN… ${percent}%",
+      "error": "YOUR LOG COULDN'T BE READ",
+      "notEnough": "WRAPPED NEEDS ${count} QSOS IN ${year}",
+      "swipe": "SWIPE UP TO UNWRAP YOUR YEAR!",
+      "swipeDesktop": "SCROLL DOWN TO UNWRAP YOUR YEAR!"
+    },
+    "totals": {
+      "kicker": "THIS YEAR YOU LOGGED",
+      "qsos": "QSOS",
+      "operations": {
+        "one": "IN ${fmtCount} OPERATION",
+        "other": "IN ${fmtCount} OPERATIONS"
+      },
+      "days": {
+        "one": "ON ${fmtCount} DAY",
+        "other": "ON ${fmtCount} DIFFERENT DAYS"
+      },
+      "hours": {
+        "one": "OVER AN HOUR ON THE AIR",
+        "other": "OVER ${fmtCount} HOURS ON THE AIR"
+      },
+      "minutes": {
+        "one": "OVER A MINUTE ON THE AIR",
+        "other": "OVER ${fmtCount} MINUTES ON THE AIR"
+      },
+      "everyMinutes": {
+        "one": "${fmtCount} MINUTE",
+        "other": "${fmtCount} MINUTES"
+      },
+      "everyHours": {
+        "one": "${fmtCount} HOUR",
+        "other": "${fmtCount} HOURS"
+      },
+      "every": "THAT'S ONE QSO EVERY ${every},",
+      "allYear": "ALL YEAR LONG."
+    },
+    "bandsModes": {
+      "kicker": "YOUR HOME ON THE DIAL WAS",
+      "busiest": {
+        "one": "${freq} · ${fmtCount} QSO",
+        "other": "${freq} · ${fmtCount} QSOS"
+      },
+      "cwLine": {
+        "one": "${fmtCount} CW QSO MAKES YOU",
+        "other": "${fmtCount} CW QSOS MAKE YOU"
+      },
+      "phoneLine": {
+        "one": "${fmtCount} PHONE QSO MAKES YOU",
+        "other": "${fmtCount} PHONE QSOS MAKE YOU"
+      },
+      "dataLine": {
+        "one": "${fmtCount} DIGITAL QSO MAKES YOU",
+        "other": "${fmtCount} DIGITAL QSOS MAKE YOU"
+      },
+      "cwPersona": "A CW CONNOISSEUR",
+      "phonePersona": "A VOICE OF THE AIRWAVES",
+      "dataPersona": "A DIGITAL WHISPERER"
+    },
+    "activations": {
+      "kicker": "YOU WENT OUT AND ACTIVATED",
+      "countLine": {
+        "one": "IN ${fmtCount} COMPLETE ${program} ACTIVATION",
+        "other": "IN ${fmtCount} COMPLETE ${program} ACTIVATIONS"
+      },
+      "favorite": "YOUR FAVORITE SPOT",
+      "favoriteCount": {
+        "one": "${fmtCount} ACTIVATION",
+        "other": "${fmtCount} ACTIVATIONS"
+      }
+    },
+    "hunting": {
+      "kicker": "FROM THE OTHER END, YOU HUNTED",
+      "countLine": {
+        "one": "IN ${fmtCount} ${program} QSO",
+        "other": "IN ${fmtCount} ${program} QSOS"
+      },
+      "favorite": "THE ONE YOU KEPT COMING BACK TO",
+      "favoriteCount": {
+        "one": "${fmtCount} QSO",
+        "other": "${fmtCount} QSOS"
+      }
+    },
+    "programRefs": "${program} ${unit}",
+    "@programRefs": "A PROGRAM'S SHORT NAME AND WHAT IT HAS, LIKE 'SOTA SUMMITS'.",
+    "programs": {
+      "pota": {
+        "one": "PARK",
+        "other": "PARKS"
+      },
+      "sota": {
+        "one": "SUMMIT",
+        "other": "SUMMITS"
+      },
+      "wwff": {
+        "one": "NATURE PRESERVE",
+        "other": "NATURE PRESERVES"
+      },
+      "gma": {
+        "one": "SUMMIT",
+        "other": "SUMMITS"
+      },
+      "wwbota": {
+        "one": "BUNKER",
+        "other": "BUNKERS"
+      },
+      "blha": {
+        "one": "LIGHTHOUSE",
+        "other": "LIGHTHOUSES"
+      },
+      "ela": {
+        "one": "LIGHTHOUSE",
+        "other": "LIGHTHOUSES"
+      },
+      "bca": {
+        "one": "CASTLE",
+        "other": "CASTLES"
+      },
+      "eca": {
+        "one": "CASTLE",
+        "other": "CASTLES"
+      },
+      "wca": {
+        "one": "CASTLE",
+        "other": "CASTLES"
+      },
+      "llota": {
+        "one": "LAKE",
+        "other": "LAKES"
+      },
+      "siota": {
+        "one": "SILO",
+        "other": "SILOS"
+      },
+      "tota": {
+        "one": "TOWER",
+        "other": "TOWERS"
+      },
+      "mota": {
+        "one": "MILL",
+        "other": "MILLS"
+      },
+      "zlota": {
+        "one": "PLACE",
+        "other": "PLACES"
+      },
+      "pga": {
+        "one": "GMINA",
+        "other": "GMINAS"
+      },
+      "other": {
+        "one": "REFERENCE",
+        "other": "REFERENCES"
+      }
+    },
+    "people": {
+      "kicker": "YOU WORKED",
+      "stations": {
+        "one": "DIFFERENT STATION",
+        "other": "DIFFERENT STATIONS"
+      },
+      "once": "${fmtCount} OF THEM JUST ONCE",
+      "bestie": "YOUR BESTIE ON THE AIR",
+      "together": {
+        "one": "${fmtCount} QSO TOGETHER",
+        "other": "${fmtCount} QSOS TOGETHER"
+      },
+      "regulars": "ALSO ON YOUR SPEED DIAL",
+      "qsos": {
+        "one": "${fmtCount} QSO",
+        "other": "${fmtCount} QSOS"
+      }
+    },
+    "dxcc": {
+      "kicker": "YOUR SIGNALS REACHED",
+      "entities": {
+        "one": "DXCC ENTITY",
+        "other": "DXCC ENTITIES"
+      },
+      "continents": {
+        "one": "ON ${fmtCount} CONTINENT",
+        "other": "ON ${fmtCount} CONTINENTS"
+      },
+      "newToLog": "${fmtCount} NEW TO YOUR LOG",
+      "andMore": "AND ${fmtCount} MORE",
+      "mostWorked": "MOST WORKED"
+    },
+    "map": {
+      "kicker": "WHERE YOUR QSOS LANDED",
+      "gridSquares": {
+        "one": "GRID SQUARE",
+        "other": "GRID SQUARES"
+      },
+      "fields": {
+        "one": "IN ${fmtCount} MAIDENHEAD FIELD",
+        "other": "IN ${fmtCount} MAIDENHEAD FIELDS"
+      },
+      "ours": {
+        "one": "AND YOU OPERATED FROM ${fmtCount} GRID SQUARE",
+        "other": "AND YOU OPERATED FROM ${fmtCount} GRID SQUARES"
+      }
+    },
+    "distance": {
+      "kicker": "YOUR SIGNALS TRAVELED",
+      "km": "KILOMETERS",
+      "miles": "MILES",
+      "moon": "THAT'S ${fmtCount} TRIPS TO THE MOON",
+      "laps": "THAT'S ${fmtCount} LAPS AROUND THE EARTH",
+      "partLap": "THAT'S ${percent}% OF THE WAY AROUND THE EARTH",
+      "longest": "YOUR LONGEST QSO REACHED"
+    },
+    "time": {
+      "kicker": "YOUR OPERATING HOURS SAY",
+      "nightOwl": "NIGHT OWL",
+      "nightOwlLine": "THE BANDS ARE BETTER AFTER DARK",
+      "earlyBird": "DAWN PATROL",
+      "earlyBirdLine": "ON THE AIR BEFORE BREAKFAST",
+      "lunchBreak": "LUNCH-BREAK OPERATOR",
+      "lunchBreakLine": "SANDWICH IN ONE HAND, MIC IN THE OTHER",
+      "weekendWarrior": "WEEKEND WARRIOR",
+      "weekendWarriorLine": "SATURDAYS AND SUNDAYS BELONG TO RADIO",
+      "anytime": "ANYTIME OPERATOR",
+      "anytimeLine": "ANY HOUR IS A GOOD HOUR FOR RADIO",
+      "bestHour": {
+        "one": "BEST HOUR: ${fmtCount} QSO, ${date} AT ${time}",
+        "other": "BEST HOUR: ${fmtCount} QSOS, ${date} AT ${time}"
+      },
+      "busiestDay": {
+        "one": "BUSIEST DAY: ${date}, ${fmtCount} QSO",
+        "other": "BUSIEST DAY: ${date}, ${fmtCount} QSOS"
+      }
+    },
+    "endings": {
+      "kicker": "YOU WORKED CALLS ENDING IN",
+      "kickerAll": "CALLS ENDING IN EVERY LETTER,",
+      "aToZ": "A TO Z",
+      "ofLetters": "OF ${total} LETTERS",
+      "all": "EVERY SINGLE ONE.",
+      "missing": "STILL MISSING: ${letters}",
+      "missingCount": "${fmtCount} LETTERS STILL TO FIND",
+      "nextYear": "SOMETHING TO CHASE NEXT YEAR"
+    },
+    "support": {
+      "weWantTo": "WE WANT TO",
+      "thankYou": "THANK YOU",
+      "@weWantTo": "READ TOGETHER WITH THE LARGE 'THANK YOU' BELOW IT.",
+      "trusting": "FOR TRUSTING HAM2K WITH ALL THOSE QSOS!",
+      "isSupporter": "AND THANK YOU FOR BEING A ${year} SUPPORTER!",
+      "moreHelp": "BUT WE CAN ALWAYS USE MORE HELP TO KEEP THIS PROJECT GOING.",
+      "isSubscriber": "AND THANK YOU FOR BEING A SUBSCRIBER!",
+      "badgeToo": "WANT THE ${year} BADGE TOO?",
+      "lastChance": "THIS IS YOUR LAST CHANCE TO GET THE ${year} BADGE",
+      "openSource": "THIS APP IS FREE AND OPEN SOURCE.",
+      "relyOnYou": "WE RELY ON THE SUPPORT OF USERS LIKE YOU TO KEEP THIS PROJECT GOING!",
+      "sharingHelps": "NOT TODAY? SHARING YOUR WRAPPED HELPS TOO.",
+      "become": "BECOME A ${year} SUPPORTER",
+      "contributeMore": "CONTRIBUTE MORE"
+    },
+    "notice": {
+      "title": "IT'S TIME TO REFLECT",
+      "text": "ON YOUR ${year}",
+      "go": "LET'S GO!"
+    },
+    "settingsRow": {
+      "title": "${year} WRAPPED",
+      "description": "YOUR YEAR IN HAM RADIO!"
+    }
   }
 }

@@ -58,6 +58,8 @@ Names and property keys follow app-polo's set; HaLo-only additions marked *.
 | `activity_added` / `activity_removed` | `activity` (ref type) | operation activity refs |
 | `command_executed` | `command` (action name) | call-field command actions |
 | `notice_shown` / `notice_dismissed` | `notice_key` | remote notices (FlagsService) |
+| `wrapped_opened` | `year` | Wrapped opened, by any way in |
+| `wrapped_shared` | `year`, `slide`, `via` (`share`, `copy`, `save`) | a Wrapped slide shared, copied or saved; `via` is HaLo's, as PoLo only shares |
 | `extension_enabled` / `extension_disabled` * | `extension` | Extensions panel toggle |
 | `sync_enabled` / `sync_disabled` * | `via` (`settings`, `onboarding`, `prompt`) | sync turned on/off: Sync settings toggle, the onboarding Cloud Sync step, or the one-time Cloud Sync prompt |
 | `radio_added` * | `radio`, `transport`, `driver`, `name`, `via` | equipment configured (`discovery`/`manual`) |

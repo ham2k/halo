@@ -88,6 +88,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$fileOpen$en fileOpen = Translations$fileOpen$en.internal(_root);
 	late final Translations$sharedOperations$en sharedOperations = Translations$sharedOperations$en.internal(_root);
 	late final Translations$diagInfo$en diagInfo = Translations$diagInfo$en.internal(_root);
+	late final Translations$wrapped$en wrapped = Translations$wrapped$en.internal(_root);
 }
 
 // Path: common
@@ -4066,6 +4067,69 @@ class Translations$diagInfo$en {
 
 	/// en: 'Couldn’t copy. Select the text and copy it instead'
 	String get copyFailed => 'Couldn’t copy. Select the text and copy it instead';
+}
+
+// Path: wrapped
+class Translations$wrapped$en {
+	Translations$wrapped$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: '${year} Wrapped'
+	String title({required Object year}) => '${year} Wrapped';
+
+	/// en: 'Close Wrapped'
+	String get close => 'Close Wrapped';
+
+	/// en: 'Previous slide'
+	String get previous => 'Previous slide';
+
+	/// en: 'Next slide'
+	String get next => 'Next slide';
+
+	/// Sent along with a shared slide image. Keep the hashtag as is.
+	///
+	/// en: 'My ${year} on the air, with Ham2K Power Logger #Ham2KWrapped'
+	String shareMessage({required Object year}) => 'My ${year} on the air, with Ham2K Power Logger #Ham2KWrapped';
+
+	/// The file a saved slide is written to, before its extension; ${slide} is a short English name for the slide.
+	///
+	/// en: 'wrapped-${year}-${slide}'
+	String fileName({required Object year, required Object slide}) => 'wrapped-${year}-${slide}';
+
+	/// en: 'Could not share the slide. Try again.'
+	String get shareFailed => 'Could not share the slide. Try again.';
+
+	/// en: 'Could not save the slide: ${error}'
+	String saveFailed({required Object error}) => 'Could not save the slide: ${error}';
+
+	/// en: 'The clipboard didn't take the image. Try again.'
+	String get copyFailed => 'The clipboard didn\'t take the image. Try again.';
+
+	late final Translations$wrapped$footer$en footer = Translations$wrapped$footer$en.internal(_root);
+	late final Translations$wrapped$intro$en intro = Translations$wrapped$intro$en.internal(_root);
+	late final Translations$wrapped$totals$en totals = Translations$wrapped$totals$en.internal(_root);
+	late final Translations$wrapped$bandsModes$en bandsModes = Translations$wrapped$bandsModes$en.internal(_root);
+	late final Translations$wrapped$activations$en activations = Translations$wrapped$activations$en.internal(_root);
+	late final Translations$wrapped$hunting$en hunting = Translations$wrapped$hunting$en.internal(_root);
+
+	/// A program's short name and what it has, like 'SOTA summits'.
+	///
+	/// en: '${program} ${unit}'
+	String programRefs({required Object program, required Object unit}) => '${program} ${unit}';
+
+	late final Translations$wrapped$programs$en programs = Translations$wrapped$programs$en.internal(_root);
+	late final Translations$wrapped$people$en people = Translations$wrapped$people$en.internal(_root);
+	late final Translations$wrapped$dxcc$en dxcc = Translations$wrapped$dxcc$en.internal(_root);
+	late final Translations$wrapped$map$en map = Translations$wrapped$map$en.internal(_root);
+	late final Translations$wrapped$distance$en distance = Translations$wrapped$distance$en.internal(_root);
+	late final Translations$wrapped$time$en time = Translations$wrapped$time$en.internal(_root);
+	late final Translations$wrapped$endings$en endings = Translations$wrapped$endings$en.internal(_root);
+	late final Translations$wrapped$support$en support = Translations$wrapped$support$en.internal(_root);
+	late final Translations$wrapped$notice$en notice = Translations$wrapped$notice$en.internal(_root);
+	late final Translations$wrapped$settingsRow$en settingsRow = Translations$wrapped$settingsRow$en.internal(_root);
 }
 
 // Path: common.list
@@ -9970,6 +10034,621 @@ class Translations$sharedOperations$refused$en {
 
 	/// en: 'Only the owner of this shared operation can change that'
 	String get needsOwner => 'Only the owner of this shared operation can change that';
+}
+
+// Path: wrapped.footer
+class Translations$wrapped$footer$en {
+	Translations$wrapped$footer$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// Signs every slide, above the year: whose year it was. ${call} is the operator's callsign.
+	///
+	/// en: '${call}'s'
+	String whose({required Object call}) => '${call}\'s';
+}
+
+// Path: wrapped.intro
+class Translations$wrapped$intro$en {
+	Translations$wrapped$intro$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// Read together with the year below it and 'on the air' below that: 'Your / 2026 / on the air'.
+	///
+	/// en: 'Your'
+	String get kicker => 'Your';
+
+	/// en: 'on the air'
+	String get onTheAir => 'on the air';
+
+	/// en: 'Tuning in… ${percent}%'
+	String counting({required Object percent}) => 'Tuning in… ${percent}%';
+
+	/// en: 'Your log couldn't be read'
+	String get error => 'Your log couldn\'t be read';
+
+	/// en: 'Wrapped needs ${count} QSOs in ${year}'
+	String notEnough({required Object count, required Object year}) => 'Wrapped needs ${count} QSOs in ${year}';
+
+	/// en: 'Swipe up to unwrap your year!'
+	String get swipe => 'Swipe up to unwrap your year!';
+
+	/// en: 'Scroll down to unwrap your year!'
+	String get swipeDesktop => 'Scroll down to unwrap your year!';
+}
+
+// Path: wrapped.totals
+class Translations$wrapped$totals$en {
+	Translations$wrapped$totals$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'This year you logged'
+	String get kicker => 'This year you logged';
+
+	/// en: 'QSOs'
+	String get qsos => 'QSOs';
+
+	/// en: '(one) {in ${fmtCount} operation} (other) {in ${fmtCount} operations}'
+	String operations({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'in ${fmtCount} operation',
+		other: 'in ${fmtCount} operations',
+	);
+
+	/// en: '(one) {on ${fmtCount} day} (other) {on ${fmtCount} different days}'
+	String days({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'on ${fmtCount} day',
+		other: 'on ${fmtCount} different days',
+	);
+
+	/// en: '(one) {over an hour on the air} (other) {over ${fmtCount} hours on the air}'
+	String hours({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'over an hour on the air',
+		other: 'over ${fmtCount} hours on the air',
+	);
+
+	/// en: '(one) {over a minute on the air} (other) {over ${fmtCount} minutes on the air}'
+	String minutes({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'over a minute on the air',
+		other: 'over ${fmtCount} minutes on the air',
+	);
+
+	/// en: '(one) {${fmtCount} minute} (other) {${fmtCount} minutes}'
+	String everyMinutes({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${fmtCount} minute',
+		other: '${fmtCount} minutes',
+	);
+
+	/// en: '(one) {${fmtCount} hour} (other) {${fmtCount} hours}'
+	String everyHours({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${fmtCount} hour',
+		other: '${fmtCount} hours',
+	);
+
+	/// en: 'That's one QSO every ${every},'
+	String every({required Object every}) => 'That\'s one QSO every ${every},';
+
+	/// en: 'all year long.'
+	String get allYear => 'all year long.';
+}
+
+// Path: wrapped.bandsModes
+class Translations$wrapped$bandsModes$en {
+	Translations$wrapped$bandsModes$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Your home on the dial was'
+	String get kicker => 'Your home on the dial was';
+
+	/// en: '(one) {${freq} · ${fmtCount} QSO} (other) {${freq} · ${fmtCount} QSOs}'
+	String busiest({required num count, required Object freq, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${freq} · ${fmtCount} QSO',
+		other: '${freq} · ${fmtCount} QSOs',
+	);
+
+	/// en: '(one) {${fmtCount} CW QSO makes you} (other) {${fmtCount} CW QSOs make you}'
+	String cwLine({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${fmtCount} CW QSO makes you',
+		other: '${fmtCount} CW QSOs make you',
+	);
+
+	/// en: '(one) {${fmtCount} phone QSO makes you} (other) {${fmtCount} phone QSOs make you}'
+	String phoneLine({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${fmtCount} phone QSO makes you',
+		other: '${fmtCount} phone QSOs make you',
+	);
+
+	/// en: '(one) {${fmtCount} digital QSO makes you} (other) {${fmtCount} digital QSOs make you}'
+	String dataLine({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${fmtCount} digital QSO makes you',
+		other: '${fmtCount} digital QSOs make you',
+	);
+
+	/// en: 'a CW connoisseur'
+	String get cwPersona => 'a CW connoisseur';
+
+	/// en: 'a voice of the airwaves'
+	String get phonePersona => 'a voice of the airwaves';
+
+	/// en: 'a digital whisperer'
+	String get dataPersona => 'a digital whisperer';
+}
+
+// Path: wrapped.activations
+class Translations$wrapped$activations$en {
+	Translations$wrapped$activations$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'You went out and activated'
+	String get kicker => 'You went out and activated';
+
+	/// en: '(one) {in ${fmtCount} complete ${program} activation} (other) {in ${fmtCount} complete ${program} activations}'
+	String countLine({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'in ${fmtCount} complete ${program} activation',
+		other: 'in ${fmtCount} complete ${program} activations',
+	);
+
+	/// en: 'Your favorite spot'
+	String get favorite => 'Your favorite spot';
+
+	/// en: '(one) {${fmtCount} activation} (other) {${fmtCount} activations}'
+	String favoriteCount({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${fmtCount} activation',
+		other: '${fmtCount} activations',
+	);
+}
+
+// Path: wrapped.hunting
+class Translations$wrapped$hunting$en {
+	Translations$wrapped$hunting$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'From the other end, you hunted'
+	String get kicker => 'From the other end, you hunted';
+
+	/// en: '(one) {in ${fmtCount} ${program} QSO} (other) {in ${fmtCount} ${program} QSOs}'
+	String countLine({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'in ${fmtCount} ${program} QSO',
+		other: 'in ${fmtCount} ${program} QSOs',
+	);
+
+	/// en: 'The one you kept coming back to'
+	String get favorite => 'The one you kept coming back to';
+
+	/// en: '(one) {${fmtCount} QSO} (other) {${fmtCount} QSOs}'
+	String favoriteCount({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${fmtCount} QSO',
+		other: '${fmtCount} QSOs',
+	);
+}
+
+// Path: wrapped.programs
+class Translations$wrapped$programs$en {
+	Translations$wrapped$programs$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: '(one) {park} (other) {parks}'
+	String pota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'park',
+		other: 'parks',
+	);
+
+	/// en: '(one) {summit} (other) {summits}'
+	String sota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'summit',
+		other: 'summits',
+	);
+
+	/// en: '(one) {nature preserve} (other) {nature preserves}'
+	String wwff({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'nature preserve',
+		other: 'nature preserves',
+	);
+
+	/// en: '(one) {summit} (other) {summits}'
+	String gma({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'summit',
+		other: 'summits',
+	);
+
+	/// en: '(one) {bunker} (other) {bunkers}'
+	String wwbota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'bunker',
+		other: 'bunkers',
+	);
+
+	/// en: '(one) {lighthouse} (other) {lighthouses}'
+	String blha({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'lighthouse',
+		other: 'lighthouses',
+	);
+
+	/// en: '(one) {lighthouse} (other) {lighthouses}'
+	String ela({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'lighthouse',
+		other: 'lighthouses',
+	);
+
+	/// en: '(one) {castle} (other) {castles}'
+	String bca({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'castle',
+		other: 'castles',
+	);
+
+	/// en: '(one) {castle} (other) {castles}'
+	String eca({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'castle',
+		other: 'castles',
+	);
+
+	/// en: '(one) {castle} (other) {castles}'
+	String wca({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'castle',
+		other: 'castles',
+	);
+
+	/// en: '(one) {lake} (other) {lakes}'
+	String llota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'lake',
+		other: 'lakes',
+	);
+
+	/// en: '(one) {silo} (other) {silos}'
+	String siota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'silo',
+		other: 'silos',
+	);
+
+	/// en: '(one) {tower} (other) {towers}'
+	String tota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'tower',
+		other: 'towers',
+	);
+
+	/// en: '(one) {mill} (other) {mills}'
+	String mota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'mill',
+		other: 'mills',
+	);
+
+	/// en: '(one) {place} (other) {places}'
+	String zlota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'place',
+		other: 'places',
+	);
+
+	/// en: '(one) {gmina} (other) {gminas}'
+	String pga({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'gmina',
+		other: 'gminas',
+	);
+
+	/// en: '(one) {reference} (other) {references}'
+	String other({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'reference',
+		other: 'references',
+	);
+}
+
+// Path: wrapped.people
+class Translations$wrapped$people$en {
+	Translations$wrapped$people$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'You worked'
+	String get kicker => 'You worked';
+
+	/// en: '(one) {different station} (other) {different stations}'
+	String stations({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'different station',
+		other: 'different stations',
+	);
+
+	/// en: '${fmtCount} of them just once'
+	String once({required Object fmtCount}) => '${fmtCount} of them just once';
+
+	/// en: 'Your bestie on the air'
+	String get bestie => 'Your bestie on the air';
+
+	/// en: '(one) {${fmtCount} QSO together} (other) {${fmtCount} QSOs together}'
+	String together({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${fmtCount} QSO together',
+		other: '${fmtCount} QSOs together',
+	);
+
+	/// en: 'Also on your speed dial'
+	String get regulars => 'Also on your speed dial';
+
+	/// en: '(one) {${fmtCount} QSO} (other) {${fmtCount} QSOs}'
+	String qsos({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${fmtCount} QSO',
+		other: '${fmtCount} QSOs',
+	);
+}
+
+// Path: wrapped.dxcc
+class Translations$wrapped$dxcc$en {
+	Translations$wrapped$dxcc$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Your signals reached'
+	String get kicker => 'Your signals reached';
+
+	/// en: '(one) {DXCC entity} (other) {DXCC entities}'
+	String entities({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'DXCC entity',
+		other: 'DXCC entities',
+	);
+
+	/// en: '(one) {on ${fmtCount} continent} (other) {on ${fmtCount} continents}'
+	String continents({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'on ${fmtCount} continent',
+		other: 'on ${fmtCount} continents',
+	);
+
+	/// en: '${fmtCount} new to your log'
+	String newToLog({required Object fmtCount}) => '${fmtCount} new to your log';
+
+	/// en: 'and ${fmtCount} more'
+	String andMore({required Object fmtCount}) => 'and ${fmtCount} more';
+
+	/// en: 'Most worked'
+	String get mostWorked => 'Most worked';
+}
+
+// Path: wrapped.map
+class Translations$wrapped$map$en {
+	Translations$wrapped$map$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Where your QSOs landed'
+	String get kicker => 'Where your QSOs landed';
+
+	/// en: '(one) {grid square} (other) {grid squares}'
+	String gridSquares({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'grid square',
+		other: 'grid squares',
+	);
+
+	/// en: '(one) {in ${fmtCount} Maidenhead field} (other) {in ${fmtCount} Maidenhead fields}'
+	String fields({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'in ${fmtCount} Maidenhead field',
+		other: 'in ${fmtCount} Maidenhead fields',
+	);
+
+	/// en: '(one) {and you operated from ${fmtCount} grid square} (other) {and you operated from ${fmtCount} grid squares}'
+	String ours({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'and you operated from ${fmtCount} grid square',
+		other: 'and you operated from ${fmtCount} grid squares',
+	);
+}
+
+// Path: wrapped.distance
+class Translations$wrapped$distance$en {
+	Translations$wrapped$distance$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Your signals traveled'
+	String get kicker => 'Your signals traveled';
+
+	/// en: 'kilometers'
+	String get km => 'kilometers';
+
+	/// en: 'miles'
+	String get miles => 'miles';
+
+	/// en: 'That's ${fmtCount} trips to the Moon'
+	String moon({required Object fmtCount}) => 'That\'s ${fmtCount} trips to the Moon';
+
+	/// en: 'That's ${fmtCount} laps around the Earth'
+	String laps({required Object fmtCount}) => 'That\'s ${fmtCount} laps around the Earth';
+
+	/// en: 'That's ${percent}% of the way around the Earth'
+	String partLap({required Object percent}) => 'That\'s ${percent}% of the way around the Earth';
+
+	/// en: 'Your longest QSO reached'
+	String get longest => 'Your longest QSO reached';
+}
+
+// Path: wrapped.time
+class Translations$wrapped$time$en {
+	Translations$wrapped$time$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Your operating hours say'
+	String get kicker => 'Your operating hours say';
+
+	/// en: 'Night Owl'
+	String get nightOwl => 'Night Owl';
+
+	/// en: 'The bands are better after dark'
+	String get nightOwlLine => 'The bands are better after dark';
+
+	/// en: 'Dawn Patrol'
+	String get earlyBird => 'Dawn Patrol';
+
+	/// en: 'On the air before breakfast'
+	String get earlyBirdLine => 'On the air before breakfast';
+
+	/// en: 'Lunch-Break Operator'
+	String get lunchBreak => 'Lunch-Break Operator';
+
+	/// en: 'Sandwich in one hand, mic in the other'
+	String get lunchBreakLine => 'Sandwich in one hand, mic in the other';
+
+	/// en: 'Weekend Warrior'
+	String get weekendWarrior => 'Weekend Warrior';
+
+	/// en: 'Saturdays and Sundays belong to radio'
+	String get weekendWarriorLine => 'Saturdays and Sundays belong to radio';
+
+	/// en: 'Anytime Operator'
+	String get anytime => 'Anytime Operator';
+
+	/// en: 'Any hour is a good hour for radio'
+	String get anytimeLine => 'Any hour is a good hour for radio';
+
+	/// en: '(one) {Best hour: ${fmtCount} QSO, ${date} at ${time}} (other) {Best hour: ${fmtCount} QSOs, ${date} at ${time}}'
+	String bestHour({required num count, required Object fmtCount, required Object date, required Object time}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'Best hour: ${fmtCount} QSO, ${date} at ${time}',
+		other: 'Best hour: ${fmtCount} QSOs, ${date} at ${time}',
+	);
+
+	/// en: '(one) {Busiest day: ${date}, ${fmtCount} QSO} (other) {Busiest day: ${date}, ${fmtCount} QSOs}'
+	String busiestDay({required num count, required Object date, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'Busiest day: ${date}, ${fmtCount} QSO',
+		other: 'Busiest day: ${date}, ${fmtCount} QSOs',
+	);
+}
+
+// Path: wrapped.endings
+class Translations$wrapped$endings$en {
+	Translations$wrapped$endings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'You worked calls ending in'
+	String get kicker => 'You worked calls ending in';
+
+	/// en: 'Calls ending in every letter,'
+	String get kickerAll => 'Calls ending in every letter,';
+
+	/// en: 'A to Z'
+	String get aToZ => 'A to Z';
+
+	/// en: 'of ${total} letters'
+	String ofLetters({required Object total}) => 'of ${total} letters';
+
+	/// en: 'Every single one.'
+	String get all => 'Every single one.';
+
+	/// en: 'Still missing: ${letters}'
+	String missing({required Object letters}) => 'Still missing: ${letters}';
+
+	/// en: '${fmtCount} letters still to find'
+	String missingCount({required Object fmtCount}) => '${fmtCount} letters still to find';
+
+	/// en: 'Something to chase next year'
+	String get nextYear => 'Something to chase next year';
+}
+
+// Path: wrapped.support
+class Translations$wrapped$support$en {
+	Translations$wrapped$support$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// Read together with the large 'Thank You' below it.
+	///
+	/// en: 'We want to'
+	String get weWantTo => 'We want to';
+
+	/// en: 'Thank You'
+	String get thankYou => 'Thank You';
+
+	/// en: 'for trusting Ham2K with all those QSOs!'
+	String get trusting => 'for trusting Ham2K with all those QSOs!';
+
+	/// en: 'and thank you for being a ${year} supporter!'
+	String isSupporter({required Object year}) => 'and thank you for being a ${year} supporter!';
+
+	/// en: 'But we can always use more help to keep this project going.'
+	String get moreHelp => 'But we can always use more help to keep this project going.';
+
+	/// en: 'and thank you for being a subscriber!'
+	String get isSubscriber => 'and thank you for being a subscriber!';
+
+	/// en: 'Want the ${year} badge too?'
+	String badgeToo({required Object year}) => 'Want the ${year} badge too?';
+
+	/// en: 'This is your last chance to get the ${year} badge'
+	String lastChance({required Object year}) => 'This is your last chance to get the ${year} badge';
+
+	/// en: 'This app is free and open source.'
+	String get openSource => 'This app is free and open source.';
+
+	/// en: 'We rely on the support of users like you to keep this project going!'
+	String get relyOnYou => 'We rely on the support of users like you to keep this project going!';
+
+	/// en: 'Not today? Sharing your Wrapped helps too.'
+	String get sharingHelps => 'Not today? Sharing your Wrapped helps too.';
+
+	/// en: 'Become a ${year} Supporter'
+	String become({required Object year}) => 'Become a ${year} Supporter';
+
+	/// en: 'Contribute more'
+	String get contributeMore => 'Contribute more';
+}
+
+// Path: wrapped.notice
+class Translations$wrapped$notice$en {
+	Translations$wrapped$notice$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'It's time to reflect'
+	String get title => 'It\'s time to reflect';
+
+	/// en: 'on your ${year}'
+	String text({required Object year}) => 'on your ${year}';
+
+	/// en: 'Let's go!'
+	String get go => 'Let\'s go!';
+}
+
+// Path: wrapped.settingsRow
+class Translations$wrapped$settingsRow$en {
+	Translations$wrapped$settingsRow$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: '${year} Wrapped'
+	String title({required Object year}) => '${year} Wrapped';
+
+	/// en: 'Your year in ham radio!'
+	String get description => 'Your year in ham radio!';
 }
 
 // Path: home.logs.unreadable
@@ -17135,6 +17814,130 @@ extension on Translations {
 			'diagInfo.sendFailed' => 'Couldn’t send it. Copy the text and send it to us instead',
 			'diagInfo.offline' => 'You’re offline. Copy the text and send it to us instead',
 			'diagInfo.copyFailed' => 'Couldn’t copy. Select the text and copy it instead',
+			'wrapped.title' => ({required Object year}) => '${year} Wrapped',
+			'wrapped.close' => 'Close Wrapped',
+			'wrapped.previous' => 'Previous slide',
+			'wrapped.next' => 'Next slide',
+			'wrapped.shareMessage' => ({required Object year}) => 'My ${year} on the air, with Ham2K Power Logger #Ham2KWrapped',
+			'wrapped.fileName' => ({required Object year, required Object slide}) => 'wrapped-${year}-${slide}',
+			'wrapped.shareFailed' => 'Could not share the slide. Try again.',
+			'wrapped.saveFailed' => ({required Object error}) => 'Could not save the slide: ${error}',
+			'wrapped.copyFailed' => 'The clipboard didn\'t take the image. Try again.',
+			'wrapped.footer.whose' => ({required Object call}) => '${call}\'s',
+			'wrapped.intro.kicker' => 'Your',
+			'wrapped.intro.onTheAir' => 'on the air',
+			'wrapped.intro.counting' => ({required Object percent}) => 'Tuning in… ${percent}%',
+			'wrapped.intro.error' => 'Your log couldn\'t be read',
+			'wrapped.intro.notEnough' => ({required Object count, required Object year}) => 'Wrapped needs ${count} QSOs in ${year}',
+			'wrapped.intro.swipe' => 'Swipe up to unwrap your year!',
+			'wrapped.intro.swipeDesktop' => 'Scroll down to unwrap your year!',
+			'wrapped.totals.kicker' => 'This year you logged',
+			'wrapped.totals.qsos' => 'QSOs',
+			'wrapped.totals.operations' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'in ${fmtCount} operation', other: 'in ${fmtCount} operations', ), 
+			'wrapped.totals.days' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'on ${fmtCount} day', other: 'on ${fmtCount} different days', ), 
+			'wrapped.totals.hours' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'over an hour on the air', other: 'over ${fmtCount} hours on the air', ), 
+			'wrapped.totals.minutes' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'over a minute on the air', other: 'over ${fmtCount} minutes on the air', ), 
+			'wrapped.totals.everyMinutes' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${fmtCount} minute', other: '${fmtCount} minutes', ), 
+			'wrapped.totals.everyHours' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${fmtCount} hour', other: '${fmtCount} hours', ), 
+			'wrapped.totals.every' => ({required Object every}) => 'That\'s one QSO every ${every},',
+			'wrapped.totals.allYear' => 'all year long.',
+			'wrapped.bandsModes.kicker' => 'Your home on the dial was',
+			'wrapped.bandsModes.busiest' => ({required num count, required Object freq, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${freq} · ${fmtCount} QSO', other: '${freq} · ${fmtCount} QSOs', ), 
+			'wrapped.bandsModes.cwLine' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${fmtCount} CW QSO makes you', other: '${fmtCount} CW QSOs make you', ), 
+			'wrapped.bandsModes.phoneLine' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${fmtCount} phone QSO makes you', other: '${fmtCount} phone QSOs make you', ), 
+			'wrapped.bandsModes.dataLine' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${fmtCount} digital QSO makes you', other: '${fmtCount} digital QSOs make you', ), 
+			'wrapped.bandsModes.cwPersona' => 'a CW connoisseur',
+			'wrapped.bandsModes.phonePersona' => 'a voice of the airwaves',
+			'wrapped.bandsModes.dataPersona' => 'a digital whisperer',
+			'wrapped.activations.kicker' => 'You went out and activated',
+			'wrapped.activations.countLine' => ({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'in ${fmtCount} complete ${program} activation', other: 'in ${fmtCount} complete ${program} activations', ), 
+			'wrapped.activations.favorite' => 'Your favorite spot',
+			'wrapped.activations.favoriteCount' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${fmtCount} activation', other: '${fmtCount} activations', ), 
+			'wrapped.hunting.kicker' => 'From the other end, you hunted',
+			'wrapped.hunting.countLine' => ({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'in ${fmtCount} ${program} QSO', other: 'in ${fmtCount} ${program} QSOs', ), 
+			'wrapped.hunting.favorite' => 'The one you kept coming back to',
+			'wrapped.hunting.favoriteCount' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${fmtCount} QSO', other: '${fmtCount} QSOs', ), 
+			'wrapped.programRefs' => ({required Object program, required Object unit}) => '${program} ${unit}',
+			'wrapped.programs.pota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'park', other: 'parks', ), 
+			'wrapped.programs.sota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'summit', other: 'summits', ), 
+			'wrapped.programs.wwff' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'nature preserve', other: 'nature preserves', ), 
+			'wrapped.programs.gma' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'summit', other: 'summits', ), 
+			'wrapped.programs.wwbota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'bunker', other: 'bunkers', ), 
+			'wrapped.programs.blha' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'lighthouse', other: 'lighthouses', ), 
+			'wrapped.programs.ela' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'lighthouse', other: 'lighthouses', ), 
+			'wrapped.programs.bca' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'castle', other: 'castles', ), 
+			'wrapped.programs.eca' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'castle', other: 'castles', ), 
+			'wrapped.programs.wca' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'castle', other: 'castles', ), 
+			'wrapped.programs.llota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'lake', other: 'lakes', ), 
+			'wrapped.programs.siota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'silo', other: 'silos', ), 
+			'wrapped.programs.tota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'tower', other: 'towers', ), 
+			'wrapped.programs.mota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'mill', other: 'mills', ), 
+			'wrapped.programs.zlota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'place', other: 'places', ), 
+			'wrapped.programs.pga' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'gmina', other: 'gminas', ), 
+			'wrapped.programs.other' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'reference', other: 'references', ), 
+			'wrapped.people.kicker' => 'You worked',
+			'wrapped.people.stations' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'different station', other: 'different stations', ), 
+			'wrapped.people.once' => ({required Object fmtCount}) => '${fmtCount} of them just once',
+			'wrapped.people.bestie' => 'Your bestie on the air',
+			'wrapped.people.together' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${fmtCount} QSO together', other: '${fmtCount} QSOs together', ), 
+			'wrapped.people.regulars' => 'Also on your speed dial',
+			'wrapped.people.qsos' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${fmtCount} QSO', other: '${fmtCount} QSOs', ), 
+			'wrapped.dxcc.kicker' => 'Your signals reached',
+			'wrapped.dxcc.entities' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'DXCC entity', other: 'DXCC entities', ), 
+			'wrapped.dxcc.continents' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'on ${fmtCount} continent', other: 'on ${fmtCount} continents', ), 
+			'wrapped.dxcc.newToLog' => ({required Object fmtCount}) => '${fmtCount} new to your log',
+			'wrapped.dxcc.andMore' => ({required Object fmtCount}) => 'and ${fmtCount} more',
+			'wrapped.dxcc.mostWorked' => 'Most worked',
+			'wrapped.map.kicker' => 'Where your QSOs landed',
+			'wrapped.map.gridSquares' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'grid square', other: 'grid squares', ), 
+			'wrapped.map.fields' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'in ${fmtCount} Maidenhead field', other: 'in ${fmtCount} Maidenhead fields', ), 
+			'wrapped.map.ours' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'and you operated from ${fmtCount} grid square', other: 'and you operated from ${fmtCount} grid squares', ), 
+			'wrapped.distance.kicker' => 'Your signals traveled',
+			'wrapped.distance.km' => 'kilometers',
+			'wrapped.distance.miles' => 'miles',
+			'wrapped.distance.moon' => ({required Object fmtCount}) => 'That\'s ${fmtCount} trips to the Moon',
+			'wrapped.distance.laps' => ({required Object fmtCount}) => 'That\'s ${fmtCount} laps around the Earth',
+			'wrapped.distance.partLap' => ({required Object percent}) => 'That\'s ${percent}% of the way around the Earth',
+			'wrapped.distance.longest' => 'Your longest QSO reached',
+			'wrapped.time.kicker' => 'Your operating hours say',
+			'wrapped.time.nightOwl' => 'Night Owl',
+			'wrapped.time.nightOwlLine' => 'The bands are better after dark',
+			'wrapped.time.earlyBird' => 'Dawn Patrol',
+			'wrapped.time.earlyBirdLine' => 'On the air before breakfast',
+			'wrapped.time.lunchBreak' => 'Lunch-Break Operator',
+			'wrapped.time.lunchBreakLine' => 'Sandwich in one hand, mic in the other',
+			'wrapped.time.weekendWarrior' => 'Weekend Warrior',
+			'wrapped.time.weekendWarriorLine' => 'Saturdays and Sundays belong to radio',
+			'wrapped.time.anytime' => 'Anytime Operator',
+			'wrapped.time.anytimeLine' => 'Any hour is a good hour for radio',
+			'wrapped.time.bestHour' => ({required num count, required Object fmtCount, required Object date, required Object time}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Best hour: ${fmtCount} QSO, ${date} at ${time}', other: 'Best hour: ${fmtCount} QSOs, ${date} at ${time}', ), 
+			'wrapped.time.busiestDay' => ({required num count, required Object date, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Busiest day: ${date}, ${fmtCount} QSO', other: 'Busiest day: ${date}, ${fmtCount} QSOs', ), 
+			'wrapped.endings.kicker' => 'You worked calls ending in',
+			'wrapped.endings.kickerAll' => 'Calls ending in every letter,',
+			'wrapped.endings.aToZ' => 'A to Z',
+			'wrapped.endings.ofLetters' => ({required Object total}) => 'of ${total} letters',
+			'wrapped.endings.all' => 'Every single one.',
+			'wrapped.endings.missing' => ({required Object letters}) => 'Still missing: ${letters}',
+			'wrapped.endings.missingCount' => ({required Object fmtCount}) => '${fmtCount} letters still to find',
+			'wrapped.endings.nextYear' => 'Something to chase next year',
+			'wrapped.support.weWantTo' => 'We want to',
+			'wrapped.support.thankYou' => 'Thank You',
+			'wrapped.support.trusting' => 'for trusting Ham2K with all those QSOs!',
+			'wrapped.support.isSupporter' => ({required Object year}) => 'and thank you for being a ${year} supporter!',
+			'wrapped.support.moreHelp' => 'But we can always use more help to keep this project going.',
+			'wrapped.support.isSubscriber' => 'and thank you for being a subscriber!',
+			'wrapped.support.badgeToo' => ({required Object year}) => 'Want the ${year} badge too?',
+			'wrapped.support.lastChance' => ({required Object year}) => 'This is your last chance to get the ${year} badge',
+			'wrapped.support.openSource' => 'This app is free and open source.',
+			'wrapped.support.relyOnYou' => 'We rely on the support of users like you to keep this project going!',
+			'wrapped.support.sharingHelps' => 'Not today? Sharing your Wrapped helps too.',
+			'wrapped.support.become' => ({required Object year}) => 'Become a ${year} Supporter',
+			'wrapped.support.contributeMore' => 'Contribute more',
+			'wrapped.notice.title' => 'It\'s time to reflect',
+			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',
+			'wrapped.notice.go' => 'Let\'s go!',
+			'wrapped.settingsRow.title' => ({required Object year}) => '${year} Wrapped',
+			'wrapped.settingsRow.description' => 'Your year in ham radio!',
 			_ => null,
 		};
 	}

@@ -133,4 +133,23 @@ void main() {
       expect(DeepLinkService.refPairsIn('pota:us-1234'), [(key: 'pota', ref: 'us-1234')]);
     });
   });
+
+  group('wrappedRequest', () {
+    test('reads the year asked, in either authority form', () {
+      // A hand-typed or relayed link puts the word in the host; one that
+      // silently did nothing would read as broken.
+      expect(DeepLinkService.wrappedRequest(Uri.parse('com.ham2k:///wrapped?year=2025')), (year: 2025));
+      expect(DeepLinkService.wrappedRequest(Uri.parse('com.ham2k://wrapped?year=2025')), (year: 2025));
+    });
+
+    test("opens the season's year when the link names none it can read", () {
+      expect(DeepLinkService.wrappedRequest(Uri.parse('com.ham2k:///wrapped')), (year: null));
+      expect(DeepLinkService.wrappedRequest(Uri.parse('com.ham2k:///wrapped?year=last')), (year: null));
+    });
+
+    test('is not some other link', () {
+      expect(DeepLinkService.wrappedRequest(Uri.parse('com.ham2k:///join?code=wrapped')), isNull);
+      expect(DeepLinkService.wrappedRequest(Uri.parse('https://example.com/wrapped')), isNull);
+    });
+  });
 }

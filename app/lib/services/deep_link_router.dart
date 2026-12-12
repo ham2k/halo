@@ -18,6 +18,7 @@ import '../views/deep_link_approval.dart';
 import '../views/operation_view.dart';
 import '../views/extension_install_flow.dart';
 import '../views/settings_view.dart';
+import '../views/wrapped/wrapped_view.dart' show openWrapped;
 
 import 'extensions/catalog_service.dart';
 import 'deep_link_service.dart';
@@ -105,6 +106,12 @@ void listenForDeepLinks(HaLoServices services) {
           if (ok) _reportJoin(services, await services.sharedOps.join(joinCode));
         }),
       );
+      return;
+    }
+    // Opens only a screen of the operator's own, so it asks nothing first.
+    final wrapped = DeepLinkService.wrappedRequest(uri);
+    if (wrapped != null) {
+      _openDeepLinkedWrapped(services, wrapped.year);
       return;
     }
     final request = DeepLinkService.linkClientRequest(uri);
@@ -284,6 +291,20 @@ Future<_DeepLinkOutcome> _deliverDeepLinkedQso(HaLoServices services, Map<String
     ),
   );
   return _DeepLinkOutcome.delivered;
+}
+
+/// Opens Wrapped for a `/wrapped` link once there is a navigator to open it
+/// onto: a link that cold-launches the app arrives before there is one.
+void _openDeepLinkedWrapped(HaLoServices services, int? year, {int attemptsLeft = 20}) {
+  if (navigatorKey.currentState == null) {
+    if (attemptsLeft <= 0) {
+      ErrorReportingService.report(StateError('deep link dropped: no navigator after 5s'), StackTrace.current, context: 'deep-link');
+      return;
+    }
+    Timer(const Duration(milliseconds: 250), () => _openDeepLinkedWrapped(services, year, attemptsLeft: attemptsLeft - 1));
+    return;
+  }
+  unawaited(openWrapped(services, year: year));
 }
 
 /// Finds the recent operation activating exactly the references an

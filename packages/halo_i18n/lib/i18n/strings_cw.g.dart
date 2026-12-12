@@ -86,6 +86,7 @@ class TranslationsCw extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$fileOpen$cw fileOpen = _Translations$fileOpen$cw._(_root);
 	@override late final _Translations$sharedOperations$cw sharedOperations = _Translations$sharedOperations$cw._(_root);
 	@override late final _Translations$diagInfo$cw diagInfo = _Translations$diagInfo$cw._(_root);
+	@override late final _Translations$wrapped$cw wrapped = _Translations$wrapped$cw._(_root);
 }
 
 // Path: common
@@ -1804,6 +1805,49 @@ class _Translations$diagInfo$cw extends Translations$diagInfo$en {
 	@override String get sendFailed => '—·—· ——— ··— ·—·· —·· —· ’ — / ··· · —· —·· / ·· — ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··';
 	@override String get offline => '—·—— ——— ··— ’ ·—· · / ——— ··—· ··—· ·—·· ·· —· · ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··';
 	@override String get copyFailed => '—·—· ——— ··— ·—·· —·· —· ’ — / —·—· ——— ·——· —·—— ·—·—·— / ··· · ·—·· · —·—· — / — ···· · / — · —··— — / ·— —· —·· / —·—· ——— ·——· —·—— / ·· — / ·· —· ··· — · ·— —··';
+}
+
+// Path: wrapped
+class _Translations$wrapped$cw extends Translations$wrapped$en {
+	_Translations$wrapped$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String title({required Object year}) => '${year} / ·—— ·—· ·— ·——· ·——· · —··';
+	@override String get close => '—·—· ·—·· ——— ··· · / ·—— ·—· ·— ·——· ·——· · —··';
+	@override String get previous => '·——· ·—· · ···— ·· ——— ··— ··· / ··· ·—·· ·· —·· ·';
+	@override String get next => '—· · —··— — / ··· ·—·· ·· —·· ·';
+
+	/// ··· · —· — / ·— ·—·· ——— —· ——· / ·—— ·· — ···· / ·— / ··· ···· ·— ·—· · —·· / ··· ·—·· ·· —·· · / ·· —— ·— ——· · ·—·—·— / —·— · · ·——· / — ···· · / ···· ·— ··· ···· — ·— ——· / ·— ··· / ·· ··· ·—·—·—
+	@override String shareMessage({required Object year}) => '—— —·—— / ${year} / ——— —· / — ···· · / ·— ·· ·—· ——··—— / ·—— ·· — ···· / ···· ·— —— ··——— —·— / ·——· ——— ·—— · ·—· / ·—·· ——— ——· ——· · ·—· / # ···· ·— —— ··——— —·— ·—— ·—· ·— ·——· ·——· · —··';
+
+	/// — ···· · / ··—· ·· ·—·· · / ·— / ··· ·— ···— · —·· / ··· ·—·· ·· —·· · / ·· ··· / ·—— ·—· ·· — — · —· / — ——— ——··—— / —··· · ··—· ——— ·—· · / ·· — ··· / · —··— — · —· ··· ·· ——— —· —·—·—· / ${slide} / ·· ··· / ·— / ··· ···· ——— ·—· — / · —· ——· ·—·· ·· ··· ···· / —· ·— —— · / ··—· ——— ·—· / — ···· · / ··· ·—·· ·· —·· · ·—·—·—
+	@override String fileName({required Object year, required Object slide}) => '·—— ·—· ·— ·——· ·——· · —·· —····— ${year} —····— ${slide}';
+
+	@override String get shareFailed => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ···· ·— ·—· · / — ···· · / ··· ·—·· ·· —·· · ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—';
+	@override String saveFailed({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ·— ···— · / — ···· · / ··· ·—·· ·· —·· · ———··· / ${error}';
+	@override String get copyFailed => '— ···· · / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —·· / —·· ·· —·· —· ·————· — / — ·— —·— · / — ···· · / ·· —— ·— ——· · ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—';
+	@override late final _Translations$wrapped$footer$cw footer = _Translations$wrapped$footer$cw._(_root);
+	@override late final _Translations$wrapped$intro$cw intro = _Translations$wrapped$intro$cw._(_root);
+	@override late final _Translations$wrapped$totals$cw totals = _Translations$wrapped$totals$cw._(_root);
+	@override late final _Translations$wrapped$bandsModes$cw bandsModes = _Translations$wrapped$bandsModes$cw._(_root);
+	@override late final _Translations$wrapped$activations$cw activations = _Translations$wrapped$activations$cw._(_root);
+	@override late final _Translations$wrapped$hunting$cw hunting = _Translations$wrapped$hunting$cw._(_root);
+
+	/// ·— / ·——· ·—· ——— ——· ·—· ·— —— ·————· ··· / ··· ···· ——— ·—· — / —· ·— —— · / ·— —· —·· / ·—— ···· ·— — / ·· — / ···· ·— ··· ——··—— / ·—·· ·· —·— · / ·————· ··· ——— — ·— / ··· ··— —— —— ·· — ··· ·————· ·—·—·—
+	@override String programRefs({required Object program, required Object unit}) => '${program} / ${unit}';
+
+	@override late final _Translations$wrapped$programs$cw programs = _Translations$wrapped$programs$cw._(_root);
+	@override late final _Translations$wrapped$people$cw people = _Translations$wrapped$people$cw._(_root);
+	@override late final _Translations$wrapped$dxcc$cw dxcc = _Translations$wrapped$dxcc$cw._(_root);
+	@override late final _Translations$wrapped$map$cw map = _Translations$wrapped$map$cw._(_root);
+	@override late final _Translations$wrapped$distance$cw distance = _Translations$wrapped$distance$cw._(_root);
+	@override late final _Translations$wrapped$time$cw time = _Translations$wrapped$time$cw._(_root);
+	@override late final _Translations$wrapped$endings$cw endings = _Translations$wrapped$endings$cw._(_root);
+	@override late final _Translations$wrapped$support$cw support = _Translations$wrapped$support$cw._(_root);
+	@override late final _Translations$wrapped$notice$cw notice = _Translations$wrapped$notice$cw._(_root);
+	@override late final _Translations$wrapped$settingsRow$cw settingsRow = _Translations$wrapped$settingsRow$cw._(_root);
 }
 
 // Path: common.list
@@ -4376,6 +4420,395 @@ class _Translations$sharedOperations$refused$cw extends Translations$sharedOpera
 	@override String get notOwnContact => '·· —· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ——··—— / —·—— ——— ··— / —·—· ·— —· / —·—· ···· ·— —· ——· · / ——— —· ·—·· —·—— / — ···· · / —·—· ——— —· — ·— —·—· — ··· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ·—·· ——— ——· ——· · —··';
 	@override String get needsManage => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ·—· / ·— / —— ·— —· ·— ——· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / —·—· ···· ·— —· ——· · / — ···· ·— —';
 	@override String get needsOwner => '——— —· ·—·· —·—— / — ···· · / ——— ·—— —· · ·—· / ——— ··—· / — ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / —·—· ···· ·— —· ——· · / — ···· ·— —';
+}
+
+// Path: wrapped.footer
+class _Translations$wrapped$footer$cw extends Translations$wrapped$footer$en {
+	_Translations$wrapped$footer$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+
+	/// ··· ·· ——· —· ··· / · ···— · ·—· —·—— / ··· ·—·· ·· —·· · ——··—— / ·— —··· ——— ···— · / — ···· · / —·—— · ·— ·—· ———··· / ·—— ···· ——— ··· · / —·—— · ·— ·—· / ·· — / ·—— ·— ··· ·—·—·— / ${call} / ·· ··· / — ···· · / ——— ·——· · ·—· ·— — ——— ·—· ·————· ··· / —·—· ·— ·—·· ·—·· ··· ·· ——· —· ·—·—·—
+	@override String whose({required Object call}) => '${call} ·————· ···';
+}
+
+// Path: wrapped.intro
+class _Translations$wrapped$intro$cw extends Translations$wrapped$intro$en {
+	_Translations$wrapped$intro$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+
+	/// ·—· · ·— —·· / — ——— ——· · — ···· · ·—· / ·—— ·· — ···· / — ···· · / —·—— · ·— ·—· / —··· · ·—·· ——— ·—— / ·· — / ·— —· —·· / ·————· ——— —· / — ···· · / ·— ·· ·—· ·————· / —··· · ·—·· ——— ·—— / — ···· ·— — ———··· / ·————· —·—— ——— ··— ·—· / —··—· / ··——— ————— ··——— —···· / —··—· / ——— —· / — ···· · / ·— ·· ·—· ·————· ·—·—·—
+	@override String get kicker => '—·—— ——— ··— ·—·';
+
+	@override String get onTheAir => '——— —· / — ···· · / ·— ·· ·—·';
+	@override String counting({required Object percent}) => '— ··— —· ·· —· ——· / ·· —· … / ${percent} %';
+	@override String get error => '—·—— ——— ··— ·—· / ·—·· ——— ——· / —·—· ——— ··— ·—·· —·· —· ·————· — / —··· · / ·—· · ·— —··';
+	@override String notEnough({required Object count, required Object year}) => '·—— ·—· ·— ·——· ·——· · —·· / —· · · —·· ··· / ${count} / ——·— ··· ——— ··· / ·· —· / ${year}';
+	@override String get swipe => '··· ·—— ·· ·——· · / ··— ·——· / — ——— / ··— —· ·—— ·—· ·— ·——· / —·—— ——— ··— ·—· / —·—— · ·— ·—· —·—·——';
+	@override String get swipeDesktop => '··· —·—· ·—· ——— ·—·· ·—·· / —·· ——— ·—— —· / — ——— / ··— —· ·—— ·—· ·— ·——· / —·—— ——— ··— ·—· / —·—— · ·— ·—· —·—·——';
+}
+
+// Path: wrapped.totals
+class _Translations$wrapped$totals$cw extends Translations$wrapped$totals$en {
+	_Translations$wrapped$totals$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '— ···· ·· ··· / —·—— · ·— ·—· / —·—— ——— ··— / ·—·· ——— ——· ——· · —··';
+	@override String get qsos => '——·— ··· ——— ···';
+	@override String operations({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·· —· / ${fmtCount} / ——— ·——· · ·—· ·— — ·· ——— —·',
+		other: '·· —· / ${fmtCount} / ——— ·——· · ·—· ·— — ·· ——— —· ···',
+	);
+	@override String days({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '——— —· / ${fmtCount} / —·· ·— —·——',
+		other: '——— —· / ${fmtCount} / —·· ·· ··—· ··—· · ·—· · —· — / —·· ·— —·—— ···',
+	);
+	@override String hours({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '——— ···— · ·—· / ·— —· / ···· ——— ··— ·—· / ——— —· / — ···· · / ·— ·· ·—·',
+		other: '——— ···— · ·—· / ${fmtCount} / ···· ——— ··— ·—· ··· / ——— —· / — ···· · / ·— ·· ·—·',
+	);
+	@override String minutes({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '——— ···— · ·—· / ·— / —— ·· —· ··— — · / ——— —· / — ···· · / ·— ·· ·—·',
+		other: '——— ···— · ·—· / ${fmtCount} / —— ·· —· ··— — · ··· / ——— —· / — ···· · / ·— ·· ·—·',
+	);
+	@override String everyMinutes({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${fmtCount} / —— ·· —· ··— — ·',
+		other: '${fmtCount} / —— ·· —· ··— — · ···',
+	);
+	@override String everyHours({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${fmtCount} / ···· ——— ··— ·—·',
+		other: '${fmtCount} / ···· ——— ··— ·—· ···',
+	);
+	@override String every({required Object every}) => '— ···· ·— — ·————· ··· / ——— —· · / ——·— ··· ——— / · ···— · ·—· —·—— / ${every} ——··——';
+	@override String get allYear => '·— ·—·· ·—·· / —·—— · ·— ·—· / ·—·· ——— —· ——· ·—·—·—';
+}
+
+// Path: wrapped.bandsModes
+class _Translations$wrapped$bandsModes$cw extends Translations$wrapped$bandsModes$en {
+	_Translations$wrapped$bandsModes$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '—·—— ——— ··— ·—· / ···· ——— —— · / ——— —· / — ···· · / —·· ·· ·— ·—·· / ·—— ·— ···';
+	@override String busiest({required num count, required Object freq, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${freq} / · / ${fmtCount} / ——·— ··· ———',
+		other: '${freq} / · / ${fmtCount} / ——·— ··· ——— ···',
+	);
+	@override String cwLine({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${fmtCount} / —·—· ·—— / ——·— ··· ——— / —— ·— —·— · ··· / —·—— ——— ··—',
+		other: '${fmtCount} / —·—· ·—— / ——·— ··· ——— ··· / —— ·— —·— · / —·—— ——— ··—',
+	);
+	@override String phoneLine({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${fmtCount} / ·——· ···· ——— —· · / ——·— ··· ——— / —— ·— —·— · ··· / —·—— ——— ··—',
+		other: '${fmtCount} / ·——· ···· ——— —· · / ——·— ··· ——— ··· / —— ·— —·— · / —·—— ——— ··—',
+	);
+	@override String dataLine({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${fmtCount} / —·· ·· ——· ·· — ·— ·—·· / ——·— ··· ——— / —— ·— —·— · ··· / —·—— ——— ··—',
+		other: '${fmtCount} / —·· ·· ——· ·· — ·— ·—·· / ——·— ··· ——— ··· / —— ·— —·— · / —·—— ——— ··—',
+	);
+	@override String get cwPersona => '·— / —·—· ·—— / —·—· ——— —· —· ——— ·· ··· ··· · ··— ·—·';
+	@override String get phonePersona => '·— / ···— ——— ·· —·—· · / ——— ··—· / — ···· · / ·— ·· ·—· ·—— ·— ···— · ···';
+	@override String get dataPersona => '·— / —·· ·· ——· ·· — ·— ·—·· / ·—— ···· ·· ··· ·——· · ·—· · ·—·';
+}
+
+// Path: wrapped.activations
+class _Translations$wrapped$activations$cw extends Translations$wrapped$activations$en {
+	_Translations$wrapped$activations$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '—·—— ——— ··— / ·—— · —· — / ——— ··— — / ·— —· —·· / ·— —·—· — ·· ···— ·— — · —··';
+	@override String countLine({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·· —· / ${fmtCount} / —·—· ——— —— ·——· ·—·· · — · / ${program} / ·— —·—· — ·· ···— ·— — ·· ——— —·',
+		other: '·· —· / ${fmtCount} / —·—· ——— —— ·——· ·—·· · — · / ${program} / ·— —·—· — ·· ···— ·— — ·· ——— —· ···',
+	);
+	@override String get favorite => '—·—— ——— ··— ·—· / ··—· ·— ···— ——— ·—· ·· — · / ··· ·——· ——— —';
+	@override String favoriteCount({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${fmtCount} / ·— —·—· — ·· ···— ·— — ·· ——— —·',
+		other: '${fmtCount} / ·— —·—· — ·· ···— ·— — ·· ——— —· ···',
+	);
+}
+
+// Path: wrapped.hunting
+class _Translations$wrapped$hunting$cw extends Translations$wrapped$hunting$en {
+	_Translations$wrapped$hunting$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '··—· ·—· ——— —— / — ···· · / ——— — ···· · ·—· / · —· —·· ——··—— / —·—— ——— ··— / ···· ··— —· — · —··';
+	@override String countLine({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·· —· / ${fmtCount} / ${program} / ——·— ··· ———',
+		other: '·· —· / ${fmtCount} / ${program} / ——·— ··· ——— ···',
+	);
+	@override String get favorite => '— ···· · / ——— —· · / —·—— ——— ··— / —·— · ·——· — / —·—· ——— —— ·· —· ——· / —··· ·— —·—· —·— / — ———';
+	@override String favoriteCount({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${fmtCount} / ——·— ··· ———',
+		other: '${fmtCount} / ——·— ··· ——— ···',
+	);
+}
+
+// Path: wrapped.programs
+class _Translations$wrapped$programs$cw extends Translations$wrapped$programs$en {
+	_Translations$wrapped$programs$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String pota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·——· ·— ·—· —·—',
+		other: '·——· ·— ·—· —·— ···',
+	);
+	@override String sota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '··· ··— —— —— ·· —',
+		other: '··· ··— —— —— ·· — ···',
+	);
+	@override String wwff({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—· ·— — ··— ·—· · / ·——· ·—· · ··· · ·—· ···— ·',
+		other: '—· ·— — ··— ·—· · / ·——· ·—· · ··· · ·—· ···— · ···',
+	);
+	@override String gma({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '··· ··— —— —— ·· —',
+		other: '··· ··— —— —— ·· — ···',
+	);
+	@override String wwbota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—··· ··— —· —·— · ·—·',
+		other: '—··· ··— —· —·— · ·—· ···',
+	);
+	@override String blha({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·—·· ·· ——· ···· — ···· ——— ··— ··· ·',
+		other: '·—·· ·· ——· ···· — ···· ——— ··— ··· · ···',
+	);
+	@override String ela({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·—·· ·· ——· ···· — ···· ——— ··— ··· ·',
+		other: '·—·· ·· ——· ···· — ···· ——— ··— ··· · ···',
+	);
+	@override String bca({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—·—· ·— ··· — ·—·· ·',
+		other: '—·—· ·— ··· — ·—·· · ···',
+	);
+	@override String eca({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—·—· ·— ··· — ·—·· ·',
+		other: '—·—· ·— ··· — ·—·· · ···',
+	);
+	@override String wca({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—·—· ·— ··· — ·—·· ·',
+		other: '—·—· ·— ··· — ·—·· · ···',
+	);
+	@override String llota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·—·· ·— —·— ·',
+		other: '·—·· ·— —·— · ···',
+	);
+	@override String siota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '··· ·· ·—·· ———',
+		other: '··· ·· ·—·· ——— ···',
+	);
+	@override String tota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '— ——— ·—— · ·—·',
+		other: '— ——— ·—— · ·—· ···',
+	);
+	@override String mota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—— ·· ·—·· ·—··',
+		other: '—— ·· ·—·· ·—·· ···',
+	);
+	@override String zlota({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·——· ·—·· ·— —·—· ·',
+		other: '·——· ·—·· ·— —·—· · ···',
+	);
+	@override String pga({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '——· —— ·· —· ·—',
+		other: '——· —— ·· —· ·— ···',
+	);
+	@override String other({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·—· · ··—· · ·—· · —· —·—· ·',
+		other: '·—· · ··—· · ·—· · —· —·—· · ···',
+	);
+}
+
+// Path: wrapped.people
+class _Translations$wrapped$people$cw extends Translations$wrapped$people$en {
+	_Translations$wrapped$people$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '—·—— ——— ··— / ·—— ——— ·—· —·— · —··';
+	@override String stations({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—·· ·· ··—· ··—· · ·—· · —· — / ··· — ·— — ·· ——— —·',
+		other: '—·· ·· ··—· ··—· · ·—· · —· — / ··· — ·— — ·· ——— —· ···',
+	);
+	@override String once({required Object fmtCount}) => '${fmtCount} / ——— ··—· / — ···· · —— / ·——— ··— ··· — / ——— —· —·—· ·';
+	@override String get bestie => '—·—— ——— ··— ·—· / —··· · ··· — ·· · / ——— —· / — ···· · / ·— ·· ·—·';
+	@override String together({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${fmtCount} / ——·— ··· ——— / — ——— ——· · — ···· · ·—·',
+		other: '${fmtCount} / ——·— ··· ——— ··· / — ——— ——· · — ···· · ·—·',
+	);
+	@override String get regulars => '·— ·—·· ··· ——— / ——— —· / —·—— ——— ··— ·—· / ··· ·——· · · —·· / —·· ·· ·— ·—··';
+	@override String qsos({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${fmtCount} / ——·— ··· ———',
+		other: '${fmtCount} / ——·— ··· ——— ···',
+	);
+}
+
+// Path: wrapped.dxcc
+class _Translations$wrapped$dxcc$cw extends Translations$wrapped$dxcc$en {
+	_Translations$wrapped$dxcc$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '—·—— ——— ··— ·—· / ··· ·· ——· —· ·— ·—·· ··· / ·—· · ·— —·—· ···· · —··';
+	@override String entities({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—·· —··— —·—· —·—· / · —· — ·· — —·——',
+		other: '—·· —··— —·—· —·—· / · —· — ·· — ·· · ···',
+	);
+	@override String continents({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '——— —· / ${fmtCount} / —·—· ——— —· — ·· —· · —· —',
+		other: '——— —· / ${fmtCount} / —·—· ——— —· — ·· —· · —· — ···',
+	);
+	@override String newToLog({required Object fmtCount}) => '${fmtCount} / —· · ·—— / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——·';
+	@override String andMore({required Object fmtCount}) => '·— —· —·· / ${fmtCount} / —— ——— ·—· ·';
+	@override String get mostWorked => '—— ——— ··· — / ·—— ——— ·—· —·— · —··';
+}
+
+// Path: wrapped.map
+class _Translations$wrapped$map$cw extends Translations$wrapped$map$en {
+	_Translations$wrapped$map$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '·—— ···· · ·—· · / —·—— ——— ··— ·—· / ——·— ··· ——— ··· / ·—·· ·— —· —·· · —··';
+	@override String gridSquares({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· ·',
+		other: '——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· · ···',
+	);
+	@override String fields({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·· —· / ${fmtCount} / —— ·— ·· —·· · —· ···· · ·— —·· / ··—· ·· · ·—·· —··',
+		other: '·· —· / ${fmtCount} / —— ·— ·· —·· · —· ···· · ·— —·· / ··—· ·· · ·—·· —·· ···',
+	);
+	@override String ours({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·— —· —·· / —·—— ——— ··— / ——— ·——· · ·—· ·— — · —·· / ··—· ·—· ——— —— / ${fmtCount} / ——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· ·',
+		other: '·— —· —·· / —·—— ——— ··— / ——— ·——· · ·—· ·— — · —·· / ··—· ·—· ——— —— / ${fmtCount} / ——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· · ···',
+	);
+}
+
+// Path: wrapped.distance
+class _Translations$wrapped$distance$cw extends Translations$wrapped$distance$en {
+	_Translations$wrapped$distance$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '—·—— ——— ··— ·—· / ··· ·· ——· —· ·— ·—·· ··· / — ·—· ·— ···— · ·—·· · —··';
+	@override String get km => '—·— ·· ·—·· ——— —— · — · ·—· ···';
+	@override String get miles => '—— ·· ·—·· · ···';
+	@override String moon({required Object fmtCount}) => '— ···· ·— — ·————· ··· / ${fmtCount} / — ·—· ·· ·——· ··· / — ——— / — ···· · / —— ——— ——— —·';
+	@override String laps({required Object fmtCount}) => '— ···· ·— — ·————· ··· / ${fmtCount} / ·—·· ·— ·——· ··· / ·— ·—· ——— ··— —· —·· / — ···· · / · ·— ·—· — ····';
+	@override String partLap({required Object percent}) => '— ···· ·— — ·————· ··· / ${percent} % / ——— ··—· / — ···· · / ·—— ·— —·—— / ·— ·—· ——— ··— —· —·· / — ···· · / · ·— ·—· — ····';
+	@override String get longest => '—·—— ——— ··— ·—· / ·—·· ——— —· ——· · ··· — / ——·— ··· ——— / ·—· · ·— —·—· ···· · —··';
+}
+
+// Path: wrapped.time
+class _Translations$wrapped$time$cw extends Translations$wrapped$time$en {
+	_Translations$wrapped$time$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '—·—— ——— ··— ·—· / ——— ·——· · ·—· ·— — ·· —· ——· / ···· ——— ··— ·—· ··· / ··· ·— —·——';
+	@override String get nightOwl => '—· ·· ——· ···· — / ——— ·—— ·—··';
+	@override String get nightOwlLine => '— ···· · / —··· ·— —· —·· ··· / ·— ·—· · / —··· · — — · ·—· / ·— ··—· — · ·—· / —·· ·— ·—· —·—';
+	@override String get earlyBird => '—·· ·— ·—— —· / ·——· ·— — ·—· ——— ·—··';
+	@override String get earlyBirdLine => '——— —· / — ···· · / ·— ·· ·—· / —··· · ··—· ——— ·—· · / —··· ·—· · ·— —·— ··—· ·— ··· —';
+	@override String get lunchBreak => '·—·· ··— —· —·—· ···· —····— —··· ·—· · ·— —·— / ——— ·——· · ·—· ·— — ——— ·—·';
+	@override String get lunchBreakLine => '··· ·— —· —·· ·—— ·· —·—· ···· / ·· —· / ——— —· · / ···· ·— —· —·· ——··—— / —— ·· —·—· / ·· —· / — ···· · / ——— — ···· · ·—·';
+	@override String get weekendWarrior => '·—— · · —·— · —· —·· / ·—— ·— ·—· ·—· ·· ——— ·—·';
+	@override String get weekendWarriorLine => '··· ·— — ··— ·—· —·· ·— —·—— ··· / ·— —· —·· / ··· ··— —· —·· ·— —·—— ··· / —··· · ·—·· ——— —· ——· / — ——— / ·—· ·— —·· ·· ———';
+	@override String get anytime => '·— —· —·—— — ·· —— · / ——— ·——· · ·—· ·— — ——— ·—·';
+	@override String get anytimeLine => '·— —· —·—— / ···· ——— ··— ·—· / ·· ··· / ·— / ——· ——— ——— —·· / ···· ——— ··— ·—· / ··—· ——— ·—· / ·—· ·— —·· ·· ———';
+	@override String bestHour({required num count, required Object fmtCount, required Object date, required Object time}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—··· · ··· — / ···· ——— ··— ·—· ———··· / ${fmtCount} / ——·— ··· ——— ——··—— / ${date} / ·— — / ${time}',
+		other: '—··· · ··· — / ···· ——— ··— ·—· ———··· / ${fmtCount} / ——·— ··· ——— ··· ——··—— / ${date} / ·— — / ${time}',
+	);
+	@override String busiestDay({required num count, required Object date, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '—··· ··— ··· ·· · ··· — / —·· ·— —·—— ———··· / ${date} ——··—— / ${fmtCount} / ——·— ··· ———',
+		other: '—··· ··— ··· ·· · ··· — / —·· ·— —·—— ———··· / ${date} ——··—— / ${fmtCount} / ——·— ··· ——— ···',
+	);
+}
+
+// Path: wrapped.endings
+class _Translations$wrapped$endings$cw extends Translations$wrapped$endings$en {
+	_Translations$wrapped$endings$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get kicker => '—·—— ——— ··— / ·—— ——— ·—· —·— · —·· / —·—· ·— ·—·· ·—·· ··· / · —· —·· ·· —· ——· / ·· —·';
+	@override String get kickerAll => '—·—· ·— ·—·· ·—·· ··· / · —· —·· ·· —· ——· / ·· —· / · ···— · ·—· —·—— / ·—·· · — — · ·—· ——··——';
+	@override String get aToZ => '·— / — ——— / ——··';
+	@override String ofLetters({required Object total}) => '——— ··—· / ${total} / ·—·· · — — · ·—· ···';
+	@override String get all => '· ···— · ·—· —·—— / ··· ·· —· ——· ·—·· · / ——— —· · ·—·—·—';
+	@override String missing({required Object letters}) => '··· — ·· ·—·· ·—·· / —— ·· ··· ··· ·· —· ——· ———··· / ${letters}';
+	@override String missingCount({required Object fmtCount}) => '${fmtCount} / ·—·· · — — · ·—· ··· / ··· — ·· ·—·· ·—·· / — ——— / ··—· ·· —· —··';
+	@override String get nextYear => '··· ——— —— · — ···· ·· —· ——· / — ——— / —·—· ···· ·— ··· · / —· · —··— — / —·—— · ·— ·—·';
+}
+
+// Path: wrapped.support
+class _Translations$wrapped$support$cw extends Translations$wrapped$support$en {
+	_Translations$wrapped$support$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+
+	/// ·—· · ·— —·· / — ——— ——· · — ···· · ·—· / ·—— ·· — ···· / — ···· · / ·—·· ·— ·—· ——· · / ·————· — ···· ·— —· —·— / —·—— ——— ··— ·————· / —··· · ·—·· ——— ·—— / ·· — ·—·—·—
+	@override String get weWantTo => '·—— · / ·—— ·— —· — / — ———';
+
+	@override String get thankYou => '— ···· ·— —· —·— / —·—— ——— ··—';
+	@override String get trusting => '··—· ——— ·—· / — ·—· ··— ··· — ·· —· ——· / ···· ·— —— ··——— —·— / ·—— ·· — ···· / ·— ·—·· ·—·· / — ···· ——— ··· · / ——·— ··· ——— ··· —·—·——';
+	@override String isSupporter({required Object year}) => '·— —· —·· / — ···· ·— —· —·— / —·—— ——— ··— / ··—· ——— ·—· / —··· · ·· —· ——· / ·— / ${year} / ··· ··— ·——· ·——· ——— ·—· — · ·—· —·—·——';
+	@override String get moreHelp => '—··· ··— — / ·—— · / —·—· ·— —· / ·— ·—·· ·—— ·— —·—— ··· / ··— ··· · / —— ——— ·—· · / ···· · ·—·· ·——· / — ——— / —·— · · ·——· / — ···· ·· ··· / ·——· ·—· ——— ·——— · —·—· — / ——· ——— ·· —· ——· ·—·—·—';
+	@override String get isSubscriber => '·— —· —·· / — ···· ·— —· —·— / —·—— ——— ··— / ··—· ——— ·—· / —··· · ·· —· ——· / ·— / ··· ··— —··· ··· —·—· ·—· ·· —··· · ·—· —·—·——';
+	@override String badgeToo({required Object year}) => '·—— ·— —· — / — ···· · / ${year} / —··· ·— —·· ——· · / — ——— ——— ··——··';
+	@override String lastChance({required Object year}) => '— ···· ·· ··· / ·· ··· / —·—— ——— ··— ·—· / ·—·· ·— ··· — / —·—· ···· ·— —· —·—· · / — ——— / ——· · — / — ···· · / ${year} / —··· ·— —·· ——· ·';
+	@override String get openSource => '— ···· ·· ··· / ·— ·——· ·——· / ·· ··· / ··—· ·—· · · / ·— —· —·· / ——— ·——· · —· / ··· ——— ··— ·—· —·—· · ·—·—·—';
+	@override String get relyOnYou => '·—— · / ·—· · ·—·· —·—— / ——— —· / — ···· · / ··· ··— ·——· ·——· ——— ·—· — / ——— ··—· / ··— ··· · ·—· ··· / ·—·· ·· —·— · / —·—— ——— ··— / — ——— / —·— · · ·——· / — ···· ·· ··· / ·——· ·—· ——— ·——— · —·—· — / ——· ——— ·· —· ——· —·—·——';
+	@override String get sharingHelps => '—· ——— — / — ——— —·· ·— —·—— ··——·· / ··· ···· ·— ·—· ·· —· ——· / —·—— ——— ··— ·—· / ·—— ·—· ·— ·——· ·——· · —·· / ···· · ·—·· ·——· ··· / — ——— ——— ·—·—·—';
+	@override String become({required Object year}) => '—··· · —·—· ——— —— · / ·— / ${year} / ··· ··— ·——· ·——· ——— ·—· — · ·—·';
+	@override String get contributeMore => '—·—· ——— —· — ·—· ·· —··· ··— — · / —— ——— ·—· ·';
+}
+
+// Path: wrapped.notice
+class _Translations$wrapped$notice$cw extends Translations$wrapped$notice$en {
+	_Translations$wrapped$notice$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '·· — ·————· ··· / — ·· —— · / — ——— / ·—· · ··—· ·—·· · —·—· —';
+	@override String text({required Object year}) => '——— —· / —·—— ——— ··— ·—· / ${year}';
+	@override String get go => '·—·· · — ·————· ··· / ——· ——— —·—·——';
+}
+
+// Path: wrapped.settingsRow
+class _Translations$wrapped$settingsRow$cw extends Translations$wrapped$settingsRow$en {
+	_Translations$wrapped$settingsRow$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String title({required Object year}) => '${year} / ·—— ·—· ·— ·——· ·——· · —··';
+	@override String get description => '—·—— ——— ··— ·—· / —·—— · ·— ·—· / ·· —· / ···· ·— —— / ·—· ·— —·· ·· ——— —·—·——';
 }
 
 // Path: home.logs.unreadable
@@ -9733,6 +10166,130 @@ extension on TranslationsCw {
 			'diagInfo.sendFailed' => '—·—· ——— ··— ·—·· —·· —· ’ — / ··· · —· —·· / ·· — ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··',
 			'diagInfo.offline' => '—·—— ——— ··— ’ ·—· · / ——— ··—· ··—· ·—·· ·· —· · ·—·—·— / —·—· ——— ·——· —·—— / — ···· · / — · —··— — / ·— —· —·· / ··· · —· —·· / ·· — / — ——— / ··— ··· / ·· —· ··· — · ·— —··',
 			'diagInfo.copyFailed' => '—·—· ——— ··— ·—·· —·· —· ’ — / —·—· ——— ·——· —·—— ·—·—·— / ··· · ·—·· · —·—· — / — ···· · / — · —··— — / ·— —· —·· / —·—· ——— ·——· —·—— / ·· — / ·· —· ··· — · ·— —··',
+			'wrapped.title' => ({required Object year}) => '${year} / ·—— ·—· ·— ·——· ·——· · —··',
+			'wrapped.close' => '—·—· ·—·· ——— ··· · / ·—— ·—· ·— ·——· ·——· · —··',
+			'wrapped.previous' => '·——· ·—· · ···— ·· ——— ··— ··· / ··· ·—·· ·· —·· ·',
+			'wrapped.next' => '—· · —··— — / ··· ·—·· ·· —·· ·',
+			'wrapped.shareMessage' => ({required Object year}) => '—— —·—— / ${year} / ——— —· / — ···· · / ·— ·· ·—· ——··—— / ·—— ·· — ···· / ···· ·— —— ··——— —·— / ·——· ——— ·—— · ·—· / ·—·· ——— ——· ——· · ·—· / # ···· ·— —— ··——— —·— ·—— ·—· ·— ·——· ·——· · —··',
+			'wrapped.fileName' => ({required Object year, required Object slide}) => '·—— ·—· ·— ·——· ·——· · —·· —····— ${year} —····— ${slide}',
+			'wrapped.shareFailed' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ···· ·— ·—· · / — ···· · / ··· ·—·· ·· —·· · ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
+			'wrapped.saveFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ·— ···— · / — ···· · / ··· ·—·· ·· —·· · ———··· / ${error}',
+			'wrapped.copyFailed' => '— ···· · / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —·· / —·· ·· —·· —· ·————· — / — ·— —·— · / — ···· · / ·· —— ·— ——· · ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
+			'wrapped.footer.whose' => ({required Object call}) => '${call} ·————· ···',
+			'wrapped.intro.kicker' => '—·—— ——— ··— ·—·',
+			'wrapped.intro.onTheAir' => '——— —· / — ···· · / ·— ·· ·—·',
+			'wrapped.intro.counting' => ({required Object percent}) => '— ··— —· ·· —· ——· / ·· —· … / ${percent} %',
+			'wrapped.intro.error' => '—·—— ——— ··— ·—· / ·—·· ——— ——· / —·—· ——— ··— ·—·· —·· —· ·————· — / —··· · / ·—· · ·— —··',
+			'wrapped.intro.notEnough' => ({required Object count, required Object year}) => '·—— ·—· ·— ·——· ·——· · —·· / —· · · —·· ··· / ${count} / ——·— ··· ——— ··· / ·· —· / ${year}',
+			'wrapped.intro.swipe' => '··· ·—— ·· ·——· · / ··— ·——· / — ——— / ··— —· ·—— ·—· ·— ·——· / —·—— ——— ··— ·—· / —·—— · ·— ·—· —·—·——',
+			'wrapped.intro.swipeDesktop' => '··· —·—· ·—· ——— ·—·· ·—·· / —·· ——— ·—— —· / — ——— / ··— —· ·—— ·—· ·— ·——· / —·—— ——— ··— ·—· / —·—— · ·— ·—· —·—·——',
+			'wrapped.totals.kicker' => '— ···· ·· ··· / —·—— · ·— ·—· / —·—— ——— ··— / ·—·· ——— ——· ——· · —··',
+			'wrapped.totals.qsos' => '——·— ··· ——— ···',
+			'wrapped.totals.operations' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·· —· / ${fmtCount} / ——— ·——· · ·—· ·— — ·· ——— —·', other: '·· —· / ${fmtCount} / ——— ·——· · ·—· ·— — ·· ——— —· ···', ), 
+			'wrapped.totals.days' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '——— —· / ${fmtCount} / —·· ·— —·——', other: '——— —· / ${fmtCount} / —·· ·· ··—· ··—· · ·—· · —· — / —·· ·— —·—— ···', ), 
+			'wrapped.totals.hours' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '——— ···— · ·—· / ·— —· / ···· ——— ··— ·—· / ——— —· / — ···· · / ·— ·· ·—·', other: '——— ···— · ·—· / ${fmtCount} / ···· ——— ··— ·—· ··· / ——— —· / — ···· · / ·— ·· ·—·', ), 
+			'wrapped.totals.minutes' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '——— ···— · ·—· / ·— / —— ·· —· ··— — · / ——— —· / — ···· · / ·— ·· ·—·', other: '——— ···— · ·—· / ${fmtCount} / —— ·· —· ··— — · ··· / ——— —· / — ···· · / ·— ·· ·—·', ), 
+			'wrapped.totals.everyMinutes' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${fmtCount} / —— ·· —· ··— — ·', other: '${fmtCount} / —— ·· —· ··— — · ···', ), 
+			'wrapped.totals.everyHours' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${fmtCount} / ···· ——— ··— ·—·', other: '${fmtCount} / ···· ——— ··— ·—· ···', ), 
+			'wrapped.totals.every' => ({required Object every}) => '— ···· ·— — ·————· ··· / ——— —· · / ——·— ··· ——— / · ···— · ·—· —·—— / ${every} ——··——',
+			'wrapped.totals.allYear' => '·— ·—·· ·—·· / —·—— · ·— ·—· / ·—·· ——— —· ——· ·—·—·—',
+			'wrapped.bandsModes.kicker' => '—·—— ——— ··— ·—· / ···· ——— —— · / ——— —· / — ···· · / —·· ·· ·— ·—·· / ·—— ·— ···',
+			'wrapped.bandsModes.busiest' => ({required num count, required Object freq, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${freq} / · / ${fmtCount} / ——·— ··· ———', other: '${freq} / · / ${fmtCount} / ——·— ··· ——— ···', ), 
+			'wrapped.bandsModes.cwLine' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${fmtCount} / —·—· ·—— / ——·— ··· ——— / —— ·— —·— · ··· / —·—— ——— ··—', other: '${fmtCount} / —·—· ·—— / ——·— ··· ——— ··· / —— ·— —·— · / —·—— ——— ··—', ), 
+			'wrapped.bandsModes.phoneLine' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${fmtCount} / ·——· ···· ——— —· · / ——·— ··· ——— / —— ·— —·— · ··· / —·—— ——— ··—', other: '${fmtCount} / ·——· ···· ——— —· · / ——·— ··· ——— ··· / —— ·— —·— · / —·—— ——— ··—', ), 
+			'wrapped.bandsModes.dataLine' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${fmtCount} / —·· ·· ——· ·· — ·— ·—·· / ——·— ··· ——— / —— ·— —·— · ··· / —·—— ——— ··—', other: '${fmtCount} / —·· ·· ——· ·· — ·— ·—·· / ——·— ··· ——— ··· / —— ·— —·— · / —·—— ——— ··—', ), 
+			'wrapped.bandsModes.cwPersona' => '·— / —·—· ·—— / —·—· ——— —· —· ——— ·· ··· ··· · ··— ·—·',
+			'wrapped.bandsModes.phonePersona' => '·— / ···— ——— ·· —·—· · / ——— ··—· / — ···· · / ·— ·· ·—· ·—— ·— ···— · ···',
+			'wrapped.bandsModes.dataPersona' => '·— / —·· ·· ——· ·· — ·— ·—·· / ·—— ···· ·· ··· ·——· · ·—· · ·—·',
+			'wrapped.activations.kicker' => '—·—— ——— ··— / ·—— · —· — / ——— ··— — / ·— —· —·· / ·— —·—· — ·· ···— ·— — · —··',
+			'wrapped.activations.countLine' => ({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·· —· / ${fmtCount} / —·—· ——— —— ·——· ·—·· · — · / ${program} / ·— —·—· — ·· ···— ·— — ·· ——— —·', other: '·· —· / ${fmtCount} / —·—· ——— —— ·——· ·—·· · — · / ${program} / ·— —·—· — ·· ···— ·— — ·· ——— —· ···', ), 
+			'wrapped.activations.favorite' => '—·—— ——— ··— ·—· / ··—· ·— ···— ——— ·—· ·· — · / ··· ·——· ——— —',
+			'wrapped.activations.favoriteCount' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${fmtCount} / ·— —·—· — ·· ···— ·— — ·· ——— —·', other: '${fmtCount} / ·— —·—· — ·· ···— ·— — ·· ——— —· ···', ), 
+			'wrapped.hunting.kicker' => '··—· ·—· ——— —— / — ···· · / ——— — ···· · ·—· / · —· —·· ——··—— / —·—— ——— ··— / ···· ··— —· — · —··',
+			'wrapped.hunting.countLine' => ({required num count, required Object fmtCount, required Object program}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·· —· / ${fmtCount} / ${program} / ——·— ··· ———', other: '·· —· / ${fmtCount} / ${program} / ——·— ··· ——— ···', ), 
+			'wrapped.hunting.favorite' => '— ···· · / ——— —· · / —·—— ——— ··— / —·— · ·——· — / —·—· ——— —— ·· —· ——· / —··· ·— —·—· —·— / — ———',
+			'wrapped.hunting.favoriteCount' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${fmtCount} / ——·— ··· ———', other: '${fmtCount} / ——·— ··· ——— ···', ), 
+			'wrapped.programRefs' => ({required Object program, required Object unit}) => '${program} / ${unit}',
+			'wrapped.programs.pota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·——· ·— ·—· —·—', other: '·——· ·— ·—· —·— ···', ), 
+			'wrapped.programs.sota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '··· ··— —— —— ·· —', other: '··· ··— —— —— ·· — ···', ), 
+			'wrapped.programs.wwff' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—· ·— — ··— ·—· · / ·——· ·—· · ··· · ·—· ···— ·', other: '—· ·— — ··— ·—· · / ·——· ·—· · ··· · ·—· ···— · ···', ), 
+			'wrapped.programs.gma' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '··· ··— —— —— ·· —', other: '··· ··— —— —— ·· — ···', ), 
+			'wrapped.programs.wwbota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—··· ··— —· —·— · ·—·', other: '—··· ··— —· —·— · ·—· ···', ), 
+			'wrapped.programs.blha' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—·· ·· ——· ···· — ···· ——— ··— ··· ·', other: '·—·· ·· ——· ···· — ···· ——— ··— ··· · ···', ), 
+			'wrapped.programs.ela' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—·· ·· ——· ···· — ···· ——— ··— ··· ·', other: '·—·· ·· ——· ···· — ···· ——— ··— ··· · ···', ), 
+			'wrapped.programs.bca' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—·—· ·— ··· — ·—·· ·', other: '—·—· ·— ··· — ·—·· · ···', ), 
+			'wrapped.programs.eca' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—·—· ·— ··· — ·—·· ·', other: '—·—· ·— ··· — ·—·· · ···', ), 
+			'wrapped.programs.wca' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—·—· ·— ··· — ·—·· ·', other: '—·—· ·— ··· — ·—·· · ···', ), 
+			'wrapped.programs.llota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—·· ·— —·— ·', other: '·—·· ·— —·— · ···', ), 
+			'wrapped.programs.siota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '··· ·· ·—·· ———', other: '··· ·· ·—·· ——— ···', ), 
+			'wrapped.programs.tota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '— ——— ·—— · ·—·', other: '— ——— ·—— · ·—· ···', ), 
+			'wrapped.programs.mota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—— ·· ·—·· ·—··', other: '—— ·· ·—·· ·—·· ···', ), 
+			'wrapped.programs.zlota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·——· ·—·· ·— —·—· ·', other: '·——· ·—·· ·— —·—· · ···', ), 
+			'wrapped.programs.pga' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '——· —— ·· —· ·—', other: '——· —— ·· —· ·— ···', ), 
+			'wrapped.programs.other' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—· · ··—· · ·—· · —· —·—· ·', other: '·—· · ··—· · ·—· · —· —·—· · ···', ), 
+			'wrapped.people.kicker' => '—·—— ——— ··— / ·—— ——— ·—· —·— · —··',
+			'wrapped.people.stations' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—·· ·· ··—· ··—· · ·—· · —· — / ··· — ·— — ·· ——— —·', other: '—·· ·· ··—· ··—· · ·—· · —· — / ··· — ·— — ·· ——— —· ···', ), 
+			'wrapped.people.once' => ({required Object fmtCount}) => '${fmtCount} / ——— ··—· / — ···· · —— / ·——— ··— ··· — / ——— —· —·—· ·',
+			'wrapped.people.bestie' => '—·—— ——— ··— ·—· / —··· · ··· — ·· · / ——— —· / — ···· · / ·— ·· ·—·',
+			'wrapped.people.together' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${fmtCount} / ——·— ··· ——— / — ——— ——· · — ···· · ·—·', other: '${fmtCount} / ——·— ··· ——— ··· / — ——— ——· · — ···· · ·—·', ), 
+			'wrapped.people.regulars' => '·— ·—·· ··· ——— / ——— —· / —·—— ——— ··— ·—· / ··· ·——· · · —·· / —·· ·· ·— ·—··',
+			'wrapped.people.qsos' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${fmtCount} / ——·— ··· ———', other: '${fmtCount} / ——·— ··· ——— ···', ), 
+			'wrapped.dxcc.kicker' => '—·—— ——— ··— ·—· / ··· ·· ——· —· ·— ·—·· ··· / ·—· · ·— —·—· ···· · —··',
+			'wrapped.dxcc.entities' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—·· —··— —·—· —·—· / · —· — ·· — —·——', other: '—·· —··— —·—· —·—· / · —· — ·· — ·· · ···', ), 
+			'wrapped.dxcc.continents' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '——— —· / ${fmtCount} / —·—· ——— —· — ·· —· · —· —', other: '——— —· / ${fmtCount} / —·—· ——— —· — ·· —· · —· — ···', ), 
+			'wrapped.dxcc.newToLog' => ({required Object fmtCount}) => '${fmtCount} / —· · ·—— / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——·',
+			'wrapped.dxcc.andMore' => ({required Object fmtCount}) => '·— —· —·· / ${fmtCount} / —— ——— ·—· ·',
+			'wrapped.dxcc.mostWorked' => '—— ——— ··· — / ·—— ——— ·—· —·— · —··',
+			'wrapped.map.kicker' => '·—— ···· · ·—· · / —·—— ——— ··— ·—· / ——·— ··· ——— ··· / ·—·· ·— —· —·· · —··',
+			'wrapped.map.gridSquares' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· ·', other: '——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· · ···', ), 
+			'wrapped.map.fields' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·· —· / ${fmtCount} / —— ·— ·· —·· · —· ···· · ·— —·· / ··—· ·· · ·—·· —··', other: '·· —· / ${fmtCount} / —— ·— ·· —·· · —· ···· · ·— —·· / ··—· ·· · ·—·· —·· ···', ), 
+			'wrapped.map.ours' => ({required num count, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·— —· —·· / —·—— ——— ··— / ——— ·——· · ·—· ·— — · —·· / ··—· ·—· ——— —— / ${fmtCount} / ——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· ·', other: '·— —· —·· / —·—— ——— ··— / ——— ·——· · ·—· ·— — · —·· / ··—· ·—· ——— —— / ${fmtCount} / ——· ·—· ·· —·· / ··· ——·— ··— ·— ·—· · ···', ), 
+			'wrapped.distance.kicker' => '—·—— ——— ··— ·—· / ··· ·· ——· —· ·— ·—·· ··· / — ·—· ·— ···— · ·—·· · —··',
+			'wrapped.distance.km' => '—·— ·· ·—·· ——— —— · — · ·—· ···',
+			'wrapped.distance.miles' => '—— ·· ·—·· · ···',
+			'wrapped.distance.moon' => ({required Object fmtCount}) => '— ···· ·— — ·————· ··· / ${fmtCount} / — ·—· ·· ·——· ··· / — ——— / — ···· · / —— ——— ——— —·',
+			'wrapped.distance.laps' => ({required Object fmtCount}) => '— ···· ·— — ·————· ··· / ${fmtCount} / ·—·· ·— ·——· ··· / ·— ·—· ——— ··— —· —·· / — ···· · / · ·— ·—· — ····',
+			'wrapped.distance.partLap' => ({required Object percent}) => '— ···· ·— — ·————· ··· / ${percent} % / ——— ··—· / — ···· · / ·—— ·— —·—— / ·— ·—· ——— ··— —· —·· / — ···· · / · ·— ·—· — ····',
+			'wrapped.distance.longest' => '—·—— ——— ··— ·—· / ·—·· ——— —· ——· · ··· — / ——·— ··· ——— / ·—· · ·— —·—· ···· · —··',
+			'wrapped.time.kicker' => '—·—— ——— ··— ·—· / ——— ·——· · ·—· ·— — ·· —· ——· / ···· ——— ··— ·—· ··· / ··· ·— —·——',
+			'wrapped.time.nightOwl' => '—· ·· ——· ···· — / ——— ·—— ·—··',
+			'wrapped.time.nightOwlLine' => '— ···· · / —··· ·— —· —·· ··· / ·— ·—· · / —··· · — — · ·—· / ·— ··—· — · ·—· / —·· ·— ·—· —·—',
+			'wrapped.time.earlyBird' => '—·· ·— ·—— —· / ·——· ·— — ·—· ——— ·—··',
+			'wrapped.time.earlyBirdLine' => '——— —· / — ···· · / ·— ·· ·—· / —··· · ··—· ——— ·—· · / —··· ·—· · ·— —·— ··—· ·— ··· —',
+			'wrapped.time.lunchBreak' => '·—·· ··— —· —·—· ···· —····— —··· ·—· · ·— —·— / ——— ·——· · ·—· ·— — ——— ·—·',
+			'wrapped.time.lunchBreakLine' => '··· ·— —· —·· ·—— ·· —·—· ···· / ·· —· / ——— —· · / ···· ·— —· —·· ——··—— / —— ·· —·—· / ·· —· / — ···· · / ——— — ···· · ·—·',
+			'wrapped.time.weekendWarrior' => '·—— · · —·— · —· —·· / ·—— ·— ·—· ·—· ·· ——— ·—·',
+			'wrapped.time.weekendWarriorLine' => '··· ·— — ··— ·—· —·· ·— —·—— ··· / ·— —· —·· / ··· ··— —· —·· ·— —·—— ··· / —··· · ·—·· ——— —· ——· / — ——— / ·—· ·— —·· ·· ———',
+			'wrapped.time.anytime' => '·— —· —·—— — ·· —— · / ——— ·——· · ·—· ·— — ——— ·—·',
+			'wrapped.time.anytimeLine' => '·— —· —·—— / ···· ——— ··— ·—· / ·· ··· / ·— / ——· ——— ——— —·· / ···· ——— ··— ·—· / ··—· ——— ·—· / ·—· ·— —·· ·· ———',
+			'wrapped.time.bestHour' => ({required num count, required Object fmtCount, required Object date, required Object time}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—··· · ··· — / ···· ——— ··— ·—· ———··· / ${fmtCount} / ——·— ··· ——— ——··—— / ${date} / ·— — / ${time}', other: '—··· · ··· — / ···· ——— ··— ·—· ———··· / ${fmtCount} / ——·— ··· ——— ··· ——··—— / ${date} / ·— — / ${time}', ), 
+			'wrapped.time.busiestDay' => ({required num count, required Object date, required Object fmtCount}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—··· ··— ··· ·· · ··· — / —·· ·— —·—— ———··· / ${date} ——··—— / ${fmtCount} / ——·— ··· ———', other: '—··· ··— ··· ·· · ··· — / —·· ·— —·—— ———··· / ${date} ——··—— / ${fmtCount} / ——·— ··· ——— ···', ), 
+			'wrapped.endings.kicker' => '—·—— ——— ··— / ·—— ——— ·—· —·— · —·· / —·—· ·— ·—·· ·—·· ··· / · —· —·· ·· —· ——· / ·· —·',
+			'wrapped.endings.kickerAll' => '—·—· ·— ·—·· ·—·· ··· / · —· —·· ·· —· ——· / ·· —· / · ···— · ·—· —·—— / ·—·· · — — · ·—· ——··——',
+			'wrapped.endings.aToZ' => '·— / — ——— / ——··',
+			'wrapped.endings.ofLetters' => ({required Object total}) => '——— ··—· / ${total} / ·—·· · — — · ·—· ···',
+			'wrapped.endings.all' => '· ···— · ·—· —·—— / ··· ·· —· ——· ·—·· · / ——— —· · ·—·—·—',
+			'wrapped.endings.missing' => ({required Object letters}) => '··· — ·· ·—·· ·—·· / —— ·· ··· ··· ·· —· ——· ———··· / ${letters}',
+			'wrapped.endings.missingCount' => ({required Object fmtCount}) => '${fmtCount} / ·—·· · — — · ·—· ··· / ··· — ·· ·—·· ·—·· / — ——— / ··—· ·· —· —··',
+			'wrapped.endings.nextYear' => '··· ——— —— · — ···· ·· —· ——· / — ——— / —·—· ···· ·— ··· · / —· · —··— — / —·—— · ·— ·—·',
+			'wrapped.support.weWantTo' => '·—— · / ·—— ·— —· — / — ———',
+			'wrapped.support.thankYou' => '— ···· ·— —· —·— / —·—— ——— ··—',
+			'wrapped.support.trusting' => '··—· ——— ·—· / — ·—· ··— ··· — ·· —· ——· / ···· ·— —— ··——— —·— / ·—— ·· — ···· / ·— ·—·· ·—·· / — ···· ——— ··· · / ——·— ··· ——— ··· —·—·——',
+			'wrapped.support.isSupporter' => ({required Object year}) => '·— —· —·· / — ···· ·— —· —·— / —·—— ——— ··— / ··—· ——— ·—· / —··· · ·· —· ——· / ·— / ${year} / ··· ··— ·——· ·——· ——— ·—· — · ·—· —·—·——',
+			'wrapped.support.moreHelp' => '—··· ··— — / ·—— · / —·—· ·— —· / ·— ·—·· ·—— ·— —·—— ··· / ··— ··· · / —— ——— ·—· · / ···· · ·—·· ·——· / — ——— / —·— · · ·——· / — ···· ·· ··· / ·——· ·—· ——— ·——— · —·—· — / ——· ——— ·· —· ——· ·—·—·—',
+			'wrapped.support.isSubscriber' => '·— —· —·· / — ···· ·— —· —·— / —·—— ——— ··— / ··—· ——— ·—· / —··· · ·· —· ——· / ·— / ··· ··— —··· ··· —·—· ·—· ·· —··· · ·—· —·—·——',
+			'wrapped.support.badgeToo' => ({required Object year}) => '·—— ·— —· — / — ···· · / ${year} / —··· ·— —·· ——· · / — ——— ——— ··——··',
+			'wrapped.support.lastChance' => ({required Object year}) => '— ···· ·· ··· / ·· ··· / —·—— ——— ··— ·—· / ·—·· ·— ··· — / —·—· ···· ·— —· —·—· · / — ——— / ——· · — / — ···· · / ${year} / —··· ·— —·· ——· ·',
+			'wrapped.support.openSource' => '— ···· ·· ··· / ·— ·——· ·——· / ·· ··· / ··—· ·—· · · / ·— —· —·· / ——— ·——· · —· / ··· ——— ··— ·—· —·—· · ·—·—·—',
+			'wrapped.support.relyOnYou' => '·—— · / ·—· · ·—·· —·—— / ——— —· / — ···· · / ··· ··— ·——· ·——· ——— ·—· — / ——— ··—· / ··— ··· · ·—· ··· / ·—·· ·· —·— · / —·—— ——— ··— / — ——— / —·— · · ·——· / — ···· ·· ··· / ·——· ·—· ——— ·——— · —·—· — / ——· ——— ·· —· ——· —·—·——',
+			'wrapped.support.sharingHelps' => '—· ——— — / — ——— —·· ·— —·—— ··——·· / ··· ···· ·— ·—· ·· —· ——· / —·—— ——— ··— ·—· / ·—— ·—· ·— ·——· ·——· · —·· / ···· · ·—·· ·——· ··· / — ——— ——— ·—·—·—',
+			'wrapped.support.become' => ({required Object year}) => '—··· · —·—· ——— —— · / ·— / ${year} / ··· ··— ·——· ·——· ——— ·—· — · ·—·',
+			'wrapped.support.contributeMore' => '—·—· ——— —· — ·—· ·· —··· ··— — · / —— ——— ·—· ·',
+			'wrapped.notice.title' => '·· — ·————· ··· / — ·· —— · / — ——— / ·—· · ··—· ·—·· · —·—· —',
+			'wrapped.notice.text' => ({required Object year}) => '——— —· / —·—— ——— ··— ·—· / ${year}',
+			'wrapped.notice.go' => '·—·· · — ·————· ··· / ——· ——— —·—·——',
+			'wrapped.settingsRow.title' => ({required Object year}) => '${year} / ·—— ·—· ·— ·——· ·——· · —··',
+			'wrapped.settingsRow.description' => '—·—— ——— ··— ·—· / —·—— · ·— ·—· / ·· —· / ···· ·— —— / ·—· ·— —·· ·· ——— —·—·——',
 			_ => null,
 		};
 	}

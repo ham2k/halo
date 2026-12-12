@@ -1,0 +1,7 @@
+{
+  "key": "wrapped-commands",
+  "name": "Wrapped Commands",
+  "version": "0.0.1",
+  "description": "WRAPPED — opens a look back on the operator's year on the air",
+  "hooks": ["command"]
+}

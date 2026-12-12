@@ -4374,5 +4374,292 @@
     "sendFailed": "couldn’t send it. copy the text and send it to us instead",
     "offline": "you’re offline. copy the text and send it to us instead",
     "copyFailed": "couldn’t copy. select the text and copy it instead"
+  },
+  "wrapped": {
+    "title": "${year} wrapped",
+    "close": "close wrapped",
+    "previous": "previous slide",
+    "next": "next slide",
+    "shareMessage": "my ${year} on the air, with ham2k power logger #ham2kwrapped",
+    "@shareMessage": "sent along with a shared slide image. keep the hashtag as is.",
+    "fileName": "wrapped-${year}-${slide}",
+    "@fileName": "the file a saved slide is written to, before its extension; ${slide} is a short english name for the slide.",
+    "shareFailed": "could not share the slide. try again.",
+    "saveFailed": "could not save the slide: ${error}",
+    "copyFailed": "the clipboard didn't take the image. try again.",
+    "footer": {
+      "whose": "${call}'s",
+      "@whose": "signs every slide, above the year: whose year it was. ${call} is the operator's callsign."
+    },
+    "intro": {
+      "kicker": "your",
+      "@kicker": "read together with the year below it and 'on the air' below that: 'your / 2026 / on the air'.",
+      "onTheAir": "on the air",
+      "counting": "tuning in… ${percent}%",
+      "error": "your log couldn't be read",
+      "notEnough": "wrapped needs ${count} qsos in ${year}",
+      "swipe": "swipe up to unwrap your year!",
+      "swipeDesktop": "scroll down to unwrap your year!"
+    },
+    "totals": {
+      "kicker": "this year you logged",
+      "qsos": "qsos",
+      "operations": {
+        "one": "in ${fmtCount} operation",
+        "other": "in ${fmtCount} operations"
+      },
+      "days": {
+        "one": "on ${fmtCount} day",
+        "other": "on ${fmtCount} different days"
+      },
+      "hours": {
+        "one": "over an hour on the air",
+        "other": "over ${fmtCount} hours on the air"
+      },
+      "minutes": {
+        "one": "over a minute on the air",
+        "other": "over ${fmtCount} minutes on the air"
+      },
+      "everyMinutes": {
+        "one": "${fmtCount} minute",
+        "other": "${fmtCount} minutes"
+      },
+      "everyHours": {
+        "one": "${fmtCount} hour",
+        "other": "${fmtCount} hours"
+      },
+      "every": "that's one qso every ${every},",
+      "allYear": "all year long."
+    },
+    "bandsModes": {
+      "kicker": "your home on the dial was",
+      "busiest": {
+        "one": "${freq} · ${fmtCount} qso",
+        "other": "${freq} · ${fmtCount} qsos"
+      },
+      "cwLine": {
+        "one": "${fmtCount} cw qso makes you",
+        "other": "${fmtCount} cw qsos make you"
+      },
+      "phoneLine": {
+        "one": "${fmtCount} phone qso makes you",
+        "other": "${fmtCount} phone qsos make you"
+      },
+      "dataLine": {
+        "one": "${fmtCount} digital qso makes you",
+        "other": "${fmtCount} digital qsos make you"
+      },
+      "cwPersona": "a cw connoisseur",
+      "phonePersona": "a voice of the airwaves",
+      "dataPersona": "a digital whisperer"
+    },
+    "activations": {
+      "kicker": "you went out and activated",
+      "countLine": {
+        "one": "in ${fmtCount} complete ${program} activation",
+        "other": "in ${fmtCount} complete ${program} activations"
+      },
+      "favorite": "your favorite spot",
+      "favoriteCount": {
+        "one": "${fmtCount} activation",
+        "other": "${fmtCount} activations"
+      }
+    },
+    "hunting": {
+      "kicker": "from the other end, you hunted",
+      "countLine": {
+        "one": "in ${fmtCount} ${program} qso",
+        "other": "in ${fmtCount} ${program} qsos"
+      },
+      "favorite": "the one you kept coming back to",
+      "favoriteCount": {
+        "one": "${fmtCount} qso",
+        "other": "${fmtCount} qsos"
+      }
+    },
+    "programRefs": "${program} ${unit}",
+    "@programRefs": "a program's short name and what it has, like 'sota summits'.",
+    "programs": {
+      "pota": {
+        "one": "park",
+        "other": "parks"
+      },
+      "sota": {
+        "one": "summit",
+        "other": "summits"
+      },
+      "wwff": {
+        "one": "nature preserve",
+        "other": "nature preserves"
+      },
+      "gma": {
+        "one": "summit",
+        "other": "summits"
+      },
+      "wwbota": {
+        "one": "bunker",
+        "other": "bunkers"
+      },
+      "blha": {
+        "one": "lighthouse",
+        "other": "lighthouses"
+      },
+      "ela": {
+        "one": "lighthouse",
+        "other": "lighthouses"
+      },
+      "bca": {
+        "one": "castle",
+        "other": "castles"
+      },
+      "eca": {
+        "one": "castle",
+        "other": "castles"
+      },
+      "wca": {
+        "one": "castle",
+        "other": "castles"
+      },
+      "llota": {
+        "one": "lake",
+        "other": "lakes"
+      },
+      "siota": {
+        "one": "silo",
+        "other": "silos"
+      },
+      "tota": {
+        "one": "tower",
+        "other": "towers"
+      },
+      "mota": {
+        "one": "mill",
+        "other": "mills"
+      },
+      "zlota": {
+        "one": "place",
+        "other": "places"
+      },
+      "pga": {
+        "one": "gmina",
+        "other": "gminas"
+      },
+      "other": {
+        "one": "reference",
+        "other": "references"
+      }
+    },
+    "people": {
+      "kicker": "you worked",
+      "stations": {
+        "one": "different station",
+        "other": "different stations"
+      },
+      "once": "${fmtCount} of them just once",
+      "bestie": "your bestie on the air",
+      "together": {
+        "one": "${fmtCount} qso together",
+        "other": "${fmtCount} qsos together"
+      },
+      "regulars": "also on your speed dial",
+      "qsos": {
+        "one": "${fmtCount} qso",
+        "other": "${fmtCount} qsos"
+      }
+    },
+    "dxcc": {
+      "kicker": "your signals reached",
+      "entities": {
+        "one": "dxcc entity",
+        "other": "dxcc entities"
+      },
+      "continents": {
+        "one": "on ${fmtCount} continent",
+        "other": "on ${fmtCount} continents"
+      },
+      "newToLog": "${fmtCount} new to your log",
+      "andMore": "and ${fmtCount} more",
+      "mostWorked": "most worked"
+    },
+    "map": {
+      "kicker": "where your qsos landed",
+      "gridSquares": {
+        "one": "grid square",
+        "other": "grid squares"
+      },
+      "fields": {
+        "one": "in ${fmtCount} maidenhead field",
+        "other": "in ${fmtCount} maidenhead fields"
+      },
+      "ours": {
+        "one": "and you operated from ${fmtCount} grid square",
+        "other": "and you operated from ${fmtCount} grid squares"
+      }
+    },
+    "distance": {
+      "kicker": "your signals traveled",
+      "km": "kilometers",
+      "miles": "miles",
+      "moon": "that's ${fmtCount} trips to the moon",
+      "laps": "that's ${fmtCount} laps around the earth",
+      "partLap": "that's ${percent}% of the way around the earth",
+      "longest": "your longest qso reached"
+    },
+    "time": {
+      "kicker": "your operating hours say",
+      "nightOwl": "night owl",
+      "nightOwlLine": "the bands are better after dark",
+      "earlyBird": "dawn patrol",
+      "earlyBirdLine": "on the air before breakfast",
+      "lunchBreak": "lunch-break operator",
+      "lunchBreakLine": "sandwich in one hand, mic in the other",
+      "weekendWarrior": "weekend warrior",
+      "weekendWarriorLine": "saturdays and sundays belong to radio",
+      "anytime": "anytime operator",
+      "anytimeLine": "any hour is a good hour for radio",
+      "bestHour": {
+        "one": "best hour: ${fmtCount} qso, ${date} at ${time}",
+        "other": "best hour: ${fmtCount} qsos, ${date} at ${time}"
+      },
+      "busiestDay": {
+        "one": "busiest day: ${date}, ${fmtCount} qso",
+        "other": "busiest day: ${date}, ${fmtCount} qsos"
+      }
+    },
+    "endings": {
+      "kicker": "you worked calls ending in",
+      "kickerAll": "calls ending in every letter,",
+      "aToZ": "a to z",
+      "ofLetters": "of ${total} letters",
+      "all": "every single one.",
+      "missing": "still missing: ${letters}",
+      "missingCount": "${fmtCount} letters still to find",
+      "nextYear": "something to chase next year"
+    },
+    "support": {
+      "weWantTo": "we want to",
+      "thankYou": "thank you",
+      "@weWantTo": "read together with the large 'thank you' below it.",
+      "trusting": "for trusting ham2k with all those qsos!",
+      "isSupporter": "and thank you for being a ${year} supporter!",
+      "moreHelp": "but we can always use more help to keep this project going.",
+      "isSubscriber": "and thank you for being a subscriber!",
+      "badgeToo": "want the ${year} badge too?",
+      "lastChance": "this is your last chance to get the ${year} badge",
+      "openSource": "this app is free and open source.",
+      "relyOnYou": "we rely on the support of users like you to keep this project going!",
+      "sharingHelps": "not today? sharing your wrapped helps too.",
+      "become": "become a ${year} supporter",
+      "contributeMore": "contribute more"
+    },
+    "notice": {
+      "title": "it's time to reflect",
+      "text": "on your ${year}",
+      "go": "let's go!"
+    },
+    "settingsRow": {
+      "title": "${year} wrapped",
+      "description": "your year in ham radio!"
+    }
   }
 }

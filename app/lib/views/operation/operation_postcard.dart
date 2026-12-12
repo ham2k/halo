@@ -14,12 +14,9 @@
 // postcard is Flutter, captured in one piece.
 
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:device_info_plus/device_info_plus.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
@@ -28,11 +25,7 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:intl/intl.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
-import '../../services/android_file_save.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/image_clipboard.dart';
 import '../../services/map_preferences.dart';
@@ -44,6 +37,7 @@ import '../map/map_grayline.dart' show graylineAtContact, graylineInstant;
 import '../map/map_marker_data.dart' show MapMarkerData;
 import '../map/map_zoom_controller.dart';
 import '../map/osm_map_view.dart' show osmAttribution;
+import '../image_export.dart';
 import 'postcard_footer.dart';
 import 'postcard_framing.dart';
 import 'postcard_overlay.dart';
@@ -249,13 +243,6 @@ class OperationPostcardPanel extends StatefulWidget {
     required this.graylineAt,
   });
 
-  /// Android's API level, once asked: Save to Gallery needs 29, Android 10
-  /// (PhotosChannel.kt).
-  static int? _androidSdk;
-
-  @visibleForTesting
-  static set debugAndroidSdk(int? sdk) => _androidSdk = sdk;
-
   @override
   State<OperationPostcardPanel> createState() => _OperationPostcardPanelState();
 }
@@ -365,30 +352,21 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
   /// to find it gone.
   final _waits = <Completer<void>, Timer>{};
 
-  /// Whether Save offers Photos or the gallery beside Files: on iOS always;
-  /// on Android from 10, the first whose gallery takes an app's images with
-  /// no permission asked (PhotosChannel.kt). Until Android has said, and
-  /// where it is older, Save is Files' alone.
-  late bool _photosSave = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  /// Whether Save offers Photos or the gallery beside Files
+  /// ([photosSaveOffered]). Until Android has said, Save is Files' alone.
+  bool _photosSave = photosSaveKnownOffered;
 
   @override
   void initState() {
     super.initState();
     _controller.moved.addListener(_mapMoved);
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
-    final known = OperationPostcardPanel._androidSdk;
-    if (known != null) {
-      _photosSave = known >= 29;
-      return;
+    if (!_photosSave) {
+      unawaited(
+        photosSaveOffered().then((offered) {
+          if (mounted && offered) setState(() => _photosSave = true);
+        }),
+      );
     }
-    DeviceInfoPlugin().androidInfo.then(
-      (info) {
-        final sdk = OperationPostcardPanel._androidSdk = info.version.sdkInt;
-        if (mounted && sdk >= 29) setState(() => _photosSave = true);
-      },
-      // Files alone, as on an older Android: Save still works.
-      onError: (Object e, StackTrace stack) => ErrorReportingService.report(e, stack, context: 'postcard:sdk'),
-    );
   }
 
   @override
@@ -638,13 +616,6 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
 
   static const _changed = 'the postcard changed while it was drawn';
 
-  /// Save to Photos on iOS (AppDelegate.swift's `addToPhotos`), to Gallery
-  /// on Android (PhotosChannel.kt): one image a call, the same answers.
-  static const _photos = MethodChannel('ham2k/photos');
-
-  /// iOS's Save to Files: AppDelegate.swift's `FilesExporter`.
-  static const _files = MethodChannel('ham2k/files');
-
   RenderRepaintBoundary _boundary(GlobalKey key) {
     final boundary = key.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary) throw StateError('the postcard is not on screen');
@@ -694,7 +665,7 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
     } on ImageClipboardException catch (e) {
       failure = t.copyFailed;
       debugPrint('[postcard] $action: $e');
-    } on _Refused catch (e) {
+    } on ImageExportRefused catch (e) {
       failure = e.message;
       debugPrint('[postcard] $action: ${e.cause}');
     } catch (e, stack) {
@@ -728,144 +699,11 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
     final (shape, style, count) = (_shape, _style, _pageCount);
     _run('save', () async {
       final t = context.t.map.postcard;
-      final saveLabel = context.t.common.save;
       final all = await _allPictures(shape, style, count);
-      final pngs = all.pngs;
-      final names = _fileNames(count).sublist(count - pngs.length);
-      String left(String? outcome) => !all.mapLeftOut
-          ? outcome ?? ''
-          : outcome == null
-          ? t.mapLeftOut
-          : t.withMapLeftOut(outcome: outcome);
-      // What already landed goes into a failure's words: an error naming only
-      // the image that failed sends the operator looking for the others.
-      final saved = <String>[];
-      String failed(String error) => saved.isEmpty
-          ? t.saveFailed(error: error)
-          : t.savePartial(
-              error: t.saveFailed(error: error),
-              names: saved.join(', '),
-            );
-      if (kIsWeb) {
-        for (var page = 0; page < pngs.length; page++) {
-          downloadBytes(filename: names[page], bytes: pngs[page], mimeType: 'image/png');
-        }
-        // Handed over, not landed: a browser asks before letting a page
-        // download more than one file, and the answer never comes back here.
-        return left(pngs.length == 1 ? t.downloaded(name: names.single) : t.downloadedMany(count: pngs.length));
-      }
-      // No folder to pick: the only question is the platform's own — iOS's,
-      // asked once, for permission to add.
-      if (toPhotos) {
-        final ios = defaultTargetPlatform == TargetPlatform.iOS;
-        for (var page = 0; page < pngs.length; page++) {
-          try {
-            await _photos.invokeMethod<void>('addImage', {'png': pngs[page], 'name': names[page]});
-          } on PlatformException catch (e, stack) {
-            final said = t.saveFailed(error: e.message ?? e.code);
-            // Any other answer, a PNG Photos will not take among them, is a
-            // fault — still told as a failed save, with how many pages are
-            // already in, so a retry does not add them twice. A count: Photos
-            // and the gallery show no file names.
-            if (!const {'denied', 'restricted', 'full'}.contains(e.code)) {
-              ErrorReportingService.report(e, stack, context: 'postcard:save', told: mounted);
-            }
-            final why = switch (e.code) {
-              'denied' => t.photosDenied,
-              'restricted' => t.photosRestricted,
-              _ => said,
-            };
-            throw _Refused(page == 0 ? why : t.savePartialFirst(error: why, count: page), e);
-          }
-        }
-        final one = pngs.length == 1;
-        return left(
-          ios ? (one ? t.savedToPhotos : t.savedManyToPhotos(count: pngs.length)) : (one ? t.savedToGallery : t.savedManyToGallery(count: pngs.length)),
-        );
-      }
-      // No file_selector save on Android — see AndroidFileSave.
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        for (var page = 0; page < pngs.length; page++) {
-          final String? name;
-          try {
-            name = await const AndroidFileSave().saveBytes(filename: names[page], bytes: pngs[page]);
-          } on PlatformException catch (e) {
-            // The platform's own answer; the channel's other codes are this
-            // side asking wrongly, and faults.
-            if (e.code != 'save_failed') rethrow;
-            throw _Refused(failed(e.message ?? e.code), e);
-          }
-          // Cancelling one dialog abandons the images still to come, rather
-          // than asking again for every one of them.
-          if (name == null) break;
-          saved.add(name);
-        }
-        if (saved.isEmpty) return null;
-        return left(saved.length == 1 ? t.saved(path: saved.single) : t.savedFiles(names: saved.join(', ')));
-      }
-      // One picker for every page, as a desktop's folder.
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
-        final directory = (await getTemporaryDirectory()).path;
-        final paths = [for (final name in names) p.join(directory, name)];
-        final List<String>? landed;
-        try {
-          for (var page = 0; page < pngs.length; page++) {
-            try {
-              await File(paths[page]).writeAsBytes(pngs[page]);
-            } on FileSystemException catch (e) {
-              throw _Refused(failed(e.osError?.message ?? e.message), e);
-            }
-          }
-          try {
-            landed = await _files.invokeListMethod<String>('export', {'paths': paths});
-          } on PlatformException catch (e, stack) {
-            // iOS declining to show the picker just then is no fault here.
-            if (!const {'not_shown', 'no-window'}.contains(e.code)) {
-              ErrorReportingService.report(e, stack, context: 'postcard:save', told: mounted);
-            }
-            throw _Refused(failed(e.message ?? e.code), e);
-          }
-        } finally {
-          // The picker has copied them by the time it answers. A file left
-          // behind is iOS's to clear with the rest of the temporary folder.
-          for (final path in paths) {
-            await File(path).delete().then((_) {}, onError: (Object _) {});
-          }
-        }
-        if (landed == null || landed.isEmpty) return null;
-        return left(landed.length == 1 ? t.saved(path: landed.single) : t.savedFiles(names: landed.join(', ')));
-      }
-      if (pngs.length == 1) {
-        final location = await getSaveLocation(
-          suggestedName: names.single,
-          acceptedTypeGroups: const [
-            XTypeGroup(label: 'PNG', extensions: ['png'], mimeTypes: ['image/png'], uniformTypeIdentifiers: ['public.png']),
-          ],
-        );
-        if (location == null) return null;
-        try {
-          await File(location.path).writeAsBytes(pngs.single);
-        } on FileSystemException catch (e) {
-          throw _Refused(failed(e.osError?.message ?? e.message), e);
-        }
-        return left(t.saved(path: location.path));
-      }
-      // A folder rather than a save dialog each: a sandboxed app may write
-      // only the file a save dialog names, and none beside it. A postcard
-      // saved there before under the same names is replaced, as a save
-      // dialog's own would be. Asked as a destination, not a folder to open:
-      // macOS's folder panel otherwise says "Open" and offers no New Folder.
-      final directory = await getDirectoryPath(confirmButtonText: saveLabel, canCreateDirectories: true);
-      if (directory == null) return null;
-      for (var page = 0; page < pngs.length; page++) {
-        try {
-          await File(p.join(directory, names[page])).writeAsBytes(pngs[page]);
-        } on FileSystemException catch (e) {
-          throw _Refused(failed(e.osError?.message ?? e.message), e);
-        }
-        saved.add(names[page]);
-      }
-      return left(t.savedMany(count: pngs.length, path: directory));
+      final names = _fileNames(count).sublist(count - all.pngs.length);
+      final outcome = await saveImages(all.pngs, names, toPhotos: toPhotos, reportAs: 'postcard:save', told: () => mounted);
+      if (outcome == null) return null;
+      return all.mapLeftOut ? t.withMapLeftOut(outcome: outcome) : outcome;
     });
   }
 
@@ -879,36 +717,7 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
     _run('share', () async {
       final t = context.t.map.postcard;
       final all = await _allPictures(shape, style, count);
-      final pngs = all.pngs;
-      final names = _fileNames(count).sublist(count - pngs.length);
-      final files = <XFile>[];
-      if (kIsWeb) {
-        for (var page = 0; page < pngs.length; page++) {
-          files.add(XFile.fromData(pngs[page], mimeType: 'image/png', name: names[page]));
-        }
-      } else {
-        // Files of our naming: shared from memory, Android names them after
-        // the MIME type instead.
-        final directory = (await getTemporaryDirectory()).path;
-        for (var page = 0; page < pngs.length; page++) {
-          final path = p.join(directory, names[page]);
-          try {
-            await File(path).writeAsBytes(pngs[page]);
-          } on FileSystemException catch (e) {
-            throw _Refused(t.shareFailed, e);
-          }
-          files.add(XFile(path, mimeType: 'image/png'));
-        }
-      }
-      try {
-        await SharePlus.instance.share(ShareParams(files: files, sharePositionOrigin: origin, downloadFallbackEnabled: false));
-      } on Exception catch (e) {
-        // A browser refuses a share it thinks the page asked for on its own
-        // — past the tap that asked, when the images were not ready in time
-        // — and share_plus hands that on as an Exception; an Error is a fault.
-        if (!kIsWeb) rethrow;
-        throw _Refused(t.shareFailed, e);
-      }
+      await shareImages(all.pngs, _fileNames(count).sublist(count - all.pngs.length), origin: origin);
       return all.mapLeftOut ? t.mapLeftOut : null;
     });
   }
@@ -1392,19 +1201,6 @@ class _OperationPostcardPanelState extends State<OperationPostcardPanel> {
       ],
     );
   }
-}
-
-/// An action the platform turned down — a full disk, a browser that would
-/// not share — with the words to tell the operator: an answer, not a fault
-/// (see [_OperationPostcardPanelState._run]). Or a fault already reported
-/// where it was thrown, when its words must say what had already landed.
-class _Refused implements Exception {
-  final String message;
-
-  /// What the platform said, for the console.
-  final Object cause;
-
-  const _Refused(this.message, this.cause);
 }
 
 /// Renders shared by every action taken on them: a Copy and then a Save are

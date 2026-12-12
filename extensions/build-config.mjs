@@ -132,6 +132,7 @@ export const bundles = [
   { key: "time-commands", entry: "core/time-commands/src/index.ts", kind: "extension" },
   { key: "update-commands", entry: "core/update-commands/src/index.ts", kind: "extension" },
   { key: "diag-commands", entry: "core/diag-commands/src/index.ts", kind: "extension" },
+  { key: "wrapped-commands", entry: "core/wrapped-commands/src/index.ts", kind: "extension" },
   { key: "templates", entry: "core/templates/src/index.ts", kind: "extension" },
   { key: "sample-themes", entry: "core/sample-themes/src/index.ts", kind: "extension" },
   { key: "control-board", entry: "core/control-board/src/index.ts", kind: "extension" },

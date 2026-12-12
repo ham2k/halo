@@ -323,6 +323,7 @@ class NoticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (notice.card case final card?) return card(context, onDismiss);
     final theme = Theme.of(context);
     final onNotice = HaLoColors.of(context).onNotice;
 

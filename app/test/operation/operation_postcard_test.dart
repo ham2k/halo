@@ -27,6 +27,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/services/map_preferences.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/views/image_export.dart' show debugImageExportAndroidSdk;
 import 'package:ham2k_logger/views/map/map_marker_data.dart';
 import 'package:ham2k_logger/views/map/map_zoom_controller.dart';
 import 'package:ham2k_logger/views/operation/map_panel.dart' show retonedMapData;
@@ -326,8 +327,8 @@ void main() {
     setUp(built.clear);
     // A test runs as Android, and as one new enough for the gallery unless
     // it says otherwise.
-    setUp(() => OperationPostcardPanel.debugAndroidSdk = 34);
-    tearDown(() => OperationPostcardPanel.debugAndroidSdk = null);
+    setUp(() => debugImageExportAndroidSdk = 34);
+    tearDown(() => debugImageExportAndroidSdk = null);
 
     /// Both clocks turned [rounds] times, 10ms each.
     Future<void> turn(WidgetTester tester, int rounds) async {
@@ -1149,7 +1150,7 @@ void main() {
     });
 
     testWidgets('offers no gallery before Android 10, whose gallery takes nothing unasked: its Save goes straight to the dialog', (tester) async {
-      OperationPostcardPanel.debugAndroidSdk = 28;
+      debugImageExportAndroidSdk = 28;
       final asked = <String>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ham2k/file_save'), (call) async {
         asked.add(call.method);

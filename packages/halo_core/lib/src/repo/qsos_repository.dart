@@ -33,6 +33,7 @@ import 'qso_log_stream.dart';
 import 'qso_sync_queries.dart';
 import 'record_makers.dart';
 import 'repo_support.dart';
+import 'wrapped_queries.dart';
 
 part 'qsos_purges.dart';
 
@@ -54,7 +55,7 @@ class QsoLogChanges {
   const QsoLogChanges({required this.cursor, required this.count, this.reset = false, this.qsos = const [], this.removed = const []});
 }
 
-class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries, QsoSyncQueries {
+class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries, QsoSyncQueries, WrappedQueries {
   @override
   final HaLoDatabase db;
 

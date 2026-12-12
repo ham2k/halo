@@ -899,6 +899,8 @@ Future<void> dispatchCommandActions(
       await runAction('devLatency', null);
     } else if (map['diagInfo'] is Map) {
       await runAction('diagInfo', null);
+    } else if (map['wrapped'] is Map) {
+      await runAction('wrapped', (map['wrapped'] as Map).cast<String, dynamic>());
     } else if (map['devMapInfo'] is Map) {
       await runAction('devMapInfo', null);
     } else if (map['devIdle'] is Map) {

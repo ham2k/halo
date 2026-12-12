@@ -135,6 +135,14 @@ class DeepLinkService {
     return code == null || code.isEmpty ? null : code;
   }
 
+  /// What a `com.ham2k:///wrapped?year=2025` link asks of Wrapped, or null
+  /// when [uri] isn't one. A link with no year, or none that parses, opens
+  /// the season's.
+  static ({int? year})? wrappedRequest(Uri uri) {
+    if (!_isCommand(uri, 'wrapped')) return null;
+    return (year: int.tryParse(uri.queryParameters['year'] ?? ''));
+  }
+
   /// The extension a `com.ham2k:///install_extension?url=<https url>` link
   /// asks to install, or null when [uri] isn't one (HALO-422).
   ///

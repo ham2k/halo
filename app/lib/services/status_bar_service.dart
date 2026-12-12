@@ -10,6 +10,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show BuildContext, Widget;
 import 'package:halo_core/halo_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -96,6 +97,10 @@ class StatusBarNotice {
   /// come back forever as a dead husk of its former self.
   final bool persist;
 
+  /// Its own card instead of the standard one (see [StatusBarNoticeData.card]).
+  /// Never persisted, so only on a notice that isn't.
+  final Widget Function(BuildContext context, VoidCallback? onDismiss)? card;
+
   const StatusBarNotice({
     required this.key,
     this.icon,
@@ -106,7 +111,8 @@ class StatusBarNotice {
     this.dismissedAt,
     this.extensionKey,
     this.persist = true,
-  });
+    this.card,
+  }) : assert(card == null || !persist, 'a card cannot survive a restart');
 
   StatusBarNotice copyWith({DateTime? dismissedAt}) => StatusBarNotice(
     key: key,
@@ -118,6 +124,7 @@ class StatusBarNotice {
     dismissedAt: dismissedAt ?? this.dismissedAt,
     extensionKey: extensionKey,
     persist: persist,
+    card: card,
   );
 
   Map<String, dynamic> _toJson() => {
@@ -291,6 +298,7 @@ class StatusBarService extends ChangeNotifier {
     bool persist = true,
     String? extensionKey,
     bool front = false,
+    Widget Function(BuildContext context, VoidCallback? onDismiss)? card,
   }) {
     final notice = StatusBarNotice(
       key: key,
@@ -301,6 +309,7 @@ class StatusBarService extends ChangeNotifier {
       createdAt: nowLocal(),
       persist: persist,
       extensionKey: extensionKey,
+      card: card,
     );
     // A notice still on screen is updated where it stands: the stack shows the
     // OLDEST first, and a re-post that went to the back of the queue would
