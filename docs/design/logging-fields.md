@@ -877,8 +877,12 @@ focus where it is (`_log(focusCall: false)`), and that covers every way the
 route can end: the wipe after a successful log, the wipe that clears the way at
 an overwrite prompt, and the refusal to log at all — which reaches for the
 callsign field to point at what needs fixing, and so points at a field the
-operator cannot see. That last one leaves the refusal with no signal anywhere;
-surfacing it where the gesture happened is [HALO-335](https://cabo.ham2k.com/halo/c/335).
+operator cannot see. So that refusal, like every other way such a log ends
+with no contact, is said in the status bar instead, in its warning colour and
+naming the station (`LoggingSession.onLogRequestRefused`): the panel's own
+reason when it gave one, a plain "not logged" when it did not. The one
+exception is the operator declining an overwrite prompt, which was their own
+answer.
 
 The line this draws is the one [HALO-93](https://cabo.ham2k.com/halo/c/93)
 drew for cold start, and the one the default-focus backstop above follows:

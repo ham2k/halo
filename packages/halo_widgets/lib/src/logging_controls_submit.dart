@@ -472,6 +472,7 @@ extension _Submit on _LoggingControlsState {
     List<Qso>? added;
     try {
       added = await _saveContact(editingQso, focusCall: focusCall);
+      if (added != null && added.isNotEmpty) _contactsSaved++;
     } finally {
       // What an ESM thanks renders against: the first contact as saved, and
       // the entry as the save left it — wiped, and the rest of a stack back
@@ -523,7 +524,10 @@ extension _Submit on _LoggingControlsState {
     _command.showError(isMobilePlatform ? t.loggingControls.incompleteExchange(fields: fields) : t.loggingControls.incompleteExchangeShift(fields: fields));
     // A log asked for from elsewhere ([focusCall] false) is held where the
     // operator is not looking: the panel comes to them, at the field to fill.
-    if (!focusCall) widget.session.onLogRequestHeld?.call();
+    if (!focusCall && widget.session.onLogRequestHeld != null) {
+      _logRequestHeld = true;
+      widget.session.onLogRequestHeld!();
+    }
     named.firstOrNull?.focus.requestFocus();
     return true;
   }

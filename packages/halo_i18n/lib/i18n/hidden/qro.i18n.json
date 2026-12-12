@@ -1541,6 +1541,11 @@
     "missingMode": "NO MODE",
     "saveFailed": "COULD NOT SAVE: ${error}",
     "deleteFailed": "COULD NOT DELETE: ${error}",
+    "slideNotLogged": "${call} NOT LOGGED. ${reason}",
+    "slideNotLoggedPlain": "${call} NOT LOGGED",
+    "slideNoCall": "SPOT NOT LOGGED: IT HAS NO CALLSIGN",
+    "slideEditOpen": "A CONTACT IS OPEN FOR EDITING",
+    "slideEntryInProgress": "THE LOGGING PANEL HAS AN ENTRY IN PROGRESS",
     "info": {
       "noQsos": "NO QSOS YET... LET'S GET ON THE AIR!",
       "qsoCountOne": "1 QSO",

@@ -30,6 +30,10 @@ class StatusBarItem {
   final double? progressValue;
   final bool isIndeterminateProgress;
 
+  /// Set in the bar's warning colour: something the operator asked for did
+  /// not happen, and they may be looking at another part of the screen.
+  final bool warning;
+
   /// When this key was FIRST posted — kept across updates, so a message that
   /// keeps refreshing (a download's percentage, a sync's phase) holds its
   /// place in the footer instead of jumping to the end on each tick.
@@ -46,6 +50,7 @@ class StatusBarItem {
     this.text,
     this.progressValue,
     this.isIndeterminateProgress = false,
+    this.warning = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -180,9 +185,9 @@ class StatusBarService extends ChangeNotifier {
   /// passed — for completion messages ("Imported N contacts") that would
   /// otherwise sit in the footer until something happened to replace them.
   /// Without it the message stays until cleared or replaced.
-  void setMessage({required String key, String? icon, String? title, String? text, Duration? dismissAfter}) {
+  void setMessage({required String key, String? icon, String? title, String? text, Duration? dismissAfter, bool warning = false}) {
     final now = nowLocal();
-    final item = StatusBarItem(key: key, icon: icon, title: title, text: text, createdAt: _items[key]?.createdAt ?? now, updatedAt: now);
+    final item = StatusBarItem(key: key, icon: icon, title: title, text: text, warning: warning, createdAt: _items[key]?.createdAt ?? now, updatedAt: now);
     _items[key] = item;
     _capItems();
     notifyListeners();

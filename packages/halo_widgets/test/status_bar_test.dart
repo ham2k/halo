@@ -40,6 +40,20 @@ void main() {
     expect(find.text('the detail'), findsNothing);
   });
 
+  // A warning is posted for an operator working another part of the screen
+  // (a spot slid to log that was not logged); in the bar's ordinary colour it
+  // reads as one more passing status, and goes unseen.
+  testWidgets('a warning message is drawn in the bar\'s warning colour', (tester) async {
+    await tester.pumpWidget(host([const StatusBarItemData(key: 'k', text: 'K1ABC not logged', warning: true)]));
+    await tester.pumpAndSettle();
+    final warning = HaloTokens.of(tester.element(find.text('K1ABC not logged')))['statusBar.warning'];
+    expect(tester.widget<Text>(find.text('K1ABC not logged')).style?.color, warning);
+
+    await tester.pumpWidget(host([const StatusBarItemData(key: 'k', text: 'Synced')]));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text('Synced')).style?.color, isNot(warning));
+  });
+
   testWidgets('collapsed AnimatedSwitcher survives the item count oscillating within '
       'one transition window (e.g. two overlapping data-file syncs)', (tester) async {
     // AnimatedSwitcher keeps every not-yet-dismissed outgoing child around,

@@ -1522,6 +1522,215 @@ void main() {
     });
   });
 
+  // The slide closes its row and fires its haptic before the panel has said
+  // a word, on a surface the operator may not be looking at. Every way the
+  // request then ends without a contact has to come back as a message, or
+  // the operator believes they logged a station they did not.
+  group('a log request that logs nothing says so', () {
+    Map<String, dynamic> spot(String call, {bool band = true}) => {
+      'their': {'call': call},
+      if (band) 'band': '20m',
+      'mode': 'SSB',
+    };
+
+    testWidgets('naming the station and the panel\'s own reason', (tester) async {
+      final refused = <String>[];
+      final untuned = baseRadio().copyWith(radioService: fakeRadio);
+      await tester.pumpWidget(host(radio: untuned));
+      await tester.pump();
+      await tester.pumpWidget(
+        host(
+          radio: untuned,
+          session: LoggingSession(logRequest: (serial: 1, qso: spot('K1ABC', band: false)), onLogRequestRefused: (_, message) => refused.add(message)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(await qsosAfterWaiting(tester), isEmpty);
+      expect(refused, ['K1ABC not logged. Set a frequency or band before logging']);
+    });
+
+    testWidgets('a spot with no callsign says that, and nothing else', (tester) async {
+      final refused = <String>[];
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pumpWidget(
+        host(
+          session: LoggingSession(logRequest: (serial: 1, qso: spot('')), onLogRequestRefused: (_, message) => refused.add(message)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(refused, ['Spot not logged: it has no callsign']);
+    });
+
+    testWidgets('a contact that was logged reports nothing', (tester) async {
+      // The trap: deciding "refused" from the panel's message alone. A log
+      // that went through leaves whatever message was up before it.
+      final refused = <String>[];
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pumpWidget(
+        host(
+          session: LoggingSession(logRequest: (serial: 1, qso: spot('K1ABC')), onLogRequestRefused: (_, message) => refused.add(message)),
+        ),
+      );
+      await waitForQsos(tester, 1);
+      await tester.pumpAndSettle();
+
+      expect(refused, isEmpty);
+    });
+
+    testWidgets('the operator declining to clear their entry is their answer, not a refusal', (tester) async {
+      final refused = <String>[];
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W9XYZ');
+      await tester.pump();
+      await tester.pumpWidget(
+        host(
+          session: LoggingSession(
+            logRequest: (serial: 1, qso: spot('K1ABC')),
+            confirmLogOverwrite: ({required bool editing}) async => false,
+            onLogRequestRefused: (_, message) => refused.add(message),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(refused, isEmpty);
+    });
+
+    testWidgets('with no way to ask before clearing an entry, it keeps the entry and says so', (tester) async {
+      final refused = <String>[];
+      final call = find.widgetWithText(TextField, 'Their call').first;
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.enterText(call, 'W9XYZ');
+      await tester.pump();
+      await tester.pumpWidget(
+        host(
+          session: LoggingSession(logRequest: (serial: 1, qso: spot('K1ABC')), onLogRequestRefused: (_, message) => refused.add(message)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(refused, ['K1ABC not logged. The logging panel has an entry in progress']);
+      expect(tester.widget<TextField>(call).controller?.text, 'W9XYZ');
+    });
+
+    testWidgets('with no way to close an edit, it does not wait on one for good', (tester) async {
+      // Parking the request behind an edit only nobody can cancel leaves it
+      // parked forever, with the row long since shut.
+      final refused = <String>[];
+      final edited = Qso(
+        uuid: 'q1',
+        operationUuid: operation.uuid,
+        data: const {
+          'their': {'call': 'W1AW'},
+        },
+      );
+      await tester.pumpWidget(host(session: LoggingSession(editingQso: edited)));
+      await tester.pump();
+      await tester.pumpWidget(
+        host(
+          session: LoggingSession(
+            editingQso: edited,
+            logRequest: (serial: 1, qso: spot('K1ABC')),
+            confirmLogOverwrite: ({required bool editing}) async => true,
+            onLogRequestRefused: (_, message) => refused.add(message),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(refused, ['K1ABC not logged. A contact is open for editing']);
+    });
+
+    testWidgets('a second slide while the first is still logging waits its turn', (tester) async {
+      // The fields hold the first spot while its log awaits. Read as the
+      // operator's work, they draw an overwrite prompt, and clearing them
+      // turns the first contact away as a stale call.
+      final refused = <String>[];
+      var asked = 0;
+      LoggingSession session(int serial, String call) => LoggingSession(
+        logRequest: (serial: serial, qso: spot(call)),
+        confirmLogOverwrite: ({required bool editing}) async {
+          asked++;
+          return true;
+        },
+        onLogRequestRefused: (_, message) => refused.add(message),
+      );
+      // A scorer that holds the first contact's Enter open until the second
+      // slide has landed — the window an extension's round trip makes.
+      final gate = Completer<void>();
+      Future<Map<String, dynamic>?> scorer({
+        required Map<String, dynamic> operation,
+        required Map<String, dynamic> qso,
+        String? excludeUuid,
+        List<Map<String, dynamic>>? segments,
+      }) async {
+        if ((qso['their'] as Map?)?['call'] == 'K1ABC') await gate.future;
+        return {'notices': <String>[]};
+      }
+
+      final lookups = LookupHooks(scoreQso: scorer);
+      await tester.pumpWidget(host(lookups: lookups));
+      await tester.pump();
+      await tester.pumpWidget(host(lookups: lookups, session: session(1, 'K1ABC')));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpWidget(host(lookups: lookups, session: session(2, 'N2DEF')));
+      await tester.pump(const Duration(milliseconds: 50));
+      gate.complete();
+      final logged = await waitForQsos(tester, 2);
+
+      expect([for (final qso in logged) qso.data['their']['call']]..sort(), ['K1ABC', 'N2DEF']);
+      expect(asked, 0);
+      expect(refused, isEmpty);
+    });
+
+    testWidgets('two slides landing while an edit closes are two contacts', (tester) async {
+      // One parking slot would keep the second and drop the first.
+      final refused = <String>[];
+      var cancels = 0;
+      final edited = Qso(
+        uuid: 'q1',
+        operationUuid: operation.uuid,
+        data: const {
+          'their': {'call': 'W1AW'},
+        },
+      );
+      LoggingSession session({Qso? editing, required int serial, required String call}) => LoggingSession(
+        editingQso: editing,
+        logRequest: (serial: serial, qso: spot(call)),
+        confirmLogOverwrite: ({required bool editing}) async => true,
+        onEditCanceled: () => cancels++,
+        onLogRequestRefused: (_, message) => refused.add(message),
+      );
+      await tester.pumpWidget(host(session: LoggingSession(editingQso: edited)));
+      await tester.pump();
+      await tester.pumpWidget(
+        host(
+          session: session(editing: edited, serial: 1, call: 'K1ABC'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        host(
+          session: session(editing: edited, serial: 2, call: 'N2DEF'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(cancels, 1, reason: 'the second takes its turn behind the first, whose cancel is already on its way');
+
+      await tester.pumpWidget(host(session: session(serial: 2, call: 'N2DEF')));
+      final logged = await waitForQsos(tester, 2);
+
+      expect([for (final qso in logged) qso.data['their']['call']]..sort(), ['K1ABC', 'N2DEF']);
+      expect(refused, isEmpty);
+    });
+  });
+
   group('the row a peer sees', () {
     // The producing half of HALO-395, against the real controls rather than a
     // hand-built payload: what a peer renders is only as honest as what this

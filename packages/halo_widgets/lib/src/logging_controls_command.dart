@@ -120,6 +120,11 @@ class CommandInterpretationModel extends ChangeNotifier with PanelModel {
   Map<String, dynamic>? get current => _current;
   String? get message => _message;
 
+  /// How many errors [showError] has put up — a caller asking whether its own
+  /// step showed one, which the message alone cannot say when it repeats.
+  int get errorsShown => _errorsShown;
+  int _errorsShown = 0;
+
   /// Whether the call field is in command free-text mode — space is a
   /// literal character and the callsign character filter is lifted, but
   /// input stays uppercase-only unless [mixedCase] also holds. Two ways in,
@@ -455,6 +460,7 @@ class CommandInterpretationModel extends ChangeNotifier with PanelModel {
   /// for editing. A confirm-clear timer from a previous command would wipe
   /// this message moments after it appears — the error owns the slot now.
   void showError(String error) {
+    _errorsShown++;
     _messageTimer?.cancel();
     _message = error;
     notify();

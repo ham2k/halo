@@ -739,7 +739,8 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
   Map<String, dynamic>? _heldSuggestion;
 
   /// The same, once cleared to proceed but waiting for the edit it displaces
-  /// to be gone — the mirror of [_pendingLogRequest].
+  /// to be gone — the mirror of [_logRequests]. One slot: a newer
+  /// suggestion replaces an older one, as the row it came from was let go.
   Map<String, dynamic>? _pendingSuggestion;
 
   /// The callsign the last applied suggestion put in the field, and whether it
@@ -760,11 +761,20 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
   /// against.
   Map<String, Object?>? _suggestedEntry;
 
-  /// A [LoggingSession.logRequest] that is waiting for an edit to be
-  /// cancelled before it can be applied. `onEditCanceled` reaches the parent
-  /// and comes back as a widget update, so the fields are not this panel's to
-  /// fill until that lands.
-  Map<String, dynamic>? _pendingLogRequest;
+  /// [LoggingSession.logRequest]s still to log, in the order they came — a
+  /// queue, not a slot: a second slide while the first is logging, or while
+  /// an edit is being closed for it, is a second contact. See
+  /// `_runLogRequests`, and [_logRequestsRunning] while it is.
+  final _logRequests = <Map<String, dynamic>>[];
+  bool _logRequestsRunning = false;
+
+  /// Contacts written: what tells a log request that went through from one
+  /// `_log` turned away.
+  int _contactsSaved = 0;
+
+  /// `_log` held a log request for a field and brought this panel forward
+  /// ([LoggingSession.onLogRequestHeld]), which is then the whole answer.
+  bool _logRequestHeld = false;
 
   /// What [SpottingHooks.onRespotDue] was last told.
   int? _reportedRespotDue;

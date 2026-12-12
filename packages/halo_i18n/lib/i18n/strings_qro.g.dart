@@ -718,6 +718,11 @@ class _Translations$loggingControls$qro extends Translations$loggingControls$en 
 	@override String get missingMode => 'NO MODE';
 	@override String saveFailed({required Object error}) => 'COULD NOT SAVE: ${error}';
 	@override String deleteFailed({required Object error}) => 'COULD NOT DELETE: ${error}';
+	@override String slideNotLogged({required Object call, required Object reason}) => '${call} NOT LOGGED. ${reason}';
+	@override String slideNotLoggedPlain({required Object call}) => '${call} NOT LOGGED';
+	@override String get slideNoCall => 'SPOT NOT LOGGED: IT HAS NO CALLSIGN';
+	@override String get slideEditOpen => 'A CONTACT IS OPEN FOR EDITING';
+	@override String get slideEntryInProgress => 'THE LOGGING PANEL HAS AN ENTRY IN PROGRESS';
 	@override late final _Translations$loggingControls$info$qro info = _Translations$loggingControls$info$qro._(_root);
 }
 
@@ -7291,6 +7296,11 @@ extension on TranslationsQro {
 			'loggingControls.missingMode' => 'NO MODE',
 			'loggingControls.saveFailed' => ({required Object error}) => 'COULD NOT SAVE: ${error}',
 			'loggingControls.deleteFailed' => ({required Object error}) => 'COULD NOT DELETE: ${error}',
+			'loggingControls.slideNotLogged' => ({required Object call, required Object reason}) => '${call} NOT LOGGED. ${reason}',
+			'loggingControls.slideNotLoggedPlain' => ({required Object call}) => '${call} NOT LOGGED',
+			'loggingControls.slideNoCall' => 'SPOT NOT LOGGED: IT HAS NO CALLSIGN',
+			'loggingControls.slideEditOpen' => 'A CONTACT IS OPEN FOR EDITING',
+			'loggingControls.slideEntryInProgress' => 'THE LOGGING PANEL HAS AN ENTRY IN PROGRESS',
 			'loggingControls.info.noQsos' => 'NO QSOS YET... LET\'S GET ON THE AIR!',
 			'loggingControls.info.qsoCountOne' => '1 QSO',
 			'loggingControls.info.qsoCountOther' => ({required Object count}) => '${count} QSOS',
@@ -7575,13 +7585,13 @@ extension on TranslationsQro {
 			'settings.cluster.passwordDescription' => 'ONLY IF NEEDED',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'PASSWORD ON FILE FOR ${node}',
 			'settings.cluster.scrollback' => 'LINES KEPT',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} LINES',
 			'settings.cluster.connection' => 'CONNECTION',
 			'settings.cluster.statusIdle' => 'NOT CONNECTED. CONNECTS WHEN AN EXTENSION NEEDS IT. TAP TO TEST.',
 			'settings.cluster.statusConnecting' => ({required Object node}) => 'CONNECTING TO ${node}…',
 			'settings.cluster.statusConnected' => ({required Object node, required Object call}) => 'CONNECTED TO ${node} AS ${call}.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'COULD NOT CONNECT TO ${node}: ${reason}',
 			'settings.cluster.statusUnsupported' => 'NOT AVAILABLE IN THE WEB VERSION.',
 			'settings.cluster.statusOff' => 'OFF. TURN ON CONNECT TO CLUSTER TO USE IT.',
@@ -8089,13 +8099,13 @@ extension on TranslationsQro {
 			'settings.station.add' => 'ADD',
 			'settings.station.addTitle' => 'ADD EQUIPMENT',
 			'settings.station.searchHint' => 'SEARCH EQUIPMENT',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.noMatches' => 'NO EQUIPMENT MATCHES',
 			'settings.station.detectedEquipment' => 'DETECTED EQUIPMENT',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => 'CAN\'T LISTEN FOR RADIOS: ${error}',
 			'settings.station.edit' => 'EDIT EQUIPMENT',
 			'settings.station.name' => 'NAME',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.nameDescription' => 'WHAT YOU CALL IT — "LEFT RADIO". OPTIONAL.',
 			'settings.station.transport' => 'CONNECTION',
 			'settings.station.transportOther' => 'OTHER…',
@@ -8603,13 +8613,13 @@ extension on TranslationsQro {
 			'settings.station.antennaTypes.vertical' => 'VERTICAL',
 			'settings.station.antennaTypes.yagiBeam' => 'YAGI / BEAM',
 			'settings.station.antennaTypes.loop' => 'LOOP',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypes.longWire' => 'LONG WIRE / EFHW',
 			'settings.station.antennaTypes.other' => 'OTHER',
 			'settings.station.keyType' => 'KEY TYPE',
 			'settings.station.keyTypeRequired' => 'CHOOSE A KEY TYPE',
 			'settings.station.keyTypes.straight' => 'STRAIGHT KEY',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.keyTypes.sideswiper' => 'SIDESWIPER',
 			'settings.station.keyTypes.bug' => 'BUG (MECHANICAL SEMI-AUTOMATIC)',
 			'settings.station.keyTypes.fullyAutomatic' => 'FULLY-AUTOMATIC KEYER',
@@ -9117,13 +9127,13 @@ extension on TranslationsQro {
 			'commands.keyerNeedsOperation' => 'OPEN AN OPERATION TO USE THE CW KEYER',
 			'commands.esmExperimentOff' => 'ENTER SENDS MESSAGES IS OFF — TURN IT ON WITH EXP ESM',
 			'commands.cwSending' => ({required Object text}) => 'SENDING CW: ${text}',
+			_ => null,
+		} ?? switch (path) {
 			'commands.cwMessageError' => ({required Object n, required Object error}) => 'CW MESSAGE F${n}: ${error}',
 			'commands.cwMessageNotRendered' => ({required Object n}) => 'CW MESSAGE F${n} WAS NOT SENT: THE EXTENSIONS ARE NOT READY',
 			'commands.voiceMessageError' => ({required Object n, required Object error}) => 'PHONE MESSAGE M${n}: ${error}',
 			'commands.voiceMessageNotRendered' => 'THE EXTENSIONS ARE NOT READY',
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'NOTHING SENT: RADIO ${radio} CAN\'T KEY THAT',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'NOT AN OPERATING STYLE: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'RUN/S&P TRACKING IS OFF — TURN IT ON IN SETTINGS › LOGGING',
 			'commands.opStyleNeedsOperation' => 'OPEN AN OPERATION TO SET RUN OR S&P',
@@ -9631,13 +9641,13 @@ extension on TranslationsQro {
 			'exportSettings.adifNotesTemplate' => 'ADIF QSO NOTES',
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO COMMENTS',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL MESSAGE',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.shared' => 'SETTINGS APPLY TO EVERY EXTENSION USING THIS EXPORT TYPE.',
 			'templateEditor.previewLabel' => 'PREVIEW:',
 			'templateEditor.reset' => 'RESET',
 			'templateEditor.docs' => 'TEMPLATING DOCS',
 			'templateEditor.preview' => 'SAMPLE PREVIEW',
-			_ => null,
-		} ?? switch (path) {
 			'templateEditor.reference' => 'TEMPLATE REFERENCE',
 			'templateEditor.attributes' => 'AVAILABLE ATTRIBUTES',
 			'templateEditor.filters' => 'FILTERS',

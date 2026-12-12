@@ -718,6 +718,11 @@ class _Translations$loggingControls$cw extends Translations$loggingControls$en {
 	@override String get missingMode => '—· ——— / —— ——— —·· ·';
 	@override String saveFailed({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ·— ···— · ———··· / ${error}';
 	@override String deleteFailed({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·· · ·—·· · — · ———··· / ${error}';
+	@override String slideNotLogged({required Object call, required Object reason}) => '${call} / —· ——— — / ·—·· ——— ——· ——· · —·· ·—·—·— / ${reason}';
+	@override String slideNotLoggedPlain({required Object call}) => '${call} / —· ——— — / ·—·· ——— ——· ——· · —··';
+	@override String get slideNoCall => '··· ·——· ——— — / —· ——— — / ·—·· ——— ——· ——· · —·· ———··· / ·· — / ···· ·— ··· / —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —·';
+	@override String get slideEditOpen => '·— / —·—· ——— —· — ·— —·—· — / ·· ··· / ——— ·——· · —· / ··—· ——— ·—· / · —·· ·· — ·· —· ——·';
+	@override String get slideEntryInProgress => '— ···· · / ·—·· ——— ——· ——· ·· —· ——· / ·——· ·— —· · ·—·· / ···· ·— ··· / ·— —· / · —· — ·—· —·—— / ·· —· / ·——· ·—· ——— ——· ·—· · ··· ···';
 	@override late final _Translations$loggingControls$info$cw info = _Translations$loggingControls$info$cw._(_root);
 }
 
@@ -7291,6 +7296,11 @@ extension on TranslationsCw {
 			'loggingControls.missingMode' => '—· ——— / —— ——— —·· ·',
 			'loggingControls.saveFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ·— ···— · ———··· / ${error}',
 			'loggingControls.deleteFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·· · ·—·· · — · ———··· / ${error}',
+			'loggingControls.slideNotLogged' => ({required Object call, required Object reason}) => '${call} / —· ——— — / ·—·· ——— ——· ——· · —·· ·—·—·— / ${reason}',
+			'loggingControls.slideNotLoggedPlain' => ({required Object call}) => '${call} / —· ——— — / ·—·· ——— ——· ——· · —··',
+			'loggingControls.slideNoCall' => '··· ·——· ——— — / —· ——— — / ·—·· ——— ——· ——· · —·· ———··· / ·· — / ···· ·— ··· / —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —·',
+			'loggingControls.slideEditOpen' => '·— / —·—· ——— —· — ·— —·—· — / ·· ··· / ——— ·——· · —· / ··—· ——— ·—· / · —·· ·· — ·· —· ——·',
+			'loggingControls.slideEntryInProgress' => '— ···· · / ·—·· ——— ——· ——· ·· —· ——· / ·——· ·— —· · ·—·· / ···· ·— ··· / ·— —· / · —· — ·—· —·—— / ·· —· / ·——· ·—· ——— ——· ·—· · ··· ···',
 			'loggingControls.info.noQsos' => '—· ——— / ——·— ··· ——— ··· / —·—— · — ·—·—·— ·—·—·— ·—·—·— / ·—·· · — ·————· ··· / ——· · — / ——— —· / — ···· · / ·— ·· ·—· —·—·——',
 			'loggingControls.info.qsoCountOne' => '·———— / ——·— ··· ———',
 			'loggingControls.info.qsoCountOther' => ({required Object count}) => '${count} / ——·— ··· ——— ···',
@@ -7575,13 +7585,13 @@ extension on TranslationsCw {
 			'settings.cluster.passwordDescription' => '——— —· ·—·· —·—— / ·· ··—· / —· · · —·· · —··',
 			'settings.cluster.passwordStored' => ({required Object node}) => '·——· ·— ··· ··· ·—— ——— ·—· —·· / ——— —· / ··—· ·· ·—·· · / ··—· ——— ·—· / ${node}',
 			'settings.cluster.scrollback' => '·—·· ·· —· · ··· / —·— · ·——· —',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} / ·—·· ·· —· · ···',
 			'settings.cluster.connection' => '—·—· ——— —· —· · —·—· — ·· ——— —·',
 			'settings.cluster.statusIdle' => '—· ——— — / —·—· ——— —· —· · —·—· — · —·· ·—·—·— / —·—· ——— —· —· · —·—· — ··· / ·—— ···· · —· / ·— —· / · —··— — · —· ··· ·· ——— —· / —· · · —·· ··· / ·· — ·—·—·— / — ·— ·——· / — ——— / — · ··· — ·—·—·—',
 			'settings.cluster.statusConnecting' => ({required Object node}) => '—·—· ——— —· —· · —·—· — ·· —· ——· / — ——— / ${node} …',
 			'settings.cluster.statusConnected' => ({required Object node, required Object call}) => '—·—· ——— —· —· · —·—· — · —·· / — ——— / ${node} / ·— ··· / ${call} ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ——— —· —· · —·—· — / — ——— / ${node} ———··· / ${reason}',
 			'settings.cluster.statusUnsupported' => '—· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·· —· / — ···· · / ·—— · —··· / ···— · ·—· ··· ·· ——— —· ·—·—·—',
 			'settings.cluster.statusOff' => '——— ··—· ··—· ·—·—·— / — ··— ·—· —· / ——— —· / —·—· ——— —· —· · —·—· — / — ——— / —·—· ·—·· ··— ··· — · ·—· / — ——— / ··— ··· · / ·· — ·—·—·—',
@@ -8089,13 +8099,13 @@ extension on TranslationsCw {
 			'settings.station.add' => '·— —·· —··',
 			'settings.station.addTitle' => '·— —·· —·· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.searchHint' => '··· · ·— ·—· —·—· ···· / · ——·— ··— ·· ·——· —— · —· —',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.noMatches' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —— ·— — —·—· ···· · ···',
 			'settings.station.detectedEquipment' => '—·· · — · —·—· — · —·· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => '—·—· ·— —· ·————· — / ·—·· ·· ··· — · —· / ··—· ——— ·—· / ·—· ·— —·· ·· ——— ··· ———··· / ${error}',
 			'settings.station.edit' => '· —·· ·· — / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.name' => '—· ·— —— ·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.nameDescription' => '·—— ···· ·— — / —·—— ——— ··— / —·—· ·— ·—·· ·—·· / ·· — / — / ·—··—· ·—·· · ··—· — / ·—· ·— —·· ·· ——— ·—··—· ·—·—·— / ——— ·——· — ·· ——— —· ·— ·—·· ·—·—·—',
 			'settings.station.transport' => '—·—· ——— —· —· · —·—· — ·· ——— —·',
 			'settings.station.transportOther' => '——— — ···· · ·—· …',
@@ -8603,13 +8613,13 @@ extension on TranslationsCw {
 			'settings.station.antennaTypes.vertical' => '···— · ·—· — ·· —·—· ·— ·—··',
 			'settings.station.antennaTypes.yagiBeam' => '—·—— ·— ——· ·· / —··—· / —··· · ·— ——',
 			'settings.station.antennaTypes.loop' => '·—·· ——— ——— ·——·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypes.longWire' => '·—·· ——— —· ——· / ·—— ·· ·—· · / —··—· / · ··—· ···· ·——',
 			'settings.station.antennaTypes.other' => '——— — ···· · ·—·',
 			'settings.station.keyType' => '—·— · —·—— / — —·—— ·——· ·',
 			'settings.station.keyTypeRequired' => '—·—· ···· ——— ——— ··· · / ·— / —·— · —·—— / — —·—— ·——· ·',
 			'settings.station.keyTypes.straight' => '··· — ·—· ·— ·· ——· ···· — / —·— · —·——',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.keyTypes.sideswiper' => '··· ·· —·· · ··· ·—— ·· ·——· · ·—·',
 			'settings.station.keyTypes.bug' => '—··· ··— ——· / —·——· —— · —·—· ···· ·— —· ·· —·—· ·— ·—·· / ··· · —— ·· —····— ·— ··— — ——— —— ·— — ·· —·—· —·——·—',
 			'settings.station.keyTypes.fullyAutomatic' => '··—· ··— ·—·· ·—·· —·—— —····— ·— ··— — ——— —— ·— — ·· —·—· / —·— · —·—— · ·—·',
@@ -9117,13 +9127,13 @@ extension on TranslationsCw {
 			'commands.keyerNeedsOperation' => '——— ·——· · —· / ·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / — ——— / ··— ··· · / — ···· · / —·—· ·—— / —·— · —·—— · ·—·',
 			'commands.esmExperimentOff' => '· —· — · ·—· / ··· · —· —·· ··· / —— · ··· ··· ·— ——· · ··· / ·· ··· / ——— ··—· ··—· / — / — ··— ·—· —· / ·· — / ——— —· / ·—— ·· — ···· / · —··— ·——· / · ··· ——',
 			'commands.cwSending' => ({required Object text}) => '··· · —· —·· ·· —· ——· / —·—· ·—— ———··· / ${text}',
+			_ => null,
+		} ?? switch (path) {
 			'commands.cwMessageError' => ({required Object n, required Object error}) => '—·—· ·—— / —— · ··· ··· ·— ——· · / ··—· ${n} ———··· / ${error}',
 			'commands.cwMessageNotRendered' => ({required Object n}) => '—·—· ·—— / —— · ··· ··· ·— ——· · / ··—· ${n} / ·—— ·— ··· / —· ——— — / ··· · —· — ———··· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·— ·—· · / —· ——— — / ·—· · ·— —·· —·——',
 			'commands.voiceMessageError' => ({required Object n, required Object error}) => '·——· ···· ——— —· · / —— · ··· ··· ·— ——· · / —— ${n} ———··· / ${error}',
 			'commands.voiceMessageNotRendered' => '— ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·— ·—· · / —· ——— — / ·—· · ·— —·· —·——',
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => '—· ——— — ···· ·· —· ——· / ··· · —· — ———··· / ·—· ·— —·· ·· ——— / ${radio} / —·—· ·— —· ·————· — / —·— · —·—— / — ···· ·— —',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleUnknown' => ({required Object opStyle}) => '—· ——— — / ·— —· / ——— ·——· · ·—· ·— — ·· —· ——· / ··· — —·—— ·—·· · ———··· / ${opStyle}',
 			'commands.opStyleTrackingOff' => '·—· ··— —· —··—· ··· ·—··· ·——· / — ·—· ·— —·—· —·— ·· —· ——· / ·· ··· / ——— ··—· ··—· / — / — ··— ·—· —· / ·· — / ——— —· / ·· —· / ··· · — — ·· —· ——· ··· / › / ·—·· ——— ——· ——· ·· —· ——·',
 			'commands.opStyleNeedsOperation' => '——— ·——· · —· / ·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / — ——— / ··· · — / ·—· ··— —· / ——— ·—· / ··· ·—··· ·——·',
@@ -9631,13 +9641,13 @@ extension on TranslationsCw {
 			'exportSettings.adifNotesTemplate' => '·— —·· ·· ··—· / ——·— ··· ——— / —· ——— — · ···',
 			'exportSettings.adifCommentTemplate' => '·— —·· ·· ··—· / ——·— ··· ——— / —·—· ——— —— —— · —· — ···',
 			'exportSettings.adifQslMessageTemplate' => '·— —·· ·· ··—· / ——·— ··· ·—·· / —— · ··· ··· ·— ——· ·',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.shared' => '··· · — — ·· —· ——· ··· / ·— ·——· ·——· ·—·· —·—— / — ——— / · ···— · ·—· —·—— / · —··— — · —· ··· ·· ——— —· / ··— ··· ·· —· ——· / — ···· ·· ··· / · —··— ·——· ——— ·—· — / — —·—— ·——· · ·—·—·—',
 			'templateEditor.previewLabel' => '·——· ·—· · ···— ·· · ·—— ———···',
 			'templateEditor.reset' => '·—· · ··· · —',
 			'templateEditor.docs' => '— · —— ·——· ·—·· ·— — ·· —· ——· / —·· ——— —·—· ···',
 			'templateEditor.preview' => '··· ·— —— ·——· ·—·· · / ·——· ·—· · ···— ·· · ·——',
-			_ => null,
-		} ?? switch (path) {
 			'templateEditor.reference' => '— · —— ·——· ·—·· ·— — · / ·—· · ··—· · ·—· · —· —·—· ·',
 			'templateEditor.attributes' => '·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·— — — ·—· ·· —··· ··— — · ···',
 			'templateEditor.filters' => '··—· ·· ·—·· — · ·—· ···',

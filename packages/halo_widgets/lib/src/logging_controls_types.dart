@@ -303,6 +303,7 @@ class LoggingSession {
     this.logRequest,
     this.confirmLogOverwrite,
     this.onLogRequestHeld,
+    this.onLogRequestRefused,
     this.suggestedQsoIsTentative = false,
     this.draftPatch,
     this.draftSuggestions,
@@ -369,6 +370,14 @@ class LoggingSession {
   /// brings the panel forward — the operator slid the row on another surface,
   /// where neither the message nor the field is in sight.
   final VoidCallback? onLogRequestHeld;
+
+  /// A [logRequest] logged nothing, and nobody here chose that: the message
+  /// says which station ([call], empty for a spot with none) and why, worded
+  /// to be read away from this panel — the operator slid a row on another
+  /// surface and was promised a contact. Not called when they declined
+  /// [confirmLogOverwrite], nor when [onLogRequestHeld] has brought the panel
+  /// to them.
+  final void Function(String call, String message)? onLogRequestRefused;
 
   /// Whether [suggestedQso] is a tentative offer rather than a choice already
   /// made — a spot row slid open far enough to peek, which the operator may

@@ -552,6 +552,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
               text: item.text,
               progressValue: item.progressValue,
               isIndeterminateProgress: item.isIndeterminateProgress,
+              warning: item.warning,
             ),
         ];
         final notices = [

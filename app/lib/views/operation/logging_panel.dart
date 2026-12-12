@@ -1084,7 +1084,10 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
           // Now, not after the wipe's report settles: a crash in between
           // would bring the contact just logged back as an entry, to be
           // logged twice.
-          if (contact) _forgetDraft(radio);
+          if (contact) {
+            _forgetDraft(radio);
+            widget.services.statusBar.clear(_notLoggedKey(qso.theirCall));
+          }
           if (contact || editingHere) {
             setState(() {
               if (contact) _loggedAtMillis = nowMillis();
@@ -1124,6 +1127,16 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         draftSuggestions: _draftSuggestions.sets[radio],
         confirmLogOverwrite: widget.confirmLogOverwrite,
         onLogRequestHeld: widget.onLogRequestHeld,
+        // In the bar, in its warning colour, and until the operator lets it
+        // go or logs that station after all: they slid the row on another
+        // surface, and may look up long after. One line per station, cleared
+        // first so a repeat comes back to the front instead of keeping its
+        // old place behind newer messages.
+        onLogRequestRefused: (call, message) {
+          final statusBar = widget.services.statusBar;
+          statusBar.clear(_notLoggedKey(call));
+          statusBar.setMessage(key: _notLoggedKey(call), icon: 'alert-circle', text: message, warning: true);
+        },
         suggestedQsoIsTentative: suggestion.tentative,
         suggestionSettledSerial: suggestion.settled,
         onCallEdited: widget.onCallEdited,
@@ -1443,6 +1456,9 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
   /// The qso_* events' shared properties — same two app-polo sends: the
   /// contact's DXCC prefix and the ref types on the QSO. Never the callsign
   /// or any other identifying detail.
+  /// The status bar line saying a slid spot for [call] was not logged.
+  static String _notLoggedKey(String call) => 'loggingPanel:notLogged:${call.trim().toUpperCase()}';
+
   Map<String, Object?> _qsoTrackProps(Qso qso) => {'their_prefix': qso.theirEntityPrefix, 'refs': qso.refs.map((r) => r['type']).join(',')};
 }
 

@@ -285,11 +285,11 @@ extension _WidgetUpdates on _LoggingControlsState {
   /// has typed since, moving the VFO with it.
   void _drainPending() {
     if (widget.session.editingQso != null) return;
-    final pending = _pendingLogRequest;
-    if (pending != null) {
-      _pendingLogRequest = null;
-      unawaited(_applyAndLog(pending));
-    }
+    if (_logRequests.isNotEmpty) unawaited(_runLogRequests());
+    // Not over a log request in flight: its `_log` is awaiting with the spot
+    // in the fields, and a fill now turns it away as a stale call. The queue
+    // applies it once it is done.
+    if (_logRequestsRunning) return;
     final pendingSuggestion = _pendingSuggestion;
     if (pendingSuggestion != null) {
       _pendingSuggestion = null;
@@ -342,7 +342,7 @@ extension _WidgetUpdates on _LoggingControlsState {
       return;
     }
     final clear = await _askOverwrite(editing: editing);
-    if (!mounted || !clear) return;
+    if (!mounted || clear != true) return;
     // Re-read AFTER the wait, because the wait is the point: the row that
     // raised this dialog can be closed or discarded while it is up, which
     // takes the suggestion back. Applying it anyway fills the fields and
@@ -367,13 +367,16 @@ extension _WidgetUpdates on _LoggingControlsState {
   /// the Navigator mid-flush. A route pushed into it from there trips the
   /// Navigator's own `!_debugLocked` assertion when the push animation lands,
   /// and what reaches the operator is a crash where the question should be.
-  Future<bool> _askOverwrite({required bool editing}) {
+  ///
+  /// Null when nobody was asked — no [LoggingSession.confirmLogOverwrite], or
+  /// the panel gone before the frame ended — which is not the operator's No.
+  Future<bool?> _askOverwrite({required bool editing}) {
     final confirm = widget.session.confirmLogOverwrite;
-    if (confirm == null) return Future.value(false);
-    final asked = Completer<bool>();
+    if (confirm == null) return Future.value();
+    final asked = Completer<bool?>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
-        asked.complete(false);
+        asked.complete();
         return;
       }
       // `Future.sync`, so a caller that throws BEFORE returning its future
@@ -439,36 +442,123 @@ extension _WidgetUpdates on _LoggingControlsState {
   /// return early whenever a QSO is selected for editing, which is an ordinary
   /// two-pane state, and a request swallowed there is a contact the operator
   /// was told had been logged. The serial only changes once, so nothing
-  /// retries it.
+  /// retries it — which is why every way this ends without a contact, other
+  /// than the operator declining, is reported ([_refuseLogRequest]).
   Future<void> _handleLogRequest(Map<String, dynamic> qso) async {
     final editing = widget.session.editingQso != null;
-    if (editing || _hasComposedCall) {
+    // While the queue runs, the fields hold ITS spot, not the operator's
+    // work: asking about them, or wiping them, would turn away the contact in
+    // flight. The request just takes its turn.
+    if (!_logRequestsRunning && _logRequests.isEmpty && (editing || _hasComposedCall)) {
       // Something here would be destroyed. Never silently: the operator is
       // looking at the spots list, and the work at risk is on a surface they
       // cannot see from there.
+      if (widget.session.confirmLogOverwrite == null) {
+        _refuseLogRequest(qso, editing ? t.loggingControls.slideEditOpen : t.loggingControls.slideEntryInProgress);
+        return;
+      }
+      // Captured before the wait: the panel can be gone when it ends, and the
+      // contact the operator committed to still deserves its answer.
+      final refused = widget.session.onLogRequestRefused;
       final clear = await _askOverwrite(editing: editing);
-      if (!mounted || !clear) return;
+      if (clear == false) return;
+      if (clear == null || !mounted) {
+        final call = _requestCall(qso);
+        refused?.call(call, call.isEmpty ? t.loggingControls.slideNoCall : t.loggingControls.slideNotLoggedPlain(call: call));
+        return;
+      }
       if (editing) {
-        // Comes back as a widget update with `editingQso` null; the request
-        // waits for it rather than filling fields that still belong to the edit.
-        widget.session.onEditCanceled?.call();
-        _pendingLogRequest = qso;
+        // Comes back as a widget update with `editingQso` null, which drains
+        // the queue; until then the fields still belong to the edit. Only
+        // that callback can clear the edit, so without it the request would
+        // wait for good.
+        final cancel = widget.session.onEditCanceled;
+        if (cancel == null) {
+          _refuseLogRequest(qso, t.loggingControls.slideEditOpen);
+          return;
+        }
+        _logRequests.add(qso);
+        cancel();
         return;
       }
       // Same reasoning as `_applyAndLog`'s own wipe: the operator answered a
       // dialog raised over another surface, and is still standing on it.
       _wipe(focusCall: false);
     }
-    await _applyAndLog(qso);
+    _logRequests.add(qso);
+    await _runLogRequests();
+  }
+
+  /// Logs the queued requests one after another: each one's `_log` has to
+  /// finish before the next fills the fields, or the second turns the first
+  /// away as a stale call. Stops while an edit holds the fields;
+  /// [_drainPending] starts it again once the edit is gone.
+  Future<void> _runLogRequests() async {
+    if (_logRequestsRunning) return;
+    _logRequestsRunning = true;
+    final refused = widget.session.onLogRequestRefused;
+    try {
+      while (_logRequests.isNotEmpty) {
+        if (!mounted) {
+          for (final qso in _logRequests) {
+            final call = _requestCall(qso);
+            refused?.call(call, call.isEmpty ? t.loggingControls.slideNoCall : t.loggingControls.slideNotLoggedPlain(call: call));
+          }
+          _logRequests.clear();
+          return;
+        }
+        if (widget.session.editingQso != null) return;
+        final qso = _logRequests.removeAt(0);
+        try {
+          await _applyAndLog(qso);
+        } catch (e, stack) {
+          // Said for this one and passed on to the zone's handler, where
+          // ErrorPolicy decides the rest; the requests behind it still log.
+          _refuseLogRequest(qso, null, refused: refused);
+          Zone.current.handleUncaughtError(e, stack);
+        }
+      }
+    } finally {
+      _logRequestsRunning = false;
+    }
+    if (mounted) _drainPending();
   }
 
   /// Fills the fields from [qso] and submits them, in that order and with no
   /// frame between: `_log` reads the live field state, so anything that let a
   /// build in between would log what the fields held before the spot landed.
+  ///
+  /// Then says so when nothing was written. `_log`'s refusals all speak in
+  /// this panel, which the operator who slid a spot row is not looking at.
   Future<void> _applyAndLog(Map<String, dynamic> qso) async {
     _resetEditingSessionState();
     _applySuggestedQso(qso);
+    final saved = _contactsSaved;
+    final errors = _command.errorsShown;
+    _logRequestHeld = false;
     await _log(focusCall: false);
+    if (_contactsSaved != saved || _logRequestHeld) return;
+    final refusal = _writeRefusal;
+    _refuseLogRequest(qso, _command.errorsShown != errors ? _command.message : (refusal == null ? null : writeRefusalText(refusal)));
+  }
+
+  void _refuseLogRequest(Map<String, dynamic> qso, String? reason, {void Function(String call, String message)? refused}) {
+    final call = _requestCall(qso);
+    (refused ?? widget.session.onLogRequestRefused)?.call(
+      call,
+      call.isEmpty
+          ? t.loggingControls.slideNoCall
+          : reason == null || reason.isEmpty
+          ? t.loggingControls.slideNotLoggedPlain(call: call)
+          : t.loggingControls.slideNotLogged(call: call, reason: reason),
+    );
+  }
+
+  /// The station a log request names, as the operator saw it on the row.
+  String _requestCall(Map<String, dynamic> qso) {
+    final their = qso['their'];
+    final call = their is Map ? their['call'] : null;
+    return call is String ? call.trim().toUpperCase() : '';
   }
 
   /// Editing-session bookkeeping that must never leak from one QSO context

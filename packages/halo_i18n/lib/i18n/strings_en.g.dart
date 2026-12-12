@@ -1667,6 +1667,21 @@ class Translations$loggingControls$en {
 	/// en: 'Could not delete: ${error}'
 	String deleteFailed({required Object error}) => 'Could not delete: ${error}';
 
+	/// en: '${call} not logged. ${reason}'
+	String slideNotLogged({required Object call, required Object reason}) => '${call} not logged. ${reason}';
+
+	/// en: '${call} not logged'
+	String slideNotLoggedPlain({required Object call}) => '${call} not logged';
+
+	/// en: 'Spot not logged: it has no callsign'
+	String get slideNoCall => 'Spot not logged: it has no callsign';
+
+	/// en: 'A contact is open for editing'
+	String get slideEditOpen => 'A contact is open for editing';
+
+	/// en: 'The logging panel has an entry in progress'
+	String get slideEntryInProgress => 'The logging panel has an entry in progress';
+
 	late final Translations$loggingControls$info$en info = Translations$loggingControls$info$en.internal(_root);
 }
 
@@ -14683,6 +14698,11 @@ extension on Translations {
 			'loggingControls.missingMode' => 'No Mode',
 			'loggingControls.saveFailed' => ({required Object error}) => 'Could not save: ${error}',
 			'loggingControls.deleteFailed' => ({required Object error}) => 'Could not delete: ${error}',
+			'loggingControls.slideNotLogged' => ({required Object call, required Object reason}) => '${call} not logged. ${reason}',
+			'loggingControls.slideNotLoggedPlain' => ({required Object call}) => '${call} not logged',
+			'loggingControls.slideNoCall' => 'Spot not logged: it has no callsign',
+			'loggingControls.slideEditOpen' => 'A contact is open for editing',
+			'loggingControls.slideEntryInProgress' => 'The logging panel has an entry in progress',
 			'loggingControls.info.noQsos' => 'No QSOs yet... let\'s get on the air!',
 			'loggingControls.info.qsoCountOne' => '1 QSO',
 			'loggingControls.info.qsoCountOther' => ({required Object count}) => '${count} QSOs',
@@ -14967,13 +14987,13 @@ extension on Translations {
 			'settings.cluster.passwordDescription' => 'Only if needed',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Password on file for ${node}',
 			'settings.cluster.scrollback' => 'Lines kept',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} lines',
 			'settings.cluster.connection' => 'Connection',
 			'settings.cluster.statusIdle' => 'Not connected. Connects when an extension needs it. Tap to test.',
 			'settings.cluster.statusConnecting' => ({required Object node}) => 'Connecting to ${node}…',
 			'settings.cluster.statusConnected' => ({required Object node, required Object call}) => 'Connected to ${node} as ${call}.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.statusFailed' => ({required Object node, required Object reason}) => 'Could not connect to ${node}: ${reason}',
 			'settings.cluster.statusUnsupported' => 'Not available in the web version.',
 			'settings.cluster.statusOff' => 'Off. Turn on Connect to cluster to use it.',
@@ -15481,13 +15501,13 @@ extension on Translations {
 			'settings.station.add' => 'Add',
 			'settings.station.addTitle' => 'Add equipment',
 			'settings.station.searchHint' => 'Search equipment',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.noMatches' => 'No equipment matches',
 			'settings.station.detectedEquipment' => 'Detected Equipment',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => 'Can\'t listen for radios: ${error}',
 			'settings.station.edit' => 'Edit equipment',
 			'settings.station.name' => 'Name',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.nameDescription' => 'What you call it — "Left Radio". Optional.',
 			'settings.station.transport' => 'Connection',
 			'settings.station.transportOther' => 'Other…',
@@ -15995,13 +16015,13 @@ extension on Translations {
 			'settings.station.antennaTypes.vertical' => 'Vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
 			'settings.station.antennaTypes.loop' => 'Loop',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypes.longWire' => 'Long Wire / EFHW',
 			'settings.station.antennaTypes.other' => 'Other',
 			'settings.station.keyType' => 'Key type',
 			'settings.station.keyTypeRequired' => 'Choose a key type',
 			'settings.station.keyTypes.straight' => 'Straight Key',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (mechanical semi-automatic)',
 			'settings.station.keyTypes.fullyAutomatic' => 'Fully-automatic keyer',
@@ -16509,13 +16529,13 @@ extension on Translations {
 			'commands.keyerNeedsOperation' => 'Open an operation to use the CW keyer',
 			'commands.esmExperimentOff' => 'Enter Sends Messages is off — turn it on with EXP ESM',
 			'commands.cwSending' => ({required Object text}) => 'Sending CW: ${text}',
+			_ => null,
+		} ?? switch (path) {
 			'commands.cwMessageError' => ({required Object n, required Object error}) => 'CW message F${n}: ${error}',
 			'commands.cwMessageNotRendered' => ({required Object n}) => 'CW message F${n} was not sent: the extensions are not ready',
 			'commands.voiceMessageError' => ({required Object n, required Object error}) => 'Phone message M${n}: ${error}',
 			'commands.voiceMessageNotRendered' => 'the extensions are not ready',
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nothing sent: Radio ${radio} can\'t key that',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Not an operating style: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P tracking is off — turn it on in Settings › Logging',
 			'commands.opStyleNeedsOperation' => 'Open an operation to set Run or S&P',
@@ -17023,13 +17043,13 @@ extension on Translations {
 			'exportSettings.adifNotesTemplate' => 'ADIF QSO Notes',
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO Comments',
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL Message',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.shared' => 'Settings apply to every extension using this export type.',
 			'templateEditor.previewLabel' => 'Preview:',
 			'templateEditor.reset' => 'Reset',
 			'templateEditor.docs' => 'Templating Docs',
 			'templateEditor.preview' => 'Sample preview',
-			_ => null,
-		} ?? switch (path) {
 			'templateEditor.reference' => 'Template reference',
 			'templateEditor.attributes' => 'Available Attributes',
 			'templateEditor.filters' => 'Filters',

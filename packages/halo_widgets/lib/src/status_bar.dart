@@ -40,7 +40,19 @@ class StatusBarItemData {
   final double? progressValue;
   final bool isIndeterminateProgress;
 
-  const StatusBarItemData({required this.key, this.icon, this.title, this.text, this.progressValue, this.isIndeterminateProgress = false});
+  /// Drawn in `statusBar.warning`, set heavier: the bar is where it is seen
+  /// from whatever part of the screen the operator is working.
+  final bool warning;
+
+  const StatusBarItemData({
+    required this.key,
+    this.icon,
+    this.title,
+    this.text,
+    this.progressValue,
+    this.isIndeterminateProgress = false,
+    this.warning = false,
+  });
 
   bool get isProgress => isIndeterminateProgress || progressValue != null;
 }
@@ -515,8 +527,9 @@ class _StatusBarFooterState extends State<StatusBarFooter> {
 
   Widget _buildCollapsed(BuildContext context, Color foregroundColor) {
     final theme = Theme.of(context);
-    final messageStyle = theme.textTheme.bodySmall?.copyWith(color: foregroundColor);
     final last = widget.items.isNotEmpty ? widget.items.last : null;
+    final lastColor = last == null ? foregroundColor : _itemColor(context, last, foregroundColor);
+    final messageStyle = theme.textTheme.bodySmall?.copyWith(color: lastColor, fontWeight: last?.warning ?? false ? FontWeight.w600 : null);
     final showGroups = widget.items.length > 1;
 
     return SizedBox(
@@ -576,10 +589,7 @@ class _StatusBarFooterState extends State<StatusBarFooter> {
                                             padding: const EdgeInsets.only(right: Space.xs),
                                             child: _IconCountPill(icon: group.key, count: group.value, color: foregroundColor),
                                           ),
-                                      if (last.icon != null) ...[
-                                        Icon(resolveIconName(last.icon), size: 16, color: foregroundColor),
-                                        const SizedBox(width: Space.sm),
-                                      ],
+                                      if (last.icon != null) ...[Icon(resolveIconName(last.icon), size: 16, color: lastColor), const SizedBox(width: Space.sm)],
                                       if (last.isProgress) ...[
                                         Expanded(
                                           flex: _progressTitleFlex,
@@ -690,7 +700,7 @@ class _StatusBarFooterState extends State<StatusBarFooter> {
         separatorBuilder: (context, index) => Divider(height: 1, color: foregroundColor.withValues(alpha: 0.3)),
         itemBuilder: (context, index) => _StatusBarItemRow(
           item: list[index],
-          color: foregroundColor,
+          color: _itemColor(context, list[index], foregroundColor),
           onDismiss: () => widget.onDismiss(list[index].key),
           onToggle: () => _setExpanded(false),
           onShowFull: widget.onShowFull == null
@@ -1107,6 +1117,9 @@ class _DismissButton extends StatelessWidget {
   }
 }
 
+Color _itemColor(BuildContext context, StatusBarItemData item, Color foregroundColor) =>
+    item.warning ? HaloTokens.of(context)['statusBar.warning'] : foregroundColor;
+
 class _StatusBarProgressIndicator extends StatelessWidget {
   final StatusBarItemData item;
   final Color color;
@@ -1156,8 +1169,9 @@ class _StatusBarItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final titleStyle = theme.textTheme.bodySmall?.copyWith(color: color);
-    final textStyle = theme.textTheme.bodySmall?.copyWith(color: color.withValues(alpha: 0.85));
+    final weight = item.warning ? FontWeight.w600 : null;
+    final titleStyle = theme.textTheme.bodySmall?.copyWith(color: color, fontWeight: weight);
+    final textStyle = theme.textTheme.bodySmall?.copyWith(color: color.withValues(alpha: 0.85), fontWeight: weight);
     return _ExpandedRow(
       color: color,
       onTap: onToggle,
