@@ -1185,16 +1185,20 @@ $mapGlCameraScript
       map.getCanvas().style.cursor = hits.length ? 'pointer' : '';
     });
 
-    // The GL library only watches window resizes on its own; when the
-    // container is an embedded platform view (Flutter web) it starts out
-    // unsized and resizes with the layout, so track it directly.
+    // The GL library's own container observer is throttled to 50 ms, so a
+    // pane resized every frame (the nav rail sliding in or out) would show
+    // a canvas of the wrong size between its calls; this one keeps up with
+    // the layout. resize() sets the canvas size, which wipes its buffer, and
+    // draws nothing — the redraw has to follow in the same callback, before
+    // the browser paints, or every resized frame shows the page's starry
+    // background in place of the map.
     // A framed map never resizes: the container changing size only rescales
     // the picture of it.
     function fitFrame() {
       const scale = Math.min(container.clientWidth / frame.width, container.clientHeight / frame.height);
       if (scale > 0) host.style.transform = 'scale(' + scale + ')';
     }
-    const resizeObserver = new ResizeObserver(frame ? fitFrame : function () { map.resize(); });
+    const resizeObserver = new ResizeObserver(frame ? fitFrame : function () { map.resize(); map.redraw(); });
     resizeObserver.observe(container);
     if (frame) fitFrame();
 

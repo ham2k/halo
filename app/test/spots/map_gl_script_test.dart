@@ -556,6 +556,15 @@ void main() {
     });
   });
 
+  test('a resized container is drawn again before the browser paints it', () {
+    page = GlPage(framed: false);
+    page.takeCalls();
+    page.run('resizeObserver.fire()');
+    // Sizing the canvas wipes it: a redraw left to the next frame shows the
+    // backdrop for a frame at every step of a sliding nav rail.
+    expect(page.takeCalls(), ['resize', 'redraw']);
+  });
+
   test('injecting the script again replaces the copy already on the page', () {
     page = GlPage(framed: false);
     page.run('window.poloMapGl = { create: function () { return {}; } };');

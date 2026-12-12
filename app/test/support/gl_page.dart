@@ -40,7 +40,9 @@ function advance(ms) {
 }
 window.addEventListener = function () {};
 window.removeEventListener = function () {};
-function ResizeObserver() {}
+// The last one made is window.resizeObserver; its `fire()` is a layout
+// change to the container it watches.
+function ResizeObserver(fn) { this.fire = function () { fn([]); }; window.resizeObserver = this; }
 ResizeObserver.prototype.observe = function () {};
 ResizeObserver.prototype.disconnect = function () {};
 var document = {
@@ -134,6 +136,8 @@ function FakeMap(options) {
   this.isStyleLoaded = function () { return true; };
   this.setPixelRatio = function (r) { pixelRatio = r; calls.push('setPixelRatio ' + r); };
   this.triggerRepaint = function () {};
+  this.resize = function () { calls.push('resize'); };
+  this.redraw = function () { calls.push('redraw'); };
   this.getCanvas = function () { return { style: {}, toDataURL: function (type) { return 'data:' + type + ';ratio=' + pixelRatio + ';base64,AAAA'; } }; };
   this.getCenter = function () { return { lat: options.center[1], lng: options.center[0] }; };
   this.getZoom = function () { return options.zoom; };
