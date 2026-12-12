@@ -135,6 +135,9 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'important': ThemeRef('positiveBright'),
   'lessImportant': ThemeByMode(light: ThemeRef('positiveDarker'), dark: ThemeRef('positive')),
   'self': ThemeByMode(light: ThemeRef('tertiary'), dark: ThemeRef('tertiaryLight')),
+  // The ink a worked row fades to, for a panel that draws its own spots: the
+  // Spots panel fades the row's every color to 60%.
+  'worked': ThemeAlpha(ThemeRef('onSurface'), 0.6),
   // The post-it and its ink, the same in both modes: one that inverts to
   // yellow on olive at night reads as an error banner, not a note.
   'notice': ThemeLiteral(0xFFFCF4A7),

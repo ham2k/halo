@@ -43,6 +43,19 @@ void main() {
     expect(extensionColors(theme)['surface'], '#204060');
   });
 
+  // A band-map panel colors its spots by these names; one the theme lacked
+  // would come to it as nothing, and its render would fail on the first
+  // worked spot.
+  test('tells the attention tokens a panel colors its spots with, worked as the ink faded as a worked row is', () {
+    for (final mode in [ColorMode.light, ColorMode.dark]) {
+      final told = extensionColors(ham2kTheme(mode));
+      for (final token in ['important', 'lessImportant', 'self', 'worked']) {
+        expect(told[token], matches(RegExp(r'^#[0-9a-f]{6}([0-9a-f]{2})?$')), reason: '$token, $mode');
+      }
+      expect(told['worked'], '#99${told['onSurface']!.substring(1)}', reason: '$mode');
+    }
+  });
+
   test("answers host.theme.get with the theme's key, its mode and those colors", () {
     final theme = ham2kTheme(ColorMode.dark);
     expect(extensionTheme(theme), {'key': ham2kThemeKey, 'brightness': 'dark', 'colors': extensionColors(theme)});

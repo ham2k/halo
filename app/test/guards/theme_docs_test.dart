@@ -21,7 +21,6 @@ const _designedNotBuilt = {
   'shadow',
   'veryImportant',
   'unexpected',
-  'worked',
   'seriesC',
   'seriesD',
   'tab.background',
