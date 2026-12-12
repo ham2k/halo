@@ -167,6 +167,25 @@ static bool ForwardToRunningInstance() {
   return true;
 }
 
+// Whether this machine is ARM64, even though the app is an x64 build running
+// under emulation there.
+//
+// IsWow64Process2 rather than GetNativeSystemInfo: the emulator answers the
+// latter as x64, so only this call sees the real hardware. Looked up at run
+// time because Windows 10 before 1709 lacks it, and there the answer is no.
+static bool IsArm64Host() {
+  using IsWow64Process2Fn = BOOL(WINAPI*)(HANDLE, USHORT*, USHORT*);
+  const auto is_wow64_process2 = reinterpret_cast<IsWow64Process2Fn>(
+      ::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"), "IsWow64Process2"));
+  if (is_wow64_process2 == nullptr) {
+    return false;
+  }
+  USHORT process_machine = 0;
+  USHORT native_machine = 0;
+  return is_wow64_process2(::GetCurrentProcess(), &process_machine, &native_machine) &&
+         native_machine == IMAGE_FILE_MACHINE_ARM64;
+}
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
 #ifndef _DEBUG
@@ -201,6 +220,15 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
   flutter::DartProject project(L"data");
+
+  // Skia, not Impeller, on Windows on ARM. Impeller, Flutter's default here,
+  // garbles the window on a Surface Pro X (Adreno GPU, the x64 build
+  // emulated): the station panel's segment digits are stamped across every
+  // pane beside it. x64 hardware keeps Impeller. Flutter plans to remove the
+  // Skia opt-out; when it does, this needs another answer.
+  if (IsArm64Host()) {
+    project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+  }
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
