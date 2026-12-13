@@ -380,6 +380,10 @@ class EquipmentChannel {
   /// holders share a name: a Flex station's `client_id`.
   final String? holderId;
 
+  /// The program the holder runs, without the platform SmartSDR tags its
+  /// name with — "SmartSDR", "AetherSDR". Null when it named none.
+  final String? holderApp;
+
   /// Something holds this channel and the equipment has not said what.
   ///
   /// Its own flag because the difference decides the operator's answer: an
@@ -398,6 +402,7 @@ class EquipmentChannel {
     this.usedBy,
     this.holder,
     this.holderId,
+    this.holderApp,
     this.heldByUnknown = false,
   });
 
@@ -412,10 +417,11 @@ class EquipmentChannel {
       other.usedBy == usedBy &&
       other.holder == holder &&
       other.holderId == holderId &&
+      other.holderApp == holderApp &&
       other.heldByUnknown == heldByUnknown;
 
   @override
-  int get hashCode => Object.hash(key, label, inUse, freqKHz, mode, usedBy, holder, holderId, heldByUnknown);
+  int get hashCode => Object.hash(key, label, inUse, freqKHz, mode, usedBy, holder, holderId, holderApp, heldByUnknown);
 
   @override
   String toString() =>

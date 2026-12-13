@@ -473,8 +473,8 @@ class FlexRadioSession
   /// is on another of the app's slices of this radio: two slices of one
   /// radio, as SO2R's two radios, are not both transmitting when one is —
   /// nor is a slice the radio does not have, which keys nothing
-  /// ([cannotTransmit]). The flag on a slice no session reads is a split set
-  /// up on the radio, and the transmitter is this radio's — what reads this
+  /// ([cannotTransmit]). The flag on a slice no session reads keeps this
+  /// slice on the air: the transmitter is this radio's, and what reads this
   /// is the rule that no relay moves under RF.
   void _reportOnAir() {
     final interlock = _radio._transmitting;
@@ -492,7 +492,7 @@ class FlexRadioSession
   /// the radio has described it.
   (bool, double?)? _splitChanged() {
     if (_radio._slices[slice] == null) return null;
-    final to = _splitSlice = _radio._splitSliceOf(this);
+    final to = _radio._splitSliceOf(this);
     final split = (to != null, to == null ? null : _radio._slices[to]?.freqKHz);
     if (split == _reportedSplit) return null;
     return _reportedSplit = split;
@@ -507,9 +507,12 @@ class FlexRadioSession
   /// SmartSDR opened is the operator's, and stays.
   int? _openedSplitSlice;
 
-  /// The slice this slice was last found split to: where it stays split while the other set holds
-  /// the transmit flag ([FlexRadio._splitSliceOf]).
-  int? _splitSlice;
+  /// [_openedSplitSlice] while the radio has it open and no other set reads it: a slice another set
+  /// was given is that set's, and neither tuned nor closed for this one.
+  int? get _liveSplitSlice => switch (_openedSplitSlice) {
+    final opened? when _radio._slices.containsKey(opened) && !_radio._anotherSets(opened, this) => opened,
+    _ => null,
+  };
 
   /// Whether a split slice is being opened: a second ask meanwhile would open a second one.
   bool _openingSplit = false;
@@ -518,27 +521,27 @@ class FlexRadioSession
   /// being opened is given once it is, the asks made meanwhile included.
   double? _splitWantedKHz;
 
-  /// Split is a slice of this station's that no session reads holding the transmit flag: one the
-  /// radio already has is tuned. With none, one is opened on this slice's panadapter, in its mode,
-  /// and given the flag, as SmartSDR's SPLIT does. Turned off, the flag comes back to this slice,
-  /// and a split slice HaLo opened is closed. Under SO2R, a flag the other set holds stays there
-  /// either way: it is that set's transmission, and the next one of this set's takes it
-  /// ([_takeTx]).
+  /// Split is a slice this app opens on this slice's panadapter, in its mode, and gives the flag,
+  /// as SmartSDR's SPLIT does; one already open is tuned ([FlexRadio._splitSliceOf]). Turned off,
+  /// the flag comes back to this slice and that slice is closed. Under SO2R, a flag the other set
+  /// holds stays there either way: it is that set's transmission, and the next one of this set's
+  /// takes it ([_takeTx]).
   @override
   void setSplit(double? txFreqKHz) {
     if (slice < 0) return;
     _splitWantedKHz = txFreqKHz;
-    final to = _radio._splitSliceOf(this);
+    // The slice opened, whoever holds the flag: until the radio says the flag moved onto it, a
+    // retune that opened another would leave the first open for good.
+    final opened = _liveSplitSlice;
     if (txFreqKHz == null) {
-      if (to != null && _radio._slices[to]?.tx == true) _radio._sendCommand('slice set $slice tx=1');
-      _splitSlice = null;
-      if (_openedSplitSlice case final opened? when opened == to) _radio._sendCommand('slice remove $opened');
+      if (opened != null && _radio._slices[opened]?.tx == true) _radio._sendCommand('slice set $slice tx=1');
+      if (opened != null) _radio._sendCommand('slice remove $opened');
       _openedSplitSlice = null;
       return;
     }
     final mhz = (txFreqKHz / 1000).toStringAsFixed(6);
-    if (to != null) {
-      _radio._sendCommand('slice tune $to $mhz');
+    if (opened != null) {
+      _radio._sendCommand('slice tune $opened $mhz');
       return;
     }
     if (_openingSplit) return;
@@ -548,7 +551,7 @@ class FlexRadioSession
   /// The split slice's mode: one for both sides, as SmartSDR keeps them.
   @override
   void setSplitMode(String mode) {
-    final to = _radio._splitSliceOf(this);
+    final to = _liveSplitSlice;
     final flexMode = flexModesByAppMode[mode.toUpperCase()] ?? mode.toUpperCase();
     if (to != null) _radio._sendCommand('slice set $to mode=$flexMode');
   }
@@ -577,7 +580,7 @@ class FlexRadioSession
           _radio._sendCommand('slice remove $index');
           return;
         }
-        _openedSplitSlice = _splitSlice = index;
+        _openedSplitSlice = index;
         final wantedMhz = (wanted / 1000).toStringAsFixed(6);
         if (wantedMhz != mhz) _radio._sendCommand('slice tune $index $wantedMhz');
         // The other set's flag stays. The radio may describe the slice before or after this
@@ -595,8 +598,8 @@ class FlexRadioSession
   /// one: to the slice it is split to, or else to this slice. `xmit`, `cwx
   /// send` and a DVK playback all go out on whichever slice holds it, so
   /// without this Radio B's message goes out on Radio A's frequency, or on
-  /// the slice Radio A is split to. A flag on a slice no set has is the
-  /// operator's split, and stays where it is.
+  /// the slice Radio A is split to. A flag on a slice no set has was put
+  /// there on the radio, and stays where it is.
   void _takeTx() {
     if (slice < 0 || !_radio._txOnAnotherSlice(this)) return;
     _radio._sendCommand('slice set ${_radio._splitSliceOf(this) ?? slice} tx=1');
@@ -889,6 +892,13 @@ class FlexRadioSession
     final letter = ownLetter;
     return letter != null && await _radio.closeSlice(letter);
   }
+
+  /// Closes slice [index] of HaLo's own station over this slice's connection, where that is the
+  /// station's ([FlexRadio.closeSliceAt]).
+  Future<bool> closeStationSlice(int index) async => _radio.gui && await _radio.closeSliceAt(index);
+
+  /// Whether [index] is a slice one of the app's sets on this radio opened for its split.
+  bool isSplitSlice(int index) => _radio._isSplitSlice(index);
 
   @override
   bool get switchesToComputerAudio => true;

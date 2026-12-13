@@ -302,6 +302,22 @@ void main() {
       expect(cat.radio1, LocalRadio(first.uuid));
     });
 
+    // Without it, a radio the operator once disconnected stays off when picked: the idle retry
+    // leaves a deliberate Disconnect alone, and the panel follows a radio that never answers.
+    test('picking a radio connects it, one the operator disconnected included', () async {
+      await settings.setExperimentEnabled('so2r', true);
+      final first = await cat.addNode(typeKey: 'fake-type', config: {'host': 'a'});
+      final second = await cat.addNode(typeKey: 'fake-type', config: {'host': 'b'});
+      await cat.connect(first.uuid);
+      await cat.disconnect(first.uuid);
+      await cat.setRadio1(LocalRadio(second.uuid));
+      await pumpEventQueue();
+      expect(cat.stateFor(second.uuid).status, EquipmentStatus.connected);
+      await cat.setRadio2(first.uuid);
+      await pumpEventQueue();
+      expect(cat.stateFor(first.uuid).status, EquipmentStatus.connected, reason: 'as Radio B too');
+    });
+
     test('the designation survives a restart', () async {
       await cat.addNode(typeKey: 'fake-type', config: {'host': 'a'});
       final second = await cat.addNode(typeKey: 'fake-type', config: {'host': 'b'});
@@ -325,8 +341,7 @@ void main() {
       final b = await cat.addNode(typeKey: 'fake-type', config: {'host': 'b'});
       await cat.setRadio1(LocalRadio(a.uuid));
       await cat.setRadio2(b.uuid);
-      await cat.connect(a.uuid);
-      await cat.connect(b.uuid);
+      await pumpEventQueue();
       return (driver.sessions[0], driver.sessions[1]);
     }
 
@@ -449,9 +464,9 @@ void main() {
       final a = await cat.addNode(typeKey: 'fake-type', config: {'host': 'a'});
       final b = await cat.addNode(typeKey: 'fake-type', config: {'host': 'b'});
       await cat.setRadio1(LocalRadio(a.uuid));
-      await cat.connect(a.uuid);
+      await pumpEventQueue();
       await cat.connect(b.uuid);
-      return (b.uuid, driver.sessions[1]);
+      return (b.uuid, driver.sessions.last);
     }
 
     // The trap: a panel tuning a radio straight at its driver, so the app shows nothing of the tune

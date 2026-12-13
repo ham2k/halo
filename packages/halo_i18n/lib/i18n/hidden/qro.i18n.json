@@ -2599,7 +2599,10 @@
       "civAddressDescription": "HEX, AS SHOWN IN THE RADIO'S CI-V MENU. THE IC-705 SHIPS AS A4.",
       "civAddressInvalid": "A CI-V ADDRESS IS TWO HEX DIGITS, 01 TO FF",
       "flexSliceLabel(letter)": "SLICE ${letter}",
-      "flexSliceOnStation(letter, station)": "SLICE ${letter} ON ${station}",
+      "flexSliceOnThisApp(letter)": "SLICE ${letter} ON THIS APP",
+      "flexSliceOnApp(letter, app)": "SLICE ${letter} ON ${app}",
+      "flexSliceOnAppAt(letter, app, station)": "SLICE ${letter} ON ${app} AT ${station}",
+      "flexSliceAt(letter, station)": "SLICE ${letter} AT ${station}",
       "flexNewSlice": "NEW SLICE",
       "flexNewSliceRefused": "THE RADIO DID NOT OPEN A NEW SLICE",
       "flexCloseSliceRefused": "THE RADIO DID NOT CLOSE THE SLICE",
@@ -4034,6 +4037,8 @@
     "keychainMoveRetry": "RETRY",
     "keychainMoveContinue": "CONTINUE WITHOUT THEM",
     "syncAccountReplacedTitle": "THIS MAC IS SYNCING WITH A NEW ACCOUNT",
+    "so2rSplit": "RADIO ${radio} IS WORKING SPLIT UNDER SO2R.",
+    "so2rSplitEnd": "END SPLIT",
     "syncAccountReplaced": "THE APP COULD NOT BRING THIS MAC'S SYNC IDENTITY ALONG WHEN IT MOVED ITS PASSWORDS IN THE KEYCHAIN, SO THE SYNC SERVER PUT IT ON A NEW ACCOUNT (#${account}) AND YOUR LOG IS SYNCING THERE NOW. TO SYNC WITH YOUR PREVIOUS ACCOUNT (#${previous}) INSTEAD, LINK THIS MAC TO IT AGAIN IN SYNC SETTINGS."
   },
   "syncAccount": {

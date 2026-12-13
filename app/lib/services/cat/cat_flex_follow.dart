@@ -378,15 +378,21 @@ extension CatServiceFlexFollow on CatService {
       if (follower.slice == id) _flexFollowParts(key).radio,
   ].firstOrNull;
 
-  FlexScopeFollower _flexFollowerFor(String scope, String radio) => _flexFollowers.putIfAbsent(
-    _flexFollowKey(scope, radio),
-    () => FlexScopeFollower(
+  /// A follower letting go of a slice leaves it in no role ([_flexTidySoon]); its other changes
+  /// tell nothing to the tidy, and each postpones it.
+  FlexScopeFollower _flexFollowerFor(String scope, String radio) => _flexFollowers.putIfAbsent(_flexFollowKey(scope, radio), () {
+    String? held;
+    late final FlexScopeFollower follower;
+    return follower = FlexScopeFollower(
       _FlexStation(this, _flexFollowDevice(scope)!, scope, radio),
       onChanged: () {
-        if (!_disposed) _changed();
+        if (_disposed) return;
+        _changed();
+        if (held != null && follower.slice != held) _flexTidySoon();
+        held = follower.slice;
       },
-    ),
-  );
+    );
+  });
 
   /// Whether HaLo's slice [id] is connected and the radio has said which slice it is.
   bool _flexSliceReady(String id) => stateFor(id).status == EquipmentStatus.connected && (_flexStationSession(id)?.slice ?? -1) >= 0;

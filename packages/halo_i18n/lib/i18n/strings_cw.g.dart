@@ -1417,6 +1417,8 @@ class _Translations$notices$cw extends Translations$notices$en {
 	@override String get keychainMoveRetry => '·—· · — ·—· —·——';
 	@override String get keychainMoveContinue => '—·—· ——— —· — ·· —· ··— · / ·—— ·· — ···· ——— ··— — / — ···· · ——';
 	@override String get syncAccountReplacedTitle => '— ···· ·· ··· / —— ·— —·—· / ·· ··· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / ·— / —· · ·—— / ·— —·—· —·—· ——— ··— —· —';
+	@override String so2rSplit({required Object radio}) => '·—· ·— —·· ·· ——— / ${radio} / ·· ··· / ·—— ——— ·—· —·— ·· —· ——· / ··· ·——· ·—·· ·· — / ··— —· —·· · ·—· / ··· ——— ··——— ·—· ·—·—·—';
+	@override String get so2rSplitEnd => '· —· —·· / ··· ·——· ·—·· ·· —';
 	@override String syncAccountReplaced({required Object account, required Object previous}) => '— ···· · / ·— ·——· ·——· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· ·—· ·· —· ——· / — ···· ·· ··· / —— ·— —·—· ·————· ··· / ··· —·—— —· —·—· / ·· —·· · —· — ·· — —·—— / ·— ·—·· ——— —· ——· / ·—— ···· · —· / ·· — / —— ——— ···— · —·· / ·· — ··· / ·——· ·— ··· ··· ·—— ——— ·—· —·· ··· / ·· —· / — ···· · / —·— · —·—— —·—· ···· ·— ·· —· ——··—— / ··· ——— / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / ·——· ··— — / ·· — / ——— —· / ·— / —· · ·—— / ·— —·—· —·—· ——— ··— —· — / —·——· # ${account} —·——·— / ·— —· —·· / —·—— ——— ··— ·—· / ·—·· ——— ——· / ·· ··· / ··· —·—— —· —·—· ·· —· ——· / — ···· · ·—· · / —· ——— ·—— ·—·—·— / — ——— / ··· —·—— —· —·—· / ·—— ·· — ···· / —·—— ——— ··— ·—· / ·——· ·—· · ···— ·· ——— ··— ··· / ·— —·—· —·—· ——— ··— —· — / —·——· # ${previous} —·——·— / ·· —· ··· — · ·— —·· ——··—— / ·—·· ·· —· —·— / — ···· ·· ··· / —— ·— —·—· / — ——— / ·· — / ·— ——· ·— ·· —· / ·· —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ··· ·—·—·—';
 }
 
@@ -3403,7 +3405,10 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get civAddressDescription => '···· · —··— ——··—— / ·— ··· / ··· ···· ——— ·—— —· / ·· —· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·· —····— ···— / —— · —· ··— ·—·—·— / — ···· · / ·· —·—· —····— ——··· ————— ····· / ··· ···· ·· ·——· ··· / ·— ··· / ·— ····— ·—·—·—';
 	@override String get civAddressInvalid => '·— / —·—· ·· —····— ···— / ·— —·· —·· ·—· · ··· ··· / ·· ··· / — ·—— ——— / ···· · —··— / —·· ·· ——· ·· — ··· ——··—— / ————— ·———— / — ——— / ··—· ··—·';
 	@override String flexSliceLabel({required Object letter}) => '··· ·—·· ·· —·—· · / ${letter}';
-	@override String flexSliceOnStation({required Object letter, required Object station}) => '··· ·—·· ·· —·—· · / ${letter} / ——— —· / ${station}';
+	@override String flexSliceOnThisApp({required Object letter}) => '··· ·—·· ·· —·—· · / ${letter} / ——— —· / — ···· ·· ··· / ·— ·——· ·——·';
+	@override String flexSliceOnApp({required Object letter, required Object app}) => '··· ·—·· ·· —·—· · / ${letter} / ——— —· / ${app}';
+	@override String flexSliceOnAppAt({required Object letter, required Object app, required Object station}) => '··· ·—·· ·· —·—· · / ${letter} / ——— —· / ${app} / ·— — / ${station}';
+	@override String flexSliceAt({required Object letter, required Object station}) => '··· ·—·· ·· —·—· · / ${letter} / ·— — / ${station}';
 	@override String get flexNewSlice => '—· · ·—— / ··· ·—·· ·· —·—· ·';
 	@override String get flexNewSliceRefused => '— ···· · / ·—· ·— —·· ·· ——— / —·· ·· —·· / —· ——— — / ——— ·——· · —· / ·— / —· · ·—— / ··· ·—·· ·· —·—· ·';
 	@override String get flexCloseSliceRefused => '— ···· · / ·—· ·— —·· ·· ——— / —·· ·· —·· / —· ——— — / —·—· ·—·· ——— ··· · / — ···· · / ··· ·—·· ·· —·—· ·';
@@ -8619,7 +8624,10 @@ extension on TranslationsCw {
 			'settings.station.civAddressDescription' => '···· · —··— ——··—— / ·— ··· / ··· ···· ——— ·—— —· / ·· —· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·· —····— ···— / —— · —· ··— ·—·—·— / — ···· · / ·· —·—· —····— ——··· ————— ····· / ··· ···· ·· ·——· ··· / ·— ··· / ·— ····— ·—·—·—',
 			'settings.station.civAddressInvalid' => '·— / —·—· ·· —····— ···— / ·— —·· —·· ·—· · ··· ··· / ·· ··· / — ·—— ——— / ···· · —··— / —·· ·· ——· ·· — ··· ——··—— / ————— ·———— / — ——— / ··—· ··—·',
 			'settings.station.flexSliceLabel' => ({required Object letter}) => '··· ·—·· ·· —·—· · / ${letter}',
-			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => '··· ·—·· ·· —·—· · / ${letter} / ——— —· / ${station}',
+			'settings.station.flexSliceOnThisApp' => ({required Object letter}) => '··· ·—·· ·· —·—· · / ${letter} / ——— —· / — ···· ·· ··· / ·— ·——· ·——·',
+			'settings.station.flexSliceOnApp' => ({required Object letter, required Object app}) => '··· ·—·· ·· —·—· · / ${letter} / ——— —· / ${app}',
+			'settings.station.flexSliceOnAppAt' => ({required Object letter, required Object app, required Object station}) => '··· ·—·· ·· —·—· · / ${letter} / ——— —· / ${app} / ·— — / ${station}',
+			'settings.station.flexSliceAt' => ({required Object letter, required Object station}) => '··· ·—·· ·· —·—· · / ${letter} / ·— — / ${station}',
 			'settings.station.flexNewSlice' => '—· · ·—— / ··· ·—·· ·· —·—· ·',
 			'settings.station.flexNewSliceRefused' => '— ···· · / ·—· ·— —·· ·· ——— / —·· ·· —·· / —· ——— — / ——— ·——· · —· / ·— / —· · ·—— / ··· ·—·· ·· —·—· ·',
 			'settings.station.flexCloseSliceRefused' => '— ···· · / ·—· ·— —·· ·· ——— / —·· ·· —·· / —· ——— — / —·—· ·—·· ——— ··· · / — ···· · / ··· ·—·· ·· —·—· ·',
@@ -9044,11 +9052,11 @@ extension on TranslationsCw {
 			'settings.station.antennaBands' => '—··· ·— —· —·· ···',
 			'settings.station.antennaType' => '·— —· — · —· —· ·— / — —·—— ·——· ·',
 			'settings.station.antennaTypeRequired' => '—·—· ···· ——— ——— ··· · / ·— —· / ·— —· — · —· —· ·— / — —·—— ·——· ·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => '—·· ·· ·——· ——— ·—·· ·',
 			'settings.station.antennaTypes.vertical' => '···— · ·—· — ·· —·—· ·— ·—··',
 			'settings.station.antennaTypes.yagiBeam' => '—·—— ·— ——· ·· / —··—· / —··· · ·— ——',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.loop' => '·—·· ——— ——— ·——·',
 			'settings.station.antennaTypes.longWire' => '·—·· ——— —· ——· / ·—— ·· ·—· · / —··—· / · ··—· ···· ·——',
 			'settings.station.antennaTypes.other' => '——— — ···· · ·—·',
@@ -9558,11 +9566,11 @@ extension on TranslationsCw {
 			'commands.settingExpectsNumber' => '·— / —· ··— —— —··· · ·—·',
 			'commands.settingVanished' => ({required Object label}) => '“ ${label} ” / ·· ··· / —· ——— / ·—·· ——— —· ——· · ·—· / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
 			'commands.noCwKeyer' => '—· ——— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / —·—· ·— —· / —·— · —·—— / —·—· ·——',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noKeyer' => '—· ——— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / —·—· ·— —· / —·— · —·—— / —·—· ·—— / ——— ·—· / ·——· ·—·· ·— —·—— / ···— ——— ·· —·—· · / —— · —— ——— ·—· ·· · ···',
 			'commands.keyerNeedsOperation' => '——— ·——· · —· / ·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / — ——— / ··— ··· · / — ···· · / —·—· ·—— / —·— · —·—— · ·—·',
 			'commands.esmExperimentOff' => '· —· — · ·—· / ··· · —· —·· ··· / —— · ··· ··· ·— ——· · ··· / ·· ··· / ——— ··—· ··—· / — / — ··— ·—· —· / ·· — / ——— —· / ·—— ·· — ···· / · —··— ·——· / · ··· ——',
-			_ => null,
-		} ?? switch (path) {
 			'commands.cwSending' => ({required Object text}) => '··· · —· —·· ·· —· ——· / —·—· ·—— ———··· / ${text}',
 			'commands.cwMessageError' => ({required Object n, required Object error}) => '—·—· ·—— / —— · ··· ··· ·— ——· · / ··—· ${n} ———··· / ${error}',
 			'commands.cwMessageNotRendered' => ({required Object n}) => '—·—· ·—— / —— · ··· ··· ·— ——· · / ··—· ${n} / ·—— ·— ··· / —· ——— — / ··· · —· — ———··· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·— ·—· · / —· ——— — / ·—· · ·— —·· —·——',
@@ -9909,6 +9917,8 @@ extension on TranslationsCw {
 			'notices.keychainMoveRetry' => '·—· · — ·—· —·——',
 			'notices.keychainMoveContinue' => '—·—· ——— —· — ·· —· ··— · / ·—— ·· — ···· ——— ··— — / — ···· · ——',
 			'notices.syncAccountReplacedTitle' => '— ···· ·· ··· / —— ·— —·—· / ·· ··· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / ·— / —· · ·—— / ·— —·—· —·—· ——— ··— —· —',
+			'notices.so2rSplit' => ({required Object radio}) => '·—· ·— —·· ·· ——— / ${radio} / ·· ··· / ·—— ——— ·—· —·— ·· —· ——· / ··· ·——· ·—·· ·· — / ··— —· —·· · ·—· / ··· ——— ··——— ·—· ·—·—·—',
+			'notices.so2rSplitEnd' => '· —· —·· / ··· ·——· ·—·· ·· —',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => '— ···· · / ·— ·——· ·——· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· ·—· ·· —· ——· / — ···· ·· ··· / —— ·— —·—· ·————· ··· / ··· —·—— —· —·—· / ·· —·· · —· — ·· — —·—— / ·— ·—·· ——— —· ——· / ·—— ···· · —· / ·· — / —— ——— ···— · —·· / ·· — ··· / ·——· ·— ··· ··· ·—— ——— ·—· —·· ··· / ·· —· / — ···· · / —·— · —·—— —·—· ···· ·— ·· —· ——··—— / ··· ——— / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / ·——· ··— — / ·· — / ——— —· / ·— / —· · ·—— / ·— —·—· —·—· ——— ··— —· — / —·——· # ${account} —·——·— / ·— —· —·· / —·—— ——— ··— ·—· / ·—·· ——— ——· / ·· ··· / ··· —·—— —· —·—· ·· —· ——· / — ···· · ·—· · / —· ——— ·—— ·—·—·— / — ——— / ··· —·—— —· —·—· / ·—— ·· — ···· / —·—— ——— ··— ·—· / ·——· ·—· · ···— ·· ——— ··— ··· / ·— —·—· —·—· ——— ··— —· — / —·——· # ${previous} —·——·— / ·· —· ··· — · ·— —·· ——··—— / ·—·· ·· —· —·— / — ···· ·· ··· / —— ·— —·—· / — ——— / ·· — / ·— ——· ·— ·· —· / ·· —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ··· ·—·—·—',
 			'syncAccount.anonymous' => ({required Object id}) => '·— —· ——— —· —·—— —— ——— ··— ··· / ·— —·—· —·—· ——— ··— —· — / —·——· # ${id} —·——·—',
 			'syncAccount.pendingConfirmation' => ({required Object email}) => '${email} / —·——· ·——· · —· —·· ·· —· ——· / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· —·——·—',
@@ -10070,13 +10080,13 @@ extension on TranslationsCw {
 			'exportSettings.defaults' => '—·· · ··—· ·— ··— ·—·· — ···',
 			'exportSettings.includeLookupData' => '·· —· —·—· ·—·· ··— —·· · / ·—·· ——— ——— —·— ··— ·——· / —·· ·— — ·—',
 			'exportSettings.customTemplates' => '—·—· ··— ··· — ——— —— / — · —— ·——· ·—·· ·— — · ···',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.filenameTemplate' => '··—· ·· ·—·· · / —· ·— —— · / — · —— ·——· ·—·· ·— — ·',
 			'exportSettings.compactFilenameTemplate' => '—·—· ——— —— ·——· ·— —·—· — / ··—· ·· ·—·· · / —· ·— —— · / — · —— ·——· ·—·· ·— — ·',
 			'exportSettings.titleTemplate' => '— ·· — ·—·· · / — · —— ·——· ·—·· ·— — ·',
 			'exportSettings.adifNotesTemplate' => '·— —·· ·· ··—· / ——·— ··· ——— / —· ——— — · ···',
 			'exportSettings.adifCommentTemplate' => '·— —·· ·· ··—· / ——·— ··· ——— / —·—· ——— —— —— · —· — ···',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.adifQslMessageTemplate' => '·— —·· ·· ··—· / ——·— ··· ·—·· / —— · ··· ··· ·— ——· ·',
 			'exportSettings.shared' => '··· · — — ·· —· ——· ··· / ·— ·——· ·——· ·—·· —·—— / — ——— / · ···— · ·—· —·—— / · —··— — · —· ··· ·· ——— —· / ··— ··· ·· —· ——· / — ···· ·· ··· / · —··— ·——· ——— ·—· — / — —·—— ·——· · ·—·—·—',
 			'templateEditor.previewLabel' => '·——· ·—· · ···— ·· · ·—— ———···',

@@ -109,6 +109,7 @@ mixin _So2r on _KeyingSurface {
   set _radio2(String? uuid);
 
   Future<void> setRadio1(MainVfo? next);
+  void _radioPicked(String? uuid);
 
   /// [_radio2] while the SO2R experiment is on, and null otherwise: a stored
   /// pick neither drives `vfoB` nor auto-connects for an operator who has
@@ -122,7 +123,7 @@ mixin _So2r on _KeyingSurface {
   /// taken from it, leaving set A with no radio, as radio1 taking Radio B's
   /// leaves set B with none: one rig never fills both roles.
   Future<void> setRadio2(String? uuid) async {
-    if (_radio2 == uuid) return;
+    if (_radio2 == uuid) return _radioPicked(uuid);
     if (uuid != null && uuid == _localRadio1) await setRadio1(null);
     // [setRadio1]'s echo-guard reasoning: neither radio was told anything
     // through `vfoB` while it was not Radio B.
@@ -136,6 +137,7 @@ mixin _So2r on _KeyingSurface {
     notifyListeners();
     // A Radio B is what the switcher switches to: the pick takes effect now.
     unawaited(_connectSo2rSwitch());
+    _radioPicked(uuid);
   }
 
   /// Clears Radio B from inside another change of radio — radio1 taking its

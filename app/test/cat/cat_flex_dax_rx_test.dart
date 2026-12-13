@@ -263,6 +263,9 @@ void main() {
     expect(sink.commands.keys.where((c) => c.startsWith('slice set 1')), isEmpty, reason: 'simplex: no split side');
     feed('R${sink.commands['stream create type=dax_rx dax_channel=1']}|0|4000008\n');
 
+    session.setSplit(14200);
+    feed('R${sink.commands['slice create freq=14.200000 mode=USB']}|0|1\n');
+    feed('S5AC2F980|slice 0 tx=0\n');
     feed('S5AC2F980|slice 1 in_use=1 RF_frequency=14.200000 client_handle=0x1C61D553 index_letter=B mode=USB dax=0 tx=1\n');
     final assign = sink.commands['slice set 1 dax=2'];
     expect(assign, isNotNull, reason: '${sink.commands.keys}');
@@ -272,6 +275,7 @@ void main() {
     feed('R$create|0|4000009\n');
     expect(split.heard, hasLength(1), reason: 'the split side goes to its own link, mixed apart');
 
+    session.setSplit(null);
     feed('S5AC2F980|slice 1 tx=0\n');
     feed('S5AC2F980|slice 0 tx=1\n');
     expect(sink.commands.keys, containsAll(['stream remove 0x04000009', 'slice set 1 dax=0']));
@@ -293,10 +297,14 @@ void main() {
     feed('S5AC2F980|client 0x1C61D553 connected client_id=GUI-1 program=AetherSDR station=SHACK\n');
     feed('S5AC2F980|slice 0 in_use=1 RF_frequency=14.195000 client_handle=0x1C61D553 index_letter=A mode=USB dax=1 tx=0\n');
     feed('R${sink.commands['stream create type=dax_rx dax_channel=1']}|0|4000008\n');
+    session.setSplit(14200);
+    feed('R${sink.commands['slice create freq=14.200000 mode=USB']}|0|1\n');
+    feed('S5AC2F980|slice 0 tx=0\n');
     feed('S5AC2F980|slice 1 in_use=1 RF_frequency=14.200000 client_handle=0x1C61D553 index_letter=B mode=USB dax=0 tx=1\n');
     feed('R${sink.commands['slice set 1 dax=2']}|0|\n');
     feed('R${sink.commands['stream create type=dax_rx dax_channel=2']}|0|4000009\n');
 
+    session.setSplit(null);
     feed('S5AC2F980|slice 1 tx=0\n');
     feed('S5AC2F980|slice 0 tx=1\n');
     final release = sink.commands['slice set 1 dax=0'];

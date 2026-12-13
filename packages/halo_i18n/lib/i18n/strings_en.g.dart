@@ -3226,6 +3226,12 @@ class Translations$notices$en {
 	/// en: 'This Mac is syncing with a new account'
 	String get syncAccountReplacedTitle => 'This Mac is syncing with a new account';
 
+	/// en: 'Radio ${radio} is working split under SO2R.'
+	String so2rSplit({required Object radio}) => 'Radio ${radio} is working split under SO2R.';
+
+	/// en: 'End split'
+	String get so2rSplitEnd => 'End split';
+
 	/// en: 'The app could not bring this Mac's sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.'
 	String syncAccountReplaced({required Object account, required Object previous}) => 'The app could not bring this Mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.';
 }
@@ -7443,8 +7449,17 @@ class Translations$settings$station$en {
 	/// en: 'Slice ${letter}'
 	String flexSliceLabel({required Object letter}) => 'Slice ${letter}';
 
-	/// en: 'Slice ${letter} on ${station}'
-	String flexSliceOnStation({required Object letter, required Object station}) => 'Slice ${letter} on ${station}';
+	/// en: 'Slice ${letter} on this app'
+	String flexSliceOnThisApp({required Object letter}) => 'Slice ${letter} on this app';
+
+	/// en: 'Slice ${letter} on ${app}'
+	String flexSliceOnApp({required Object letter, required Object app}) => 'Slice ${letter} on ${app}';
+
+	/// en: 'Slice ${letter} on ${app} at ${station}'
+	String flexSliceOnAppAt({required Object letter, required Object app, required Object station}) => 'Slice ${letter} on ${app} at ${station}';
+
+	/// en: 'Slice ${letter} at ${station}'
+	String flexSliceAt({required Object letter, required Object station}) => 'Slice ${letter} at ${station}';
 
 	/// en: 'New Slice'
 	String get flexNewSlice => 'New Slice';
@@ -16269,7 +16284,10 @@ extension on Translations {
 			'settings.station.civAddressDescription' => 'Hex, as shown in the radio\'s CI-V menu. The IC-705 ships as A4.',
 			'settings.station.civAddressInvalid' => 'A CI-V address is two hex digits, 01 to FF',
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'Slice ${letter}',
-			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => 'Slice ${letter} on ${station}',
+			'settings.station.flexSliceOnThisApp' => ({required Object letter}) => 'Slice ${letter} on this app',
+			'settings.station.flexSliceOnApp' => ({required Object letter, required Object app}) => 'Slice ${letter} on ${app}',
+			'settings.station.flexSliceOnAppAt' => ({required Object letter, required Object app, required Object station}) => 'Slice ${letter} on ${app} at ${station}',
+			'settings.station.flexSliceAt' => ({required Object letter, required Object station}) => 'Slice ${letter} at ${station}',
 			'settings.station.flexNewSlice' => 'New Slice',
 			'settings.station.flexNewSliceRefused' => 'The radio did not open a new slice',
 			'settings.station.flexCloseSliceRefused' => 'The radio did not close the slice',
@@ -16694,11 +16712,11 @@ extension on Translations {
 			'settings.station.antennaBands' => 'Bands',
 			'settings.station.antennaType' => 'Antenna type',
 			'settings.station.antennaTypeRequired' => 'Choose an antenna type',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'Dipole',
 			'settings.station.antennaTypes.vertical' => 'Vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.loop' => 'Loop',
 			'settings.station.antennaTypes.longWire' => 'Long Wire / EFHW',
 			'settings.station.antennaTypes.other' => 'Other',
@@ -17208,11 +17226,11 @@ extension on Translations {
 			'commands.settingExpectsNumber' => 'a number',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” is no longer available',
 			'commands.noCwKeyer' => 'No connected radio can key CW',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noKeyer' => 'No connected radio can key CW or play voice memories',
 			'commands.keyerNeedsOperation' => 'Open an operation to use the CW keyer',
 			'commands.esmExperimentOff' => 'Enter Sends Messages is off — turn it on with EXP ESM',
-			_ => null,
-		} ?? switch (path) {
 			'commands.cwSending' => ({required Object text}) => 'Sending CW: ${text}',
 			'commands.cwMessageError' => ({required Object n, required Object error}) => 'CW message F${n}: ${error}',
 			'commands.cwMessageNotRendered' => ({required Object n}) => 'CW message F${n} was not sent: the extensions are not ready',
@@ -17559,6 +17577,8 @@ extension on Translations {
 			'notices.keychainMoveRetry' => 'Retry',
 			'notices.keychainMoveContinue' => 'Continue without them',
 			'notices.syncAccountReplacedTitle' => 'This Mac is syncing with a new account',
+			'notices.so2rSplit' => ({required Object radio}) => 'Radio ${radio} is working split under SO2R.',
+			'notices.so2rSplitEnd' => 'End split',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'The app could not bring this Mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.',
 			'syncAccount.anonymous' => ({required Object id}) => 'Anonymous Account (#${id})',
 			'syncAccount.pendingConfirmation' => ({required Object email}) => '${email} (pending confirmation)',
@@ -17720,13 +17740,13 @@ extension on Translations {
 			'exportSettings.defaults' => 'Defaults',
 			'exportSettings.includeLookupData' => 'Include lookup data',
 			'exportSettings.customTemplates' => 'Custom templates',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.filenameTemplate' => 'File name template',
 			'exportSettings.compactFilenameTemplate' => 'Compact file name template',
 			'exportSettings.titleTemplate' => 'Title template',
 			'exportSettings.adifNotesTemplate' => 'ADIF QSO Notes',
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO Comments',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL Message',
 			'exportSettings.shared' => 'Settings apply to every extension using this export type.',
 			'templateEditor.previewLabel' => 'Preview:',

@@ -9,6 +9,11 @@
 /// The radio's own letters for its slices, by index.
 const flexSliceLabels = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
+/// A Flex client's program as the operator knows it: SmartSDR tells the radio
+/// which platform it runs on ("SmartSDR-Win", "SmartSDR-Mac"), which the
+/// computer's name beside it already says.
+String flexAppName(String program) => program.replaceFirst(RegExp(r'-(Win|Mac|iOS|Android|Linux)$', caseSensitive: false), '');
+
 /// Null for anything that isn't a slice the driver offers. A value
 /// round-tripped through JSON (or a form) arrives as a String or a num
 /// depending on the path, so both are read.

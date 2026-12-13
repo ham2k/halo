@@ -46,15 +46,31 @@ extension _OwnSlices on FlexRadio {
   /// Closes HaLo's slice [letter] on the radio, and the panadapter it came
   /// with; the radio removes the slice with its panadapter. Whether the
   /// radio did: false, with nothing sent, for a slice it has not described.
-  Future<bool> closeSlice(String letter) {
-    final index = _ownedIndex(letter);
-    if (index == null) return Future.value(false);
-    final closed = Completer<bool>();
-    final command = switch (_slices[index]?.pan) {
-      final pan? => 'display pan remove $pan',
-      null => 'slice remove $index',
+  Future<bool> closeSlice(String letter) => switch (_ownedIndex(letter)) {
+    final index? => closeSliceAt(index),
+    null => Future.value(false),
+  };
+
+  /// Closes slice [index], with the split slices the app opened for it, and with its panadapter
+  /// when no other slice is on it: the radio removes every slice on a panadapter with it, and a
+  /// split slice opens on its set's own. False, with nothing sent, for a slice this connection has
+  /// not described: a number from an earlier connection may be another slice's now.
+  Future<bool> closeSliceAt(int index) {
+    final status = _slices[index];
+    if (status == null) return Future.value(false);
+    final pan = status.pan;
+    final splits = {
+      for (final session in _appSessions)
+        if (session.slice == index) ?session._openedSplitSlice,
     };
-    _sendCommand(command, onReply: (code, _) => closed.complete(code == 0));
+    final shared = pan == null || _slices.entries.any((e) => e.key != index && !splits.contains(e.key) && e.value.inUse != false && e.value.pan == pan);
+    if (shared) {
+      for (final split in splits) {
+        _sendCommand('slice remove $split');
+      }
+    }
+    final closed = Completer<bool>();
+    _sendCommand(shared ? 'slice remove $index' : 'display pan remove $pan', onReply: (code, _) => closed.complete(code == 0));
     return closed.future.timeout(_sliceOpenWait, onTimeout: () => false);
   }
 

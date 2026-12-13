@@ -362,8 +362,7 @@ extension _SetRows on StationPanel {
 
   /// After the last of a Flex's entries, a row for each slice open on the
   /// radio that has none yet: picking it adds it ([CatService.addFlexSlice])
-  /// and picks it. Where the radio's slices are held by more than one
-  /// station, each says whose it is ([CatDevices.flexSliceName]).
+  /// and picks it, each saying whose it is ([CatDevices.flexSliceName]).
   List<Widget> _flexSliceRows(BuildContext context, EquipmentNode node, void Function(String uuid) pick) {
     final device = _cat.deviceEntryFor(node.uuid);
     final listed = _cat.nodeFor(device);

@@ -146,5 +146,6 @@ mixin _Positions on _So2rAudio {
     });
     await _save();
     notifyListeners();
+    _radioPicked(null);
   }
 }

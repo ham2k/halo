@@ -67,6 +67,7 @@ import 'outline_grid_service.dart';
 import 'cat/equipment.dart' show EquipmentNode, EquipmentStatus, kCategoryTransceiver;
 import 'cat/cat_service.dart';
 import 'cat/operating_style.dart';
+import 'cat/so2r_split_watch.dart';
 import 'cat/style_watch.dart';
 import 'cat/gps_receiver_feed.dart';
 import 'cat/swr_watch.dart';
@@ -496,6 +497,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// boot: nothing else touches it.
   late final SwrWatch swrWatch = SwrWatch(cat: cat, fyi: fyi);
   late final StyleWatch styleWatch = StyleWatch(cat: cat, fyi: fyi, settings: settings);
+  late final So2rSplitWatch so2rSplitWatch = So2rSplitWatch(cat: cat, radio: radio, statusBar: statusBar);
 
   /// Another station's spot of ours, as the FYI area reports it. Started by
   /// the boot.

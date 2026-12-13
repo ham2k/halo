@@ -2599,7 +2599,10 @@
       "civAddressDescription": "Hex, as shown in the radio's CI-V menu. The IC-705 ships as A4.",
       "civAddressInvalid": "A CI-V address is two hex digits, 01 to FF",
       "flexSliceLabel(letter)": "Slice ${letter}",
-      "flexSliceOnStation(letter, station)": "Slice ${letter} on ${station}",
+      "flexSliceOnThisApp(letter)": "Slice ${letter} on this app",
+      "flexSliceOnApp(letter, app)": "Slice ${letter} on ${app}",
+      "flexSliceOnAppAt(letter, app, station)": "Slice ${letter} on ${app} at ${station}",
+      "flexSliceAt(letter, station)": "Slice ${letter} at ${station}",
       "flexNewSlice": "New Slice",
       "flexNewSliceRefused": "The radio did not open a new slice",
       "flexCloseSliceRefused": "The radio did not close the slice",
@@ -4034,6 +4037,8 @@
     "keychainMoveRetry": "Retry",
     "keychainMoveContinue": "Continue without them",
     "syncAccountReplacedTitle": "This Mac is syncing with a new account",
+    "so2rSplit": "Radio ${radio} is working split under SO2R.",
+    "so2rSplitEnd": "End split",
     "syncAccountReplaced": "The app could not bring this Mac's sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings."
   },
   "syncAccount": {

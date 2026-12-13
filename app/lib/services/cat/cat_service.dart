@@ -66,6 +66,7 @@ import 'drivers/flexradio_driver.dart'
         flexProgramName,
         flexStationNameConfigKey,
         flexSweepPansConfigKey;
+import 'drivers/flex_slice_config.dart' show flexAppName;
 import 'drivers/k4_receiver_codec.dart' show K4Receiver;
 import 'drivers/k4_shared_session_config.dart' show k4ReceiverConfigKey;
 import 'discovery.dart';
@@ -272,13 +273,8 @@ class CatService extends ChangeNotifier
   final Map<String, _NodeRuntime> _runtimes = {};
   late final _k4Connections = K4SharedConnectionPool(onSend: _logK4Sent, onReceive: _logK4Received);
 
-  /// A Flex's one connection, which each of its slices leases
-  /// ([_flexAddressOf] names the radio).
-  late final _flexConnections = SharedConnectionPool(
-    createOwner: (connection, send, config) => _flexStationOpened(config, send),
-    onSend: _logFlexSent,
-    onReceive: _logFlexReceived,
-  );
+  /// How long after the last change of a role or of a Flex's slices its unused slices close.
+  final Duration flexTidyDelay;
 
   /// Set by [dispose]. The reconnect loop parks on an uncancellable delay,
   /// so it can outlive the service and must check before touching it again.
@@ -407,6 +403,7 @@ class CatService extends ChangeNotifier
     this.sdrRetryDelay = const Duration(seconds: 5),
     this.now = realNowUtc,
     this.idleRetryFirst = _idleRetryFirst,
+    this.flexTidyDelay = const Duration(seconds: 2),
     this.staleAfter = catStaleAfter,
     this.silentDropAfter = _silentDropAfter,
     VoiceAudio? voiceAudio,
@@ -590,7 +587,7 @@ class CatService extends ChangeNotifier
   /// same VFO, so each displaces whatever filled the role before.
   @override
   Future<void> setRadio1(MainVfo? next) async {
-    if (_radio1 == next) return;
+    if (_radio1 == next) return _radioPicked(next is LocalRadio ? next.uuid : null);
     final outgoing = _localRadio1;
     // The picks are per radio, so moving `vfoA` moves the key in use with it.
     _withKeyInUseTidied(() {
@@ -634,7 +631,11 @@ class CatService extends ChangeNotifier
     _adoptPeerKeying();
     await _save();
     notifyListeners();
+    _radioPicked(next is LocalRadio ? next.uuid : null);
   }
+
+  @override
+  void _radioPicked(String? uuid) => _radioPickedNow(uuid);
 
   /// Runs [mutate], then pays the outgoing key whatever a change owes it.
   ///
@@ -1465,7 +1466,7 @@ class CatService extends ChangeNotifier
       unawaited(runtime.spectrum?.close());
     }
     unawaited(_k4Connections.dispose());
-    unawaited(_flexConnections.dispose());
+    _flexConnectionsDispose();
     // After the teardowns, whose synchronous prefix clears cwProgress for
     // the designated radio — a notifier disposed first would be notified.
     // Before the notifiers they report into are disposed.

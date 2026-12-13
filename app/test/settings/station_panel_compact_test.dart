@@ -219,8 +219,14 @@ void main() {
     final cat = services.cat;
     final left = await cat.addNode(typeKey: 'placeholder-radio', name: 'Left Rig', config: placeholderRadioModel.variants.single.defaultConfig);
     final right = await cat.addNode(typeKey: 'placeholder-radio', name: 'Right Rig', config: placeholderRadioModel.variants.single.defaultConfig);
-    await cat.setRadio1(LocalRadio(left.uuid));
-    await cat.setRadio2(right.uuid);
+    // Held disconnected: picking a radio connects it, and a placeholder left connected keeps timers going past the test.
+    await tester.runAsync(() async {
+      await cat.setRadio1(LocalRadio(left.uuid));
+      await cat.setRadio2(right.uuid);
+      await pumpEventQueue();
+      await cat.disconnect(left.uuid);
+      await cat.disconnect(right.uuid);
+    });
     await cat.keyer('B').selectVoiceKeyingSource(VoiceKeyingSource.computer);
     await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
@@ -240,8 +246,14 @@ void main() {
     final cat = services.cat;
     final left = await cat.addNode(typeKey: 'placeholder-radio', name: 'Left Rig', config: placeholderRadioModel.variants.single.defaultConfig);
     final right = await cat.addNode(typeKey: 'placeholder-radio', name: 'Right Rig', config: placeholderRadioModel.variants.single.defaultConfig);
-    await cat.setRadio1(LocalRadio(left.uuid));
-    await cat.setRadio2(right.uuid);
+    // Held disconnected: picking a radio connects it, and a placeholder left connected keeps timers going past the test.
+    await tester.runAsync(() async {
+      await cat.setRadio1(LocalRadio(left.uuid));
+      await cat.setRadio2(right.uuid);
+      await pumpEventQueue();
+      await cat.disconnect(left.uuid);
+      await cat.disconnect(right.uuid);
+    });
     await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
     // Set B's picker: set A's always listed every rig.
@@ -251,6 +263,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(cat.radio2, left.uuid);
     expect(cat.radio1, isNull, reason: 'one rig never fills both roles');
+    // The pick connected it: disconnected, its timers end with the test.
+    await tester.runAsync(() => cat.disconnect(left.uuid));
+    await tester.pumpAndSettle();
   });
 
   testWidgets("a radio picker marks each set's radio with the set's letter in place of the radio glyph", (tester) async {
@@ -261,8 +276,14 @@ void main() {
     final left = await cat.addNode(typeKey: 'placeholder-radio', name: 'Left Rig', config: placeholderRadioModel.variants.single.defaultConfig);
     final right = await cat.addNode(typeKey: 'placeholder-radio', name: 'Right Rig', config: placeholderRadioModel.variants.single.defaultConfig);
     await cat.addNode(typeKey: 'placeholder-radio', name: 'Spare Rig', config: placeholderRadioModel.variants.single.defaultConfig);
-    await cat.setRadio1(LocalRadio(left.uuid));
-    await cat.setRadio2(right.uuid);
+    // Held disconnected: picking a radio connects it, and a placeholder left connected keeps timers going past the test.
+    await tester.runAsync(() async {
+      await cat.setRadio1(LocalRadio(left.uuid));
+      await cat.setRadio2(right.uuid);
+      await pumpEventQueue();
+      await cat.disconnect(left.uuid);
+      await cat.disconnect(right.uuid);
+    });
     await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Choose transceiver').first);
@@ -289,7 +310,13 @@ void main() {
     // section stays mounted, so the switcher must be absent, not folded.
     expect(find.text('SO2R Switcher', skipOffstage: false), findsNothing, reason: 'two radios to switch between, or none');
 
-    await cat.setRadio2(right.uuid);
+    // Held disconnected: picking a radio connects it, and a placeholder left connected keeps timers going past the test.
+    await tester.runAsync(() async {
+      await cat.setRadio2(right.uuid);
+      await pumpEventQueue();
+      await cat.disconnect(left.uuid);
+      await cat.disconnect(right.uuid);
+    });
     await tester.pumpAndSettle();
     await openMoreDetails(tester);
     expect(find.text('SO2R Switcher'), findsOneWidget);
@@ -409,8 +436,14 @@ void main() {
       await services.settings.setExperimentEnabled('so2r', true);
       final rigB = await addIc7300(tester);
       final rigA = await services.cat.addNode(typeKey: 'placeholder-radio', name: 'Left Rig', config: placeholderRadioModel.variants.single.defaultConfig);
-      await services.cat.setRadio1(LocalRadio(rigA.uuid));
-      await services.cat.setRadio2(rigB.uuid);
+      // Held disconnected: picking a radio connects it, and a placeholder left connected keeps timers going past the test.
+      await tester.runAsync(() async {
+        await services.cat.setRadio1(LocalRadio(rigA.uuid));
+        await services.cat.setRadio2(rigB.uuid);
+        await pumpEventQueue();
+        await services.cat.disconnect(rigA.uuid);
+        await services.cat.disconnect(rigB.uuid);
+      });
       await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
       await tester.pumpAndSettle();
       await openMoreDetails(tester);

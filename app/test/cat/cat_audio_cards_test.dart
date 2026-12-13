@@ -265,7 +265,7 @@ void main() {
     test('a key opens it into the card and keys with the computer\'s audio, and the unkey closes both', () async {
       final rig = await aRig();
       await cat.setTalkCard(rig.uuid, codec);
-      await cat.connect(rig.uuid);
+      await pumpEventQueue();
       cat.togglePtt(rig.uuid);
       expect(rigs.single.keys, ['computer on']);
       expect(audio.talksToCard, isTrue);
@@ -286,13 +286,13 @@ void main() {
       await cat.setRadio1(LocalRadio(rig.uuid));
       await cat.connect(spare.uuid);
       cat.togglePtt(spare.uuid);
-      expect(rigs.single.keys, ['on']);
+      expect(rigs.last.keys, ['on']);
       expect(audio.talksToCard, isFalse);
     });
 
     test('a key with no card picked is the radio\'s own', () async {
       final rig = await aRig();
-      await cat.connect(rig.uuid);
+      await pumpEventQueue();
       cat.togglePtt(rig.uuid);
       expect(rigs.single.keys, ['on']);
       expect(audio.talksToCard, isFalse);
@@ -303,7 +303,7 @@ void main() {
       // computer's silence, under the operator's key.
       final rig = await aRig();
       await cat.setTalkCard(rig.uuid, codec);
-      await cat.connect(rig.uuid);
+      await pumpEventQueue();
       listed = [];
       cat.togglePtt(rig.uuid);
       expect(rigs.single.keys, isEmpty);
@@ -314,7 +314,7 @@ void main() {
     test('a source the radio refuses lets go of the key', () async {
       final rig = await aRig();
       await cat.setTalkCard(rig.uuid, codec);
-      await cat.connect(rig.uuid);
+      await pumpEventQueue();
       cat.togglePtt(rig.uuid);
       rigs.single.refused!();
       expect(cat.pttHeldOn(rig.uuid), isFalse);
@@ -329,7 +329,7 @@ void main() {
       final spare = await cat.addNode(typeKey: 'rig-type');
       await cat.setRadio1(LocalRadio(rig.uuid));
       await cat.setTalkCard(rig.uuid, codec);
-      await cat.connect(rig.uuid);
+      await pumpEventQueue();
       cat.togglePtt(rig.uuid);
       await cat.setRadio1(LocalRadio(spare.uuid));
       await pumpEventQueue();
@@ -345,7 +345,7 @@ void main() {
       final plain = await cat.addNode(typeKey: 'rig-type');
       await cat.setRadio1(LocalRadio(rig.uuid));
       await cat.setTalkCard(rig.uuid, codec);
-      await cat.connect(rig.uuid);
+      await pumpEventQueue();
       await cat.connect(plain.uuid);
       rigs.first.refusesAtOnce = true;
       cat.togglePtt(rig.uuid);
@@ -360,7 +360,7 @@ void main() {
     test('a key that fails closes the microphone it opened', () async {
       final rig = await aRig();
       await cat.setTalkCard(rig.uuid, codec);
-      await cat.connect(rig.uuid);
+      await pumpEventQueue();
       rigs.single.keyThrows = true;
       cat.togglePtt(rig.uuid);
       expect(cat.pttHeldOn(rig.uuid), isFalse);
@@ -372,7 +372,7 @@ void main() {
       // into a card the radio is not listening to is an over of silence.
       final rig = await aRig();
       await cat.setTalkCard(rig.uuid, codec);
-      await cat.connect(rig.uuid);
+      await pumpEventQueue();
       rigs.single.switches = false;
       cat.togglePtt(rig.uuid);
       expect(rigs.single.keys, ['on']);

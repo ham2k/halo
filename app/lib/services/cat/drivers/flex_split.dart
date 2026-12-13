@@ -1,48 +1,77 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// Where a Flex slice is split to (docs/design/station-model.md § 5.2), and the split slices HaLo
+// Where a Flex slice is split to (docs/design/station-model.md § 5.2): the split slices HaLo
 // opened.
 
 part of 'flexradio_driver.dart';
 
 extension _FlexSplit on FlexRadio {
-  /// Where [session]'s slice is split to (docs/design/station-model.md § 5.2): the slice holding
-  /// the transmit flag when that is another of its station's slices and no other set's — a split
-  /// set up on the radio, as SmartSDR's SPLIT makes one, or one HaLo opened. A split slice HaLo
-  /// opened counts whichever station holds it, but only for the session that opened it; one the
-  /// radio has goes to the session on its panadapter, as SmartSDR opens it there, when another is
-  /// on that panadapter too — whichever session took it first, so a set attaching later, or a
-  /// slice described before the panadapter it shares, still finds its own split.
+  /// Where [session]'s slice is split to (docs/design/station-model.md § 5.2): the slice this app
+  /// opened for its split, while that slice is open, no other set reads it, and it holds the
+  /// transmit flag or the other SO2R set does. Null while simplex, and while the station's flag is on
+  /// any other slice: the radio transmits there, not on the split.
   ///
-  /// The flag on another set's slice is SO2R, and moves with each transmission: this session stays
-  /// split to where it was ([FlexRadioSession._splitSlice]) until the flag comes back, and so it
-  /// does while no slice says it holds the flag, between one slice letting it go and the next
-  /// taking it. Null while simplex.
+  /// Only a split this app made: the radio marks no slice as another's split, and SmartSDR's SPLIT
+  /// is only a slice opened on the same panadapter that takes the flag — on the wire, the same as
+  /// a second slice the operator opened and transmits on. Read from the flag, every second slice of
+  /// a station would be a split, and under SO2R the other set's slice is one.
+  ///
+  /// Under SO2R the other set's transmission takes the flag, and this set stays split all the same.
+  /// So does a moment with the flag on no slice of the station: the radio clears the old slice's
+  /// before it sets the new one's, and read as simplex there, the set's transmit frequency and
+  /// split audio would drop at every handoff. Another station's flag is that station's own.
   int? _splitSliceOf(FlexRadioSession session) {
-    final holder = _slices[session.slice];
-    if (holder == null || holder.tx == true) return null;
-    int? theirs;
-    for (final MapEntry(:key, :value) in _slices.entries) {
-      if (value.tx != true || key == session.slice) continue;
-      if (key == session._openedSplitSlice) return key;
-      bool readOrOpened(FlexRadioSession other) => !identical(other, session) && (other.slice == key || other._openedSplitSlice == key);
-      bool onItsPan(FlexRadioSession other) => !identical(other, session) && other.slice >= 0 && _slices[other.slice]?.pan == value.pan;
-      if (!_sessions.any(readOrOpened)) {
-        if (value.clientHandle != holder.clientHandle) continue;
-        if (value.pan == holder.pan || !_sessions.any(onItsPan)) return key;
-      }
-      theirs = key;
-      break;
-    }
-    final kept = session._splitSlice ?? session._openedSplitSlice;
-    return kept != null && kept != theirs && _slices.containsKey(kept) && !_anotherSets(kept, session) ? kept : null;
+    final opened = session._liveSplitSlice;
+    if (opened == null) return null;
+    final station = _slices[session.slice]?.clientHandle;
+    final flags = [
+      for (final MapEntry(:key, :value) in _slices.entries)
+        if (value.tx == true && (key == opened || value.clientHandle == station)) key,
+    ];
+    if (flags.isEmpty || flags.contains(opened)) return opened;
+    return flags.any((index) => _anotherSets(index, session)) ? opened : null;
   }
+
+  /// Whether [index] is a slice one of the app's sets opened for its split.
+  bool _isSplitSlice(int index) => _appSessions.any((session) => session._openedSplitSlice == index);
 
   /// Whether [index] is another set's than [session]'s: a slice another session reads, or one it is
   /// split to.
   bool _anotherSets(int index, FlexRadioSession session) =>
-      _sessions.any((other) => !identical(other, session) && (other.slice == index || other._openedSplitSlice == index || other._splitSlice == index));
+      _appSessions.any((other) => !identical(other, session) && (other.slice == index || other._openedSplitSlice == index));
+
+  /// Every set of the app's on this radio, on whichever of its connections: one station's slice
+  /// picked by number rides a connection apart from the station's own slice, and read from one
+  /// connection alone, two sets of one station would each keep the flag where it is and both be
+  /// on the air.
+  Iterable<FlexRadioSession> get _appSessions => _sameRadio.expand((radio) => radio._sessions);
+
+  /// Whether the transmit flag is on another of the app's sets on this radio: a slice another
+  /// session reads, or one it is split to.
+  ///
+  /// Each station has a transmit slice of its own: a flag on another station's slice is that
+  /// station's, and not one to move.
+  bool _txOnAnotherSlice(FlexRadioSession session) {
+    final holder = _slices[session.slice];
+    if (holder?.tx == true) return false;
+    return _slices.entries.any(
+      (e) =>
+          e.value.tx == true &&
+          (e.value.clientHandle == holder?.clientHandle || _appSessions.any((other) => other._openedSplitSlice == e.key)) &&
+          _anotherSets(e.key, session),
+    );
+  }
+
+  /// A set attaching or leaving changes which slices are another set's, for every set of the app's
+  /// on this radio: which is on the air, and which split slice is still a set's own.
+  void _reportOnAirEverywhere() {
+    for (final session in _appSessions.toList()) {
+      session._reportOnAir();
+      session._reportSplit();
+      session._updateSplitAudio();
+    }
+  }
 
   /// Closed from SmartSDR (`in_use=0` as FlexLib reads it, or `removed`), a split slice HaLo
   /// opened is no longer its: kept by index, another station's slice opened there later would be
@@ -50,7 +79,6 @@ extension _FlexSplit on FlexRadio {
   void _splitSliceClosed(int index) {
     for (final session in _sessions) {
       if (session._openedSplitSlice == index) session._openedSplitSlice = null;
-      if (session._splitSlice == index) session._splitSlice = null;
     }
   }
 }

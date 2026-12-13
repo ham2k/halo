@@ -200,6 +200,15 @@ it is. On a connection bound to another station, a slice is not keyed (it reads 
 DAX stream, and its station's slices alone count when a free DAX channel is chosen or the TX
 flag moved.
 
+A slice is named by its letter and whose it is, since two stations both letter theirs from A:
+"Slice A on this app" for HaLo's own, "Slice C on AetherSDR" for another program on this
+computer, "Slice A on SmartSDR at MOCHIMA" for one elsewhere (`CatDevices.flexSliceName`). The
+program is the client's `program` without the platform SmartSDR adds (`SmartSDR-Win`); the
+computer is its `station`, left off when the client named none (the program stands in for it).
+"This computer" is HaLo's own station name, compared without case, by its first host label, and to
+the 15 characters a NetBIOS name keeps; HaLo's station going by the program's name, on a computer
+with no name of its own, matches nobody.
+
 **HaLo's own station on a Flex.** "New Slice" in the radio pickers, offered while the radio has a
 slice free, registers HaLo as a GUI client of the radio (`client gui`, program `Ham2K`, station
 this computer's name or the one the Flex's editor gives it) on a connection of its own, beside the
@@ -211,8 +220,25 @@ next connection brings them back. Each station letters its own slices from A, an
 number for one can change between connections, so an entry of HaLo's own (`<device>/rx:own-A`)
 finds its slice by its letter among the slices HaLo's handle holds. A slice is HaLo's by the
 radio's client id for it, not by name: SmartSDR on the same computer goes by the same one. An X on
-an owned slice's pill closes it on the radio (`display pan remove`, which takes the slice with it);
-nothing else does, since unpicking a slice leaves it open, as a SmartSDR station's are.
+an owned slice's pill closes it on the radio, with the split slice HaLo opened for it
+(`display pan remove`, which takes every slice on the panadapter with it, or `slice remove` of
+each while a third slice is on that panadapter: a split slice opens on its set's).
+So does nothing using it. Read slice by slice on the radio, a slice of HaLo's station is in use
+while an entry in a role reads it — the Main VFO, Radio B, a position's slot, a scope following
+another radio — by its letter or by its number (the radio's own entry reads slice 0, which "New
+Slice" makes HaLo's on a radio with no other), or while it is a set's split. One that has been in
+no use for 30 seconds is closed, its entry's or not: a leftover's entry may ride the radio's
+connection all the same. The 30 seconds are a swap of two SO2R sets' radios through their pickers,
+which leaves one slice in no role until the second pick. Left open, an unused slice plays through
+the radio's speaker beside the slice in use, takes one of the radio's few receivers, and comes back
+at every connection. Its entry goes, its name, settings and position's picks kept on the device
+(`flexClosedSlices`) for the next slice of its letter, which comes back under the same id: a panel
+or an extension pinned to it finds it again; an entry reading it by number goes too. Only as a live
+connection to HaLo's station describes the slices, never by the numbers a past connection listed,
+and not while "New Slice" or a picked slice is being added, which has no role until its pick lands.
+A Radio panel or an extension setting naming a slice is no use of it, and neither is a peer device
+driving it: a station cannot tell which of the radios it offers a peer picked. Another station's
+slices are that station's, and stay.
 
 A Flex slice entry that nothing of the operator's is on — no set logs from it, no position has
 picked it, it has no picks or settings of its own — goes once its connection has settled that the
@@ -1321,12 +1347,18 @@ radio never went to.
 | Networked K4 | `FT`, and VFO B, where Sub listens: Main's split | `FB`, `FT1` |
 | Icom CI-V | `0x0F`; `0x25 0x01`, the other VFO (IC-7300 and later; older radios refuse it and show split without where) | `0x25 0x01`, `0x0F` |
 | Yaesu ASCII | `ST` (`ST2` the FTDX10's quick split), `FB` | `FB`, `ST1` |
-| Flex | the transmit flag on a slice of the station that no session reads, as SmartSDR's SPLIT makes one | that slice tuned; with none, one opened on the same panadapter in the same mode and given the flag, and closed when the split ends (a slice SmartSDR opened stays) |
+| Flex | only a split the app made: the slice it opened for it, while open, read by no other set, and holding the flag (or the other SO2R set holds it, or the flag is between slices); its station's flag on any other slice is where the radio transmits, and no split | that slice tuned; with none, one opened on the same panadapter in the same mode and given the flag, and closed when the split ends |
 | rigctld | `get_split_vfo`, `get_split_freq` | `S 1 VFOB` (`VFOA` while it listens on B), `I` |
 | flrig | `rig.get_split`, `rig.get_vfoB` | `rig.set_vfoB`, `rig.set_split` |
 | TCI | `split_enable`, channel 1's `vfo` | the same |
 | Thetis | `ZZSP`, `ZZFB` | the same |
 | TenTec | `@KV`: the transmitter on another VFO than the main receiver | `*KV`, the other VFO |
+
+A Flex marks no slice as another's split. SmartSDR's and AetherSDR's SPLIT opens a slice on the
+same panadapter, in the same mode, 5 kHz up, and moves the flag to it (captured on RadioRoom) — on
+the wire, the same as a second slice the operator opened and transmits on, and under SO2R the other
+set's slice holds the flag half the time. Read from the flag, a station with two slices would log
+one's contacts where the other transmits, so a split made outside the app is not read.
 
 Not yet: the FT-817 family says split only while keyed and has no transmit frequency to read
 without swapping VFOs on the operator; Guohetec's status carries no split flag; Commander, HRD and
@@ -1336,7 +1368,9 @@ Under SO2R on one Flex, the transmit flag moves between the two sets with each t
 the split slice is one of them: a flag on the other set's slice, or on the slice the other set is
 split to, leaves a set split to where it was, and its next transmission takes the flag back to its
 split slice, not its own. A split begun or ended while the other set holds the flag leaves it there.
-A split slice SmartSDR opened belongs to the set on its panadapter.
+The two sets need not share a connection: a slice of the app's own station picked by number rides
+one apart from the station's own slice, so which slices are another set's is read across every
+connection the app has to the radio.
 
 Behind the `rx2` experiment, a position's **second receiver** (`rx2`) is another of the station's receivers, heard beside it
 and never logged from, and what it follows: nothing (tuned on its own, as dual watch), the receive
@@ -1466,6 +1500,12 @@ those. A call typed in a set stops its own radio's message 1, never the other's,
 waiting there goes with it; a send waiting for its repeat ends when that repeat does, and a stop
 of a radio's CW or voice drops what of it was waiting. Radio B going — changed, removed, or SO2R
 turned off — lets go of whatever radio A was holding for it.
+
+With a Radio B picked, while either set works split — its radio reports one, or the
+operator set it — a status-bar notice names the set and offers **End split**, which clears that
+VFO's transmit frequency and so ends the split on the radio (`So2rSplitWatch`). It goes up when a
+split starts, not on every VFO change: one the operator dismissed stays down until that split ends. With
+no Radio B there is one radio, and split is supported as it is outside SO2R.
 
 ### The SO2R switcher
 
@@ -2357,7 +2397,7 @@ generic Yaesu entry names none.
 | Ham Radio Deluxe | `get button-select TX`, where `get buttons` lists a TX button; slowed after two unanswered | none: HRD's meters are per-radio sliders in unstated units |
 | DXLab Commander | `CmdSendTX`, slowed after two unanswered | none: Commander publishes no meter message |
 | N3FJP | none: the API has no PTT read | none |
-| FlexRadio | `interlock state=`, PUSHED — costs nothing; it speaks for the whole radio, so a slice whose transmit flag (`tx=1`) is on another of the app's radios' slices — or a slice the radio does not have — reads it as receiving, and one keying takes the flag from there first; a flag on a slice no session reads is a split, left where it is | power out and SWR: the transmitter's `FWDPWR` (dBm, turned to watts) and `SWR` meters, from the VITA-49 meter stream that carries the slice's LEVEL; tenths, at most four a second |
+| FlexRadio | `interlock state=`, PUSHED — costs nothing; it speaks for the whole radio, so a slice whose transmit flag (`tx=1`) is on another of the app's radios' slices — or a slice the radio does not have — reads it as receiving, and one keying takes the flag from there first; a flag on a slice no session reads is the operator's, left where it is | power out and SWR: the transmitter's `FWDPWR` (dBm, turned to watts) and `SWR` meters, from the VITA-49 meter stream that carries the slice's LEVEL; tenths, at most four a second |
 | Yaesu (FT-891) | `TX;`, polled | power out, SWR, ALC, volts, and COMP (`RM3`) on the first keyed poll of an over and one in four after it, closer together at a slow interval — for a radio whose entry names a table |
 | Yaesu (FT-817/857/897) | bit 7 of `F7`, polled | none: the PO meter is a 0-15 nibble and HI SWR is one bit, neither with a published scale |
 | Kenwood | the flag in `IF`, one place ahead of the mode; on a TX-500 in LAB599, `PT;` too, which still answers in DIG, where `IF` does not | for an entry whose calibration file scales them: the S-meter and power out from `SM0;`, SWR, COMP and ALC from a bare `RM;`; on the TX-500 line, volts from `VL;`; on a K3 or K3S, power out or ALC from `BG;` and SWR from `SW;` — see below |
@@ -3460,6 +3500,10 @@ counting bytes because a CI-V or RS-485 bus echoes our own polls: a byte
 counter would keep a dead serial radio green (the `stale` doc on
 `EquipmentState` and the sink method carry the contract). The watchdog's
 window is `catStaleAfter`, public so both drivers' tests derive from it.
+
+**A radio the operator picks is connected.** Picking one as the Main VFO or Radio B, or picking
+the one already there again, connects it as Connect would, lifting an earlier Disconnect of it: the
+pick says the operator wants it now, and the idle retry leaves a deliberate Disconnect alone.
 
 **A designated radio that stays silent is reconnected.** The stale mark only
 reports a silence; a link that stays open while the radio answers nothing never

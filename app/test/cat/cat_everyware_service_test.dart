@@ -538,8 +538,6 @@ void main() {
     final radioB = await cat.addNode(typeKey: 'test-radio', name: 'B');
     await cat.setRadio1(LocalRadio(radioA.uuid));
     await cat.setRadio2(radioB.uuid);
-    await cat.connect(radioA.uuid);
-    await cat.connect(radioB.uuid);
     await _until(() => radio.sinks.length == 2);
     final [a, b] = radio.sinks;
     a.report(const VfoReading(freqKHz: 3520, mode: 'CW'));

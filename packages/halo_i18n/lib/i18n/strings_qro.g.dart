@@ -1417,6 +1417,8 @@ class _Translations$notices$qro extends Translations$notices$en {
 	@override String get keychainMoveRetry => 'RETRY';
 	@override String get keychainMoveContinue => 'CONTINUE WITHOUT THEM';
 	@override String get syncAccountReplacedTitle => 'THIS MAC IS SYNCING WITH A NEW ACCOUNT';
+	@override String so2rSplit({required Object radio}) => 'RADIO ${radio} IS WORKING SPLIT UNDER SO2R.';
+	@override String get so2rSplitEnd => 'END SPLIT';
 	@override String syncAccountReplaced({required Object account, required Object previous}) => 'THE APP COULD NOT BRING THIS MAC\'S SYNC IDENTITY ALONG WHEN IT MOVED ITS PASSWORDS IN THE KEYCHAIN, SO THE SYNC SERVER PUT IT ON A NEW ACCOUNT (#${account}) AND YOUR LOG IS SYNCING THERE NOW. TO SYNC WITH YOUR PREVIOUS ACCOUNT (#${previous}) INSTEAD, LINK THIS MAC TO IT AGAIN IN SYNC SETTINGS.';
 }
 
@@ -3403,7 +3405,10 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get civAddressDescription => 'HEX, AS SHOWN IN THE RADIO\'S CI-V MENU. THE IC-705 SHIPS AS A4.';
 	@override String get civAddressInvalid => 'A CI-V ADDRESS IS TWO HEX DIGITS, 01 TO FF';
 	@override String flexSliceLabel({required Object letter}) => 'SLICE ${letter}';
-	@override String flexSliceOnStation({required Object letter, required Object station}) => 'SLICE ${letter} ON ${station}';
+	@override String flexSliceOnThisApp({required Object letter}) => 'SLICE ${letter} ON THIS APP';
+	@override String flexSliceOnApp({required Object letter, required Object app}) => 'SLICE ${letter} ON ${app}';
+	@override String flexSliceOnAppAt({required Object letter, required Object app, required Object station}) => 'SLICE ${letter} ON ${app} AT ${station}';
+	@override String flexSliceAt({required Object letter, required Object station}) => 'SLICE ${letter} AT ${station}';
 	@override String get flexNewSlice => 'NEW SLICE';
 	@override String get flexNewSliceRefused => 'THE RADIO DID NOT OPEN A NEW SLICE';
 	@override String get flexCloseSliceRefused => 'THE RADIO DID NOT CLOSE THE SLICE';
@@ -8619,7 +8624,10 @@ extension on TranslationsQro {
 			'settings.station.civAddressDescription' => 'HEX, AS SHOWN IN THE RADIO\'S CI-V MENU. THE IC-705 SHIPS AS A4.',
 			'settings.station.civAddressInvalid' => 'A CI-V ADDRESS IS TWO HEX DIGITS, 01 TO FF',
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'SLICE ${letter}',
-			'settings.station.flexSliceOnStation' => ({required Object letter, required Object station}) => 'SLICE ${letter} ON ${station}',
+			'settings.station.flexSliceOnThisApp' => ({required Object letter}) => 'SLICE ${letter} ON THIS APP',
+			'settings.station.flexSliceOnApp' => ({required Object letter, required Object app}) => 'SLICE ${letter} ON ${app}',
+			'settings.station.flexSliceOnAppAt' => ({required Object letter, required Object app, required Object station}) => 'SLICE ${letter} ON ${app} AT ${station}',
+			'settings.station.flexSliceAt' => ({required Object letter, required Object station}) => 'SLICE ${letter} AT ${station}',
 			'settings.station.flexNewSlice' => 'NEW SLICE',
 			'settings.station.flexNewSliceRefused' => 'THE RADIO DID NOT OPEN A NEW SLICE',
 			'settings.station.flexCloseSliceRefused' => 'THE RADIO DID NOT CLOSE THE SLICE',
@@ -9044,11 +9052,11 @@ extension on TranslationsQro {
 			'settings.station.antennaBands' => 'BANDS',
 			'settings.station.antennaType' => 'ANTENNA TYPE',
 			'settings.station.antennaTypeRequired' => 'CHOOSE AN ANTENNA TYPE',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'DIPOLE',
 			'settings.station.antennaTypes.vertical' => 'VERTICAL',
 			'settings.station.antennaTypes.yagiBeam' => 'YAGI / BEAM',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.loop' => 'LOOP',
 			'settings.station.antennaTypes.longWire' => 'LONG WIRE / EFHW',
 			'settings.station.antennaTypes.other' => 'OTHER',
@@ -9558,11 +9566,11 @@ extension on TranslationsQro {
 			'commands.settingExpectsNumber' => 'A NUMBER',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” IS NO LONGER AVAILABLE',
 			'commands.noCwKeyer' => 'NO CONNECTED RADIO CAN KEY CW',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noKeyer' => 'NO CONNECTED RADIO CAN KEY CW OR PLAY VOICE MEMORIES',
 			'commands.keyerNeedsOperation' => 'OPEN AN OPERATION TO USE THE CW KEYER',
 			'commands.esmExperimentOff' => 'ENTER SENDS MESSAGES IS OFF — TURN IT ON WITH EXP ESM',
-			_ => null,
-		} ?? switch (path) {
 			'commands.cwSending' => ({required Object text}) => 'SENDING CW: ${text}',
 			'commands.cwMessageError' => ({required Object n, required Object error}) => 'CW MESSAGE F${n}: ${error}',
 			'commands.cwMessageNotRendered' => ({required Object n}) => 'CW MESSAGE F${n} WAS NOT SENT: THE EXTENSIONS ARE NOT READY',
@@ -9909,6 +9917,8 @@ extension on TranslationsQro {
 			'notices.keychainMoveRetry' => 'RETRY',
 			'notices.keychainMoveContinue' => 'CONTINUE WITHOUT THEM',
 			'notices.syncAccountReplacedTitle' => 'THIS MAC IS SYNCING WITH A NEW ACCOUNT',
+			'notices.so2rSplit' => ({required Object radio}) => 'RADIO ${radio} IS WORKING SPLIT UNDER SO2R.',
+			'notices.so2rSplitEnd' => 'END SPLIT',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'THE APP COULD NOT BRING THIS MAC\'S SYNC IDENTITY ALONG WHEN IT MOVED ITS PASSWORDS IN THE KEYCHAIN, SO THE SYNC SERVER PUT IT ON A NEW ACCOUNT (#${account}) AND YOUR LOG IS SYNCING THERE NOW. TO SYNC WITH YOUR PREVIOUS ACCOUNT (#${previous}) INSTEAD, LINK THIS MAC TO IT AGAIN IN SYNC SETTINGS.',
 			'syncAccount.anonymous' => ({required Object id}) => 'ANONYMOUS ACCOUNT (#${id})',
 			'syncAccount.pendingConfirmation' => ({required Object email}) => '${email} (PENDING CONFIRMATION)',
@@ -10070,13 +10080,13 @@ extension on TranslationsQro {
 			'exportSettings.defaults' => 'DEFAULTS',
 			'exportSettings.includeLookupData' => 'INCLUDE LOOKUP DATA',
 			'exportSettings.customTemplates' => 'CUSTOM TEMPLATES',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.filenameTemplate' => 'FILE NAME TEMPLATE',
 			'exportSettings.compactFilenameTemplate' => 'COMPACT FILE NAME TEMPLATE',
 			'exportSettings.titleTemplate' => 'TITLE TEMPLATE',
 			'exportSettings.adifNotesTemplate' => 'ADIF QSO NOTES',
 			'exportSettings.adifCommentTemplate' => 'ADIF QSO COMMENTS',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.adifQslMessageTemplate' => 'ADIF QSL MESSAGE',
 			'exportSettings.shared' => 'SETTINGS APPLY TO EVERY EXTENSION USING THIS EXPORT TYPE.',
 			'templateEditor.previewLabel' => 'PREVIEW:',

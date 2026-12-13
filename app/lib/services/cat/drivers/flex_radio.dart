@@ -64,7 +64,16 @@ class FlexRadio implements SharedConnectionOwner {
     this.sweepPans = const [],
     this.onSweepPans,
     this.station,
-  }) : _sendBytes = send;
+    Set<FlexRadio>? sameRadio,
+  }) : _sendBytes = send,
+       _sameRadio = sameRadio ?? {} {
+    _sameRadio.add(this);
+  }
+
+  /// Every open connection of the app's to this radio, this one included: a set's slice, its
+  /// split and its transmit flag are radio-wide, and two of the app's sets on one station can each
+  /// ride a connection of their own ([_appSessions]).
+  final Set<FlexRadio> _sameRadio;
 
   /// The radio's settings out of a node's: what every slice of it shares.
   factory FlexRadio.fromConfig(
@@ -75,6 +84,7 @@ class FlexRadio implements SharedConnectionOwner {
     void Function(String clientId)? onClientId,
     List<String> sweepPans = const [],
     void Function(List<String> pans)? onSweepPans,
+    Set<FlexRadio>? sameRadio,
   }) => FlexRadio(
     send: send,
     meterHost: config['host'] as String?,
@@ -86,6 +96,7 @@ class FlexRadio implements SharedConnectionOwner {
     sweepPans: sweepPans,
     onSweepPans: onSweepPans,
     station: station,
+    sameRadio: sameRadio,
   );
 
   /// The slices attached, in the order they attached.
@@ -100,13 +111,16 @@ class FlexRadio implements SharedConnectionOwner {
   @override
   EquipmentSession attach(EquipmentSink sink, {required String receiver}) {
     if (_disposed) throw StateError('The Flex connection is closed');
+    final FlexRadioSession session;
     if (receiver.startsWith(flexOwnSlicePrefix)) {
       if (!gui) throw StateError("HaLo's own slice is on its own station's connection");
-      return FlexRadioSession._on(this, sink, ownLetter: receiver.substring(flexOwnSlicePrefix.length));
+      session = FlexRadioSession._on(this, sink, ownLetter: receiver.substring(flexOwnSlicePrefix.length));
+    } else {
+      final slice = parseFlexSlice(receiver);
+      if (slice == null) throw ArgumentError.value(receiver, 'receiver');
+      session = FlexRadioSession._on(this, sink, slice: slice);
     }
-    final slice = parseFlexSlice(receiver);
-    if (slice == null) throw ArgumentError.value(receiver, 'receiver');
-    return FlexRadioSession._on(this, sink, slice: slice);
+    return session;
   }
 
   Iterable<FlexRadioSession> get _active => _sessions.where((session) => session._active);
@@ -145,6 +159,8 @@ class FlexRadio implements SharedConnectionOwner {
       // with the same word it uses for an unplugged radio.
       _armSettleTimer();
       _startPeriodicTimers();
+      // The app's sets on the radio's other connections now have this one beside them.
+      _reportOnAirEverywhere();
     } else {
       if (_handshakeDone) session._scopes.subscribe();
       if (_meterSocket != null) session._scopes.socketReady();
@@ -172,7 +188,7 @@ class FlexRadio implements SharedConnectionOwner {
       _bindTrackedClient();
       if (_slices.isNotEmpty) {
         session._sliceChanged(whole: true);
-        session._reportOnAir();
+        _reportOnAirEverywhere();
       }
     }
   }
@@ -216,9 +232,7 @@ class FlexRadio implements SharedConnectionOwner {
     if (!_sessions.contains(session)) return;
     _stop(session);
     _sessions.remove(session);
-    for (final other in _sessions.toList()) {
-      other._reportOnAir();
-    }
+    _reportOnAirEverywhere();
   }
 
   // ------------------------------------------------------------- the wire
@@ -564,6 +578,9 @@ class FlexRadio implements SharedConnectionOwner {
   /// "who has slice B" is a hex number.
   final Map<String, String> _clients = {};
 
+  /// Each client's program, as [flexAppName] says it, by client handle.
+  final Map<String, String> _apps = {};
+
   /// Each client's station name, or its program where it gave none, by
   /// handle: who holds a slice, in a word.
   final Map<String, String> _holders = {};
@@ -699,6 +716,7 @@ class FlexRadio implements SharedConnectionOwner {
     if (rest.startsWith('disconnected')) {
       _clients.remove(handle);
       _holders.remove(handle);
+      _apps.remove(handle);
       final removedId = _clientIds.remove(handle);
       if (removedId == _boundClientId) {
         _boundClientId = null;
@@ -720,6 +738,7 @@ class FlexRadio implements SharedConnectionOwner {
     // would leave that slice looking free.
     _clients[handle] = [?program, if (station != null) '($station)'].join(' ');
     if (_nonEmpty(station) ?? _nonEmpty(program) case final holder?) _holders[handle] = holder;
+    if (_nonEmpty(program) case final app?) _apps[handle] = flexAppName(app);
     _publishChannels();
   }
 
@@ -738,6 +757,7 @@ class FlexRadio implements SharedConnectionOwner {
             usedBy: _nonEmpty(_clients[status.clientHandle?.toLowerCase()]),
             holder: _holders[status.clientHandle?.toLowerCase()],
             holderId: _clientIds[status.clientHandle?.toLowerCase()],
+            holderApp: _apps[status.clientHandle?.toLowerCase()],
             // A handle we cannot resolve is the dangerous case, not a
             // harmless one: `sub client all` may have been refused, or the
             // radio may format a handle differently in the two places it
@@ -1000,22 +1020,6 @@ class FlexRadio implements SharedConnectionOwner {
     for (final session in _sessions.toList()) {
       session._reportOnAir();
     }
-  }
-
-  /// Whether the transmit flag is on another of the app's sets on this
-  /// radio: a slice another session reads, or one it is split to.
-  ///
-  /// Each station has a transmit slice of its own: a flag on another
-  /// station's slice is that station's, and not one to move.
-  bool _txOnAnotherSlice(FlexRadioSession session) {
-    final holder = _slices[session.slice];
-    if (holder?.tx == true) return false;
-    return _slices.entries.any(
-      (e) =>
-          e.value.tx == true &&
-          (e.value.clientHandle == holder?.clientHandle || _sessions.any((other) => other._openedSplitSlice == e.key)) &&
-          _anotherSets(e.key, session),
-    );
   }
 
   /// The station holding [session]'s slice, where this connection is bound
@@ -1484,5 +1488,7 @@ class FlexRadio implements SharedConnectionOwner {
     _sessions.clear();
     _remembered.clear();
     _disposed = true;
+    _sameRadio.remove(this);
+    _reportOnAirEverywhere();
   }
 }

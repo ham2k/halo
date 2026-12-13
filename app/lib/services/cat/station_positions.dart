@@ -128,6 +128,9 @@ class StationPositions {
   /// [radio]'s picks, its position made now when it has none.
   Map<String, String?> slotsFor(MainVfo? radio) => positionFor(radio).slots;
 
+  /// Whether any position's slot picks [uuid].
+  bool picks(String uuid) => _byId.values.any((position) => position.slots.values.any((picked) => picked != null && _deviceOf(picked) == uuid));
+
   /// A removed node, gone from everywhere it was named: its own position,
   /// any set bound to that, and every pick of it. A pick removed this way is
   /// never decided again, not None, so a radio that keys goes back to keying

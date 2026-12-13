@@ -21,11 +21,74 @@ const _flexNamespace = '5d3a8e41-0c7b-4b8e-a6f2-91c4e07d2b63';
 /// picker offers while the radio is off, as `{key, label, usedBy}` maps.
 const flexKnownSlicesConfigKey = 'flexKnownSlices';
 
+/// What HaLo's own slices the app closed unused had, by letter, on their device's settings: an
+/// entry's name, settings and position's picks, given back to the next slice of that letter.
+const flexClosedSlicesConfigKey = 'flexClosedSlices';
+
 /// The keys a stored station names a peer's radio under: `peer` in a
 /// position and in version 3's `mainVfo`, `remoteRadio1` in version 2.
 const _peerKeys = {'peer', 'remoteRadio1'};
 
 extension _Devices on CatService {
+  static final _flexAddingOf = Expando<Map<String, int>>();
+  static final _flexTidyOf = Expando<Timer>();
+  static final _flexUnusedOf = Expando<Map<String, int>>();
+  static final _flexRadiosOf = Expando<Map<String, Set<FlexRadio>>>();
+  static final _flexConnectionsOf = Expando<SharedConnectionPool>();
+
+  /// A Flex's one connection, which each of its slices leases ([_flexAddressOf] names the radio).
+  SharedConnectionPool get _flexConnections => _flexConnectionsOf[this] ??= SharedConnectionPool(
+    createOwner: (connection, send, config) => _flexStationOpened(config, send),
+    onSend: _logFlexSent,
+    onReceive: _logFlexReceived,
+  );
+
+  void _flexConnectionsDispose() {
+    _flexTidyCancel();
+    if (_flexConnectionsOf[this] case final pool?) unawaited(pool.dispose());
+  }
+
+  /// How many slices are being opened or added on each Flex, by device: none has a role until the
+  /// pick that added it lands ([_closeUnusedFlexSlices]).
+  Map<String, int> get _flexAdding => _flexAddingOf[this] ??= {};
+
+  /// The app's open connections to each Flex, by address: every one of them reads all of the
+  /// app's sets on the radio.
+  Map<String, Set<FlexRadio>> get _flexRadios => _flexRadiosOf[this] ??= {};
+
+  /// When each of HaLo's own Flex slices nothing uses was first found so, by device and letter, in
+  /// [realNowMillis]: a grace that never travels.
+  Map<String, int> get _flexUnusedSince => _flexUnusedOf[this] ??= {};
+
+  /// How long a slice of HaLo's goes unused before [_closeUnusedFlexSlices] closes it: swapping two
+  /// SO2R sets' radios through their pickers leaves one with no role until the second pick.
+  Duration get _flexUnusedGrace => flexTidyDelay * 15;
+
+  /// [_closeUnusedFlexSlices] on every Flex, a moment from now: a pick lands in steps (a slice
+  /// added, then given its role), and the radio describes a station's slices one line at a time.
+  void _flexTidySoon([Duration? after]) {
+    _flexTidyCancel();
+    if (_disposed || !_nodes.values.any(_isFlex)) return;
+    _flexTidyOf[this] = Timer(after ?? flexTidyDelay, () {
+      _flexTidyOf[this] = null;
+      if (_disposed) return;
+      for (final node in _nodes.values.toList()) {
+        if (_isFlex(node) && deviceEntryFor(node.uuid) == node.uuid) unawaited(_closeUnusedFlexSlices(node.uuid));
+      }
+    });
+  }
+
+  void _flexTidyCancel() => _flexTidyOf[this]?.cancel();
+
+  /// A pick of [uuid] for a role, or of something else for one when null. A radio the operator
+  /// picks, picked again included, is one they want now: connected as their Connect would, an
+  /// earlier Disconnect of it included. And a role moving may leave a Flex slice of HaLo's unused.
+  void _radioPickedNow(String? uuid) {
+    final status = uuid == null ? null : stateFor(uuid).status;
+    if (uuid != null && status != EquipmentStatus.connected && status != EquipmentStatus.connecting) unawaited(connect(uuid));
+    _flexTidySoon();
+  }
+
   /// The id [node] has as a capability of its device, or null when its own
   /// uuid is that: a remote K4's Sub is `<device>/rx:sub`, where the device
   /// is its Main's id, a Flex's slice B is `<device>/rx:1`, where the device
@@ -254,7 +317,7 @@ extension _Devices on CatService {
   EquipmentNode _flexKeepStationRecord(EquipmentNode current, EquipmentNode edited) {
     if (!_isFlex(edited)) return edited;
     final kept = {
-      for (final key in const [flexClientIdConfigKey, flexSweepPansConfigKey])
+      for (final key in const [flexClientIdConfigKey, flexSweepPansConfigKey, flexClosedSlicesConfigKey])
         if (current.config[key] case final value? when edited.config[key] == null) key: value,
     };
     return kept.isEmpty ? edited : edited.copyWith(config: {...edited.config, ...kept});
@@ -287,6 +350,10 @@ extension _Devices on CatService {
       onClientId: (id) => _flexDeviceKeeps(config, flexClientIdConfigKey, id),
       sweepPans: [...?(kept?[flexSweepPansConfigKey] as List?)?.whereType<String>()],
       onSweepPans: (pans) => _flexDeviceKeeps(config, flexSweepPansConfigKey, pans.isEmpty ? null : pans),
+      sameRadio: switch (_flexAddressIn(config)) {
+        final address? => _flexRadios.putIfAbsent(address, () => {}),
+        null => null,
+      },
     );
   }
 
@@ -364,7 +431,7 @@ extension _Devices on CatService {
 
   bool _flexSliceDisposable(String uuid) {
     final node = _nodes[uuid];
-    // HaLo's own slices close only when the operator closes them.
+    // HaLo's own slices close on the radio first: [_closeUnusedFlexSlices], or the operator's X.
     if (node == null || !_isFlex(node) || deviceEntryFor(uuid) == uuid || _ownedFlexSlice(node) != null) return false;
     // Closed on the radio, and not merely kept from transmitting: a slice
     // waiting for its station's connection is open, and goes nowhere.
@@ -393,7 +460,15 @@ extension _Devices on CatService {
     if (device == null) return;
     final open = [
       for (final channel in channels)
-        if (channel.inUse) {'key': channel.key, 'label': channel.label, 'usedBy': ?channel.usedBy, 'holder': ?channel.holder, 'holderId': ?channel.holderId},
+        if (channel.inUse)
+          {
+            'key': channel.key,
+            'label': channel.label,
+            'usedBy': ?channel.usedBy,
+            'holder': ?channel.holder,
+            'holderId': ?channel.holderId,
+            'app': ?channel.holderApp,
+          },
     ];
     // Not while a slice names a station the radio has not listed yet: that
     // is the radio still opening the connection, not saying nobody holds it.
@@ -402,6 +477,104 @@ extension _Devices on CatService {
     _nodes[deviceId] = device.copyWith(config: {...device.config, flexKnownSlicesConfigKey: open});
     unawaited(_save());
     _flexSlicesRebind(deviceId);
+    _flexTidySoon();
+  }
+
+  /// Whether a role reads [id]: the Main VFO, Radio B, a slot of any radio's position, or a scope
+  /// following another radio's dial with it.
+  bool _usedByARole(String id) => id == _localRadio1 || id == _radio2 || _positions.picks(id) || _flexFollowedBy(id) != null;
+
+  /// Closes every slice of HaLo's own station on the Flex [deviceId] that nothing has used for
+  /// [_flexUnusedGrace], and retires the entries of those slices ([_retireFlexSlice]). A slice open
+  /// with nothing reading it still plays through the radio's speaker and takes one of the few
+  /// receivers the radio has, and the radio keeps a station's slices for its next connection, so
+  /// one left open comes back at every launch.
+  ///
+  /// Read slice by slice, as a live connection to HaLo's station describes them, whether or not the
+  /// slice's own entry is connected: one that is not is just the leftover this is for. Never from
+  /// the slices a past connection listed, whose numbers the radio may have given others since. Not
+  /// while a slice is being added there, which has no role until the pick that added it lands.
+  Future<void> _closeUnusedFlexSlices(String deviceId) async {
+    bool adding() => _flexAdding.containsKey(deviceId);
+    if (adding()) return;
+    final station = _flexLiveStation(deviceId);
+    if (station == null) return;
+    final now = realNowMillis();
+    Duration? recheck;
+    final retiring = <String>[];
+    for (final slice in _flexLiveSlices(deviceId).values.toList()) {
+      final index = int.tryParse(slice.key);
+      if (index == null || !_isHalos(deviceId, slice)) continue;
+      final mark = '$deviceId/${slice.label}';
+      if (_flexSliceUsed(deviceId, slice, station)) {
+        _flexUnusedSince.remove(mark);
+        continue;
+      }
+      final left = _flexUnusedGrace - Duration(milliseconds: now - _flexUnusedSince.putIfAbsent(mark, () => now));
+      if (left > Duration.zero) {
+        if (recheck == null || left < recheck) recheck = left;
+        continue;
+      }
+      if (adding() || !await station.closeStationSlice(index)) continue;
+      if (_disposed) return;
+      _flexUnusedSince.remove(mark);
+      for (final id in entriesOf(deviceId)) {
+        final node = _nodes[id]!;
+        final own = _ownedFlexSlice(node);
+        // An entry reading the closed slice by number reads nothing now; the radio's own entry stays.
+        final reads = own == null ? id != deviceId && FlexRadioDriver.sliceFromConfig(node.config) == index : own == slice.label;
+        if (reads) retiring.add(id);
+      }
+    }
+    for (final id in retiring) {
+      if (_disposed || adding() || _usedByARole(id) || !_nodes.containsKey(id)) continue;
+      await (_ownedFlexSlice(_nodes[id]!) == null ? _removeOne(id) : _retireFlexSlice(id));
+    }
+    if (recheck != null && !_disposed && _flexTidyOf[this] == null) _flexTidySoon(recheck);
+  }
+
+  /// A live connection to HaLo's station on the Flex [deviceId], an entry in use first: one being
+  /// retired takes its connection with it.
+  FlexRadioSession? _flexLiveStation(String deviceId) {
+    final owned = _flexOwnedEntries(deviceId).where((id) => stateFor(id).status == EquipmentStatus.connected).toList()
+      ..sort((a, b) => (_usedByARole(a) ? 0 : 1) - (_usedByARole(b) ? 0 : 1));
+    return owned.map(_flexStationSession).nonNulls.firstOrNull;
+  }
+
+  /// Whether [slice] of HaLo's station on the Flex [deviceId] is in use: an app's set's split, or
+  /// read by an entry in a role, by its letter or by its number — the radio's entry reads slice 0
+  /// by number, which "New Slice" makes HaLo's on a radio with no other.
+  bool _flexSliceUsed(String deviceId, EquipmentChannel slice, FlexRadioSession station) {
+    if (int.tryParse(slice.key) case final index? when station.isSplitSlice(index)) return true;
+    return entriesOf(deviceId).any((id) {
+      final node = _nodes[id];
+      if (node == null || !_usedByARole(id)) return false;
+      return switch (_ownedFlexSlice(node)) {
+        final letter? => letter == slice.label,
+        null => '${FlexRadioDriver.sliceFromConfig(node.config)}' == slice.key,
+      };
+    });
+  }
+
+  /// Removes HaLo's own slice entry [id], its name, settings and picks kept on its device for the
+  /// next slice of its letter ([flexClosedSlicesConfigKey]): what a panel or an extension pinned to
+  /// it names comes back with it, under the same id.
+  Future<void> _retireFlexSlice(String id) async {
+    final node = _nodes[id];
+    final letter = node == null ? null : _ownedFlexSlice(node);
+    final device = _nodes[deviceEntryFor(id)];
+    if (node == null || letter == null || device == null) return;
+    final slots = _positions.slotsOf(LocalRadio(id));
+    final closed = {
+      ...?(device.config[flexClosedSlicesConfigKey] as Map?)?.cast<String, dynamic>(),
+      letter: {
+        'name': node.name,
+        'config': node.config,
+        if (slots != null && slots.isNotEmpty) 'slots': {...slots},
+      },
+    };
+    _nodes[device.uuid] = device.copyWith(config: {...device.config, flexClosedSlicesConfigKey: closed});
+    await _removeOne(id);
   }
 
   /// The id of the remote K4 whose connection is [identity]: its Main's.
@@ -548,47 +721,77 @@ extension CatDevices on CatService {
   }
 
   /// Which receiver of its radio [node] is, as a picker's row says beside
-  /// its name: "Sub", "Slice B", or "Slice A on CUBAGUA" for a Flex whose
-  /// slices two stations hold ([flexSliceName]). Null for a radio that has
-  /// one.
+  /// its name: "Sub", or for a Flex whose it is too, "Slice A on SmartSDR at
+  /// MOCHIMA" ([flexSliceName]).
+  /// Null for a radio that has one.
   String? channelNameFor(EquipmentNode node) {
     if (!_isFlex(node)) return typeFor(node)?.describeChannel(node.config);
-    // HaLo's own slice is named by its letter alone: it is this computer's.
-    if (_ownedFlexSlice(node) case final letter?) return t.settings.station.flexSliceLabel(letter: letter);
+    if (_ownedFlexSlice(node) case final letter?) return t.settings.station.flexSliceOnThisApp(letter: letter);
     return flexSliceName(deviceEntryFor(node.uuid), '${FlexRadioDriver.sliceFromConfig(node.config)}');
   }
 
-  /// Slice [key] of the Flex [deviceId], as the radio letters it and, while
-  /// its open slices are held by more than one station, whose it is:
-  /// "Slice A on CUBAGUA". Each station letters its own slices from A, so
-  /// under multiFLEX two slices are both "Slice A", and the station is what
-  /// tells them apart.
+  /// Slice [key] of the Flex [deviceId], as the radio letters it, and whose
+  /// it is: "Slice A on this app", "Slice C on AetherSDR" for another program
+  /// on this computer, "Slice A on SmartSDR at MOCHIMA" for one elsewhere.
+  /// Each station letters its own slices from A, so under multiFLEX two
+  /// slices are both "Slice A", and only the holder tells them apart.
   String flexSliceName(String deviceId, String key) {
-    final open = _flexOpenSlices(deviceId);
-    final letter = open[key]?.label ?? FlexRadioDriver.sliceLabel(int.tryParse(key) ?? 0);
-    final holders = {for (final slice in open.values) ?slice.holder};
-    // HaLo's own station goes by this computer's name, as SmartSDR on it
-    // does: beside it, another's slice says whose it is, even when theirs
-    // is the only other station.
-    final halosOpen = open.values.any((slice) => _isHalos(deviceId, slice));
-    return switch (open[key]) {
-      // HaLo's own, by its letter alone: it is this computer's.
-      final slice? when _isHalos(deviceId, slice) => t.settings.station.flexSliceLabel(letter: letter),
-      EquipmentChannel(:final holder?) when holders.length > 1 || halosOpen => t.settings.station.flexSliceOnStation(letter: letter, station: holder),
-      _ => t.settings.station.flexSliceLabel(letter: letter),
+    final strings = t.settings.station;
+    final slice = _flexOpenSlices(deviceId)[key];
+    final letter = slice?.label ?? FlexRadioDriver.sliceLabel(int.tryParse(key) ?? 0);
+    if (slice == null) return strings.flexSliceLabel(letter: letter);
+    if (_isHalos(deviceId, slice)) return strings.flexSliceOnThisApp(letter: letter);
+    // HaLo's station goes by this computer's name, as SmartSDR on it does. A client that names no
+    // station is held under its program instead, which is no computer: "on Maestro at Maestro". A
+    // slice kept from before the program was, read while the radio is off, has only that holder,
+    // which a platform tag ("SmartSDR-Win") still marks as a program.
+    final app =
+        slice.holderApp ??
+        switch (slice.holder) {
+          final holder? when flexAppName(holder) != holder => flexAppName(holder),
+          _ => null,
+        };
+    final elsewhere = switch (slice.holder) {
+      final station? when app != null && flexAppName(station) == app => null,
+      final station? when !_isThisComputer(station, _flexStationOf(_nodes[deviceId])) => station,
+      _ => null,
+    };
+    return switch ((app, elsewhere)) {
+      (final app?, final station?) => strings.flexSliceOnAppAt(letter: letter, app: app, station: station),
+      (final app?, null) => strings.flexSliceOnApp(letter: letter, app: app),
+      (null, final station?) => strings.flexSliceAt(letter: letter, station: station),
+      (null, null) => strings.flexSliceLabel(letter: letter),
     };
   }
+
+  /// Whether [station] names the computer HaLo's station [ours] runs on, as two clients there would
+  /// each give it: whatever the case or the characters the radio's status cannot carry, by the
+  /// host's first label (Windows gives this app "mochima.corp.lan"), and to the 15 characters a
+  /// NetBIOS name keeps ("MOCHIMA", as SmartSDR-Win sends it). A computer with no name of its own
+  /// leaves HaLo's station the program's name, which says nothing of where another client runs.
+  static bool _isThisComputer(String station, String ours) {
+    if (ours == flexProgramName) return false;
+    String key(String name) {
+      final host = name.trim().split('.').first.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '-').toLowerCase();
+      return host.length > 15 ? host.substring(0, 15) : host;
+    }
+
+    return key(station) == key(ours);
+  }
+
+  /// The slices open on the Flex [deviceId], by key, as a connected entry of it reports them.
+  Map<String, EquipmentChannel> _flexLiveSlices(String deviceId) => {
+    for (final id in entriesOf(deviceId))
+      for (final channel in stateFor(id).channels)
+        if (channel.inUse) channel.key: channel,
+  };
 
   /// The slices open on the Flex [deviceId], by key: as a connected entry of
   /// it reports them, or as it last reported them while none is.
   Map<String, EquipmentChannel> _flexOpenSlices(String deviceId) {
     final device = _nodes[deviceId];
     if (device == null || !_isFlex(device)) return const {};
-    final live = <String, EquipmentChannel>{
-      for (final id in entriesOf(deviceId))
-        for (final channel in stateFor(id).channels)
-          if (channel.inUse) channel.key: channel,
-    };
+    final live = _flexLiveSlices(deviceId);
     if (live.isNotEmpty) return live;
     return {
       if (device.config[flexKnownSlicesConfigKey] case final List<Object?> list)
@@ -601,6 +804,7 @@ extension CatDevices on CatService {
               usedBy: slice['usedBy'] as String?,
               holder: slice['holder'] as String?,
               holderId: slice['holderId'] as String?,
+              holderApp: slice['app'] as String?,
             ),
     };
   }
@@ -614,7 +818,9 @@ extension CatDevices on CatService {
   ///
   /// A slice HaLo's own station holds — one the radio brought back from
   /// HaLo's last connection — is added as HaLo's, by its letter.
-  Future<String?> addFlexSlice(String deviceId, String key) async {
+  Future<String?> addFlexSlice(String deviceId, String key) => _whileFlexAdding(deviceId, () => _addFlexSlice(deviceId, key));
+
+  Future<String?> _addFlexSlice(String deviceId, String key) async {
     final open = _flexOpenSlices(deviceId)[key];
     if (open != null && _isHalos(deviceId, open) && _flexOwnedEntries(deviceId).isNotEmpty) {
       return _addFlexEntry(deviceId, '$flexOwnSlicePrefix${open.label}', {flexOwnSliceConfigKey: open.label});
@@ -627,6 +833,11 @@ extension CatDevices on CatService {
     final device = _nodes[deviceId];
     if (device == null) return null;
     if (_nodes.containsKey(id)) return id;
+    final closed = (device.config[flexClosedSlicesConfigKey] as Map?)?.cast<String, dynamic>();
+    final kept = switch (closed?[own[flexOwnSliceConfigKey]]) {
+      final Map<dynamic, dynamic> kept => kept,
+      _ => null,
+    };
     final after = entriesOf(deviceId).last;
     final nodes = [..._nodes.values];
     _nodes.clear();
@@ -636,12 +847,26 @@ extension CatDevices on CatService {
         _nodes[id] = EquipmentNode(
           uuid: id,
           typeKey: device.typeKey,
-          name: device.name,
+          name: kept?['name'] as String? ?? device.name,
           // The radio's settings, not slice A's own: a set's computer voice
           // settings on slice A are not this slice's.
-          config: {..._flexFollowedConfig(device), ...own},
+          // A closed slice's own settings come back; what it followed of the radio is the radio's now.
+          config: {
+            ..._flexFollowedConfig(device),
+            if (kept?['config'] case final Map<dynamic, dynamic> config)
+              for (final MapEntry(:key, :value) in config.entries)
+                if (!_flexFollowedKeys(device).contains(key)) '$key': value,
+            ...own,
+          },
         );
       }
+    }
+    if (kept != null) {
+      if (kept['slots'] case final Map<dynamic, dynamic> slots) _positions.slotsFor(LocalRadio(id)).addAll(slots.cast<String, String?>());
+      final rest = {...closed!}..remove(own[flexOwnSliceConfigKey]);
+      _nodes[deviceId] = _nodes[deviceId]!.copyWith(
+        config: {..._nodes[deviceId]!.config, flexClosedSlicesConfigKey: rest}..removeWhere((k, v) => k == flexClosedSlicesConfigKey && rest.isEmpty),
+      );
     }
     await _save();
     _changed();
@@ -676,7 +901,21 @@ extension CatDevices on CatService {
   /// "A" only on a station the radio has nothing kept for: one it brings
   /// back may have only other letters, and then a slice is opened, and the
   /// entry goes by the letter the radio gives it.
-  Future<String?> openFlexSlice(String deviceId) async {
+  Future<String?> openFlexSlice(String deviceId) => _whileFlexAdding(deviceId, () => _openFlexSlice(deviceId));
+
+  /// Runs [add] with [_closeUnusedFlexSlices] held off the Flex [deviceId], and lets it look again
+  /// once the pick it was for has had its moment.
+  Future<String?> _whileFlexAdding(String deviceId, Future<String?> Function() add) async {
+    _flexAdding[deviceId] = (_flexAdding[deviceId] ?? 0) + 1;
+    try {
+      return await add();
+    } finally {
+      if ((_flexAdding[deviceId] = _flexAdding[deviceId]! - 1) <= 0) _flexAdding.remove(deviceId);
+      _flexTidySoon();
+    }
+  }
+
+  Future<String?> _openFlexSlice(String deviceId) async {
     final owned = _flexOwnedEntries(deviceId);
     if (owned.isEmpty) {
       final first = await _addFlexEntry(deviceId, '${flexOwnSlicePrefix}A', {flexOwnSliceConfigKey: 'A'});
@@ -686,12 +925,13 @@ extension CatDevices on CatService {
       if (letter == 'A') return first;
       if (letter == null) {
         // Kept, it reads as a missing slice the operator cannot close, and
-        // registers HaLo on the radio again at every launch.
-        await _removeOne(first);
+        // registers HaLo on the radio again at every launch. Retired, the
+        // settings of a slice A closed before come back with the next one.
+        await _retireFlexSlice(first);
         return null;
       }
       final id = await _addFlexEntry(deviceId, '$flexOwnSlicePrefix$letter', {flexOwnSliceConfigKey: letter});
-      await _removeOne(first);
+      await _retireFlexSlice(first);
       return id;
     }
     final station = owned.first;
@@ -744,9 +984,14 @@ extension CatDevices on CatService {
         if (_nodes[id] case final node? when _ownedFlexSlice(node) == null) '${FlexRadioDriver.sliceFromConfig(node.config)}',
     };
     final ownTaken = {for (final id in _flexOwnedEntries(deviceId)) _ownedFlexSlice(_nodes[id]!)};
+    // A slice a set opened for its split is that set's.
+    final station = _flexLiveStation(deviceId) ?? entriesOf(deviceId).map(_flexStationSession).nonNulls.firstOrNull;
     return [
       for (final channel in _flexOpenSlices(deviceId).values)
-        if (!taken.contains(channel.key) && !(_isHalos(deviceId, channel) && ownTaken.contains(channel.label))) channel,
+        if (!taken.contains(channel.key) &&
+            !(_isHalos(deviceId, channel) && ownTaken.contains(channel.label)) &&
+            !(station?.isSplitSlice(int.tryParse(channel.key) ?? -1) ?? false))
+          channel,
     ];
   }
 

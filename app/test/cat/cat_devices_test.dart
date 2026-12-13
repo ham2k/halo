@@ -41,6 +41,7 @@ void main() {
     Map<String, String> passwords = const {},
     bool keychainRefuses = false,
     EquipmentRegistry? registry,
+    Duration flexTidyDelay = Duration.zero,
   }) async {
     SharedPreferences.setMockInitialValues({'stationEquipment': jsonEncode(blob)});
     final prefs = await SharedPreferences.getInstance();
@@ -53,6 +54,7 @@ void main() {
       settings,
       radio: RadioService(prefs, writeDelay: Duration.zero),
       registry: registry,
+      flexTidyDelay: flexTidyDelay,
     );
     addTearDown(cat.dispose);
     return cat;
@@ -273,45 +275,61 @@ void main() {
       expect(cat.radioNameFor(cat.nodeFor(added)!), 'Shack Flex · Slice C');
     });
 
-    test("name each slice by the radio's letter, and by its station while two stations hold the radio's slices", () async {
+    test("name each slice by the radio's letter and whose it is: this app, or another program and where it runs", () async {
       // Each station letters its own slices from A: under multiFLEX two
-      // slices are both "Slice A", and only the station tells them apart.
-      Future<CatService> holding(List<Map<String, String>> open, {String? clientId}) => load({
+      // slices are both "Slice A", and only the holder tells them apart.
+      Future<CatService> holding(List<Map<String, String>> open, {String? clientId, String ours = 'Chirimena'}) => load({
         'version': 4,
         'nodes': {
           'flex-a': {
             ...flex('0'),
-            'config': {...flex('0')['config'] as Map<String, dynamic>, flexKnownSlicesConfigKey: open, flexClientIdConfigKey: ?clientId},
+            'config': {
+              ...flex('0')['config'] as Map<String, dynamic>,
+              flexKnownSlicesConfigKey: open,
+              flexClientIdConfigKey: ?clientId,
+              flexStationNameConfigKey: ours,
+            },
           },
           'flex-b': flex('1'),
         },
       });
       var cat = await holding([
-        {'key': '0', 'label': 'A', 'holder': 'CUBAGUA'},
-        {'key': '1', 'label': 'B', 'holder': 'CUBAGUA'},
-        {'key': '2', 'label': 'A', 'holder': 'chirimena'},
-      ]);
-      expect(cat.channelNameFor(cat.nodeFor('flex-a')!), 'Slice A on CUBAGUA');
-      expect(cat.radioNameFor(cat.nodeFor('flex-a/rx:1')!), 'Shack Flex · Slice B on CUBAGUA');
-      expect(cat.flexSliceName('flex-a', '2'), 'Slice A on chirimena', reason: "the radio's letter, not one from its index");
-      cat = await holding([
-        {'key': '0', 'label': 'A', 'holder': 'CUBAGUA'},
-        {'key': '2', 'label': 'A', 'holder': 'Chirimena', 'holderId': 'HALO-ID'},
+        {'key': '0', 'label': 'A', 'holder': 'MOCHIMA', 'app': 'SmartSDR'},
+        {'key': '1', 'label': 'B', 'holder': 'MOCHIMA', 'app': 'SmartSDR'},
+        {'key': '2', 'label': 'C', 'holder': 'chirimena', 'app': 'AetherSDR'},
+        {'key': '3', 'label': 'A', 'holder': 'Chirimena', 'app': 'Ham2K', 'holderId': 'HALO-ID'},
       ], clientId: 'HALO-ID');
-      expect(cat.flexSliceName('flex-a', '2'), 'Slice A', reason: "HaLo's own: this computer's, so no station to name");
-      // HaLo's station goes by the computer's name, as SmartSDR on it does:
-      // left plain, SmartSDR's slice reads exactly like HaLo's own.
+      expect(cat.channelNameFor(cat.nodeFor('flex-a')!), 'Slice A on SmartSDR at MOCHIMA');
+      expect(cat.radioNameFor(cat.nodeFor('flex-a/rx:1')!), 'Shack Flex · Slice B on SmartSDR at MOCHIMA');
+      // This computer's name, however another program on it spells it: "at chirimena" would read as
+      // a second computer.
+      expect(cat.flexSliceName('flex-a', '2'), 'Slice C on AetherSDR', reason: "the radio's letter, not one from its index");
+      expect(cat.flexSliceName('flex-a', '3'), 'Slice A on this app', reason: 'the program is ours, whatever it tells the radio');
+      // Slices remembered before the radio said which program holds them.
       cat = await holding([
-        {'key': '0', 'label': 'A', 'holder': 'Chirimena'},
-        {'key': '2', 'label': 'A', 'holder': 'Chirimena', 'holderId': 'HALO-ID'},
-      ], clientId: 'HALO-ID');
-      expect(cat.flexSliceName('flex-a', '0'), 'Slice A on Chirimena');
-      expect(cat.flexSliceName('flex-a', '2'), 'Slice A');
-      cat = await holding([
-        {'key': '0', 'label': 'A', 'holder': 'CUBAGUA'},
-        {'key': '1', 'label': 'B', 'holder': 'CUBAGUA'},
+        {'key': '0', 'label': 'A', 'holder': 'MOCHIMA'},
+        {'key': '1', 'label': 'B'},
       ]);
-      expect(cat.channelNameFor(cat.nodeFor('flex-a/rx:1')!), 'Slice B', reason: 'one station: the letter says it all');
+      expect(cat.flexSliceName('flex-a', '0'), 'Slice A at MOCHIMA');
+      expect(cat.flexSliceName('flex-a', '1'), 'Slice B');
+      // A client that names no station is held under its program, which is no computer.
+      cat = await holding([
+        {'key': '0', 'label': 'A', 'holder': 'Maestro', 'app': 'Maestro'},
+        {'key': '1', 'label': 'B', 'holder': 'SmartSDR-Win', 'app': 'SmartSDR'},
+      ]);
+      expect(cat.flexSliceName('flex-a', '0'), 'Slice A on Maestro');
+      expect(cat.flexSliceName('flex-a', '1'), 'Slice B on SmartSDR');
+      // Windows names this computer in full, and SmartSDR-Win by its 15-character NetBIOS name.
+      cat = await holding([
+        {'key': '0', 'label': 'A', 'holder': 'WORKSTATION-OFF', 'app': 'SmartSDR'},
+      ], ours: 'workstation-office.corp.lan');
+      expect(cat.flexSliceName('flex-a', '0'), 'Slice A on SmartSDR');
+      // With no computer name, HaLo's station is the program's: another unnamed HaLo shares it, and is
+      // no program on this computer.
+      cat = await holding([
+        {'key': '0', 'label': 'A', 'holder': flexProgramName, 'app': 'AetherSDR'},
+      ], ours: flexProgramName);
+      expect(cat.flexSliceName('flex-a', '0'), 'Slice A on AetherSDR at $flexProgramName');
     });
 
     test('share one connection to the radio, which no slice opens again', () async {
@@ -425,6 +443,26 @@ void main() {
       expect((await saved())['nodes'].keys, isNot(contains('flex-a/rx:1')));
     });
 
+    // Kept before the program was, a slice read while the radio is off has only its holder: one with
+    // a platform tag is a program's name, and read as a computer it says "at SmartSDR-Win".
+    test('a slice kept with no program reads a platform-tagged holder as the program', () async {
+      final cat = await load({
+        'version': 4,
+        'nodes': {
+          'flex-a': {
+            ...flex('0'),
+            'config': {
+              ...flex('0')['config'] as Map<String, dynamic>,
+              flexKnownSlicesConfigKey: [
+                {'key': '1', 'label': 'B', 'holder': 'SmartSDR-Win'},
+              ],
+            },
+          },
+        },
+      });
+      expect(cat.flexSliceName('flex-a', '1'), 'Slice B on SmartSDR');
+    });
+
     test("HaLo's own slice registers its station under the id the radio gave it last time, on a connection of its own", () async {
       // Without the id the radio opens a fresh station, and the slices it
       // kept for HaLo's are never brought back.
@@ -452,6 +490,220 @@ void main() {
       expect(radio.sent.where((line) => line.contains('client gui')), [contains('client gui 1DF30D74')]);
       await cat.disconnect('flex-a/rx:own-A');
       await cat.disconnect('flex-a');
+    });
+
+    group("HaLo's own slices nothing uses", () {
+      Map<String, dynamic> own(String letter, {String name = 'Shack Flex'}) => {
+        'typeKey': _fakeFlexTypeKey,
+        'name': name,
+        'config': {'host': '192.0.2.1', 'port': 4992, flexOwnSliceConfigKey: letter},
+      };
+      Map<String, dynamic> device() => {
+        ...flex('0', host: '192.0.2.1'),
+        'typeKey': _fakeFlexTypeKey,
+        'config': {...flex('0', host: '192.0.2.1')['config'] as Map<String, dynamic>, flexClientIdConfigKey: '1DF30D74'},
+      };
+
+      /// HaLo's station registered over [entry]'s connection, the radio then saying [lines].
+      Future<void> register(_FakeFlexRadio radio, CatService cat, String entry, String lines) async {
+        await cat.connect(entry);
+        radio.say('V1.4.0.0\nH5AC2F980\n');
+        await pumpEventQueue();
+        final register = radio.sent.lastWhere((line) => line.contains('client gui'));
+        radio.say(
+          'R${register.substring(1, register.indexOf('|'))}|0|1DF30D74\n'
+          'S5AC2F980|client 0x5AC2F980 connected client_id=1DF30D74 program=Ham2K station=Chirimena\n'
+          '$lines',
+        );
+      }
+
+      /// The closes sent, each answered: the next waits on the radio's answer.
+      Future<List<String>> closes(_FakeFlexRadio radio) async {
+        bool closing(String line) => line.contains('display pan remove') || line.contains('slice remove');
+        final answered = <String>{};
+        for (var round = 0; round < 4; round++) {
+          await pumpEventQueue();
+          for (final line in radio.sent.where((line) => closing(line) && answered.add(line)).toList()) {
+            radio.say('R${line.substring(1, line.indexOf('|'))}|0|\n');
+          }
+        }
+        await pumpEventQueue();
+        return [
+          for (final line in radio.sent)
+            if (closing(line)) line.substring(line.indexOf('|') + 1).trim(),
+        ];
+      }
+
+      // A slice open with nothing reading it still plays through the radio's speaker, and the radio
+      // keeps HaLo's station's slices for its next connection: left open, it is heard at every
+      // launch. The leftover's entry is never connected, since only radios in a role are.
+      test('are closed on the radio, a leftover whose entry is not connected included', () async {
+        final radio = _FakeFlexRadio();
+        final cat = await load({
+          'version': 4,
+          'nodes': {
+            'flex-a': device(),
+            'flex-a/rx:own-A': own('A'),
+            'flex-a/rx:own-B': own('B'),
+            'flex-a/rx:2': {...flex('2', host: '192.0.2.1'), 'typeKey': _fakeFlexTypeKey},
+          },
+          'positions': {
+            'a': {
+              'radio': {'local': 'flex-a/rx:own-A'},
+              'slots': <String, dynamic>{},
+            },
+          },
+          'sets': {'A': 'a'},
+        }, registry: radio.registry);
+        await register(
+          radio,
+          cat,
+          'flex-a/rx:own-A',
+          'S5AC2F980|slice 0 in_use=1 index_letter=A client_handle=0x5AC2F980 pan=0x40000000 RF_frequency=14.074000\n'
+              'S5AC2F980|slice 1 in_use=1 index_letter=B client_handle=0x5AC2F980 pan=0x40000001 RF_frequency=7.074000\n'
+              'S5AC2F980|slice 2 in_use=1 index_letter=C client_handle=0x5AC2F980 pan=0x40000002 RF_frequency=3.574000\n',
+        );
+        expect(await closes(radio), unorderedEquals(['display pan remove 0x40000001', 'display pan remove 0x40000002']), reason: "slice A is the Main VFO's");
+        expect(cat.nodes.map((node) => node.uuid), isNot(contains('flex-a/rx:own-B')));
+        expect(cat.nodes.map((node) => node.uuid), isNot(contains('flex-a/rx:2')), reason: 'kept, it offers a slice the radio no longer has');
+        expect(cat.nodes.map((node) => node.uuid), contains('flex-a/rx:own-A'));
+        await cat.disconnect('flex-a/rx:own-A');
+      });
+
+      // The radio removes every slice on a panadapter with it, and a split slice opens on its set's:
+      // removing the unused slice's panadapter would take the Main VFO's slice with it.
+      test("one on an in-use slice's panadapter goes alone", () async {
+        final radio = _FakeFlexRadio();
+        final cat = await load({
+          'version': 4,
+          'nodes': {'flex-a': device(), 'flex-a/rx:own-A': own('A')},
+          'positions': {
+            'a': {
+              'radio': {'local': 'flex-a/rx:own-A'},
+              'slots': <String, dynamic>{},
+            },
+          },
+          'sets': {'A': 'a'},
+        }, registry: radio.registry);
+        await register(
+          radio,
+          cat,
+          'flex-a/rx:own-A',
+          'S5AC2F980|slice 0 in_use=1 index_letter=A client_handle=0x5AC2F980 pan=0x40000000 RF_frequency=14.074000\n'
+              'S5AC2F980|slice 1 in_use=1 index_letter=B client_handle=0x5AC2F980 pan=0x40000000 RF_frequency=14.080000\n',
+        );
+        expect(await closes(radio), ['slice remove 1']);
+        await cat.disconnect('flex-a/rx:own-A');
+      });
+
+      // "New Slice" on a radio with no other slice makes slice 0 HaLo's, and the radio's own entry
+      // reads slice 0 by number: closed as the unused own-A's, the Main VFO's slice goes.
+      test('read by number by an entry in a role is in use', () async {
+        final radio = _FakeFlexRadio();
+        final cat = await load({
+          'version': 4,
+          'nodes': {'flex-a': device(), 'flex-a/rx:own-A': own('A')},
+          'positions': {
+            'a': {
+              'radio': {'local': 'flex-a'},
+              'slots': <String, dynamic>{},
+            },
+          },
+          'sets': {'A': 'a'},
+        }, registry: radio.registry);
+        await register(
+          radio,
+          cat,
+          'flex-a/rx:own-A',
+          'S5AC2F980|slice 0 in_use=1 index_letter=A client_handle=0x5AC2F980 pan=0x40000000 RF_frequency=14.074000\n',
+        );
+        expect(await closes(radio), isEmpty);
+        await cat.disconnect('flex-a/rx:own-A');
+      });
+
+      // Swapping two SO2R sets' radios through their pickers leaves one slice in no role until the
+      // second pick: closed meanwhile, the operator loses its frequency, mode and panadapter.
+      test('are closed only once unused for a while', () async {
+        final radio = _FakeFlexRadio();
+        final cat = await load(
+          {
+            'version': 4,
+            'nodes': {'flex-a': device(), 'flex-a/rx:own-A': own('A'), 'flex-a/rx:own-B': own('B')},
+            'positions': {
+              'a': {
+                'radio': {'local': 'flex-a/rx:own-A'},
+                'slots': <String, dynamic>{},
+              },
+              'b': {
+                'radio': {'local': 'flex-a/rx:own-B'},
+                'slots': <String, dynamic>{},
+              },
+            },
+            'sets': {'A': 'a', 'B': 'b'},
+          },
+          registry: radio.registry,
+          flexTidyDelay: const Duration(milliseconds: 20),
+        );
+        await register(
+          radio,
+          cat,
+          'flex-a/rx:own-A',
+          'S5AC2F980|slice 0 in_use=1 index_letter=A client_handle=0x5AC2F980 pan=0x40000000 RF_frequency=14.074000\n'
+              'S5AC2F980|slice 1 in_use=1 index_letter=B client_handle=0x5AC2F980 pan=0x40000001 RF_frequency=7.074000\n'
+              'S5AC2F980|slice 2 in_use=1 index_letter=C client_handle=0x5AC2F980 pan=0x40000002 RF_frequency=3.574000\n',
+        );
+        await cat.setRadio2('flex-a/rx:own-A');
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(await closes(radio), isEmpty, reason: 'slice B has had no role for a moment only');
+        await cat.setRadio1(const LocalRadio('flex-a/rx:own-B'));
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        expect(await closes(radio), ['display pan remove 0x40000002']);
+        await cat.disconnect('flex-a/rx:own-A');
+        await cat.disconnect('flex-a/rx:own-B');
+      });
+
+      // Its entry goes, but what the operator set on it is theirs: lost, the slice they open next
+      // in that place starts from nothing, and a panel pinned to it finds nothing again.
+      test("give back their entry's name, settings and picks to the next slice of their letter", () async {
+        final radio = _FakeFlexRadio();
+        final cat = await load({
+          'version': 4,
+          'nodes': {'flex-a': device(), 'flex-a/rx:own-A': own('A'), 'flex-a/rx:own-B': own('B', name: 'Bench B')},
+          'positions': {
+            'a': {
+              'radio': {'local': 'flex-a/rx:own-A'},
+              'slots': <String, dynamic>{},
+            },
+            'b': {
+              'radio': {'local': 'flex-a/rx:own-B'},
+              'slots': {'antenna': null},
+            },
+          },
+          'sets': {'A': 'a'},
+        }, registry: radio.registry);
+        await register(
+          radio,
+          cat,
+          'flex-a/rx:own-A',
+          'S5AC2F980|slice 0 in_use=1 index_letter=A client_handle=0x5AC2F980 pan=0x40000000 RF_frequency=14.074000\n'
+              'S5AC2F980|slice 1 in_use=1 index_letter=B client_handle=0x5AC2F980 pan=0x40000001 RF_frequency=7.074000\n',
+        );
+        expect(await closes(radio), ['display pan remove 0x40000001']);
+        expect(cat.nodeFor('flex-a/rx:own-B'), isNull);
+        radio.say(
+          'S5AC2F980|slice 1 in_use=0\n'
+          'S5AC2F980|slice 1 in_use=1 index_letter=B client_handle=0x5AC2F980 pan=0x40000003 RF_frequency=21.074000\n',
+        );
+        await pumpEventQueue();
+        final id = await cat.addFlexSlice('flex-a', '1');
+        await cat.setRadio2(id!);
+        expect(id, 'flex-a/rx:own-B', reason: 'the id a pinned panel names');
+        expect(cat.nodeFor(id)!.name, 'Bench B');
+        final positions = ((await saved())['positions'] as Map).values;
+        expect(positions.where((p) => (p as Map)['radio']?['local'] == id).single['slots'], containsPair('antenna', null));
+        expect(cat.nodeFor('flex-a')!.config.containsKey(flexClosedSlicesConfigKey), isFalse, reason: 'given back once');
+        await cat.disconnect('flex-a/rx:own-A');
+      });
     });
 
     // The radio keeps a GUI client's pans for its next connection: a sweep's
@@ -587,7 +839,7 @@ void main() {
       expect((await saved())['nodes']['flex-a']['config'][flexKnownSlicesConfigKey], [
         {'key': '0', 'label': 'A'},
         {'key': '1', 'label': 'B'},
-        {'key': '2', 'label': 'C', 'usedBy': 'Maestro', 'holder': 'Maestro'},
+        {'key': '2', 'label': 'C', 'usedBy': 'Maestro', 'holder': 'Maestro', 'app': 'Maestro'},
       ], reason: "slice B's report lands on the device, and only the open slices");
       await cat.disconnect('flex-a/rx:1');
       expect(cat.flexSlicesToAdd('flex-a').map((slice) => slice.key), ['2']);
