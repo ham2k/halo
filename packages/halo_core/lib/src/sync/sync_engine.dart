@@ -83,6 +83,14 @@ class SyncEngine {
   /// to act on it (e.g. a status bar notice pointing at Settings).
   final void Function(String message, {int? status})? onAuthError;
 
+  /// Called once rounds the service answered have failed for
+  /// [stuckNotifyAfter], with when the failing began, and with null when the
+  /// stretch ends (see `_endStuckStretch`). Once per stretch. Not [onError],
+  /// which tells only crash reporting; and a round nothing answered
+  /// ([isTransportFailure]) restarts the hour, so a device simply offline, as
+  /// at a portable activation, is never told.
+  final void Function(DateTime? failingSince)? onStuck;
+
   /// Called with server-reported counts after each backfill round (and once
   /// more, with `backfilling: false`, on the round that completes it) — see
   /// [SyncProgress]. Null when the app layer doesn't surface progress.
@@ -196,6 +204,9 @@ class SyncEngine {
   /// still arrives, about a minute late, while a blip never arrives at all.
   static const errorReportThreshold = 3;
 
+  /// How long rounds fail, while the service answers, before [onStuck].
+  static const stuckNotifyAfter = Duration(hours: 1);
+
   /// Cap for [_backfillLimitBoost] — see `_processResponseMeta`'s
   /// stuck-cursor handling.
   static const maxBackfillLimitBoost = 64;
@@ -272,6 +283,12 @@ class SyncEngine {
   Duration _loopDelay = defaultLoopDelay;
   Duration _checkPeriod = defaultCheckPeriod;
   int _errorCount = 0;
+
+  /// When the current stretch of failed, answered rounds began (real clock:
+  /// both ends of one elapsed-time comparison), and whether [onStuck] has
+  /// told of it.
+  int? _failingSinceMillis;
+  bool _stuckReported = false;
   int _authErrorStreak = 0;
   bool _running = false;
 
@@ -398,6 +415,7 @@ class SyncEngine {
     this.onPushBacklog,
     this.onError,
     this.onAuthError,
+    this.onStuck,
     this.onReachability,
     this.onProbeStopped,
     this.isTransportFailure,
@@ -435,6 +453,7 @@ class SyncEngine {
     // reaches _scheduleLoop when it finishes and would otherwise resurrect
     // the loop against a disposed engine (and a closed database).
     _disposed = true;
+    _endStuckStretch();
     _debounceTimer?.cancel();
     _loopTimer?.cancel();
     _nextAttemptAt = null;
@@ -536,6 +555,13 @@ class SyncEngine {
     // first page has the same position as the request that was failing — but
     // it is not that request.
     _requestFailures = 0;
+    _endStuckStretch();
+    // Before the tables change, and with the account still pending: the two
+    // live in different stores, and a crash between them must never leave a
+    // device claiming a completed full sync over a log just emptied, which no
+    // round would ever refill. Interrupted, the question is still asked, and
+    // whichever answer comes next finds the history already cleared.
+    await settings.setState({...settings.state, ..._historyCleared});
     if (choice == SyncAccountChoice.replace) {
       await _backupAndClearAll(clearImports: true); // Not for `forceFullResync`, whose synced contacts come back naming these files.
     } else {
@@ -545,18 +571,7 @@ class SyncEngine {
     await _startOptInOver();
 
     final state = settings.state;
-    await settings.setState({
-      ...state,
-      'lastSyncAccountUUID': state['pendingAccountUUID'],
-      'pendingAccountUUID': null,
-      'completedFullSync': false,
-      'earliestOperationSyncedAtMillis': null,
-      'earliestQSOSyncedAtMillis': null,
-      'latestOperationSyncedAtMillis': null,
-      'latestQSOSyncedAtMillis': null,
-      for (final key in [...backfillCursorKeys.values, ...forwardCursorKeys.values]) key: null,
-      ..._optInStateCleared,
-    });
+    await settings.setState({...state, 'lastSyncAccountUUID': state['pendingAccountUUID'], 'pendingAccountUUID': null, ..._historyCleared});
     _scheduleLoop(Duration.zero);
     return true;
   }
@@ -605,20 +620,14 @@ class SyncEngine {
     _quarantinedOperations.clear();
     _quarantinedQsos.clear();
     _requestFailures = 0; // see resolveAccountChange
+    _endStuckStretch();
+    await settings.setState({...settings.state, ..._historyCleared}); // see resolveAccountChange
     await _backupAndClearAll();
     await _startOptInOver();
-
-    final state = settings.state;
-    await settings.setState({
-      ...state,
-      'completedFullSync': false,
-      'earliestOperationSyncedAtMillis': null,
-      'earliestQSOSyncedAtMillis': null,
-      'latestOperationSyncedAtMillis': null,
-      'latestQSOSyncedAtMillis': null,
-      for (final key in [...backfillCursorKeys.values, ...forwardCursorKeys.values]) key: null,
-      ..._optInStateCleared,
-    });
+    // Again: a round started while the tables were being cleared holds the
+    // generation bumped above, and what it banked is not this log's.
+    _generation++;
+    await settings.setState({...settings.state, ..._historyCleared});
     _scheduleLoop(Duration.zero);
     return true;
   }
@@ -748,7 +757,7 @@ class SyncEngine {
   /// changed mid-stream, that response is discarded and the pending-account
   /// flow starts over, the same as a fresh link.
   Future<void> runOneRound({bool smallBatch = false}) async {
-    if (!_mayRun) return;
+    if (!_mayRun) return _endStuckStretch();
     if (_running) {
       if (smallBatch) {
         _smallBatchDeferred = true;
@@ -773,6 +782,7 @@ class SyncEngine {
       var state = settings.state;
 
       if (state['pendingAccountUUID'] != null) {
+        _endStuckStretch();
         _scheduleAfter(smallBatch, _checkPeriod);
         return;
       }
@@ -882,6 +892,7 @@ class SyncEngine {
           return;
         }
         _authErrorStreak++;
+        _endStuckStretch();
         log?.call('[sync] round rejected (streak #$_authErrorStreak): $responseError');
         if (_authErrorStreak == authErrorNotifyThreshold) {
           onAuthError?.call(responseError, status: response['error_status'] as int?);
@@ -1030,6 +1041,7 @@ class SyncEngine {
       }
 
       _errorCount = 0;
+      _endStuckStretch();
 
       if (!smallBatch) {
         final morePending = pushProgressed && (await operations.hasUnsynced() || await qsos.hasUnsynced() || await _optInPending());
@@ -1064,6 +1076,7 @@ class SyncEngine {
     } catch (e, st) {
       _errorCount++;
       log?.call('[sync] round failed (error #$_errorCount${smallBatch ? ', small batch' : ''}): $e');
+      _noteRoundFailed();
       final request = _pullRequest;
       if (_pullInFlight && request != null) {
         // The generic streak report below is a bare timeout, which says

@@ -2460,6 +2460,8 @@
       "combine": "COMBINE",
       "authIssueTitle": "SYNC CAN'T CONNECT",
       "authIssueText": "HAM2K LOG FILER KEEPS REJECTING THIS DEVICE. CHECK YOUR CALLSIGN IN SYNC SETTINGS.",
+      "stuckTitle": "LOG NOT BACKED UP SINCE ${time}",
+      "stuckText": "SYNC KEEPS FAILING. WHAT YOU LOG STAYS ON THIS DEVICE UNTIL IT GETS THROUGH.",
       "openSettings": "OPEN SYNC SETTINGS"
     },
     "accounts": {

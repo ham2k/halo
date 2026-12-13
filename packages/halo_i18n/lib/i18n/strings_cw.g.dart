@@ -3252,6 +3252,8 @@ class _Translations$settings$syncPanel$cw extends Translations$settings$syncPane
 	@override String get combine => '—·—· ——— —— —··· ·· —· ·';
 	@override String get authIssueTitle => '··· —·—— —· —·—· / —·—· ·— —· ·————· — / —·—· ——— —· —· · —·—· —';
 	@override String get authIssueText => '···· ·— —— ··——— —·— / ·—·· ——— ——· / ··—· ·· ·—·· · ·—· / —·— · · ·——· ··· / ·—· · ·——— · —·—· — ·· —· ——· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / —·—· ···· · —·—· —·— / —·—— ——— ··— ·—· / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ·· —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ··· ·—·—·—';
+	@override String stuckTitle({required Object time}) => '·—·· ——— ——· / —· ——— — / —··· ·— —·—· —·— · —·· / ··— ·——· / ··· ·· —· —·—· · / ${time}';
+	@override String get stuckText => '··· —·—— —· —·—· / —·— · · ·——· ··· / ··—· ·— ·· ·—·· ·· —· ——· ·—·—·— / ·—— ···· ·— — / —·—— ——— ··— / ·—·· ——— ——· / ··· — ·— —·—— ··· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ··— —· — ·· ·—·· / ·· — / ——· · — ··· / — ···· ·—· ——— ··— ——· ···· ·—·—·—';
 	@override String get openSettings => '——— ·——· · —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ···';
 }
 
@@ -8487,6 +8489,8 @@ extension on TranslationsCw {
 			'settings.syncPanel.combine' => '—·—· ——— —— —··· ·· —· ·',
 			'settings.syncPanel.authIssueTitle' => '··· —·—— —· —·—· / —·—· ·— —· ·————· — / —·—· ——— —· —· · —·—· —',
 			'settings.syncPanel.authIssueText' => '···· ·— —— ··——— —·— / ·—·· ——— ——· / ··—· ·· ·—·· · ·—· / —·— · · ·——· ··· / ·—· · ·——— · —·—· — ·· —· ——· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / —·—· ···· · —·—· —·— / —·—— ——— ··— ·—· / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ·· —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ··· ·—·—·—',
+			'settings.syncPanel.stuckTitle' => ({required Object time}) => '·—·· ——— ——· / —· ——— — / —··· ·— —·—· —·— · —·· / ··— ·——· / ··· ·· —· —·—· · / ${time}',
+			'settings.syncPanel.stuckText' => '··· —·—— —· —·—· / —·— · · ·——· ··· / ··—· ·— ·· ·—·· ·· —· ——· ·—·—·— / ·—— ···· ·— — / —·—— ——— ··— / ·—·· ——— ——· / ··· — ·— —·—— ··· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ··— —· — ·· ·—·· / ·· — / ——· · — ··· / — ···· ·—· ——— ··— ——· ···· ·—·—·—',
 			'settings.syncPanel.openSettings' => '——— ·——· · —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ···',
 			'settings.accounts.title' => '·— —·—· —·—· ——— ··— —· — ··· ——··—— / ··· · ·—· ···— ·· —·—· · ··· / ·—··· / —·· ·— — ·— / ··· ——— ··— ·—· —·—· · ···',
 			'settings.accounts.none' => '—· ——— / ·— —·—· — ·· ···— · / · —··— — · —· ··· ·· ——— —· ··· / ·—— ·· — ···· / ·— —·—· —·—· ——— ··— —· — ···',
@@ -8536,10 +8540,10 @@ extension on TranslationsCw {
 			'settings.accounts.noSecureStorageInline' => '·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· ·— ···— · —·· ———··· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ’ ··· / ··· · —·—· ··— ·—· · / ··· — ——— ·—· ·— ——· · / —·—· ·— —· ’ — / —··· · / ·—· · ·— —·—· ···· · —·· ·—·—·—',
 			'settings.station.title' => '··· — ·— — ·· ——— —· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· / ·—··· / —·—· ·— — / —·—· ——— —· — ·—· ——— ·—··',
 			'settings.station.none' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —·—· ——— —· ··—· ·· ——· ··— ·—· · —··',
-			'settings.station.add' => '·— —·· —··',
-			'settings.station.addTitle' => '·— —·· —·· / · ——·— ··— ·· ·——· —— · —· —',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.add' => '·— —·· —··',
+			'settings.station.addTitle' => '·— —·· —·· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.searchHint' => '··· · ·— ·—· —·—· ···· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.noMatches' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —— ·— — —·—· ···· · ···',
 			'settings.station.detectedEquipment' => '—·· · — · —·—· — · —·· / · ——·— ··— ·· ·——· —— · —· —',
@@ -9050,10 +9054,10 @@ extension on TranslationsCw {
 			'settings.station.statusError' => '—·—· ——— —· —· · —·—· — ·· ——— —· / ··—· ·— ·· ·—·· · —··',
 			'settings.station.currentRadioSettings' => '—·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ——— / ··· · — — ·· —· ——· ···',
 			'settings.station.antennaBands' => '—··· ·— —· —·· ···',
-			'settings.station.antennaType' => '·— —· — · —· —· ·— / — —·—— ·——· ·',
-			'settings.station.antennaTypeRequired' => '—·—· ···· ——— ——— ··· · / ·— —· / ·— —· — · —· —· ·— / — —·—— ·——· ·',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaType' => '·— —· — · —· —· ·— / — —·—— ·——· ·',
+			'settings.station.antennaTypeRequired' => '—·—· ···· ——— ——— ··· · / ·— —· / ·— —· — · —· —· ·— / — —·—— ·——· ·',
 			'settings.station.antennaTypes.dipole' => '—·· ·· ·——· ——— ·—·· ·',
 			'settings.station.antennaTypes.vertical' => '···— · ·—· — ·· —·—· ·— ·—··',
 			'settings.station.antennaTypes.yagiBeam' => '—·—— ·— ——· ·· / —··—· / —··· · ·— ——',
@@ -9564,10 +9568,10 @@ extension on TranslationsCw {
 			'commands.settingExpectsOnOff' => '——— —· / ——— ·—· / ——— ··—· ··—·',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '——— —· · / ——— ··—· ———··· / ${choices}',
 			'commands.settingExpectsNumber' => '·— / —· ··— —— —··· · ·—·',
-			'commands.settingVanished' => ({required Object label}) => '“ ${label} ” / ·· ··· / —· ——— / ·—·· ——— —· ——· · ·—· / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
-			'commands.noCwKeyer' => '—· ——— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / —·—· ·— —· / —·— · —·—— / —·—· ·——',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingVanished' => ({required Object label}) => '“ ${label} ” / ·· ··· / —· ——— / ·—·· ——— —· ——· · ·—· / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
+			'commands.noCwKeyer' => '—· ——— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / —·—· ·— —· / —·— · —·—— / —·—· ·——',
 			'commands.noKeyer' => '—· ——— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / —·—· ·— —· / —·— · —·—— / —·—· ·—— / ——— ·—· / ·——· ·—·· ·— —·—— / ···— ——— ·· —·—· · / —— · —— ——— ·—· ·· · ···',
 			'commands.keyerNeedsOperation' => '——— ·——· · —· / ·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / — ——— / ··— ··· · / — ···· · / —·—· ·—— / —·— · —·—— · ·—·',
 			'commands.esmExperimentOff' => '· —· — · ·—· / ··· · —· —·· ··· / —— · ··· ··· ·— ——· · ··· / ·· ··· / ——— ··—· ··—· / — / — ··— ·—· —· / ·· — / ——— —· / ·—— ·· — ···· / · —··— ·——· / · ··· ——',
@@ -10078,10 +10082,10 @@ extension on TranslationsCw {
 			'exportSettings.customTemplatesDescriptionOff' => '—·· · ··—· ·— ··— ·—·· — / — · —— ·——· ·—·· ·— — · ··· / ·— ·—· · / ·— —·—· — ·· ···— · ·—·—·— / —·—— ——— ··— ·—· / —·—· ··— ··· — ——— —— / — · —— ·——· ·—·· ·— — · ··· / ·— ·—· · / —·— · ·——· — / ··—· ——— ·—· / ·—·· ·— — · ·—· ·—·—·—',
 			'exportSettings.type' => '· —··— ·——· ——— ·—· — / — —·—— ·——· ·',
 			'exportSettings.defaults' => '—·· · ··—· ·— ··— ·—·· — ···',
-			'exportSettings.includeLookupData' => '·· —· —·—· ·—·· ··— —·· · / ·—·· ——— ——— —·— ··— ·——· / —·· ·— — ·—',
-			'exportSettings.customTemplates' => '—·—· ··— ··· — ——— —— / — · —— ·——· ·—·· ·— — · ···',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.includeLookupData' => '·· —· —·—· ·—·· ··— —·· · / ·—·· ——— ——— —·— ··— ·——· / —·· ·— — ·—',
+			'exportSettings.customTemplates' => '—·—· ··— ··· — ——— —— / — · —— ·——· ·—·· ·— — · ···',
 			'exportSettings.filenameTemplate' => '··—· ·· ·—·· · / —· ·— —— · / — · —— ·——· ·—·· ·— — ·',
 			'exportSettings.compactFilenameTemplate' => '—·—· ——— —— ·——· ·— —·—· — / ··—· ·· ·—·· · / —· ·— —— · / — · —— ·——· ·—·· ·— — ·',
 			'exportSettings.titleTemplate' => '— ·· — ·—·· · / — · —— ·——· ·—·· ·— — ·',

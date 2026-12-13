@@ -20,6 +20,21 @@
 part of 'sync_engine.dart';
 
 extension _AccountChange on SyncEngine {
+  /// What a log starting over forgets of the account's history: every
+  /// watermark and cursor, and that a full sync ever completed.
+  ///
+  /// Written before a wipe, so a crash in it leaves a full backfill ahead,
+  /// and again after it, over whatever a round banked while it ran.
+  Map<String, dynamic> get _historyCleared => {
+    'completedFullSync': false,
+    'earliestOperationSyncedAtMillis': null,
+    'earliestQSOSyncedAtMillis': null,
+    'latestOperationSyncedAtMillis': null,
+    'latestQSOSyncedAtMillis': null,
+    for (final key in [...SyncEngine.backfillCursorKeys.values, ...SyncEngine.forwardCursorKeys.values]) key: null,
+    ..._optInStateCleared,
+  };
+
   /// Backs up and clears operations and QSOs as one transaction — a crash
   /// between the two would otherwise leave every QSO orphaned (parents
   /// gone) yet still counted and eligible for push. Both repositories share

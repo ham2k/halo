@@ -3252,6 +3252,8 @@ class _Translations$settings$syncPanel$qrp extends Translations$settings$syncPan
 	@override String get combine => 'combine';
 	@override String get authIssueTitle => 'sync can\'t connect';
 	@override String get authIssueText => 'ham2k log filer keeps rejecting this device. check your callsign in sync settings.';
+	@override String stuckTitle({required Object time}) => 'log not backed up since ${time}';
+	@override String get stuckText => 'sync keeps failing. what you log stays on this device until it gets through.';
 	@override String get openSettings => 'open sync settings';
 }
 
@@ -8487,6 +8489,8 @@ extension on TranslationsQrp {
 			'settings.syncPanel.combine' => 'combine',
 			'settings.syncPanel.authIssueTitle' => 'sync can\'t connect',
 			'settings.syncPanel.authIssueText' => 'ham2k log filer keeps rejecting this device. check your callsign in sync settings.',
+			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'log not backed up since ${time}',
+			'settings.syncPanel.stuckText' => 'sync keeps failing. what you log stays on this device until it gets through.',
 			'settings.syncPanel.openSettings' => 'open sync settings',
 			'settings.accounts.title' => 'accounts, services & data sources',
 			'settings.accounts.none' => 'no active extensions with accounts',
@@ -8536,10 +8540,10 @@ extension on TranslationsQrp {
 			'settings.accounts.noSecureStorageInline' => 'logins can’t be saved: this computer’s secure storage can’t be reached.',
 			'settings.station.title' => 'station configuration & cat control',
 			'settings.station.none' => 'no equipment configured',
-			'settings.station.add' => 'add',
-			'settings.station.addTitle' => 'add equipment',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.add' => 'add',
+			'settings.station.addTitle' => 'add equipment',
 			'settings.station.searchHint' => 'search equipment',
 			'settings.station.noMatches' => 'no equipment matches',
 			'settings.station.detectedEquipment' => 'detected equipment',
@@ -9050,10 +9054,10 @@ extension on TranslationsQrp {
 			'settings.station.statusError' => 'connection failed',
 			'settings.station.currentRadioSettings' => 'current radio settings',
 			'settings.station.antennaBands' => 'bands',
-			'settings.station.antennaType' => 'antenna type',
-			'settings.station.antennaTypeRequired' => 'choose an antenna type',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaType' => 'antenna type',
+			'settings.station.antennaTypeRequired' => 'choose an antenna type',
 			'settings.station.antennaTypes.dipole' => 'dipole',
 			'settings.station.antennaTypes.vertical' => 'vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'yagi / beam',
@@ -9564,10 +9568,10 @@ extension on TranslationsQrp {
 			'commands.settingExpectsOnOff' => 'on or off',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'one of: ${choices}',
 			'commands.settingExpectsNumber' => 'a number',
-			'commands.settingVanished' => ({required Object label}) => '“${label}” is no longer available',
-			'commands.noCwKeyer' => 'no connected radio can key cw',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingVanished' => ({required Object label}) => '“${label}” is no longer available',
+			'commands.noCwKeyer' => 'no connected radio can key cw',
 			'commands.noKeyer' => 'no connected radio can key cw or play voice memories',
 			'commands.keyerNeedsOperation' => 'open an operation to use the cw keyer',
 			'commands.esmExperimentOff' => 'enter sends messages is off — turn it on with exp esm',
@@ -10078,10 +10082,10 @@ extension on TranslationsQrp {
 			'exportSettings.customTemplatesDescriptionOff' => 'default templates are active. your custom templates are kept for later.',
 			'exportSettings.type' => 'export type',
 			'exportSettings.defaults' => 'defaults',
-			'exportSettings.includeLookupData' => 'include lookup data',
-			'exportSettings.customTemplates' => 'custom templates',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.includeLookupData' => 'include lookup data',
+			'exportSettings.customTemplates' => 'custom templates',
 			'exportSettings.filenameTemplate' => 'file name template',
 			'exportSettings.compactFilenameTemplate' => 'compact file name template',
 			'exportSettings.titleTemplate' => 'title template',

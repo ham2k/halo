@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:halo_core/halo_core.dart';
@@ -86,6 +87,7 @@ class _FakeTransport {
 
 void main() {
   group('connectivity probe', _reachabilityTests);
+  group('a sync that keeps failing', _stuckTests);
   group('pushes from other devices', _remoteChangeTests);
   late HaLoDatabase db;
   late OperationsRepository operations;
@@ -1380,11 +1382,15 @@ void main() {
         // again. The damage is real and the final value looks correct, so the
         // assertion has to be on the history.
         final linkedTo = <Object?>[];
+        var answered = false;
         settings.onStateSet = (state) {
           if (state.containsKey('lastSyncAccountUUID')) linkedTo.add(state['lastSyncAccountUUID']);
           // Answer the banner the instant it goes live, the way a tap would —
           // which is the instant pendingAccountUUID is written, mid-round.
-          if (state['pendingAccountUUID'] == null) return;
+          // Once, as a tap is: the answer's own writes keep the account
+          // pending until it is settled.
+          if (state['pendingAccountUUID'] == null || answered) return;
+          answered = true;
           unawaited(engine.resolveAccountChange(SyncAccountChoice.replace));
         };
 
@@ -1472,6 +1478,37 @@ void main() {
       expect(backedUpOps.map((r) => r.uuid), [op.uuid]);
       expect(backedUpQsos, hasLength(1));
       expect(settings.state['lastSyncAccountUUID'], 'acct-new');
+    });
+
+    // The tables and the sync state are two stores. With the state written
+    // only after the wipe, a crash inside it leaves a device that still says
+    // it completed a full sync, over a log the next rounds never refill.
+    group('a crash inside the wipe', () {
+      Future<void> wipeFails() async {
+        final op = await operations.create(stationCall: 'KI2D');
+        await qsos.add(op.uuid, {
+          'their': {'call': 'W1AW'},
+        });
+        await db.customStatement('DROP TABLE qsos_backup');
+      }
+
+      test('leaves an account replace still asked, with its history already cleared', () async {
+        await wipeFails();
+        settings.state = {'lastSyncAccountUUID': 'acct-1', 'pendingAccountUUID': 'acct-new', 'completedFullSync': true, 'latestQSOSyncedAtMillis': 500};
+        await expectLater(engine.resolveAccountChange(SyncAccountChoice.replace), throwsA(anything));
+        expect(settings.state['pendingAccountUUID'], 'acct-new', reason: 'the question is asked again');
+        expect(settings.state['lastSyncAccountUUID'], 'acct-1');
+        expect(settings.state['completedFullSync'], isFalse);
+        expect(settings.state['latestQSOSyncedAtMillis'], isNull);
+      });
+
+      test('leaves SYNCALL with a full backfill ahead', () async {
+        await wipeFails();
+        settings.state = {...settings.state, 'latestQSOSyncedAtMillis': 500};
+        await expectLater(engine.forceFullResync(), throwsA(anything));
+        expect(settings.state['completedFullSync'], isFalse);
+        expect(settings.state['latestQSOSyncedAtMillis'], isNull);
+      });
     });
 
     test('backfill pages backward and hands off to forward mode once caught up', () async {
@@ -3582,6 +3619,119 @@ void main() {
       expect(settings.state[syncImportFileWatermarkKey], isNull);
     });
   });
+}
+
+/// A sync failing round after round, where the service answers, is a log
+/// not backed up — and only a crash report knew. Where nothing answers, the
+/// device is offline, as at a portable activation, and saying so would be a
+/// notice at every one.
+void _stuckTests() {
+  late HaLoDatabase db;
+  late _FakeSyncSettings settings;
+  late _FakeTransport transport;
+  late List<DateTime?> told;
+
+  SyncEngine build() => SyncEngine(
+    operations: OperationsRepository(db),
+    qsos: QsosRepository(db),
+    transport: transport.call,
+    settings: settings,
+    onStuck: told.add,
+    isTransportFailure: (e) => e is _NoAnswer,
+  );
+
+  setUp(() {
+    db = HaLoDatabase(NativeDatabase.memory());
+    settings = _FakeSyncSettings(state: {'lastSyncAccountUUID': 'acct-1', 'completedFullSync': true});
+    transport = _FakeTransport((method, args) => const {});
+    told = [];
+  });
+
+  tearDown(() async => db.close());
+
+  // Real timers, with the real clock the engine reads moved by hand: an hour
+  // stepped a millisecond at a time on a fake one is far too slow to run.
+  var now = DateTime.utc(2026, 12, 13, 14, 2);
+  Future<void> at(DateTime when, Future<void> Function() body) {
+    now = when;
+    return withClock(Clock(() => now), body);
+  }
+
+  setUp(followFakeClock);
+
+  test('is told after an hour of answered failures, once, and untold by the first good round', () async {
+    transport.responder = (method, args) => throw StateError('server error');
+    final engine = build();
+    addTearDown(engine.dispose);
+    final began = DateTime.utc(2026, 12, 13, 14, 2);
+    await at(began, engine.runOneRound);
+    await at(began.add(const Duration(minutes: 59)), engine.runOneRound);
+    expect(told, isEmpty, reason: 'not before the hour');
+
+    await at(began.add(const Duration(minutes: 61)), engine.runOneRound);
+    await at(began.add(const Duration(minutes: 62)), engine.runOneRound);
+    expect(told, [began], reason: 'once a stretch, from its first failure: a dismissed notice must not come straight back');
+
+    transport.responder = (method, args) => const {};
+    await at(began.add(const Duration(minutes: 63)), engine.runOneRound);
+    expect(told.last, isNull);
+  });
+
+  test('is never told while nothing answers', () async {
+    transport.responder = (method, args) => throw _NoAnswer();
+    final engine = build();
+    addTearDown(engine.dispose);
+    final began = DateTime.utc(2026, 12, 13, 14, 2);
+    await at(began, engine.runOneRound);
+    await at(began.add(const Duration(hours: 2)), engine.runOneRound);
+    expect(told, isEmpty);
+  });
+
+  // Hours offline between two blips must not add up to an hour of failing.
+  test('an offline gap restarts the hour', () async {
+    final engine = build();
+    addTearDown(engine.dispose);
+    final began = DateTime.utc(2026, 12, 13, 9);
+    transport.responder = (method, args) => throw StateError('server error');
+    await at(began, engine.runOneRound);
+    transport.responder = (method, args) => throw _NoAnswer();
+    await at(began.add(const Duration(hours: 1)), engine.runOneRound);
+    transport.responder = (method, args) => throw StateError('server error');
+    await at(began.add(const Duration(hours: 3)), engine.runOneRound);
+    expect(told, isEmpty);
+  });
+
+  // Each of these stops rounds failing on their own account; a notice left
+  // up would say "keeps failing" about a sync that is no longer trying.
+  for (final (name, end) in [
+    (
+      'sync turned off',
+      (SyncEngine engine) async {
+        settings.enabled = false;
+        await engine.runOneRound();
+      },
+    ),
+    (
+      'a rejected login',
+      (SyncEngine engine) async {
+        transport.responder = (method, args) => const {'error': 'registration refused'};
+        await engine.runOneRound();
+      },
+    ),
+  ]) {
+    test('$name takes the notice down', () async {
+      transport.responder = (method, args) => throw StateError('server error');
+      final engine = build();
+      addTearDown(engine.dispose);
+      final began = DateTime.utc(2026, 12, 13, 14, 2);
+      await at(began, engine.runOneRound);
+      await at(began.add(const Duration(minutes: 61)), engine.runOneRound);
+      expect(told, [began]);
+
+      await at(began.add(const Duration(minutes: 62)), () => end(engine));
+      expect(told.last, isNull);
+    });
+  }
 }
 
 /// The sync round is also the app's connectivity probe. These

@@ -82,6 +82,7 @@ clock is the entire point of the feature.
 | `k4_spectrum_presenter.dart` — display frame pacing and span requests | Limits rendered sweeps, `#REF` reads and repeated span commands, and waits for a span's tier, in real time; frame timestamps still follow the app clock. `k4_spectrum_test.dart` verifies that time travel does not alter pacing |
 | `extension_panel.dart` — render throttle | Its remainder becomes a `Timer` duration |
 | `sync_engine.dart` — debounce window | Same |
+| `sync_engine.dart` — how long rounds have failed before `onStuck` | Both sides of one elapsed-time comparison, between rounds paced by `Timer`s; the notice shows that same real start, since it says when the log was last backed up |
 | `bootstrap.dart` — panel-catalog boot budget; `halo_services.dart` — DEVHAMMER's run length | Real work, real seconds |
 | `k4_metering.dart` — K4 meter retries | Limits CAT requests while waiting for the first signed receive reading or a transmit power-range reply |
 | `k4_tuner.dart` — K4 `TU` read ages | Takes a read unanswered for ten seconds as lost, in real time; reads are ordered against tune commands by a counter, not the clock |

@@ -2460,6 +2460,8 @@
       "combine": "combine",
       "authIssueTitle": "sync can't connect",
       "authIssueText": "ham2k log filer keeps rejecting this device. check your callsign in sync settings.",
+      "stuckTitle": "log not backed up since ${time}",
+      "stuckText": "sync keeps failing. what you log stays on this device until it gets through.",
       "openSettings": "open sync settings"
     },
     "accounts": {

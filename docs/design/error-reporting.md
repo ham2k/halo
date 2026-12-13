@@ -190,6 +190,17 @@ failure gets uploaded without a notice.
 of the sync flow, not a bug, so it is never crash-reported and gets its own
 status-bar notice instead.
 
+So is `SyncEngine.onStuck`, which tells the operator rather than the backend.
+A round failure reaches `report()` once, at the third in a row, and that
+upload is all a sync broken for days would otherwise produce: the operator's
+log is not backed up and nothing on screen says so. Once rounds have failed
+for an hour while the service answered, a status-bar notice names when the
+failing began and opens Sync settings. A good round takes it down, as does
+anything that stops rounds failing on their own account: sync turned off, a
+rejected login (whose own notice says more), an account question, a log
+starting over. A round nothing answered restarts the hour, so a device that
+is simply offline, at a portable activation say, is never told.
+
 `ErrorReportingService.breadcrumb(message, category:)` is separate too: it
 records context, not an event, so there is nothing for the policy to decide —
 it always reaches the backend and rides along with whatever that backend

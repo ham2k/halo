@@ -991,6 +991,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     },
     onError: ErrorReportingService.report,
     onAuthError: _showSyncAuthNotice,
+    onStuck: _showSyncStuckNotice,
     onAccountReplaced: _showSyncAccountReplacedNotice,
     // Sync doubles as the app's connectivity probe: it is the one request the
     // app makes on its own schedule whatever else is suspended, and its
@@ -1035,6 +1036,23 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
       title: t.settings.syncPanel.authIssueTitle,
       text: t.settings.syncPanel.authIssueText,
       actions: [StatusBarAction(label: t.settings.syncPanel.openSettings, onTap: () => openSettingsPanel('sync'))],
+    );
+  }
+
+  static const syncStuckNoticeKey = 'sync:stuck';
+
+  /// [SyncEngine.onStuck]. Not kept across a restart, whose new engine has
+  /// no stretch to take it down with. The time is real (time.md §1).
+  void _showSyncStuckNotice(DateTime? failingSince) {
+    if (failingSince == null) return statusBar.dismissNotice(syncStuckNoticeKey);
+    final format = DateFormat(DateUtils.isSameDay(failingSince, realNowUtc()) ? 'HH:mm' : 'MMM d, HH:mm');
+    statusBar.showNotice(
+      key: syncStuckNoticeKey,
+      icon: 'cloud-off',
+      title: t.settings.syncPanel.stuckTitle(time: '${format.format(failingSince)}z'),
+      text: t.settings.syncPanel.stuckText,
+      actions: [StatusBarAction(label: t.settings.syncPanel.openSettings, onTap: () => openSettingsPanel('sync'))],
+      persist: false,
     );
   }
 

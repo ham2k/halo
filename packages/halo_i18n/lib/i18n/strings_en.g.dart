@@ -7026,6 +7026,12 @@ class Translations$settings$syncPanel$en {
 	/// en: 'Ham2K Log Filer keeps rejecting this device. Check your callsign in Sync settings.'
 	String get authIssueText => 'Ham2K Log Filer keeps rejecting this device. Check your callsign in Sync settings.';
 
+	/// en: 'Log not backed up since ${time}'
+	String stuckTitle({required Object time}) => 'Log not backed up since ${time}';
+
+	/// en: 'Sync keeps failing. What you log stays on this device until it gets through.'
+	String get stuckText => 'Sync keeps failing. What you log stays on this device until it gets through.';
+
 	/// en: 'Open Sync settings'
 	String get openSettings => 'Open Sync settings';
 }
@@ -16147,6 +16153,8 @@ extension on Translations {
 			'settings.syncPanel.combine' => 'Combine',
 			'settings.syncPanel.authIssueTitle' => 'Sync can\'t connect',
 			'settings.syncPanel.authIssueText' => 'Ham2K Log Filer keeps rejecting this device. Check your callsign in Sync settings.',
+			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'Log not backed up since ${time}',
+			'settings.syncPanel.stuckText' => 'Sync keeps failing. What you log stays on this device until it gets through.',
 			'settings.syncPanel.openSettings' => 'Open Sync settings',
 			'settings.accounts.title' => 'Accounts, Services & Data Sources',
 			'settings.accounts.none' => 'No active extensions with accounts',
@@ -16196,10 +16204,10 @@ extension on Translations {
 			'settings.accounts.noSecureStorageInline' => 'Logins can’t be saved: this computer’s secure storage can’t be reached.',
 			'settings.station.title' => 'Station Configuration & CAT Control',
 			'settings.station.none' => 'No equipment configured',
-			'settings.station.add' => 'Add',
-			'settings.station.addTitle' => 'Add equipment',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.add' => 'Add',
+			'settings.station.addTitle' => 'Add equipment',
 			'settings.station.searchHint' => 'Search equipment',
 			'settings.station.noMatches' => 'No equipment matches',
 			'settings.station.detectedEquipment' => 'Detected Equipment',
@@ -16710,10 +16718,10 @@ extension on Translations {
 			'settings.station.statusError' => 'Connection failed',
 			'settings.station.currentRadioSettings' => 'Current radio settings',
 			'settings.station.antennaBands' => 'Bands',
-			'settings.station.antennaType' => 'Antenna type',
-			'settings.station.antennaTypeRequired' => 'Choose an antenna type',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaType' => 'Antenna type',
+			'settings.station.antennaTypeRequired' => 'Choose an antenna type',
 			'settings.station.antennaTypes.dipole' => 'Dipole',
 			'settings.station.antennaTypes.vertical' => 'Vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
@@ -17224,10 +17232,10 @@ extension on Translations {
 			'commands.settingExpectsOnOff' => 'on or off',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'one of: ${choices}',
 			'commands.settingExpectsNumber' => 'a number',
-			'commands.settingVanished' => ({required Object label}) => '“${label}” is no longer available',
-			'commands.noCwKeyer' => 'No connected radio can key CW',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingVanished' => ({required Object label}) => '“${label}” is no longer available',
+			'commands.noCwKeyer' => 'No connected radio can key CW',
 			'commands.noKeyer' => 'No connected radio can key CW or play voice memories',
 			'commands.keyerNeedsOperation' => 'Open an operation to use the CW keyer',
 			'commands.esmExperimentOff' => 'Enter Sends Messages is off — turn it on with EXP ESM',
@@ -17738,10 +17746,10 @@ extension on Translations {
 			'exportSettings.customTemplatesDescriptionOff' => 'Default templates are active. Your custom templates are kept for later.',
 			'exportSettings.type' => 'Export type',
 			'exportSettings.defaults' => 'Defaults',
-			'exportSettings.includeLookupData' => 'Include lookup data',
-			'exportSettings.customTemplates' => 'Custom templates',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.includeLookupData' => 'Include lookup data',
+			'exportSettings.customTemplates' => 'Custom templates',
 			'exportSettings.filenameTemplate' => 'File name template',
 			'exportSettings.compactFilenameTemplate' => 'Compact file name template',
 			'exportSettings.titleTemplate' => 'Title template',

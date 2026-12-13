@@ -3252,6 +3252,8 @@ class _Translations$settings$syncPanel$qro extends Translations$settings$syncPan
 	@override String get combine => 'COMBINE';
 	@override String get authIssueTitle => 'SYNC CAN\'T CONNECT';
 	@override String get authIssueText => 'HAM2K LOG FILER KEEPS REJECTING THIS DEVICE. CHECK YOUR CALLSIGN IN SYNC SETTINGS.';
+	@override String stuckTitle({required Object time}) => 'LOG NOT BACKED UP SINCE ${time}';
+	@override String get stuckText => 'SYNC KEEPS FAILING. WHAT YOU LOG STAYS ON THIS DEVICE UNTIL IT GETS THROUGH.';
 	@override String get openSettings => 'OPEN SYNC SETTINGS';
 }
 
@@ -8487,6 +8489,8 @@ extension on TranslationsQro {
 			'settings.syncPanel.combine' => 'COMBINE',
 			'settings.syncPanel.authIssueTitle' => 'SYNC CAN\'T CONNECT',
 			'settings.syncPanel.authIssueText' => 'HAM2K LOG FILER KEEPS REJECTING THIS DEVICE. CHECK YOUR CALLSIGN IN SYNC SETTINGS.',
+			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'LOG NOT BACKED UP SINCE ${time}',
+			'settings.syncPanel.stuckText' => 'SYNC KEEPS FAILING. WHAT YOU LOG STAYS ON THIS DEVICE UNTIL IT GETS THROUGH.',
 			'settings.syncPanel.openSettings' => 'OPEN SYNC SETTINGS',
 			'settings.accounts.title' => 'ACCOUNTS, SERVICES & DATA SOURCES',
 			'settings.accounts.none' => 'NO ACTIVE EXTENSIONS WITH ACCOUNTS',
@@ -8536,10 +8540,10 @@ extension on TranslationsQro {
 			'settings.accounts.noSecureStorageInline' => 'LOGINS CAN’T BE SAVED: THIS COMPUTER’S SECURE STORAGE CAN’T BE REACHED.',
 			'settings.station.title' => 'STATION CONFIGURATION & CAT CONTROL',
 			'settings.station.none' => 'NO EQUIPMENT CONFIGURED',
-			'settings.station.add' => 'ADD',
-			'settings.station.addTitle' => 'ADD EQUIPMENT',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.add' => 'ADD',
+			'settings.station.addTitle' => 'ADD EQUIPMENT',
 			'settings.station.searchHint' => 'SEARCH EQUIPMENT',
 			'settings.station.noMatches' => 'NO EQUIPMENT MATCHES',
 			'settings.station.detectedEquipment' => 'DETECTED EQUIPMENT',
@@ -9050,10 +9054,10 @@ extension on TranslationsQro {
 			'settings.station.statusError' => 'CONNECTION FAILED',
 			'settings.station.currentRadioSettings' => 'CURRENT RADIO SETTINGS',
 			'settings.station.antennaBands' => 'BANDS',
-			'settings.station.antennaType' => 'ANTENNA TYPE',
-			'settings.station.antennaTypeRequired' => 'CHOOSE AN ANTENNA TYPE',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaType' => 'ANTENNA TYPE',
+			'settings.station.antennaTypeRequired' => 'CHOOSE AN ANTENNA TYPE',
 			'settings.station.antennaTypes.dipole' => 'DIPOLE',
 			'settings.station.antennaTypes.vertical' => 'VERTICAL',
 			'settings.station.antennaTypes.yagiBeam' => 'YAGI / BEAM',
@@ -9564,10 +9568,10 @@ extension on TranslationsQro {
 			'commands.settingExpectsOnOff' => 'ON OR OFF',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'ONE OF: ${choices}',
 			'commands.settingExpectsNumber' => 'A NUMBER',
-			'commands.settingVanished' => ({required Object label}) => '“${label}” IS NO LONGER AVAILABLE',
-			'commands.noCwKeyer' => 'NO CONNECTED RADIO CAN KEY CW',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingVanished' => ({required Object label}) => '“${label}” IS NO LONGER AVAILABLE',
+			'commands.noCwKeyer' => 'NO CONNECTED RADIO CAN KEY CW',
 			'commands.noKeyer' => 'NO CONNECTED RADIO CAN KEY CW OR PLAY VOICE MEMORIES',
 			'commands.keyerNeedsOperation' => 'OPEN AN OPERATION TO USE THE CW KEYER',
 			'commands.esmExperimentOff' => 'ENTER SENDS MESSAGES IS OFF — TURN IT ON WITH EXP ESM',
@@ -10078,10 +10082,10 @@ extension on TranslationsQro {
 			'exportSettings.customTemplatesDescriptionOff' => 'DEFAULT TEMPLATES ARE ACTIVE. YOUR CUSTOM TEMPLATES ARE KEPT FOR LATER.',
 			'exportSettings.type' => 'EXPORT TYPE',
 			'exportSettings.defaults' => 'DEFAULTS',
-			'exportSettings.includeLookupData' => 'INCLUDE LOOKUP DATA',
-			'exportSettings.customTemplates' => 'CUSTOM TEMPLATES',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.includeLookupData' => 'INCLUDE LOOKUP DATA',
+			'exportSettings.customTemplates' => 'CUSTOM TEMPLATES',
 			'exportSettings.filenameTemplate' => 'FILE NAME TEMPLATE',
 			'exportSettings.compactFilenameTemplate' => 'COMPACT FILE NAME TEMPLATE',
 			'exportSettings.titleTemplate' => 'TITLE TEMPLATE',
